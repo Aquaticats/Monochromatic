@@ -43,8 +43,7 @@ use slint::{
 };
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads);
-///  `RefCell` allows
-/// changing a value behind that pointer (sibling `Cell` for small copied values).
+///  `RefCell` allows changing a value behind that pointer (sibling `Cell` for small copied values).
 /// Why:
 ///  The shortcut callback records the forwarded key while the test keeps reading it.
 ///

@@ -1,8 +1,7 @@
 //! The watch limit with a fake kernel:
 //!  entered once,
 //!  no further adds in the same wake,
-//!  sweep retries
-//! only after the backoff,
+//!  sweep retries only after the backoff,
 //!  an immediate retry when what is shown changes,
 //!  and one line when it is left.
 
@@ -25,8 +24,7 @@ use crate::change_watch::{
 /// What:
 ///  ordered path sets;
 ///  `Path`/`PathBuf` are a borrowed and an owned path;
-///  `Duration`/`Instant`
-///       a time span and a monotonic time point.
+///  `Duration`/`Instant` a time span and a monotonic time point.
 /// Why:
 ///  Every wake gets a time the test chooses,
 ///  so the backoff is checked without waiting.

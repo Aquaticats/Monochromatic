@@ -1,11 +1,9 @@
 //! Injected hint and diagnostic snapshots through real key and pointer events:
 //!  reading results,
 //!  copying,
-//!  and
-//! find rectangles are those of the text without annotations,
+//!  and find rectangles are those of the text without annotations,
 //!  virtual rows are never source text,
-//!  the problems
-//! at the caret are described in full,
+//!  the problems at the caret are described in full,
 //!  and stale snapshots paint nothing while their space is held.
 
 /// The production setter and the stamp of the displayed text.
@@ -166,13 +164,11 @@ pub(super) fn hint(
 ///  hints after `total`,
 ///  before `2`,
 ///  and after `猫`;
-///  an error over the
-///       call,
+///  an error over the call,
 ///  a warning on `猫`,
 ///  a hint over `!=`,
 ///  a warning from `x` onto the next line,
-///  and a point at the
-///       end of the last line.
+///  and a point at the end of the last line.
 ///  The pair is (hints,
 ///  diagnostics).
 /// Why:
@@ -237,8 +233,7 @@ pub(super) fn annotate(reader: &Reader) {
 /// What:
 ///  Window point over the code row of source line `line`,
 ///  `x` logical pixels into the text,
-///  in the middle
-///       of the row.
+///  in the middle of the row.
 ///  The row's place comes from the reader's vertical mapping.
 /// Why:
 ///  With virtual rows above lines,
@@ -419,8 +414,7 @@ pub(super) fn click(
 ///  keys,
 ///  copying,
 ///  and find,
-///  recording every resulting
-///       selection,
+///  recording every resulting selection,
 ///  copied text,
 ///  and find rectangle as text;
 ///  `Vec<String>` is the ordered record.
@@ -502,8 +496,7 @@ fn script(reader: &Reader) -> Vec<String> {
 ///  word selection,
 ///  keys,
 ///  copying,
-///  and find rectangles give the same
-/// results with annotations as without them;
+///  and find rectangles give the same results with annotations as without them;
 ///  only where the code rows are differs.
 #[test]
 fn annotations_leave_reading_geometry_copy_and_find_unchanged() {
@@ -561,8 +554,7 @@ fn annotations_leave_reading_geometry_copy_and_find_unchanged() {
 
 /// Virtual rows are not source text.
 ///  A press or a drag on them acts on the code row they belong to,
-///  the one
-/// beneath them;
+///  the one beneath them;
 ///  the caret and selection rectangles are only ever on code rows;
 ///  find does not match their text.
 #[test]
@@ -719,12 +711,10 @@ fn caret_problems_follow_the_caret_and_are_spelled_out_in_full() {
 }
 
 /// After an external change and after a file switch,
-///  the old snapshots paint nothing and name no problem until
-/// snapshots for the new text arrive.
+///  the old snapshots paint nothing and name no problem until snapshots for the new text arrive.
 ///  After a change the rows' space stays open,
 ///  so lines keep their place;
-///  it
-/// is given up when its time has passed without new annotations.
+///  it is given up when its time has passed without new annotations.
 #[test]
 fn stale_snapshots_disappear_after_reload_and_file_switch() {
     let fixture = super::find_tests::memory_project("ide-stale-annotations-");

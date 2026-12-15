@@ -61,11 +61,9 @@ pub struct ReloadRequest {
     /// What:
     ///  `Option<Duration>` is a time span or nothing (`number | undefined`).
     /// Why:
-    ///  `Some(quiet)` accepts the bytes only when the file was last modified at least `quiet` before
-    ///      the read began;
+    ///  `Some(quiet)` accepts the bytes only when the file was last modified at least `quiet` before the read began;
     ///  a read no change notification asked for sets it,
-    ///  because such a read can meet a
-    ///      save in progress.
+    ///  because such a read can meet a save in progress.
     ///  `None` accepts any read:
     ///  a notification already waited for the writer.
     ///
@@ -100,8 +98,7 @@ pub struct ReloadReply {
     pub syntax: Option<SyntaxReply>,
     /// The request required quiet and the file was written too recently:
     ///  `result` is `Ok(None)`,
-    ///  nothing
-    /// is applied,
+    ///  nothing is applied,
     ///  and the caller treats the file as being written,
     ///  as for an unfinished-write notification.
     pub recent_write: bool,

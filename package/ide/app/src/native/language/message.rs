@@ -1,8 +1,7 @@
 //! Sentences for language requests that cannot be satisfied.
 //!
 //! A message appears only after the user asked for something;
-//!  each names what failed and what
-//! to do.
+//!  each names what failed and what to do.
 //!  Which server answered,
 //!  and the latest status,
 //!  decide between starting,
@@ -405,8 +404,7 @@ pub(super) fn stopped(reason: &str) -> String {
 /// What:
 ///  Whether displaying the file again could let a server serve it.
 /// Why:
-///  The worker re-resolves programs and restarts failed servers only when a file is
-///      displayed,
+///  The worker re-resolves programs and restarts failed servers only when a file is displayed,
 ///  so an explicit action displays it again when the status shows such a state
 ///      and no server would answer as things are.
 ///

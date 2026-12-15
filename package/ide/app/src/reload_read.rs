@@ -71,8 +71,7 @@ fn initialization_failure(
 /// What:
 ///  The highlighting result when the engine could not start.
 ///  `Ok(None)` is plain text;
-///  `Err` is
-///       the initialization failure,
+///  `Err` is the initialization failure,
 ///  shown and logged as a warning by the caller.
 /// Why:
 ///  A file no language applies to,

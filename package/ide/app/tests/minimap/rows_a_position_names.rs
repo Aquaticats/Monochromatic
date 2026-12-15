@@ -13,8 +13,7 @@ use ide_app::minimap::{
 use ide_app::row_map::RowMap;
 
 /// A position on the minimap shows the visual row of the vertical mapping it lies on,
-/// wrapped rows and blocks
-///  included,
+/// wrapped rows and blocks included,
 /// and the row's own position shows that row again.
 #[test]
 fn a_position_names_the_visual_row_it_shows_and_the_row_names_its_position_back() {

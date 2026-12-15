@@ -68,10 +68,8 @@ use std::{
 ///  or an error.
 /// Why:
 ///  A debug build started with `IDE_INSPECT_ANNOTATIONS` shows that file's hints and diagnostics.
-///  A worker
-///      without servers still publishes "no problems" for the displayed text,
-///  which would replace the file's
-///      diagnostics,
+///  A worker without servers still publishes "no problems" for the displayed text,
+///  which would replace the file's diagnostics,
 ///  so such a window runs without the worker;
 ///  asking for a language feature explains why.
 ///      Release builds do not read the variable.

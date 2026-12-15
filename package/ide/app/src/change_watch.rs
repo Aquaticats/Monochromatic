@@ -233,8 +233,7 @@ impl ChangeWatcher {
 
     /// The user acted on the tree,
     ///  for example scrolled it:
-    ///  watches waiting on the inotify limit are tried
-    /// at once instead of after the backoff.
+    ///  watches waiting on the inotify limit are tried at once instead of after the backoff.
     ///  The caller limits how often it asks.
     pub fn retry_now(&self) {
         if self.stopped {

@@ -1,7 +1,6 @@
 //! Watches for the language servers with a fake kernel:
 //!  shared with the tree,
-//!  given up for the tree under
-//! the limit,
+//!  given up for the tree under the limit,
 //!  their own limit state logged once,
 //!  and retried after the backoff.
 
@@ -29,8 +28,7 @@ use crate::change_watch::{
 /// What:
 ///  ordered path sets;
 ///  `Path`/`PathBuf` are a borrowed and an owned path;
-///  `Duration`/`Instant`
-///       a time span and a monotonic time point.
+///  `Duration`/`Instant` a time span and a monotonic time point.
 /// Why:
 ///  Every wake gets a time the test chooses,
 ///  so the backoff is checked without waiting.
@@ -119,8 +117,7 @@ fn kernel(free: usize) -> Fake {
 }
 
 /// A folder the tree and the servers both want keeps one kernel watch,
-///  and collapsing it in the tree
-/// does not remove the servers' watch.
+///  and collapsing it in the tree does not remove the servers' watch.
 #[test]
 fn a_folder_both_want_keeps_one_watch() {
     let now = Instant::now();
@@ -225,8 +222,7 @@ fn a_folder_the_servers_watch_is_shared_with_the_tree() {
 /// Under the limit,
 ///  the tree gets the watches:
 ///  one held only for the servers is given up,
-///  the servers
-/// enter their own limit state once,
+///  the servers enter their own limit state once,
 ///  and they retry only after the backoff.
 #[test]
 fn the_tree_comes_first_under_the_limit() {

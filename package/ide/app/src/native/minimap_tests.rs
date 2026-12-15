@@ -102,8 +102,7 @@ use std::{
 
 /// What:
 ///  A window position over the minimap,
-/// `y` logical pixels from the top of the view and `x` from the minimap's left
-///  edge.
+/// `y` logical pixels from the top of the view and `x` from the minimap's left edge.
 /// Why:
 ///  The minimap stays still on screen while the content scrolls under it,
 /// so its place is fixed by the layout:
@@ -214,8 +213,7 @@ fn picture_shown(reader: &Reader) {
 
 /// The box and the picture's slide match `ide_app::minimap::Geometry` at every scroll offset,
 /// and track the scroll live:
-/// the first offset puts
-///  it at the top,
+/// the first offset puts it at the top,
 /// the last at the bottom of the track.
 #[test]
 fn the_box_matches_the_geometry_at_every_offset() {
@@ -415,8 +413,7 @@ fn a_press_across_the_minimap_puts_the_caret_in_the_same_share_of_the_text() {
 
 /// A press on the box starts a drag without a jump;
 /// the box follows the pointer one to one,
-/// the view scrolls at every
-///  step,
+/// the view scrolls at every step,
 /// both ends clamp,
 /// and after the button is released the pointer moves nothing.
 #[test]
@@ -928,8 +925,7 @@ fn a_fling_is_given_a_picture_that_reaches_the_bands_it_is_heading_toward() {
 /// A worker held at its gate never blocks the view:
 /// the window opens,
 /// scrolls,
-/// and takes a press while no picture
-///  exists,
+/// and takes a press while no picture exists,
 /// and the picture appears once the worker is released.
 #[test]
 fn a_held_worker_never_blocks_the_view() {
@@ -1167,8 +1163,7 @@ fn a_stale_picture_is_dropped_and_a_current_one_is_shown() {
 
 /// Syntax classes arriving rebuild the picture with the new colors,
 /// and the picture follows the scheme:
-/// light ink is
-///  darker than dark ink.
+/// light ink is darker than dark ink.
 #[test]
 fn highlights_and_the_scheme_rebuild_the_picture_in_the_palette_inks() {
     let project = memory_project("minimap-theme-");

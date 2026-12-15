@@ -107,8 +107,7 @@ fn a_new_width_does_only_the_work_it_needs() {
 }
 
 /// A new width packs and breaks only the lines near the view;
-/// the others keep what they had until the view comes
-///  near,
+/// the others keep what they had until the view comes near,
 /// and `stale_in` tells the window when that is.
 #[test]
 fn a_new_width_applies_to_the_lines_near_the_view_first() {

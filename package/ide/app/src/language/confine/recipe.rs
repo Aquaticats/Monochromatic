@@ -8,11 +8,9 @@
 //! and a private `/tmp` writable,
 //!  `/run` hidden,
 //!  no network,
-//!  and a cleared environment that
-//! receives only an allowlist.
+//!  and a cleared environment that receives only an allowlist.
 //!  The project is then bound again read-only at its own path,
-//!  so a
-//! project below `/tmp`,
+//!  so a project below `/tmp`,
 //!  `/run`,
 //!  or `/dev` stays visible.
 
@@ -36,8 +34,7 @@ use crate::language::launch::{
 ///       `Path`/`PathBuf` are borrowed and owned filesystem paths.
 /// Why:
 ///  A sorted table gives the same argument order on every launch,
-///  so tests can compare
-///      exact argument lists.
+///  so tests can compare exact argument lists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,8 +53,7 @@ use std::{
 /// The Node servers built on `vscode-languageserver` 9.0.1 check `process.kill(processId, 0)` every 3 s
 /// (`lib/node/main.js`) and exit with status 1 when the client's id is not visible;
 /// measured:
-/// all nine ended
-/// about 3 s after start with a pid namespace and stayed alive without one.
+/// all nine ended about 3 s after start with a pid namespace and stayed alive without one.
 pub const NO_PID_NAMESPACE: &[&str] = &[
     "typescript-native",
     "typescript-language-server",
@@ -79,11 +75,9 @@ pub const CARGO_SERVERS: &[&str] = &["rust-analyzer"];
 /// Inherited variables a server receives;
 ///  every other variable of the application is cleared,
 /// so credentials in the application's environment never reach project code.
-///  Bubblewrap adds
-/// `PWD` itself after clearing (measured).
+///  Bubblewrap adds `PWD` itself after clearing (measured).
 ///  Measured needs:
-///  without `PATH` the TypeScript 7
-/// launcher's `#!/usr/bin/env node` fails;
+///  without `PATH` the TypeScript 7 launcher's `#!/usr/bin/env node` fails;
 ///  without `RUSTUP_TOOLCHAIN` the rustup proxy starts the
 /// default toolchain's rust-analyzer instead of the one the user selected.
 pub const ALLOWED_ENVIRONMENT: &[&str] = &[
@@ -145,8 +139,7 @@ pub fn isolation(pid_namespace: bool) -> Vec<String> {
 
 /// What:
 ///  Build the complete launch for one server.
-///  `inherited` holds the application's values
-///       of the allowlisted variables,
+///  `inherited` holds the application's values of the allowlisted variables,
 ///  as `(name, value)` pairs.
 /// Why:
 ///  Kept free of system access so the exact command line can be tested anywhere.

@@ -1,10 +1,8 @@
 //! The language registry:
 //!  Helix's built-in definitions plus the application's overrides,
-//!  built
-//! in code.
+//!  built in code.
 //!  No workspace or user Helix configuration is ever read,
-//!  because a project-supplied
-//! `languages.toml` could replace a server's command.
+//!  because a project-supplied `languages.toml` could replace a server's command.
 
 /// The launch seam decides what is spawned for each server.
 use super::launch::{
@@ -39,8 +37,7 @@ use helix_core::syntax::{
 };
 /// What:
 ///  `HashMap` is a key-value table;
-///  `Path`/`PathBuf` are borrowed and owned filesystem
-///       paths;
+///  `Path`/`PathBuf` are borrowed and owned filesystem paths;
 ///  `Arc` is a thread-safe shared pointer (siblings:
 ///  `Rc`,
 ///  `Box`).
@@ -86,18 +83,14 @@ mod tools;
 /// How many request timeouts a server may take to answer `initialize`.
 ///
 /// helix-lsp sends `initialize` with the same timeout as every request,
-///  and a client whose
-/// `initialize` timed out can never be used:
-///  the late answer is discarded and helix-lsp does not
-/// ask again.
+///  and a client whose `initialize` timed out can never be used:
+///  the late answer is discarded and helix-lsp does not ask again.
 ///  A server that is merely slow to start,
 ///  for example on a busy machine,
-///  would then
-/// stay failed until the next file is displayed.
+///  would then stay failed until the next file is displayed.
 ///  Chosen,
 ///  not measured:
-///  three request timeouts
-/// keep a hung server reported as failed within a minute at Helix's default of 20 seconds.
+///  three request timeouts keep a hung server reported as failed within a minute at Helix's default of 20 seconds.
 const START_FACTOR: u64 = 3;
 
 /// What the registry remembers about one server definition besides what Helix holds.
@@ -110,8 +103,7 @@ struct Definition {
     ///  `u64` is an unsigned 64-bit integer.
     /// helix-lsp is given `START_FACTOR` times this,
     ///  the start allowance,
-    ///  and the worker bounds
-    /// every request it sends by this value itself.
+    ///  and the worker bounds every request it sends by this value itself.
     timeout: u64,
     /// Where the server's program was found,
     ///  before the launch policy;
@@ -168,8 +160,7 @@ struct Built {
 ///      application overrides,
 ///  executable resolution,
 ///  then the launch policy.
-///  Servers that are
-///      missing or refused are removed from every language so Helix can never start them.
+///  Servers that are missing or refused are removed from every language so Helix can never start them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

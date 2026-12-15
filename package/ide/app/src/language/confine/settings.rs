@@ -11,8 +11,7 @@ use serde_json::{
 /// What:
 ///  Set one nested member of a JSON object,
 ///  creating objects on the way.
-///  `&mut Value`
-///       lends the value for modification;
+///  `&mut Value` lends the value for modification;
 ///  `&[&str]` is a borrowed list of member names.
 /// Why:
 ///  Overrides are merged into a settings table the user of the seam already filled.
@@ -48,8 +47,7 @@ fn set_path(
 /// Why:
 ///  Without network,
 ///  automatic type acquisition can only fail;
-///  switching it off keeps the
-///      TypeScript servers from starting `npm` at all (measured in the confinement plan).
+///  switching it off keeps the TypeScript servers from starting `npm` at all (measured in the confinement plan).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

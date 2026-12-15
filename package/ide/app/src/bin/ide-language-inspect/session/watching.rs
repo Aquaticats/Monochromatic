@@ -1,6 +1,5 @@
 //! The inspection session's part in watching folders for the servers:
-//!  the relay the application's tick
-//! performs,
+//!  the relay the application's tick performs,
 //!  writing a file as another program would,
 //!  and waiting for the watched folders.
 

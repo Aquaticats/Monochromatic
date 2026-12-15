@@ -122,14 +122,12 @@ pub struct HintsSnapshot {
 
 /// What:
 ///  Compute the line range to request:
-///  one view height before the first visible line and
-///       two view heights after it,
+///  one view height before the first visible line and two view heights after it,
 ///  limited to the text.
 ///  The parentheses form a tuple.
 /// Why:
 ///  This is Helix's own rule (`helix-term/src/commands/lsp.rs`):
-///  some scrolling stays
-///      covered while the request remains far smaller than the whole file.
+///  some scrolling stays covered while the request remains far smaller than the whole file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,8 +208,7 @@ fn label(raw: lsp::InlayHintLabel) -> String {
 ///       `&Rope` and `&ServerIdentity` are lent read-only.
 /// Why:
 ///  Hints on a line the text does not have are dropped,
-///  because Helix's converter would
-///      otherwise place them at the end of the file;
+///  because Helix's converter would otherwise place them at the end of the file;
 ///  text edits and resolve data are ignored.
 ///
 /// In TS you'd write (pseudocode):

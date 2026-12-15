@@ -255,8 +255,7 @@ fn scrolling_inside_the_overscan_tile_does_no_source_work() {
 /// Leaving the tile queues one re-center for the worker:
 /// the window thread shapes,
 /// paints,
-/// and builds no image
-/// during the scroll,
+/// and builds no image during the scroll,
 /// the worker does the work,
 /// and the swapped-in image,
 /// its offset,

@@ -29,8 +29,7 @@ use crate::language::worker::Worker;
 /// Why:
 ///  States that exist before any wire traffic are replied at once:
 ///  no server,
-///  still
-///      starting,
+///  still starting,
 ///  out of sync,
 ///  unsupported.
 ///  Each asked server answers on its own later.
@@ -111,15 +110,12 @@ pub(in crate::language) async fn position(
 /// What:
 ///  Send a request again,
 ///  if its text is still displayed and its server still runs:
-///  a
-///       superseded one,
+///  a superseded one,
 ///  or one of the worker's own that timed out.
 /// Why:
 ///  A server answers `-32801` or `-32800` when its own state moved under the request;
-///  the
-///      same question is then valid a moment later.
-///  A timed-out hint or diagnostics request has
-///      nobody who would ask again,
+///  the same question is then valid a moment later.
+///  A timed-out hint or diagnostics request has nobody who would ask again,
 ///  so the worker does.
 ///
 /// In TS you'd write (pseudocode):

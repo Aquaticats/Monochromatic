@@ -3,8 +3,7 @@
 //!  hover,
 //!  hints,
 //!  diagnostics,
-//!  and
-//! the request states (unsupported,
+//!  and the request states (unsupported,
 //!  failed,
 //!  superseded,
 //!  empty,

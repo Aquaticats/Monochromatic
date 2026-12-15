@@ -38,8 +38,7 @@ const ROUNDS: usize = 64;
 /// What:
 ///  What measuring the requested tile found:
 /// the tile that holds only lines whose heights the map has,
-/// the offset the
-///  view moved to while the heights settled,
+/// the offset the view moved to while the heights settled,
 /// and whether the measurement finished.
 /// Why:
 ///  A measurement that spends an allowance can stop short,

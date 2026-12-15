@@ -37,21 +37,17 @@ use helix_lsp::LanguageServerId;
 mod start;
 
 /// Records of a server that ended unexpectedly or did not finish starting,
-///  with its last
-/// standard-error lines.
+///  with its last standard-error lines.
 mod report;
 
 /// What:
 ///  Remove one server process from helix-lsp's registry and record why.
-///  `usize` is the
-///       record's index in the session;
+///  `usize` is the record's index in the session;
 ///  `stop` says whether the process may still be running.
 /// Why:
 ///  helix-lsp never removes a client by itself.
-///  `remove_by_id` plus `force_shutdown` is used
-///      instead of `Registry::stop`,
-///  because `stop` leaves a marker that prevents every later
-///      start of that server name.
+///  `remove_by_id` plus `force_shutdown` is used instead of `Registry::stop`,
+///  because `stop` leaves a marker that prevents every later start of that server name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +127,7 @@ impl report::AfterEnd for SendEndCause {
 ///  Attach already running servers to a document outside the project;
 ///  nothing is started.
 /// Why:
-///  A dependency or standard-library file opened from a definition belongs to no project
-///      root of its own;
+///  A dependency or standard-library file opened from a definition belongs to no project root of its own;
 ///  only the servers the project already runs are asked about it.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,8 +152,7 @@ fn attach_running(
 ///  Resolve the displayed document's language and attach its servers.
 /// Why:
 ///  This is the single path by which a server comes to serve a document,
-///  used when a file
-///      is displayed and when an exited server is started again.
+///  used when a file is displayed and when an exited server is started again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,8 +257,7 @@ pub(super) async fn revive(worker: &mut Worker) -> bool {
 ///  and open the document.
 /// Why:
 ///  helix-lsp injects a synthetic `initialized` notification for exactly this;
-///  Helix's
-///      editor sends `workspace/didChangeConfiguration` at the same point.
+///  Helix's editor sends `workspace/didChangeConfiguration` at the same point.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -294,8 +287,7 @@ pub(super) fn initialized(
 ///  remove it from helix-lsp's registry and from the session.
 /// Why:
 ///  Without removal the registry would hand the dead client out again,
-///  and a kept client
-///      would leave the ended process unreaped.
+///  and a kept client would leave the ended process unreaped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -346,8 +338,7 @@ pub(super) fn exited(
 ///  stop it.
 /// Why:
 ///  helix-lsp reports neither an error answer to `initialize` nor a missing answer;
-///  time is
-///      the only signal that the start failed.
+///  time is the only signal that the start failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

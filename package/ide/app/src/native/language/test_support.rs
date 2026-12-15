@@ -2,11 +2,9 @@
 //!  for window tests of language navigation.
 //!
 //! `test:native` runs every test in its own process (nextest's default),
-//!  so a test may make its
-//! disposable project the working directory,
+//!  so a test may make its disposable project the working directory,
 //!  as the application does at startup;
-//!  Helix roots
-//! servers there.
+//!  Helix roots servers there.
 //!  The scripted server is the `ide-scripted-lsp` binary beside the test binary,
 //! built by the task before the tests run;
 //!  its answers come from `IDE_SCRIPTED_*` variables.

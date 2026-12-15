@@ -5,8 +5,7 @@
 //!  The `notices` task runs cargo-about with the package's `about.toml` and `about.json.hbs`,
 //!       which writes `target/crate-licenses.json`;
 //!  `build.rs` embeds that file as [`PATH`].
-//!  [`parse`]
-//!       reads it back,
+//!  [`parse`] reads it back,
 //!  and [`CrateLicense::heading`] and [`CrateLicense::origin`] give each distinct
 //!       license text the lines `--licenses` prints above it.
 //! Why:
@@ -26,8 +25,7 @@ use serde::Deserialize;
 ///  Where the crate license list sits in the embedded table.
 /// Why:
 ///  Beside the other license texts below `LICENSES/`;
-///  `--licenses` prints it entry by entry
-///      instead of as one raw file.
+///  `--licenses` prints it entry by entry instead of as one raw file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +113,7 @@ pub struct CrateRef {
 ///  `serde_json::from_slice` decodes JSON bytes into the types here.
 /// Why:
 ///  The bytes were digest-checked already,
-///  so a decoding failure means the build wrote a list
-///      this program does not understand,
+///  so a decoding failure means the build wrote a list this program does not understand,
 ///  which a fresh build fixes.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,14 +131,12 @@ pub fn parse(bytes: &[u8]) -> Result<CrateLicenses> {
 
 /// What:
 ///  The part of a crate file path from the crate's own folder on,
-///  for example
-///       `anyhow-1.0.104/LICENSE-MIT`.
+///  for example `anyhow-1.0.104/LICENSE-MIT`.
 ///  `split_once` divides a text at the first occurrence.
 /// Why:
 ///  cargo-about records where the build container keeps crate sources (`/cargo/registry/src/
 ///      <index>/...` or `/cargo/git/checkouts/<repository>/<revision>/...`);
-///  only the crate part
-///      means anything to a reader.
+///  only the crate part means anything to a reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,8 +172,7 @@ fn crate_relative(source: &str) -> &str {
 
 /// What:
 ///  Lay `items` out after `prefix` in lines of at most [`WIDTH`] characters,
-///  continuing lines
-///       indented by the prefix's width.
+///  continuing lines indented by the prefix's width.
 ///  An item longer than a line stays whole on its own line.
 /// Why:
 ///  Keeps a long crate list readable in a terminal and in a pager.
@@ -246,8 +240,7 @@ impl CrateLicense {
     ///       then where the text comes from.
     /// Why:
     ///  Each crate's terms must be findable by its name and version;
-    ///  the source tells whether
-    ///      the text is the crate's own file or the standard text of the license.
+    ///  the source tells whether the text is the crate's own file or the standard text of the license.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

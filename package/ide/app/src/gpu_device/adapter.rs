@@ -25,8 +25,7 @@ pub const POWER_VALUES: &str = "low, high, none";
 /// Why:
 ///  Every other kind
 ///  (the CPU kind above all,
-///  but also virtual and unknown ones)
-///  is refused,
+///  but also virtual and unknown ones) is refused,
 ///  so no CPU adapter is ever chosen.
 ///
 /// In TS you'd write (pseudocode):

@@ -74,8 +74,7 @@ fn unanswered_request_times_out() {
     );
 }
 
-/// A request keeps the request timeout although the server may take three request timeouts to
-/// start:
+/// A request keeps the request timeout although the server may take three request timeouts to start:
 ///  an answer that comes after the request timeout is a timeout.
 #[test]
 fn request_keeps_the_request_timeout_while_the_start_allowance_is_longer() {

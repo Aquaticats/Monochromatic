@@ -2,8 +2,7 @@
 //!  pointer hits,
 //!  the caret,
 //!  selection and range rectangles,
-//!  and moving
-//! the frame when only rows above it changed.
+//!  and moving the frame when only rows above it changed.
 
 /// The frame record these methods belong to and the width of a selected line end.
 use super::{
@@ -34,16 +33,13 @@ impl ShapedView {
     /// What:
     ///  Move this frame to where `map` puts its first line,
     ///  without reshaping or repainting;
-    ///  the answer
-    ///       says whether anything moved.
+    ///  the answer says whether anything moved.
     ///  `&RowMap` lends the window's current mapping.
     /// Why:
     ///  Virtual rows can appear or change above the materialized lines.
-    ///  The frame's own pixels are then
-    ///      still right,
+    ///  The frame's own pixels are then still right,
     ///  only its place in the text is not:
-    ///  every row top and every cached rectangle shifts by
-    ///      the same amount.
+    ///  every row top and every cached rectangle shifts by the same amount.
     ///  The caller must have checked that the materialized lines themselves are unchanged.
     ///
     /// In TS you'd write (pseudocode):

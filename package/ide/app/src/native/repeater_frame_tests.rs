@@ -3,8 +3,7 @@
 //!
 //! Slint 1.18.1 makes the instances of a repeater before it begins a frame
 //!  (`WindowInner::draw_contents` calls `ensure_tree_instantiated` first,
-//!  `i-slint-core-1.18.1/window.rs` line 1846)
-//!  and calls the rendering notifier inside the frame,
+//!  `i-slint-core-1.18.1/window.rs` line 1846) and calls the rendering notifier inside the frame,
 //!  after that and before the items are visited
 //!  (`i-slint-renderer-femtovg-1.18.1/lib.rs` line 260).
 //! The frame then draws the instances that exist,

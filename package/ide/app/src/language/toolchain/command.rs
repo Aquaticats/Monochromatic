@@ -46,8 +46,7 @@ use std::{
 /// What:
 ///  Variables that name places and nothing else,
 ///  passed on when the application has them:
-///  the home directory (the parent of the machine's toolchain root)
-///  and the XDG base directories.
+///  the home directory (the parent of the machine's toolchain root) and the XDG base directories.
 /// Why:
 ///  The lookup's launcher derives the machine's toolchain root from these,
 ///  and they name places,
@@ -63,8 +62,7 @@ pub const LOCATION_VARIABLES: &[&str] =
 ///  its program,
 /// its arguments and the directory it runs in.
 /// Why:
-///  The project is named only as the working directory and inside the absolute
-///  program path,
+///  The project is named only as the working directory and inside the absolute program path,
 ///  so a directory name that starts with a dash can never be read as an option.
 ///
 /// In TS you'd write (pseudocode):

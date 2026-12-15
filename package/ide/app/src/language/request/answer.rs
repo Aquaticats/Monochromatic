@@ -78,8 +78,7 @@ fn is_server_answer(payload: &Payload) -> bool {
 ///  Complete one finished request.
 ///  `Answer` is moved in and taken apart.
 /// Why:
-///  An answer to a request sent for the displayed text also ends that server's hold on
-///      unversioned diagnostics,
+///  An answer to a request sent for the displayed text also ends that server's hold on unversioned diagnostics,
 ///  because it shows the server processed the latest change.
 ///
 /// In TS you'd write (pseudocode):

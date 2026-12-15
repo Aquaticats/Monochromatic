@@ -65,8 +65,7 @@ impl Capture {
     }
 }
 
-/// Install the application's log pipeline with every worker record and every helix-lsp record
-/// visible,
+/// Install the application's log pipeline with every worker record and every helix-lsp record visible,
 ///  writing into a capture.
 ///  Once per process,
 ///  so each test runs in its own child.
@@ -136,14 +135,11 @@ pub fn assert_record(
 /// One clean lifetime in which the server produces all three record shapes helix-lsp logs at ERROR
 /// for a healthy server:
 ///  a line on standard error at shutdown,
-///  as TypeScript 7's server writes
-/// `context canceled`;
+///  as TypeScript 7's server writes `context canceled`;
 ///  a `-32801` answer that the worker asks again for;
-///  and the end of standard
-/// error when the process ends.
+///  and the end of standard error when the process ends.
 ///  The server also writes a line at its start,
-///  so the worker holds
-/// kept lines that a clean shutdown must not report.
+///  so the worker holds kept lines that a clean shutdown must not report.
 ///  Returns the whole log.
 pub fn log_of_a_clean_lifetime(root: &Path) -> String {
     let capture = capture_the_log();

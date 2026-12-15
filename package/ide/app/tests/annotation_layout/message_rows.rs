@@ -23,8 +23,7 @@ use ide_app::virtual_row::{
 /// Message rows follow the hint rows,
 ///  start at the pixel x of their diagnostic,
 ///  take their severity's ink,
-///  and
-/// the last one sits directly on the code row;
+///  and the last one sits directly on the code row;
 ///  a continued row is indented.
 #[test]
 fn message_rows_start_at_their_diagnostic_and_sit_tight_on_the_code_row() {
@@ -79,8 +78,7 @@ fn message_rows_start_at_their_diagnostic_and_sit_tight_on_the_code_row() {
 /// Virtual rows never change the geometry inside a code row:
 ///  every caret x,
 ///  hit,
-///  and range width is the same
-/// with and without a block above the line;
+///  and range width is the same with and without a block above the line;
 ///  only the row's top differs,
 ///  by the block's height.
 #[test]

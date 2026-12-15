@@ -7,8 +7,7 @@
 //!  the stamp,
 //!  the text,
 //!  the column unit,
-//!  and the server
-//! process it was sent to.
+//!  and the server process it was sent to.
 //!  The answer is converted against that ticket,
 //!  never against later state.
 
@@ -36,12 +35,10 @@ use helix_lsp::{
 ///  heap-stored promise
 ///       whose concrete type is erased;
 ///  `PathBuf` is an owned filesystem path;
-///  `Duration` is a
-///       time span.
+///  `Duration` is a time span.
 /// Why:
 ///  Each helix-lsp request method returns a differently typed future;
-///  erasing the type lets
-///      one place await all five.
+///  erasing the type lets one place await all five.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,15 +117,13 @@ pub(super) enum Ask {
 
 /// What:
 ///  Everything a late answer needs to be judged and converted,
-///  captured when the request
-///       is sent.
+///  captured when the request is sent.
 ///  `u32` is an unsigned 32-bit count (siblings:
 ///  `u64`,
 ///  `usize`).
 /// Why:
 ///  An answer must be converted against the text it was asked about,
-///  and tagged with the
-///      revision and server process it belongs to,
+///  and tagged with the revision and server process it belongs to,
 ///  so the interface can drop it when stale.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,12 +219,10 @@ pub(super) type AnswerFuture = Pin<Box<dyn Future<Output = Answer> + Send>>;
 
 /// What:
 ///  Store any future that yields a payload on the heap behind the erased type.
-///  `F` is one
-///       type parameter:
+///  `F` is one type parameter:
 ///  "some future that yields a `Payload`,
 ///  may move between threads,
-///  and
-///       borrows nothing".
+///  and borrows nothing".
 /// Why:
 ///  Five differently typed futures then fit one variable and one place that awaits them.
 ///
@@ -246,21 +239,18 @@ where
 
 /// What:
 ///  Await one helix-lsp request for at most `seconds`;
-///  a request still unanswered then
-///       fails as timed out.
+///  a request still unanswered then fails as timed out.
 ///  `T` is one type parameter:
 ///  whatever the request yields.
 ///       `tokio::time::timeout` returns `Err` when the time passed first;
-///  `jsonrpc::Id::Null`
-///       stands for the request number,
+///  `jsonrpc::Id::Null` stands for the request number,
 ///  which helix-lsp does not hand out.
 /// Why:
 ///  helix-lsp is given the server's start allowance,
 ///  a multiple of the request timeout,
 ///  so
 ///      that a slow `initialize` is still accepted;
-///  every other request keeps the configured
-///      request timeout through this bound,
+///  every other request keeps the configured request timeout through this bound,
 ///  and fails exactly as a helix-lsp timeout does.
 ///
 /// In TS you'd write (pseudocode):

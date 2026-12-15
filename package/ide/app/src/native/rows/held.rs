@@ -27,8 +27,7 @@ use std::time::{
 ///  How long the space of a replaced text's virtual rows stays open while nothing is painted in it.
 /// Why:
 ///  Hints for a reloaded text were measured to arrive 20 to 40 ms after the reload;
-///  one second covers that
-///      many times over,
+///  one second covers that many times over,
 ///  and space that no answer fills does not stay empty for long.
 ///
 /// In TS you'd write (pseudocode):
@@ -45,8 +44,7 @@ const ROW_HOLD: Duration = Duration::from_millis(1000);
 ///  the answer is a list of triples.
 /// Why:
 ///  The rows of the old text are never painted for the new one,
-///  but their space is held open so lines the
-///      change did not touch stay where they are.
+///  but their space is held open so lines the change did not touch stay where they are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,13 +68,11 @@ pub(in crate::native) fn carried(
 /// What:
 ///  After the change was applied,
 ///  hold the `carried` space above the lines the positions now lie on,
-///  and
-///       rebuild the map.
+///  and rebuild the map.
 ///  `Vec<...>` is moved in.
 /// Why:
 ///  Hint space is given up as soon as hints for those lines arrive;
-///  message space stays until its time
-///      has passed,
+///  message space stays until its time has passed,
 ///  because diagnostics of one text arrive in several parts.
 ///
 /// In TS you'd write (pseudocode):

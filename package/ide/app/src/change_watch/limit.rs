@@ -1,10 +1,8 @@
 //! Retries while this user's inotify watch limit is reached.
 //! The limit is shared by every program of the user,
-//!  so a failed watch is usually not this application's
-//! doing,
+//!  so a failed watch is usually not this application's doing,
 //!  and retrying every directory on every safety sweep would only add failing calls.
-//!  After the first
-//! failure,
+//!  After the first failure,
 //!  a sweep may retry only when the backoff allows;
 //!  a change of what is shown retries at once.
 

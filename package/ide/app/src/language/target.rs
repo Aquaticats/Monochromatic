@@ -33,14 +33,12 @@ use std::{
 
 /// What:
 ///  An `enum` with data in a variant is a tagged union.
-///  `#[derive(...)]` asks the compiler
-///       to generate copying,
+///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing,
 ///  and equality for it.
 /// Why:
 ///  A target is refused for exactly one of these reasons,
-///  and the reader must be able to
-///      say which instead of showing "no result".
+///  and the reader must be able to say which instead of showing "no result".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,12 +123,10 @@ pub enum Classified {
 
 /// What:
 ///  Classify one address against the canonical project root.
-///  `&lsp::Url` and `&Path` lend
-///       the inputs read-only.
+///  `&lsp::Url` and `&Path` lend the inputs read-only.
 /// Why:
 ///  Containment is judged on the resolved location,
-///  so a link inside the project that
-///      leads elsewhere counts as outside,
+///  so a link inside the project that leads elsewhere counts as outside,
 ///  and two spellings of one path compare equal.
 ///
 /// In TS you'd write (pseudocode):

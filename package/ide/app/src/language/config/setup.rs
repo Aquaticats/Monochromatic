@@ -28,8 +28,7 @@ use std::path::PathBuf;
 
 /// What:
 ///  How the embedding application sets the Language module up.
-///  `Option<...>` fields are
-///       "a value,
+///  `Option<...>` fields are "a value,
 ///  or nothing".
 /// Why:
 ///  The launch policy and the private state directory are decided by the application;
@@ -53,11 +52,9 @@ pub struct LanguageSetup {
     ///  needed by confining policies.
     pub state_root: Option<PathBuf>,
     /// Extra language and server definitions in Helix's `languages.toml` syntax,
-    ///  merged over the
-    /// built-in ones.
+    ///  merged over the built-in ones.
     ///  This is for definitions the application itself supplies;
-    ///  it must never be
-    /// filled from a project or user file.
+    ///  it must never be filled from a project or user file.
     pub extra_languages: Option<String>,
 }
 
@@ -76,8 +73,7 @@ pub struct LanguageSetup {
 impl Default for LanguageSetup {
     /// Build the production setup:
     ///  every server confined by bubblewrap,
-    ///  with private state
-    /// below the user's cache directory,
+    ///  with private state below the user's cache directory,
     ///  and the toolchain lookup run in that confinement too.
     fn default() -> Self {
         return Self {
@@ -94,8 +90,7 @@ impl LanguageSetup {
     /// What:
     ///  A setup whose servers run without any confinement and that never runs the lookup.
     /// Why:
-    ///  Only for tests with the scripted server and for guard controls on disposable
-    ///      projects;
+    ///  Only for tests with the scripted server and for guard controls on disposable projects;
     ///  a real server launched this way can write into the project.
     ///
     /// In TS you'd write (pseudocode):

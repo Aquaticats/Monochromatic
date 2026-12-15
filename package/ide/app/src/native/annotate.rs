@@ -1,6 +1,5 @@
 //! Inlay hints and diagnostics enter the window here.
-//!  The renderer paints only snapshots stamped with the
-//! displayed file generation and revision,
+//!  The renderer paints only snapshots stamped with the displayed file generation and revision,
 //!  and only their part inside the materialized rows.
 //!
 //! Snapshots live in `State::annotations`,
@@ -21,13 +20,11 @@
 //!  the frame stamp repaints the source image only
 //! when that part or its inks changed.
 //!  Reloads and file switches need no call:
-//!  a held snapshot stops matching
-//! the displayed stamp and is no longer painted.
+//!  a held snapshot stops matching the displayed stamp and is no longer painted.
 
 /// The parent's rendering entry point,
 ///  used only by `set_annotations`,
-///  which exists only in tests and
-/// debug builds;
+///  which exists only in tests and debug builds;
 ///  release builds would report the import as unused.
 #[cfg(any(test, debug_assertions))]
 use super::render;
@@ -101,8 +98,7 @@ const DESCRIBED_PROBLEMS: usize = 8;
 ///       Snapshots for another file generation or revision are kept but never painted.
 /// Why:
 ///  Tests and the inspection path install a complete set in one call.
-///  Handing back the same snapshots
-///      does nothing;
+///  Handing back the same snapshots does nothing;
 ///  a change repaints only when the visible annotations differ,
 ///  which the frame stamp decides.
 ///
@@ -113,12 +109,10 @@ const DESCRIBED_PROBLEMS: usize = 8;
 /// ```
 ///
 /// Built only for tests and debug builds (`#[cfg(any(test, debug_assertions))]`),
-///  because its only
-/// production caller,
+///  because its only production caller,
 ///  the inspection path,
 ///  is itself debug-only;
-///  a release build would otherwise
-/// report the function as unused.
+///  a release build would otherwise report the function as unused.
 #[cfg(any(test, debug_assertions))]
 pub(super) fn set_annotations(
     window: &AppWindow,
@@ -216,8 +210,7 @@ fn first_block_from(
 
 /// What:
 ///  The annotations of the materialized rows:
-///  their blocks of virtual rows and the diagnostics touching
-///       them,
+///  their blocks of virtual rows and the diagnostics touching them,
 ///  or nothing for stale snapshots;
 ///  `Arc` lets the frame stamp and the layout share one list.
 /// Why:
@@ -261,16 +254,13 @@ pub(super) fn visible(
 ///  The problems at the caret as one text,
 ///  worst first,
 ///  each spelled out in full;
-///  empty when the caret
-///       touches no diagnostic.
+///  empty when the caret touches no diagnostic.
 /// Why:
 ///  The source view's accessible description starts with it,
-///  so assistive technology reads every problem
-///      at the caret completely,
+///  so assistive technology reads every problem at the caret completely,
 ///  also one whose message rows are cut.
 ///  Every render recomputes it,
-///  because any
-///      caret movement can enter or leave a range.
+///  because any caret movement can enter or leave a range.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

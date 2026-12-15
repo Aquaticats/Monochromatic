@@ -21,10 +21,8 @@ use serde_json::{
 /// What:
 ///  `HashMap` is a key-value table;
 ///  `File` an open file;
-///  `BufRead` and `Write` are
-///       the reading and writing interfaces;
-///  `Mutex` guards a value so one thread uses it at a
-///       time;
+///  `BufRead` and `Write` are the reading and writing interfaces;
+///  `Mutex` guards a value so one thread uses it at a time;
 ///  `mpsc` channels pass owned messages between threads;
 ///  `Duration` is a time span;
 ///       `SystemTime` and `UNIX_EPOCH` read the wall clock.
@@ -92,8 +90,7 @@ pub struct Wire {
 impl Wire {
     /// What:
     ///  Open the report file for appending when a path is given.
-    ///  `Option<&Path>` is "a
-    ///       borrowed path,
+    ///  `Option<&Path>` is "a borrowed path,
     ///  or nothing";
     ///  `io::Result<Self>` is success with a value or an I/O error.
     /// Why:
@@ -124,8 +121,7 @@ impl Wire {
     ///       `mut message` lets this function add the version field.
     /// Why:
     ///  The protocol requires a byte-length header before every JSON body.
-    ///  The `sent` line
-    ///      tells a test,
+    ///  The `sent` line tells a test,
     ///  or a person reading a failure,
     ///  when the server wrote each message.
     ///
@@ -162,8 +158,7 @@ impl Wire {
     /// What:
     ///  Append one JSON line to the report,
     ///  if a report was requested,
-    ///  with the wall-clock
-    ///       time in milliseconds as `at`.
+    ///  with the wall-clock time in milliseconds as `at`.
     ///  `mut entry` lets this function add that field.
     /// Why:
     ///  The times of the server's lines and of the client's log tell which side stalled.
@@ -262,8 +257,7 @@ impl Wire {
 /// What:
 ///  Read one framed message,
 ///  or nothing at end of input.
-///  `&mut impl BufRead` lends any
-///       buffered reader for reading.
+///  `&mut impl BufRead` lends any buffered reader for reading.
 /// Why:
 ///  The client closes standard input when it drops the server;
 ///  that must end the loop.

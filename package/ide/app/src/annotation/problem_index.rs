@@ -76,8 +76,7 @@ pub(super) fn first_reaching(
 /// What:
 ///  Flatten every group of `diagnostics` into one list ordered by start,
 ///  then end,
-///  with the furthest end so
-///       far beside it;
+///  with the furthest end so far beside it;
 ///  `Option<&DiagnosticsSnapshot>` lends a snapshot or nothing;
 ///  the answer is a pair (tuple).
 /// Why:

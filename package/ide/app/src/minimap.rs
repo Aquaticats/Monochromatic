@@ -7,8 +7,7 @@
 //! the track,
 //! how far a long text's picture has slid past it,
 //! the viewport box,
-//! and the maps between a
-//!  position on the minimap,
+//! and the maps between a position on the minimap,
 //! a scroll offset,
 //! and a visual row of the vertical mapping.
 //!

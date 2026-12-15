@@ -32,8 +32,7 @@ use ide_app::{
 
 /// Message rows break to the text area:
 /// the same message takes more rows at a narrow width,
-/// the block is as tall as
-///  its rows,
+/// the block is as tall as its rows,
 /// a wide text area changes nothing,
 /// and no row is wider than the area.
 #[test]

@@ -117,8 +117,7 @@ pub(super) static OFF_WORKER_BUILDS: AtomicU64 = AtomicU64::new(0);
 /// and the annotations).
 /// Why:
 ///  A request is posted only when this changes,
-/// and a finished picture is shown only while it still describes
-///  the displayed text;
+/// and a finished picture is shown only while it still describes the displayed text;
 /// the accept rule compares its stamp with the window's.
 ///  The scroll offset is none of it but through the bands it shows:
 /// a scroll that keeps the same bands moves the picture and the viewport box in the markup.

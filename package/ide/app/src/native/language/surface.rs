@@ -4,8 +4,7 @@
 //!  and when it goes away.
 //!
 //! The popup shows hover content or a note beside the line of the position it is about,
-//!  never
-//! over that line.
+//!  never over that line.
 //!  It goes away on Escape,
 //!  caret movement,
 //!  scrolling,
@@ -14,8 +13,7 @@
 //! and,
 //!  for a pointer hover,
 //!  when the pointer leaves both the source and the popup.
-//!  The list
-//! closes on Escape,
+//!  The list closes on Escape,
 //!  an outside click,
 //!  a choice,
 //!  a reload,
@@ -63,17 +61,14 @@ use std::{
 ///  the stamp,
 ///  the caret,
 ///  the scroll offset,
-///  and where
-///       the anchoring line's code row stood relative to the top edge of the view at that moment.
+///  and where the anchoring line's code row stood relative to the top edge of the view at that moment.
 /// Why:
 ///  Any later difference means the reader moved on,
 ///  which dismisses the surface.
-///  Scrolling is
-///      told from virtual rows arriving:
+///  Scrolling is told from virtual rows arriving:
 ///  rows above the view change the offset while the line stays
 ///      where it is on screen,
-///  and rows between the top edge and the line move the line while the
-///      offset stays;
+///  and rows between the top edge and the line move the line while the offset stays;
 ///  only the reader's own scrolling changes both.
 ///
 /// In TS you'd write (pseudocode):
@@ -128,8 +123,7 @@ pub(super) enum Shown {
 ///  the displayed stamp,
 ///  the caret head,
 ///  the scroll offset,
-///  and where the
-///       anchoring line's code row stands relative to the top edge of the view.
+///  and where the anchoring line's code row stands relative to the top edge of the view.
 /// Why:
 ///  Recorded when a surface opens and compared on every tick afterwards.
 ///
@@ -164,12 +158,10 @@ pub(super) fn displayed(state: &State) -> DocumentStamp {
 ///  Tell the window which character the surface belongs to:
 ///  its line,
 ///  its x,
-///  and where everything that
-///       line owns lies vertically.
+///  and where everything that line owns lies vertically.
 /// Why:
 ///  The markup turns these into window coordinates that follow layout and scrolling;
-///  the vertical place
-///      comes from the row map,
+///  the vertical place comes from the row map,
 ///  so the surface covers neither the code row nor the line's virtual rows.
 ///
 /// In TS you'd write (pseudocode):

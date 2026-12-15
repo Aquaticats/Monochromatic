@@ -1,10 +1,8 @@
 //! Which hints and diagnostics a frame paints:
 //!  stale snapshots paint nothing,
-//!  hints are grouped by line and
-//! accumulated per revision,
+//!  hints are grouped by line and accumulated per revision,
 //!  underline windows are bounded to the materialized rows,
-//!  multi-line ranges above a
-//! window are found,
+//!  multi-line ranges above a window are found,
 //!  problems at the caret are listed worst first,
 //!  and space is held across a reload.
 //!

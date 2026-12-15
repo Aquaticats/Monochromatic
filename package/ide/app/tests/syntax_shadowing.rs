@@ -1,13 +1,10 @@
 //! Highlighting reads only the application's own runtime:
-//!  a query file below
-//! `$XDG_CONFIG_HOME/helix/runtime`,
-//!  which Helix's own lookup prefers over every other runtime
-//! directory,
+//!  a query file below `$XDG_CONFIG_HOME/helix/runtime`,
+//!  which Helix's own lookup prefers over every other runtime directory,
 //!  must not replace a bundled query.
 //!
 //! The case comes from the packaged-application check of 2026-10-05:
-//!  an empty
-//! `queries/sql/highlights.scm` there turned SQL into plain text (16 colored spans without it,
+//!  an empty `queries/sql/highlights.scm` there turned SQL into plain text (16 colored spans without it,
 //!  0 with it).
 
 /// Canonical text and the application-owned highlighting engine.

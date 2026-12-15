@@ -62,8 +62,7 @@ pub(super) const PULL_RETRY_DELAY: Duration = Duration::from_millis(500);
 ///       `Result<RequestOutcome, helix_lsp::Error>` is the converted outcome or the request error.
 /// Why:
 ///  A superseded answer for text that is no longer displayed is dropped;
-///  for displayed text
-///      the request is sent again a bounded number of times before it is reported as superseded.
+///  for displayed text the request is sent again a bounded number of times before it is reported as superseded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -113,11 +112,9 @@ pub(super) fn replied(
 ///  `owes` is the new value of its flag.
 /// Why:
 ///  An answer settles what was owed;
-///  a request that stayed unanswered through its retries
-///      is owed until the server is asked again.
+///  a request that stayed unanswered through its retries is owed until the server is asked again.
 ///  Position requests have a waiting reader,
-///  who
-///      is told the outcome,
+///  who is told the outcome,
 ///  so nothing is recorded for them.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,19 +146,15 @@ pub(super) fn record(
 
 /// What:
 ///  Continue a failed request the worker made on its own for the displayed text.
-///  `wait`
-///       is "how long until it is sent again",
-///  or nothing for a failure that asking again
-///       cannot change.
+///  `wait` is "how long until it is sent again",
+///  or nothing for a failure that asking again cannot change.
 ///  `&helix_lsp::Error` lends the failure for the log.
 /// Why:
 ///  Nobody else asks for hints or pull diagnostics again,
 ///  so a request that was superseded
 ///      or timed out is sent again a bounded number of times.
-///  When those are used up the
-///      server owes the answer,
-///  and `request::catch_up` asks once more when it next sends
-///      anything.
+///  When those are used up the server owes the answer,
+///  and `request::catch_up` asks once more when it next sends anything.
 ///  A failure the server stated itself is final for this text.
 ///
 /// In TS you'd write (pseudocode):

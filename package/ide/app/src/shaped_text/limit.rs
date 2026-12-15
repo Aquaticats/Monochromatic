@@ -132,8 +132,7 @@ pub fn raster_fits(
 ///  16 pixels in a tile and 16 tiles in a bin.
 /// Why:
 ///  Vello 0.11 counts the bins a render covers (`vello-0.11.0/src/render.rs`,
-/// the warning "Trying to paint too large
-///  image") and a texture is cut into bins from its top left corner,
+/// the warning "Trying to paint too large image") and a texture is cut into bins from its top left corner,
 ///  so a texture off this grid counts the partial bin at its right and bottom edges whole.
 ///
 /// In TS you'd write (pseudocode):
@@ -351,13 +350,11 @@ pub fn stack_cap(
 ///  and never more than [`stack_cap`].
 /// Why:
 ///  A tile is a stack of textures of the text area's width,
-/// so a window larger than one texture allows gets
-///  several,
+/// so a window larger than one texture allows gets several,
 /// but a tile that the view and its overscan do not need is not made:
 ///  a line wrapped to thousands of rows is cut to the rows near the view exactly as it was
 ///  when a tile was one texture,
-/// and only a window whose three views are taller than one texture
-///  stacks more.
+/// and only a window whose three views are taller than one texture stacks more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,11 +382,9 @@ pub fn tile_cap(
 /// Why:
 ///  The rounding to whole code rows adds up to two rows,
 /// and the cap leaves only one,
-/// so the height is cut back to the
-///  rows the cap allows;
+/// so the height is cut back to the rows the cap allows;
 /// a view taller than the cap can never be held by such a tile,
-/// so it is placed again at every
-///  scroll step,
+/// so it is placed again at every scroll step,
 /// as a window that tall has no better answer.
 ///
 /// In TS you'd write (pseudocode):

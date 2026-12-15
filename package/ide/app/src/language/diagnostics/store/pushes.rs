@@ -76,12 +76,10 @@ impl DiagnosticStore {
 
     /// What:
     ///  Record an accepted reload and return its number.
-    ///  `&[ServerIdentity]` lends a list
-    ///       of the servers that hold the document open.
+    ///  `&[ServerIdentity]` lends a list of the servers that hold the document open.
     /// Why:
     ///  Every pushed set of the previous revision is invalid at once,
-    ///  and each server's
-    ///      unversioned pushes are kept back until it has demonstrably processed the change or
+    ///  and each server's unversioned pushes are kept back until it has demonstrably processed the change or
     ///      the fixed delay passed.
     ///  Sets kept for the previous revision are dropped with its holds.
     ///
@@ -130,8 +128,7 @@ impl DiagnosticStore {
     }
 
     /// What:
-    ///  Judge one `publishDiagnostics` notification for the displayed file and store it when
-    ///       accepted.
+    ///  Judge one `publishDiagnostics` notification for the displayed file and store it when accepted.
     ///  `version` is the optional document version the server attached;
     ///       `line_count` is the number of lines of the displayed text.
     /// Why:

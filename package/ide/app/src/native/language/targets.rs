@@ -45,8 +45,7 @@ use std::{
 ///  One openable place:
 ///  a canonical file,
 ///  whether it lies outside the project,
-///  the
-///       zero-based line,
+///  the zero-based line,
 ///  and character offsets when the target text could be read.
 /// Why:
 ///  The file-open path keeps it until the file is installed,
@@ -74,8 +73,7 @@ pub(in crate::native) struct Jump {
 ///       `&Jump` lends the target.
 /// Why:
 ///  Offsets older than the displayed text are clamped to it;
-///  without offsets the line start
-///      is used,
+///  without offsets the line start is used,
 ///  so a target always lands on its line.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,8 +112,7 @@ pub(in crate::native) fn place(
 
 /// What:
 ///  Open one target.
-///  `Err(String)` is the sentence to show for a target that cannot be
-///       opened;
+///  `Err(String)` is the sentence to show for a target that cannot be opened;
 ///  `navigation` opens a file other than the displayed one.
 /// Why:
 ///  Unavailable locations are explained,
@@ -163,8 +160,7 @@ pub(super) fn open(
 /// What:
 ///  List rows for targets:
 ///  a path relative to the project and a one-based line,
-///  or the
-///       server's address;
+///  or the server's address;
 ///  the detail marks outside-project and unopenable entries.
 /// Why:
 ///  The list shows editord's `path:line` labels;

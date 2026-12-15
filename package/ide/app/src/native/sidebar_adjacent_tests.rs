@@ -23,8 +23,7 @@ use super::sidebar_tests::{
 use crate::native::waiting_tests::Waiting;
 /// Window ownership for closing the fixture,
 ///  the left pointer button for a scrollbar drag,
-///  and the
-/// wheel event a windowing backend reports.
+///  and the wheel event a windowing backend reports.
 use slint::{
     ComponentHandle,
     LogicalPosition,
@@ -35,13 +34,11 @@ use slint::{
 };
 
 /// The last tree pixel left of the zone activates its row,
-///  a click on any of the zone's five columns does
-/// nothing,
+///  a click on any of the zone's five columns does nothing,
 ///  and the first source pixel right of the zone places the caret,
 ///  at the default,
 ///  narrowest,
-///  and
-/// widest sidebar.
+///  and widest sidebar.
 #[test]
 fn clicks_beside_the_divider_reach_tree_rows_and_source_at_every_width() {
     // Six rows do not overflow, so no tree scrollbar sits between the rows and the divider.

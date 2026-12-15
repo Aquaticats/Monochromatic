@@ -1,8 +1,7 @@
 //! The window thread's own step when the wrap width changes:
 //!  the lines near the view are broken again and the tile is painted for the new width before the next frame,
 //!  within a counted allowance,
-//! and a change that does not fit the allowance goes to the tile worker as a scroll
-//!  re-center does.
+//! and a change that does not fit the allowance goes to the tile worker as a scroll re-center does.
 
 /// The parent state,
 /// the tile bounds,
@@ -41,8 +40,7 @@ pub(super) const REWRAP_LINES: usize = 384;
 /// What:
 ///  Most work,
 /// in the units of `ide_app::shaped_text::line_work` (characters shaped or broken,
-/// with a charge for
-///  each line and for each corrective pass of a tabbed line),
+/// with a charge for each line and for each corrective pass of a tabbed line),
 /// the window thread spends on one change of width.
 /// Why:
 ///  The release shaping rate measured on 2026-10-11 was 14 to 18 microseconds for a line of about 45 characters,
@@ -73,8 +71,7 @@ pub(super) const REWRAP_RASTER_BYTES: u64 = 32 * 1024 * 1024;
 ///  What one change of width may still spend on the window thread.
 /// Why:
 ///  Every line the step shapes or breaks again is charged before it runs,
-/// so the total is bounded by the
-///  allowance whatever the lines are;
+/// so the total is bounded by the allowance whatever the lines are;
 /// a line that does not fit leaves the whole change to the tile worker.
 ///
 /// In TS you'd write (pseudocode):
@@ -180,8 +177,7 @@ pub(super) fn raster_fits(
 /// Why:
 ///  A tile whose lines alone are more than the allowance covers is not tried at all;
 ///  its change is queued for the worker like a scroll re-center,
-/// and the displayed tile stays on screen until it
-///  arrives.
+/// and the displayed tile stays on screen until it arrives.
 ///  A flag left over from a report whose render never ran is dropped when the width no longer differs.
 ///
 /// In TS you'd write (pseudocode):
@@ -222,8 +218,7 @@ pub(super) fn begin(current: &mut State) -> Option<Allowance> {
 ///  and the displayed tile stays on screen until the worker's tile arrives.
 /// Why:
 ///  This is the path every change of width took before the window thread learned to take it,
-/// so a change that does
-///  not fit the allowance behaves as it did.
+/// so a change that does not fit the allowance behaves as it did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

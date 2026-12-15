@@ -62,8 +62,7 @@ use helix_lsp::{
 ///       or nothing" for a path that cannot be expressed as a `file` address.
 /// Why:
 ///  Below the project root the address uses Helix's spelling of the root,
-///  so it agrees with
-///      the root address Helix sends in `initialize`.
+///  so it agrees with the root address Helix sends in `initialize`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,8 +131,7 @@ pub(super) async fn open(
 /// What:
 ///  Send `didOpen` to one server if it is initialized,
 ///  serves the document,
-///  and has not
-///       received it yet;
+///  and has not received it yet;
 ///  then ask it for diagnostics and hints.
 /// Why:
 ///  helix-lsp silently drops notifications sent before initialization,
@@ -197,8 +195,7 @@ fn accepts_open_close(client: &Client) -> bool {
 /// Why:
 ///  `text_document_did_change` picks full text or incremental ranges from the negotiated
 ///      kind and returns nothing when the server takes no changes.
-///  Such a server is closed and
-///      reopened with the new text if it accepts that;
+///  Such a server is closed and reopened with the new text if it accepts that;
 ///  otherwise it is out of sync for this file.
 ///
 /// In TS you'd write (pseudocode):
@@ -252,8 +249,7 @@ fn synchronize(
 /// What:
 ///  Apply an accepted external reload:
 ///  advance the document,
-///  synchronize every server that
-///       holds it,
+///  synchronize every server that holds it,
 ///  and ask again for diagnostics and hints.
 /// Why:
 ///  Results for the previous revision are invalid from this moment on.
@@ -346,8 +342,7 @@ pub(super) fn reload(
 ///  `didClose` to every server that received `didOpen`.
 /// Why:
 ///  Servers stay running for the next file of their language;
-///  everything derived from the
-///      closed file is cleared.
+///  everything derived from the closed file is cleared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

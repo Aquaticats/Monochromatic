@@ -34,8 +34,7 @@ use crate::shaped_text::TextShaper;
 ///  find,
 ///  reload,
 ///  Left,
-///  Right)
-/// invalidate the memory without those code paths knowing about it.
+///  Right) invalidate the memory without those code paths knowing about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

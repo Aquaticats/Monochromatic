@@ -44,8 +44,7 @@ const BIN_SIDE: u64 = 256;
 /// The number of bins Vello 0.11 counts for a picture `columns` by `rows` pixels
 /// (`vello-0.11.0/src/render.rs`:
 /// the product of the coarse stage's workgroup counts,
-/// which are
-/// `ceil(width_in_tiles / 16)` and `ceil(height_in_tiles / 16)`,
+/// which are `ceil(width_in_tiles / 16)` and `ceil(height_in_tiles / 16)`,
 /// warns above 256).
 fn bins(
     columns: u64,

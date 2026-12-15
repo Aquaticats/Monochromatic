@@ -50,8 +50,7 @@ fn dropping_the_worker_leaves_no_child_process() {
 }
 
 /// A server that ignores `exit` and the end of its input is killed after the grace,
-///  and it is
-/// reaped before the drop returns:
+///  and it is reaped before the drop returns:
 ///  no child is left,
 ///  running or as a zombie.
 #[test]

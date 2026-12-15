@@ -21,8 +21,7 @@ fn by_position(
 
 /// What:
 ///  Merge the stored hints of every server into the latest-value snapshot,
-///  or nothing when
-///       no server has answered for the displayed text.
+///  or nothing when no server has answered for the displayed text.
 /// Why:
 ///  The interface draws one ordered list regardless of how many servers contributed.
 ///

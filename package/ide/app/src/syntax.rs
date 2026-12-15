@@ -71,8 +71,7 @@ use tree_house::{
 ///  a moment).
 /// Why:
 ///  The same half-second limit as Helix's `PARSE_TIMEOUT` in `helix-core/src/syntax.rs`,
-///  which
-///      the engine used before it drove the parser library directly.
+///  which the engine used before it drove the parser library directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,10 +121,8 @@ pub const SCOPES: &[&str] = &[
 ];
 
 /// What:
-///  `#[derive(Deserialize)]` asks the serde library to generate this record's JSON decoder
-///       at compile time;
-///  `struct Manifest` is the record the package runtime task writes as
-///       `manifest.json` beside the grammars.
+///  `#[derive(Deserialize)]` asks the serde library to generate this record's JSON decoder at compile time;
+///  `struct Manifest` is the record the package runtime task writes as `manifest.json` beside the grammars.
 /// Why:
 ///   A typed record rejects a malformed manifest instead of guessing which grammars exist.
 ///       Keys this reader does not name,
@@ -140,8 +137,7 @@ pub const SCOPES: &[&str] = &[
 struct Manifest {
     /// What:
     ///  `Vec<String>` is a growable list of owned text values,
-    ///  one shared-object file name
-    ///       per grammar.
+    ///  one shared-object file name per grammar.
     ///  Siblings:
     ///  `&[&str]` (borrowed,
     ///  fixed) and `[String; N]` (fixed length).
@@ -163,12 +159,10 @@ struct Manifest {
 ///       `&Path` borrows the path (the caller keeps ownership).
 ///  Siblings of `HashSet<String>`:
 ///       `Vec<String>` (ordered,
-///  linear lookup) and `HashSet<&str>` (borrowed names that could not
-///       outlive the decoded file).
+///  linear lookup) and `HashSet<&str>` (borrowed names that could not outlive the decoded file).
 /// Why:
 ///   Tests and development tools check a runtime directory directly;
-///  the application reads its
-///       embedded manifest through [`provisioned_grammars_from`] instead.
+///  the application reads its embedded manifest through [`provisioned_grammars_from`] instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,15 +198,12 @@ pub fn provisioned_grammars(manifest: &Path) -> Result<HashSet<String>> {
 
 /// What:
 ///  Decode manifest text into the set of grammar ids it lists.
-///  `location` names where the text
-///       came from and `remedy` what the reader should do,
+///  `location` names where the text came from and `remedy` what the reader should do,
 ///  both only for error messages.
 /// Why:
 ///   The manifest names exactly the grammars this build ships.
-///  A language outside it is
-///       unsupported and stays plain text;
-///  a listed grammar that then fails to load is a
-///       broken installation and stays a visible failure.
+///  A language outside it is unsupported and stays plain text;
+///  a listed grammar that then fails to load is a broken installation and stays a visible failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,8 +287,7 @@ pub struct SyntaxEngine {
 impl SyntaxEngine {
     /// Initialize language recognition from the manifest of the process's language runtime
     /// (embedded in the application binary;
-    ///  a directory for tests and tools) without starting
-    /// servers or downloading assets.
+    ///  a directory for tests and tools) without starting servers or downloading assets.
     pub fn new() -> Result<Self> {
         // The trailing `?` returns the "no runtime" error when this program has none.
         let source = runtime::current()?;
@@ -333,16 +323,14 @@ impl SyntaxEngine {
 
     /// What:
     ///  Say whether the built-in language rules name a language for this file,
-    ///  by filename or
-    ///       shebang,
+    ///  by filename or shebang,
     ///  without reading the bundled manifest or any grammar.
     ///  `Result<bool>` is the answer
     ///       or the error of decoding the compiled-in rules.
     /// Why:
     ///  When highlighting cannot start,
     ///  a file no language applies to loses nothing,
-    ///  so that is
-    ///      not a failure worth a warning;
+    ///  so that is not a failure worth a warning;
     ///  a file some language applies to loses its highlighting.
     ///
     /// In TS you'd write (pseudocode):

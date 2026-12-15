@@ -91,8 +91,7 @@ pub fn texture_rows(
 /// What:
 ///  How the chunks of a picture,
 ///  given by their `heights` from the top,
-///  are grouped into the textures that are
-///  stacked to show it:
+///  are grouped into the textures that are stacked to show it:
 ///  the chunk numbers of each texture,
 ///  top first,
 ///  each texture at most [`texture_rows`] tall for a picture `width` pixels wide on a device of `limit`.

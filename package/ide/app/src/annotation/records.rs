@@ -124,13 +124,11 @@ pub struct Visible {
 
 /// What:
 ///  Space held open above one line after an external change:
-///  the line and the heights of its former
-///       hint rows and message rows in logical pixels;
+///  the line and the heights of its former hint rows and message rows in logical pixels;
 ///  `f32` is a 32-bit float (sibling `f64`).
 /// Why:
 ///  Hints and messages of the old text are never painted for the new one,
-///  but their space stays until
-///      annotations of the new text arrive,
+///  but their space stays until annotations of the new text arrive,
 ///  so the text does not jump when they vanish and again when they return.
 ///
 /// In TS you'd write (pseudocode):

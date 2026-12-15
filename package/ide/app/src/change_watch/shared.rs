@@ -126,8 +126,7 @@ pub(super) struct ServerShared {
 ///  A closed write can be read now;
 ///  a write still in progress waits briefly,
 ///      so a truncated or half-written file never replaces the displayed text;
-///  a reread with no
-///      write behind it is read promptly,
+///  a reread with no write behind it is read promptly,
 ///  but only once the file has been quiet.
 ///
 /// In TS you'd write (pseudocode):

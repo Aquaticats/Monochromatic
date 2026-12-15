@@ -94,8 +94,7 @@ pub fn rows_tile_the_text(row: &ShapedRow) -> bool {
 }
 
 /// Whether each visual row's visible advance fits the width,
-/// which is the rule `OverflowWrap::Anywhere` keeps
-///  only for a row that holds a single cluster.
+/// which is the rule `OverflowWrap::Anywhere` keeps only for a row that holds a single cluster.
 pub fn rows_fit_width(
     row: &ShapedRow,
     width: f32,

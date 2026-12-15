@@ -1,8 +1,7 @@
 //! The lines of one text revision that answers for hints have asked about.
 //!
 //! The reader asks for hints around the visible lines only.
-//!  A later view whose request would ask lines that answers already covered
-//!  gets no new request,
+//!  A later view whose request would ask lines that answers already covered gets no new request,
 //!  because the store holds the hints of those lines already.
 
 /// The text revision an answer describes.

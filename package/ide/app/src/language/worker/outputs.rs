@@ -38,8 +38,7 @@ pub(in crate::language) struct Outputs {
 impl Outputs {
     /// What:
     ///  Queue one reply without waiting.
-    ///  `try_send` returns `Err` when the queue is full or
-    ///       the handle is gone.
+    ///  `try_send` returns `Err` when the queue is full or the handle is gone.
     /// Why:
     ///  The worker must never block on an interface thread that stopped polling.
     ///

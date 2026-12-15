@@ -1,16 +1,12 @@
 //! The license and notice texts embedded in the executable,
-//!  as `monochromatic-ide --licenses`
-//! prints them.
+//!  as `monochromatic-ide --licenses` prints them.
 //!
 //! What:
 //!  [`is_notice`] decides which embedded files are license or notice texts,
-//!  [`collect`] checks
-//!       their digests and adds one entry per Rust crate license text,
-//!  and [`write`] prints each
-//!       one in full under a heading.
+//!  [`collect`] checks their digests and adds one entry per Rust crate license text,
+//!  and [`write`] prints each one in full under a heading.
 //! Why:
-//!  The user chose on 2026-10-06 that the executable shows the texts it carries through a
-//!      `--licenses` flag;
+//!  The user chose on 2026-10-06 that the executable shows the texts it carries through a `--licenses` flag;
 //!  the files sit inside the executable,
 //!  so nothing else can show them.
 
@@ -59,8 +55,7 @@ pub struct Notice {
 
 /// What:
 ///  Whether an embedded path is a license or notice text printed as one file:
-///  everything below
-///       `LICENSES/` and `runtime/licenses/` except the Rust crate list,
+///  everything below `LICENSES/` and `runtime/licenses/` except the Rust crate list,
 ///  and any other file whose
 ///       name (ignoring case) contains `LICENSE` or `LICENCE` or starts with `COPYING` or `NOTICE`.
 ///       `rsplit('/')` walks the path's parts from the end,
@@ -69,8 +64,7 @@ pub struct Notice {
 ///  Most texts sit in those two folders,
 ///  but Helix also ships a license beside some query files
 ///      (`runtime/queries/snakemake/LICENSE`).
-///  Query read-me files are documentation or a source
-///      link,
+///  Query read-me files are documentation or a source link,
 ///  not license terms,
 ///  so they are left out.
 ///
@@ -96,11 +90,9 @@ pub fn is_notice(path: &str) -> bool {
 /// What:
 ///  Every license and notice text of `runtime`:
 ///  the files in path order,
-///  then one entry per
-///       Rust crate license text in the list's order,
+///  then one entry per Rust crate license text in the list's order,
 ///  each digest-checked.
-///  `Result<Vec<Notice>>` is
-///       the list or the first problem found.
+///  `Result<Vec<Notice>>` is the list or the first problem found.
 /// Why:
 ///  All texts are checked before any is printed,
 ///  so a damaged executable prints no partial list.
@@ -193,8 +185,7 @@ fn heading(path: &str) -> String {
 
 /// What:
 ///  Print an introduction,
-///  then every text in full under a framed heading that names its
-///       component and where the text comes from.
+///  then every text in full under a framed heading that names its component and where the text comes from.
 ///  `&mut impl Write` lends any writer for writing.
 /// Why:
 ///  One plain-text stream that a pager,

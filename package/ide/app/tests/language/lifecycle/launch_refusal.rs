@@ -29,8 +29,7 @@ fn refusing(request: &LaunchRequest) -> Result<ServerLaunch, String> {
 }
 
 /// A launch policy that needs a private directory below the project,
-///  which the test configures as
-/// the state root itself.
+///  which the test configures as the state root itself.
 fn needing_state(request: &LaunchRequest) -> Result<ServerLaunch, String> {
     let mut launch = launch_directly(request)?;
     launch

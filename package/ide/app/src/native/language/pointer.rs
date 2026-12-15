@@ -91,10 +91,8 @@ pub(super) struct Spot {
 
 /// What:
 ///  Where the pointer rests.
-///  `Option<(Option<usize>, Instant)>` is "nothing" while the
-///       pointer is outside the source,
-///  or the character it is over (nothing between lines'
-///       ends and gutters) with the moment it arrived there.
+///  `Option<(Option<usize>, Instant)>` is "nothing" while the pointer is outside the source,
+///  or the character it is over (nothing between lines' ends and gutters) with the moment it arrived there.
 /// Why:
 ///  A hover request is sent once per rest,
 ///  and resting over no character hides the popup.
@@ -271,13 +269,11 @@ impl Rest {
 ///  negative over the line numbers.
 /// Why:
 ///  Hover and Ctrl+click ask about the character the pointer is over,
-///  not the nearest caret
-///      boundary;
+///  not the nearest caret boundary;
 ///  a point past the end of a line,
 ///  over the gutter,
 ///  below the text,
-///  or on a line's
-///      virtual rows (its hints and diagnostic messages) is over no character.
+///  or on a line's virtual rows (its hints and diagnostic messages) is over no character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

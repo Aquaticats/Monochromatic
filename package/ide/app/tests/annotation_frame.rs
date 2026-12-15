@@ -1,6 +1,5 @@
 //! The frame stamp repaints for a different set of visible annotations or inks,
-//!  and reuses the image for an
-//! equal set,
+//!  and reuses the image for an equal set,
 //!  whatever happened to the snapshots outside the materialized rows.
 
 /// The stamp,

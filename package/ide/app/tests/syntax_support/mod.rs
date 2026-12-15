@@ -25,8 +25,7 @@ use ide_app::syntax::{
 use std::path::Path;
 
 /// What:
-///  `pub fn assert_reads_as(path: &str, ...)` is a public function taking five borrowed
-///       text values (`&str`:
+///  `pub fn assert_reads_as(path: &str, ...)` is a public function taking five borrowed text values (`&str`:
 ///  the caller keeps ownership;
 ///  sibling `String` would take it).
 ///       It returns nothing and stops the test by panicking when an expectation fails.

@@ -11,8 +11,7 @@ use super::{
     State,
 };
 /// A full reread asks for a reread of the displayed file once it has been quiet;
-///  the servers' changes go to
-/// the language worker.
+///  the servers' changes go to the language worker.
 use ide_app::change_watch::{
     ServerChange,
     SourceChange,
@@ -77,8 +76,7 @@ pub(in crate::native) fn feed_servers(
 const SCROLL_RETRY_GAP: Duration = Duration::from_secs(1);
 
 /// The user scrolling the tree is a moment to retry watches that wait on the inotify limit,
-///  without the
-/// backoff;
+///  without the backoff;
 ///  while every shown folder is watched,
 ///  scrolling asks for nothing.
 pub(super) fn scrolled(

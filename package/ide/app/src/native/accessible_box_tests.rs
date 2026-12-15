@@ -1,16 +1,14 @@
 //! The find box,
 //!  the search box,
 //!  and their clear controls as an assistive tool reaches them:
-//!  through
-//! Slint's element handles,
+//!  through Slint's element handles,
 //!  which read the accessible role,
 //!  label,
 //!  value,
 //!  placeholder,
 //!  and description,
 //! and invoke the accessible set-value and default actions,
-//!  the same properties and actions the
-//! platform accessibility bridge exposes.
+//!  the same properties and actions the platform accessibility bridge exposes.
 
 /// The window type generated from the shipped markup.
 use super::AppWindow;
@@ -43,8 +41,7 @@ use crate::native::waiting_tests::{
 };
 /// What:
 ///  `ElementHandle` is Slint's test-only handle on one element of a live window;
-///  `AccessibleRole`
-/// is the toolkit's enum of accessible roles (`TextInput`,
+///  `AccessibleRole` is the toolkit's enum of accessible roles (`TextInput`,
 ///  `Button`,
 ///  `Slider`,
 ///  `List`,
@@ -78,12 +75,10 @@ use std::fs;
 /// What:
 ///  `window: &AppWindow` lends the window;
 ///  `label: &str` borrows the label text;
-///  the answer is an
-/// owned `ElementHandle`.
+///  the answer is an owned `ElementHandle`.
 /// Why:
 ///  Every check starts by finding exactly one element with a given accessible label;
-///  a second
-/// element with the same label would leave an assistive tool with two indistinguishable targets.
+///  a second element with the same label would leave an assistive tool with two indistinguishable targets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,11 +172,9 @@ fn assert_clear_button(
 
 /// The find box is a text input labelled "Find text" with its placeholder,
 ///  value,
-///  and the match count as
-/// its description;
+///  and the match count as its description;
 ///  setting its value runs find.
-///  The clear control is a 48px button labelled
-/// "Clear find text" that exists only while there is text,
+///  The clear control is a 48px button labelled "Clear find text" that exists only while there is text,
 ///  and its default action clears and keeps focus.
 #[test]
 fn find_box_and_clear_control_expose_role_label_value_and_actions() {
@@ -275,11 +268,9 @@ fn find_box_and_clear_control_expose_role_label_value_and_actions() {
 }
 
 /// The search box is a text input labelled "Search query" with its placeholder and value;
-///  setting its
-/// value searches.
+///  setting its value searches.
 ///  The clear control is a 48px button labelled "Clear search query";
-///  its default action
-/// clears the query and the results and keeps keyboard focus in the box.
+///  its default action clears the query and the results and keeps keyboard focus in the box.
 #[test]
 fn search_box_and_clear_control_expose_role_label_value_and_actions() {
     // What: `crate::test_scratch::scratch()` makes a disposable directory removed when the value is dropped.
@@ -409,12 +400,10 @@ fn described(
 }
 
 /// The search box's description counts the results for assistive tools,
-///  worded like the find box's match
-/// count:
+///  worded like the find box's match count:
 ///  nothing without a query,
 ///  "Searching" while results are pending,
-///  "Result 1 of N" for the selected
-/// row and following it,
+///  "Result 1 of N" for the selected row and following it,
 ///  and "No results" when nothing matches.
 #[test]
 fn search_box_description_counts_the_results() {

@@ -78,8 +78,7 @@ fn refusal_state(refusal: &RootRefusal) -> ServerState {
 /// What:
 ///  Take a client helix-lsp returned into the session:
 ///  a new process gets a record,
-///  an
-///       identity,
+///  an identity,
 ///  and a start deadline;
 ///  a reused one keeps its record.
 /// Why:
@@ -165,8 +164,7 @@ async fn adopt(
 
 /// What:
 ///  Create the private directories of every server that is about to start;
-///  returns the
-///       name and reason of the first failure.
+///  returns the name and reason of the first failure.
 /// Why:
 ///  A launch that cannot be prepared must not happen at all;
 ///  there is no unconfined fallback.
@@ -206,8 +204,7 @@ fn prepare_launches(
 ///  Start or reuse the servers of the displayed document's language inside the project.
 /// Why:
 ///  Each outcome of `Registry::get` is one of the states the interface must tell apart,
-///  and
-///      nothing is spawned before the executable,
+///  and nothing is spawned before the executable,
 ///  the root,
 ///  and the launch were checked.
 ///

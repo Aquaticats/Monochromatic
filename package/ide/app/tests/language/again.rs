@@ -1,18 +1,14 @@
 //! Requests the worker makes on its own,
 //!  asked again:
-//!  an inlay-hint or pull-diagnostics request
-//! the server leaves unanswered for its whole request timeout,
+//!  an inlay-hint or pull-diagnostics request the server leaves unanswered for its whole request timeout,
 //!  or supersedes on every retry,
 //! must not be the last one.
 //!
 //! The scripted server's request steps (`IDE_SCRIPTED_HINT_STEPS`,
-//!  `IDE_SCRIPTED_PULL_STEPS`)
-//! name exactly which request is left unanswered or superseded,
-//!  and every other request is
-//! answered at once.
+//!  `IDE_SCRIPTED_PULL_STEPS`) name exactly which request is left unanswered or superseded,
+//!  and every other request is answered at once.
 //!  So the client's reaction does not depend on how busy the machine is:
-//!  a
-//! further timeout would need a stall of a whole request timeout,
+//!  a further timeout would need a stall of a whole request timeout,
 //!  every time.
 
 use crate::support::{
@@ -34,11 +30,9 @@ use std::{
 };
 
 /// Request timeout of the scripted server in the tests where a request must time out,
-///  in
-/// seconds.
+///  in seconds.
 ///  The silent request takes this long to fail;
-///  the request sent again is answered at
-/// once,
+///  the request sent again is answered at once,
 ///  so it fails only if a stall of this length hits it,
 ///  and the two after it.
 const TIMEOUT: u64 = 5;
@@ -55,8 +49,7 @@ const BEFORE: &str = "plain text line\nsecond\n";
 const AFTER: &str = "longer plain text line\nsecond\nthird\n";
 
 /// The answer to the first hint request is fine;
-///  the one after the reload and its three retries
-/// are superseded,
+///  the one after the reload and its three retries are superseded,
 ///  and the last of them is followed by a notification.
 const SUPERSEDED_WITH_NOTIFICATION: &str = "answer,modified,modified,modified,modified-notify";
 
@@ -106,8 +99,7 @@ fn display_with_hints(
 }
 
 /// Wait for hints of the reloaded text.
-///  Every snapshot handed out after the reload must describe
-/// the new text;
+///  Every snapshot handed out after the reload must describe the new text;
 ///  `what` names the wait in a failure.
 fn wait_for_reloaded_hints(
     probe: &mut Probe,
@@ -129,8 +121,7 @@ fn wait_for_reloaded_hints(
 }
 
 /// Reload to `AFTER` and forget the snapshot of the previous text,
-///  so anything seen from here
-/// on was handed out after the reload.
+///  so anything seen from here on was handed out after the reload.
 fn reload(probe: &mut Probe) {
     probe.reload(AFTER);
     probe.hints = None;
@@ -239,8 +230,7 @@ fn pulled_diagnostics_are_asked_again_after_a_reload_when_the_request_times_out(
 
 /// The request after a reload is superseded,
 ///  and so is every retry;
-///  the notification the server
-/// sends after the last one makes the worker ask once more.
+///  the notification the server sends after the last one makes the worker ask once more.
 #[test]
 fn hints_are_asked_again_when_the_server_sends_a_notification_after_every_retry_was_superseded() {
     let Some(root) = support::child_root() else {
@@ -268,8 +258,7 @@ fn hints_are_asked_again_when_the_server_sends_a_notification_after_every_retry_
 
 /// The request after a reload is superseded,
 ///  and so is every retry,
-///  and the server pushes
-/// nothing;
+///  and the server pushes nothing;
 ///  its answer to a later hover request makes the worker ask once more.
 #[test]
 fn hints_are_asked_again_when_the_server_answers_another_request_after_every_retry_was_superseded()

@@ -1,6 +1,5 @@
 //! A save in progress is not shown:
-//!  an in-place save and a delete-then-rewrite reach the window only
-//! once finished,
+//!  an in-place save and a delete-then-rewrite reach the window only once finished,
 //!  as long as the writer pauses for less than the write-quiet period.
 //! An ignored measurement reports which pause lengths let a truncated file through.
 
@@ -146,8 +145,7 @@ fn rest(window: &AppWindow) {
 ///  after a marker text,
 ///  waiting until the window shows each.
 /// The read that shows `OLD` restarts the 1 s sweep clock,
-///  so the save that follows within a few
-/// hundred milliseconds cannot coincide with a sweep read.
+///  so the save that follows within a few hundred milliseconds cannot coincide with a sweep read.
 /// This is setup,
 ///  so it waits with the 2 s bound;
 ///  the watch tests assert that a replace shows promptly.
@@ -218,8 +216,7 @@ fn native_source_does_not_show_an_in_place_save_before_it_finishes() {
 /// A save that deletes the file and writes it again is shown only when the new file is finished:
 /// neither the missing file nor the empty new file replaces the displayed text.
 /// The new file is created after the missing file was read and the reread gap has passed,
-///  so only
-/// the write wait keeps the empty file from being read.
+///  so only the write wait keeps the empty file from being read.
 #[test]
 fn native_source_does_not_show_a_deleted_file_before_its_rewrite_finishes() {
     let fixture = crate::test_scratch::scratch().expect("disposable project");

@@ -36,8 +36,7 @@ use std::fs;
 
 /// What:
 ///  A record of four `f32` values,
-///  the 32-bit float Slint uses for logical pixels (sibling `f64`
-/// has twice the precision):
+///  the 32-bit float Slint uses for logical pixels (sibling `f64` has twice the precision):
 ///  the clear cell's left edge,
 ///  top edge,
 ///  width,
@@ -122,8 +121,7 @@ pub(super) fn opened() -> (tempfile::TempDir, super::find_tests::Reader) {
 }
 
 /// The cell measures at least 48px by 48px.
-///  A click on each of its corners and on its center clears the
-/// find text,
+///  A click on each of its corners and on its center clears the find text,
 ///  keeps keyboard focus in the box,
 ///  and removes the count and the highlights.
 #[test]
@@ -198,8 +196,7 @@ fn find_clear_cell_is_48px_and_every_part_of_it_clears() {
 }
 
 /// A click one pixel outside each edge of the cell clears nothing.
-///  The control exists only while the box
-/// has keyboard focus and text,
+///  The control exists only while the box has keyboard focus and text,
 ///  which is the toolkit's rule;
 ///  hidden,
 ///  its cell is the 12px trailing padding.

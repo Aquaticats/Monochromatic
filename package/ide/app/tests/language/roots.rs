@@ -1,7 +1,6 @@
 //! Workspace roots:
 //!  the project root is the only acceptable server root,
-//!  whatever the working
-//! directory and the surrounding tree look like.
+//!  whatever the working directory and the surrounding tree look like.
 
 use crate::support::{
     self,

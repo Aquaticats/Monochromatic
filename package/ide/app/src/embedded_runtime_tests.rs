@@ -1,8 +1,7 @@
 //! The table this build embeds:
 //!  every digest holds,
 //!  the table is sorted,
-//!  every listed grammar and
-//! its notices are present,
+//!  every listed grammar and its notices are present,
 //!  and every language on a bundled grammar compiles from the table alone,
 //! unpacking into a disposable cache,
 //!  with a shadowing user Helix query present.

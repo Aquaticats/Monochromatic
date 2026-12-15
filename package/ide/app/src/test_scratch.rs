@@ -12,8 +12,7 @@ use std::path::{
 /// `test-scratch` in the build directory of the running test executable
 ///  (three levels above it,
 /// the package's build directory in the current Cargo layout),
-/// never the system temporary
-///  directory.
+/// never the system temporary directory.
 /// A shared tmpfs with a per-user quota fills up when tests leave fixtures behind (issue 1809).
 /// Some tests need a folder with no repository,
 /// toolchain entry point,
@@ -56,8 +55,7 @@ pub(crate) fn scratch() -> std::io::Result<tempfile::TempDir> {
 /// The name of the first thing found at or above `directory` that tests on a disposable folder assume is absent:
 ///  a `.git` entry (work-tree discovery),
 /// a toolchain plan file (`language::toolchain::PLAN_FILE`),
-/// or the
-///  TypeScript launcher (`language::config::typescript::LAUNCHER`).
+/// or the TypeScript launcher (`language::config::typescript::LAUNCHER`).
 /// The paths are repeated here because the native test binary has no `language` module to import them from.
 fn assumed_absent_above(directory: &Path) -> Option<String> {
     for ancestor in directory.ancestors() {

@@ -1,9 +1,7 @@
 //! The records of an ended server and a timed-out start,
-//!  under a capture subscriber on a runtime
-//! like the worker's.
+//!  under a capture subscriber on a runtime like the worker's.
 //!  Every test uses its own server name,
-//!  because the kept lines are shared by
-//! the whole test process.
+//!  because the kept lines are shared by the whole test process.
 
 use super::{
     AfterEnd,
@@ -64,8 +62,7 @@ impl<'writer> MakeWriter<'writer> for Capture {
 }
 
 /// Run `body` on a current-thread runtime under a capture subscriber,
-///  drop the runtime while the
-/// subscriber is still the default,
+///  drop the runtime while the subscriber is still the default,
 ///  and return what was written.
 fn logged<F>(body: F) -> String
 where

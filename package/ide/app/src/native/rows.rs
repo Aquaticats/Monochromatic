@@ -1,11 +1,9 @@
 //! The window's side of the vertical mapping:
-//!  keep `State::row_map` equal to what the displayed text and its
-//! annotations call for,
+//!  keep `State::row_map` equal to what the displayed text and its annotations call for,
 //!  and tell the window what follows from it.
 //!
 //! Every native function that places or finds a line vertically reads `State::row_map`;
-//!  none multiplies a line
-//! number by a row height.
+//!  none multiplies a line number by a row height.
 //!  The markup only scrolls and draws at positions handed to it.
 
 /// The source state,
@@ -87,8 +85,7 @@ pub(super) use window::{
 /// Why:
 ///  Callers that place the view themselves (a reload,
 ///  a file switch,
-///  a revealed line) refresh before they
-///      compute an offset.
+///  a revealed line) refresh before they compute an offset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,8 +104,7 @@ pub(super) fn refresh(
 ///  Bring the vertical mapping up to date for a render and,
 ///  when it changed,
 ///  keep the view still:
-///  the
-///       answer is the scroll offset the window must take,
+///  the answer is the scroll offset the window must take,
 ///  or nothing.
 ///  `view` holds the vertical offset,
 ///  the width of the text area,
@@ -119,13 +115,11 @@ pub(super) fn refresh(
 ///  Rows that appear,
 ///  change,
 ///  or vanish above the first visible code row must move nothing visible,
-///  so
-///      the offset follows them;
+///  so the offset follows them;
 ///  the materialized lines are chosen again for the offset that results.
 ///      While the reader is scrolling,
 ///  a change that would move the offset waits:
-///  the rows it brings are
-///      above the view anyway,
+///  the rows it brings are above the view anyway,
 ///  and assigning the offset would cut the toolkit's scroll animation short.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,8 +188,7 @@ pub(super) fn settle(
 /// What:
 ///  Whether the window must render now for the vertical mapping's sake:
 ///  held space ran out of time,
-///  or
-///       rows that waited for scrolling to stop can be shown.
+///  or rows that waited for scrolling to stop can be shown.
 /// Why:
 ///  Neither comes with an event of its own;
 ///  the source refresh timer asks every tick.
@@ -217,16 +210,13 @@ pub(super) fn due(
 
 /// What:
 ///  The scroll offset in `next` that shows what `offset` showed in `previous`:
-///  the code row of the line
-///       at the view's top edge keeps its distance from that edge.
+///  the code row of the line at the view's top edge keeps its distance from that edge.
 /// Why:
 ///  Virtual rows that appear,
 ///  change,
-///  or vanish above the first visible code row must move nothing that
-///      is visible.
+///  or vanish above the first visible code row must move nothing that is visible.
 ///  A view at the very top of the text stays there,
-///  so rows arriving for the first lines push
-///      the text down instead of hiding above the top edge.
+///  so rows arriving for the first lines push the text down instead of hiding above the top edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +244,7 @@ pub(super) fn anchored(
 /// Why:
 ///  Caret keys and drags keep the caret in view,
 /// on the visual row it is drawn on.
-///  A caret above the view on a line's first row makes that line the top line
-///      together with its virtual rows,
+///  A caret above the view on a line's first row makes that line the top line together with its virtual rows,
 ///  so what is said about the caret's line is in view with it;
 ///  a caret below the view makes its row the bottom row.
 ///  The code row wins when both do not fit.
@@ -338,8 +327,7 @@ pub(super) struct Placement {
 
 /// What:
 ///  Collect the [`Placement`] of the displayed frame and the current map;
-///  `anchor_line` is the line the window says a language
-///       surface belongs to.
+///  `anchor_line` is the line the window says a language surface belongs to.
 /// Why:
 ///  The markup holds no row arithmetic;
 ///  every position it uses comes from here.
@@ -421,8 +409,7 @@ pub(super) fn measure(
 ///  a pair (tuple).
 /// Why:
 ///  A language popup or list is placed beside that span,
-///  so it covers neither the code row nor the
-///      line's own virtual rows,
+///  so it covers neither the code row nor the line's own virtual rows,
 ///  also when rows appear above the line while the surface is shown.
 ///
 /// In TS you'd write (pseudocode):

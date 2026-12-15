@@ -446,8 +446,7 @@ fn annotation_ink_in(
 
 /// The cuts of a tile with hints,
 /// messages,
-/// and underlines of all severities pass through the virtual rows and
-/// the underlines,
+/// and underlines of all severities pass through the virtual rows and the underlines,
 /// and the stack still equals the one texture:
 /// the texture limit is as small as the tile is wide,
 /// so the cuts stand every 160 rows,
@@ -557,8 +556,7 @@ fn shown_after_a_jump(limit: u32) -> (Vec<Rgba8Pixel>, usize, Vec<(u32, u32)>, f
 /// The window shows a tile of stacked textures as it shows the same tile in one texture:
 /// the code view of the frame is the same at every texel,
 /// with the textures of the stack abutting,
-/// and a normal
-/// window gets one texture.
+/// and a normal window gets one texture.
 /// A view that sat one row lower would not be equal.
 #[test]
 fn the_window_shows_a_stacked_tile_as_the_one_texture_shows_it() {
@@ -653,8 +651,7 @@ fn a_tile_of_the_same_shape_reuses_its_textures_and_the_list_of_images() {
 }
 
 /// The window is told the texture side of the device it is drawn on,
-/// and its markup holds both sides of the window to
-/// it in physical pixels,
+/// and its markup holds both sides of the window to it in physical pixels,
 /// at any display scale:
 /// a surface past it makes the toolkit's surface configuration panic.
 /// The markup is read as text because no harness window enforces a largest size;

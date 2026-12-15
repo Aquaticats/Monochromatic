@@ -2,15 +2,13 @@
 //!
 //! helix-lsp only delivers these requests.
 //!  An unanswered one stalls the server,
-//!  so each method
-//! gets a reply here:
+//!  so each method gets a reply here:
 //!  what a server needs to keep working is answered,
 //!  every mutation is refused.
 
 /// What:
 ///  `MethodCall` is helix-lsp's parsed form of a server-to-client request;
-///  `jsonrpc` holds
-///       the wire-level request,
+///  `jsonrpc` holds the wire-level request,
 ///  parameter,
 ///  and error types;
 ///  `lsp` holds the protocol's data types.
@@ -65,8 +63,7 @@ pub enum Effect {
     /// Pull diagnostics again for the displayed file.
     RefreshDiagnostics,
     /// Hand these file-watcher registrations to helix-lsp's file-event handler.
-    ///  The tuple pairs
-    /// a registration identifier with its options.
+    ///  The tuple pairs a registration identifier with its options.
     RegisterWatchers(
         /// Registration identifier and options of each watcher.
         Vec<(String, lsp::DidChangeWatchedFilesRegistrationOptions)>,
@@ -80,8 +77,7 @@ pub enum Effect {
 
 /// What:
 ///  The reply plus its side effect and a short policy word for the log.
-///  `Result<Value,
-///       jsonrpc::Error>` is either a JSON result (`Ok`) or a protocol error (`Err`);
+///  `Result<Value, jsonrpc::Error>` is either a JSON result (`Ok`) or a protocol error (`Err`);
 ///       `&'static str` is a string literal that lives for the whole program (sibling:
 ///  owned `String`).
 /// Why:
@@ -115,8 +111,7 @@ pub struct ClientView<'a> {
     /// What:
     ///  `Option<&'a Value>` is "a borrowed JSON value,
     ///  or nothing".
-    ///  The `'a` is a lifetime
-    ///       name:
+    ///  The `'a` is a lifetime name:
     ///  it states that the borrow cannot outlive the client it was taken from.
     /// Why:
     ///  The server's configured settings answer `workspace/configuration` without a copy.
@@ -134,8 +129,7 @@ pub struct ClientView<'a> {
 /// What:
 ///  Look up one dotted section such as `typescript.inlayHints` in the settings.
 /// Why:
-///  `workspace/configuration` asks for sections of the same object that was sent as
-///      `initializationOptions`;
+///  `workspace/configuration` asks for sections of the same object that was sent as `initializationOptions`;
 ///  an absent section must become JSON `null`.
 ///
 /// In TS you'd write (pseudocode):
@@ -223,8 +217,7 @@ fn edit_refusal_reply() -> Value {
 /// Why:
 ///  Every method helix-lsp can deliver,
 ///  and every method it cannot parse,
-///  gets an explicit
-///      reviewed answer;
+///  gets an explicit reviewed answer;
 ///  none is left pending.
 ///
 /// In TS you'd write (pseudocode):

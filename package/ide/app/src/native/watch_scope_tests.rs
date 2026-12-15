@@ -1,7 +1,6 @@
 //! An ignored measurement:
 //!  the inotify watches the window holds with many expanded folders,
-//!  and how
-//! stale a folder that changed while scrolled out of view is at the moment it is scrolled back in.
+//!  and how stale a folder that changed while scrolled out of view is at the moment it is scrolled back in.
 //! `inspect:watch-scope` runs it for the shipped scope (every expanded folder is watched) and for a
 //! disposable copy that watches only the folders in the tree's viewport.
 

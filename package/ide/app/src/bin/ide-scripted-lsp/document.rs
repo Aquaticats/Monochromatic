@@ -48,8 +48,7 @@ fn width(
 ///  while the client sends columns in the announced unit.
 ///      Lines are split at line feeds only;
 ///  a carriage return stays part of its line,
-///  and the
-///      client never sends a column past it.
+///  and the client never sends a column past it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,12 +109,10 @@ fn coordinate(
 
 /// What:
 ///  Apply one `contentChanges` entry to the stored text.
-///  `&mut String` lends the text for
-///       modification.
+///  `&mut String` lends the text for modification.
 /// Why:
 ///  An entry without a range replaces everything (full synchronization);
-///  one with a range
-///      replaces that range (incremental synchronization).
+///  one with a range replaces that range (incremental synchronization).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

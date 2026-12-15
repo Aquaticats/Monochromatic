@@ -25,8 +25,7 @@ use std::path::{
 ///  in characters.
 ///  Chosen,
 ///  not measured:
-///  the longest message seen was an uncaught error of about 400 characters
-///  with its stack.
+///  the longest message seen was an uncaught error of about 400 characters with its stack.
 pub const MESSAGE_LIMIT: usize = 1000;
 
 /// What:
@@ -41,11 +40,9 @@ pub const MESSAGE_LIMIT: usize = 1000;
 ///  The pinned shape (`exposureDir`,
 ///  `pathDirs`,
 ///  `bins`) is checked in full:
-///  the exposure directory leads `pathDirs` and every linked binary of `bins`
-///  sits in it,
+///  the exposure directory leads `pathDirs` and every linked binary of `bins` sits in it,
 ///  so the directories alone answer where the tools are,
-///  and a change of the published interface must fail here
-///  instead of half-reading an answer of a new shape.
+///  and a change of the published interface must fail here instead of half-reading an answer of a new shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

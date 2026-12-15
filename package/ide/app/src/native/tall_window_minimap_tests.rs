@@ -235,8 +235,7 @@ fn long_file(lines: usize) -> String {
 }
 
 /// Wait for the first picture of the reader,
-/// then resize its window to `height` and wait for the picture of that
-/// height,
+/// then resize its window to `height` and wait for the picture of that height,
 /// drawn.
 fn resized_to(
     opened: &Reader,

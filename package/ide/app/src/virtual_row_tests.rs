@@ -25,8 +25,7 @@ fn row(index: usize) -> MessageRow {
 /// What:
 ///  A message with more rows than the cap keeps the cap's first rows and counts the rest on its last row.
 /// Why:
-///  The virtual rows of a diagnostic and the rows an annotation block draws after a width refit cut the same
-///  message,
+///  The virtual rows of a diagnostic and the rows an annotation block draws after a width refit cut the same message,
 ///  so the kept count,
 ///  the hidden count,
 ///  and the wording are one rule.

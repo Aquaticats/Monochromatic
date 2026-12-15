@@ -27,41 +27,34 @@ use std::path::{
 ///      (to `--bind`);
 ///  every project mount uses it,
 ///  including the canonical path,
-///  which the
-///      read-only root would otherwise already cover.
+///  which the read-only root would otherwise already cover.
 pub const PROJECT_MOUNT: &str = "--ro-bind";
 
 /// Locations the sandbox replaces with its own:
 ///  the private `/tmp`,
 ///  an empty `/run`,
-///  and a fresh
-/// `/dev`.
+///  and a fresh `/dev`.
 ///  A path below one of them exists inside only if it is bound again (measured:
-///  projects
-/// below `/tmp`,
+///  projects below `/tmp`,
 ///  `/run/user/<uid>`,
 ///  and `/dev/shm` were missing inside without the bind,
-///  and
-/// listed and read-only with it).
+///  and listed and read-only with it).
 pub const REPLACED_LOCATIONS: [&str; 3] = ["/tmp", "/run", "/dev"];
 
 /// The process file system.
 ///  It is mounted fresh inside,
-///  and nothing a user creates can lie below
-/// it (measured:
+///  and nothing a user creates can lie below it (measured:
 ///  `mkdir /proc/x` fails with "No such file or directory").
 pub const PROCESS_FILE_SYSTEM: &str = "/proc";
 
 /// What:
 ///  The replaced location a path lies in,
 ///  if any.
-///  `Path::starts_with` compares whole
-///       components,
+///  `Path::starts_with` compares whole components,
 ///  so `/tmpfoo` is not below `/tmp`.
 /// Why:
 ///  Only a spelling below a replaced location is missing inside;
-///  every other spelling
-///      resolves through the read-only root to the canonical path,
+///  every other spelling resolves through the read-only root to the canonical path,
 ///  which is always bound.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,12 +98,10 @@ fn text<'a>(
 ///       then each other spelling that lies below a replaced location,
 ///  all with `PROJECT_MOUNT`.
 ///       `spellings` are other spellings of the same root that servers are given,
-///  such as the
-///       one Helix derives from `PWD`.
+///  such as the one Helix derives from `PWD`.
 /// Why:
 ///  These options come after the replacements,
-///  so the later mount wins and a project below
-///      `/tmp` or `/run/media/<user>` is visible and still not writable.
+///  so the later mount wins and a project below `/tmp` or `/run/media/<user>` is visible and still not writable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

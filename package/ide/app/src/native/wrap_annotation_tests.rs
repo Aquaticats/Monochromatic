@@ -152,8 +152,7 @@ fn on_row(
 
 /// The block stands above the first visual row,
 /// the next line starts under the last one,
-/// the block is as tall as its
-///  rows,
+/// the block is as tall as its rows,
 /// and every row of text the frame paints is inside the text area.
 #[test]
 fn a_block_stands_above_the_first_row_and_wraps_to_the_text_area() {
@@ -222,8 +221,7 @@ fn a_block_stands_above_the_first_row_and_wraps_to_the_text_area() {
 }
 
 /// A press on the block of a wrapped line acts on that line's first row;
-/// a press on a continuation row of the same
-///  line lands in that row;
+/// a press on a continuation row of the same line lands in that row;
 /// hover treats the block as over no character,
 /// The shaped row of source line `line` among the materialized rows;
 ///  `what` names it in the failure.
@@ -388,8 +386,7 @@ fn a_new_window_width_breaks_the_block_again() {
 }
 
 /// A width the window thread's allowance does not cover is left to the worker although the blocks changed with it:
-/// the
-///  window thread paints no tile for it,
+/// the window thread paints no tile for it,
 /// and the tile that arrives holds the blocks broken for the new width.
 #[test]
 fn a_new_width_left_to_the_worker_keeps_the_displayed_tile_until_the_workers_tile_arrives() {
@@ -451,8 +448,7 @@ fn until_build_started(message: &str) {
 
 /// Short lines with a tab,
 /// so many that a tile of them is more work than the window thread's allowance covers,
-/// and
-///  short enough that no line changes its rows when the width changes a little.
+/// and short enough that no line changes its rows when the width changes a little.
 fn short_tabbed_text(count: usize) -> String {
     let mut text = String::new();
     for number in 0..count {
@@ -464,13 +460,10 @@ fn short_tabbed_text(count: usize) -> String {
 }
 
 /// A tile the worker builds for a new width goes stale when the text on screen changes during its build,
-/// and the window
-///  asks for another tile at once,
-/// because the displayed tile stays on screen meanwhile and no later event is certain
-///  to ask.
+/// and the window asks for another tile at once,
+/// because the displayed tile stays on screen meanwhile and no later event is certain to ask.
 /// No line changes its rows at the new width,
-/// so the discard moves nothing and only the wanted tile calls for
-///  a render;
+/// so the discard moves nothing and only the wanted tile calls for a render;
 /// the change is made in the state directly so that nothing else renders.
 #[test]
 fn a_tile_discarded_while_the_window_waits_for_one_is_asked_for_again() {
@@ -535,8 +528,7 @@ fn a_tile_discarded_while_the_window_waits_for_one_is_asked_for_again() {
 }
 
 /// Hints far from the view keep the packing of the width they were made for after a resize,
-/// so the window thread packs
-///  only the lines near the view,
+/// so the window thread packs only the lines near the view,
 /// and they are packed again for the new width once the view comes near them.
 #[test]
 fn hints_far_from_the_view_are_packed_again_when_the_view_comes_near() {

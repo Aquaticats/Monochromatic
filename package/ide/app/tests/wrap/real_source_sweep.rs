@@ -232,11 +232,9 @@ fn assert_real_source_fits(
 
 /// Real source at the widths and scales the window uses:
 /// every row's visible advance fits the width,
-/// every row tiles
-/// the text,
+/// every row tiles the text,
 /// every boundary is a rule opportunity or inside a token wider than a row,
-/// and no row starts inside a
-/// grapheme.
+/// and no row starts inside a grapheme.
 /// An earlier measurement counted rows whose raw advance passed the width (966 of 57,938 at width 600);
 /// the advance includes a hanging space,
 /// so this test measures the visible advance.

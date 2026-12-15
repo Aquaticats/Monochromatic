@@ -121,8 +121,7 @@ fn missing_project_without_a_home_folder_is_a_usage_error() {
 }
 
 /// `--licenses` asks for the license listing even without a project or a home folder,
-///  and is a
-/// usage error beside a project or a file,
+///  and is a usage error beside a project or a file,
 ///  which it would otherwise silently ignore.
 #[test]
 fn licenses_needs_no_project_and_accepts_none() {

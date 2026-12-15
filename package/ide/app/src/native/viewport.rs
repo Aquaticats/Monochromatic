@@ -51,8 +51,7 @@ pub(super) use tile_geometry::{
 /// What:
 ///  Room kept at the right edge of the text area,
 /// in logical pixels,
-/// for a caret standing after the last glyph
-///  of a full row.
+/// for a caret standing after the last glyph of a full row.
 /// Why:
 ///  There is no horizontal scrolling,
 /// so the caret bar (2 px wide) must fit inside the view;

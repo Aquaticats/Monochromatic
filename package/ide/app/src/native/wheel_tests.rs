@@ -7,8 +7,7 @@
 //!  and asks the worker for one tile at the end of the ease and for none at the steps on the way.
 //! The turn is delivered as the application's event hook delivers it
 //!  (`wheel::note_turn`,
-//!  which the headless platform has no winit window to call)
-//!  followed by the toolkit's own wheel event,
+//!  which the headless platform has no winit window to call) followed by the toolkit's own wheel event,
 //!  so the toolkit eases it for real.
 
 /// The frame the window draws,
@@ -157,8 +156,7 @@ fn step_ease_each(
 
 /// How many pixels of the window's frame,
 ///  between logical columns `from` and `to` of the code area,
-///  differ clearly
-/// from the background beside them.
+///  differ clearly from the background beside them.
 fn ink_between(
     window: &AppWindow,
     from: f32,

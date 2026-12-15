@@ -1,9 +1,7 @@
 //! Reads that no write notification asked for do not show a save in progress.
-//!  A displayed file outside
-//! the project has no watch at all,
+//!  A displayed file outside the project has no watch at all,
 //!  so no notification of the save ever arrives;
-//!  the test asks for the
-//! reread a new watch,
+//!  the test asks for the reread a new watch,
 //!  a newly displayed file,
 //!  or a full reread after lost events asks for,
 //!  mid-save.
@@ -53,8 +51,7 @@ use std::{
 };
 
 /// A save in progress when a reread with no write behind it is asked for is shown only when finished.
-/// A trial in which the test thread itself stalled until the save outlasted the quiet period proves
-/// nothing,
+/// A trial in which the test thread itself stalled until the save outlasted the quiet period proves nothing,
 ///  so up to five trials run until one did not stall.
 #[test]
 fn reads_no_notification_asked_for_do_not_show_a_save_in_progress() {

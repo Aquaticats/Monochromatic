@@ -58,8 +58,7 @@ use std::{
 ///  keeping the reason for later notes.
 /// Why:
 ///  A stopped worker must never take the window down;
-///  a waiting explicit action is
-///      answered with the reason at once.
+///  a waiting explicit action is answered with the reason at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,8 +93,7 @@ pub(super) fn stop(
 /// What:
 ///  Send a request that is not queued yet.
 ///  `Ok(())` also when the queue was full;
-///  it is
-///       sent again next tick.
+///  it is sent again next tick.
 /// Why:
 ///  Requests go out only for the text the worker holds.
 ///
@@ -186,8 +184,7 @@ fn cancel_stale(
 ///  Read every reply now waiting and attach the admitted ones to their requests.
 /// Why:
 ///  All replies are drained before any request is finished,
-///  because answers needing no
-///      server traffic arrive together.
+///  because answers needing no server traffic arrive together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +251,7 @@ fn finish(
 
 /// What:
 ///  Store new hints and diagnostics that describe the displayed text,
-///  and answer whether
-///       either was stored.
+///  and answer whether either was stored.
 ///  `anyhow::Result<bool>` is "yes or no,
 ///  or the worker's error".
 /// Why:

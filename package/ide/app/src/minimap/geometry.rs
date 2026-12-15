@@ -50,8 +50,7 @@ pub const NARROWEST: f32 = 15.0;
 ///  The view's width divided by this is the widest the minimap gets in a narrow view.
 /// Why:
 ///  CodeGlance Pro takes one twelfth of the editor beside a split;
-/// the source view's sidebar split is the
-///  nearest equivalent,
+/// the source view's sidebar split is the nearest equivalent,
 /// and one sixth keeps the full width from a view 660 pixels wide on.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +135,7 @@ pub struct Target {
 /// and a visual row.
 /// Why:
 ///  The Slint markup moves the box from the same numbers,
-/// and the native code turns a click or a drag back into a
-///  scroll offset with them;
+/// and the native code turns a click or a drag back into a scroll offset with them;
 /// one type holds both directions so a test can hold them against each other.
 ///
 /// In TS you'd write (pseudocode):

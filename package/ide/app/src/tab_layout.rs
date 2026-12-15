@@ -122,14 +122,12 @@ pub(crate) fn layout_with_tabs(
 ///  Most passes of the wrapped tab correction of one line.
 /// Why:
 ///  A correction moves the breaks of the rows after it,
-/// and each pass fixes the corrections of the rows it measured
-///  correctly:
+/// and each pass fixes the corrections of the rows it measured correctly:
 /// row `n` is right after at most `n + 1` passes,
 /// because a row depends only on the rows before it.
 ///  Measured on 2026-10-12,
 /// lines of 20,000 to 100,000 characters settled after 4 to 76 passes,
-/// never near their
-///  255 to 1,265 rows,
+/// never near their 255 to 1,265 rows,
 /// but the count is not known beforehand and each pass costs one shaping of the whole line.
 pub const TAB_PASSES: usize = 40;
 
@@ -331,8 +329,7 @@ fn total_extra(spacings: &[(usize, f32)]) -> f32 {
 ///  where the stop needs no widening,
 /// and unwidened it fits again.
 ///  Such a pair of corrections repeats forever,
-/// so a correction equal to the one two passes back ends the loop
-///  with the layout that has the smaller corrections,
+/// so a correction equal to the one two passes back ends the loop with the layout that has the smaller corrections,
 /// the one in which the tab fits.
 ///  At most `passes_for` passes run in any case,
 /// so the result is always deterministic and bounded.

@@ -6,8 +6,7 @@
 //! the tab size is a multiple of the space character's advance,
 //! and a tab that would be narrower than half a space runs on to the following stop.
 //! Counting character columns instead would put a tab after a CJK glyph,
-//!  whose fallback-font advance
-//! is not two Latin advances,
+//!  whose fallback-font advance is not two Latin advances,
 //!  at a different pixel position than a tab after two Latin letters.
 
 /// What:

@@ -75,8 +75,7 @@ struct Session {
     pulls: u64,
     /// What:
     ///  The answer to a held-back hint request while it waits.
-    ///  `Option<Value>` is
-    ///       "a JSON answer,
+    ///  `Option<Value>` is "a JSON answer,
     ///  or nothing".
     /// Why:
     ///  It is written right after the next hint answer.
@@ -85,12 +84,10 @@ struct Session {
 
 /// What:
 ///  Run until the client closes standard input or sends `exit`.
-///  `io::Result<()>` is success
-///       without a value or an I/O error.
+///  `io::Result<()>` is success without a value or an I/O error.
 /// Why:
 ///  Every received message is recorded before it is handled,
-///  so the report shows the exact
-///      order the client produced.
+///  so the report shows the exact order the client produced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

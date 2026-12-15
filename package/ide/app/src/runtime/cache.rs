@@ -3,8 +3,7 @@
 //!
 //! What:
 //!  A parser library (a shared object) must be a file on disk,
-//!  because the operating system's
-//!       dynamic loader opens libraries by path.
+//!  because the operating system's dynamic loader opens libraries by path.
 //!  [`unpack`] writes one embedded library into
 //!       `$XDG_CACHE_HOME/monochromatic-ide/runtime/<key>/grammars/<name>.so` and returns that path.
 //! Why:
@@ -14,18 +13,15 @@
 //!  only libraries do.
 //!
 //! The rules that keep the cache safe:
-//! - The cached file is compared byte for byte with the embedded bytes every time a library is
-//!   loaded.
+//! - The cached file is compared byte for byte with the embedded bytes every time a library is loaded.
 //!    A missing,
 //!    shortened,
 //!    or altered file is written again;
 //!    it is never loaded as found.
 //! - A write goes to a private file named after this process and a counter,
-//!    then is renamed over the
-//!   final name.
+//!    then is renamed over the final name.
 //!    A rename within one directory is atomic,
-//!    so another process or thread opening the
-//!   final name sees either the complete old file or the complete new one,
+//!    so another process or thread opening the final name sees either the complete old file or the complete new one,
 //!    never a partial write.
 //!   Two first starts racing each other both write identical bytes;
 //!    whichever rename lands last wins.
@@ -63,16 +59,14 @@ use std::{
 
 /// What:
 ///  A process-wide counter.
-///  `AtomicU64` is a 64-bit integer that several threads may increment
-///       without a lock (siblings:
+///  `AtomicU64` is a 64-bit integer that several threads may increment without a lock (siblings:
 ///  `u64`,
 ///  a plain integer,
 ///  and `Mutex<u64>`,
 ///  one behind a lock).
 /// Why:
 ///  Threads of one process share a process id,
-///  so each private write file also takes a number
-///      no other write in this process uses.
+///  so each private write file also takes a number no other write in this process uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +81,7 @@ static NEXT_WRITE: AtomicU64 = AtomicU64::new(0);
 ///  an owned one).
 /// Why:
 ///  Kept separate so a failed write can remove its private file in one place;
-///  the retention
-///      module writes its use marker through it as well.
+///  the retention module writes its use marker through it as well.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,8 +145,7 @@ pub(super) fn replace_atomically(
 
 /// What:
 ///  Return the path of a cached copy of `bytes` named `<name>.so` in `directory`,
-///  writing it
-///       first when the cached file is absent or differs.
+///  writing it first when the cached file is absent or differs.
 ///  `Result<PathBuf>` is the path or an error.
 /// Why:
 ///  The dynamic loader needs a file;

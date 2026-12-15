@@ -1,17 +1,14 @@
 //! Application logging:
 //!  which records are written,
 //!  how helix-lsp's records are labelled,
-//!  and a
-//! writer that never makes a logging thread wait for the output.
+//!  and a writer that never makes a logging thread wait for the output.
 //!
 //! By default the log holds warnings and errors.
-//!  The standard `RUST_LOG` variable adds detail with
-//! `tracing-subscriber`'s directive syntax,
+//!  The standard `RUST_LOG` variable adds detail with `tracing-subscriber`'s directive syntax,
 //!  for example `RUST_LOG=ide_app=debug`.
 //!  Whatever it says,
 //! helix-lsp stays at warnings unless `RUST_LOG` names a `helix_lsp` target itself,
-//!  because
-//! helix-lsp writes every protocol message in full at INFO.
+//!  because helix-lsp writes every protocol message in full at INFO.
 
 /// Queue and writer thread between the subscriber and the output.
 pub mod background;
@@ -20,8 +17,7 @@ pub mod background;
 pub mod relabel;
 
 /// Each language server's last standard-error lines,
-///  for the language worker's records of a
-/// server that ended unexpectedly or failed to start;
+///  for the language worker's records of a server that ended unexpectedly or failed to start;
 ///  never for a user-facing note.
 pub mod stderr_tail;
 
@@ -49,8 +45,7 @@ use tracing_subscriber::{
 ///  INFO,
 ///  DEBUG,
 ///  TRACE,
-///  ordered from
-///       least to most detail.
+///  ordered from least to most detail.
 /// Why:
 ///  A bare level in `RUST_LOG` is read to keep helix-lsp from showing more than it asks for.
 ///
@@ -103,15 +98,13 @@ fn helix_directive(requested: Option<&str>) -> String {
 ///  The directive text for a filter:
 ///  the base level,
 ///  then helix-lsp's directive,
-///  then the
-///       caller's `defaults`,
+///  then the caller's `defaults`,
 ///  then the `requested` override.
 ///  `Option<&str>` is borrowed text or nothing.
 /// Why:
 ///  When two directives name the same target,
 ///  `tracing-subscriber` keeps the later one,
-///  so this
-///      order lets `RUST_LOG` replace any earlier choice,
+///  so this order lets `RUST_LOG` replace any earlier choice,
 ///  including helix-lsp's,
 ///  but only by naming it.
 ///
@@ -182,8 +175,7 @@ pub fn filter(defaults: &str) -> EnvFilter {
 /// Why:
 ///  The application,
 ///  the inspection tool,
-///  and the tests that read the log install the same
-///      pipeline,
+///  and the tests that read the log install the same pipeline,
 ///  so a test sees what a user would.
 ///
 /// In TS you'd write (pseudocode):

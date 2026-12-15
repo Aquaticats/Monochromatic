@@ -427,8 +427,7 @@ mod wrap_keys_tests;
 #[cfg(test)]
 mod wrap_measure_tests;
 /// A new window width:
-/// the window thread breaks the lines near the view again and paints the tile for it before the
-///  next frame,
+/// the window thread breaks the lines near the view again and paints the tile for it before the next frame,
 /// within a counted allowance,
 /// and what does not fit goes to the tile worker.
 #[cfg(test)]
@@ -562,8 +561,7 @@ struct State {
     /// What:
     ///  The blocks of virtual rows of every annotated line,
     ///  in line order;
-    ///  `Arc` shares each block
-    ///       with the frames that paint it (siblings:
+    ///  `Arc` shares each block with the frames that paint it (siblings:
     ///  single-thread `Rc`,
     ///  owning `Box`).
     /// Why:
@@ -578,8 +576,7 @@ struct State {
     /// What:
     ///  What `blocks` and `row_map` were built from:
     ///  the displayed text's stamp,
-    ///  the annotation store's
-    ///       change counter,
+    ///  the annotation store's change counter,
     ///  and the display scale as exact bits;
     ///  `Option<...>` is nothing before the first build.
     /// Why:
@@ -649,8 +646,7 @@ struct State {
     ///  Per gutter entry,
     ///  the severity letter:
     ///  0 for none,
-    ///  otherwise one more than the rank of
-    ///      the worst diagnostic starting on the line;
+    ///  otherwise one more than the rank of the worst diagnostic starting on the line;
     ///  only the first visual row of a line carries one.
     ///
     /// In TS you'd write (pseudocode):

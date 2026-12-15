@@ -1,17 +1,13 @@
 //! The files each language server asked to hear about,
-//!  through `client/registerCapability` for
-//! `workspace/didChangeWatchedFiles`,
+//!  through `client/registerCapability` for `workspace/didChangeWatchedFiles`,
 //!  and the changes waiting to be sent to them.
 //!
-//! helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string glob
-//! patterns,
+//! helix-lsp's own handler (`helix-lsp/src/file_event.rs` at the pinned revision) keeps only string glob patterns,
 //!  ignores the kinds a watcher asks for,
 //!  and always sends "changed".
-//!  Helix declares support for
-//! relative patterns,
+//!  Helix declares support for relative patterns,
 //!  and both rust-analyzer and the TypeScript 7 server register relative patterns,
-//!  so
-//! this module keeps the registrations instead,
+//!  so this module keeps the registrations instead,
 //!  per the Language Server Protocol 3.17:
 //! - a watcher is a glob pattern,
 //!    either a string or a pattern relative to a base address;
@@ -24,8 +20,7 @@
 //!    it defaults to all three.
 //!
 //! Changes are gathered per path,
-//!  so a burst (a build writing many files) becomes one notification per
-//! server in which each path appears once,
+//!  so a burst (a build writing many files) becomes one notification per server in which each path appears once,
 //!  with the kind that matches its final state on disk.
 
 /// The changes the change watcher forwards.
@@ -38,8 +33,7 @@ use crate::change_watch::{
 ///  `GlobMatcher` tests paths against it.
 /// Why:
 ///  The protocol's glob syntax is what globset implements,
-///  with `literal_separator` keeping `*` and
-///      `?` inside one path segment.
+///  with `literal_separator` keeping `*` and `?` inside one path segment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,14 +84,12 @@ pub(super) const FORWARD_LIMIT: Duration = Duration::from_millis(500);
 
 /// What:
 ///  Combine the kind already pending for a path with a later one,
-///  so the result describes the path's
-///       final state.
+///  so the result describes the path's final state.
 ///  `Option<ServerChangeKind>` is the pending kind,
 ///  or `None` for the first change.
 /// Why:
 ///  A deletion after a creation must still arrive as a deletion;
-///  a file replaced by a deletion and a
-///      creation still exists,
+///  a file replaced by a deletion and a creation still exists,
 ///  so it changed.
 ///
 /// In TS you'd write (pseudocode):
@@ -461,11 +453,9 @@ impl<Server: Copy + Eq + Hash + Display> WatchedFiles<Server> {
     /// What:
     ///  Take the pending changes as one list of protocol events per server that wants some of them.
     ///       `host.respell` turns a resolved path into the spelling the servers use for the project root,
-    ///  which
-    ///       is `root`;
+    ///  which is `root`;
     ///  `host.live` says whether a server still runs,
-    ///  and the registrations of one that does not
-    ///       are forgotten.
+    ///  and the registrations of one that does not are forgotten.
     /// Why:
     ///  Servers that registered nothing,
     ///  or whose watchers match none of the changes,

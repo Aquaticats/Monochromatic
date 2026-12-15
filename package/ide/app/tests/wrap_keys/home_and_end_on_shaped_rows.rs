@@ -54,8 +54,7 @@ fn press_until_still(
 
 /// On shaped rows,
 /// Home from the middle of every continuation row goes to the row start,
-/// then to the line's first
-///  non-blank character,
+/// then to the line's first non-blank character,
 /// and the caret is drawn on the row it names.
 #[test]
 fn home_on_shaped_rows_at_every_width_and_scale() {

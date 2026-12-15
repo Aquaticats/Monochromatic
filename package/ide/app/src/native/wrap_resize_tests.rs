@@ -1,9 +1,7 @@
 //! A new window width in the real window:
-//! the window thread breaks the lines near the view again and paints the tile for
-//!  the new width before the next frame,
+//! the window thread breaks the lines near the view again and paints the tile for the new width before the next frame,
 //! within a counted allowance,
-//! and what does not fit the allowance goes to the
-//!  tile worker.
+//! and what does not fit the allowance goes to the tile worker.
 //! Nothing here waits on the window thread:
 //! every wait advances timers and lets the workers answer,
 //! and the tests that
@@ -637,11 +635,9 @@ fn a_new_width_on_two_thousand_long_lines_costs_a_bounded_amount() {
 /// Two lines of twelve thousand characters,
 /// one with a hint,
 /// are more work than the allowance covers:
-/// the window
-///  thread brings in at most the first before it gives up,
+/// the window thread brings in at most the first before it gives up,
 /// paints nothing,
-/// and the worker's tile is swapped in
-///  later;
+/// and the worker's tile is swapped in later;
 /// the heights the whole-file pass ends at are those of a fresh shaping.
 #[test]
 fn lines_over_the_work_allowance_are_left_to_the_worker() {
@@ -743,11 +739,9 @@ fn lines_over_the_work_allowance_are_left_to_the_worker() {
 }
 
 /// Lines with a tab are charged for the corrective passes of their tabs:
-/// a view of ordinary short tabbed lines is more
-///  work than the allowance covers,
+/// a view of ordinary short tabbed lines is more work than the allowance covers,
 /// goes to the worker,
-/// and the lines the old tile held and the new one does not are
-///  measured at the new width by the pass that follows.
+/// and the lines the old tile held and the new one does not are measured at the new width by the pass that follows.
 #[test]
 fn tabbed_lines_are_charged_for_their_corrective_passes_and_left_to_the_worker() {
     let mut text = String::new();
@@ -812,8 +806,7 @@ fn tabbed_lines_are_charged_for_their_corrective_passes_and_left_to_the_worker()
 }
 
 /// One line of two hundred thousand characters is not shaped or broken on the window thread:
-/// the change goes to the
-///  worker,
+/// the change goes to the worker,
 /// and its tile is swapped in when it arrives.
 #[test]
 fn a_line_of_two_hundred_thousand_characters_is_left_to_the_worker() {
@@ -870,8 +863,7 @@ fn a_line_of_two_hundred_thousand_characters_is_left_to_the_worker() {
 
 /// A view so tall that its tile holds more lines than the allowance covers is left to the worker without any
 ///  shaping on the window thread,
-/// and a view taller than one raster is left to it by the allowance of lines or by
-///  the bound on the raster.
+/// and a view taller than one raster is left to it by the allowance of lines or by the bound on the raster.
 #[test]
 fn a_view_with_more_lines_than_the_allowance_is_left_to_the_worker() {
     // A tile of the limit is far past the bound, or holds more lines than the allowance, at every size
@@ -972,8 +964,7 @@ fn common_raster_bytes(scale: f32) -> u64 {
 }
 
 /// A tile whose raster passes the bound is left to the worker although its lines are few and cheap,
-/// and the bound
-///  admits the tile of a common window.
+/// and the bound admits the tile of a common window.
 #[test]
 fn a_tile_with_a_huge_raster_is_left_to_the_worker() {
     // 1100 x 660 at scale 1: three views of 1124 columns.
@@ -1066,13 +1057,10 @@ fn the_workers_re_break_converges_after_a_width_taken_at_once() {
 }
 
 /// The worker's measurement of a new width is applied before the tile for it is swapped in:
-/// the lines the old tile
-///  held and the new tile does not are skipped by that application,
-/// so the measurement must be asked for again once
-///  the tile is shown.
+/// the lines the old tile held and the new tile does not are skipped by that application,
+/// so the measurement must be asked for again once the tile is shown.
 /// The view jumps away while the first tile build is held,
-/// so the build for the view the
-///  window ends at starts only after the measurement output waits at the window.
+/// so the build for the view the window ends at starts only after the measurement output waits at the window.
 #[test]
 fn a_measurement_applied_before_the_tile_of_a_new_width_leaves_no_stale_heights() {
     let release = hold_the_pass();
@@ -1174,12 +1162,10 @@ fn a_measurement_applied_before_the_tile_of_a_new_width_leaves_no_stale_heights(
 
 /// A frame drawn right after the toolkit reports a new size,
 /// with no timer or handler run between them,
-/// already holds
-///  the tile for the new width:
+/// already holds the tile for the new width:
 /// the viewport callback runs inside the draw,
 /// before the frame is composed,
-/// as it does
-///  under a real windowing backend.
+/// as it does under a real windowing backend.
 #[test]
 fn a_frame_drawn_right_after_a_resize_event_is_wrapped_to_the_new_width() {
     let (_project, opened) = open(&long_text(80));
@@ -1239,14 +1225,11 @@ fn a_frame_drawn_right_after_a_resize_event_is_wrapped_to_the_new_width() {
 
 /// A view taller than the tallest stack of textures a tile may be (`tile_cap` of a view that asks for everything) is
 /// left to the worker too:
-/// nothing of it is
-///  shaped or painted on the window thread.
+/// nothing of it is shaped or painted on the window thread.
 /// No raster can hold such a view whole,
-/// so the test ends with the step and
-///  does not wait for a tile.
+/// so the test ends with the step and does not wait for a tile.
 /// The headless renderer cannot draw a window that large,
-/// so the size is reported without a
-///  frame.
+/// so the size is reported without a frame.
 /// The lines are long,
 /// so each of them is broken again at the new width,
 /// and the work is read from the shaper's own counters:

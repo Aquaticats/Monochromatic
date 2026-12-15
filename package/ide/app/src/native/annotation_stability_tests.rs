@@ -5,14 +5,11 @@
 //!
 //! Hints and diagnostic messages take rows above their code line,
 //!  so they move text.
-//!  These tests pin the
-//! limits on real window frames:
+//!  These tests pin the limits on real window frames:
 //!  rows arriving above the view move nothing visible;
-//!  rows arriving in view move
-//! only what lies beneath them,
+//!  rows arriving in view move only what lies beneath them,
 //!  by exactly their height;
-//!  an external reload keeps the rows' space until
-//! annotations of the new text return;
+//!  an external reload keeps the rows' space until annotations of the new text return;
 //!  and scrolling across an annotated line is rigid,
 //!  pixel by pixel.
 
@@ -76,8 +73,7 @@ use ide_app::{
 };
 /// What:
 ///  Frames and pixels read back from the rendered window;
-///  `update_timers_and_animations` runs the
-///       toolkit's pending change handlers and timers.
+///  `update_timers_and_animations` runs the toolkit's pending change handlers and timers.
 /// Why:
 ///  Every assertion here is about rendered pixels.
 ///
@@ -128,8 +124,7 @@ const ABOVE_UNDERLINE: usize = 17;
 ///  reader).
 /// Why:
 ///  A plain-text file gets no syntax colors,
-///  so a highlighting answer arriving between two frames cannot
-///      change a pixel;
+///  so a highlighting answer arriving between two frames cannot change a pixel;
 ///  every difference these tests see comes from virtual rows.
 ///
 /// In TS you'd write (pseudocode):
@@ -342,8 +337,7 @@ fn within_one_level(
 /// What:
 ///  Pixels of a band left of line `line`'s number,
 ///  where its severity letter stands,
-///  in files of fewer than
-///       1000 lines.
+///  in files of fewer than 1000 lines.
 /// Why:
 ///  The letter stands 4 px before the line's own number,
 ///  so its place depends on the number's digit count.
@@ -360,16 +354,14 @@ fn letter_room(line: usize) -> usize {
 
 /// What:
 ///  Check that line `line`'s code row has the same pixels in `after` as in `before`,
-///  each at the place
-///       its own mapping gives,
+///  each at the place its own mapping gives,
 ///  and answer how far the line moved.
 ///  `rows` limits the compared part of the row.
 /// Why:
 ///  A line's number and text may move as a whole,
 ///  never change;
 ///  the distance is what the tests pin.
-///  The
-///      gutter's severity letter is left out:
+///  The gutter's severity letter is left out:
 ///  a letter comes and goes with its line's diagnostics,
 ///  also
 ///      while a reload holds the space of rows that are not painted.
@@ -562,14 +554,12 @@ fn level_difference(
 /// What:
 ///  The first pixel of the source view at which two frames differ,
 ///  with both colors,
-///  or nothing when the
-///       source view is the same in both;
+///  or nothing when the source view is the same in both;
 ///  `Option<String>` is that description or nothing.
 /// Why:
 ///  A failing stability assertion must say where the frame changed,
 ///  not only that it did.
-///  The project
-///      tree beside the source view selects the opened file on its own schedule and is not compared.
+///  The project tree beside the source view selects the opened file on its own schedule and is not compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -599,11 +589,9 @@ fn difference(
 
 /// Hints arriving for visible lines move only what lies beneath them,
 ///  by exactly their block's height,
-///  and
-/// diagnostics arriving later do the same again;
+///  and diagnostics arriving later do the same again;
 ///  nothing above the first changed line moves,
-///  and the caret
-/// stays on its line.
+///  and the caret stays on its line.
 #[test]
 fn rows_arriving_in_view_move_only_lines_beneath_them() {
     let (_directory, reader) = fixture_reader(&numbered(14));
@@ -712,8 +700,7 @@ fn rows_arriving_in_view_move_only_lines_beneath_them() {
 
 /// Rows arriving,
 ///  changing,
-///  and vanishing above the first visible code row move no visible pixel and repaint
-/// nothing:
+///  and vanishing above the first visible code row move no visible pixel and repaint nothing:
 ///  the scroll offset follows them.
 ///  At the very top of the text the view stays at the top instead.
 #[test]
@@ -815,8 +802,7 @@ fn scroll(
 
 /// While the reader is scrolling,
 ///  rows arriving above the view wait:
-///  assigning the scroll offset would cut the
-/// toolkit's scroll animation short.
+///  assigning the scroll offset would cut the toolkit's scroll animation short.
 ///  They are shown,
 ///  with the view kept still,
 ///  once scrolling has stopped.
@@ -996,8 +982,7 @@ fn a_reader_that_stalls_past_the_quiet_time_still_has_rows_wait() {
 /// After an external change the old rows are not painted,
 ///  but their space stays,
 ///  so no line moves;
-///  when the
-/// same annotations return for the new text the frame is the one from before the change.
+///  when the same annotations return for the new text the frame is the one from before the change.
 ///  Nothing jumps twice.
 #[test]
 fn a_reload_holds_row_space_until_annotations_return() {
@@ -1129,8 +1114,7 @@ fn the_noise_tolerance_tells_a_shifted_row_from_a_re_render() {
 }
 
 /// Scrolling pixel by pixel across consecutive annotated lines moves the whole frame rigidly:
-///  each frame is
-/// the previous one shifted by one row,
+///  each frame is the previous one shifted by one row,
 ///  also where an annotated line and its block leave the top of the view
 /// and the materialized tile changes.
 #[test]

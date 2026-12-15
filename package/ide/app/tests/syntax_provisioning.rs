@@ -8,8 +8,7 @@
 ///  `Configuration` is the decoded registry file.
 /// Why:
 ///   The last test checks every registry language that uses a bundled grammar,
-///  which the
-///       application engine only does lazily,
+///  which the application engine only does lazily,
 ///  one opened file at a time.
 ///
 /// In TS you'd write (pseudocode):
@@ -47,8 +46,7 @@ use std::{
 /// What:
 ///  The runtime directory these tests read:
 ///  the one `HELIX_RUNTIME` names,
-///  as the
-///       application's own runtime module reads it,
+///  as the application's own runtime module reads it,
 ///  never through Helix's directory search.
 /// Why:
 ///   The checks must look at the same files the engine highlights with.
@@ -74,8 +72,7 @@ fn runtime_directory() -> PathBuf {
 /// What:
 ///  `fn write_manifest(content: &str) -> tempfile::TempDir` takes borrowed text (`&str`:
 ///       the caller keeps ownership;
-///  sibling `String` would take it) and returns a handle that
-///       owns a fresh temporary directory,
+///  sibling `String` would take it) and returns a handle that owns a fresh temporary directory,
 ///  deleted when the handle goes out of scope.
 /// Why:
 ///   Manifest edge cases need real files that never touch the bundled runtime.
@@ -105,8 +102,7 @@ fn write_manifest(content: &str) -> tempfile::TempDir {
 
 /// What:
 ///  `#[test]` marks the function below as a test the harness runs;
-///  the function takes
-///       nothing and passes unless it panics.
+///  the function takes nothing and passes unless it panics.
 /// Why:
 ///   Python is in the registry but not in the measured inventory,
 ///  so no grammar is bundled;

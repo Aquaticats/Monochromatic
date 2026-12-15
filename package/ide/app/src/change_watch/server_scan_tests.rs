@@ -98,8 +98,7 @@ fn source_folders_follow_the_search_ignore_rules() {
 }
 
 /// A folder ripgrep lists files from is still not watched below `node_modules` or `target`,
-///  even when no
-/// ignore file names them.
+///  even when no ignore file names them.
 #[test]
 fn pruned_folders_are_left_out_without_an_ignore_file() {
     let directory = crate::test_scratch::scratch().expect("disposable project");
@@ -118,8 +117,7 @@ fn pruned_folders_are_left_out_without_an_ignore_file() {
 
 /// A new folder asks for its parent to be scanned,
 ///  a new file asks for nothing,
-///  and a request inside
-/// another requested folder is covered by that one.
+///  and a request inside another requested folder is covered by that one.
 #[test]
 fn new_folders_are_classified_by_their_parent() {
     let (_directory, root) = project();
@@ -143,8 +141,7 @@ fn new_folders_are_classified_by_their_parent() {
 
 /// Scanning an ignored folder's parent leaves it out;
 ///  scanning the folder itself would not,
-///  which is
-/// why new folders are classified by their parent.
+///  which is why new folders are classified by their parent.
 #[test]
 fn an_ignored_folder_is_left_out_when_its_parent_is_scanned() {
     let (_directory, root) = project();

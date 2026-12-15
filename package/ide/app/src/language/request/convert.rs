@@ -54,8 +54,7 @@ const MAX_TARGET_BYTES: u64 = 16 * 1024 * 1024;
 ///  or nothing".
 /// Why:
 ///  A location in another file is given in that file's lines and columns;
-///  without its text
-///      only the line number can be reported.
+///  without its text only the line number can be reported.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +78,7 @@ fn read_target(path: &Path) -> Option<Rope> {
 /// Why:
 ///  Refused addresses are reported as unavailable,
 ///  never read and never dropped;
-///  openable
-///      ones carry character offsets of the text they were converted against.
+///  openable ones carry character offsets of the text they were converted against.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

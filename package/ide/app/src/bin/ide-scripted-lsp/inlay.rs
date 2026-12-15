@@ -1,8 +1,7 @@
 //! The inlay-hint answer,
 //!  and the scripted steps that leave one unanswered,
 //!  hold it back,
-//!  or
-//! supersede it.
+//!  or supersede it.
 
 /// Framing and the report.
 use crate::framing::Wire;
@@ -30,8 +29,7 @@ use serde_json::Value;
 ///  a kind,
 ///  padding,
 ///  edits,
-///  and resolve data the client must
-///      ignore;
+///  and resolve data the client must ignore;
 ///  the other names a line past the end of every test text,
 ///  which the client drops.
 ///
@@ -88,13 +86,10 @@ fn send(
 ///       `&mut Option<Value>` lends the slot for changing.
 /// Why:
 ///  A held answer is written right after the next answer,
-///  so the client receives the answer
-///      to its earlier request after the answer to its later one,
-///  in that order however busy the
-///      machine is.
+///  so the client receives the answer to its earlier request after the answer to its later one,
+///  in that order however busy the machine is.
 ///  A superseded answer makes the client send the request again;
-///  the
-///      notification after one gives the client a message that is not an answer.
+///  the notification after one gives the client a message that is not an answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

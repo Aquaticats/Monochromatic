@@ -7,8 +7,7 @@
 //!  and pressed states.
 //!
 //! The search panel is 800px wide in the middle of the 1100px by 660px window,
-//!  so its box spans columns
-//! 162 to 937 and rows 98 to 145 on whole pixels,
+//!  so its box spans columns 162 to 937 and rows 98 to 145 on whole pixels,
 //!  and the clear cell spans columns 890 to 937.
 
 /// Real key events through the window,
@@ -55,8 +54,7 @@ use crate::native::waiting_tests::{
 ///  `ColorScheme` is the toolkit's scheme enum (`Unknown`,
 ///  `Dark`,
 ///  `Light`),
-///  reached through its
-/// unstable re-export module.
+///  reached through its unstable re-export module.
 /// Why:
 ///  The box copies palette values for both schemes,
 ///  so every check runs in both.
@@ -160,8 +158,7 @@ fn searching() -> (tempfile::TempDir, Reader) {
 /// What:
 ///  `&SharedPixelBuffer<Rgba8Pixel>` lends a frame;
 ///  the four `usize` bounds are whole pixels;
-///  the
-/// answer is `true` when any pixel inside the bounds differs from `background`.
+///  the answer is `true` when any pixel inside the bounds differs from `background`.
 /// Why:
 ///  Placeholder text is "something drawn here";
 ///  an empty text area is "nothing drawn here".
@@ -194,8 +191,7 @@ fn name(scheme: ColorScheme) -> &'static str {
 }
 
 /// The placeholder shows only while the box is empty,
-///  and focus is marked by a line along the bottom
-/// edge together with a different fill,
+///  and focus is marked by a line along the bottom edge together with a different fill,
 ///  in both schemes.
 #[test]
 fn search_box_shows_its_placeholder_and_marks_focus_by_line_and_fill() {
@@ -261,10 +257,8 @@ fn search_box_shows_its_placeholder_and_marks_focus_by_line_and_fill() {
 ///  top,
 ///  bottom in whole pixels;
 ///  `background` is the box's own fill;
-///  the answer is
-/// a pair of 32-bit floats (sibling `f64`):
-///  the darkest and the lightest pixel inside the bounds that is not the
-/// background,
+///  the answer is a pair of 32-bit floats (sibling `f64`):
+///  the darkest and the lightest pixel inside the bounds that is not the background,
 ///  on WCAG's lightness scale from 0 for black to 1 for white.
 /// Why:
 ///  Selected glyphs sit on the selection fill;
@@ -314,8 +308,7 @@ pub(super) fn ink_range(
 }
 
 /// Selected text has the selection fill behind the ink native code chooses from that fill,
-///  the ink of every
-/// other selection:
+///  the ink of every other selection:
 ///  light ink in both schemes,
 ///  where the toolkit box drew dark ink in the dark scheme.
 #[test]
@@ -366,8 +359,7 @@ fn search_box_selection_uses_the_ink_chosen_from_the_fill_in_both_schemes() {
 /// how many adjacent pixels on `MIDDLE` share one color,
 ///  from column 890 up to 904.
 /// Why:
-///  Those columns cross the plate's boundary at the cell's left edge and the plate's fill left of the
-/// glyph.
+///  Those columns cross the plate's boundary at the cell's left edge and the plate's fill left of the glyph.
 ///  A boundary is a run of its own,
 ///  and its length is its weight.
 ///
@@ -402,16 +394,14 @@ fn runs(frame: &SharedPixelBuffer<Rgba8Pixel>) -> Vec<usize> {
 /// What:
 ///  `rest` and `marked` lend two frames,
 ///  before and with the plate;
-///  `column` is a column inside the
-/// cell;
+///  `column` is a column inside the cell;
 ///  `state` and `scheme` name the case for messages.
 /// Why:
 ///  The plate is translucent:
 ///  the focus line,
 ///  drawn after it,
 ///  keeps its pixels,
-///  and the box's border
-/// under the plate's top boundary changes that boundary's color,
+///  and the box's border under the plate's top boundary changes that boundary's color,
 ///  which an opaque boundary would not.
 ///
 /// In TS you'd write (pseudocode):
@@ -442,8 +432,7 @@ fn through(
 }
 
 /// At rest the clear control is its glyph alone.
-///  Hover fills the whole 48px cell with a translucent plate and
-/// a one-pixel boundary;
+///  Hover fills the whole 48px cell with a translucent plate and a one-pixel boundary;
 ///  a press makes the fill stronger and the boundary two pixels wide,
 ///  in both schemes.
 /// The box's border shows through the plate's boundary,

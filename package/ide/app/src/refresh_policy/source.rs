@@ -31,8 +31,7 @@ pub struct SourceRefresh {
     watched: bool,
     /// The displayed file lies outside the project:
     ///  its folder is deliberately not watched,
-    ///  and the
-    /// safety sweep,
+    ///  and the safety sweep,
     ///  not the 250 ms timer for a failed watch,
     ///  rereads it.
     outside_project: bool,
@@ -92,8 +91,7 @@ impl SourceRefresh {
 
     /// True while a notification is unread:
     ///  the next read is the one it asked for,
-    ///  which waited for the
-    /// writer.
+    ///  which waited for the writer.
     ///  Every other read (the timer,
     ///  the sweep,
     ///  a highlighting retry,
@@ -146,8 +144,7 @@ impl SourceRefresh {
     /// True when a read should start now:
     ///  the first read,
     ///  a settled or quiet change,
-    ///  missing
-    /// highlighting,
+    ///  missing highlighting,
     ///  or the timer.
     ///  `highlight_missing` says the displayed revision has no accepted highlighting.
     /// While an unfinished write is waiting,

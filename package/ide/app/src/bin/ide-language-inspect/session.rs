@@ -1,8 +1,7 @@
 //! One inspection session:
 //!  the worker handle,
 //!  the document as the application holds it,
-//!  and
-//! the polling loop every step waits in.
+//!  and the polling loop every step waits in.
 
 /// Rendering of observations.
 use crate::render;
@@ -45,8 +44,7 @@ use ide_app::{
 use serde_json::Value;
 /// What:
 ///  `Path`/`PathBuf` are borrowed and owned filesystem paths;
-///  `Arc` is a thread-safe shared
-///       pointer;
+///  `Arc` is a thread-safe shared pointer;
 ///  `Duration` and `Instant` measure time.
 /// Why:
 ///  Every wait is bounded,
@@ -176,8 +174,7 @@ impl Session {
     /// What:
     ///  Take everything the worker published,
     ///  printing each change.
-    ///  `&mut self` allows
-    ///       storing what was taken.
+    ///  `&mut self` allows storing what was taken.
     /// Why:
     ///  This is the application's polling contract:
     ///  nothing blocks,
@@ -293,8 +290,7 @@ impl Session {
     ///  Repeat a position request until its outcome is the wanted kind or time is up.
     /// Why:
     ///  A server that is still loading answers `null` or "content modified";
-    ///  the record
-    ///      keeps every attempt so the warm-up is visible.
+    ///  the record keeps every attempt so the warm-up is visible.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

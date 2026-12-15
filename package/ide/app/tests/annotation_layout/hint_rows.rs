@@ -18,8 +18,7 @@ use ide_app::virtual_row::{
 /// Every hint stands at the exact pixel x of the position it annotates,
 ///  also after a tab,
 ///  CJK,
-///  a combining
-/// mark,
+///  a combining mark,
 ///  and inside a ligature;
 ///  its row lies above the code row by whole virtual rows.
 #[test]
@@ -58,8 +57,7 @@ fn hints_stand_at_the_exact_pixel_x_of_their_position() {
 
 /// Hints are packed as the reference editor packs them,
 ///  by pixels:
-///  a hint that would start less than the
-/// minimum gap after the previous hint's end starts a new row,
+///  a hint that would start less than the minimum gap after the previous hint's end starts a new row,
 ///  and only the current row is considered.
 #[test]
 fn overlapping_hints_take_a_new_row_and_only_the_current_row_is_considered() {

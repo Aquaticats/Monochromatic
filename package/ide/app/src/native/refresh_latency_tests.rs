@@ -72,8 +72,7 @@ const OLD_DIRECTORY_POLL_MS: u64 = 500;
 ///       and `wrapping_mul`/`wrapping_add` overflow modulo 2^64 instead of panicking.
 /// Why:
 ///  Write times and target folders must not line up with a polling phase:
-///  when trial order followed
-///      the round-robin order,
+///  when trial order followed the round-robin order,
 ///  every write landed just before its folder's turn and polling looked fast.
 ///
 /// In TS you'd write (pseudocode):

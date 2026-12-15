@@ -1,13 +1,11 @@
 //! Inspection-only annotation injection:
 //!  debug builds started with `IDE_INSPECT_ANNOTATIONS` naming a JSON file
 //! install its hints and diagnostics for the displayed text,
-//!  so nested-compositor frames can show them
-//! without a language server.
+//!  so nested-compositor frames can show them without a language server.
 //!  Release builds do not contain this module,
 //!  and without the variable it does nothing.
 //! A window started this way runs without the language worker (`servers_wanted` in the `start` module):
-//!  a worker
-//! without servers still publishes "no problems" for the displayed text,
+//!  a worker without servers still publishes "no problems" for the displayed text,
 //!  which would replace the file's diagnostics.
 //!
 //! The file holds `{ "hints": [{ "position", "label", "kind" }], "diagnostics": [{ "source", "start", "end",
@@ -23,15 +21,13 @@
 //!  or absent.
 //!
 //! Without `delays` and `reload_delays` both snapshots are installed at once for the initial text;
-//!  an external
-//! change or a file switch makes them stale,
+//!  an external change or a file switch makes them stale,
 //!  and they disappear exactly as stale server snapshots do.
 //! `delays` gives milliseconds after startup at which hints and diagnostics arrive separately,
 //!  as from a server
 //! that answers late.
 //!  `reload_delays` makes them arrive again,
-//!  that many milliseconds after each external
-//! reload,
+//!  that many milliseconds after each external reload,
 //!  stamped for the new text;
 //!  the offsets are reused,
 //!  so the change must not move the annotated text.
@@ -114,8 +110,7 @@ fn moments(delays: Delays) -> (Option<Instant>, Option<Instant>) {
 /// What:
 ///  One timer tick:
 ///  schedule arrivals for a reloaded text,
-///  and install what is due through the entry
-///       points the language poll uses;
+///  and install what is due through the entry points the language poll uses;
 ///  the answer says whether the window must render.
 /// Why:
 ///  Hints and diagnostics arrive separately and late,
@@ -174,16 +169,14 @@ fn tick(
 /// What:
 ///  Read `IDE_INSPECT_ANNOTATIONS` and install its snapshots:
 ///  at once through the production setter,
-///  or
-///       by a timer when the file asks for delays.
+///  or by a timer when the file asks for delays.
 ///  `Result<Option<Timer>>` is the timer to keep alive,
 ///  nothing
 ///       when none is needed,
 ///  or an error naming the file.
 /// Why:
 ///  Nested-compositor frames need hints and diagnostics on a fixture without a real server,
-///  also arriving
-///      late and returning after a reload.
+///  also arriving late and returning after a reload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

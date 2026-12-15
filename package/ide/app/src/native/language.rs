@@ -4,13 +4,11 @@
 //!  and hover through the Language module.
 //!
 //! This module owns the window's one `LanguageWorker`.
-//!  A 20 ms timer keeps the worker told about
-//! the displayed file,
+//!  A 20 ms timer keeps the worker told about the displayed file,
 //!  polls status,
 //!  replies,
 //!  and snapshots,
-//!  and applies a reply only while it
-//! still answers the request it was sent for and describes the displayed text.
+//!  and applies a reply only while it still answers the request it was sent for and describes the displayed text.
 //!  Accepted inlay hints
 //! and diagnostics go into `State::annotations`,
 //!  the library's `ide_app::annotation::Annotations`,
@@ -60,8 +58,7 @@ use slint::{
 /// What:
 ///  `Rc<RefCell<T>>` is one shared,
 ///  run-time borrow-checked owner on this thread;
-///  `Arc` is a
-///       thread-safe shared pointer;
+///  `Arc` is a thread-safe shared pointer;
 ///  `Path` and `PathBuf` are borrowed and owned paths;
 ///       `Duration` and `Instant` are a time span and a point on a monotonic clock.
 /// Why:
@@ -180,8 +177,7 @@ mod watched_tests;
 /// Why:
 ///  The same reply leads to different results:
 ///  Ctrl+B falls back to references,
-///  a
-///      Ctrl+click does not,
+///  a Ctrl+click does not,
 ///  and a resting pointer never shows a failure.
 ///
 /// In TS you'd write (pseudocode):
@@ -239,8 +235,7 @@ impl Action {
 ///  the list holds each server's answer with its name.
 /// Why:
 ///  Replies are matched by number and stamp,
-///  and a request with several servers finishes
-///      only when the last of them answered.
+///  and a request with several servers finishes only when the last of them answered.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -333,8 +328,7 @@ impl LanguageBinding {
 
 /// What:
 ///  Bind the language callbacks and start polling.
-///  `worker` is the started handle or the
-///       reason it could not start.
+///  `worker` is the started handle or the reason it could not start.
 /// Why:
 ///  A worker that failed to start leaves every other feature working;
 ///  the reason is shown

@@ -5,8 +5,7 @@
 //! code fences included.
 //!  This view also shows plain text,
 //!  but drops the fence lines,
-//!  which carry
-//! no information without rendering,
+//!  which carry no information without rendering,
 //!  and bounds the length so one answer cannot stall layout.
 
 /// The reply's hover content.
@@ -36,8 +35,7 @@ fn fence(line: &str) -> bool {
 /// Why:
 ///  Markdown fence lines are dropped,
 ///  runs of blank lines collapse to one,
-///  the ends are
-///      trimmed,
+///  the ends are trimmed,
 ///  and very long content is cut at `LIMIT` characters.
 ///
 /// In TS you'd write (pseudocode):

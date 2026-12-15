@@ -3,8 +3,7 @@
 //!  so neither it
 //! nor anything it starts can write project files.
 //!  If confinement cannot be set up,
-//!  the server
-//! is refused;
+//!  the server is refused;
 //!  there is no fallback to an unconfined launch.
 
 /// The seam's input and output types,
@@ -136,8 +135,7 @@ pub fn state_directory(
 ///  nothing when neither is an absolute path.
 /// Why:
 ///  A private application cache is allowed by the accepted scope;
-///  it lies inside the project
-///      only when the home folder (or a folder above it) is opened.
+///  it lies inside the project only when the home folder (or a folder above it) is opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,11 +153,9 @@ pub fn default_state_root() -> Option<PathBuf> {
 ///  `what` names the path and `remedy` the fix in the message.
 /// Why:
 ///  No directory a user creates can lie there,
-///  and the sandbox mounts a fresh process file
-///      system;
+///  and the sandbox mounts a fresh process file system;
 ///  every other location works,
-///  because the project and private state are bound
-///      again after the replacements.
+///  because the project and private state are bound again after the replacements.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,8 +210,7 @@ pub fn private_state(request: &LaunchRequest) -> Result<PathBuf, String> {
 ///  Start bubblewrap once with the server's namespaces around a program that does nothing.
 /// Why:
 ///  A host without user namespaces makes bubblewrap fail;
-///  the probe turns that into a
-///      refusal with the cause,
+///  the probe turns that into a refusal with the cause,
 ///  before any server process exists.
 ///
 /// In TS you'd write (pseudocode):

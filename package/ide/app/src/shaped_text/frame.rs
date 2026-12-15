@@ -69,8 +69,7 @@ pub struct ShapedView {
     /// Physical raster height.
     pub height: u32,
     /// Top of the raster in logical pixels from the top of the text:
-    ///  the top of the first materialized
-    /// line's block,
+    ///  the top of the first materialized line's block,
     /// or the clip's top below it.
     pub origin: f32,
     /// The vertical mapping this frame was shaped against;

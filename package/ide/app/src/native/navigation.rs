@@ -137,13 +137,11 @@ pub(super) fn bind(
 
 /// What:
 ///  Start navigation and also return its shared state.
-///  `(Timer, Rc<RefCell<Navigation>>)`
-///       is a pair:
+///  `(Timer, Rc<RefCell<Navigation>>)` is a pair:
 ///  the polling timer and the state the timer and callbacks share.
 /// Why:
 ///  The Language module opens definition and reference targets through this state,
-///  so they
-///      get history,
+///  so they get history,
 ///  tree reveal,
 ///  and the latest-request-wins rule of every other open.
 ///

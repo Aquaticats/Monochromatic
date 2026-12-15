@@ -119,8 +119,7 @@ pub fn tab_ends_a_row(
 }
 
 /// A line of an unbreakable token whose rows all fit the width exactly:
-/// the first row holds `cells` glyphs and each
-///  continuation row one less,
+/// the first row holds `cells` glyphs and each continuation row one less,
 /// because of the indent that stands for the wrap mark.
 pub fn exact_fit(
     width: f32,

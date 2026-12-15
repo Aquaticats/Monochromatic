@@ -5,8 +5,7 @@
 //!
 //! A command the worker's queue cannot take now (`Ok(false)`) is sent again on the next tick.
 //! Requests are sent only after the worker was told about the displayed text,
-//!  because the worker
-//! drops,
+//!  because the worker drops,
 //!  without any reply,
 //!  a request for text it does not hold.
 
@@ -47,8 +46,7 @@ use ide_app::language::{
 use ide_app::row_map::CODE_ROW;
 /// What:
 ///  `Rc<RefCell<State>>` is the window's shared source state;
-///  `Duration` and `Instant`
-///       measure how long the visible lines stayed the same.
+///  `Duration` and `Instant` measure how long the visible lines stayed the same.
 /// Why:
 ///  The reload record is taken out of the source state once the worker accepted it.
 ///
@@ -67,8 +65,7 @@ use std::{
 
 /// How long the visible lines must stay the same before hints are asked for them.
 ///  Chosen,
-///  not
-/// measured:
+///  not measured:
 ///  long enough that a wheel scroll asks once at its end,
 ///  short enough to feel prompt.
 const HINT_SETTLE: Duration = Duration::from_millis(200);
@@ -98,8 +95,7 @@ pub(super) struct HintLines {
 ///  `Ok(true)` once it does.
 /// Why:
 ///  A new file generation is an open;
-///  a new revision of the same file is the reload the
-///      reload path recorded;
+///  a new revision of the same file is the reload the reload path recorded;
 ///  an explicit action can ask for the file to be displayed again so
 ///      the worker re-resolves programs and restarts failed servers.
 ///

@@ -1,8 +1,7 @@
 //! The find box keeps the toolkit text box's editing behavior:
 //!  editing keys,
 //!  the context menu,
-//!  and
-//! scrolling of a text wider than the box.
+//!  and scrolling of a text wider than the box.
 
 /// The generated window type from the shipped markup.
 use super::AppWindow;
@@ -43,8 +42,7 @@ use super::theme_tests::{
 ///  `ColorScheme` is the toolkit's scheme enum (`Unknown`,
 ///  `Dark`,
 ///  `Light`),
-///  reached through its unstable
-/// re-export module.
+///  reached through its unstable re-export module.
 /// Why:
 ///  The selection ink is checked in both schemes.
 /// Gotcha:
@@ -74,8 +72,7 @@ use slint::{
 ///  `SharedPixelBuffer<Rgba8Pixel>` is a rendered frame
 /// (the `<...>` names the element type,
 ///  like `Array<Pixel>`);
-///  `WindowEvent` is the union of events a
-/// windowing backend reports.
+///  `WindowEvent` is the union of events a windowing backend reports.
 /// Why:
 ///  Scrolling of the find text exists only in rendered pixels,
 ///  and a held modifier is two events.
@@ -113,8 +110,7 @@ use std::{
 ///  Paste,
 ///  and Select All,
 ///  skipping the separator,
-///  and Return
-/// runs the highlighted entry.
+///  and Return runs the highlighted entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -383,8 +379,7 @@ fn find_box_context_menu_runs_each_entry() {
 ///  right,
 ///  top,
 ///  bottom;
-///  the answer is a
-/// growable array (`Vec<Rgba8Pixel>`,
+///  the answer is a growable array (`Vec<Rgba8Pixel>`,
 ///  sibling fixed array `[Rgba8Pixel; N]`) of the pixels inside them.
 /// Why:
 ///  Two frames show the same thing in a region exactly when these arrays are equal.
@@ -414,8 +409,7 @@ fn pixels(
 }
 
 /// A text wider than the box scrolls so that its end and the caret stay visible,
-///  Home scrolls back to its
-/// start,
+///  Home scrolls back to its start,
 ///  and no part of it is drawn inside the clear cell.
 #[test]
 fn find_box_scrolls_long_text_and_keeps_it_out_of_the_clear_cell() {
@@ -489,8 +483,7 @@ fn find_box_scrolls_long_text_and_keeps_it_out_of_the_clear_cell() {
 
 /// Selected find text is drawn in the ink chosen from the selection fill,
 ///  light in both schemes,
-///  like
-/// selected text in the search box,
+///  like selected text in the search box,
 ///  the selected rows,
 ///  and the source view.
 #[test]

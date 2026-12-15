@@ -1,6 +1,5 @@
 //! An ignored measurement:
-//!  how often a save that begins when the safety sweep comes due is read
-//! unfinished,
+//!  how often a save that begins when the safety sweep comes due is read unfinished,
 //!  because the sweep read is not asked for by the save's notification.
 
 /// The bounded wait for startup state,
@@ -58,18 +57,14 @@ use std::{
 
 /// Each trial starts an in-place save,
 ///  unfinished for `PAUSE`,
-///  at a pseudo-random time within the
-/// 400 ms that contain the next sweep read.
-///  The write wait cannot hold that read back until the
-/// save's notification has reached the schedule.
+///  at a pseudo-random time within the 400 ms that contain the next sweep read.
+///  The write wait cannot hold that read back until the save's notification has reached the schedule.
 ///  The share of trials that showed the truncated file,
 /// times 400 ms,
 ///  is the time before each sweep read in which a beginning save is read unfinished.
 /// A trial counts only when the file stayed truncated for less than the quiet period in real time:
-///  on a
-/// loaded host the test thread itself can stall mid-save,
-///  which makes the save a long one that any read may
-/// show by design.
+///  on a loaded host the test thread itself can stall mid-save,
+///  which makes the save a long one that any read may show by design.
 ///  Such stretched trials are repeated,
 ///  up to 60 times,
 ///  and reported separately.

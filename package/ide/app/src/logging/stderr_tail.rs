@@ -1,39 +1,31 @@
 //! The last lines each language server wrote to its standard error,
-//!  kept for the record the
-//! language worker writes when a server ends unexpectedly or fails to start.
+//!  kept for the record the language worker writes when a server ends unexpectedly or fails to start.
 //!
-//! helix-lsp owns every server's standard-error pipe and passes each line on only as a `log`
-//! record,
+//! helix-lsp owns every server's standard-error pipe and passes each line on only as a `log` record,
 //!  at ERROR,
 //!  so the log bridge (`relabel.rs`) sees every line whatever the log level shows
 //! and hands it here,
 //!  together with the end of the stream.
 //!  Nothing here reaches a user-facing note:
 //! the lines go only into the log,
-//!  because a server's own output can hold paths and other details
-//! of the machine.
+//!  because a server's own output can hold paths and other details of the machine.
 //!
 //! helix-lsp names a line's server by its configured name only,
 //!  so lines are kept by name,
-//!  and two
-//! processes of the same name share one tail.
-//!  A tail is removed when its lines are reported or the
-//! worker stops the server itself;
-//!  lines the same process still writes afterwards are dropped until
-//! its stream ends,
+//!  and two processes of the same name share one tail.
+//!  A tail is removed when its lines are reported or the worker stops the server itself;
+//!  lines the same process still writes afterwards are dropped until its stream ends,
 //!  so they are never reported as the words of a later process of that name.
 
 /// What:
 ///  `BTreeMap` is a sorted map (sibling:
 ///  `HashMap`,
-///  whose constructor cannot run in a
-///       `static`);
+///  whose constructor cannot run in a `static`);
 ///  `VecDeque` is a list with cheap removal at the front (sibling:
 ///  `Vec`).
 /// Why:
 ///  The map lives in a `static` shared by the log bridge and the worker;
-///  each tail drops its
-///      oldest line when a new one arrives.
+///  each tail drops its oldest line when a new one arrives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,8 +76,7 @@ struct Tail {
     /// The stream ended after the newest line.
     closed: bool,
     /// The lines were reported or dropped while the stream was still open;
-    ///  everything until the
-    /// end of that stream is dropped.
+    ///  everything until the end of that stream is dropped.
     retired: bool,
 }
 
@@ -96,8 +87,7 @@ static TAILS: Mutex<BTreeMap<String, Tail>> = Mutex::new(BTreeMap::new());
 /// What:
 ///  Lock the tails.
 ///  A panic while the lock was held leaves it "poisoned";
-///  the data is still
-///       consistent here,
+///  the data is still consistent here,
 ///  so the guard is taken either way.
 /// Why:
 ///  Missing log detail must never stop the worker or a logging thread.
@@ -110,11 +100,9 @@ fn tails() -> MutexGuard<'static, BTreeMap<String, Tail>> {
 
 /// What:
 ///  Turn helix-lsp's quoted form of a line back into the line,
-///  in one pass over the
-///       characters.
+///  in one pass over the characters.
 ///  helix-lsp writes the line with Rust's debug quoting (`{line:?}`),
-///  which
-///       escapes `\`,
+///  which escapes `\`,
 ///  `"`,
 ///  tab,
 ///  return,
@@ -124,8 +112,7 @@ fn tails() -> MutexGuard<'static, BTreeMap<String, Tail>> {
 /// Why:
 ///  The worker's record quotes the lines once more;
 ///  without this,
-///  they would carry two layers
-///      of escapes.
+///  they would carry two layers of escapes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -82,8 +82,7 @@ pub(super) fn shown(severity: Option<Severity>) -> Severity {
 /// Why:
 ///  The severity is spelled out,
 ///  so a message row does not rely on its ink;
-///  the code and source say who
-///      reported it.
+///  the code and source say who reported it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

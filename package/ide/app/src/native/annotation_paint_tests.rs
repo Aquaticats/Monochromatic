@@ -1,7 +1,6 @@
 //! Rendered annotation pixels in both schemes with measured contrast,
 //!  repaints only for visible changes,
-//!  a
-//! scroll range that reaches hints and messages,
+//!  a scroll range that reaches hints and messages,
 //!  and virtual rows that keep their place at another display scale.
 //! Which pixels move when rows arrive is pinned in `annotation_stability_tests`.
 
@@ -49,8 +48,7 @@ use ide_app::virtual_row::{
 ///       reached through its unstable re-export module.
 /// Why:
 ///  Slint 1.18.1's portal watcher applies a scheme with `set_color_scheme` on the window's context;
-///  the
-///      headless backend has no portal,
+///  the headless backend has no portal,
 ///  so the test makes the same call.
 /// Gotcha:
 ///  This module is not stable API;
@@ -67,8 +65,7 @@ use slint::private_unstable_api::re_exports::{
 /// Frames,
 ///  pixels,
 ///  and toolkit colors are read back from the rendered window;
-///  a scale change arrives as a
-/// window event.
+///  a scale change arrives as a window event.
 use slint::{
     Color,
     ComponentHandle,
@@ -229,8 +226,7 @@ fn strongest(
 /// In both schemes the hint row is painted in the hint ink and every message row in the ink of its severity,
 /// each at least 4.5:1 against the background,
 ///  and the error underline is drawn in the error ink;
-///  contrast is
-/// measured on rendered pixels.
+///  contrast is measured on rendered pixels.
 #[test]
 fn rows_and_marks_render_in_both_schemes_with_measured_contrast() {
     let mut inks = Vec::new();
@@ -359,8 +355,7 @@ fn only_visible_annotation_changes_repaint() {
 
 /// At twice the display scale every virtual row keeps its logical place:
 ///  blocks are as tall,
-///  hints stand at
-/// the caret x of their positions at that scale,
+///  hints stand at the caret x of their positions at that scale,
 ///  and the image is twice as large in physical pixels.
 #[test]
 fn display_scale_keeps_virtual_rows_in_place() {

@@ -22,8 +22,7 @@ use std::rc::Rc;
 ///  Make `model` hold exactly `wanted`,
 ///  changing only rows that differ.
 ///  `T` is the row type;
-///  `Copy` lets a
-///       row be duplicated like a number and `PartialEq` lets two rows be compared.
+///  `Copy` lets a row be duplicated like a number and `PartialEq` lets two rows be compared.
 /// Why:
 ///  Updating in place changes numbers,
 ///  positions,

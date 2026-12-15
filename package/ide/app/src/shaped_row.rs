@@ -74,8 +74,7 @@ pub struct ShapedRow {
     /// Global logical source line.
     pub row: usize,
     /// Top of the line's code row in logical pixels from the top of the text,
-    ///  taken from the frame's
-    /// [`crate::row_map::RowMap`];
+    ///  taken from the frame's [`crate::row_map::RowMap`];
     ///  zero for a row shaped outside a frame,
     ///  which has no vertical position.
     pub top: f32,

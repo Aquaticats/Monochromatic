@@ -79,13 +79,11 @@ pub(super) fn escape(reader: &LanguageReader) {
 /// What:
 ///  Window point over the code row of source `line`,
 ///  `x` logical pixels into its text,
-///  in the middle of
-///       the row.
+///  in the middle of the row.
 ///  The row's place comes from the reader's vertical mapping at the moment of the call.
 /// Why:
 ///  The scripted server's hint and diagnostics take rows above the first line once they arrive,
-///  so a
-///      line's code row is not at its number times one row height.
+///  so a line's code row is not at its number times one row height.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,8 +103,7 @@ pub(super) fn point(
 
 /// What:
 ///  Window point `rise` logical pixels above the top of `line`'s code row,
-///  `x` logical pixels into the
-///       text:
+///  `x` logical pixels into the text:
 ///  inside the line's virtual rows when it has any.
 /// Why:
 ///  Resting and Ctrl+clicking on a hint or message row must ask the server nothing.

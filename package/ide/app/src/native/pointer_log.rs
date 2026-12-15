@@ -44,8 +44,7 @@ pub(super) struct Pointer<'a> {
     /// The document character offset the point names.
     pub(super) hit: usize,
     /// Logical pixels from the top of the text,
-    ///  as the markup computed them from the offsets of the moment the
-    /// event was handled.
+    ///  as the markup computed them from the offsets of the moment the event was handled.
     pub(super) y: f32,
     /// The same place as the latest frame drew the rows,
     ///  which is the place the line was found for.

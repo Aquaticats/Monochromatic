@@ -161,8 +161,7 @@ pub(super) fn kind(word: Option<&str>) -> Result<Option<HintKind>> {
 /// What:
 ///  The file's records in the Language module's shapes,
 ///  without a stamp:
-///  hints in position order and
-///       diagnostics grouped by source.
+///  hints in position order and diagnostics grouped by source.
 /// Why:
 ///  The same records are stamped for the initial text and again for every reloaded text.
 ///

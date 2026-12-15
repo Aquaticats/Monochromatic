@@ -39,8 +39,7 @@ use slint::{
 };
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads);
-///  `Cell` holds a
-/// small copied value that can change behind that pointer (sibling `RefCell` for larger values).
+///  `Cell` holds a small copied value that can change behind that pointer (sibling `RefCell` for larger values).
 /// Why:
 ///  Overlay callbacks record what they were asked to do while the test keeps reading it.
 ///

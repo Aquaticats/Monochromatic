@@ -6,8 +6,7 @@
 //!  A list the window is given inside the frame is not shown by that frame
 //!  (a repeater whose model was reset inside the frame draws no row,
 //!  and one whose model was replaced draws the old rows:
-//!  `repeater_frame_tests` and
-//!  `doc/troubleshooting/slint-repeater-model-change-inside-rendering-notifier.md`),
+//!  `repeater_frame_tests` and `doc/troubleshooting/slint-repeater-model-change-inside-rendering-notifier.md`),
 //!  and an idle window draws no frame by itself,
 //!  so a tile handed over for the next frame must bring its slices with it:
 //!  otherwise the code column stays blank beside the new rows until some other event draws a frame.

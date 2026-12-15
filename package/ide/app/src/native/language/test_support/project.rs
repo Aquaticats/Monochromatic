@@ -22,8 +22,7 @@ use std::{
 ///  A disposable project:
 ///  the directory guard,
 ///  the canonical root,
-///  and a scratch directory
-///       beside the project for outside-project files.
+///  and a scratch directory beside the project for outside-project files.
 /// Why:
 ///  Dropping the guard removes everything;
 ///  servers report canonical paths.

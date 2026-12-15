@@ -1,6 +1,5 @@
 //! Record shapes from helix-lsp's format strings at the pinned revision,
-//!  near misses that keep
-//! their level,
+//!  near misses that keep their level,
 //!  and the re-labelled record as the application's subscriber writes it.
 
 use super::{
@@ -57,8 +56,7 @@ impl<'writer> MakeWriter<'writer> for Capture {
 /// Send one `log` record with this target,
 ///  level,
 ///  and text through the bridge,
-///  under a subscriber
-/// with `filter`,
+///  under a subscriber with `filter`,
 ///  and return what the subscriber wrote.
 fn written(
     filter: &str,

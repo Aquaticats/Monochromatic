@@ -23,8 +23,7 @@ use std::path::Path;
 /// What:
 ///  An engine that failed to start,
 ///  as when the bundled manifest is missing.
-///  `anyhow!` builds
-///       an error value from text.
+///  `anyhow!` builds an error value from text.
 /// Why:
 ///  Both tests need the same failure.
 ///

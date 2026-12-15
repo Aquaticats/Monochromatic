@@ -72,8 +72,7 @@ pub struct Watches {
     ///  would hold the directories without their text).
     /// Why:
     ///  Failed directories are retried only on request,
-    ///  and a retry that fails with the same text
-    ///      is neither logged nor reported again,
+    ///  and a retry that fails with the same text is neither logged nor reported again,
     ///  so a retry every sweep does not repeat itself.
     ///
     /// In TS you'd write (pseudocode):

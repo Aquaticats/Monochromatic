@@ -39,13 +39,11 @@ use std::{
 ///  Wait until a file exists,
 ///  checking every 5 ms,
 ///  for at most one minute.
-///  `&Path` lends
-///       the path (sibling:
+///  `&Path` lends the path (sibling:
 ///  owned `PathBuf`).
 /// Why:
 ///  The read loop holds `initialize` until the test allows the start;
-///  a test that never
-///      creates the file still ends,
+///  a test that never creates the file still ends,
 ///  because the client's start deadline stops the server.
 ///
 /// In TS you'd write (pseudocode):

@@ -4,41 +4,31 @@
 //!  Every build unpacks its parser libraries below `<cache>/monochromatic-ide/runtime/<key>/`,
 //!       where `<key>` is a digest of its embedded files.
 //!  [`mark_used`] renews `<key>/last-used`;
-//!       [`remove_unused`] removes the other key folders whose last use lies more than
-//!       [`UNUSED_LIMIT`] back.
+//!       [`remove_unused`] removes the other key folders whose last use lies more than [`UNUSED_LIMIT`] back.
 //! Why:
 //!  Each new build leaves a folder of about 33 MB behind.
-//!  The user chose on 2026-10-06 to
-//!      "Remove after N days unused",
+//!  The user chose on 2026-10-06 to "Remove after N days unused",
 //!  with 30 days.
 //!
 //! The rules:
 //! - Last use is the modification time of `<key>/last-used`.
-//!    The copy using that key renews it at
-//!   every start and every parser load,
+//!    The copy using that key renews it at every start and every parser load,
 //!    so a copy that keeps running keeps its folder.
-//!    A folder
-//!   without the file (builds before this rule wrote none) is aged by its own modification time.
+//!    A folder without the file (builds before this rule wrote none) is aged by its own modification time.
 //! - The current key is never removed.
 //! - Only direct children of the runtime folder are candidates,
-//!    and only real folders (never
-//!   symbolic links) named by 16 lowercase hexadecimal digits;
+//!    and only real folders (never symbolic links) named by 16 lowercase hexadecimal digits;
 //!    anything else is left alone.
-//!    When the
-//!   runtime folder itself is a symbolic link,
+//!    When the runtime folder itself is a symbolic link,
 //!    nothing is removed.
 //! - A folder is first renamed to `.<key>.removing-<process>-<n>`,
-//!    then removed with
-//!   `fs::remove_dir_all`,
+//!    then removed with `fs::remove_dir_all`,
 //!    which does not follow symbolic links:
 //!    it removes a link itself,
-//!    never what
-//!   it points to (Rust standard library documentation of `remove_dir_all`).
-//!    A removal cut short
-//!   leaves only such a name,
+//!    never what it points to (Rust standard library documentation of `remove_dir_all`).
+//!    A removal cut short leaves only such a name,
 //!    which the next start removes;
-//!    the half-removed folder can never look
-//!   recently used.
+//!    the half-removed folder can never look recently used.
 //! - Failures are logged and skipped:
 //!    tidying the cache never stops the application.
 
@@ -89,8 +79,7 @@ pub const UNUSED_LIMIT: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 ///  The file name whose modification time records a key folder's last use.
 /// Why:
 ///  A folder's own time changes only when entries are added or removed,
-///  not when a copy merely
-///      reads a cached library,
+///  not when a copy merely reads a cached library,
 ///  so the copy renews this file itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -127,8 +116,7 @@ static NEXT_REMOVAL: AtomicU64 = AtomicU64::new(0);
 /// What:
 ///  What one pass over the runtime folder did,
 ///  by entry name.
-///  `Vec<String>` is a growable list
-///       of owned texts;
+///  `Vec<String>` is a growable list of owned texts;
 ///  `#[derive(Default)]` lets `Sweep::default()` build one with empty lists.
 /// Why:
 ///  Tests and the summary log line read it.
@@ -249,8 +237,7 @@ fn use_record_remedy(key_folder: &Path) -> String {
 ///  Called at start and before every parser load,
 ///  so the folder of a running copy never ages.
 ///      The marker is replaced through a new private file and a rename,
-///  so a symbolic link planted
-///      at the marker's name is replaced itself and nothing it points to is written.
+///  so a symbolic link planted at the marker's name is replaced itself and nothing it points to is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,12 +268,10 @@ pub fn mark_used(key_folder: &Path) -> Result<()> {
 /// What:
 ///  Record the key folder's use,
 ///  then return the path of the cached library `name`,
-///  writing
-///       it first when absent or different (see [`unpack`]).
+///  writing it first when absent or different (see [`unpack`]).
 /// Why:
 ///  Every parser load renews the marker,
-///  so a long-running copy that loads a parser keeps its
-///      folder.
+///  so a long-running copy that loads a parser keeps its folder.
 ///  A marker that cannot be written is logged;
 ///  the unpack step reports the real problem.
 ///
@@ -365,8 +350,7 @@ fn remove_folder(
 
 /// What:
 ///  Decide one entry of the runtime folder and record the decision in `sweep`.
-///  `&mut Sweep`
-///       lends the record for changing.
+///  `&mut Sweep` lends the record for changing.
 /// Why:
 ///  Kept apart from the folder walk so each rule reads in one place.
 ///

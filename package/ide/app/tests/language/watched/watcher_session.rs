@@ -49,8 +49,7 @@ pub struct Watching {
 
 impl Watching {
     /// Start both for `root`,
-    ///  with the scripted server configured by `variables` (`WATCHERS` is the JSON it
-    /// registers after `initialized`).
+    ///  with the scripted server configured by `variables` (`WATCHERS` is the JSON it registers after `initialized`).
     pub fn new(
         root: &Path,
         variables: &[(&str, &str)],
@@ -270,8 +269,7 @@ impl Changes {
 /// A git work tree with an ignored `dist`,
 ///  a `node_modules`,
 ///  and a source folder;
-///  ripgrep honours
-/// `.gitignore` once a `.git` folder exists.
+///  ripgrep honours `.gitignore` once a `.git` folder exists.
 pub fn project(root: &Path) {
     for folder in [".git", "src", "dist", "node_modules/pkg"] {
         fs::create_dir_all(root.join(folder)).expect("fixture folder");

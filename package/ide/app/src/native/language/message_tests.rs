@@ -130,8 +130,7 @@ fn each_outcome_names_its_reason_and_remedy() {
 
 /// A server that could not be started safely names what is unavailable,
 ///  then the cause,
-///  and
-/// ends with the remedy the launch policy gave.
+///  and ends with the remedy the launch policy gave.
 #[test]
 fn refused_launch_names_the_unavailable_feature_and_ends_with_the_remedy() {
     let refused = status(

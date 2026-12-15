@@ -4,8 +4,7 @@
 //!  for each visual row it is wrapped to (a line that is not wrapped,
 //!  or not yet measured,
 //!  has one).
-//!  A line with inlay hints or diagnostic
-//! messages also owns a block of virtual rows directly above its code row;
+//!  A line with inlay hints or diagnostic messages also owns a block of virtual rows directly above its code row;
 //!  the block's height includes the gap
 //! that separates it from the previous line.
 //!  Everything that places or finds a line vertically asks this map:
@@ -27,8 +26,7 @@ use crate::line_rows::LineRows;
 /// What:
 ///  Height of one code row in logical pixels;
 ///  `f32` is a 32-bit float (sibling `f64`),
-///  the unit of every
-///       glyph advance and toolkit coordinate here.
+///  the unit of every glyph advance and toolkit coordinate here.
 /// Why:
 ///  The 15 px source text is set on 24 px rows;
 ///  naming the value keeps it in one place.
@@ -46,14 +44,12 @@ pub const CARET_HEIGHT: f32 = CODE_ROW - 2.0 * CARET_INSET;
 
 /// What:
 ///  Where a vertical position falls:
-///  the source line and whether the point is in that line's block of
-///       virtual rows instead of its code row.
+///  the source line and whether the point is in that line's block of virtual rows instead of its code row.
 ///  `usize` is the line index type ropes use (siblings `u32`,
 ///  `u64`).
 /// Why:
 ///  A click in a block acts on the block's own code line,
-///  while hover and Ctrl+click treat a block as
-///      "over no character";
+///  while hover and Ctrl+click treat a block as "over no character";
 ///  both need the line and the part.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,8 +70,7 @@ pub struct Place {
 ///  its line count,
 ///  the visual rows of each line,
 ///  and the lines that own a block,
-///  each with the
-///       block's height.
+///  each with the block's height.
 ///  `Vec<T>` is a growable list (siblings:
 ///  fixed `[T; N]`,
 ///  borrowed `&[T]`).
@@ -83,8 +78,7 @@ pub struct Place {
 ///  Blocks are sparse,
 ///  so only they are stored;
 ///  positions come from two binary searches,
-///  whatever the
-///      file size.
+///  whatever the file size.
 ///  `before[i]` is the summed height of all blocks above block `i`.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,8 +117,7 @@ impl RowMap {
     /// Why:
     ///  The annotation store computes block heights;
     ///  the map only turns them into positions.
-    ///  A block of
-    ///      no height,
+    ///  A block of no height,
     ///  or on a line the text does not have,
     ///  is left out.
     ///
@@ -354,8 +347,7 @@ impl RowMap {
     /// What:
     ///  The line owning vertical position `y`,
     ///  and whether `y` is in its block.
-    ///  Positions above the text
-    ///       belong to the first line and positions below it to the last line's code row.
+    ///  Positions above the text belong to the first line and positions below it to the last line's code row.
     /// Why:
     ///  Pointer events and the scroll offset are pixels;
     ///  everything else works on source lines.
@@ -438,16 +430,14 @@ impl RowMap {
 
     /// What:
     ///  One page step from a view whose top edge is at `offset` and which is `height` tall:
-    ///  the number of
-    ///       visual rows that fit,
+    ///  the number of visual rows that fit,
     ///  at least one,
     ///  and their summed height.
     ///  `forward` counts from the row at the top edge down,
     ///       otherwise the rows above it.
     ///  The answer is a pair (tuple).
     /// Why:
-    ///  PageUp and PageDown move the caret by whole visual rows and the view by exactly the pixels those rows
-    ///      take,
+    ///  PageUp and PageDown move the caret by whole visual rows and the view by exactly the pixels those rows take,
     ///  which is no longer a multiple of one row height once blocks take space.
     ///
     /// In TS you'd write (pseudocode):

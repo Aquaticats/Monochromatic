@@ -39,16 +39,14 @@ impl Annotations {
     /// What:
     ///  The blocks of every annotated line of the text `displayed`,
     ///  in line order.
-    ///  `&mut TextShaper` is
-    ///       lent to pack hint rows of lines not packed yet at `scale` and `wrap`,
+    ///  `&mut TextShaper` is lent to pack hint rows of lines not packed yet at `scale` and `wrap`,
     ///  the width of the text area in logical pixels,
     /// or nothing while the source view has none;
     ///  `focus` is the range of lines near the view,
     /// the only ones that are packed again for a new width;
     ///  `&Document` lends the displayed text.
     /// Why:
-    ///  This is the single source of block heights for the vertical mapping and of the rows a frame
-    ///      paints.
+    ///  This is the single source of block heights for the vertical mapping and of the rows a frame paints.
     ///  Snapshots and held space of any other text contribute nothing.
     ///  Hints are packed against the line as it is broken at the wrap width,
     ///  and message rows are broken to fit it,

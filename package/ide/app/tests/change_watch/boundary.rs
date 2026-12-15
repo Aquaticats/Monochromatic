@@ -169,8 +169,7 @@ fn dropping_the_watcher_removes_its_kernel_watches() {
     }
 }
 
-/// A displayed file outside the root (a go-to-definition target in the standard library) is not a
-/// watch failure:
+/// A displayed file outside the root (a go-to-definition target in the standard library) is not a watch failure:
 ///  its folder is never asked for,
 ///  so nothing is refused,
 ///  logged,

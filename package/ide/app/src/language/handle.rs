@@ -168,8 +168,7 @@ impl LanguageWorker {
     /// Why:
     ///  The launch policy,
     ///  the private state directory,
-    ///  and application-supplied definitions
-    ///      are chosen by the caller;
+    ///  and application-supplied definitions are chosen by the caller;
     ///  the language registry itself is built on the worker thread.
     ///
     /// In TS you'd write (pseudocode):
@@ -295,8 +294,7 @@ impl LanguageWorker {
 
     /// What:
     ///  Queue one command without waiting.
-    ///  `Ok(false)` means the queue is full and nothing
-    ///       was sent;
+    ///  `Ok(false)` means the queue is full and nothing was sent;
     ///  `Err` means the worker is gone.
     /// Why:
     ///  The interface thread never blocks;
@@ -371,8 +369,7 @@ impl LanguageWorker {
     ///  Ask for a definition,
     ///  references,
     ///  or hover.
-    ///  Returns the request number its replies
-    ///       carry,
+    ///  Returns the request number its replies carry,
     ///  or nothing when the queue is full.
     /// Why:
     ///  Each asked server replies separately;
@@ -456,8 +453,7 @@ impl LanguageWorker {
     }
 
     /// What:
-    ///  Take the next reply that is still about the displayed text and a current server
-    ///       process.
+    ///  Take the next reply that is still about the displayed text and a current server process.
     ///  Stale replies are consumed and never returned.
     /// Why:
     ///  The fence is applied when a reply is read,
@@ -528,8 +524,7 @@ impl LanguageWorker {
 ///  `impl Drop` runs when the handle goes out of scope.
 /// Why:
 ///  Closing the command queue makes the worker stop every server;
-///  joining guarantees no
-///      server process outlives the window through this module.
+///  joining guarantees no server process outlives the window through this module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,8 +5,7 @@
 
 /// What:
 ///  `#[path = "..."]` names the file a module is read from;
-///  this crate's modules live under
-///       `tests/change_watch/`.
+///  this crate's modules live under `tests/change_watch/`.
 /// Why:
 ///  One test crate links the library once and shares its waits without unused-code warnings.
 ///

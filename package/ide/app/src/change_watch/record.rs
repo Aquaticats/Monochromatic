@@ -156,8 +156,7 @@ fn server_kind(kind: &EventKind) -> Option<ServerChangeKind> {
 
 /// True for an event that may have made a new folder appear:
 ///  a folder creation,
-///  a creation of unknown
-/// kind,
+///  a creation of unknown kind,
 ///  or a move into place,
 ///  which inotify does not mark as a file or a folder.
 fn may_add_folder(kind: &EventKind) -> bool {
@@ -169,8 +168,7 @@ fn may_add_folder(kind: &EventKind) -> bool {
 }
 
 /// Forward one event's path to the language servers when it lies in a folder watched for them,
-///  and note
-/// what it does to the folder structure;
+///  and note what it does to the folder structure;
 ///  true when the watch thread must look at that structure.
 fn record_for_servers(
     guard: &mut Shared,

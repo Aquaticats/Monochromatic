@@ -22,8 +22,7 @@ use ide_app::{
 
 /// Hints belong to the line their position lies on:
 ///  a hint at a line end stays on its line,
-///  the end of the
-/// text belongs to the last line,
+///  the end of the text belongs to the last line,
 ///  labels lose their padding spaces,
 ///  and blank labels are dropped.
 #[test]
@@ -59,8 +58,7 @@ fn hints_are_grouped_by_line_and_line_ends() {
     assert_eq!(assembled[2].hints[0].position, 38);
 }
 
-/// A hint snapshot replaces the hints of the lines it asked about and keeps those of other lines of the same
-/// revision;
+/// A hint snapshot replaces the hints of the lines it asked about and keeps those of other lines of the same revision;
 ///  hints of another revision are dropped as a whole.
 #[test]
 fn hints_of_one_revision_accumulate_by_line_range() {

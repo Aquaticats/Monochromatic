@@ -100,8 +100,7 @@ fn opened(scale: f32) -> (tempfile::TempDir, Reader) {
 }
 
 /// Wait until the syntax classes have arrived,
-/// then until a picture newer than the `shown` pictures before is on
-/// screen for the request that was posted last,
+/// then until a picture newer than the `shown` pictures before is on screen for the request that was posted last,
 /// with the text,
 /// the classes,
 /// and the rows the window has now.
@@ -175,8 +174,7 @@ fn overlap(
 ///  Compare every pixel of the minimap's picture with the box average of the window pixels it stands for.
 /// Why:
 ///  The picture's pixels are straight alpha (how the toolkit holds an image);
-/// laid over the window's background it must equal the average of the
-///  opaque window pixels,
+/// laid over the window's background it must equal the average of the opaque window pixels,
 ///  because compositing over a constant background is linear.
 ///  Rows where the caret stands are left out,
 ///  and so is any picture row whose source rows reach outside the text.

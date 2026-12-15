@@ -35,13 +35,10 @@ use std::{
 /// once.
 ///  Measured in a debug build with fixtures in memory,
 ///  on a loaded machine,
-///  that took 0.8 s
-/// at the median and up to 4.2 s with two processors,
-///  and 1.9 s at the median and up to 4.2 s
-/// with half a processor;
+///  that took 0.8 s at the median and up to 4.2 s with two processors,
+///  and 1.9 s at the median and up to 4.2 s with half a processor;
 ///  later opens take milliseconds.
-///  No product bound exists for opening a
-/// file.
+///  No product bound exists for opening a file.
 const OPEN_PATIENCE: Duration = Duration::from_secs(20);
 
 /// Drain a pending open or cancellation without relying on filesystem-read timing.

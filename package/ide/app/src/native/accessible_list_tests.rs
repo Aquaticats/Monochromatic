@@ -1,7 +1,6 @@
 //! The tree rows,
 //!  the search results,
-//!  and the location list as an assistive tool reaches them through
-//! Slint's element handles:
+//!  and the location list as an assistive tool reaches them through Slint's element handles:
 //!  each container's role,
 //!  name,
 //!  and item count,
@@ -46,8 +45,7 @@ use crate::native::waiting_tests::{
 };
 /// What:
 ///  `AccessibleRole` is the toolkit's enum of accessible roles;
-///  `ElementHandle` is Slint's test-only
-/// handle on one element;
+///  `ElementHandle` is Slint's test-only handle on one element;
 ///  `ElementQuery` filters the elements below a window step by step.
 /// Why:
 ///  Rows are found by role and name together,
@@ -76,8 +74,7 @@ use slint::{
 };
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads);
-///  `Cell` holds a small
-/// copied value that can change behind a shared pointer.
+///  `Cell` holds a small copied value that can change behind a shared pointer.
 /// Why:
 ///  The location list's choose callback records an index that the test body reads.
 ///
@@ -93,13 +90,11 @@ use std::{
 
 /// What:
 ///  `query` is an element query already narrowed to a window or to one list;
-///  `role` and `label` are
-/// the wanted accessible role and name;
+///  `role` and `label` are the wanted accessible role and name;
 ///  the answer is the one element that has both.
 /// Why:
 ///  A row's text is also an element with the row's name,
-///  and the tree and the search results can list
-/// the same file name,
+///  and the tree and the search results can list the same file name,
 ///  so a row is found by its role inside its own list.
 ///
 /// In TS you'd write (pseudocode):
@@ -247,8 +242,7 @@ fn assert_row(
 /// What:
 ///  `role` and `label` name a list or tree;
 ///  `rows` is how many items it must report;
-///  the answer is
-/// the container,
+///  the answer is the container,
 ///  for finding its rows.
 /// Why:
 ///  The container's role,
@@ -284,8 +278,7 @@ fn container(
 /// The tree is named and counts its rows;
 ///  each row is a list item with its file name,
 ///  its position,
-///  and
-/// a selected state that marks the open file and moves when another file is opened through the row's
+///  and a selected state that marks the open file and moves when another file is opened through the row's
 /// default action.
 ///  A directory row is expandable and its expand action expands it.
 #[test]
@@ -405,8 +398,7 @@ fn tree_rows_report_role_name_position_and_the_open_file_as_selected() {
 }
 
 /// The search results are a named list that counts its rows;
-///  each result is a list item with its path and
-/// position,
+///  each result is a list item with its path and position,
 ///  and the selected state follows Down and Up.
 #[test]
 fn search_results_report_role_name_position_and_the_selected_result() {
@@ -465,8 +457,7 @@ fn search_results_report_role_name_position_and_the_selected_result() {
 }
 
 /// The location list is a list named by its title that counts its rows;
-///  each location is a list item with
-/// its label and position,
+///  each location is a list item with its label and position,
 ///  the selected state follows Down,
 ///  and a row's default action chooses it.
 #[test]

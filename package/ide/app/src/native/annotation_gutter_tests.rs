@@ -3,14 +3,12 @@
 //!  as `E`,
 //!  `W`,
 //!  `I`,
-//!  or
-//! `H` in that severity's ink,
+//!  or `H` in that severity's ink,
 //!  4 px before that line's own number.
 //!  Room for a letter exists on every line,
 //!  so text
 //! and line numbers keep their x when diagnostics arrive;
-//!  the number column is as wide as the file's widest line
-//! number with at least three digits,
+//!  the number column is as wide as the file's widest line number with at least three digits,
 //!  so text moves only when the line count gains a digit past 999.
 
 /// The production setter and the stamp of the displayed text.
@@ -98,14 +96,12 @@ const NUMBER_GAP: f32 = 12.0;
 ///  Longest wait for the first highlighting answer:
 ///  a hang detector,
 ///  not a latency budget,
-///  and the same
-///       bound the Language integration tests use for any expected state (`PATIENCE` in
+///  and the same bound the Language integration tests use for any expected state (`PATIENCE` in
 ///       `tests/language/support.rs`).
 /// Why:
 ///  The answer needs the syntax engine and the Rust queries,
 ///  built once per reader on its worker;
-///  measured
-///      on a loaded machine with two processors,
+///  measured on a loaded machine with two processors,
 ///  that took up to 4.2 s.
 ///  No product bound exists for it.
 ///
@@ -119,10 +115,8 @@ const HIGHLIGHT_PATIENCE: Duration = Duration::from_secs(20);
 ///  Advance timers until the reader shows the highlighting of its displayed revision.
 /// Why:
 ///  The reload binding asks for highlighting on a timer and applies the answer on a later tick,
-///  so a frame
-///      taken right after the reader opens shows plain text,
-///  and the answer can land between two frames a test
-///      compares;
+///  so a frame taken right after the reader opens shows plain text,
+///  and the answer can land between two frames a test compares;
 ///  it colors the text and changes pixels the test expects to stay.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,8 +148,7 @@ fn number_left(line: usize) -> f32 {
 }
 
 /// What:
-///  Pixels left of line `line`'s number in its code row starting at `code_top` (the letter's place) that match
-///       `ink`,
+///  Pixels left of line `line`'s number in its code row starting at `code_top` (the letter's place) that match `ink`,
 ///  and the strongest contrast any of them reaches against `background`.
 /// Why:
 ///  A letter is drawn when its ink appears before the number;
@@ -220,13 +213,11 @@ fn first_ink(
 /// What:
 ///  The runs of window columns with any ink,
 ///  antialiased edges included,
-///  from the gutter's left edge to the
-///       text in the code row starting at window y `top`;
+///  from the gutter's left edge to the text in the code row starting at window y `top`;
 ///  each run is its first and last column.
 /// Why:
 ///  The blank columns between the letter's run and the number's first run are the gap the user sees,
-///  and the
-///      blank columns between two digits of a number are what that gap is compared with.
+///  and the blank columns between two digits of a number are what that gap is compared with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -318,10 +309,8 @@ fn errors_on(
 }
 
 /// In both schemes the gutter shows `E` beside a line with an error and a milder problem,
-///  `W` beside a line whose
-/// worst problem is a warning (also when a warning range continues onto the next line,
-///  which shows nothing for
-/// it),
+///  `W` beside a line whose worst problem is a warning (also when a warning range continues onto the next line,
+///  which shows nothing for it),
 ///  `I` beside a line with information,
 ///  nothing beside a clean line,
 ///  and `H` once a hint is the only problem;
@@ -426,8 +415,7 @@ fn gutter_letters_show_the_worst_severity_in_front_of_the_line_number() {
 /// The letter stands the same distance before the numbers 1,
 ///  10,
 ///  and 100,
-///  and a line's number and text keep every
-/// pixel when its letter appears.
+///  and a line's number and text keep every pixel when its letter appears.
 #[test]
 fn the_letter_stands_the_same_gap_before_one_two_and_three_digit_numbers() {
     let (_directory, reader) = fixture_reader(&numbered(300));
@@ -514,11 +502,9 @@ fn the_letter_stands_the_same_gap_before_one_two_and_three_digit_numbers() {
 }
 
 /// A file of 1000 lines has one digit more than the three every smaller file gets,
-///  so its text starts one digit
-/// further right;
+///  so its text starts one digit further right;
 ///  a click there still lands on the character under the pointer.
-///  Both files end without a line
-/// terminator:
+///  Both files end without a line terminator:
 ///  after a final terminator the empty line that follows gets a number of its own.
 #[test]
 fn the_gutter_gains_a_digit_past_999_lines_and_the_pointer_follows() {

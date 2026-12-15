@@ -6,8 +6,7 @@
 //!
 //! editord's Ctrl+B goes to the definition and,
 //!  when the caret already is at it,
-//!  finds its
-//! references;
+//!  finds its references;
 //!  one reference is opened directly,
 //!  several are listed
 //! (`package-paused/desktop-daemon/editord/src/client/app/lsp-goto-cursor.ts`,

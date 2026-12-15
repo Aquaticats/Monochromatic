@@ -6,8 +6,7 @@ use super::identity::DocumentStamp;
 use crate::document::Reload;
 /// What:
 ///  `Rope` is Helix's character-indexed text buffer;
-///  `ChangeSet` is its list of edits from
-///       one text to another.
+///  `ChangeSet` is its list of edits from one text to another.
 /// Why:
 ///  Servers that take incremental changes are sent exactly these edits.
 ///
@@ -80,8 +79,7 @@ impl DocumentReload {
     /// What:
     ///  Copy what servers need out of a prepared reload.
     ///  `&Reload` lends the record,
-    ///  so this
-    ///       must run before `Document::apply_reload` consumes it;
+    ///  so this must run before `Document::apply_reload` consumes it;
     ///  send the result only when
     ///       that call returned true.
     /// Why:

@@ -2,8 +2,7 @@
 #![cfg(feature = "gui")]
 
 /// Subprocess outputs verify exit status and streams at the actual CLI boundary;
-///  times age the
-/// seeded cache folders.
+///  times age the seeded cache folders.
 use std::{
     ffi::OsStr,
     fs,
@@ -128,11 +127,9 @@ fn invalid_project_and_non_regular_source_have_input_specific_errors() {
 }
 
 /// Without a project argument the disposable home folder is opened:
-///  startup gets past the project
-/// checks to the display connection,
+///  startup gets past the project checks to the display connection,
 ///  which fails in this test on purpose.
-///  Without any home folder
-/// the grammar reports a usage error before anything starts.
+///  Without any home folder the grammar reports a usage error before anything starts.
 #[test]
 fn missing_project_opens_the_home_folder_or_reports_its_absence() {
     let fixture =
@@ -192,8 +189,7 @@ fn files_below(directory: &Path) -> Vec<(String, PathBuf)> {
 ///  read from the files its build embedded:
 /// every grammar notice,
 ///  Helix's license and the license files among its queries,
-///  the application's
-/// license texts,
+///  the application's license texts,
 ///  and the two font notices.
 fn expected_notices() -> Vec<(String, PathBuf)> {
     let runtime = Path::new(env!("CARGO_BIN_EXE_monochromatic-ide"))
@@ -237,8 +233,7 @@ fn expected_notices() -> Vec<(String, PathBuf)> {
 
 /// The Rust crate license list the executable embeds:
 ///  target/crate-licenses.json,
-///  which the
-/// `notices` task writes with cargo-about beside the profile folders.
+///  which the `notices` task writes with cargo-about beside the profile folders.
 fn crate_licenses() -> Vec<serde_json::Value> {
     let list = Path::new(env!("CARGO_BIN_EXE_monochromatic-ide"))
         .parent()
@@ -255,14 +250,11 @@ fn crate_licenses() -> Vec<serde_json::Value> {
 }
 
 /// `--licenses` prints every embedded license and notice text in full,
-///  each under a heading that
-/// names its component and its embedded path,
-///  then every Rust crate license text under a heading
-/// naming the license and the crates it covers,
+///  each under a heading that names its component and its embedded path,
+///  then every Rust crate license text under a heading naming the license and the crates it covers,
 ///  and exits 0 without a display,
 ///  a project,
-///  or a home
-/// folder,
+///  or a home folder,
 ///  writing nothing.
 #[test]
 fn licenses_prints_every_embedded_text_without_a_display_or_home() {
@@ -373,8 +365,7 @@ fn licenses_prints_every_embedded_text_without_a_display_or_home() {
 /// A start renews this build's parser cache folder and removes the folders of other builds unused
 /// for more than 30 days,
 ///  before any window:
-///  here the display connection fails afterwards on
-/// purpose,
+///  here the display connection fails afterwards on purpose,
 ///  and the cache is inspected.
 #[test]
 fn a_start_removes_cache_folders_of_other_builds_unused_for_30_days() {

@@ -39,8 +39,7 @@ use ide_app::{
 /// the line's rows follow it
 ///  and fill the rows it was measured at,
 /// the next line starts under the last row,
-/// and an underline across the
-///  wrap break is painted on exactly the two visual rows it crosses,
+/// and an underline across the wrap break is painted on exactly the two visual rows it crosses,
 /// none of it in the block.
 #[test]
 fn a_block_sits_above_the_first_row_and_underlines_stay_on_their_rows() {

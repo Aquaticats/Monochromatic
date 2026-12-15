@@ -26,17 +26,14 @@ use std::time::Instant;
 impl Annotations {
     /// What:
     ///  Take the labels of `snapshot` into the per-line store:
-    ///  lines the snapshot asked about are replaced
-    ///       by its answer,
+    ///  lines the snapshot asked about are replaced by its answer,
     ///  other lines keep the labels an earlier snapshot of the same revision gave them,
     ///  and a hint of the snapshot that stands on another line is left out.
     ///       `&Rope` lends the text the snapshot describes.
     /// Why:
     ///  Hints are requested for one view height above and two below the visible lines.
-    ///  Replacing all hints
-    ///      with each answer would remove the rows of lines scrolled away from,
-    ///  and put them back when the
-    ///      view returns,
+    ///  Replacing all hints with each answer would remove the rows of lines scrolled away from,
+    ///  and put them back when the view returns,
     ///  moving the text both times.
     ///
     /// In TS you'd write (pseudocode):
@@ -135,8 +132,7 @@ impl Annotations {
     ///  `Vec<Held>` is moved in.
     /// Why:
     ///  Called when an external change replaced the displayed text:
-    ///  the rows of the old text are not
-    ///      painted for the new one,
+    ///  the rows of the old text are not painted for the new one,
     ///  but their space stays until hints and diagnostics of the new text arrive
     ///      or the time passes,
     ///  so unchanged lines do not move twice.

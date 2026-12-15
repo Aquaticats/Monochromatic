@@ -2,8 +2,7 @@
 //!  re-labelled before they reach the log.
 //!
 //! helix-lsp (pinned revision,
-//!  `helix-lsp/src/transport.rs`) writes three kinds of record at
-//! ERROR for servers that work as intended
+//!  `helix-lsp/src/transport.rs`) writes three kinds of record at ERROR for servers that work as intended
 //! (`doc/troubleshooting/helix-lsp-transport-error-level-records.md`):
 //!
 //! - every line a server writes to its standard error:
@@ -16,22 +15,18 @@
 //!   `{name} <- ServerError(-32801): content modified`.
 //!
 //! The application installs [`Relabel`] as the `log` crate's logger.
-//!  It lowers exactly those
-//! records to a level that says what they are,
+//!  It lowers exactly those records to a level that says what they are,
 //!  keeps their text,
 //!  target,
 //!  and source location,
 //! and passes every other record through at its own level.
-//!  An error answer with any other code is
-//! a request failure the user is told about,
+//!  An error answer with any other code is a request failure the user is told about,
 //!  so it keeps ERROR.
 
 /// What:
 ///  `log` is the logging facade helix-lsp writes through;
-///  `tracing-log` re-exports it and
-///       converts its records into the application's `tracing` events.
-///  `AsLog` and `AsTrace`
-///       convert levels and metadata between the two.
+///  `tracing-log` re-exports it and converts its records into the application's `tracing` events.
+///  `AsLog` and `AsTrace` convert levels and metadata between the two.
 /// Why:
 ///  Re-labelling happens on the `log` side,
 ///  before the conversion,
@@ -60,8 +55,7 @@ const STDERR_LINE: &str = " err <- \"";
 const END_OF_STDERR: &str = " err: <- StreamClosed";
 
 /// Between a server's name and an error answer whose request became moot:
-///  `-32801` (content
-/// modified) and `-32800` (request cancelled).
+///  `-32801` (content modified) and `-32800` (request cancelled).
 ///  The worker asks again for these and shows nothing
 /// (`src/language/request/answer.rs`).
 ///  helix-lsp prints codes outside JSON-RPC's own range this way.
@@ -101,10 +95,8 @@ impl Shape {
     ///  most severe first.
     /// Why:
     ///  A server's standard error is something the server said,
-    ///  like the protocol messages
-    ///      helix-lsp logs at INFO.
-    ///  The end of that stream and a moot answer are routine steps of
-    ///      a lifetime;
+    ///  like the protocol messages helix-lsp logs at INFO.
+    ///  The end of that stream and a moot answer are routine steps of a lifetime;
     ///  helix-lsp itself logs comparable shutdown steps at DEBUG.
     ///
     /// In TS you'd write (pseudocode):
@@ -122,8 +114,7 @@ impl Shape {
 /// What:
 ///  One record that has a shape,
 ///  with the parts of its text the worker needs.
-///  `'text` says
-///       the fields borrow the record's text and live no longer than it.
+///  `'text` says the fields borrow the record's text and live no longer than it.
 /// Why:
 ///  The server's name keys its kept standard-error lines (`stderr_tail.rs`).
 ///
@@ -166,8 +157,7 @@ pub fn shape(
 
 /// What:
 ///  Match one record against the shapes and split out the server's name.
-///  `&str` arguments
-///       are borrowed text (sibling:
+///  `&str` arguments are borrowed text (sibling:
 ///  `String`,
 ///  which owns its text;
 ///  nothing here needs to keep it).
@@ -232,8 +222,7 @@ pub fn matched<'text>(
 ///  A unit `struct` has no fields.
 /// Why:
 ///  The `log` crate allows exactly one logger,
-///  so re-labelling and the conversion to
-///      `tracing` events live in the same place.
+///  so re-labelling and the conversion to `tracing` events live in the same place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,8 +236,7 @@ impl log::Log for Relabel {
     /// What:
     ///  Whether a record at this level and target could be written at all.
     /// Why:
-    ///  Callers that ask before building an expensive record get the subscriber's answer for
-    ///      the record's own level,
+    ///  Callers that ask before building an expensive record get the subscriber's answer for the record's own level,
     ///  which is the most severe level it can end up with.
     fn enabled(
         &self,
@@ -261,15 +249,13 @@ impl log::Log for Relabel {
 
     /// What:
     ///  Convert one record to a `tracing` event,
-    ///  at the lowered level when it has one of the
-    ///       shapes.
+    ///  at the lowered level when it has one of the shapes.
     ///  `format_trace` checks the subscriber's filter for the level it is given.
     ///       A standard-error line and the end of that stream are also handed to `stderr_tail`,
     ///       whether or not the filter writes them.
     /// Why:
     ///  Only an ERROR record from the transport is formatted to text for the check;
-    ///  every
-    ///      other record goes through unchanged and without extra work.
+    ///  every other record goes through unchanged and without extra work.
     fn log(
         &self,
         record: &log::Record<'_>,
@@ -339,8 +325,7 @@ static RELABEL: Relabel = Relabel;
 ///  Call after the subscriber is installed.
 /// Why:
 ///  `log` skips a record above its maximum level before any logger sees it,
-///  which keeps
-///      helix-lsp's message bodies free when the filter hides them.
+///  which keeps helix-lsp's message bodies free when the filter hides them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

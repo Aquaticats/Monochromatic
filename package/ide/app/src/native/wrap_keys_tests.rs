@@ -71,8 +71,7 @@ use std::{
 /// sidebar included,
 /// whose wrap widths the tests walk through at display scale `factor`.
 /// The headless window's buffer holds 1100 by 660 physical pixels,
-/// so a window at scale 2 is at most 550 logical
-/// pixels wide,
+/// so a window at scale 2 is at most 550 logical pixels wide,
 /// which still leaves the source column its minimum.
 fn widths(factor: f32) -> [f32; 3] {
     if factor > 1.5 {

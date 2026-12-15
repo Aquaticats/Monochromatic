@@ -3,8 +3,7 @@
 //!
 //! The toolchain's directories come first,
 //!  then the application's own `PATH`.
-//!  A leftover shim of a retired tool manager is never accepted in a project the
-//!  toolchain serves:
+//!  A leftover shim of a retired tool manager is never accepted in a project the toolchain serves:
 //!  a shim is the tool manager itself,
 //!  which fails inside the sandbox with "No version is set for shim".
 

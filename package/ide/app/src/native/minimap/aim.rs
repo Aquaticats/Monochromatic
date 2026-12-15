@@ -1,12 +1,10 @@
 //! A press on the minimap,
 //! mapped through the layout the window has when it lands,
-//! and aimed again once the
-//!  layout changes while nothing else has moved the view.
+//! and aimed again once the layout changes while nothing else has moved the view.
 //!
 //! A press means "the place the minimap shows here".
 //!  The window knows that place only through its layout,
-//! and the layout is not final for a while after the
-//!  press:
+//! and the layout is not final for a while after the press:
 //! the hints of lines that were never asked about arrive later and take rows.
 //!  The press is therefore kept as the pointer's place on the track (layout-independent) together with what it
 //!  left behind (the scroll offset,
@@ -194,8 +192,7 @@ fn left_by(
 /// Why:
 ///  Every scroll the window itself makes,
 /// and every scroll the reader makes,
-/// passes through the view's one
-///  placement:
+/// passes through the view's one placement:
 /// a wheel step,
 /// a key,
 /// a drag,
@@ -290,8 +287,7 @@ pub(in crate::native) fn map(
 ///  A drag that the press started and the pointer has not yet moved follows the new offset.
 /// Why:
 ///  The hints of the first answer after a press on a far place are in the layout when the press is mapped,
-/// and
-///  those of the next answer are not:
+/// and those of the next answer are not:
 /// the press lands where the incomplete layout puts it,
 ///  and the same press lands elsewhere a moment later.
 ///

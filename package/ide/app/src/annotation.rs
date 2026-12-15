@@ -3,21 +3,17 @@
 //!
 //! Snapshots come from the Language module and name the file generation and revision they describe.
 //! A snapshot for any other generation or revision is never painted.
-//!  Hints and diagnostic messages are drawn on
-//! virtual rows above the code row of their line,
+//!  Hints and diagnostic messages are drawn on virtual rows above the code row of their line,
 //!  and underlines under the glyphs a diagnostic marks.
-//!  None of it
-//! is source text:
+//!  None of it is source text:
 //!  caret movement,
 //!  selection,
 //!  hit testing inside a code row,
 //!  find rectangles,
 //!  tab stops,
-//!  and
-//! copying never see them.
+//!  and copying never see them.
 //!  What they do change is where code rows are;
-//!  the store's blocks feed the one vertical
-//! mapping in `crate::row_map`.
+//!  the store's blocks feed the one vertical mapping in `crate::row_map`.
 
 /// The diagnostic records and their severities as the Language module reports them.
 use crate::language::diagnostics::DiagnosticsSnapshot;
@@ -43,17 +39,14 @@ use helix_core::Rope;
 /// What:
 ///  `BTreeMap` is a map kept in key order (sibling:
 ///  unordered `HashMap`);
-///  `Arc` shares one immutable
-///       allocation between owners (siblings:
+///  `Arc` shares one immutable allocation between owners (siblings:
 ///  single-thread `Rc`,
 ///  owning `Box`);
-///  `Instant` is a point on a
-///       clock that never goes backwards.
+///  `Instant` is a point on a clock that never goes backwards.
 /// Why:
 ///  Blocks are needed in line order;
 ///  the Language module hands snapshots out as shared values;
-///  held
-///      space ends at a point in time.
+///  held space ends at a point in time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,14 +138,12 @@ use records::{
 /// What:
 ///  The latest snapshots,
 ///  a position index over every diagnostic,
-///  the hints and message rows grouped by
-///       line,
+///  the hints and message rows grouped by line,
 ///  and the space held after a reload;
 ///  `Option<Arc<T>>` is a shared snapshot or nothing.
 /// Why:
 ///  Groups arrive per source and hints per visible range,
-///  so both are organized once per snapshot instead
-///      of on every frame.
+///  so both are organized once per snapshot instead of on every frame.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,8 +201,7 @@ pub struct Annotations {
     held_until: Option<Instant>,
     /// What:
     ///  A counter that grows with every change that can alter a block;
-    ///  `u64` is an unsigned 64-bit
-    ///       integer (sibling `u32`),
+    ///  `u64` is an unsigned 64-bit integer (sibling `u32`),
     ///  wide enough never to wrap.
     /// Why:
     ///  The window rebuilds its vertical mapping only when this number changed.
@@ -229,14 +219,12 @@ pub struct Annotations {
 impl Annotations {
     /// What:
     ///  Drop everything held and store both snapshots as given;
-    ///  one that describes `displayed` is grouped
-    ///       by the lines of `text`.
+    ///  one that describes `displayed` is grouped by the lines of `text`.
     ///  `Option<Arc<...>>` parameters are moved in;
     ///  `&Rope` lends the displayed text.
     /// Why:
     ///  Tests and the inspection path install a complete set in one call.
-    ///  A snapshot for other text is
-    ///      kept for identity checks but never grouped or painted.
+    ///  A snapshot for other text is kept for identity checks but never grouped or painted.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -268,20 +256,17 @@ impl Annotations {
 
     /// What:
     ///  Store hints that describe `displayed` and group them by the lines of `text`;
-    ///  a snapshot for any
-    ///       other text is refused,
+    ///  a snapshot for any other text is refused,
     ///  the held hints stay,
     ///  and the answer is `false`.
     ///  `Arc<HintsSnapshot>` is moved in.
     /// Why:
     ///  This is the Language poll's entry point:
     ///  hints and diagnostics arrive independently,
-    ///  and only a
-    ///      snapshot of the displayed file generation and revision may replace what is shown.
+    ///  and only a snapshot of the displayed file generation and revision may replace what is shown.
     ///  Hints are asked
     ///      for around the visible lines only,
-    ///  so a snapshot replaces the hints of its own line range and keeps
-    ///      those of lines it did not ask about:
+    ///  so a snapshot replaces the hints of its own line range and keeps those of lines it did not ask about:
     ///  rows seen once stay where they are when the view returns.
     ///
     /// In TS you'd write (pseudocode):
@@ -308,11 +293,9 @@ impl Annotations {
     /// What:
     ///  Store diagnostics that describe `displayed`,
     ///  index them,
-    ///  and build the message rows of every
-    ///       line of `text` where one starts;
+    ///  and build the message rows of every line of `text` where one starts;
     ///  a snapshot for any other text is refused,
-    ///  the held diagnostics
-    ///       stay,
+    ///  the held diagnostics stay,
     ///  and the answer is `false`.
     /// Why:
     ///  The index and the rows are rebuilt once per accepted snapshot,
@@ -347,8 +330,7 @@ impl Annotations {
     ///  as rows.
     /// Why:
     ///  The rows at the first break (80 columns) are known for every line of the file without shaping,
-    ///  so the
-    ///      vertical mapping is complete as soon as diagnostics are;
+    ///  so the vertical mapping is complete as soon as diagnostics are;
     ///  a row wider than the text area is broken again when the blocks are assembled.
     ///
     /// In TS you'd write (pseudocode):
@@ -381,8 +363,7 @@ impl Annotations {
     /// What:
     ///  The held hints while they describe `displayed`,
     ///  otherwise nothing;
-    ///  `Option<&HintsSnapshot>` lends
-    ///       the snapshot without copying it.
+    ///  `Option<&HintsSnapshot>` lends the snapshot without copying it.
     /// Why:
     ///  Readers other than the renderer,
     ///  such as logging,
@@ -555,8 +536,7 @@ impl Annotations {
     /// Why:
     ///  Underlining is bounded to the materialized rows;
     ///  the search is binary,
-    ///  so the cost follows the
-    ///      number of visible diagnostics,
+    ///  so the cost follows the number of visible diagnostics,
     ///  not the file.
     ///
     /// In TS you'd write (pseudocode):
@@ -600,8 +580,7 @@ impl Annotations {
     ///  `Vec<&Problem>` lends them.
     /// Why:
     ///  The source view's accessible description names every problem at the caret;
-    ///  a range touches the
-    ///      caret at both of its ends.
+    ///  a range touches the caret at both of its ends.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -1,10 +1,8 @@
 //! File changes made outside the IDE reach the servers that registered file watchers,
-//!  through the IDE's
-//! own folder watching:
+//!  through the IDE's own folder watching:
 //!  glob patterns and kinds decide,
 //!  bursts arrive gathered,
-//!  ignored and pruned folders
-//! are skipped,
+//!  ignored and pruned folders are skipped,
 //!  new folders are followed,
 //!  and a server that registered nothing hears nothing.
 
@@ -30,8 +28,7 @@ use watcher_session::{
 /// Created,
 ///  changed,
 ///  and deleted files reach the server when a watcher's glob and kind match;
-///  files in
-/// ignored and dependency folders,
+///  files in ignored and dependency folders,
 ///  and files no glob matches,
 ///  do not.
 #[test]

@@ -256,8 +256,7 @@ pub enum Edge {
 ///  A width that is not positive means the line is not wrapped.
 /// Why:
 ///  The visual rows of the caret's line are known only to the shaper,
-/// and the line may be outside the
-///  materialized rows.
+/// and the line may be outside the materialized rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

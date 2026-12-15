@@ -184,11 +184,9 @@ impl Waiting {
 ///  A flake that cannot be reproduced on demand must name,
 ///  at the moment it fails,
 ///  which tile was shown,
-///  which
-///  job and re-center were pending,
+///  which job and re-center were pending,
 ///  how many tiles each side had built,
-///  and whether the failure switch was
-///  consumed,
+///  and whether the failure switch was consumed,
 ///  or the next occurrence says only that a number differed.
 ///  The text is built only when the assertion fails,
 ///  so a passing wait pays nothing.

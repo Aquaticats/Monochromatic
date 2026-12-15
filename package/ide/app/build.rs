@@ -3,8 +3,7 @@
 //! and generate the table of language files the application binary carries inside itself.
 
 /// What:
-///  Include the shared digest function from the application's sources (`#[path]` names the
-///       file;
+///  Include the shared digest function from the application's sources (`#[path]` names the file;
 ///  `mod` makes it a module of this build script).
 /// Why:
 ///  The digest recorded here must be computed exactly as the application recomputes it.
@@ -133,8 +132,7 @@ fn files_below(root: &Path) -> Vec<(String, PathBuf)> {
 ///  The runtime directory may still hold libraries of an earlier selection;
 ///  only listed ones ship.
 ///      The manifest is the runtime task's own `JSON.stringify` output,
-///  so its `grammars` array is read
-///      directly;
+///  so its `grammars` array is read directly;
 ///  any entry that is not a plain `<name>.so` stops the build.
 ///
 /// In TS you'd write (pseudocode):
@@ -193,12 +191,10 @@ fn listed_grammars(
 
 /// What:
 ///  Collect every file the application binary embeds,
-///  as (path in the former application
-///       directory layout,
+///  as (path in the former application directory layout,
 ///  absolute source path) pairs,
 ///  sorted by path.
-///  `crate_licenses` is the list
-///       the `notices` task writes with cargo-about.
+///  `crate_licenses` is the list the `notices` task writes with cargo-about.
 /// Why:
 ///  One list feeds both the generated table and the build's change tracking.
 ///

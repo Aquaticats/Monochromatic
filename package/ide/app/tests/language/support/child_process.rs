@@ -25,8 +25,7 @@ pub const PATIENCE: Duration = Duration::from_secs(20);
 
 /// Request timeout of the scripted server,
 ///  in seconds,
-///  in tests whose assertions do not depend on
-/// it:
+///  in tests whose assertions do not depend on it:
 ///  Helix's default,
 ///  which the product uses for every server without its own value
 /// (`default_timeout` in `helix-core/src/syntax/config.rs`,
@@ -34,11 +33,9 @@ pub const PATIENCE: Duration = Duration::from_secs(20);
 pub const PRODUCT_TIMEOUT: u64 = 20;
 
 /// When set in the environment,
-///  the child process prints the worker's debug log and helix-lsp's
-/// protocol log to standard error,
+///  the child process prints the worker's debug log and helix-lsp's protocol log to standard error,
 ///  with wall-clock times.
-///  An intermittent failure is diagnosed
-/// from that log together with the scripted server's report.
+///  An intermittent failure is diagnosed from that log together with the scripted server's report.
 const LOG_VARIABLE: &str = "IDE_LANGUAGE_TEST_LOG";
 
 /// Install the opt-in log once per process;
@@ -99,15 +96,12 @@ const MEMORY_DIRECTORY: &str = "/dev/shm";
 ///  in memory when possible.
 ///
 /// The scripted server appends a line to its report for every message it reads or writes,
-///  and
-/// it answers only after the line is written.
+///  and it answers only after the line is written.
 ///  On a disk that the rest of the machine keeps busy,
 /// one such write can block for seconds;
 ///  the late answers then look like a slow server,
-///  and the
-/// server cannot even be killed until the write returns.
-///  Memory-backed files never wait for the
-/// disk.
+///  and the server cannot even be killed until the write returns.
+///  Memory-backed files never wait for the disk.
 ///  Elsewhere the usual temporary directory is used.
 fn test_directory() -> tempfile::TempDir {
     let memory = Path::new(MEMORY_DIRECTORY);

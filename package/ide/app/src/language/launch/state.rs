@@ -19,12 +19,10 @@ use std::path::{
 /// What:
 ///  Resolve as much of a path as exists.
 ///  `canonicalize` fails for a missing path,
-///  so the
-///       nearest existing ancestor is resolved and the missing tail is appended again.
+///  so the nearest existing ancestor is resolved and the missing tail is appended again.
 /// Why:
 ///  A state directory that does not exist yet must still be compared,
-///  and bound inside a
-///      sandbox,
+///  and bound inside a sandbox,
 ///  by its real location,
 ///  even when a variable spells it through a symbolic link.
 ///
@@ -64,13 +62,10 @@ pub fn resolve_existing(path: &Path) -> PathBuf {
 /// Why:
 ///  A state directory that contains (or is) the project would make the project writable
 ///      through it (measured in `doc/planning/slint-ide-write-confinement.md`).
-///  A state directory
-///      strictly inside the project is allowed:
+///  A state directory strictly inside the project is allowed:
 ///  it is the application's own cache,
-///  which lies inside
-///      the project when the home folder is opened (`~/.cache/monochromatic-ide`),
-///  and the sandbox
-///      binds it writable after the read-only project bind,
+///  which lies inside the project when the home folder is opened (`~/.cache/monochromatic-ide`),
+///  and the sandbox binds it writable after the read-only project bind,
 ///  so only that directory is writable.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,8 +104,7 @@ pub fn check_state_directory(
 ///  Check that a directory lies strictly below the private state root.
 /// Why:
 ///  Scratch directories are emptied,
-///  so a policy mistake must never reach beyond the one
-///      directory the application owns.
+///  so a policy mistake must never reach beyond the one directory the application owns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,16 +128,13 @@ fn check_below_state(
 
 /// What:
 ///  Create a launch's directories and empty its scratch directories.
-///  `Option<&Path>` is
-///       "a borrowed path,
+///  `Option<&Path>` is "a borrowed path,
 ///  or nothing":
 ///  the application's private state root.
 /// Why:
 ///  A wrapper refuses to start when its bind sources are missing,
-///  and a private temporary
-///      directory must not carry files from an earlier session.
-///  Every directory must be below
-///      the state root,
+///  and a private temporary directory must not carry files from an earlier session.
+///  Every directory must be below the state root,
 ///  and the state root must not contain the project;
 ///  anything else is refused.
 ///

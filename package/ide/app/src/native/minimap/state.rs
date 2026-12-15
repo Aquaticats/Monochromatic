@@ -21,8 +21,7 @@ use std::time::Instant;
 
 /// What:
 ///  Where a drag of the viewport box started:
-/// the pointer's distance from the top of the minimap and the scroll
-///  offset at that moment.
+/// the pointer's distance from the top of the minimap and the scroll offset at that moment.
 /// Why:
 ///  The box follows the pointer one to one from where it was grabbed.
 ///

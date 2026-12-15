@@ -1,8 +1,7 @@
 //! Inlay placement probe:
 //!  how far inline hint text would move source glyphs,
 //!  tab ends,
-//!  and vertical caret
-//! targets,
+//!  and vertical caret targets,
 //!  measured with the production shaper on the hints real servers returned for the inspection fixtures.
 //!
 //! Inline placement is simulated by splicing each label into the line at its position and shaping the result,
@@ -51,11 +50,9 @@ struct RecordedHint {
 /// What:
 ///  Splice the labels into `line` at their positions,
 ///  returning the widened text and,
-///  for every source
-///       character boundary of `line`,
+///  for every source character boundary of `line`,
 ///  its character index in the widened text.
-///  `Vec<usize>` is a growable list
-///       of indices (siblings:
+///  `Vec<usize>` is a growable list of indices (siblings:
 ///  fixed `[usize; N]`,
 ///  borrowed `&[usize]`).
 /// Why:
@@ -129,8 +126,7 @@ fn boundaries(
 
 /// What:
 ///  Largest horizontal movement of any source boundary when the labels are spliced in,
-///  and the movement
-///       of the line end.
+///  and the movement of the line end.
 ///  The answer is a pair (tuple) of logical pixel distances.
 /// Why:
 ///  A late hint snapshot,

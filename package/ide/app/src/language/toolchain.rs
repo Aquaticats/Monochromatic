@@ -3,8 +3,7 @@
 //! When the opened folder sits in a worktree that carries a `chromapm.plan.jsonc` at or above it,
 //! the tools that the worktree's `chromapm` lists are where the language servers are looked up
 //! (before the application's `PATH`),
-//! and their
-//! directories are on the `PATH` the confined server gets,
+//! and their directories are on the `PATH` the confined server gets,
 //! so a Node launcher finds its `node`.
 //! A folder without one keeps the plain `PATH` lookup.
 //!
@@ -17,12 +16,10 @@
 //! (`package/chromapm/cli/README.md`).
 //! It runs in the servers' sandbox
 //! (`command.rs`),
-//! with a time
-//! limit,
+//! with a time limit,
 //! on the language thread.
 //! It never runs a located tool
-//! (that would execute project code to answer a question about paths)
-//! and never installs or repairs anything.
+//! (that would execute project code to answer a question about paths) and never installs or repairs anything.
 //! A worktree whose plan exists but whose program link does not (nothing installed yet)
 //! is a failed lookup with a notice that names `mise run chromapm:install`.
 
@@ -288,8 +285,7 @@ fn failure(
 ///  `&dyn Runner` is a borrowed value that makes one run.
 /// Why:
 ///  The decision logic is the same for the sandboxed run and a test double:
-///  the plan file at or above the project root is what makes the folder a
-///  toolchain project,
+///  the plan file at or above the project root is what makes the folder a toolchain project,
 ///  and the program's answer is the tool directories.
 ///
 /// In TS you'd write (pseudocode):

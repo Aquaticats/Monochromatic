@@ -8,8 +8,7 @@
 //!  `#[path = "..."]` names the file a module is read from;
 //!  this crate's modules live under `tests/wrap/`.
 //! Why:
-//!  One test crate links the library once and shares the shaped-row helpers
-//!       without unused-code warnings.
+//!  One test crate links the library once and shares the shaped-row helpers without unused-code warnings.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,6 +1,5 @@
 //! Records of a server process that ended unexpectedly or did not finish starting,
-//!  with the last
-//! lines it wrote to standard error (`src/logging/stderr_tail.rs`).
+//!  with the last lines it wrote to standard error (`src/logging/stderr_tail.rs`).
 //!  The lines go into the log only;
 //! no user-facing note shows them.
 
@@ -24,12 +23,9 @@ use tokio::time::{
 /// Longest wait,
 ///  after a server process ended,
 ///  for the end of its standard error,
-///  so that the
-/// lines it wrote just before it ended are in the record.
-///  helix-lsp reads standard output and
-/// standard error in separate tasks,
-///  so the worker can learn of the end before the last lines
-/// arrive;
+///  so that the lines it wrote just before it ended are in the record.
+///  helix-lsp reads standard output and standard error in separate tasks,
+///  so the worker can learn of the end before the last lines arrive;
 ///  the process is gone,
 ///  so the end of the stream follows at once unless the machine is
 /// very busy or another process still holds the stream open.
@@ -41,12 +37,10 @@ const SETTLE_POLL: Duration = Duration::from_millis(10);
 /// What:
 ///  The record of one ended server process,
 ///  written when this value is dropped.
-///  `Drop` is the
-///       code Rust runs when a value goes away.
+///  `Drop` is the code Rust runs when a value goes away.
 /// Why:
 ///  The value is dropped when the wait is over,
-///  and also when the worker's runtime stops
-///      during the wait and discards the waiting task,
+///  and also when the worker's runtime stops during the wait and discards the waiting task,
 ///  so the record is written either way.
 struct EndRecord {
     /// The server's configured name.
@@ -74,11 +68,9 @@ impl Drop for EndRecord {
 
 /// What:
 ///  Log that a server process ended without being asked to,
-///  with its last standard-error
-///       lines,
+///  with its last standard-error lines,
 ///  once its standard error ended or `SETTLE` passed.
-///  `tokio::spawn` runs the wait as
-///       its own task,
+///  `tokio::spawn` runs the wait as its own task,
 ///  so the worker goes on at once.
 /// Why:
 ///  Session state changes at once;
@@ -170,15 +162,13 @@ pub(super) fn ended_unexpectedly_then(
 ///  Log the lines a server wrote to standard error before the worker stopped it because it
 ///       did not finish starting in time;
 ///  nothing when it wrote none.
-///  Follows the worker's error
-///       record of the timed-out start.
+///  Follows the worker's error record of the timed-out start.
 ///  The lines are returned,
 ///  oldest first,
 ///  for the reason shown for the failed start.
 /// Why:
 ///  A server that hangs in its start often says why there.
-///  A record of its own keeps the
-///      start-deadline code as it is.
+///  A record of its own keeps the start-deadline code as it is.
 pub(super) fn stopped_during_start(server: &str) -> Vec<String> {
     let lines = stderr_tail::take(server);
     if !lines.is_empty() {

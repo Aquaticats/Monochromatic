@@ -1,14 +1,12 @@
 //! Watches for the language servers:
 //!  every source folder of the project,
-//!  after the tree and the displayed
-//! file,
+//!  after the tree and the displayed file,
 //!  sharing the one inotify instance and its limit.
 //!
 //! A folder can be wanted by the tree and by the servers at once,
 //!  and inotify keeps one watch per folder,
 //! so neither side removes a watch the other still holds.
-//!  When the watch limit refuses a watch the tree
-//! wants,
+//!  When the watch limit refuses a watch the tree wants,
 //!  a watch held only for the servers is given up to make room:
 //!  what the user sees comes first.
 
@@ -257,8 +255,7 @@ fn update_limit(
 
 /// The tree's kernel while the servers hold watches too:
 ///  a folder both want keeps its one watch,
-///  and a
-/// watch held only for the servers is given up when the limit refuses one the tree wants.
+///  and a watch held only for the servers is given up when the limit refuses one the tree wants.
 pub struct TreeFirst<'a> {
     /// What:
     ///  `&'a mut dyn Kernel` lends the real kernel calls for as long as `'a`.

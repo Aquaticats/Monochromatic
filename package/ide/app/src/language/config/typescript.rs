@@ -2,12 +2,10 @@
 //!
 //! Helix's default,
 //!  `typescript-language-server`,
-//!  needs a `tsserver.js` that TypeScript 7 no
-//! longer ships.
+//!  needs a `tsserver.js` that TypeScript 7 no longer ships.
 //!  TypeScript 7 has its own server,
 //!  `tsc --lsp --stdio`;
-//!  a project without it
-//! shows the missing-executable state.
+//!  a project without it shows the missing-executable state.
 //!  Adopted in `doc/planning/slint-ide-language-intelligence.md`.
 
 /// Helix's typed configuration and one server definition.
@@ -71,8 +69,7 @@ const MANIFEST: &str = "node_modules/typescript/package.json";
 ///  Measured in the integration spike:
 ///  the server returned no hints until its settings held
 ///      these Visual Studio Code style keys under `typescript.inlayHints`;
-///  the keys of Helix's
-///      `typescript-language-server` table produced none.
+///  the keys of Helix's `typescript-language-server` table produced none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,16 +95,13 @@ fn settings() -> Value {
 }
 
 /// What:
-///  Add the TypeScript 7 server definition and point every language that used Helix's
-///       default TypeScript server at it.
-///  `&mut Configuration` lends the configuration for
-///       modification;
+///  Add the TypeScript 7 server definition and point every language that used Helix's default TypeScript server at it.
+///  `&mut Configuration` lends the configuration for modification;
 ///  `Option<&Path>` is the launcher `locate` found,
 ///  or nothing.
 /// Why:
 ///  The command is an absolute path,
-///  so it does not depend on the
-///      process working directory the way a relative command would.
+///  so it does not depend on the process working directory the way a relative command would.
 ///  Without a located launcher it names the project root's own,
 ///  which `locate` then reports as missing.
 ///
@@ -244,8 +238,7 @@ fn install_above(root: &Path) -> Option<PathBuf> {
 ///  an older install is reported instead of skipped for a farther one.
 ///  A project without TypeScript,
 ///  or with a version before 7,
-///  has no built-in language
-///      server;
+///  has no built-in language server;
 ///  both are the missing-executable state,
 ///  with a reason that names the remedy.
 ///

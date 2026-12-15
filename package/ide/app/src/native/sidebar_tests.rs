@@ -36,8 +36,7 @@ use slint::{
 };
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads);
-///  `RefCell` and
-/// `Cell` allow changing a value behind a shared pointer,
+///  `RefCell` and `Cell` allow changing a value behind a shared pointer,
 ///  `Cell` for small copied values such as a number.
 /// Why:
 ///  The window callbacks and the test body both need the same source state and recorded row index.
@@ -113,8 +112,7 @@ pub(super) const TREE: f32 = 256.0;
 ///  right of the tree,
 ///  the divider,
 ///  and the gutter,
-///  whose 58 px for
-///       files of fewer than 1000 lines are 6 px,
+///  whose 58 px for files of fewer than 1000 lines are 6 px,
 ///  a 9 px letter cell,
 ///  a 4 px gap,
 ///  three 9 px digits,
@@ -160,12 +158,10 @@ pub(super) struct Fixture {
 /// What:
 ///  `usize` is an unsigned index-sized integer (siblings `u32`,
 ///  `i32`);
-///  `ModelRc<TreeEntry>` is the
-/// shared list type the window accepts for tree rows.
+///  `ModelRc<TreeEntry>` is the shared list type the window accepts for tree rows.
 /// Why:
 ///  Tests choose a row count that does or does not overflow the tree,
-///  which decides whether the
-/// tree shows its scrollbar beside the divider.
+///  which decides whether the tree shows its scrollbar beside the divider.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -449,8 +445,7 @@ fn divider_drag_resizes_and_stops_at_both_bounds() {
 
 /// A click or double-click without movement,
 ///  a right-button drag,
-///  and a drag while the tree has focus
-/// change nothing else.
+///  and a drag while the tree has focus change nothing else.
 #[test]
 fn divider_ignores_plain_clicks_and_other_buttons_and_keeps_keyboard_focus() {
     let shared = fixture(60);

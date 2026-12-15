@@ -50,15 +50,13 @@ fn feature(ask: Ask) -> LanguageServerFeature {
 /// What:
 ///  Send one request to one server,
 ///  or say why it was not sent.
-///  `index` is the server's
-///       record;
+///  `index` is the server's record;
 ///  `number`,
 ///  `position`,
 ///  and `attempt` go into the ticket.
 /// Why:
 ///  This is the single place where the application calls helix-lsp's request methods.
-///  Each
-///      of them panics on a client that has not initialized,
+///  Each of them panics on a client that has not initialized,
 ///  so the readiness gate comes first.
 ///
 /// In TS you'd write (pseudocode):

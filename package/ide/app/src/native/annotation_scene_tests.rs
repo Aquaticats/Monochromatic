@@ -1,8 +1,7 @@
 //! Annotation pixels in the source tile,
 //! as the GPU draws them:
 //!  one underline style per severity in its ink,
-//!  hints and messages on
-//! virtual rows above their line and never in a code row,
+//!  hints and messages on virtual rows above their line and never in a code row,
 //!  and inks that follow the scheme.
 //! The scene of the shaped rows is rendered on the hardware device and read back.
 
@@ -392,8 +391,7 @@ fn each_severity_has_its_own_line_style_in_its_ink() {
 
 /// Hints and messages are painted on their own rows above the code row,
 ///  each in its ink;
-///  the gap above the
-/// block stays empty;
+///  the gap above the block stays empty;
 ///  and the code rows carry exactly the pixels they carry without annotations,
 ///  so nothing
 /// that annotates a line is drawn on the line itself or after its end.

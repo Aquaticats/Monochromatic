@@ -108,10 +108,8 @@ pub(super) fn request_at(
 ///  Project files go through the ordinary open (history,
 ///  tree reveal,
 ///  badges);
-///  a file outside
-///      the project is read without project resolution and gets neither history nor reveal.
-///  The
-///      displayed file itself is not reopened:
+///  a file outside the project is read without project resolution and gets neither history nor reveal.
+///  The displayed file itself is not reopened:
 ///  the caret moves at once.
 ///
 /// In TS you'd write (pseudocode):

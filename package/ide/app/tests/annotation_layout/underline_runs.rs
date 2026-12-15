@@ -18,8 +18,7 @@ use ide_app::shaped_text::TERMINATOR_MARK;
 /// Underline runs equal the selection geometry of their range:
 ///  a widened tab,
 ///  a CJK glyph,
-///  a letter with a
-/// combining mark,
+///  a letter with a combining mark,
 ///  and half of a ligature.
 #[test]
 fn underline_runs_follow_range_geometry_through_tabs_cjk_combining_marks_and_ligatures() {

@@ -1,8 +1,7 @@
 //! The rows a line shows above its code row,
 //!  without fonts or a window:
 //!  how messages become rows,
-//!  how a pile
-//! of them is capped,
+//!  how a pile of them is capped,
 //!  and how tall a block is.
 
 /// What:
@@ -88,8 +87,7 @@ fn a_message_row_starts_with_severity_code_and_source() {
 /// Line breaks in a message start new rows,
 ///  blank lines are dropped,
 ///  indentation is kept,
-///  and every row after
-/// the first is marked as continued.
+///  and every row after the first is marked as continued.
 #[test]
 fn line_breaks_start_rows_and_indentation_is_kept() {
     let found = problem(
@@ -188,8 +186,7 @@ fn a_runaway_message_is_cut_and_counts_what_is_left_out() {
 
 /// Past the cap on messages per line,
 ///  one row counts the rest and names their worst severity;
-///  given worst
-/// first,
+///  given worst first,
 ///  the cap therefore never hides an error behind a milder problem.
 #[test]
 fn a_pile_of_messages_is_capped_with_a_count() {
@@ -217,8 +214,7 @@ fn a_pile_of_messages_is_capped_with_a_count() {
 
 /// A block is its gap plus its rows;
 ///  held space counts where it is taller than the rows;
-///  rows are stacked
-/// upwards from the code row,
+///  rows are stacked upwards from the code row,
 ///  messages below hints.
 #[test]
 fn block_height_and_row_positions() {

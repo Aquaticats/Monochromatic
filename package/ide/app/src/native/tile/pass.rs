@@ -66,8 +66,7 @@ pub(in crate::native) fn current_key(
 }
 
 /// What:
-///  Ask the worker to measure the whole text at the current wrap width when it has not been asked yet for this
-///  text,
+///  Ask the worker to measure the whole text at the current wrap width when it has not been asked yet for this text,
 /// scale,
 /// width,
 /// and syntax snapshot.

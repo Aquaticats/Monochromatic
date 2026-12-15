@@ -34,8 +34,7 @@ use ide_app::selection_ink::legible_ink;
 ///  `ColorScheme` is the toolkit's scheme enum (`Unknown`,
 ///  `Dark`,
 ///  `Light`);
-///  `WindowInner` is the
-/// toolkit's internal side of a window,
+///  `WindowInner` is the toolkit's internal side of a window,
 ///  reached through its unstable re-export module.
 /// Why:
 ///  Slint 1.18.1's portal watcher applies a scheme with `SlintContext::set_color_scheme`
@@ -127,8 +126,7 @@ pub(super) fn rgba(color: Color) -> [u8; 4] {
 
 /// What:
 ///  `SharedPixelBuffer<Rgba8Pixel>` is a frame of four-byte pixels;
-///  `expect` fails the test with
-/// the message when the image has no pixel data.
+///  `expect` fails the test with the message when the image has no pixel data.
 /// Why:
 ///  The tile's texture is the only place source ink exists;
 ///  it is read back from the GPU after a frame.

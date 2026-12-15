@@ -126,8 +126,7 @@ impl DiagnosticStore {
     ///  or nothing.
     /// Why:
     ///  It is offered only while the set it refers to is still stored;
-    ///  otherwise an
-    ///      "unchanged" answer would leave nothing to show.
+    ///  otherwise an "unchanged" answer would leave nothing to show.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

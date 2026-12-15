@@ -34,8 +34,7 @@ use std::fs;
 
 /// The cell measures at least 48px by 48px;
 ///  the pixels beside it clear nothing;
-///  a click on it empties the
-/// query,
+///  a click on it empties the query,
 ///  removes the results,
 ///  and leaves keyboard focus in the box.
 #[test]

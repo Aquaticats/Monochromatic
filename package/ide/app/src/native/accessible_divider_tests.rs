@@ -1,12 +1,10 @@
 //! The sidebar divider as an assistive tool reaches it through Slint's element handles:
-//!  a horizontal
-//! slider named "Sidebar width" with its value,
+//!  a horizontal slider named "Sidebar width" with its value,
 //!  bounds,
 //!  and step,
 //!  whose increment,
 //!  decrement,
-//!  and
-//! set-value actions and arrow keys change the width it reports.
+//!  and set-value actions and arrow keys change the width it reports.
 
 /// Finding exactly one element by its accessible label.
 use super::accessible_box_tests::only;
@@ -23,8 +21,7 @@ use super::sidebar_tests::{
 };
 /// What:
 ///  `AccessibleRole` is the toolkit's enum of accessible roles;
-///  `Orientation` is its enum of
-/// `Horizontal` and `Vertical`;
+///  `Orientation` is its enum of `Horizontal` and `Vertical`;
 ///  `ElementHandle` is Slint's test-only handle on one element.
 /// Why:
 ///  The role and orientation are what tell an assistive tool that the element adjusts a width.
@@ -48,8 +45,7 @@ use slint::{
 
 /// What:
 ///  `divider: &ElementHandle` lends the handle;
-///  `expected: f32` is a width in logical pixels (a 32-bit
-/// float;
+///  `expected: f32` is a width in logical pixels (a 32-bit float;
 ///  sibling `f64`);
 ///  `action` names what was just done,
 ///  for messages.

@@ -79,8 +79,7 @@ pub(in crate::native) enum Plan {
 /// What:
 ///  Decide when the picture for `key` is requested,
 /// from what the newest request was for,
-/// what the previous look at the
-///  window was for,
+/// what the previous look at the window was for,
 /// how long ago the newest request was posted,
 /// and whether a wait is already running.
 ///  Nothing posted yet,
@@ -102,8 +101,7 @@ pub(in crate::native) enum Plan {
 /// after the quiet time.
 /// Why:
 ///  The first picture and a picture of the wrong file or colors must not wait;
-/// the measurement of a long text changes
-///  the mapping for a second or two and the picture follows it steadily;
+/// the measurement of a long text changes the mapping for a second or two and the picture follows it steadily;
 /// a resize drag changes the size at every step
 ///  and the mapping with it,
 /// so the wait it starts is kept and one request after the drag ends is all the picture needs.

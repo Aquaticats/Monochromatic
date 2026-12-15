@@ -138,8 +138,7 @@ pub(in crate::native) static BUILD_GATE: std::sync::Mutex<Option<Receiver<()>>> 
 
 /// Test-only gate:
 /// each chunk of the pass waits for one message before it starts,
-/// so a test can release chunks
-/// one at a time.
+/// so a test can release chunks one at a time.
 /// Closing the sender releases the pass for good.
 #[cfg(test)]
 pub(in crate::native) static PASS_GATE: std::sync::Mutex<Option<Receiver<()>>> =

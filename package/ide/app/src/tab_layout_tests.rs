@@ -54,8 +54,7 @@ fn passes_fall_with_the_length_of_the_line() {
 }
 
 /// A long line with tabs inside shapes no more corrective passes than its length allows,
-/// and a short one is not
-///  held back:
+/// and a short one is not held back:
 /// the count of shaped passes is the bound's,
 /// in the same units.
 #[test]

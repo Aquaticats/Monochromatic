@@ -27,8 +27,7 @@ use super::status::{
 };
 /// What:
 ///  `Rope` is Helix's character-indexed text buffer;
-///  the `config` types describe one
-///       language and name the features a server may be asked for.
+///  the `config` types describe one language and name the features a server may be asked for.
 /// Why:
 ///  The worker keeps the text it last told servers about,
 ///  and routes by configured features.
@@ -74,8 +73,7 @@ use std::{
 /// What:
 ///  One server the worker knows about:
 ///  a running process,
-///  or a configured server that
-///       could not be started.
+///  or a configured server that could not be started.
 ///  `Option<Arc<Client>>` is "a shared client,
 ///  or nothing".
 /// Why:
@@ -101,8 +99,7 @@ pub(super) struct ServerRecord {
     /// Work the server reported as begun and not yet ended,
     ///  with its title.
     pub(super) progress: Vec<(lsp::ProgressToken, String)>,
-    /// Hints and pull diagnostics for the displayed text that this server left unanswered
-    /// through their retries;
+    /// Hints and pull diagnostics for the displayed text that this server left unanswered through their retries;
     ///  they are asked again when the server next sends anything.
     pub(super) owed: Owed,
     /// The last failures of the requests the worker or the reader sent it,
@@ -115,8 +112,7 @@ impl ServerRecord {
     /// What:
     ///  The helix-lsp key of the running process,
     ///  or nothing.
-    ///  `LanguageServerId` is a small
-    ///       copyable key.
+    ///  `LanguageServerId` is a small copyable key.
     /// Why:
     ///  Server traffic arrives tagged with this key.
     ///
@@ -171,8 +167,7 @@ pub(super) struct OpenDocument {
     /// Protocol version:
     ///  zero at `didOpen`,
     ///  plus one per reload.
-    ///  `i32` is the signed 32-bit
-    /// integer the protocol mandates (siblings:
+    ///  `i32` is the signed 32-bit integer the protocol mandates (siblings:
     ///  `u32`,
     ///  `i64`).
     pub(super) version: i32,
@@ -213,8 +208,7 @@ pub(super) struct Session {
 }
 
 /// What:
-///  True when the server offers the feature and the language's configuration
-///  does not exclude it for this server.
+///  True when the server offers the feature and the language's configuration does not exclude it for this server.
 /// Why:
 ///  A feature counts only when both agree.
 ///
@@ -313,8 +307,7 @@ impl Session {
     ///  Detach every record from the document and forget servers that never ran.
     /// Why:
     ///  Running servers stay for the next file of their language;
-    ///  rows that only explained
-    ///      the previous file's state do not.
+    ///  rows that only explained the previous file's state do not.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

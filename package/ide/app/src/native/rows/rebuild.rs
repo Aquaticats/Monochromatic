@@ -52,8 +52,7 @@ pub(in crate::native) type RowKey = (DocumentStamp, u64, u32, u64, bool);
 /// What:
 ///  A freshly assembled vertical layout that is not installed yet:
 ///  its key,
-///  the blocks of every annotated
-///       line,
+///  the blocks of every annotated line,
 ///  and the map they call for.
 /// Why:
 ///  Whether the view can take it now is decided before anything in the state changes.
@@ -93,8 +92,7 @@ fn ensure_wrap_rows(current: &mut State) {
 /// Why:
 ///  A tile that shaped its lines,
 /// a frame built on the window thread,
-/// and the background pass all learn
-///  heights the vertical mapping must follow;
+/// and the background pass all learn heights the vertical mapping must follow;
 ///  the next `settle` installs them and keeps the view still.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +119,7 @@ fn wrap_of(current: &State) -> Option<f32> {
 
 /// What:
 ///  The lines whose blocks are made exact for the wrap width:
-/// the requested tile and one tile's worth of lines
-///  on each side.
+/// the requested tile and one tile's worth of lines on each side.
 /// Why:
 ///  A new width packs the lines that have hints again,
 /// which shapes them on the window thread;

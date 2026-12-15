@@ -2,31 +2,24 @@
 //!
 //! A process that has ended stays in the kernel's process table,
 //!  as a "zombie",
-//!  until its parent
-//! collects its exit status ("reaps" it).
+//!  until its parent collects its exit status ("reaps" it).
 //!  helix-lsp owns the process handles and kills on drop.
 //! tokio reaps the process of a dropped handle only while one of its runtimes keeps running,
-//!  and
-//! only after the kernel reported that a child ended.
+//!  and only after the kernel reported that a child ended.
 //!  Two things follow for the worker:
 //!
 //! - Its own runtime must be dropped first.
-//!    helix-lsp keeps a client alive inside the task that
-//!   awaits `initialize`,
-//!    so a server that never answered is killed only when that task is
-//!   dropped,
+//!    helix-lsp keeps a client alive inside the task that awaits `initialize`,
+//!    so a server that never answered is killed only when that task is dropped,
 //!    which happens when the runtime is dropped.
 //! - Something must then keep reaping until no child is left.
-//!    A killed process is not gone at
-//!   once;
+//!    A killed process is not gone at once;
 //!    under load it can take longer than any fixed pause.
 //!
 //! So after its runtime is gone,
 //!  the worker thread runs a second,
-//!  short-lived runtime here and
-//! waits until the kernel lists no child of this thread any more.
-//!  The kernel's list needs no
-//! process handle,
+//!  short-lived runtime here and waits until the kernel lists no child of this thread any more.
+//!  The kernel's list needs no process handle,
 //!  which is why it works although helix-lsp owns them all.
 
 /// What:
@@ -60,8 +53,7 @@ use tokio::time::{
 /// The kernel's list of processes that the reading thread started and has not reaped yet,
 /// zombies included:
 ///  process numbers separated by spaces.
-///  The worker thread starts language
-/// servers and nothing else that outlives a call,
+///  The worker thread starts language servers and nothing else that outlives a call,
 ///  so this list is exactly its servers.
 const CHILDREN_OF_THIS_THREAD: &str = "/proc/thread-self/children";
 
@@ -70,8 +62,7 @@ const POLL: Duration = Duration::from_millis(2);
 
 /// What:
 ///  The numbers of this thread's unreaped child processes,
-///  or nothing when the kernel does
-///       not offer the list.
+///  or nothing when the kernel does not offer the list.
 ///  `Option<Vec<u32>>` is "a growable list of unsigned 32-bit numbers,
 ///       or nothing" (siblings of `u32`:
 ///  `i32`,
@@ -174,14 +165,11 @@ async fn until_reaped(grace: Duration) {
 
 /// What:
 ///  Reap the worker thread's server processes on a runtime of its own,
-///  waiting at most
-///       `grace` for the last of them.
+///  waiting at most `grace` for the last of them.
 /// Why:
 ///  Call this on the worker thread after its runtime was dropped:
-///  dropping the runtime
-///      drops every task and with it the last process handles,
-///  and this runtime then reaps what
-///      those drops killed.
+///  dropping the runtime drops every task and with it the last process handles,
+///  and this runtime then reaps what those drops killed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

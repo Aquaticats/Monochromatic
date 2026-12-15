@@ -3,8 +3,7 @@
 //!  a scripted server,
 //! and a polling probe around the worker handle.
 //!
-//! Helix derives every server root from the process working directory and keeps the first
-//! value it reads.
+//! Helix derives every server root from the process working directory and keeps the first value it reads.
 //!  A test that starts a server therefore runs its body in a child process whose
 //! working directory was set when it was spawned;
 //!  the test process itself never changes directory.

@@ -22,8 +22,7 @@ use ide_app::{
 use std::sync::Arc;
 
 /// A hint on the second visual row of a wrapped line is packed at the x that row draws it,
-/// not at the x of the
-///  unbroken line,
+/// not at the x of the unbroken line,
 /// and the frame paints it where the packing put it.
 #[test]
 fn hints_are_packed_against_the_line_as_it_is_broken() {

@@ -175,8 +175,7 @@ pub(super) fn note_event(
 }
 
 /// Remember a wheel turn of `distance` logical pixels (positive moves the text down,
-///  as the toolkit's scroll does)
-/// until the scroll reports that it took the turn.
+///  as the toolkit's scroll does) until the scroll reports that it took the turn.
 pub(super) fn note_turn(
     state: &Rc<RefCell<State>>,
     distance: f32,

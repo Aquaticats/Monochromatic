@@ -43,8 +43,7 @@ use std::{
 /// as for a caret key or a revealed range.
 /// Why:
 ///  A drag of the box over a long text moves the view by several view heights at a step;
-/// a tile built by the
-///  worker would be out of date when it arrived,
+/// a tile built by the worker would be out of date when it arrived,
 /// and the text would stay blank while the pointer moved.
 ///
 /// In TS you'd write (pseudocode):

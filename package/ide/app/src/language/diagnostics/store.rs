@@ -63,8 +63,7 @@ struct Tracked {
     /// File generation and revision of the displayed text.
     stamp: DocumentStamp,
     /// Protocol version of that revision.
-    ///  `i32` is the signed 32-bit integer the protocol
-    /// mandates (siblings:
+    ///  `i32` is the signed 32-bit integer the protocol mandates (siblings:
     ///  `u32`,
     ///  `i64`).
     version: i32,
@@ -87,8 +86,7 @@ struct StoredSet {
     ///  `Vec<lsp::Diagnostic>` keeps the protocol records unconverted.
     /// Why:
     ///  A later "unchanged" pull answer re-stamps the set for a new revision,
-    ///  and the ranges
-    ///      must then be converted against that revision's text.
+    ///  and the ranges must then be converted against that revision's text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -122,8 +120,7 @@ struct Kept {
 ///  or nothing".
 /// Why:
 ///  Push and pull arrive on different paths at different times;
-///  one owner decides which
-///      sets may be shown together.
+///  one owner decides which sets may be shown together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

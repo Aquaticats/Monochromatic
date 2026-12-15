@@ -71,15 +71,11 @@ pub(super) struct Hold {
     ///  or nothing".
     /// Why:
     ///  A set pushed during the hold may be the server's only set for the new text,
-    ///  for
-    ///      example from a server that pushes once per change.
-    ///  Dropping it would leave the
-    ///      displayed file without diagnostics until the server's next push;
-    ///  it is shown when
-    ///      the hold ends instead.
+    ///  for example from a server that pushes once per change.
+    ///  Dropping it would leave the displayed file without diagnostics until the server's next push;
+    ///  it is shown when the hold ends instead.
     ///  A hold belongs to one revision,
-    ///  because every reload replaces
-    ///      all holds,
+    ///  because every reload replaces all holds,
     ///  so a kept set is always shown against the text it arrived for.
     ///
     /// In TS you'd write (pseudocode):
@@ -97,12 +93,10 @@ impl DiagnosticStore {
     ///  End every hold for which `ends` returns true,
     ///  and show the set each kept.
     ///       `impl Fn(&Hold) -> bool` is any function that judges a borrowed hold;
-    ///  `drain` empties
-    ///       the list and hands out each hold by value.
+    ///  `drain` empties the list and hands out each hold by value.
     ///  Returns how many holds ended.
     /// Why:
-    ///  A hold ends when the server answers for the new text or when its fixed delay
-    ///      passes.
+    ///  A hold ends when the server answers for the new text or when its fixed delay passes.
     ///  Either way its kept set is the server's latest set for this revision.
     ///  A set
     ///      that arrived after it never meets it here:
@@ -160,8 +154,7 @@ impl DiagnosticStore {
 
     /// True while the server's unversioned pushes are being kept back.
     ///  Only tests ask;
-    ///  `push`
-    /// finds the hold itself,
+    ///  `push` finds the hold itself,
     ///  because it also changes it.
     #[cfg(test)]
     pub(crate) fn is_held(

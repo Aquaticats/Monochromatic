@@ -1,6 +1,5 @@
 //! The thread that owns the inotify watcher and applies the UI's desired directory set,
-//!  then the language
-//! servers' folders.
+//!  then the language servers' folders.
 //!  Adding a watch blocks until notify's loop replies,
 //!  so it must never run on the UI thread.
 
@@ -62,8 +61,7 @@ use notify::{
 ///  `Arc` shares the state across threads;
 ///  `Receiver`/`SyncSender` are the bounded wake channel's ends;
 ///       `RecvTimeoutError` says why a timed wait ended;
-///  `Duration` and `Instant` are a time span and a
-///       monotonic time point for the watch-limit backoff.
+///  `Duration` and `Instant` are a time span and a monotonic time point for the watch-limit backoff.
 /// Why:
 ///  The handler and the UI wake this thread;
 ///  it sleeps in `recv` otherwise,

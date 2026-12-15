@@ -2,16 +2,13 @@
 //!  what a clean open,
 //!  one request,
 //!  close,
-//!  and shutdown leave in the application
-//! log and in the process table;
+//!  and shutdown leave in the application log and in the process table;
 //!  and what a server that crashes or fails to start leaves there,
 //! with the last lines it wrote to standard error.
 //!
 //! The log is captured through the application's own pipeline (`ide_app::logging::install`):
-//!  the
-//! same subscriber and the same bridge that re-labels helix-lsp's `log` records.
-//!  Only the writer is
-//! replaced,
+//!  the same subscriber and the same bridge that re-labels helix-lsp's `log` records.
+//!  Only the writer is replaced,
 //!  and the level is set here,
 //!  because these tests read records below the default.
 
@@ -43,8 +40,7 @@ use log_capture::{
 };
 
 /// A clean lifetime leaves no child process and no ERROR record,
-///  and each healthy-server record
-/// is still in the log,
+///  and each healthy-server record is still in the log,
 ///  whole,
 ///  at the level that says what it is.
 #[test]
@@ -125,8 +121,7 @@ fn unknown_helix_error_records_keep_their_level() {
 }
 
 /// A server that writes a line at its start and another right before it exits with status 7,
-///  in
-/// the middle of a hover request:
+///  in the middle of a hover request:
 ///  one warning names the server and holds both lines,
 ///  oldest first.
 /// The last line arrives just before the end,
@@ -170,8 +165,7 @@ fn a_crashed_server_is_logged_with_its_last_stderr_lines() {
 }
 
 /// A server that writes a line and exits with status 3 when `initialize` arrives:
-///  the warning
-/// says it never finished starting and holds the line.
+///  the warning says it never finished starting and holds the line.
 #[test]
 fn a_server_that_ends_during_its_start_is_logged_with_its_stderr_lines() {
     let Some(root) = support::child_root() else {
@@ -226,11 +220,9 @@ fn a_server_that_ends_during_its_start_is_logged_with_its_stderr_lines() {
 }
 
 /// A server that writes a line and never answers `initialize`:
-///  the start-deadline error is followed
-/// by a warning that holds the line;
+///  the start-deadline error is followed by a warning that holds the line;
 ///  the worker stopped the server itself,
-///  so there is no
-/// ended-server record and nothing it writes while it is stopped is reported.
+///  so there is no ended-server record and nothing it writes while it is stopped is reported.
 #[test]
 fn a_timed_out_start_is_logged_with_its_stderr_lines() {
     let Some(root) = support::child_root() else {

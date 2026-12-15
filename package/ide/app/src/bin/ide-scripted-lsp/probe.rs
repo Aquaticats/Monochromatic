@@ -65,8 +65,7 @@ fn notify(
 ///  Run the whole probe against the document at `uri`.
 /// Why:
 ///  It covers the edit request the read-only client must refuse,
-///  every request it must
-///      answer,
+///  every request it must answer,
 ///  an unknown method,
 ///  malformed parameters,
 ///  and notifications it must tolerate.

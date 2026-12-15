@@ -47,17 +47,14 @@ use std::time::Duration;
 
 /// What:
 ///  Store one server's hints for the displayed text,
-///  or send a superseded or timed-out
-///       request again.
+///  or send a superseded or timed-out request again.
 /// Why:
 ///  Hints are latest-value state:
 ///  an answer for another revision,
-///  or for lines that are no
-///      longer wanted,
+///  or for lines that are no longer wanted,
 ///  is simply dropped,
 ///  and so is its failure,
-///  because a later request asked
-///      afresh.
+///  because a later request asked afresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

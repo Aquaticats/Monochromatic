@@ -72,8 +72,7 @@ const BEYOND_HANDLE: [usize; 2] = [279, 380];
 ///  the four `usize` bounds are whole pixels
 /// (`usize` is the index type,
 ///  siblings `u32` and `i32`);
-///  the answer is `true` when any pixel inside
-/// the bounds differs from `background`.
+///  the answer is `true` when any pixel inside the bounds differs from `background`.
 /// Why:
 ///  Text and badges are "something painted here";
 ///  an untouched region is "nothing painted here".
@@ -117,12 +116,10 @@ pub(super) fn pixel(
 
 /// What:
 ///  The answer is a growable array (`Vec<usize>`,
-///  sibling fixed array `[usize; N]`) of the pixel
-/// columns from 248 up to 264 on `row` that differ from `background`.
+///  sibling fixed array `[usize; N]`) of the pixel columns from 248 up to 264 on `row` that differ from `background`.
 /// Why:
 ///  The divider's line weight is the number of adjacent painted columns.
-///  At the default width the
-/// line is column 256,
+///  At the default width the line is column 256,
 ///  so this span holds the five-column zone and five untouched columns on each side.
 ///
 /// In TS you'd write (pseudocode):
@@ -172,8 +169,7 @@ pub(super) fn frame(window: &AppWindow) -> SharedPixelBuffer<Rgba8Pixel> {
 
 /// Idle is one faint column;
 ///  hover and drag are three columns in stronger ink;
-///  keyboard focus is three
-/// columns in another color with a five-column,
+///  keyboard focus is three columns in another color with a five-column,
 ///  96px handle in the middle of the line.
 #[test]
 fn divider_states_change_line_weight_and_ink() {

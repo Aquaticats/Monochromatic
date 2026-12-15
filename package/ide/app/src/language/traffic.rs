@@ -4,8 +4,7 @@
 //! helix-lsp frames,
 //!  matches replies,
 //!  and delivers;
-//!  everything a server sends on its own
-//! arrives here and is answered,
+//!  everything a server sends on its own arrives here and is answered,
 //!  stored,
 //!  logged,
 //!  or ignored.
@@ -35,11 +34,9 @@ use super::worker::Worker;
 use helix_core::syntax::config::LanguageServerFeature;
 /// What:
 ///  `Call` is one server-to-client message;
-///  `Notification` is helix-lsp's parsed form of
-///       the notifications it models;
+///  `Notification` is helix-lsp's parsed form of the notifications it models;
 ///  `jsonrpc` holds the wire-level types;
-///  `lsp` the protocol's
-///       data types.
+///  `lsp` the protocol's data types.
 /// Why:
 ///  Messages arrive unparsed so the embedder decides what each means.
 ///
@@ -96,8 +93,7 @@ fn shortened(message: &str) -> String {
 ///  then apply its side effect.
 /// Why:
 ///  The decision is made by the pure policy;
-///  this function only supplies the client's
-///      settings and folders and carries out what the policy asks for.
+///  this function only supplies the client's settings and folders and carries out what the policy asks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,10 +150,8 @@ async fn on_request(
 ///  Judge and store diagnostics a server pushed.
 /// Why:
 ///  Only the displayed file's diagnostics are kept,
-///  compared by resolved path because
-///      servers spell the same path differently,
-///  and only from a server that holds the
-///      document open and in sync.
+///  compared by resolved path because servers spell the same path differently,
+///  and only from a server that holds the document open and in sync.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,8 +290,7 @@ fn on_notification(
 ///  Handle one message from the merged `Registry::incoming` stream.
 /// Why:
 ///  Every request gets a reply and every lifecycle signal updates the session;
-///  a message
-///      from a server that was already removed is dropped.
+///  a message from a server that was already removed is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

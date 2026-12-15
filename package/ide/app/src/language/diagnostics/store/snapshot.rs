@@ -39,8 +39,7 @@ fn by_range(
 impl DiagnosticStore {
     /// What:
     ///  Build the latest-value snapshot against the displayed text,
-    ///  or nothing when no file
-    ///       is displayed.
+    ///  or nothing when no file is displayed.
     ///  Only sets stamped with the displayed revision take part.
     /// Why:
     ///  Sets of an earlier revision are removed from display,

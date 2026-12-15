@@ -2,8 +2,7 @@
 //!  the search results,
 //!  and the location list in both color schemes:
 //! their text and marks use the ink chosen from the selection fill,
-//!  and the contrast is measured
-//! on rendered pixels and printed.
+//!  and the contrast is measured on rendered pixels and printed.
 
 /// Rendered frames and single pixels,
 ///  shared with the sidebar paint tests.
@@ -43,8 +42,7 @@ use ide_app::selection_ink::{
 ///  `ColorScheme` is the toolkit's scheme enum (`Unknown`,
 ///  `Dark`,
 ///  `Light`),
-///  reached through its
-/// unstable re-export module.
+///  reached through its unstable re-export module.
 /// Why:
 ///  The palette's own selection ink differs between the schemes while the selection fill does not.
 /// Gotcha:
@@ -137,8 +135,7 @@ fn extremes(
 /// What:
 ///  A record naming one drawn part of a selected row:
 ///  a label for messages,
-///  the bounds its glyphs
-/// are in,
+///  the bounds its glyphs are in,
 ///  and the pixel position where the row shows only its fill.
 /// Why:
 ///  Every part of every selected row gets the same measurement and the same assertion.
@@ -164,14 +161,12 @@ struct Part {
 /// What:
 ///  `window: &AppWindow` lends the window;
 ///  `scheme` and `part` name what is measured;
-///  the answer
-/// is an `f32` (a 32-bit float;
+///  the answer is an `f32` (a 32-bit float;
 ///  sibling `f64`),
 ///  the contrast ratio of the chosen ink on the drawn fill.
 /// Why:
 ///  The ink is the rule's choice for the declared selection fill.
-///  On the fill that is actually
-/// drawn,
+///  On the fill that is actually drawn,
 ///  which a focused or hovered tree row tints,
 ///  that ink must still reach the rule's 3:1,
 /// the glyphs must show it,
@@ -233,8 +228,7 @@ fn measure(
 /// Why:
 ///  Hover and keyboard focus tint the row.
 ///  The tint must be visible,
-///  and it must move the fill away
-/// from the ink,
+///  and it must move the fill away from the ink,
 ///  so the text never loses contrast in those states.
 ///
 /// In TS you'd write (pseudocode):
@@ -261,8 +255,7 @@ fn tinted(
 ///  `vec![...]` builds an array;
 ///  `..TreeEntry::default()` fills every field not named;
 /// `.into()` converts a string literal to Slint's string type;
-///  `ModelRc::from(Rc::new(VecModel::from(..)))`
-/// wraps the array as the shared model type the window accepts.
+///  `ModelRc::from(Rc::new(VecModel::from(..)))` wraps the array as the shared model type the window accepts.
 /// Why:
 ///  The second row is a selected file with a slot badge,
 ///  the first an expanded directory.
@@ -312,8 +305,7 @@ const TREE: [Part; 2] = [
 ];
 
 /// The first search result row spans rows 154 to 217 of the centered panel;
-///  its path line starts at
-/// row 160 and its detail line at row 186,
+///  its path line starts at row 160 and its detail line at row 186,
 ///  both from column 170.
 const SEARCH: [Part; 2] = [
     Part {
@@ -330,8 +322,7 @@ const SEARCH: [Part; 2] = [
 
 /// Every selected row draws its name,
 ///  its marks,
-///  and its secondary text in the ink chosen from the
-/// selection fill,
+///  and its secondary text in the ink chosen from the selection fill,
 ///  in both schemes,
 ///  whether or not its list has keyboard focus or the pointer.
 #[test]

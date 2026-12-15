@@ -99,8 +99,7 @@ pub(super) fn long_text(count: usize) -> String {
 }
 
 /// Lines that start with a tab and wrap to several rows:
-/// a tile of them is more work than the window thread's allowance
-///  covers,
+/// a tile of them is more work than the window thread's allowance covers,
 /// so every new width goes to the worker.
 pub(super) fn tabbed_text(count: usize) -> String {
     let mut text = String::new();
@@ -430,8 +429,7 @@ fn the_extent_settles_as_chunks_arrive() {
 
 /// Opening a very long file never blocks the window thread:
 /// the pass runs on the worker,
-/// the window takes a bounded
-/// amount from it per callback,
+/// the window takes a bounded amount from it per callback,
 /// and shapes no line beyond its first tile.
 #[test]
 fn opening_fifty_thousand_lines_never_blocks_the_window_thread() {
@@ -494,8 +492,7 @@ fn opening_fifty_thousand_lines_never_blocks_the_window_thread() {
 }
 
 /// A new width breaks the kept rows again on the worker without shaping them,
-/// and the window thread brings in only the
-///  lines of its tile,
+/// and the window thread brings in only the lines of its tile,
 /// within its allowance;
 /// the extent follows.
 #[test]
@@ -720,8 +717,7 @@ fn a_click_on_a_continuation_row_places_the_caret_in_that_row() {
 }
 
 /// A click on either side of a wrap offset keeps the side that was clicked:
-/// left of the first glyph of the lower row
-///  the caret stands on the lower row,
+/// left of the first glyph of the lower row the caret stands on the lower row,
 /// right of the last glyph of the upper row it stands on the upper row.
 #[test]
 fn a_click_at_a_wrap_offset_keeps_the_side_that_was_clicked() {

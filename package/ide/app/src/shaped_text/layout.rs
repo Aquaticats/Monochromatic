@@ -208,16 +208,14 @@ impl TextShaper {
     /// What:
     ///  Shape the text of one virtual row,
     ///  an inlay hint or one row of a diagnostic message:
-    ///  the
-    ///       interface face at [`ROW_TEXT`] on a line box of [`ROW_HEIGHT`],
+    ///  the interface face at [`ROW_TEXT`] on a line box of [`ROW_HEIGHT`],
     ///  regular weight,
     ///  upright.
     ///       `&str` lends the text;
     ///  the answer is an owned layout.
     /// Why:
     ///  The reference editor sets these rows in its interface face,
-    ///  which tells them from source text at
-    ///      a glance.
+    ///  which tells them from source text at a glance.
     ///  The text is never part of a source line,
     ///  and the raster paints it in one given ink.
     ///

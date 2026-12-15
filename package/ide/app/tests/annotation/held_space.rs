@@ -30,8 +30,7 @@ use std::time::{
 };
 
 /// After an external change the previous rows' space is held above the lines it is mapped to:
-///  hint space until
-/// hints for those lines arrive,
+///  hint space until hints for those lines arrive,
 ///  message space until its time has passed,
 ///  and nothing after that.
 #[test]

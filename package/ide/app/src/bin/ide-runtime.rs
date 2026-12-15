@@ -32,8 +32,7 @@ use std::{
 /// Why:
 ///   The list never changes at run time,
 ///  so no owned `Vec<String>` is needed,
-///  and a slice
-///       avoids restating the length whenever the measured inventory changes.
+///  and a slice avoids restating the length whenever the measured inventory changes.
 ///       Selection evidence lives in `doc/planning/slint-ide-runtime-languages.md`.
 ///
 /// In TS you'd write (pseudocode):

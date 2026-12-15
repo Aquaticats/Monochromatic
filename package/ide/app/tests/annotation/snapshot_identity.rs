@@ -121,8 +121,7 @@ fn identical_snapshots_are_recognized_by_identity() {
 }
 
 /// The Language poll's entry points store only snapshots of the displayed text,
-///  hand them out only for that
-/// text,
+///  hand them out only for that text,
 ///  keep what was held when a snapshot is refused,
 ///  and index accepted diagnostics for painting.
 #[test]

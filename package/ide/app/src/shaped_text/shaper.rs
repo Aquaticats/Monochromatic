@@ -249,8 +249,7 @@ impl TextShaper {
 
     /// What:
     ///  Prepare a visible viewport using native font advances rather than character cells,
-    ///  with every
-    ///       row placed by `map`.
+    ///  with every row placed by `map`.
     ///  `&RowMap` lends the vertical mapping;
     ///  the view keeps its own copy.
     /// Why:

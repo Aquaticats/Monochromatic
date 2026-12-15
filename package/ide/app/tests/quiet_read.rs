@@ -41,8 +41,7 @@ use ide_app::{
 ///  and a wall-clock time.
 /// Why:
 ///  The fixtures set the modification time directly,
-///  so the outcome does not depend on how fast
-///      the test machine is.
+///  so the outcome does not depend on how fast the test machine is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,8 +246,7 @@ fn only_the_read_a_notification_asked_for_skips_the_quiet_check() {
 
 /// A reread with no write behind it (a new watch,
 ///  a newly displayed file,
-///  a full reread) is read
-/// promptly but with the quiet requirement,
+///  a full reread) is read promptly but with the quiet requirement,
 ///  and it never ends the wait of an unfinished write.
 #[test]
 fn a_reread_with_no_write_behind_it_requires_quiet() {

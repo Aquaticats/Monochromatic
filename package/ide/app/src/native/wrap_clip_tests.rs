@@ -116,8 +116,7 @@ fn painted_without_error(opened: &super::find_tests::Reader) {
 }
 
 /// A line past the raster limit is painted in a clip;
-/// the clip follows the view through the line from its top to
-///  the lines after it,
+/// the clip follows the view through the line from its top to the lines after it,
 /// and the gutter lists only the rows of the clip.
 #[test]
 fn a_line_past_the_raster_limit_is_painted_in_a_clip_that_follows_the_view() {
@@ -277,8 +276,7 @@ fn opening_a_hundred_thousand_character_line_shapes_it_once_and_paints_a_clip() 
 /// Scrolling inside an already built tile of a wrapped file enters no render,
 /// shapes no row,
 /// paints no tile,
-/// and
-///  sets no image,
+/// and sets no image,
 /// whether the tile holds many short lines or a clip of one tall line.
 #[test]
 fn scrolling_inside_a_built_tile_of_a_wrapped_file_does_no_source_work() {

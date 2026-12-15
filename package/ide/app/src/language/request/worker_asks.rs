@@ -56,18 +56,15 @@ pub(in crate::language) fn pull_diagnostics(
 ///  The hint request for the last reported window against the displayed text,
 ///  or nothing
 ///       when no file is displayed or no window was reported.
-///  `&Session` lends the session
-///       read-only;
+///  `&Session` lends the session read-only;
 ///  `Option<Ask>` is "a request,
 ///  or nothing".
 /// Why:
 ///  First asks,
 ///  retries,
 ///  and catch-up asks all name the lines wanted now,
-///  never the lines an
-///      earlier request named,
-///  so a request sent again after a wait cannot bring back hints for
-///      lines the reader has scrolled away from.
+///  never the lines an earlier request named,
+///  so a request sent again after a wait cannot bring back hints for lines the reader has scrolled away from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,15 +104,12 @@ pub(in crate::language) fn hints(
 
 /// What:
 ///  The server at `index` just sent something:
-///  ask it again for the hints and pull
-///       diagnostics it still owes for the displayed text,
+///  ask it again for the hints and pull diagnostics it still owes for the displayed text,
 ///  if the catch-up rule allows.
 /// Why:
 ///  A request that stayed unanswered through its retries is not repeated on a timer.
-///  A
-///      message of any kind shows that the server processes its input again,
-///  which is the
-///      moment a new request can succeed.
+///  A message of any kind shows that the server processes its input again,
+///  which is the moment a new request can succeed.
 ///  `Owed::catch_up` bounds how often this happens.
 ///
 /// In TS you'd write (pseudocode):

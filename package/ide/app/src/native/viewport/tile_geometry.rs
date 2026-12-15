@@ -42,8 +42,7 @@ pub(in crate::native) const TILE_VIEWS: f32 = 3.0;
 /// the view's edge may come to the tile's edge before the tile is re-centered.
 /// Why:
 ///  The view starts a re-center with one view height of room on each side,
-/// so it may scroll
-///  `1 - RECENTER_EDGE_VIEWS` = 0.75 view heights before the next re-center:
+/// so it may scroll `1 - RECENTER_EDGE_VIEWS` = 0.75 view heights before the next re-center:
 /// about one view height,
 ///  and the tile edge never reaches the view.
 ///

@@ -31,10 +31,8 @@ use std::time::Duration;
 ///       that or stayed silent past its timeout.
 /// Why:
 ///  The store fences the answer by stamp;
-///  a failure whose data says `retriggerRequest` is
-///      retried as Helix does (`helix-term/src/handlers/diagnostics.rs`),
-///  a bounded number of
-///      times.
+///  a failure whose data says `retriggerRequest` is retried as Helix does (`helix-term/src/handlers/diagnostics.rs`),
+///  a bounded number of times.
 ///  A timed-out request is sent again at once,
 ///  because the wait already happened.
 ///

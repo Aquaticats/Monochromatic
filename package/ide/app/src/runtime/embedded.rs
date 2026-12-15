@@ -24,8 +24,7 @@ use std::cmp::Ordering;
 ///       (sibling:
 ///  `String`,
 ///  owned text);
-///  `&'static [u8]` is a borrowed view of bytes stored inside
-///       the executable (siblings `Vec<u8>`,
+///  `&'static [u8]` is a borrowed view of bytes stored inside the executable (siblings `Vec<u8>`,
 ///  `[u8; N]`);
 ///  `u64` holds the digest.
 /// Why:
@@ -54,8 +53,7 @@ pub struct EmbeddedFile {
 ///  `&'static [EmbeddedFile]` is a borrowed list stored in the executable.
 /// Why:
 ///  One value names the whole language runtime of this build,
-///  and its key names the cache
-///      directory,
+///  and its key names the cache directory,
 ///  so two builds with different files never share unpacked parsers.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,8 +72,7 @@ pub struct EmbeddedRuntime {
 
 /// What:
 ///  Name the running executable for messages;
-///  `std::env::current_exe()` returns
-///       `Result<PathBuf>`,
+///  `std::env::current_exe()` returns `Result<PathBuf>`,
 ///  and a fixed name is the fallback when the lookup failed.
 /// Why:
 ///  A damaged or incomplete executable is fixed by replacing that file,
@@ -157,8 +154,7 @@ impl EmbeddedRuntime {
     ///  or the checked bytes (`Ok(Some(bytes))`).
     /// Why:
     ///  Bytes that no longer match their build-time digest come from a damaged executable;
-    ///  loading
-    ///      a damaged parser library could crash the process,
+    ///  loading a damaged parser library could crash the process,
     ///  so the damage is reported instead.
     ///
     /// In TS you'd write (pseudocode):
@@ -212,8 +208,7 @@ impl EmbeddedRuntime {
     ///  and fail when it is absent.
     /// Why:
     ///  The manifest and every grammar it lists are required;
-    ///  their absence means the executable
-    ///      was built from an incomplete runtime or was cut short.
+    ///  their absence means the executable was built from an incomplete runtime or was cut short.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

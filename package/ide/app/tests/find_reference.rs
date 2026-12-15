@@ -58,8 +58,7 @@ struct Case {
 ///  `&str` borrows text baked into the test binary.
 /// Why:
 ///  The user decided on 2026-10-05 that Chrome's collation folding is not wanted,
-///  so exactly these
-/// captured cases differ;
+///  so exactly these captured cases differ;
 ///  any other set means matching behavior changed by accident.
 ///
 /// In TS you'd write (pseudocode):

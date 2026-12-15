@@ -1,7 +1,6 @@
 //! The wrap indicator the gutter shows on a row that starts after a soft wrap.
 //!
-//! IntelliJ marks such a row with the first usable pair of symbols in
-//! `CompositeSoftWrapPainter` (U+2926 and U+2925,
+//! IntelliJ marks such a row with the first usable pair of symbols in `CompositeSoftWrapPainter` (U+2926 and U+2925,
 //! U+21B2 and U+21B3,
 //! U+2936 and U+2937,
 //! U+21A9 and U+21AA),

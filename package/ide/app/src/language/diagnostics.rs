@@ -35,15 +35,12 @@ use helix_lsp::{
 /// ```
 use std::time::Duration;
 
-/// How long an unversioned-diagnostics hold lasts for a server that answers no request after a
-/// reload.
+/// How long an unversioned-diagnostics hold lasts for a server that answers no request after a reload.
 ///  Chosen,
 ///  not measured:
-///  longer than the answers observed in the integration spike for
-/// the first request after a change,
+///  longer than the answers observed in the integration spike for the first request after a change,
 ///  short enough that diagnostics do not stay hidden.
-///  Public so
-/// tests can tell whether an observation fell inside the hold.
+///  Public so tests can tell whether an observation fell inside the hold.
 pub const HOLD_FALLBACK: Duration = Duration::from_secs(2);
 
 /// The store that decides which pushed and pulled sets are current.
@@ -217,8 +214,7 @@ fn code(raw: Option<&lsp::NumberOrString>) -> Option<String> {
 
 /// What:
 ///  Convert one protocol diagnostic against `text`.
-///  `&` parameters lend their values
-///       read-only;
+///  `&` parameters lend their values read-only;
 ///  the result is nothing when the range starts on a line the text lacks.
 /// Why:
 ///  A range that does not exist in the displayed text cannot be drawn.
@@ -252,8 +248,7 @@ fn convert(
 ///       `&mut Vec<SourceGroup>` lends the list for modification.
 /// Why:
 ///  The reader aggregates by `source`,
-///  so `rustc` and `rust-analyzer` stay apart even when
-///      one server reports both.
+///  so `rustc` and `rust-analyzer` stay apart even when one server reports both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

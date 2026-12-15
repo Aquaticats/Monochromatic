@@ -198,8 +198,7 @@ pub fn unit(
 /// Anchor and head of a drag from the pressed unit `origin` to the pointer position `hit`.
 ///
 /// The pressed unit always stays selected.
-///  Dragging before it selects back to the start of the unit under
-/// the pointer;
+///  Dragging before it selects back to the start of the unit under the pointer;
 ///  dragging after it selects forward to the end of that unit.
 ///
 /// In TS you'd write (pseudocode):

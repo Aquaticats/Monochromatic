@@ -2,8 +2,7 @@
 //!  headings,
 //!  crate entries,
 //!  and damage,
-//!  on small tables sorted as the
-//! build writes them.
+//!  on small tables sorted as the build writes them.
 
 use super::{
     collect,

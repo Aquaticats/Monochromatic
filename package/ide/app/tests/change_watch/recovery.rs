@@ -126,8 +126,7 @@ fn a_removed_watched_folder_requests_a_full_reread() {
 }
 
 /// A renamed watched folder leaves the watched set and requests a full reread,
-///  and its new location is
-/// not reported under the old name.
+///  and its new location is not reported under the old name.
 ///  With the parent watched,
 ///  notify also drops the kernel watch itself.
 #[test]
@@ -165,8 +164,7 @@ fn a_renamed_watched_folder_is_not_followed_to_its_new_name() {
 }
 
 /// The displayed file's folder can be watched while its parent is not;
-///  renaming it then reports only
-/// inotify's move-self event,
+///  renaming it then reports only inotify's move-self event,
 ///  and notify keeps that watch on the moved directory unless the IDE removes it.
 #[test]
 fn a_renamed_folder_with_an_unwatched_parent_loses_its_kernel_watch() {
@@ -240,8 +238,7 @@ fn a_failed_watch_requests_a_full_reread_and_is_retried_on_request() {
 
 /// A watch that keeps failing the same way is reported once.
 ///  Retries,
-///  which the native tick requests on
-/// every 1 s sweep,
+///  which the native tick requests on every 1 s sweep,
 ///  report nothing more until the failure changes;
 ///  here it ends when the folder appears.
 #[test]

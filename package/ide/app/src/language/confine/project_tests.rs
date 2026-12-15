@@ -1,7 +1,6 @@
 //! Project mounts:
 //!  the canonical root always,
-//!  other spellings only where the sandbox replaced the
-//! directory,
+//!  other spellings only where the sandbox replaced the directory,
 //!  all with one mount option,
 //!  and all after the replacements.
 
@@ -169,10 +168,8 @@ fn replaced_locations_compare_whole_components() {
 }
 
 /// The home folder opened as the project holds the private state below `~/.cache`;
-///  bubblewrap
-/// applies mounts in order and a later one covers an earlier one,
-///  so the writable state bind must
-/// come after the read-only project bind or the server could not write its own state.
+///  bubblewrap applies mounts in order and a later one covers an earlier one,
+///  so the writable state bind must come after the read-only project bind or the server could not write its own state.
 #[test]
 fn state_inside_the_project_is_bound_writable_after_the_read_only_project() {
     let wanted = request("/var/home/someone", &["/home/someone"]);

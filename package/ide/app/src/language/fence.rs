@@ -57,8 +57,7 @@ pub struct FenceCounts {
 ///  `Vec<ServerIdentity>` is a growable list.
 /// Why:
 ///  A reply carries only what it was asked for;
-///  whether that is still what the reader
-///      shows can be decided only against this record.
+///  whether that is still what the reader shows can be decided only against this record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,15 +106,13 @@ impl Fence {
     /// What:
     ///  Decide whether a result may be shown,
     ///  without counting it.
-    ///  `Option<&ServerIdentity>`
-    ///       is "a borrowed identity,
+    ///  `Option<&ServerIdentity>` is "a borrowed identity,
     ///  or nothing" for results no server produced.
     /// Why:
     ///  File generation is compared first,
     ///  then revision,
     ///  then server process,
-    ///  so the
-    ///      verdict names the outermost identity that moved on.
+    ///  so the verdict names the outermost identity that moved on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

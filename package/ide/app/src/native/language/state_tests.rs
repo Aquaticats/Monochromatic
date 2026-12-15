@@ -110,8 +110,7 @@ fn missing_server_program_is_named_with_its_remedy() {
 ///  A launch policy that refuses every server.
 ///  `_request` is deliberately unused.
 ///       `Err(...)` is the failure variant of `Result`;
-///  `.to_string()` copies the literal into
-///       an owned `String`,
+///  `.to_string()` copies the literal into an owned `String`,
 ///  which the policy's return type requires (sibling:
 ///  borrowed `&str`).
 /// Why:
