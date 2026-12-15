@@ -93,6 +93,18 @@ and no other `podman` command after it:
 podman system migrate
 ```
 
+The removals may still refuse for a short while after it.
+On 2026-12-15 the old process held sixteen finished worktrees.
+In one pass right after `podman system migrate`,
+which ended at 2026-12-15T18:25:24-05:00,
+the first ten removals were refused and the other six went through.
+Each of the ten went through when it was run once more,
+with no other step between.
+The output of the ten refusals was not kept,
+so what still held them is not known.
+Run a refused removal again before looking for another holder,
+and keep its output.
+
 ## What does not work
 
 - Waiting:
