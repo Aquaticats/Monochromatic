@@ -131,6 +131,15 @@ The minimal forms point at the anchor-or-lookahead branch of the `is_match` fast
    not is_match.
    Found by the Lean leftmost-longest position round.
 
+Note added 2026-12-15T18:07:04-05:00:
+the two `\z\A` bullets above were later reclassified:
+this directory records them as BUG-26
+(`bug-26-end-then-begin-anchor-reduced-to-empty-language.md`,
+a compile-time empty-language reduction where `is_match` and `find_all` agree),
+and the README BUG-3 index entry records the reclassification.
+They are not BUG-3 triggers;
+the BUG-15 file still carries the earlier BUG-3 attribution.
+
 ## Notes
 
 - `(\z|a)`,

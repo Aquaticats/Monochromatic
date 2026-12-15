@@ -27,6 +27,15 @@ and the honest split (established by cross-checking every minimal against the do
 which is ieviev's other implementation of RE#) is the main result.
 See `dotnet-adjudication.md` for the full table.
 
+Note added 2026-12-15T18:07:04-05:00:
+the directory also holds `bug-14-consumed-anchor-context-drop.md`,
+adjudicated 2026-06-11 as an in-subset soundness finding:
+both rust engines agree and the dotnet reference disagrees.
+Its evidence is the dotnet reference,
+not a rust-internal contradiction.
+This index and `dotnet-adjudication.md` omit bug-14,
+so the count of thirteen and the tier lists in this file do not include it.
+
 ### The load-bearing core (within the reference's supported subset)
 
 These hold without any external ground truth;
@@ -425,6 +434,13 @@ All under `/tmp/agent` on the x86 host and mirrored to
 
 The Lean formalization (`~/Downloads/extended-regexes`) is the position-level ground-truth reference;
 the dotnet engine is a secondary cross-check only.
+
+Note added 2026-12-15T18:07:04-05:00:
+`~/Downloads/extended-regexes` was gone from the M1 by the 2026-06-19 campaign,
+which records in `doc/audit/resharp-fuzz-2026-06-19/lean-differential.md`
+that the project was recoverable from `~/.Trash/extended-regexes` (119 files)
+and that the 06-19 campaign rebuilt it at `~/resharp-fuzz-2026-06-19/oracle/extended-regexes` on the M1.
+The 06-19 record gives no date for the move.
 Ten of the thirteen bugs rest on a same-engine internal inconsistency (SIMD on vs off,
 is_match vs find_all vs find_anchored vs stream,
 default vs hardened) or a panic,

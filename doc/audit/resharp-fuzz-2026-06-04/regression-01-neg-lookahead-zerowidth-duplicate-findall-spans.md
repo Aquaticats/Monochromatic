@@ -26,6 +26,11 @@
   non-overlapping leftmost-longest contract (the same span appears more than once).
   `is_match` and `find_anchored` are unaffected.
 
+Note added 2026-12-15T18:07:04-05:00:
+the root-cause section below registers each interior nullable position under two distinct null states,
+and every observed case in the table emits each span at most twice.
+The record shows no case or mechanism for a span emitted three or more times.
+
 ## Minimal reproducer
 
 ```rust
@@ -211,6 +216,12 @@ the commit also:
    those are span-value errors,
    this is a duplicate-emission count error in a different code path (negative-lookahead
   lowering plus reverse null collection).
+
+Note added 2026-12-15T18:07:04-05:00:
+the 23 filed bugs are BUG-1 through BUG-27 with BUG-5 and BUG-6 folded into BUG-2 and BUG-3,
+BUG-11 folded into BUG-17 and no BUG-24,
+which is the count in `README.md` and the 23 reproducers of `recheck.ts`.
+The parenthetical `(BUG-1 through BUG-27, no BUG-24)` enumerates 26 labels and contradicts that count.
 
 ## Oracle gap
 

@@ -9,6 +9,12 @@ against `ieviev/resharp` at the current `main` (the version with the two recentl
 This is the "full fuzz re-run" listed
 as a recommended next step in `doc/troubleshooting/resharp.md`.
 
+Note added 2026-12-15T18:07:04-05:00:
+`doc/troubleshooting/resharp.md` no longer lists a "full fuzz re-run" as a recommended next step,
+because commit `92a7a78b93` dropped the troubleshooting sections spent against v0.6.9 main,
+on 2026-06-04T20:28:08-04:00.
+The cross-reference therefore points at a listing the document no longer holds.
+
 Each bug has its own file in this directory with a self-contained reproducer,
 observed versus expected behaviour,
 the affected option modes,
@@ -324,6 +330,13 @@ the rest are adjudicated against the dotnet reference and plain semantic reasoni
 39. \ba{0}\b is_match("")    true; word-boundary nullability flips on empty      BUG-27
 ```
 
+Note added 2026-12-15T18:07:04-05:00:
+item 20 above records about 4 seconds for `[\w]{3,5}[\w]([^a]&a+)`,
+and `bug-11-compile-time-blowup.md` records about 4.1 seconds for the same pattern,
+while the BUG-11 index entry above and `bug-17-bracketed-perl-class-repeat-compile-blowup.md` record 2.79 s.
+The records give no log or measurement that reconciles these figures,
+so both stand as recorded.
+
 The campaign covers twenty-three distinct root causes and 39 numbered reproducers
 (BUG-1 through BUG-27;
 numbers 5 and 6 folded,
@@ -500,12 +513,28 @@ confirmed by the regex crate).
 The 20 findings rest on the self-consistency oracles (a single engine contradicting itself,
 which is unambiguous) plus the two confirmed differential classes `RUST_PANIC` (BUG-2) and `RUST_TIMEOUT` (BUG-11).
 
+Note added 2026-12-15T18:07:04-05:00:
+this count of 20 findings does not reconcile with the 23 root causes recorded in the Status section.
+BUG-12,
+BUG-13 and BUG-14 were found only by the Lean ground truth,
+the sentence names two differential classes (BUG-2 and BUG-11),
+and BUG-11 folds into BUG-17 elsewhere in this document.
+The record gives no breakdown that adds these to 23,
+so the count stands as recorded.
+
 ## Lean ground-truth oracle
 
 The Lean formalization in `~/Downloads/extended-regexes` (Zhuchko,
 Veanes,
 Ebner,
 the verified ERE semantics) is now built and wired up as a bulk oracle.
+
+Note added 2026-12-15T18:07:04-05:00:
+`~/Downloads/extended-regexes` was gone from the M1 by the 2026-06-19 campaign,
+which records in `doc/audit/resharp-fuzz-2026-06-19/lean-differential.md`
+that the project was recoverable from `~/.Trash/extended-regexes` (119 files)
+and that the 06-19 campaign rebuilt it at `~/resharp-fuzz-2026-06-19/oracle/extended-regexes` on the M1.
+The 06-19 record gives no date for the move.
 A Python translator (`/tmp/agent/re2lean.py`) turns a non-anchor RE# pattern into a Lean `RE (BA Char)` term;
 `/tmp/agent/gen_lean.py` emits one `#eval (llmatch term input).isSome` per (pattern,
 input) pair;
@@ -553,6 +582,13 @@ rust versus dotnet versus Lean) sorted into:
    the clearly-BUG-12-shaped ones corroborate BUG-12,
    and the `(?<=(?=...)...)` ones are the same suspect-encoding family.
 
+Note added 2026-12-15T18:07:04-05:00:
+the comparable-pair total above (45928 pairs from 54000 with 8055 compile rejections excluded)
+disagrees with the same round's rejection count:
+54000 minus 8055 is 45945.
+The record names no other exclusion and gives no breakdown of the remaining 17 pairs;
+both figures stand as recorded.
+
 The adjudicator pattern (never trust a Lean-only disagreement on a construct
 where dotnet silently agrees with rust) is what keeps the translator's own encoding bugs out of the rust bug count.
 
@@ -570,6 +606,13 @@ the three-way adjudicator put only 1 case in the encoding-suspect bucket (agains
 so the anchor encoding is faithful.
 The round produced 10 Lean-disagreement rust bugs,
 the headline being BUG-15 (the `\z\A` reversed-anchor crash and missed match).
+
+Note added 2026-12-15T18:07:04-05:00:
+the missed empty match of `\z\A` is recorded separately as BUG-26
+(`bug-26-end-then-begin-anchor-reduced-to-empty-language.md`,
+and the BUG-15 index entry above);
+BUG-15 itself is the `stream()` DFA construction crash.
+The headline sentence groups both under BUG-15.
 A second anchor cluster,
 `(?<=$)`-style lookbehind-of-an-anchor position errors,
 is held back pending a direct check of RE# lookbehind-of-anchor semantics,

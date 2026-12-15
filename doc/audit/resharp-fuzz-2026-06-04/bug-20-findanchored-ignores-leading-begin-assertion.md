@@ -34,6 +34,14 @@ assert_eq!(re.find_all(hay).unwrap(), vec![/* 1..2 */]);     // correct: matches
 assert!(re.find_anchored(hay).unwrap().is_none());           // FAILS: returns Some(0..1)
 ```
 
+Note added 2026-12-15T18:07:04-05:00:
+the first assertion as printed expects `vec![/* 1..2 */]`,
+which is an empty vector,
+because its expected span sits in a comment,
+while `find_all` returns one match.
+The intended expected value is `vec![Match { start: 1, end: 2 }]`,
+so the reproducer as first printed fails at that line before reaching the `find_anchored` assertion.
+
 Command line (`repro --pair <hexpat> <hexhay>` prints `im=|fa=|le=`,
 where `le` is `find_anchored().end`,
 `-1` for `None`):
