@@ -6,16 +6,17 @@
 // `systemd-shutdown[1]: ...` and finally `Journal stopped`.
 //
 // A tail that holds no such line does not say the machine went down without that path. journald can return a
-// short tail of a boot that ended in order: it archives a journal file and renames a file it cannot reuse to
-// `*.journal~`, approaches that the reader does not see, and on 2026-12-15 it kept holding a system journal
-// it stored nothing in until the journal was rotated
+// short tail of a boot that ended in order. On 2026-12-15 it did: the evidence that the machine rebooted in
+// order was in that boot's journal at 10:18 and not at 07:02, and between those two reads journald stored no
+// system entry until the journal was rotated at 09:20:56
 // (`doc/troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md`).
-// The evidence that the machine rebooted in order was in that boot's journal at 10:18 and not at 07:02. So a
-// tail without the marker is answered as an ending this start could not judge, never as a reset: a reset
-// record is hard evidence, and a shortened read is not evidence of anything.
+// Why the read at 07:02 came back short is not traced: the rotation is the one change on record between the
+// two reads, and nothing has shown that it is the cause. So a tail without the marker is answered as an
+// ending this start could not judge, never as a reset: a reset record is hard evidence, and a shortened read
+// is not evidence of anything.
 //
 // The boot's ending is judged again later by the start's second tail read and by the since-boot answer,
-// because the records that were unreadable at a start are readable once journald has archived them.
+// because on 2026-12-15 a later read returned what the first one had not.
 
 import {
   CLEAN_SHUTDOWN_MARKERS,
@@ -162,7 +163,7 @@ export function judgeReset({
   }
   return {
     verdict: 'previous-boot-undetermined',
-    detail: `whether the previous boot ended cleanly could not be judged: the last ${String(bootTail.length,)} records the journal returned for it hold no line of systemd's shutdown writer, and journald can return a short tail of a boot that ended in order, because it archives a journal file or renames one it cannot reuse and a reader sees neither until it does; the last heartbeat was ${heartbeat.at} and this boot began ${bootStart || 'at an unknown time'}, and the last line the tail holds is: ${lastWords || '(nothing)'}`,
+    detail: `whether the previous boot ended cleanly could not be judged: the last ${String(bootTail.length,)} records the journal returned for it hold no line of systemd's shutdown writer, and journald can return a short tail of a boot that ended in order, as it did on this machine on 2026-12-15 for a cause nobody has traced; the last heartbeat was ${heartbeat.at} and this boot began ${bootStart || 'at an unknown time'}, and the last line the tail holds is: ${lastWords || '(nothing)'}`,
     lastWords,
   };
 }
