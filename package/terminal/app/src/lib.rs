@@ -7,17 +7,6 @@
 //!  and render extraction so those pieces can be tested without opening a window.
 
 /// What:
-///      `pub mod demo;` declares the `demo` module from `src/demo.rs` and makes it public to the binary.
-/// Why:
-///       Demo VT content is a deterministic fixture separate from the engine and the PTY shell feeder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as demo from "./demo";
-/// ```
-pub mod demo;
-
-/// What:
 ///      `pub mod engine;` exposes the libghostty-vt wrapper.
 /// Why:
 ///       The binary and tests need to feed bytes,

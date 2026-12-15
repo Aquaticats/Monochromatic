@@ -226,8 +226,6 @@ before installing the binary in `~/.local/bin`.
    and tests.
 - `src/stderr_filter.rs`:
    process stderr line filter for Ghostty's unimplemented OSC callback debug noise.
-- `src/demo.rs`:
-   deterministic demo VT stream kept for fixture content and future comparisons.
 - `src/launcher.rs`:
    Wayland app-id hook,
    matching `monochromatic.terminal.desktop`.
