@@ -1747,7 +1747,7 @@ and `/Volumes/MacData/ios-vet/gogate` (the Swift host that proved it on device).
 
 ## Pending gates
 
-Note 2026-12-15:
+Note 2026-12-15T18:02:19-05:00:
 this section is the pre-gate queue kept as written;
 every gate below has since run and its result is in the Results sections above.
 React Native passed through a legacy Objective-C `RCTBridgeModule` and needed no C++ JSI/TurboModule;

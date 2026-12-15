@@ -115,7 +115,7 @@ Source:
 57 and /tmp/agent/slint-audit-20260612/tools/viewer/`main.rs`:
 153 (fn main -> component.run());
 UI AOT via slint-build (package/music-player/desktop-app/`Cargo.toml`:
-143) (Note 2026-12-15:
+143) (Note 2026-12-15T18:02:19-05:00:
 `package/music-player/desktop-app/Cargo.toml` line 143 is now `trash = { workspace = true }`;
 the slint-build entries are `slint-build = { workspace = true }` at line 257
 and `slint-build = ">=1.19.1"` at line 312,
@@ -233,7 +233,7 @@ cpal's macOS host;
 on iOS cpal selects its iOS CoreAudio host automatically under the same cfg(not(target_os="linux")) dependency table
 the package already uses (music-player `Cargo.toml`:
 111 cpal=0.18).
-Note 2026-12-15:
+Note 2026-12-15T18:02:19-05:00:
 cpal is at `Cargo.toml` line 180 (optional for Linux) and line 198 (for non-Linux),
 with the workspace version at line 297.
 The core compiles into the Slint iOS binary directly:
@@ -379,7 +379,7 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    :
   111 (cpal=0.18 under cfg(not linux)),
    src/`output_cpal.rs`:
-  1 (CoreAudio/WASAPI) (Note 2026-12-15:
+  1 (CoreAudio/WASAPI) (Note 2026-12-15T18:02:19-05:00:
    `Cargo.toml` line 75 is now in a comment block;
    slint is at line 97 with renderer-femtovg plus renderer-software,
    and cpal is at lines 180 and 198.)
@@ -427,7 +427,7 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    19 `include_modules!()` + `main.rs`:
    2004 `app.run()` + zero interpreter deps in its `Cargo.toml`;
     the viewer is the wrong citation for it.
-    (Note 2026-12-15:
+    (Note 2026-12-15T18:02:19-05:00:
     the music-player locations are now `build.rs` line 75 `slint_build::compile("ui/app.slint")`,
     `src/main.rs` line 637 `fn main` and line 1224 `app.run()`
     (`src/main.rs` has 1,232 lines),
@@ -491,7 +491,7 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    /var/home/user/Monochromatic/package/music-player/desktop-app/src/`main.rs` (line 19 include_modules!
   ;
    line 1181 fn main;
-   line 2004 app.run()) (Note 2026-12-15:
+   line 2004 app.run()) (Note 2026-12-15T18:02:19-05:00:
    the music-player locations are now `Cargo.toml` line 97 for slint,
    lines 180 and 198 for cpal (workspace version at line 297) and line 257 for slint-build;
    `build.rs` line 75 for `slint_build::compile("ui/app.slint")`;

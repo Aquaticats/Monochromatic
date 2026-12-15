@@ -185,7 +185,7 @@ now proven on iOS.
    via mise) and point Gradle at it.
    The Android vet likewise used Temurin 17/21
   for Gradle.
-   Note 2026-12-15:
+   Note 2026-12-15T18:02:19-05:00:
    the sibling `vet-test-frameworks.md` ran Gradle with Temurin JDK 21.0.11 from `eclipse-temurin:21-jdk`;
    Temurin JDK 17 for Gradle and Temurin JDK 21 for Maestro are from `vet-android-e2e.md`,
    where JDK 21 hosts Maestro and not Gradle.

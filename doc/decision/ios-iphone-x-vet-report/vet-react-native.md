@@ -89,7 +89,7 @@ reactnative.dev/docs/hermes (Hermes default,
 .hbc at build time);
 JSC in-process JIT-disabled per Apple MAP_JIT/dynamic-codesigning gating
 (saagarjha.com/blog/2020/02/23 jailed-JIT-on-iOS;
-HN 40726948) (Note 2026-12-15:
+HN 40726948) (Note 2026-12-15T18:02:19-05:00:
 item 40726948's opening comment now contains the quoted claim;
 the adversarial cite-check below records that the original fetch returned HTTP 429.)
 
@@ -326,7 +326,7 @@ bundled via hermes-engine pod / hermes-compiler npm).
    only out-of-process WKWebView holds the dynamic-codesigning entitlement gating MAP_JIT:
    saagarjha.com/blog/2020/02/23/jailed-just-in-time-compilation-on-ios/;
    Hacker News 40726948 ('JavaScriptCore doesn't use a JIT when used in your own apps');
-   JSC runtime exists at /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.cpp (Note 2026-12-15:
+   JSC runtime exists at /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.cpp (Note 2026-12-15T18:02:19-05:00:
    item 40726948's opening comment now contains the quoted sentence;
    the adversarial cite-check below records HTTP 429 when it fetched this item,
    so the quote came from a search result.)
@@ -455,7 +455,7 @@ the primary saagarjha source and Apple entitlement docs already confirm the JSC-
    only Safari/Apple apps permitted -> JavaScriptCore.framework cannot JIT locally in third-party apps;
    <https://news.ycombinator.com/item?id=40726948> (secondary corroborating citation - NOT fetched,
    HTTP 429 rate-limit;
-   primary sources already confirm the claim) (Note 2026-12-15:
+   primary sources already confirm the claim) (Note 2026-12-15T18:02:19-05:00:
    HN 18429757 is a different thread,
    whose opening comment is about dynamic-codesigning gating MAP_JIT;
    the quoted sentence is in HN 40726948's opening comment,

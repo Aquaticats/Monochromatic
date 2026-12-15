@@ -69,7 +69,7 @@ Facts that constrain the design:
   a dated nightly.
   The IDE builds in a container whose Rust is the stable toolchain,
   and nothing in the package builds it with that nightly.
-  (Note 2026-12-15:
+  (Note 2026-12-15T18:02:19-05:00:
   `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
   the lock moved to `toolchain.lock.json` that day and to `chromapm.lock.json` on 2026-12-14 in `f6f0e0ef8b`.
   Since 2026-10-29 the release image takes the Rust toolchain from `ARG RUST_TOOLCHAIN`,
@@ -196,7 +196,7 @@ so each release names its compiler.
 This conflicts with the instruction to read the toolchain from `mise.lock` as the music player job does,
 and the conflict is resolved for the tested flow:
 changing the container's toolchain changes what every developer builds with and belongs to its own decision.
-(Note 2026-12-15:
+(Note 2026-12-15T18:02:19-05:00:
 the release image is `package/terminal/app/Containerfile.release`,
 whose `ARG RUST_TOOLCHAIN` is passed by the build tasks from `tools.rust.version` of `chromapm.lock.json`
 and becomes the `--default-toolchain "${RUST_TOOLCHAIN}"` line.
@@ -730,7 +730,7 @@ with the reason:
   so `mise install node` in the workflow resolves on the ARM64 runner.
   The pinned mise 2026.10.9 publishes a `linux-arm64` binary (`gh release view v2026.10.9 --repo jdx/mise`);
   that `jdx/mise-action` installs it on the runner is not proven until the dry run.
-  (Note 2026-12-15:
+  (Note 2026-12-15T18:02:19-05:00:
   `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
   `chromapm.lock.json` holds node at 26.15.0 with a `linux-arm64` artifact,
   and the workflow's task-cli setup reads `.tools.node.version` from it.)
@@ -983,14 +983,14 @@ and the host is not Ubuntu.
   so those two no longer move on their own",
   with the version written into the Containerfile (0.15.2).
   Pinning the rest changes what developers build with and is a separate decision.
-  (Note 2026-12-15:
+  (Note 2026-12-15T18:02:19-05:00:
   the lock is `chromapm.lock.json` since 2026-12-14 in `f6f0e0ef8b`;
   the tasks read both `tools.rust.version` and the Zig row from it,
   so neither value is kept in step by hand.)
   (Until 2026-10-29 the list also named Fedora 41 and floating `stable` Rust.)
 - The Rust toolchain of a release is not the `mise.lock` nightly.
   Each release names its compiler in the notes.
-  (Note 2026-12-15:
+  (Note 2026-12-15T18:02:19-05:00:
   since 2026-10-29 the release image takes the nightly pinned in the lock through `ARG RUST_TOOLCHAIN`,
   so the release Rust is that nightly;
   `mise.lock` was deleted on 2026-10-26 in `4cb480344f`
@@ -1021,7 +1021,7 @@ and the host is not Ubuntu.
   and it has never been run for this package.
   (Written when the image was Fedora 41,
   where it needed Ubuntu equivalents of the Fedora packages.)
-  (Note 2026-12-15:
+  (Note 2026-12-15T18:02:19-05:00:
   `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
   the toolchain is the one `chromapm.lock.json` records since 2026-12-14 in `f6f0e0ef8b`.)
 - Building the executable once in a separate job and checking it in another:

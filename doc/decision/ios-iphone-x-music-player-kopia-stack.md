@@ -16,7 +16,7 @@ The UI/app-shell decision is open
 the document records the comparison and the on-device evidence.
 Date updated:
 2026-06-12.
-Note 2026-12-15:
+Note 2026-12-15T18:02:19-05:00:
 this Status block is the state at the date it names;
 the later "Decisive result" and "Combined ranking" sections record a third device-verified gate,
 the whole .NET trio,

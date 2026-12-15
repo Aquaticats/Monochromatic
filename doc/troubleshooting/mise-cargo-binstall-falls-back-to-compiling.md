@@ -332,6 +332,14 @@ The package forbidden-strings v0.5.0 (x86_64-unknown-linux-gnu) has been downloa
 Dry-run: Not proceeding to install fetched binaries
 ```
 
+The [retained evidence](../audit/forbidden-strings-binstall-2026-10-15.evidence.json) contains both statuses,
+the manifest checksum,
+the observed default tag directories,
+and selected output.
+No binary was installed,
+no crate was published,
+and this dry-run did not validate runtime behavior or provenance verification.
+
 ### Verified workarounds
 
 The explicit layout is a verified discovery workaround for the tested Linux target.

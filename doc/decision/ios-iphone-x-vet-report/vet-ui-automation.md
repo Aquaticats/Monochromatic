@@ -263,7 +263,7 @@ counter after 2 taps: 2
 PASS: drove Flutter counter to 2
 ```
 
-Note 2026-12-15:
+Note 2026-12-15T18:02:19-05:00:
 the record gives `/Users/user/ios-vet/drive-sim.mjs` as the client and no path or relation for `count.mjs`;
 no copy of either script is in the repository.
 

@@ -37,7 +37,7 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    Cordova similarly.
    Onsen UI's own code is plain DOM/Custom Elements with no iOS-version floor of its own.
    Effective minimum = whatever the chosen Capacitor/Cordova version requires (iOS 13+ for current Capacitor).
-   Note 2026-12-15:
+   Note 2026-12-15T18:02:19-05:00:
    Capacitor's support policy
    (`capacitorjs.com/docs/main/reference/support-policy`) lists minimum iOS 13.0 for Capacitor 6,
    14.0 for Capacitor 7,
