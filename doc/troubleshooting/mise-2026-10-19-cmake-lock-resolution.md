@@ -4,7 +4,7 @@
 >  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`
 >  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 Note 2026-11-09T16:56:27-05:00:

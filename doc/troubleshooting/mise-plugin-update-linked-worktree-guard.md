@@ -20,6 +20,15 @@ moved 2026-11-03 in `53334fa2f9`.
 `package/git-policy/cli/src/native/invocation/effective_target.rs`,
 moved 2026-11-03 in `a0d60dc29a`.
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+The work of the earlier `toolchain:sync` is `mise run chromapm:install`
+(named `toolchain:install` from 2026-10-31 in `7bbe5719d5`),
+and the work of `toolchain:status` is `mise run chromapm:list` (named `toolchain:list` then).
+Records of earlier moments keep the names of their time.
+
 ## Symptom
 
 `mise self-update` (mise 2026.10.20,
@@ -271,8 +280,8 @@ and a later `mise plugins update` still errors.
 ### Move the exposed wrapper to 0.2.9 or newer
 
 Through the repository tools path
-(`mise run toolchain:update`,
-then `mise run toolchain:sync`).
+(`mise run chromapm:update`,
+then `mise run chromapm:install`).
 Applied 2026-10-27:
 the re-resolution moved 19 tools
 (`cargo:monochromatic-git-policy-cli` 0.2.8 to 0.2.9 among them),

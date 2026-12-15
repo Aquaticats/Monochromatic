@@ -1,5 +1,10 @@
 # A test that pins a child's whole environment depends on the harness that started it
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 ## Symptom
 
 `mise run //package/linter/monochromatic-lint:test` failed one control and skipped the rest of the run:

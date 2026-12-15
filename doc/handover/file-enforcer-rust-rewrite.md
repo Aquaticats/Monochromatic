@@ -18,6 +18,15 @@ The new names arrive with the first release after this date;
 this repository switches its installed program and its settings file when it installs that release.
 This record keeps the names of its time.
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.plan.jsonc` and `toolchain.lock.json` are now `chromapm.plan.jsonc` and `chromapm.lock.json`,
+and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+The work of the earlier `toolchain:sync` is `mise run chromapm:install`
+(named `toolchain:install` from 2026-10-31 in `7bbe5719d5`),
+and the work of `toolchain:status` is `mise run chromapm:list` (named `toolchain:list` then).
+Records of earlier moments keep the names of their time.
+
 ## Purpose
 
 Carry the Rust + clap + JSONC file-enforcer rewrite across the user's reboot
@@ -2051,9 +2060,9 @@ each finished branch is reviewed and merged into `main`):
   Queued:
   when `monochromatic-8c` reports 0.5.2 (bounded upload,
   retry on 5xx) published,
-  run `mise run toolchain:update -- cargo:monochromatic-git-policy-cli`,
+  run `mise run chromapm:update -- cargo:monochromatic-git-policy-cli`,
   check the lock diff is that row and the digest,
-  run `toolchain:install` in a sized scope,
+  run `chromapm:install` in a sized scope,
   check `git --version`,
   commit the lock crediting that session,
   and tell it.

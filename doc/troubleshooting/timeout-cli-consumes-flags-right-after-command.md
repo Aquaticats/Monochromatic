@@ -1,5 +1,11 @@
 # timeout-cli 0.1.0 consumes `--version`, `--help`, `-v`, and `-k` when they directly follow the wrapped command
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.plan.jsonc` is now `chromapm.plan.jsonc`,
+and `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 This document records an investigation done on 2026-11-01.
 The `timeout` first on this repository's `PATH` is `timeout-cli` 0.1.0,
 not GNU coreutils.

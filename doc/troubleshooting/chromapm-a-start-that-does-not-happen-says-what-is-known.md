@@ -1,5 +1,10 @@
 # mpm-shadow: a start that cannot happen says what is known about it
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+This record keeps the names of its time.
+
 `mpm-shadow` prints one message for a real `mpm` that never ran
 (`src/start_failure.rs`,
 whose arms are the sentences in `src/start_failure/cause_and_remedy.rs`).

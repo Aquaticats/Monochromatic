@@ -1,5 +1,11 @@
 # The git-policy-cli gate's containers on a ZFS host: five mount behaviours fail 185 native tests, and Clippy's step fails with E0514
 
+Note 2026-12-15T18:55:05-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`,
+and the `mise run toolchain:...` tasks are the `mise run chromapm:...` tasks,
+renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
+Records of earlier moments keep the names of their time.
+
 Investigated on 2026-11-19T17:00:41-05:00 in
 `.claude/worktrees/pi-git-policy-cli-container-gate-on-the-zfs-host` (branch
 `docs/git-policy-cli-container-gate-on-the-zfs-host`,
@@ -1182,7 +1188,7 @@ whose toolchain has the clippy component,
 which this host already has.
 Running the gate as `RUSTUP_TOOLCHAIN=nightly-2026-11-16 systemd-run ... node bin/test-native-container.ts` gives
 `rustc --print sysroot` that toolchain and changes no host file;
-`mise run toolchain:install` would make the same toolchain the default instead.
+`mise run chromapm:install` would make the same toolchain the default instead.
 The first needs the gate to stop mounting the host's sysroot,
 and then Clippy is the image's pacman clippy (0.1.100) rather than the pinned one.
 
@@ -1365,7 +1371,7 @@ so a future failure can read where the tests ran.
 
 ### Clippy mounts the repository's locked toolchain
 
-`bin/native-gate-clippy-toolchain.ts` reads `toolchain.lock.json` through the repository's owner of
+`bin/native-gate-clippy-toolchain.ts` reads `chromapm.lock.json` through the repository's owner of
 that lock (`readLockedRustToolchain` in `package/test-harness/core-matrix`),
 asks `rustup which --toolchain <locked> rustc` for that toolchain's own sysroot,
 and mounts it where `rustc --print sysroot` used to answer.
@@ -1381,7 +1387,7 @@ and refuses when one is missing,
 naming the program,
 the toolchain,
 the Clippy component,
-and both ways to install it (`rustup component add clippy --toolchain <locked>` and `mise run toolchain:install`).
+and both ways to install it (`rustup component add clippy --toolchain <locked>` and `mise run chromapm:install`).
 A sysroot without Clippy can therefore no longer fall through to the image's older `clippy-driver`,
 which is what produced the E0514 errors.
 
