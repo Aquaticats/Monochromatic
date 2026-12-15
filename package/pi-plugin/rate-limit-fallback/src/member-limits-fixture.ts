@@ -22,6 +22,9 @@ export type MemberLimits = Readonly<{
  Neuralwatt publishes for that model: `GET https://api.neuralwatt.com/v1/models` answers
  `metadata.limits.max_context_length` 1,048,560 and `max_output_tokens` 393,216 for
  `deepseek-v4.1-flash`, read on 2026-12-04T10:08:47-05:00, the same pair the flex lane reports.
+ Synthetic's member is the 1214 checkpoint since 2026-12-15, whose `context_length` 524,288 and
+ `max_output_length` 65,536 in `GET https://api.synthetic.new/openai/v1/models`, read that day, are the
+ pair the 1017 checkpoint reported.
  Spelled out here rather than read from a registry, because these cases must decide a request's size
  from a member's own window without a session.
  */
@@ -37,7 +40,7 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
   },
   {
     provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
     contextWindow: 524_288,
     maxTokens: 65_536,
   },
@@ -74,7 +77,7 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
 
  @example
  ```ts
- memberLimitsOf({ provider: 'synthetic', id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017' });
+ memberLimitsOf({ provider: 'synthetic', id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214' });
  ```
  */
 export function memberLimitsOf({

@@ -92,7 +92,7 @@ await describe({
         const held = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(refused.result.stopReason,).toBe('error',);
         expect(held.result.errorMessage,).toContain('no eligible reviewer-pool member',);
-        expect(held.result.errorMessage,).toContain('synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017 is held until',);
+        expect(held.result.errorMessage,).toContain('synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214 is held until',);
         expect(isRetryableAssistantError(held.result,),).toBe(false,);
       },
     },),

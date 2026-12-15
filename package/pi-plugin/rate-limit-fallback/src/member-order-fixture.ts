@@ -60,7 +60,7 @@ export const WRITER_TARGETS: readonly [
   },),
   targetOf({
     provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
   },),
   targetOf({
     provider: 'opencode-go',
@@ -92,7 +92,7 @@ export const REVIEWER_TARGETS: readonly [
   },),
   targetOf({
     provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
   },),
   targetOf({
     provider: 'opencode-go',

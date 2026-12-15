@@ -70,7 +70,7 @@ export const TARGETS = [
   {
     provider: 'synthetic',
     api: 'openai-completions',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
     baseUrl: 'https://api.synthetic.new/v2',
   },
   {

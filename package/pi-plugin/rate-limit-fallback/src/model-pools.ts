@@ -48,7 +48,7 @@ const BOTH_POOLS_MEMBERS = [
   },
   {
     provider: 'synthetic',
-    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017',
+    id: 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1214',
   },
   {
     provider: 'opencode-go',

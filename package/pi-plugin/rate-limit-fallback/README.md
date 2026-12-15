@@ -101,7 +101,7 @@ Both pools ask one list of members,
 in this order:
 
 - `qwen-token-plan-individual/deepseek-v4.1-flash-1017`
-- `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`
+- `synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214`
 - `opencode-go/deepseek-v4.1-flash`
 - `neuralwatt/deepseek-v4.1-flash`
 - `neuralwatt/deepseek-v4.1-flash-flex`
