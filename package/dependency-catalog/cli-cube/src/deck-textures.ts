@@ -68,7 +68,7 @@ import type { PackageProbe, } from './probe.ts';
  repeated horizontally so any longitude shows it.
  
  Octahedron: per-face `(0,0), (1,0), (0.5,1)` triangle; name drawn
- inside that triangle once.
+ inside that triangle twice, upright and rotated 180°.
  */
 export type MeshShape = 'sphere' | 'octahedron';
 
@@ -345,9 +345,9 @@ function pickFontSize(
  Sphere variant: repeats the name {@link SPHERE_REPETITIONS} times along
  the equator so the label is visible from any longitude.
  
- Octahedron variant: paints the name once inside the face triangle
- `(0,0), (1,0), (0.5,1)` (in normalised UV); every face of the
- octahedron maps to that triangle so the label shows on each face.
+ Octahedron variant: paints the name twice inside the face triangle
+ `(0,0), (1,0), (0.5,1)` (in normalised UV), upright and rotated 180°;
+ every face of the octahedron maps to that triangle so the label shows on each face.
  
  @param probe - Source probe.
  
@@ -483,7 +483,7 @@ export function makeProbeTexture(
   else {
     ctx.lineWidth = OUTLINE_WIDTH_PX;
     /**
-     Canvas-X centre of the single octahedron stamp; horizontal midpoint of the texture.
+     Canvas-X centre shared by both octahedron stamps; horizontal midpoint of the texture.
      */
     const centreX = TEXTURE_SIZE_PX * HALF;
     /**
@@ -493,7 +493,7 @@ export function makeProbeTexture(
      Two stripes inside the triangle; upright at `v = 1/4` and
      rotated 180° at `v = 1/2`: so a reader sees at least one
      readable orientation per face regardless of how the texture
-     winds up oriented on the sphere.
+     winds up oriented on the octahedron.
      */
     const uprightYPx = OCTAHEDRON_UPRIGHT_V * TEXTURE_SIZE_PX;
     /**
