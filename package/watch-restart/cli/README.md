@@ -95,7 +95,7 @@ OR within a category.
    Default:
    `file` (dev-server case ignores directory create/delete).
 - `--events <list>`:
-   comma-separated subset of `add,change,unlink,addDir,unlinkDir`.
+   comma-separated subset of `create,change,delete`.
    Default:
    all kinds reaching the filter.
 - `--hidden` / `--no-hidden`:
@@ -166,7 +166,8 @@ These flags shape how the child is killed and relaunched once a match fires.
    `SIGINT`,
    `SIGHUP`,
    `SIGUSR1`,
-   `SIGUSR2`.
+   `SIGUSR2`,
+   `SIGKILL`.
    `--signal SIGHUP` drives soft-reload servers that re-read config without exiting.
 - `--stop-timeout <ms>`:
    SIGTERM-then-SIGKILL grace period (escalation is always SIGKILL regardless of `--signal`).
