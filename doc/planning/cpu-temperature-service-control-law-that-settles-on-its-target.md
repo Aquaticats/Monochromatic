@@ -246,10 +246,14 @@ Commit `42d462c22b` replaces the percentage steps in `package/cpu-temperature/cl
 an aim in millidegrees,
 a period and two gains settable on the service command,
 and a journal line for each target change and each change between holding and releasing the ceilings.
-The defaults are provisional:
-the gains are the 20 MHz per degree the `cputemp` daemon uses at its one-second period,
-the period is 200 ms,
-and the headroom is one degree.
+The defaults were provisional until 2026-12-15,
+at the 20 MHz per degree the `cputemp` daemon uses at its one-second period;
+three hours of real work that day set both gains to 60 MHz per degree
+and kept the period of 200 ms and the headroom of one degree
+(`doc/research/linux-cpu-temperature-target.md`,
+"Three hours of real work").
+Since then a cut also needs two passes in a row that report a running frequency,
+and starts from the higher one.
 A cut starts from the highest frequency reported by a policy whose CPUs spent at least half of the interval between passes outside idle,
 read from `/proc/stat` over each policy's `affected_cpus`,
 preferring the kernel's hardware average `cpuinfo_avg_freq` over the last requested P-state;

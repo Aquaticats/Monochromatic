@@ -619,12 +619,77 @@ The guard did not act.
 This shows the mechanics and says nothing yet about how the law holds the aim,
 because no real work came near it.
 
-### What runs now
+### Three hours of real work
 
-A guarded capture at 100 ms runs for three hours from 2026-12-15T09:18:15-05:00 as the user unit
-`set-max-cpu-temp-acpi-law-trial-guard`.
-Tuning waits for real work to bring `Tctl` to the aim;
-no load is generated for it.
+The guarded capture ran from 2026-12-15T09:18:15-05:00 to 12:18:15 at 100 ms.
+The load was the session's own work:
+builds,
+test runs and document checks.
+No load was made for it,
+and the guard did not act.
+
+`Tctl` read over 85 °C in 103 of 108,048 samples,
+0.10%,
+in 20 excursions.
+Each began when many CPUs started work at once and `Tctl` rose 1.3 to 4.3 °C within half a second;
+the longest lasted 1.1 s and the highest reading was 86.4 °C.
+
+The steadiness is the difference to the step law.
+Over the stretches in which a law held the ceiling for ten seconds or more,
+the first three seconds left out:
+
+- the step law had six,
+  the longest 57 s,
+  and `Tctl` had a standard deviation of 1.0 to 2.6 °C in them,
+- the ACPI law had 85,
+  the longest 217 s,
+  and the fourteen longest had 0.2 to 1.3 °C,
+  resting at 82.7 to 83.6 °C.
+
+Under load,
+by the watcher's ten-second samples with a one-minute load of 16 or more:
+
+- the step law,
+  48 samples:
+  `Tctl` median 76.5 °C,
+  maximum 85.0 °C,
+  14.6% within two degrees under the target,
+  4,751 MHz,
+- the ACPI law,
+  89 samples:
+  median 82.8 °C,
+  maximum 83.8 °C,
+  28.1% within two degrees under the target,
+  5,176 MHz.
+
+What that does not show:
+
+- The loads were not alike.
+  The mean one-minute load was 51.5 in the first set and 17.4 in the second,
+  so the 425 MHz between them cannot be credited to the law.
+- With 24 or more CPUs busy the law is no better at sudden starts:
+  4.15% of those samples read over 85 °C,
+  against 3.73% with the step law.
+- The CPU fan turned faster,
+  1,184 against 914 revolutions per minute on average,
+  as it must when `Tctl` rests closer to the target.
+
+### One low reading held every core near 3 GHz
+
+The capture also showed a flaw.
+Five times the ceiling fell to between 3.05 and 4.08 GHz in one pass,
+three of them with `Tctl` at 69 to 74 °C,
+and it took 2.4 to 16.2 s until the ceiling was released.
+The cut started from the frequency a busy core ran at,
+and a core that has just woken reports a low one for a single pass;
+the reading 100 to 200 ms earlier was 5.4 to 5.5 GHz each time.
+A cut now starts from a running frequency only when two passes in a row report one,
+and from the higher of the two.
+The price is one pass,
+0.2 s,
+at a sudden start.
+
+The trial gains of 60 MHz per degree are the defaults since then.
 
 ### The system journal stored nothing until it was rotated
 
