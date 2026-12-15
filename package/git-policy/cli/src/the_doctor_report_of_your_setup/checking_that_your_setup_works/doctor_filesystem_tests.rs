@@ -321,16 +321,10 @@ fn another_filesystem_gets_one_line() {
 }
 
 /// What:
-///  ZFS:
-/// the detection,
-/// that one dataset shares blocks,
-/// and which slots get a reflink and which get Git's own checkout.
+///  Distinguish a managed clone of a checkout snapshot from an ordinary file clone.
 /// Why:
-///   "No faster method applies" is true of btrfs,
-/// overlayfs and XFS and false of ZFS,
-/// so a ZFS checkout must not be told it
-///  is.
-///
+///  The checkout being on ZFS does not prove that the managed route can serve this add.
+///  An ordinary file clone also needs both paths in the same dataset.
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(renderSection(zfsFacts)).toContain('is on a ZFS dataset');
@@ -345,6 +339,14 @@ fn zfs_is_described_with_what_works_and_what_does_not() {
     );
     assert!(
         text.contains("same dataset") && text.contains("mounted ZFS clone"),
+        "{text}"
+    );
+    assert!(
+        text.contains("monochromatic-git-checkout")
+            && text.contains(".claude/worktrees/<name>")
+            && text.contains("ZFS snapshot")
+            && text.contains("mounts a clone")
+            && !text.contains("a snapshot does not apply"),
         "{text}"
     );
     assert!(
