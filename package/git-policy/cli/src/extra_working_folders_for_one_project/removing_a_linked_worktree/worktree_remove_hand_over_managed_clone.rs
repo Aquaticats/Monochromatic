@@ -119,12 +119,24 @@ pub(super) fn remove_the_queued_clone(
 /// The same content proof as a manual unforced removal,
 /// with a controlled scan for the case where Git work changes during that proof.
 pub(crate) fn check_clone_contents(
-    _context: &GitContext,
+    context: &GitContext,
     slot: &str,
     places: &TheSlotToCheck<'_>,
     scan: &dyn TheSlotsCleanliness,
 ) -> Result<(), String> {
     scan.the_slot_is_clean(places)
         .map_err(|refusal| return a_worktrees_cleanliness_sentence(slot, &refusal))?;
+    // What: ask again about detached commits and edits hidden by index flags.
+    // Why: Git can create new work during a scan without changing the registration or any visible bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gitWorkItWouldDestroy(context, places)) return keep()
+    // ```
+    if let Some(why) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+        context, places.common_dir, places.slot, places.registration,
+    ) {
+        return Err(why);
+    }
     return Ok(());
 }
