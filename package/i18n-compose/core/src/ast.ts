@@ -296,7 +296,9 @@ export type FragmentPart<Label extends string, S extends string, N extends strin
  non-finite forms.
  
  `fragment.sequence` composes labels, noun phrases, and external text
- with a single trailing space between parts.
+ with a locale-specific separator between parts:
+ a single space in English and Catalan,
+ none in Chinese.
  */
 export type Fragment<Label extends string, S extends string, V extends string,
   N extends string,> =

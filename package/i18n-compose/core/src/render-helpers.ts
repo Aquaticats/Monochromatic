@@ -234,7 +234,7 @@ export function applyCapitalization(
   if (caseInvariants.has(firstToken,))
     return text;
   /**
-   First Unicode code point of the rendered text.
+   First UTF-16 code unit of the rendered text.
    */
   const firstChar = text.charAt(0,);
   return firstChar.toUpperCase()

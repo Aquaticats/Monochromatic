@@ -59,6 +59,18 @@ Both entry points expose the same named exports:
 <td>Any JS runtime</td>
 <td>Well-formed XML with namespace support and self-closing tags</td>
 </tr>
+<tr>
+<td>`escapeHtml`</td>
+<td>`string`</td>
+<td>Any JS runtime</td>
+<td>Escapes characters with special meaning in HTML attribute values and text content</td>
+</tr>
+<tr>
+<td>`VOID_ELEMENTS`</td>
+<td>`Set<string>`</td>
+<td>Any JS runtime</td>
+<td>HTML void elements that must not have a closing tag</td>
+</tr>
 </tbody>
 </table>
 
@@ -143,6 +155,7 @@ preventing invalid units and disallowed color functions at the type level:
 ### Color
 
 `cssOklch`,
+`cssOklchFrom`,
 `cssColorFn`
 
 ### Reference
@@ -151,7 +164,8 @@ preventing invalid units and disallowed color functions at the type level:
 `cssCalc`,
 `cssMin`,
 `cssMax`,
-`cssClamp`
+`cssClamp`,
+`cssRandom`
 
 ### Number
 
@@ -253,7 +267,7 @@ keeping the four factories structurally identical.
 
 #### Local error sites
 
-Type errors fire on the leaf literal (`$({ rule: 'x', decls: { foo: 'bar' } })`),
+Type errors fire on the leaf literal (`$({ rule: 'x', decls: { display: 5 } })`),
 not on the outermost call after an entire nested tree fails to validate.
 
 `hDom` diverges to `Node | string` because `element.append(...children)` accepts live Node references and text;
