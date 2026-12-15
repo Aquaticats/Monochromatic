@@ -1,14 +1,11 @@
 //! Single-atom operand wrapping and byte-cursor helpers for the dialect porter.
 //!
 //! The dialect's `|` and `&` take single-atom operands,
-//!  so multi-atom branches
-//! are wrapped in `(?:...)` at every nesting level;
+//!  so multi-atom branches are wrapped in `(?:...)` at every nesting level;
 //!  the escape-,
 //!  class-,
-//!  and
-//! depth-aware cursor helpers live beside the wrapping they serve.
-//!  Split out of
-//! the `dialectport` bin to satisfy the max-lines budget.
+//!  and depth-aware cursor helpers live beside the wrapping they serve.
+//!  Split out of the `dialectport` bin to satisfy the max-lines budget.
 
 /// Imports the character-class span helper shared with the porter.
 use crate::port::class_end;
@@ -21,8 +18,7 @@ use crate::port::class_end;
 ///  group,
 ///  complement,
 ///  or literal,
-///  then an optional `?` or
-/// `{...}`.
+///  then an optional `?` or `{...}`.
 ///  Why:
 ///  `is_single_atom` needs the extent of the first postfix unit to decide
 /// whether a whole fragment is exactly one atom.
@@ -56,8 +52,7 @@ fn unit_end(
 /// What:
 ///  true when the first postfix unit spans the whole string.
 ///  Why:
-///  an operand of `|` or
-/// `&` must be a single atom;
+///  an operand of `|` or `&` must be a single atom;
 ///  a fragment that already is one needs no `(?:...)` wrapper,
 /// keeping the ported rule readable.
 fn is_single_atom(s: &str) -> bool {
@@ -75,8 +70,7 @@ fn is_single_atom(s: &str) -> bool {
 ///  copies escapes and classes verbatim and recurses into each `(?:...)` group and
 /// `~(...)` complement with `wrap_alternation`.
 ///  Why:
-///  branch wrapping must reach every
-/// nesting level,
+///  branch wrapping must reach every nesting level,
 ///  not just the top.
 fn process_seq(s: &str) -> String {
     let b = s.as_bytes();
@@ -120,11 +114,9 @@ fn process_seq(s: &str) -> String {
 /// What:
 ///  splits on top-level `|`;
 ///  a lone branch is re-emitted,
-///  otherwise each branch that is
-/// not already a single atom is wrapped in `(?:...)`.
+///  otherwise each branch that is not already a single atom is wrapped in `(?:...)`.
 ///  Why:
-///  the dialect's `|` takes
-/// single-atom operands,
+///  the dialect's `|` takes single-atom operands,
 ///  and wrapping only where required keeps the output minimal.
 pub(crate) fn wrap_alternation(s: &str) -> String {
     let branches = split_top_level(s, b'|');
@@ -148,8 +140,7 @@ pub(crate) fn wrap_alternation(s: &str) -> String {
 ///
 /// What:
 ///  a complement is already an atom;
-///  anything else is wrapped in `(?:...)` unless it
-/// already is a single atom.
+///  anything else is wrapped in `(?:...)` unless it already is a single atom.
 ///  Why:
 ///  the dialect's `&` requires single-atom operands.
 pub(crate) fn wrap_operand(body: &str) -> String {
@@ -232,8 +223,7 @@ fn group_inner_start(
 ///  class-,
 ///  and depth-aware split.
 ///  Why:
-///  `&` operands and `|` branches must
-/// be separated only at the current level.
+///  `&` operands and `|` branches must be separated only at the current level.
 pub(crate) fn split_top_level(
     s: &str,
     delim: u8,

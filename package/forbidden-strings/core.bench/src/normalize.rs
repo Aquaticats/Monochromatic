@@ -3,13 +3,10 @@
 //! What:
 //!  string-level substitutions (POSIX classes,
 //!  case flags,
-//!  `\_`/`\x60`) plus an
-//! escape-aware rewrite of capturing groups and unbounded quantifiers.
+//!  `\_`/`\x60`) plus an escape-aware rewrite of capturing groups and unbounded quantifiers.
 //!  Why:
-//!  the real
-//! ruleset is written in a richer dialect than this engine accepts,
-//!  so each rule is
-//! adapted before it is parsed.
+//!  the real ruleset is written in a richer dialect than this engine accepts,
+//!  so each rule is adapted before it is parsed.
 
 /// Imports the class-span helper shared with the porter.
 use crate::port::class_end;
@@ -38,8 +35,7 @@ const POSIX_CLASSES: [(&str, &str); 5] = [
 ///  then capturing
 /// and quantifier rewriting.
 ///  Why:
-///  the cheap global replacements first keep the scan
-/// simpler.
+///  the cheap global replacements first keep the scan simpler.
 pub(crate) fn normalize(inner: &str) -> String {
     let mut s = inner.to_string();
     for (from, to) in POSIX_CLASSES {
@@ -58,8 +54,7 @@ pub(crate) fn normalize(inner: &str) -> String {
 /// What:
 ///  a plain `(` becomes `(?:`,
 ///  `*`/`+` become bounded repetitions,
-///  and `{n,}`
-/// gains an upper bound;
+///  and `{n,}` gains an upper bound;
 ///  complement parens and class contents are left untouched.
 /// Why:
 ///  the engine has no capturing groups and rejects unbounded repetition.
@@ -96,8 +91,7 @@ fn scan_rewrite(s: &str) -> String {
 ///  handles a group open,
 ///  the `*`/`+` quantifiers,
 ///  and a `{n,}` bound;
-///  copies
-/// anything else verbatim.
+///  copies anything else verbatim.
 ///  Why:
 ///  keeps `scan_rewrite` within its line budget.
 fn rewrite_token(
@@ -132,8 +126,7 @@ fn rewrite_token(
 /// What:
 ///  false when it is `(?...` or the complement `~(`.
 ///  Why:
-///  only capturing
-/// groups are rewritten to non-capturing.
+///  only capturing groups are rewritten to non-capturing.
 fn open_is_capturing(
     b: &[u8],
     i: usize,
@@ -150,8 +143,7 @@ fn open_is_capturing(
 /// What:
 ///  copies `{n}`/`{n,m}` as-is and turns `{n,}` into `{n,CAP}`.
 ///  Why:
-///  the engine
-/// rejects an open-ended upper bound.
+///  the engine rejects an open-ended upper bound.
 fn rewrite_brace(
     s: &str,
     b: &[u8],

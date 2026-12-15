@@ -3,16 +3,13 @@
 //! What:
 //!  turns one keyword run into its distinct lowercase,
 //!  per-run-Capitalized,
-//!  and UPPERCASE
-//! spellings,
+//!  and UPPERCASE spellings,
 //!  and recases a run into any one of the three while copying escapes intact.
 //!  Why:
-//!  matching only the three consistent shapes is the decided approximation of
-//! case-insensitivity,
+//!  matching only the three consistent shapes is the decided approximation of case-insensitivity,
 //!  so a mixed-case literal such as `AdOBe_` never matches;
 //!  an escape such as `\_` or `\x60` must never have its bytes recased.
-//!  The flag-scope walker that decides when a run is under the flag lives in the
-//! parent `caseexpand.rs` module.
+//!  The flag-scope walker that decides when a run is under the flag lives in the parent `caseexpand.rs` module.
 
 /// Selects which casing `recase` applies to a literal run.
 enum CaseMode {
@@ -30,12 +27,10 @@ enum CaseMode {
 /// What:
 ///  the distinct lowercase,
 ///  per-run-Capitalized,
-///  and UPPERCASE forms joined with `|` inside
-/// `(?:...)`;
+///  and UPPERCASE forms joined with `|` inside `(?:...)`;
 ///  a run with no letter (all three forms equal) is returned bare.
 ///  Why:
-///  matching only
-/// the three consistent shapes is the decided approximation of case-insensitivity.
+///  matching only the three consistent shapes is the decided approximation of case-insensitivity.
 pub(super) fn three_case(run: &str) -> String {
     let mut forms: Vec<String> = Vec::new();
     for form in [
@@ -60,8 +55,7 @@ pub(super) fn three_case(run: &str) -> String {
 ///  lowercases,
 ///  uppercases,
 ///  or Capitalizes (first letter of each alphabetic run upper,
-///  rest
-/// lower);
+///  rest lower);
 ///  a backslash escape and any non-letter break the alphabetic run and pass through.
 ///  Why:
 /// an escape such as `\_` or `\x60` must never have its bytes recased.

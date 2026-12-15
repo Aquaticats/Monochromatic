@@ -1,54 +1,39 @@
 //! Stage two of the builtin-baseline generation chain:
-//!  rewrites the stage-one
-//! intermediate into the forbidden-regex dialect and writes the embedded baseline.
+//!  rewrites the stage-one intermediate into the forbidden-regex dialect and writes the embedded baseline.
 //!
 //! What:
 //!  reads the tail-format intermediate the TS porter (stage one,
 //! `package/forbidden-strings/cli/bin/port-betterleaks.ts`) wrote to
 //! `<repo>/.cache/forbidden-strings-builtin-stage1.txt`,
-//!  rewrites every
-//! `/PATTERN/FLAGS` line into the restricted dialect while passing every other line
+//!  rewrites every `/PATTERN/FLAGS` line into the restricted dialect while passing every other line
 //! (section headers,
 //!  comments,
-//!  blanks) through byte-identically on its original
-//! 1-based line,
-//!  verifies each ported rule through strict
-//! `forbidden_regex::RegexSet::new`,
-//!  proves the whole output loads through the
-//! scanner's own tail-format loader,
-//!  and writes
-//! `<repo>/package/forbidden-strings/cli/data/builtin-rules.txt`.
+//!  blanks) through byte-identically on its original 1-based line,
+//!  verifies each ported rule through strict `forbidden_regex::RegexSet::new`,
+//!  proves the whole output loads through the scanner's own tail-format loader,
+//!  and writes `<repo>/package/forbidden-strings/cli/data/builtin-rules.txt`.
 //!  Why:
-//!  the committed
-//! baseline stays reproducible from the upstream TOML;
-//!  run both stages via
-//! `mise run //package/forbidden-strings/cli:generate:rules`.
-//!  This bin was first
-//! written for the one-shot #376 port,
+//!  the committed baseline stays reproducible from the upstream TOML;
+//!  run both stages via `mise run //package/forbidden-strings/cli:generate:rules`.
+//!  This bin was first written for the one-shot #376 port,
 //!  removed after that cutover,
-//!  and recovered as
-//! the standing stage two when the baseline adopted the tail rule-file format.
+//!  and recovered as the standing stage two when the baseline adopted the tail rule-file format.
 //!
-//! It reuses the sidecar's `normalize` (dialect normalizer) and `port` (its `class_end`
-//! span helper) modules;
-//!  the porting passes themselves live in the sibling
-//! `src/dialectport/` modules,
+//! It reuses the sidecar's `normalize` (dialect normalizer) and `port` (its `class_end` span helper) modules;
+//!  the porting passes themselves live in the sibling `src/dialectport/` modules,
 //!  split by role to honor the max-lines budget.
 
 /// Registers the shared dialect normalizer module (POSIX classes,
 ///  case flags,
-///  capturing
-/// groups,
+///  capturing groups,
 ///  quantifier bounding).
 #[path = "../normalize.rs"]
 mod normalize;
 
 /// Registers the shared porter module;
 ///  only its `class_end` span helper is reused here,
-///  but
-/// `normalize` depends on the module so it must be compiled in.
-///  This bin exercises a subset
-/// of the module,
+///  but `normalize` depends on the module so it must be compiled in.
+///  This bin exercises a subset of the module,
 ///  so its context-stripping `port` path is dead here.
 #[allow(dead_code)]
 #[path = "../port.rs"]
@@ -76,8 +61,7 @@ mod portpass;
 use forbidden_regex::RegexSet;
 
 /// Imports the scanner's rule loader,
-///  used to prove the written output loads
-/// end-to-end through the same tail-format path the runtime uses.
+///  used to prove the written output loads end-to-end through the same tail-format path the runtime uses.
 use forbidden_strings::compile_from_text;
 
 /// Imports the exit-code type returned from `main`.
@@ -94,18 +78,14 @@ use crate::portpass::{
 ///
 /// What:
 ///  validates the flags slot,
-///  then compiles each ported body through strict
-/// `RegexSet::new` on a one-element slice (never `compile_lenient`),
-///  across a pool of worker
-/// threads pulling from a shared index,
+///  then compiles each ported body through strict `RegexSet::new` on a one-element slice (never `compile_lenient`),
+///  across a pool of worker threads pulling from a shared index,
 ///  recording the line and error of any rejection.
 ///  Why:
 /// the port is fail-closed (every rule proven on its own,
 ///  zero silently dropped);
-///  the
-/// faithful full-context rules are individually costly to determinize,
-///  so the per-rule proofs
-/// are fanned out to keep the run bounded.
+///  the faithful full-context rules are individually costly to determinize,
+///  so the per-rule proofs are fanned out to keep the run bounded.
 fn verify(rules: &[&Ported]) -> Vec<(usize, String)> {
     let failures: std::sync::Mutex<Vec<(usize, String)>> = std::sync::Mutex::new(Vec::new());
     for rule in rules {
@@ -150,11 +130,9 @@ fn verify(rules: &[&Ported]) -> Vec<(usize, String)> {
 /// What:
 ///  counts rewritten and semantically-changed rules,
 ///  prints per-category totals,
-///  and
-/// emits one `CHANGE` line per changed rule for authoring the review doc.
+///  and emits one `CHANGE` line per changed rule for authoring the review doc.
 ///  Why:
-///  the review
-/// doc must list every semantically changed rule with before and after.
+///  the review doc must list every semantically changed rule with before and after.
 fn report(
     name: &str,
     rules: &[Ported],
@@ -212,11 +190,9 @@ fn report(
 ///
 /// What:
 ///  the manifest dir is `<repo>/package/forbidden-strings/core.bench`;
-///  its third
-/// ancestor is the repo root.
+///  its third ancestor is the repo root.
 ///  Why:
-///  the bin writes to fixed repo-relative paths regardless of
-/// its working directory.
+///  the bin writes to fixed repo-relative paths regardless of its working directory.
 fn repo_root() -> std::path::PathBuf {
     let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     return manifest
@@ -232,14 +208,12 @@ fn repo_root() -> std::path::PathBuf {
 ///
 /// What:
 ///  reads the tail-format intermediate stage one wrote under `.cache/`,
-///  ports every
-/// `/PATTERN/FLAGS` body,
+///  ports every `/PATTERN/FLAGS` body,
 ///  strict-compiles each ported rule with per-line attribution,
 /// proves the whole output loads through the scanner's own tail-format loader (headers,
 /// name uniqueness,
 ///  per-section classification),
-///  and only then overwrites the committed
-/// `data/builtin-rules.txt`.
+///  and only then overwrites the committed `data/builtin-rules.txt`.
 ///  Why:
 ///  the embedded baseline must stay reproducible and the
 /// write must be fail-closed at both the per-rule and whole-file layers.

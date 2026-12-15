@@ -3,41 +3,32 @@
 //! What:
 //!  rewrites the case-insensitive spans of a rule body into case-sensitive dialect that
 //! covers the three shapes people actually write.
-//!  A keyword literal run under `(?i)` becomes a
-//! non-capturing alternation of its lowercase,
+//!  A keyword literal run under `(?i)` becomes a non-capturing alternation of its lowercase,
 //!  per-run-Capitalized,
 //!  and UPPERCASE forms
 //! (`adobe` -> `(?:adobe|Adobe|ADOBE)`,
 //!  `api_key` -> `(?:api_key|Api_Key|API_KEY)`);
-//!  a character
-//! class under `(?i)` widens each letter range or single to both cases (`[a-z]` -> `[a-zA-Z]`);
-//!  a
-//! single quantified letter under `(?i)` widens to a two-case class (`A{22}` -> `[aA]{22}`).
+//!  a character class under `(?i)` widens each letter range or single to both cases (`[a-z]` -> `[a-zA-Z]`);
+//!  a single quantified letter under `(?i)` widens to a two-case class (`A{22}` -> `[aA]{22}`).
 //!  Why:
 //! the engine has no case-insensitivity flag,
 //!  and the decided policy prefers matching the three
-//! consistent shapes over a per-character both-case expansion that would also match mixed-case
-//! noise like `AdOBe_`.
+//! consistent shapes over a per-character both-case expansion that would also match mixed-case noise like `AdOBe_`.
 //!
 //! Scope tracking follows PCRE:
-//!  `(?i)` turns case-insensitivity on for the remainder of its
-//! enclosing group,
+//!  `(?i)` turns case-insensitivity on for the remainder of its enclosing group,
 //!  `(?i:...)` turns it on inside the group,
 //!  and `(?-i:...)` turns it back off;
 //! child groups inherit the flag state at their point.
-//!  A pattern with no inline case flag is
-//! returned byte-identical,
+//!  A pattern with no inline case flag is returned byte-identical,
 //!  so only the affected rules are transformed.
 //!
-//! The three-casing of one literal run lives in the sibling
-//! `caseexpand/three_casing_of_literal_runs.rs`,
-//!  and the class widening in
-//! `caseexpand/letter_case_widening_of_classes.rs`;
+//! The three-casing of one literal run lives in the sibling `caseexpand/three_casing_of_literal_runs.rs`,
+//!  and the class widening in `caseexpand/letter_case_widening_of_classes.rs`;
 //!  both are split out to honor the max-lines budget.
 
 /// Registers the three-casing of one flag-on literal run.
-///  The `#[path]` is spelled out because this module is itself registered
-/// through a `#[path]`,
+///  The `#[path]` is spelled out because this module is itself registered through a `#[path]`,
 ///  which puts a plain `mod` child in `src/` instead of the module folder.
 #[path = "caseexpand/three_casing_of_literal_runs.rs"]
 mod three_casing_of_literal_runs;
@@ -63,11 +54,9 @@ use crate::caseexpand::letter_case_widening_of_classes::widen_class;
 ///
 /// What:
 ///  returns `pattern` unchanged when it carries no inline case flag,
-///  else walks it under a
-/// case-insensitivity flag that starts off.
+///  else walks it under a case-insensitivity flag that starts off.
 ///  Why:
-///  guaranteeing byte-identity for the flagless
-/// rules keeps the port's non-case output exactly as before.
+///  guaranteeing byte-identity for the flagless rules keeps the port's non-case output exactly as before.
 ///
 /// @example
 /// ```rust
@@ -97,18 +86,15 @@ fn has_case_flag(s: &str) -> bool {
 ///
 /// What:
 ///  accumulates consecutive literal bytes into a run,
-///  flushing it (three-cased when the
-/// flag is on) at every class,
+///  flushing it (three-cased when the flag is on) at every class,
 ///  group,
 ///  metacharacter,
 ///  or flag change;
-///  recurses into each group
-/// with the child's flag;
+///  recurses into each group with the child's flag;
 ///  an inline `(?i)` turns the flag on for the rest of this scope.
 ///  Why:
 /// PCRE scopes a flag to its enclosing group,
-///  so a single left-to-right walk with per-group
-/// recursion models the exact case-insensitive spans.
+///  so a single left-to-right walk with per-group recursion models the exact case-insensitive spans.
 fn expand_scope(
     s: &str,
     initial_ci: bool,
@@ -216,8 +202,7 @@ fn expand_scope(
 ///
 /// What:
 ///  no-op on an empty run;
-///  otherwise appends the three-casing alternation (flag on) or the
-/// run verbatim (flag off),
+///  otherwise appends the three-casing alternation (flag on) or the run verbatim (flag off),
 ///  then clears it.
 ///  Why:
 ///  a run is the unit the three-casing applies to.
@@ -242,12 +227,10 @@ fn flush_run(
 ///
 /// What:
 ///  `A{22}` under the flag becomes `[aA]{22}`;
-///  anything non-letter or with the flag off is
-/// emitted verbatim with its quantifier.
+///  anything non-letter or with the flag off is emitted verbatim with its quantifier.
 ///  Why:
 ///  a quantifier binds one atom,
-///  so the letter cannot
-/// join a keyword run and instead widens like a class.
+///  so the letter cannot join a keyword run and instead widens like a class.
 fn emit_quantified_unit(
     unit: &str,
     quant: &str,
@@ -277,8 +260,7 @@ fn emit_quantified_unit(
 /// true otherwise.
 ///  Why:
 ///  escaped punctuation such as `\_` is part of a keyword,
-///  but `\w` or `\b`
-/// ends the run.
+///  but `\w` or `\b` ends the run.
 fn is_run_literal_escape(n: u8) -> bool {
     return !n.is_ascii_digit() && !b"wWdDsSbBAzZGnrtfv".contains(&n);
 }
@@ -291,8 +273,7 @@ fn is_run_literal_escape(n: u8) -> bool {
 ///  the full `{...}` span for a brace,
 ///  zero otherwise.
 ///  Why:
-///  the walker
-/// must consume a quantifier together with the unit it binds.
+///  the walker must consume a quantifier together with the unit it binds.
 fn quant_len(
     b: &[u8],
     pos: usize,

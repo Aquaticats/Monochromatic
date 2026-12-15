@@ -3,17 +3,13 @@
 //!
 //! What:
 //!  loads the shipped forbidden-strings rules,
-//!  ports each into this engine's
-//! dialect,
+//!  ports each into this engine's dialect,
 //!  compile-filters to the subset both engines accept,
-//!  then feeds our
-//! scanner the `&`/`~` versions and `regex` the complement-stripped versions and
+//!  then feeds our scanner the `&`/`~` versions and `regex` the complement-stripped versions and
 //! times `is_match` over a mostly-non-matching corpus.
 //!  Why:
-//!  `regex` cannot express
-//! `&`/`~`,
-//!  but on the overlapping dialect the restricted engine should still win on
-//! raw scanning throughput;
+//!  `regex` cannot express `&`/`~`,
+//!  but on the overlapping dialect the restricted engine should still win on raw scanning throughput;
 //!  this measures whether it does on realistic rules.
 
 /// The synthetic corpus generator.
@@ -57,8 +53,7 @@ const PARITY_SAMPLE: usize = 5_000;
 ///  the whole benchmark,
 ///  end to end.
 ///  Why:
-///  a single command that proves the
-/// throughput claim or refutes it on the realistic ruleset.
+///  a single command that proves the throughput claim or refutes it on the realistic ruleset.
 fn main() {
     // Send the [phase]/[diag]/[oracle]/WARNING diagnostics to stderr via tracing (RUST_LOG,
     // default info); the throughput report stays on stdout via println!.
@@ -287,18 +282,15 @@ fn main() {
 }
 
 /// Scans the corpus on repeat for `BUDGET_SECS` across `threads`,
-///  returning total
-/// lines per second.
+///  returning total lines per second.
 ///
 /// What:
 ///  each worker builds its OWN matcher via `make` (a per-thread clone),
-///  then
-/// loops full corpus passes until the budget elapses,
+///  then loops full corpus passes until the budget elapses,
 ///  summing every line scanned.
 /// Why:
 ///  a per-thread matcher gives each engine independent state,
-///  so both scale up
-/// with cores;
+///  so both scale up with cores;
 ///  sharing one matcher would serialize an engine on its internal cache
 /// and unfairly slow it down.
 ///  The fixed time budget bounds the run.
@@ -348,8 +340,7 @@ where
 /// What:
 ///  reports lines/s and the derived MB/s from the average line length.
 ///  Why:
-///  the
-/// two figures make the comparison legible at a glance.
+///  the two figures make the comparison legible at a glance.
 fn report(
     name: &str,
     lines_per_sec: f64,

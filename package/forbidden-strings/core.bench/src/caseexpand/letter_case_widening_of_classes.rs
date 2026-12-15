@@ -2,28 +2,21 @@
 //!
 //! What:
 //!  preserves a leading `^` and every non-letter member of the class,
-//!  and inserts the
-//! opposite-case range or letter after each letter one the class does not already
-//! contain.
+//!  and inserts the opposite-case range or letter after each letter one the class does not already contain.
 //!  Why:
 //!  a class under `(?i)` matched both cases,
 //!  so widening is exact,
-//!  while
-//! re-adding a case the class already spans would only grow the automaton.
-//!  The walker that decides when a class is under the flag lives in the parent
-//! `caseexpand.rs` module,
-//!  which also widens a single quantified letter to a two-case
-//! class.
+//!  while re-adding a case the class already spans would only grow the automaton.
+//!  The walker that decides when a class is under the flag lives in the parent `caseexpand.rs` module,
+//!  which also widens a single quantified letter to a two-case class.
 
 /// Widens each letter range or single of a `[...]` class to cover both cases.
 ///
 /// What:
 ///  preserves a leading `^` and every non-letter member,
-///  and inserts the opposite-case
-/// range or letter after each letter one it does not already contain.
+///  and inserts the opposite-case range or letter after each letter one it does not already contain.
 ///  Why:
-///  a class under `(?i)`
-/// matched both cases,
+///  a class under `(?i)` matched both cases,
 ///  so widening is exact.
 pub(super) fn widen_class(class: &str) -> String {
     if class.len() < 2 || !class.ends_with(']') {
@@ -86,8 +79,7 @@ fn read_class_atom(
 /// What:
 ///  for `a-z` yields `A-Z` unless `body` already contains it.
 ///  Why:
-///  avoids re-adding a case
-/// a class such as `[a-zA-Z0-9]` already spans.
+///  avoids re-adding a case a class such as `[a-zA-Z0-9]` already spans.
 fn widen_letter_range(
     lo: &str,
     hi: &str,
@@ -110,8 +102,7 @@ fn widen_letter_range(
 /// What:
 ///  for `a` yields `A` unless `body` already contains it.
 ///  Why:
-///  widens a lone letter such as
-/// the `a` through `f` of a hex class.
+///  widens a lone letter such as the `a` through `f` of a hex class.
 fn widen_letter_single(
     atom: &str,
     body: &str,

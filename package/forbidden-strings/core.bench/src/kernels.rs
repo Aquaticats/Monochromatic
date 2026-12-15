@@ -4,19 +4,15 @@
 //! What:
 //!  races the scalar per-line loop against the interleaved batch kernel at bucket
 //! widths 8/16/32/64 on length-sorted input,
-//!  the branchless tight kernel on exact-length
-//! buckets,
+//!  the branchless tight kernel on exact-length buckets,
 //!  the bucketed public API,
 //!  and the one- and two-byte Sheng permute kernels,
-//!  and
-//! reports the sort cost.
+//!  and reports the sort cost.
 //!  Why:
-//!  the scalar single-line scan is latency-bound on the
-//! dependent transition load;
+//!  the scalar single-line scan is latency-bound on the dependent transition load;
 //!  this finds which layout beats it,
 //!  and by how much,
-//!  in the
-//! realistic low-match regime a secret scanner sees.
+//!  in the realistic low-match regime a secret scanner sees.
 
 /// Imports the optimization barrier so verdicts are not elided.
 use std::hint::black_box;
@@ -87,8 +83,7 @@ fn exact_buckets<'a>(refs: &[&'a [u8]]) -> Vec<Vec<&'a [u8]>> {
 /// (four bucket widths,
 ///  length-sorted),
 ///  the tight kernel (exact buckets),
-///  the bucketed
-/// public API,
+///  the bucketed public API,
 ///  and the one- and two-byte Sheng kernels,
 ///  plus the sort cost.
 ///  Why:
@@ -195,11 +190,9 @@ pub fn bench_buckets(
 ///
 /// What:
 ///  confirms the concatenated-buffer gate sweep agrees with the per-line loop,
-///  then
-/// times both single-threaded.
+///  then times both single-threaded.
 ///  Why:
-///  the set pipeline's real cost is the per-line
-/// prefilter on short lines;
+///  the set pipeline's real cost is the per-line prefilter on short lines;
 ///  one long-buffer sweep is the approach that can beat it.
 pub fn bench_set_batch(
     set: &forbidden_regex::RegexSet,
@@ -228,11 +221,9 @@ pub fn bench_set_batch(
 /// What:
 ///  the pair-returning twin of [`rate`].
 ///  Why:
-///  [`RegexSet::matches`] and
-/// [`RegexSet::line_matches`] carry attribution (which rule,
+///  [`RegexSet::matches`] and [`RegexSet::line_matches`] carry attribution (which rule,
 ///  on which line),
-///  so their
-/// closures return `Vec<(usize, usize)>` rather than `Vec<bool>`.
+///  so their closures return `Vec<(usize, usize)>` rather than `Vec<bool>`.
 fn pair_rate(
     refs: &[&[u8]],
     run: impl Fn(&[&[u8]]) -> Vec<(usize, usize)>,
@@ -251,13 +242,10 @@ fn pair_rate(
 ///
 /// What:
 ///  calls the closure with `buf`/`starts` directly (its own signature,
-///  not the
-/// per-line-slice shape [`rate`] and [`pair_rate`] use),
-///  so no per-iteration buffer
-/// rebuild inflates its measured cost.
+///  not the per-line-slice shape [`rate`] and [`pair_rate`] use),
+///  so no per-iteration buffer rebuild inflates its measured cost.
 ///  Why:
-///  `line_matches` takes one whole-buffer
-/// argument pair,
+///  `line_matches` takes one whole-buffer argument pair,
 ///  and the benchmark must time exactly the call the sidecar's own
 /// [`RegexSet::is_match_batch_concat`] hook already races.
 fn buf_rate(
@@ -275,19 +263,15 @@ fn buf_rate(
     return scanned as f64 / start.elapsed().as_secs_f64();
 }
 
-/// Flattens every line's [`RegexSet::matches`] ids into `(line index, rule index)`
-/// pairs,
+/// Flattens every line's [`RegexSet::matches`] ids into `(line index, rule index)` pairs,
 ///  in ascending line order.
 ///
 /// What:
 ///  the naive per-line loop itself,
-///  shared by the oracle below and the timed
-/// per-line-loop arm in [`bench_line_matches`].
+///  shared by the oracle below and the timed per-line-loop arm in [`bench_line_matches`].
 ///  Why:
-///  the oracle and the timed
-/// per-line arm must run the exact same call,
-///  or a divergence there (not a real
-/// batch-vs-loop difference) could masquerade as a false speedup.
+///  the oracle and the timed per-line arm must run the exact same call,
+///  or a divergence there (not a real batch-vs-loop difference) could masquerade as a false speedup.
 fn per_line_matches(
     set: &forbidden_regex::RegexSet,
     refs: &[&[u8]],
@@ -303,25 +287,18 @@ fn per_line_matches(
 
 /// Compares the per-line `matches()` loop,
 ///  the boolean concat-sweep hook,
-///  and the
-/// line-indexed buffer-batch path on the real ruleset over the corpus.
+///  and the line-indexed buffer-batch path on the real ruleset over the corpus.
 ///
 /// What:
-///  builds the same concatenated buffer and line-start offsets
-/// [`RegexSet::is_match_batch_concat`] builds internally,
-///  confirms
-/// [`RegexSet::line_matches`] agrees with the flattened per-line [`RegexSet::matches`]
-/// oracle,
+///  builds the same concatenated buffer and line-start offsets [`RegexSet::is_match_batch_concat`] builds internally,
+///  confirms [`RegexSet::line_matches`] agrees with the flattened per-line [`RegexSet::matches`] oracle,
 ///  then times all three:
 ///  the naive per-line loop,
-///  the existing boolean-only
-/// concat-sweep hook (attribution-free,
+///  the existing boolean-only concat-sweep hook (attribution-free,
 ///  already benched by [`bench_set_batch`]),
-///  and
-/// the new buffer-batch path.
+///  and the new buffer-batch path.
 ///  Why:
-///  #381 decides whether to route the seedless and
-/// line-start rule groups through a batch sweep too;
+///  #381 decides whether to route the seedless and line-start rule groups through a batch sweep too;
 ///  these numbers are the evidence
 /// for that call,
 ///  so all three sit in one report.

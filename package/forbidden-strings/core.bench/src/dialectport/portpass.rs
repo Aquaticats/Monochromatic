@@ -7,10 +7,8 @@
 //!  operand wrapping,
 //! and the two settled reshapes),
 //!  classifies each `/PATTERN/FLAGS` line,
-//!  and
-//! ports a whole source keeping every line on its original number.
-//!  Split out of
-//! the `dialectport` bin to satisfy the max-lines budget.
+//!  and ports a whole source keeping every line on its original number.
+//!  Split out of the `dialectport` bin to satisfy the max-lines budget.
 
 /// Imports the inline `(?i)` three-casing expander applied before normalization.
 use crate::caseexpand::expand_case;
@@ -37,11 +35,9 @@ use crate::escapefix::fix_escapes;
 ///  U+0001,
 ///  absent from the printable-ASCII rule corpus.
 ///  Why:
-///  `normalize`'s naive
-/// `\_`/`\x60` string replacements would corrupt a `\\_` (escaped backslash then literal
+///  `normalize`'s naive `\_`/`\x60` string replacements would corrupt a `\\_` (escaped backslash then literal
 /// underscore) into `\_`;
-///  protecting every `\\` as this sentinel across the `normalize`
-/// call,
+///  protecting every `\\` as this sentinel across the `normalize` call,
 ///  then restoring it,
 ///  keeps escaped backslashes intact.
 const SENTINEL: &str = "\u{1}";
@@ -52,20 +48,15 @@ const SENTINEL: &str = "\u{1}";
 /// What:
 ///  three-casing-expands inline `(?i)` scopes,
 ///  protects escaped backslashes,
-///  runs the
-/// shared normalizer (POSIX classes,
+///  runs the shared normalizer (POSIX classes,
 ///  capturing groups,
 ///  quantifier bounding;
-///  its case-flag
-/// strip is now a no-op because `expand_case` already consumed every `(?i)`),
-///  restores
-/// backslashes,
+///  its case-flag strip is now a no-op because `expand_case` already consumed every `(?i)`),
+///  restores backslashes,
 ///  then fixes the remaining escapes and verbose whitespace.
 ///  Why:
-///  `expand_case`
-/// must see the raw case flags before normalization,
-///  and `normalize`'s naive `\_` replacement
-/// would otherwise corrupt an escaped backslash that precedes an underscore.
+///  `expand_case` must see the raw case flags before normalization,
+///  and `normalize`'s naive `\_` replacement would otherwise corrupt an escaped backslash that precedes an underscore.
 fn dialect_body(operand: &str) -> String {
     let expanded = expand_case(operand);
     let protected = expanded.replace("\\\\", SENTINEL);
@@ -80,8 +71,7 @@ fn dialect_body(operand: &str) -> String {
 /// What:
 ///  matches a class at index zero immediately followed by `{0,N}`.
 ///  Why:
-///  such a repeat
-/// is nullable,
+///  such a repeat is nullable,
 ///  so under unanchored line search it is pure redundant preceding context.
 fn leading_class_repeat_len(s: &str) -> Option<usize> {
     let b = s.as_bytes();
@@ -102,8 +92,7 @@ fn leading_class_repeat_len(s: &str) -> Option<usize> {
 ///  removes a leading `[...]{0,N}`,
 ///  or one nested right after a leading `(?:`.
 ///  Why:
-///  the
-/// betterleaks generic detectors prepend `[\w.-]{0,50}` context that is redundant under
+///  the betterleaks generic detectors prepend `[\w.-]{0,50}` context that is redundant under
 /// unanchored search but makes the engine's whole-line matcher determinize catastrophically
 /// slowly (measured minutes per rule);
 ///  a leading `\b`/`^` anchor is real and left intact.
@@ -124,8 +113,7 @@ fn strip_one_leading(s: &str) -> Option<String> {
 /// What:
 ///  applies `strip_one_leading` to a fixpoint.
 ///  Why:
-///  a rule may nest a second redundant
-/// `[\w.-]{0,50}` just inside its leading group.
+///  a rule may nest a second redundant `[\w.-]{0,50}` just inside its leading group.
 fn strip_leading_redundant(s: &str) -> String {
     let mut cur = s.to_string();
     while let Some(next) = strip_one_leading(&cur) {
@@ -135,23 +123,18 @@ fn strip_leading_redundant(s: &str) -> String {
 }
 
 /// Ports one `/PATTERN/` body into the restricted dialect,
-///  faithful except for two
-/// semantics-preserving simplifications:
-///  leading nullable class-repeats are stripped and the
-/// operators' operands are wrapped to single atoms.
+///  faithful except for two semantics-preserving simplifications:
+///  leading nullable class-repeats are stripped and the operators' operands are wrapped to single atoms.
 ///
 /// What:
 ///  splits top-level `&` operands,
 ///  normalizes and escape-fixes each,
-///  strips the leading
-/// redundant repeat off the positive operand,
+///  strips the leading redundant repeat off the positive operand,
 ///  then wraps `|` and `&` operands.
 ///  Why:
-///  the port
-/// keeps the rule's full match shape (delimiters,
+///  the port keeps the rule's full match shape (delimiters,
 ///  interior repeats,
-///  trailer) while adapting
-/// it to the engine's grammar and clearing the compile-time blowup on leading context.
+///  trailer) while adapting it to the engine's grammar and clearing the compile-time blowup on leading context.
 fn faithful_port(pattern: &str) -> String {
     let operands = split_top_level(pattern, b'&');
     if operands.len() == 1 {
@@ -176,8 +159,7 @@ fn faithful_port(pattern: &str) -> String {
 /// Reports whether porting `pattern` strips a leading redundant class-repeat.
 ///
 /// What:
-///  recomputes the positive operand's dialect body and checks whether the leading strip
-/// shortens it.
+///  recomputes the positive operand's dialect body and checks whether the leading strip shortens it.
 ///  Why:
 ///  the review report records this semantics-preserving simplification.
 fn leading_stripped(pattern: &str) -> bool {
@@ -200,20 +182,16 @@ const MONGODB_PREFIX: &str = "\\b(mongodb";
 
 /// Credential-bearing core the mongodb rule is reshaped to:
 ///  the scheme,
-///  bounded user and
-/// password phases,
+///  bounded user and password phases,
 ///  and the `@` delimiter.
-///  The delimiter-excluding user and password classes
-/// keep the phases deterministic,
+///  The delimiter-excluding user and password classes keep the phases deterministic,
 ///  and dropping the non-secret host,
 ///  port,
 ///  replica-set,
-///  and path
-/// suffix removes the nested counters that determinized past the engine's DFA state cap.
+///  and path suffix removes the nested counters that determinized past the engine's DFA state cap.
 ///
 /// This pattern text does not self-match the compiled rule (probed 2026-07-20):
-///  the rule
-/// requires `://` immediately after the scheme,
+///  the rule requires `://` immediately after the scheme,
 ///  but this text interposes `(?:\+srv)?`.
 const MONGODB_CORE: &str = "\\bmongodb(?:\\+srv)?://[!-9;-~]{3,50}:[!-?A-~]{3,88}@";
 
@@ -224,17 +202,14 @@ const MONGODB_CORE: &str = "\\bmongodb(?:\\+srv)?://[!-9;-~]{3,50}:[!-?A-~]{3,88
 ///  for the curl rule,
 ///  drops the leading `\bcurl\b` context and the cross-line window,
 /// retains a line-start or horizontal-whitespace option boundary,
-///  and ports the
-/// `(?:-u|--user)` credential shape onward;
+///  and ports the `(?:-u|--user)` credential shape onward;
 ///  for the mongodb rule,
-///  emits the credential-bearing
-/// core directly;
+///  emits the credential-bearing core directly;
 ///  every other rule is ported whole.
 ///  Why:
 ///  rule 172 is the only cross-line rule
 /// and its separately-tokenized credential pair is the payload,
-///  and rule 518 otherwise
-/// determinizes past the state cap while its non-secret URI suffix carries no leak.
+///  and rule 518 otherwise determinizes past the state cap while its non-secret URI suffix carries no leak.
 fn port_pattern(pattern: &str) -> (String, bool) {
     if pattern.starts_with(CURL_PREFIX) {
         let idx = pattern
@@ -253,17 +228,13 @@ fn port_pattern(pattern: &str) -> (String, bool) {
 ///
 /// What:
 ///  mirrors the scanner's `rule::parse` exactly:
-///  a line of two or more bytes starting
-/// with `/` whose LAST `/` leaves an all-lowercase flags tail is a regex rule;
-///  the body is
-/// between the first and last `/`.
+///  a line of two or more bytes starting with `/` whose LAST `/` leaves an all-lowercase flags tail is a regex rule;
+///  the body is between the first and last `/`.
 ///  Why:
 ///  a rule body carries unescaped `/` (URLs,
-///  `[.../]`
-/// classes),
+///  `[.../]` classes),
 ///  so anchoring on the last `/` (not the first) matches the loader;
-///  anything else
-/// is a literal line and returns `None`.
+///  anything else is a literal line and returns `None`.
 fn extract(line: &str) -> Option<(&str, &str)> {
     if line.len() < 2 || !line.starts_with('/') {
         return None;
@@ -419,9 +390,7 @@ fn classify(
 ///  passes non-`/` lines (section headers,
 ///  literals,
 ///  comments,
-///  blanks) through
-/// byte-identically and rewrites each `/PATTERN/FLAGS` line to `/PORTED/` with flags
-/// dropped.
+///  blanks) through byte-identically and rewrites each `/PATTERN/FLAGS` line to `/PORTED/` with flags dropped.
 ///  Why:
 ///  the 1-based line alignment is load-bearing for differential review,
 /// and the tail-format section headers stage one emits must reach the output untouched.
