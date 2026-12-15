@@ -456,7 +456,8 @@ never given a planning round or a page of its own.
 
 LXO:
 Use local resources first.
-Once 75% of the machine's memory or processor is in use,
+Once 75% or more of any local resource is in use,
+whatever it is,
 prefer external resources for new work.
 Work that cannot run locally also goes there.
 

@@ -8,16 +8,18 @@ recorded 2026-12-15T18:51:35-05:00:
 I'm also changing the Beam rule to fallback to on demand if spot is unavailable."
 
 - Local resources still come first.
-  Once the machine is at 75% or more,
+  Once any local resource is at 75% or more,
   new work goes to external resources by preference.
 - External compute is `beam`,
   on spot capacity,
   and on on-demand capacity when spot is unavailable.
-- The owner's words do not say what is measured.
-  The session took it as memory or processor,
-  whichever reaches 75% first,
-  with memory read as what is not available to a new program (`MemAvailable`),
-  and said so to the owner.
+- Asked what the 75% is of,
+  the owner wrote,
+  recorded 2026-12-15T18:54:57-05:00:
+  "75% of anything.
+  Literally anything,
+  to keep the rule general."
+  So no list of resources belongs in the rule.
 - The next section's sentences on spot only,
   on no on-demand capacity and on staying local while spot is unavailable are superseded.
   Its word on OVH stands:
