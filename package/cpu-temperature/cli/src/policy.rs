@@ -236,7 +236,14 @@ pub fn survey(root: &Path) -> io::Result<Survey> {
             // Fall back to the frequency the policy itself reports.
             return read_frequency(&directory.join(RUNNING));
         });
-        if let Ok(current) = reported {
+        // What
+        // Only a reading above this policy's own floor is a frequency a core ran at.
+        // Why
+        // An idle core rests at the floor, and starting a cut from that reading
+        // would cross this policy's whole range in one step.
+        if let Ok(current) = reported
+            && current > floor
+        {
             // Keep the highest frequency any policy reports.
             running = Some(running.map_or(current, |highest: u64| {
                 return highest.max(current);

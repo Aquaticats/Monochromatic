@@ -170,6 +170,16 @@ impl Fixture {
         &self,
         name: &str,
     ) -> PathBuf {
+        return self.policy_with_floor(name, FLOOR);
+    }
+
+    /// Stage a CPUFreq policy whose floor is its own,
+    /// as a mixed-core host reports.
+    fn policy_with_floor(
+        &self,
+        name: &str,
+        floor: u64,
+    ) -> PathBuf {
         // Add a CPUFreq policy without changing any existing one.
         let path = self.runtime().join("cpufreq").join(name);
         // Create the directory tree for the named policy.
@@ -177,7 +187,7 @@ impl Fixture {
         // Populate the fixture's Linux frequency attributes.
         fs::write(path.join("cpuinfo_max_freq"), MAXIMUM.to_string())
             .expect("write hardware maximum");
-        fs::write(path.join("scaling_min_freq"), FLOOR.to_string()).expect("write frequency floor");
+        fs::write(path.join("scaling_min_freq"), floor.to_string()).expect("write frequency floor");
         fs::write(path.join("scaling_max_freq"), MAXIMUM.to_string())
             .expect("write initial ceiling");
         // A released policy runs at its own maximum until the fixture lowers it.
@@ -505,6 +515,50 @@ fn cuts_below_the_running_frequency() {
     assert_eq!(fixture.ceiling("policy0"), running - per_degree() * 3);
 }
 
+/// The ceiling keeps advancing while one policy refuses its write.
+#[test]
+fn advances_the_ceiling_while_one_policy_fails() {
+    let fixture = Fixture::new();
+    // Make the second ceiling absent to keep its write failing on both passes.
+    let second = fixture.policy("policy1");
+    fs::remove_file(second.join("scaling_max_freq")).expect("remove one test ceiling");
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let first = watcher.step();
+    assert!(first.error.is_some());
+    assert!(
+        first
+            .lines
+            .iter()
+            .any(|line| return line.contains("holds the CPUFreq ceilings")),
+        "{:?}",
+        first.lines
+    );
+    // The policy that failed must not send the next pass back to the released ceiling.
+    let second_pass = watcher.step();
+    assert!(second_pass.error.is_some());
+    assert_eq!(fixture.ceiling("policy0"), MAXIMUM - per_degree() * 6);
+}
+
+/// A reading at a policy's own floor never starts a cut,
+/// even while it is the highest one visible.
+#[test]
+fn ignores_a_reading_at_a_policy_own_floor() {
+    let fixture = Fixture::new();
+    // The second policy's floor sits over the first policy's floor.
+    let raised = FLOOR + 500_000;
+    fixture.policy_with_floor("policy1", raised);
+    // Both policies rest at their own floors, which is where idle cores sit.
+    fixture.running("policy0", FLOOR);
+    fixture.running("policy1", raised);
+    let mut watcher = fixture.watcher();
+    fixture.request("80");
+    let outcome = watcher.step();
+    assert!(outcome.error.is_none(), "{:?}", outcome.error);
+    // The released ceiling stays the base instead of the raised floor.
+    assert_eq!(fixture.ceiling("policy1"), MAXIMUM - per_degree() * 3);
+}
+
 /// A cut starts from the hardware's average frequency when a policy reports one.
 #[test]
 fn starts_a_cut_from_the_hardware_average() {
@@ -520,18 +574,31 @@ fn starts_a_cut_from_the_hardware_average() {
     assert_eq!(fixture.ceiling("policy0"), average - per_degree() * 3);
 }
 
-/// A reading that stays too hot at the floor is reported and keeps the floor.
+/// A reading that stays over the target at the floor is reported and keeps the floor,
+/// while a reading under the target is not.
 #[test]
-fn reports_readings_over_the_aim_at_the_floor() {
+fn reports_readings_over_the_target_at_the_floor() {
     let fixture = Fixture::new();
     let mut watcher = fixture.watcher_with(HEADROOM, steep_law());
     fixture.request("80");
-    // One degree over the aim is all the steep law needs to cross the whole range.
-    fixture.sample(AIM + MILLIDEGREES);
+    // One degree over the target is all the steep law needs to cross the whole range.
+    fixture.sample(TARGET + MILLIDEGREES);
     let outcome = watcher.step();
-    let message = outcome.error.expect("report the unmet aim").to_string();
+    let message = outcome
+        .error
+        .expect("report the target at the floors")
+        .to_string();
     assert!(message.contains("at the CPUFreq floors"), "{message}");
     assert_eq!(fixture.ceiling("policy0"), FLOOR);
+
+    // The aim sits under the target, and holding it is not a violation of the number.
+    let under = Fixture::new();
+    let mut aimed = under.watcher_with(HEADROOM, steep_law());
+    under.request("80");
+    under.sample(TARGET);
+    let held = aimed.step();
+    assert!(held.error.is_none(), "{:?}", held.error);
+    assert_eq!(under.ceiling("policy0"), FLOOR);
 }
 
 /// A cold reading asks for more than the hardware has,

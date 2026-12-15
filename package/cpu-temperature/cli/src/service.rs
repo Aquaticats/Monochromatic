@@ -267,13 +267,14 @@ impl Watcher {
                 self.ceiling = Some(policies.range.floor);
                 self.previous_sample = None;
                 // Attempt every policy even if the selected sensor has disappeared.
-                limit_all(
+                let applied = limit_all(
                     &policies,
                     &self.paths.runtime,
                     policies.range.floor,
                     &mut self.requested,
-                )?;
+                );
                 self.record_mode(true, lines);
+                applied?;
                 // Let the service log the missing sensor and retry at the next sample.
                 return Err(error);
             }
@@ -304,16 +305,22 @@ impl Watcher {
             self.record_mode(false, lines);
             return Ok(());
         }
-        // Preserve all policy-specific write failures for the service log.
-        limit_all(&policies, &self.paths.runtime, ceiling, &mut self.requested)?;
+        // What
+        // Keep the pass state even when one policy refused its write.
+        // Why
+        // The next pass must continue from this ceiling and compare with this
+        // reading, instead of starting again from the released maximum; the
+        // policy that failed is retried on that pass.
+        let applied = limit_all(&policies, &self.paths.runtime, ceiling, &mut self.requested);
         self.ceiling = Some(ceiling);
         self.previous_sample = Some(sample);
         self.record_mode(true, lines);
-        if ceiling <= policies.range.floor && sample > aim {
+        // Preserve all policy-specific write failures for the service log.
+        applied?;
+        if ceiling <= policies.range.floor && sample > i32::from(degrees) * MILLIDEGREES {
             // The setting stays active and keeps sampling at every policy's floor.
             return Err(io::Error::other(format!(
-                "CPU temperature stays above the {} °C aim at the CPUFreq floors, so setMaxCpuTemp needs a higher target",
-                aim / MILLIDEGREES
+                "CPU temperature stays above the {degrees} °C target at the CPUFreq floors, so setMaxCpuTemp needs a higher target"
             )));
         }
         // This pass successfully updated the controller.
