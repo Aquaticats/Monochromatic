@@ -175,3 +175,66 @@ changing nothing on the machine.
 What the session did:
 it started that round,
 and filed the gap that hid the line for 5 hours 49 minutes as issue 6970.
+
+### Told what the trace found: keep watching, and read what others report
+
+Added at 2026-12-15T15:27:32-05:00.
+The trace found that the line means CPU 2 missed a 50 microsecond handshake with the boot CPU,
+which the kernel logs at info level,
+once per boot,
+and then tries again
+([the troubleshooting record](../troubleshooting/linux-clocksource-watchdog-remote-cpu-read-timed-out-is-a-50-microsecond-handshake-miss.md)).
+Asked whether to keep watching,
+to arm a root trace,
+or to treat the line as noise,
+the owner typed,
+between 2026-12-15T15:20:04-05:00 and 2026-12-15T15:22:31-05:00:
+
+> Keep watching,
+> and check what others are saying,
+> especially with CO and PBO.
+
+and a little later,
+between 2026-12-15T15:22:31-05:00 and 2026-12-15T15:23:47-05:00:
+
+> Oh and:
+> Find out why it's info instead of something worse or less worse.
+
+CO is AMD's Curve Optimizer and PBO is Precision Boost Overdrive.
+
+What the session did:
+it started one read-only round on what others report about the line with those two settings,
+and another on why the kernel prints it at info level.
+Nothing was changed on the machine.
+
+## The eight issues that waited only for a sign-off
+
+Reading rounds had kept eight issues out of the closes because their own record says the work is merged and only the owner's sign-off is missing.
+A further round checked each one's claims against `origin/main`
+([its record](../audit/eight-issues-that-wait-for-the-owners-sign-off-checked-against-main-2026-12-15.md)):
+for four everything asked stands,
+and for four a named part is missing.
+
+Asked which of the first four to sign off,
+the owner ticked all of them:
+
+> 6326 mise task arguments,
+> 6439 cargo-shadow status 69,
+> 6474 owned test children,
+> 6650 nested-scope control
+
+Asked what becomes of the other four
+(6376,
+6380,
+6420 and 6435),
+the owner chose:
+
+> Keep open,
+> name remainder (Recommended)
+
+Both answers came between 2026-12-15T15:25:46-05:00 and 2026-12-15T15:27:32-05:00.
+
+What the session did:
+it closed the four signed off,
+each with a comment that names the check,
+and left one comment on each of the other four saying what stands and what is missing.
