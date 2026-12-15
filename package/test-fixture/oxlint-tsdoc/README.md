@@ -9,6 +9,7 @@ The fixture has valid and invalid TypeScript source trees.
    documented declarations,
    documented locals,
    `@example` coverage,
+   mutation contracts,
    and ignored file extensions
 - `src/invalid/`:
    intentionally broken TSDoc covering missing documentation,
@@ -19,4 +20,5 @@ The fixture has valid and invalid TypeScript source trees.
    structural problems,
    tag validation failures,
    yields issues,
+   mutation-contract issues,
    and single-line TSDoc autofix cases
