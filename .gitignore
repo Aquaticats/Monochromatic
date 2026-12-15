@@ -296,7 +296,7 @@ captures/
 /package/agent-harness-shared/neuralwatt-listing/src/generated/
 /package/pi-plugin/neuralwatt/src/generated/
 
-# Fuzzing scratch corpora; committed seeds live in tracked seeds/<target>/ siblings
+# Fuzzing scratch corpora; committed seeds live in tracked seed/<target>/ siblings
 # passed to libFuzzer as a second corpus dir.
 /package/forbidden-strings/cli.fuzz/corpus/
 /package/forbidden-strings/core.fuzz/corpus/
