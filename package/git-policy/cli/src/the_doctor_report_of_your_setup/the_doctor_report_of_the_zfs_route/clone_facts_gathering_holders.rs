@@ -73,12 +73,12 @@ pub(crate) fn holders_of(
         }
     };
     let mut holders: Vec<NamespaceHold> = Vec::new();
-    for held in &scan.holders {
+    for held in scan.holders {
         holders.push(NamespaceHold {
-            namespace: held.namespace.clone(),
+            namespace: held.namespace,
             representative_pid: held.task,
             source: String::from(clone),
-            mount_point: held.mount_point.clone(),
+            mount_point: held.mount_point,
         });
     }
     if !scan.own_mounts.is_empty() {
@@ -86,18 +86,18 @@ pub(crate) fn holders_of(
             .own_namespace
             .as_deref()
             .unwrap_or(THE_READERS_OWN_NAMESPACE);
-        for mount_point in &scan.own_mounts {
+        for mount_point in scan.own_mounts {
             holders.push(NamespaceHold {
                 namespace: String::from(own),
                 representative_pid: caller_task,
                 source: String::from(clone),
-                mount_point: mount_point.clone(),
+                mount_point,
             });
         }
     }
     return HolderFacts {
         clone: String::from(clone),
         holders,
-        incomplete: scan.incomplete.clone(),
+        incomplete: scan.incomplete,
     };
 }

@@ -89,7 +89,7 @@ pub struct TheHoldersOfOneClone {
     /// and nothing when it could not be read.
     pub own_namespace: Option<String>,
     /// Every read the scan could not complete,
-    /// in the scan's own words.
+    /// in order. Consecutive task paths can share the cause and the path pattern.
     pub incomplete: Vec<String>,
 }
 
@@ -152,7 +152,7 @@ pub fn holders_of(scan: &HolderScan) -> TheHoldersOfOneClone {
             .map(|mount| return mount.mount_point.clone())
             .collect(),
         own_namespace: scan.own_namespace.clone(),
-        incomplete: scan.incomplete.iter().map(the_scans_own_words).collect(),
+        incomplete: describe_incomplete_reads(&scan.incomplete),
     };
 }
 
@@ -171,6 +171,79 @@ fn a_task_number(task: &Path) -> u32 {
         .and_then(|name| return name.to_str())
         .and_then(|text| return text.parse().ok())
         .unwrap_or(0);
+}
+
+/// What:
+///  Recognize exactly a numeric process and thread in an unreadable Linux namespace link.
+/// Why:
+///  A different path or a different failure must keep its own explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function taskNumbers(read: IncompleteRead): [string, string] | undefined
+/// ```
+fn task_numbers(read: &IncompleteRead) -> Option<(&str, &str)> {
+    let IncompleteRead::NamespaceLinkUnreadable {
+        thread,
+        ..
+    } = read
+    else {
+        return None;
+    };
+    let (process, task) = thread
+        .to_str()?
+        .strip_prefix("/proc/")?
+        .split_once("/task/")?;
+    for number in [process, task] {
+        if number.is_empty() || !number.as_bytes().iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+    }
+    return Some((process, task));
+}
+
+/// What:
+///  Keep one entry per failed read. Adjacent unreadable thread paths share their explanation.
+/// Why:
+///  The report counts the entries before joining them. One real scan had 1,023 such paths,
+///  and every process and thread number matters when a person checks what the scan missed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function describeIncompleteReads(reads: IncompleteRead[]): string[]
+/// ```
+fn describe_incomplete_reads(reads: &[IncompleteRead]) -> Vec<String> {
+    let mut lines = Vec::with_capacity(reads.len());
+    let mut group_started = false;
+    let mut remaining = reads.iter().peekable();
+    while let Some(read) = remaining.next() {
+        if let Some((process, task)) = task_numbers(read)
+            && (group_started
+                || remaining
+                    .peek()
+                    .is_some_and(|next| return task_numbers(next).is_some()))
+        {
+            let mut entry = if group_started {
+                String::new()
+            } else {
+                format!(
+                    "{} at /proc/PID/task/TID (PID/TID, one number when the IDs match) ",
+                    read.kind()
+                )
+            };
+            entry.push_str(process);
+            if task != process {
+                entry.push('/');
+                entry.push_str(task);
+            }
+            lines.push(entry);
+            group_started = true;
+        } else {
+            lines.push(the_scans_own_words(read));
+            group_started = false;
+        }
+    }
+    return lines;
 }
 
 /// What:
