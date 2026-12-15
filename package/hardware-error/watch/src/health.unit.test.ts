@@ -14,6 +14,7 @@ import {
 import { MILLISECONDS_PER_SECOND, } from './constants.ts';
 import {
   DENIED,
+  NOT_FOUND,
   type Found,
 } from './found.ts';
 import type { JournalReader, } from './journal-reader.ts';
@@ -55,7 +56,7 @@ const BOOT_ID = '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f';
 /**
  The path one recorded Btrfs device publishes its error counters at.
  */
-const ERROR_STATS_PATH = '/sys/btrfs/0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f/devinfo/1/error_stats';
+const ERROR_STATS_PATH = '/sys/btrfs/the-file-system/devinfo/1/error_stats';
 
 /**
  The recorded host's files, without the Btrfs error stats one test writes.
@@ -193,6 +194,40 @@ function errorStats(value: number,): string {
 }
 
 /**
+ Wraps a recorded host so listing a path with no recorded children answers the absence, which is what
+ the live reader answers for a folder that is not there (such as `/sys/fs/btrfs/features/devinfo`).
+ 
+ @param base - the recorded host's reader
+ 
+ @returns a reader that distinguishes an absent folder from an empty one
+
+ @example
+ ```ts
+ const tree = withAbsentFolders(recordedHost(HOST,).tree,);
+ ```
+ */
+function withAbsentFolders(base: TreeReader,): TreeReader {
+  return {
+    exists: base.exists,
+    read: base.read,
+    list: async function list(path: string,): Promise<Found<readonly TreeEntry[]>> {
+      /**
+       The recorded children the base reader answers for this path.
+       */
+      const listed = await base.list(path,);
+      if (!listed.found) return listed;
+      /**
+       Whether the recorded folder has any child and exists at all.
+       */
+      const empty = listed.value.length === 0;
+      const present = await base.exists(path,);
+      if (empty && (!present)) return NOT_FOUND;
+      return listed;
+    },
+  };
+}
+
+/**
  Wraps a recorded host so one file's read is refused, as an account that may not read it sees.
  
  @param base - the recorded host's reader
@@ -221,6 +256,42 @@ function refusingErrorStats({
     read: function read(path: string,): Promise<Found<string>> {
       if (denied.value && (path === ERROR_STATS_PATH)) return Promise.resolve(DENIED,);
       return base.read(path,);
+    },
+  };
+}
+
+/**
+ Wraps a recorded host so one file system's devinfo folder listing is refused, as an account that may not
+ read it sees.
+ 
+ @param base - the recorded host's reader
+ 
+ @param deniedPath - the devinfo folder path to refuse
+ 
+ @param denied - a mutable flag the test turns off to let the listing answer
+ 
+ @returns the reader that refuses that devinfo listing while the flag is set
+
+ @example
+ ```ts
+ const tree = refusingDevinfo({ base, deniedPath: '/sys/btrfs/x/devinfo', denied, },);
+ ```
+ */
+function refusingDevinfo({
+  base,
+  deniedPath,
+  denied,
+}: Readonly<{
+  base: TreeReader;
+  deniedPath: string;
+  denied: { value: boolean };
+}>): TreeReader {
+  return {
+    exists: base.exists,
+    read: base.read,
+    list: function list(path: string,): Promise<Found<readonly TreeEntry[]>> {
+      if (denied.value && (path === deniedPath)) return Promise.resolve(DENIED,);
+      return base.list(path,);
     },
   };
 }
@@ -670,6 +741,141 @@ await describe({
             },);
             expect(report.findings,).toHaveLength(1,);
             expect(report.lines.join('\n',),).toContain('1 attested zfs-pool-health',);
+          },
+        },),
+        it({
+          name: 'passes over features beside a clean file system and reports no failed source',
+          fn: async function featuresBesideClean() {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'health-btrfs-features-clean-',),);
+            const poolFile = join(folder.path, 'pool.txt',);
+            await writeFile(poolFile, `${HEALTHY_POOL_LINE}\n`, 'utf8',);
+            const paths = pathsFor({
+              stateDir: join(folder.path, 'state',),
+              poolFile,
+            },);
+            const tree = withAbsentFolders(recordedHost({
+              ...HOST,
+              '/sys/btrfs/features/acl': '1\n',
+              '/sys/btrfs/features/block_group_tree': '1\n',
+              '/sys/btrfs/features/compress_zstd': '1\n',
+              [ERROR_STATS_PATH]: errorStats(0,),
+            },).tree,);
+            const previous = await readCounters({
+              tree,
+              paths,
+            },);
+            const recorded = { findings: [], notifications: [], warnings: [], said: [], } as Recorded;
+            const snapshot = await counterPass({
+              context: contextFor({
+                tree,
+                paths,
+                recorded,
+              },),
+              previous,
+              at: '2026-11-29T06:00:00-05:00',
+            },);
+            expect(recorded.findings,).toEqual([],);
+            expect(recorded.warnings,).toEqual([],);
+            expect(snapshot.btrfsErrorStats?.unreadable ?? '',).toBe('',);
+            expect(snapshot.btrfsErrorStats?.fileSystems,).toHaveLength(1,);
+            expect(snapshot.btrfsErrorStats?.fileSystems?.[0]?.lastNonZero,).toBe('',);
+          },
+        },),
+        it({
+          name: 'records a non-zero count in a file system beside features',
+          fn: async function featuresBesideDirty() {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'health-btrfs-features-dirty-',),);
+            const poolFile = join(folder.path, 'pool.txt',);
+            await writeFile(poolFile, `${HEALTHY_POOL_LINE}\n`, 'utf8',);
+            const paths = pathsFor({
+              stateDir: join(folder.path, 'state',),
+              poolFile,
+            },);
+            const tree = withAbsentFolders(recordedHost({
+              ...HOST,
+              '/sys/btrfs/features/acl': '1\n',
+              '/sys/btrfs/features/block_group_tree': '1\n',
+              '/sys/btrfs/features/compress_zstd': '1\n',
+              [ERROR_STATS_PATH]: errorStats(2,),
+            },).tree,);
+            const previous = await readCounters({
+              tree,
+              paths,
+            },);
+            const recorded = { findings: [], notifications: [], warnings: [], said: [], } as Recorded;
+            await counterPass({
+              context: contextFor({
+                tree,
+                paths,
+                recorded,
+              },),
+              previous,
+              at: '2026-11-29T06:00:00-05:00',
+            },);
+            expect(recorded.warnings,).toEqual([],);
+            expect(recorded.findings,).toHaveLength(1,);
+            expect(recorded.findings[0]?.kind,).toBe('btrfs-error-stats',);
+            expect(recorded.findings[0]?.message,).toContain('write_errs 2',);
+          },
+        },),
+        it({
+          name: 'records one readable file system\'s non-zero count and names another unreadable file system once',
+          fn: async function oneReadableOneUnreadable() {
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'health-btrfs-two-systems-',),);
+            const poolFile = join(folder.path, 'pool.txt',);
+            await writeFile(poolFile, `${HEALTHY_POOL_LINE}\n`, 'utf8',);
+            const paths = pathsFor({
+              stateDir: join(folder.path, 'state',),
+              poolFile,
+            },);
+            const base = withAbsentFolders(recordedHost({
+              ...HOST,
+              '/sys/btrfs/features/acl': '1\n',
+              '/sys/btrfs/good-file-system/devinfo/1/error_stats': errorStats(2,),
+              '/sys/btrfs/unreadable-file-system/devinfo/1/error_stats': errorStats(0,),
+            },).tree,);
+            const denied = { value: true, };
+            const tree = refusingDevinfo({
+              base,
+              deniedPath: '/sys/btrfs/unreadable-file-system/devinfo',
+              denied,
+            },);
+            const previous = await readCounters({
+              tree,
+              paths,
+            },);
+            const recorded = { findings: [], notifications: [], warnings: [], said: [], } as Recorded;
+            const first = await counterPass({
+              context: contextFor({
+                tree,
+                paths,
+                recorded,
+              },),
+              previous,
+              at: '2026-11-29T06:00:00-05:00',
+            },);
+            expect(recorded.findings,).toHaveLength(1,);
+            expect(recorded.findings[0]?.kind,).toBe('btrfs-error-stats',);
+            expect(recorded.findings[0]?.message,).toContain('write_errs 2',);
+            expect(recorded.warnings,).toHaveLength(1,);
+            expect(recorded.warnings[0],).toContain('btrfs-error-stats',);
+            expect(recorded.warnings[0],).toContain('the file system',);
+            expect(recorded.warnings[0],).toContain('refused');
+            expect(recorded.warnings[0],).not.toContain('unreadable-file-system',);
+            expect(first.btrfsErrorStats?.fileSystems,).toHaveLength(2,);
+            const second = await counterPass({
+              context: contextFor({
+                tree,
+                paths,
+                recorded,
+              },),
+              previous: first,
+              at: '2026-11-29T06:01:00-05:00',
+            },);
+            expect(recorded.warnings,).toHaveLength(1,);
+            expect(recorded.findings,).toHaveLength(1,);
+            expect(second.btrfsErrorStats?.fileSystems,).toHaveLength(2,);
+            denied.value = false;
           },
         },),
         it({

@@ -409,9 +409,14 @@ Written 2026-12-15T15:05:16-05:00 for the session that merges issue 6968's branc
 The older sections stay as the record they are.
 
 The installed watcher's counter pass now reads the first line of `zpool status -x` and every non-zero line
-of `/sys/fs/btrfs/*/devinfo/*/error_stats` at every pass,
+of the `error_stats` file under each Btrfs file system's `devinfo` folder at every pass,
 beside the interrupt rows,
 machine-check block counters and PCIe AER counters.
+A folder under `/sys/fs/btrfs` is a file system only when it holds a `devinfo` folder;
+`/sys/fs/btrfs/features` (and `debug` with `CONFIG_BTRFS_DEBUG`) is an attribute group the kernel puts beside
+the per-file-system folders and is passed over silently (`fs/btrfs/sysfs.c`, v7.3.8).
+Each file system is read and compared on its own, so one unreadable file system never hides another's
+reading, and messages call it `the file system` without writing the private identifier anywhere.
 So the transient `hardware-error-watch-counters.service` is no longer needed,
 and after a boot the one installed unit does all of the watch with no person or session starting anything.
 The counter findings are recorded before the pool and Btrfs reads run,
@@ -457,7 +462,8 @@ What a session on this workstation must do once the branch is merged into `main`
 5.  After at least one counter pass (a minute),
     confirm the live readings in `~/.local/state/hardware-error-watch/state.json`:
    `lastCounters.poolHealth.lastLine` reads `all pools are healthy` and
-   `lastCounters.btrfsErrorStats.lastNonZero` reads an empty string.
+   `lastCounters.btrfsErrorStats.fileSystems` has an entry with `lastNonZero` reading an empty string and no
+   `unreadable` field (the workstation's `features` folder is passed over, not reported as failed).
    `mise run //package/hardware-error/watch:since-boot` lists both sources among the sources read.
    A first reading that is not clean,
     or any later change,

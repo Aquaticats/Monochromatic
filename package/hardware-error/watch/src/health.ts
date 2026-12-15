@@ -103,25 +103,17 @@ export async function healthPass({
    */
   const findings: Finding[] = [];
   /**
-   The two step results, read in one loop for their findings.
+   The pool result's finding, or the absence.
    */
-  for (const result of [
-    poolResult,
-    btrfsResult,
-  ]) {
-    /**
-     The finding this source made, or the absence.
-     */
-    const { finding, } = result;
-    if (!finding.found) continue;
-    findings.push(finding.value,);
-  }
+  const { finding: poolFinding, } = poolResult;
+  if (poolFinding.found) findings.push(poolFinding.value,);
+  for (const finding of btrfsResult.findings) findings.push(finding,);
   /**
    The notices this pass says about a source that could not be read.
    */
   const notices: string[] = [];
   if (poolResult.notice !== undefined) notices.push(poolResult.notice,);
-  if (btrfsResult.notice !== undefined) notices.push(btrfsResult.notice,);
+  for (const notice of btrfsResult.notices) notices.push(notice,);
   return {
     poolHealth: poolResult.snapshot,
     btrfsErrorStats: btrfsResult.snapshot,

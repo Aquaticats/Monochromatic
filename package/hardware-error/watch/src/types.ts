@@ -429,18 +429,40 @@ export type PoolHealthSnapshot = {
 };
 
 /**
- What the watcher remembers about the Btrfs device error counters between passes.
- `lastNonZero` stays when an attempt cannot read the tree, so a refused folder is never taken as clean.
+ What the watcher remembers about one Btrfs file system's device error counters between passes.
+ `lastNonZero` stays when an attempt cannot read that file system, so a refused folder is never taken as clean.
  */
-export type BtrfsErrorStatsSnapshot = {
+export type BtrfsFileSystemSnapshot = {
   /**
-   The canonical non-zero error lines from the last readable pass, empty when every count was zero.
+   An opaque short key derived from the kernel's per-file-system folder name, so the identifier itself is
+   never written into a finding, a notice, or the state file.
+   */
+  readonly key: string;
+  /**
+   The canonical non-zero error lines from the last readable pass of this file system, empty when every
+   count was zero.
    */
   readonly lastNonZero?: string;
   /**
-   Why the latest attempt could not read the tree, when it could not.
+   Why the latest attempt could not read this file system, when it could not.
    */
   readonly unreadable?: string;
+};
+
+/**
+ What the watcher remembers about every Btrfs file system's device error counters between passes.
+ Each file system has its own snapshot, so one that cannot be read never hides another's reading.
+ */
+export type BtrfsErrorStatsSnapshot = {
+  /**
+   Why the latest attempt could not list the Btrfs sysfs root, when it could not.
+   A failure inside one file system is carried by that file system's snapshot instead.
+   */
+  readonly unreadable?: string;
+  /**
+   One snapshot per file system found under the root, keyed by the opaque key.
+   */
+  readonly fileSystems?: readonly BtrfsFileSystemSnapshot[];
 };
 
 /**

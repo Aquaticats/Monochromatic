@@ -1,6 +1,7 @@
-// Every Btrfs filesystem's per-device error counters, read at every counter pass: a first non-zero line is
-// a finding, every later change is a finding, and a tree that cannot be read is said once with its reason
-// and never taken as a clean reading.
+// Every Btrfs file system's per-device error counters, read at every counter pass: each file system is
+// read and compared on its own, a first non-zero line or any later change is a finding, and a file
+// system that cannot be read is said once with its reason and never taken as a clean reading. One
+// unreadable file system never hides another's reading.
 
 import {
   found,
@@ -8,12 +9,16 @@ import {
   type Found,
 } from './found.ts';
 import {
+  readFileSystem,
+} from './btrfs-file-system.ts';
+import {
   healthFinding,
   type Attempt,
 } from './health-reading.ts';
 import type { TreeReader, } from './read-tree.ts';
 import type {
   BtrfsErrorStatsSnapshot,
+  BtrfsFileSystemSnapshot,
   Finding,
 } from './types.ts';
 
@@ -23,158 +28,35 @@ import type {
 const KIND_BTRFS_ERROR_STATS = 'btrfs-error-stats';
 
 /**
- The folder under one filesystem's sysfs folder that holds every device's error counter file.
- */
-const BTRFS_DEVINFO_FOLDER = 'devinfo';
-
-/**
- The device error counter file Btrfs publishes under `devinfo/<device>/`.
- */
-const BTRFS_ERROR_STATS_FILE = 'error_stats';
-
-/**
- Says why a folder or file could not be read from the tree's answer.
+ Says why the Btrfs sysfs root could not be listed.
  
- @param path - the path that could not be read
+ @param root - the root path
  
- @param denied - whether the operating system refused this account the read
+ @param denied - whether the operating system refused this account the listing
  
- @returns the reason in words a reader can act on
+ @returns the reason in words a reader can act on, with no file system identifier
 
  @example
  ```ts
- whyUnreadable({ path: '/sys/fs/btrfs', denied: true, },);
+ whyRootUnreadable({ root: '/sys/fs/btrfs', denied: true, },);
  ```
  */
-function whyUnreadable({
-  path,
+function whyRootUnreadable({
+  root,
   denied,
 }: Readonly<{
-  path: string;
+  root: string;
   denied?: boolean;
 }>): string {
   return denied === true
-    ? `${path} refused this account the read`
-    : `${path} is not there`;
+    ? `${root} refused this account the read`
+    : `${root} is not there`;
 }
 
 /**
- Reads every non-zero line of every device's `error_stats` under the Btrfs sysfs root.
+ Compares one file system's readable reading with the snapshot the last pass left for it.
  
- @param tree - the host being read
- 
- @param root - the Btrfs sysfs root
- 
- @returns the non-zero lines with their file paths, or why the tree could not be read
-
- @example
- ```ts
- await readBtrfsLines({ tree, root: '/sys/fs/btrfs', },);
- ```
- */
-async function readBtrfsLines({
-  tree,
-  root,
-}: Readonly<{
-  tree: TreeReader;
-  root: string;
-}>): Promise<Attempt<readonly string[]>> {
-  /**
-   The filesystem folders under the Btrfs sysfs root.
-   */
-  const filesystems = await tree.list(root,);
-  if (!filesystems.found) {
-    return {
-      ok: false,
-      reason: whyUnreadable({
-        path: root,
-        ...(filesystems.denied === undefined ? {} : { denied: filesystems.denied, }),
-      },),
-    };
-  }
-  /**
-   The non-zero error lines gathered so far, each carrying the file it came from.
-   */
-  const rows: string[] = [];
-  for (const filesystem of filesystems.value) {
-    if (!filesystem.isDirectory) continue;
-    /**
-     The folder holding this filesystem's device folders.
-     */
-    const devinfo = `${root}/${filesystem.name}/${BTRFS_DEVINFO_FOLDER}`;
-    /**
-     This filesystem's device folders.
-     */
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- one filesystem at a time, in the order the kernel lists them, so the first unreadable device names itself before a later read could hide it. */
-    const devices = await tree.list(devinfo,);
-    if (!devices.found) {
-      return {
-        ok: false,
-        reason: whyUnreadable({
-          path: devinfo,
-          ...(devices.denied === undefined ? {} : { denied: devices.denied, }),
-        },),
-      };
-    }
-    for (const device of devices.value) {
-      if (!device.isDirectory) continue;
-      /**
-       This device's error counter file.
-       */
-      const file = `${devinfo}/${device.name}/${BTRFS_ERROR_STATS_FILE}`;
-      /**
-       The file's text, or the absence when it cannot be read.
-       */
-      /* oxlint-disable-next-line eslint/no-await-in-loop -- one device at a time, in the order the kernel lists them, so the first unreadable device names itself before a later read could hide it. */
-      const read = await tree.read(file,);
-      if (!read.found) {
-        return {
-          ok: false,
-          reason: whyUnreadable({
-            path: file,
-            ...(read.denied === undefined ? {} : { denied: read.denied, }),
-          },),
-        };
-      }
-      for (const line of read.value
-        .split('\n',)) {
-        /**
-         The line without surrounding whitespace.
-         */
-        const trimmed = line
-          .trim();
-        if (trimmed === '') continue;
-        /**
-         The line's whitespace-separated fields, whose second is the count.
-         */
-        const fields = trimmed.split(' ',)
-          .filter(function notEmpty(field,) {
-            return field !== '';
-          },);
-        /**
-         The count as the kernel printed it.
-         */
-        const [, countText,] = fields;
-        if (countText === undefined) continue;
-        /**
-         The count as a number, which is not zero for an error line.
-         */
-        const count = Number(countText,);
-        if (Number.isNaN(count,) || (count === 0)) continue;
-        rows.push(`${file}: ${trimmed}`,);
-      }
-    }
-  }
-  return {
-    ok: true,
-    value: rows,
-  };
-}
-
-/**
- Compares one readable Btrfs reading with the snapshot the last pass left.
- 
- @param previous - the snapshot the last pass left
+ @param previous - this file system's snapshot from the last pass
  
  @param nonZero - the canonical non-zero lines read now, empty when every count was zero
  
@@ -192,7 +74,7 @@ function btrfsReading({
   nonZero,
   at,
 }: Readonly<{
-  previous?: BtrfsErrorStatsSnapshot;
+  previous?: BtrfsFileSystemSnapshot;
   nonZero: string;
   at: string;
 }>): Found<Finding> {
@@ -205,7 +87,7 @@ function btrfsReading({
     return found(healthFinding({
       kind: KIND_BTRFS_ERROR_STATS,
       source: 'btrfs-error-stats',
-      message: `btrfs error stats not clean at its start: [${nonZero}]`,
+      message: `the file system: btrfs error stats not clean at its start: [${nonZero}]`,
       reason,
       at,
     },),);
@@ -214,15 +96,15 @@ function btrfsReading({
   return found(healthFinding({
     kind: KIND_BTRFS_ERROR_STATS,
     source: 'btrfs-error-stats',
-    message: `btrfs error stats changed from [${previous.lastNonZero}] to [${nonZero}]`,
+    message: `the file system: btrfs error stats changed from [${previous.lastNonZero}] to [${nonZero}]`,
     reason,
     at,
   },),);
 }
 
 /**
- Reads the Btrfs error counters and turns one attempt into the snapshot to keep, the finding it made and any
- first notice of a tree that could not be read.
+ Reads every file system under the Btrfs sysfs root and compares each with its own snapshot from the last
+ pass.
  
  @param tree - the host being read
  
@@ -232,7 +114,7 @@ function btrfsReading({
  
  @param at - ISO 8601 time of the pass
  
- @returns the snapshot, finding and notice
+ @returns the snapshot to keep, the findings, and any first notice of an unreadable source
 
  @example
  ```ts
@@ -251,39 +133,106 @@ export async function btrfsPass({
   at: string;
 }>): Promise<Readonly<{
   snapshot: BtrfsErrorStatsSnapshot;
-  finding: Found<Finding>;
-  notice?: string;
+  findings: readonly Finding[];
+  notices: readonly string[];
 }>> {
   /**
-   What this pass's Btrfs read gave.
+   The entries under the Btrfs sysfs root.
    */
-  const attempt = await readBtrfsLines({
-    tree,
-    root,
-  },);
-  if (!attempt.ok) {
+  const listed = await tree.list(root,);
+  if (!listed.found) {
+    /**
+     Why the root could not be listed.
+     */
+    const reason = whyRootUnreadable({
+      root,
+      ...(listed.denied === undefined ? {} : { denied: listed.denied, }),
+    },);
     return {
       snapshot: {
-        ...(previous?.lastNonZero === undefined ? {} : { lastNonZero: previous.lastNonZero, }),
-        unreadable: attempt.reason,
+        ...(previous?.fileSystems === undefined ? {} : { fileSystems: previous.fileSystems, }),
+        unreadable: reason,
       },
-      finding: NOT_FOUND,
-      ...(previous?.unreadable === attempt.reason
-        ? {}
-        : { notice: `SOURCES-FAILED btrfs-error-stats: ${attempt.reason}; the Btrfs error counts are not read as clean`, }),
+      findings: [],
+      notices: previous?.unreadable === reason
+        ? []
+        : [`SOURCES-FAILED btrfs-error-stats: ${reason}; the Btrfs error counts are not read as clean`,],
     };
   }
   /**
-   The canonical text of this pass's non-zero lines.
+   Each file system's snapshot from the last pass, by its opaque key.
    */
-  const nonZero = attempt.value
-    .join('; ',);
-  return {
-    snapshot: { lastNonZero: nonZero, },
-    finding: btrfsReading({
-      ...(previous === undefined ? {} : { previous, }),
+  const previousByKey = new Map((previous?.fileSystems ?? [])
+    .map(function toEntry(entry,) {
+      return [
+        entry.key,
+        entry,
+      ] as const;
+    },),);
+  /**
+   The file system snapshots this pass keeps.
+   */
+  const fileSystems: BtrfsFileSystemSnapshot[] = [];
+  /**
+   The findings this pass made, in the order the kernel lists the file systems.
+   */
+  const findings: Finding[] = [];
+  /**
+   The notices this pass says about file systems that could not be read.
+   */
+  const notices: string[] = [];
+  for (const entry of listed.value) {
+    if (!entry.isDirectory) continue;
+    /**
+     This folder's reading, or the absence when it is not a file system.
+     */
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- one file system at a time, in the kernel's order, so each file system is read and compared on its own. */
+    const reading = await readFileSystem({
+      tree,
+      root,
+      folderName: entry.name,
+    },);
+    if (!reading.found) continue;
+    /**
+     The filesystem's reading.
+     */
+    const { value, } = reading;
+    /**
+     This file system's snapshot from the last pass, when it had one.
+     */
+    const prior = previousByKey.get(value.key,);
+    if (value.unreadable !== undefined) {
+      fileSystems.push({
+        key: value.key,
+        ...(prior?.lastNonZero === undefined ? {} : { lastNonZero: prior.lastNonZero, }),
+        unreadable: value.unreadable,
+      },);
+      if (prior?.unreadable !== value.unreadable) {
+        notices.push(`SOURCES-FAILED btrfs-error-stats: ${value.unreadable}; the Btrfs error counts are not read as clean`,);
+      }
+      continue;
+    }
+    /**
+     This pass's non-zero error lines for this file system.
+     */
+    const nonZero = value.nonZero ?? '';
+    fileSystems.push({
+      key: value.key,
+      lastNonZero: nonZero,
+    },);
+    /**
+     The finding this file system's reading makes, when it is bad or changed.
+     */
+    const finding = btrfsReading({
+      ...(prior === undefined ? {} : { previous: prior, }),
       nonZero,
       at,
-    },),
+    },);
+    if (finding.found) findings.push(finding.value,);
+  }
+  return {
+    snapshot: { fileSystems, },
+    findings,
+    notices,
   };
 }
