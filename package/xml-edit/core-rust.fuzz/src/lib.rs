@@ -56,9 +56,10 @@ pub use generators::GeneratedDocument;
 mod generators_tests;
 
 /// What:
-/// Invariant tests with negative controls.
+/// Invariant tests with negative controls for the preservation and rejection checks.
 /// Why:
-/// Each check is shown to panic on doctored input.
+/// `assert_outside_unchanged` and `assert_usable_rejection` are shown to panic on doctored input;
+/// the other invariant checks run on healthy input only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

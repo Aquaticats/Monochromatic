@@ -48,7 +48,7 @@ pub mod coding;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * from './errors';
+/// export * from './error';
 /// ```
 pub mod error;
 

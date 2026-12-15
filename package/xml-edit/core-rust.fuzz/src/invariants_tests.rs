@@ -3,7 +3,8 @@
 //! with negative controls.
 //! Why:
 //!  A property check that cannot fail proves nothing,
-//!  so each invariant is run once on healthy input and once on deliberately broken input that must make it panic.
+//!  so `assert_outside_unchanged` and `assert_usable_rejection` are also run on deliberately broken input that must make them panic;
+//!  the other invariant checks run on healthy input only.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
