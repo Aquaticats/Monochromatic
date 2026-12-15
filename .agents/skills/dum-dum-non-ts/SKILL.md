@@ -478,8 +478,7 @@ Good:
 //! A loader whose tail expression carries its own dum-dum block
 /// What:
 ///     `fn load_rules(path: &str) -> Result<Vec<Rule>, String>`
-///     reads the rule file at `path`
-///     and builds one `Rule` per entry.
+///     reads the rule file at `path` and builds one `Rule` per entry.
 /// Why:
 ///     The caller gets every rule or one error saying what failed.
 ///
