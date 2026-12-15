@@ -5471,8 +5471,13 @@ and every step reads the state a kill at the step before it leaves:
   `<slot>.claim.<n>`,
   in `<common>/monochromatic-git-policy-cli/worktree-clones/v1/`.
   A live owner refuses the add with its process id.
-- With the claim held and no binding to resume,
-  check the root record of the worktrees parent and the proposed name.
+- With the claim held,
+  read the binding and check the proposed dataset name with the mount handler's own `slot_of`.
+  A name the handler rejects cannot resume an existing binding.
+  Preserve the binding and registration and stop before the mount wait.
+  A legal name with a binding takes the existing resume checks.
+  For a fresh add,
+  check the parent and proposed folder against the root identity store when the name is mountable.
   If the handler cannot accept a new folder there,
   release the claim and decline to the ordinary add only after proving the name vacant,
   the destruction plan absent and the clone dataset absent.
@@ -9551,7 +9556,7 @@ no space,
 no control character,
 no leading dot,
 and neither `.` nor `..`.
-The clone route's add refuses one character more than that rule does,
+The clone route's add also checks the dataset character set,
 early enough that the name is refused before the slot is taken,
 and before any record is written:
 the clone's dataset is `<container>/<slot>`,
@@ -9957,7 +9962,10 @@ and each refusal names the dataset and the way forward:
   and that component is a slot name:
   lowercase ASCII letters,
   digits and interior hyphens,
-  within `SLOT_NAME_MAXIMUM_BYTES` and the kernel's dataset-name bound;
+  within `SLOT_NAME_MAXIMUM_BYTES` and the handler's full dataset name budget.
+  The handler shares the probe's check and reserves the `@ready` suffix.
+  The remaining budget includes the parent and slash.
+  This keeps new clients compatible with installed handlers that apply this check;
 - the kernel calls it a filesystem (`DMU_OST_ZFS`) and not a snapshot;
 - its GUID is not zero and is canonical,
   because a receipt is filed under that number alone;

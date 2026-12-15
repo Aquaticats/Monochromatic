@@ -846,7 +846,15 @@ run the real Git unchanged.
   An add to that vacant name uses ordinary Git if no binding,
   destruction plan or clone dataset remains.
   This ordinary add keeps Git's own lock and checkout options.
-  Use a fresh name for a new ZFS clone.
+  For a ZFS clone use a fresh folder name such as `topic-2`.
+  Use lowercase ASCII letters and digits with hyphens only inside the name.
+  The handler reserves room for `@ready`,
+  leaving 249 bytes for the full dataset name including the parent and slash.
+  The Git branch name is independent of the folder name.
+  A name such as `releaseT2` can use ordinary Git when the folder is vacant and no binding,
+  removal plan or dataset stands in the way.
+  An older interrupted add at such a name needs
+  [a separate check](../../../doc/troubleshooting/git-zfs-worktree-name-accepted-by-the-client-and-refused-at-mount.md).
   See [the two cases of a locked add](../../../doc/troubleshooting/git-zfs-first-mount-and-repeated-worktree-name.md).
   A main checkout holding an untracked Git repository of its own,
   which the restore's `git clean --force -d` keeps,
