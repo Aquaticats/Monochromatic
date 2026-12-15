@@ -220,7 +220,7 @@ It has no entries for the IEC binary units (`kibibyte`,
 `mebibyte`,
 `gibibyte`),
 so any consumer that needs `KiB` / `MiB` / `GiB` display must hand-roll the format.
-That formatter (`formatBytes`) belongs in this package alongside `formatDuration` once it lands;
+That formatter (`formatBytes`) belongs in this package alongside `formatDuration`;
 SI byte display should go directly through `Intl.NumberFormat`.
 
 [i32]: https://github.com/tc39/proposal-intl-duration-format/issues/32
