@@ -44,10 +44,13 @@ the low-priority `WorkManager` job that `PeakSweepScheduler.enqueue` queues stay
 The sweep measures each track's true peak once and memoizes it
 (`PeakSweepWorker.kt`,
 `PeakMeasurer.kt`,
-`PeakCacheStore.kt`).
+`PeakCacheStore.kt`;
+since 2026-07-01 the cache lives in `rust/src/peak_cache.rs`,
+commit 94b28840a6).
 The per-track true-peak calculation is already native Rust
-(`rust/src/truepeak.rs` via `NativeBridge.nativeMeasureTruePeak`);
-what is in Kotlin is the sweep orchestration and the cache,
+(`rust/src/truepeak.rs` via `NativeBridge.nativeResolveGain` and `nativeWarmTrack`;
+originally `NativeBridge.nativeMeasureTruePeak`);
+what is in Kotlin is the sweep orchestration,
 so "the calc should have been Rust" does not describe the slow part.
 
 Three independent things made the Pixel 6 sweep never land,

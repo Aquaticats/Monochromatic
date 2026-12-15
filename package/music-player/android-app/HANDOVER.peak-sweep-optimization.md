@@ -14,7 +14,8 @@ Keep this updated as the optimization lands.
 Full-library true-peak scan in under 20 minutes on the owner's Pixel 6 (Tensor G1).
 A session goal loop is enforcing it.
 The baseline parallel sweep is ~30 minutes;
-the remaining gap needs the hot-versus-not-hot skip described below,
+the remaining gap needs the hot-versus-not-hot skip in "The lever to under 20 minutes:
+skip non-hot tracks",
 because the decode itself is a throttle-bound floor.
 
 ## Result
@@ -31,11 +32,13 @@ The accuracy tradeoff is deliberate and bounded,
 not zero:
 windowing can under-read a dynamic track whose only loud transient falls between windows.
 Verified against ffmpeg true peak over the WHOLE library (the local mirror,
-see below):
+see the validation in "The lever to under 20 minutes:
+skip non-hot tracks"):
 of 3604 windowed tracks,
 2 (0.06 percent) end above 0 dBFS and both by at most +0.6 dBTP,
 well inside the ~1 percent the owner accepts.
-See the validation below.
+See the validation in "The lever to under 20 minutes:
+skip non-hot tracks".
 
 ## Device and library facts (measured)
 
@@ -57,6 +60,10 @@ See the validation below.
    FLAC and MP3 carry ReplayGain tags that often include `REPLAYGAIN_TRACK_PEAK`
   (a sample peak,
    an even more direct hot/not signal).
+  (Note 2026-12-15:
+   ffprobe found no ReplayGain/R128 tags in these files;
+   see "The lever to under 20 minutes:
+   skip non-hot tracks".)
    The large lossless FLACs are also the slowest to decode,
    so skipping the non-hot ones saves the most.
    A real mix of hot and not-hot masters.
@@ -128,6 +135,9 @@ See the validation below.
    It now passes clean
   (max-lines,
    require-rustdoc).
+  (Note 2026-12-15:
+   the `lint:rust` task was deleted from this package's `mise.toml` in commit 0b49ae109e on 2026-10-06;
+   root `mise run lint` runs `lint:monochromatic-lint` over the Rust crate.)
 
 ## Optimization findings (this session)
 
@@ -222,7 +232,10 @@ still far under the 20-minute goal.
     committed (9eea1b840);
     clean full sweep timed at 6.7 min,
     under the 20-min goal;
-    `lint:rust` task added and passing (65c54476e);
+    `lint:rust` task added and passing (65c54476e;
+    note 2026-12-15:
+    removed in 0b49ae109e on 2026-10-06,
+    root `mise run lint` replaces it);
     accuracy claim corrected (f504aee6c).
 2. Optional further win:
     candidate-only oversampling (skip the three Catmull-Rom interpolations when `1.3 * window_max <= running_peak`,
@@ -270,7 +283,9 @@ still far under the 20-minute goal.
    only and pulls `ndk` with the `audio` feature,
     which `#[link]`s Android-only libaaudio,
     so it cannot link off-Android).
-    `measure_windowed_peak`'s accuracy is covered by the full-library ffmpeg miss check above;
+    `measure_windowed_peak`'s accuracy is covered by the full-library ffmpeg miss check in
+   "The lever to under 20 minutes:
+   skip non-hot tracks";
     the shared Catmull-Rom meter math is host-tested on the desktop twin
    (`desktop-app/src/truepeak_tests.rs`).
     A dedicated unit test would need either extracting the

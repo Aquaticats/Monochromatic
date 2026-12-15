@@ -9,7 +9,7 @@
 //
 // `measureAndCache` does the work for ONE track: it fingerprints the track,
 // short-circuits if the peak is already in the on-disk cache, otherwise hands
-// the actual audio decode to the native `measureTrackPeak` seam, and memoizes
+// the actual audio decode to the native `warmTrack` seam, and memoizes
 // the result.
 //
 // It deliberately does NOT persist (flush) the cache: the foreground play path
@@ -185,8 +185,7 @@ enum class SweepOutcome {
 //             (at an `await`-like point) and resume later without blocking the
 //             thread. Only other `suspend` functions (or a coroutine builder)
 //             may call it. Both helpers it calls (`TrackFingerprint.of`,
-//             `PeakCacheStore.get/put`, `measureTrackPeak`) are themselves
-//             `suspend`, which is why this one must be too.
+//             `warmTrack`) are themselves `suspend`, which is why this one must be too.
 //           - `fun measureAndCache` is the name.
 //           - `context: Context` is the first parameter: the app's system
 //             handle, used to resolve the URI's provider.

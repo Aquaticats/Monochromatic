@@ -25,14 +25,16 @@ the path.
 
 **Track identity**:
 A content URI (a SAF document URI or a MediaStore item URI),
-not a filesystem path.
+or a bare filesystem path for a file-backed track.
 _Avoid_:
 path,
 filename.
 
 **Live Updating**:
 On Android,
-a re-scan on app foreground and at launch,
+a debounced re-scan at launch,
+when the app returns to the foreground,
+and after a change notification from the MediaStore audio collection or the granted folder,
 not a real-time watcher.
 
 ## Relationships
@@ -45,5 +47,5 @@ not a real-time watcher.
 ## Flagged ambiguities
 
 - "watch the folder" has no literal Android implementation;
- it is resolved to the ON_RESUME re-scan above,
+ it is resolved to the debounced Live Updating re-scan,
    not a filesystem watcher.
