@@ -6,8 +6,7 @@
 //!  Every repair starts a program the person's environment resolves,
 //! and the lookup is one rule that reads nothing else of a run,
 //! so the Cargo,
-//! pnpm and toolchain repairs can share it
-//! without reaching the file that starts and waits for a child.
+//! pnpm and toolchain repairs can share it without reaching the file that starts and waits for a child.
 //! A missing program is a verdict the repair words,
 //! never a failure to start.
 //!

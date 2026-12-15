@@ -159,8 +159,7 @@ pub(super) fn place_slice(
 /// Why:
 ///   A job of the pool is a function and the state it reads
 /// (`blocking_jobs_within_the_budget.rs`),
-/// so the slice travels as values the job owns and
-///  may be taken again where no thread can start.
+/// so the slice travels as values the job owns and may be taken again where no thread can start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +202,7 @@ pub(super) fn place_a_slice_of(
 /// Why:
 ///   A job of the blocking pool must own what it reads,
 /// so the entries a walk made are shared instead of lent,
-/// and each
-///  job takes its own slice of them as one more share.
+/// and each job takes its own slice of them as one more share.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,14 +244,11 @@ pub(super) fn empty_answer() -> Option<Result<Vec<PathBuf>, String>> {
 ///   The entries,
 /// the source and the destination are shared with the jobs,
 /// which own what they read,
-/// and the process's one bound
-///  on blocking jobs covers every slice.
+/// and the process's one bound on blocking jobs covers every slice.
 /// The slices are started as tasks and collected in slice order:
-/// the ordered runners take their
-///  consumer as a borrow that is not `Send`
+/// the ordered runners take their consumer as a borrow that is not `Send`
 /// (`parallel_runner_on_the_runtime_awaiting.rs`),
-/// so neither runner can be awaited inside a task of another
-///  run,
+/// so neither runner can be awaited inside a task of another run,
 /// and this clone is one item of the Cargo repair's run.
 ///
 /// In TS you'd write (pseudocode):

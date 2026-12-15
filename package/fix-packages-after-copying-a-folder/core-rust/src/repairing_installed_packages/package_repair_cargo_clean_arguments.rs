@@ -4,8 +4,7 @@
 //! Why:
 //!  One list builds both clean faces,
 //! so the members and the switches each clean names can never drift apart,
-//! and the line a failed repair prints is the same command the filling of a build directory
-//! reports:
+//! and the line a failed repair prints is the same command the filling of a build directory reports:
 //! a printed line must work as pasted.
 //! `--locked` differs between the two faces and says in its own doc why.
 //!
@@ -33,12 +32,10 @@ pub(super) const PROGRAM: &str = "cargo";
 ///   `--offline` keeps the clean from reaching the network;
 /// one `--package` per member keeps registry and git dependencies.
 ///  `--locked` is not used here:
-/// a committed `Cargo.lock` that no longer matches its manifest (several do here) would make the clean
-///  fail,
+/// a committed `Cargo.lock` that no longer matches its manifest (several do here) would make the clean fail,
 /// and the person's own clean would not;
 /// the file is put back as checked out instead (`restore_lock`),
-/// which `SPEC.md` records as the reason this stands where the worktree was just made and nobody
-/// has it yet.
+/// which `SPEC.md` records as the reason this stands where the worktree was just made and nobody has it yet.
 /// The filling of a build directory after the add has returned passes `--locked` instead
 /// (`package_repair_prewarm_job.rs`).
 ///

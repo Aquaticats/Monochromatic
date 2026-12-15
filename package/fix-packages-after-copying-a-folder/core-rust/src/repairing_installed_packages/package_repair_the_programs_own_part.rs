@@ -13,8 +13,7 @@
 //!  decided,
 //!  and the rows measured").
 //!  The rule the split follows is the plan's own:
-//!  a library takes what it needs from the program as a value its caller
-//!  hands it,
+//!  a library takes what it needs from the program as a value its caller hands it,
 //!  hands back what happened,
 //!  and takes no closure.
 //!  The value is one trait rather than three because the program builds one thing:

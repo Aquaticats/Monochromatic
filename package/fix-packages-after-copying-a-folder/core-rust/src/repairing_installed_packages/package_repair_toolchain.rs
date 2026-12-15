@@ -9,25 +9,19 @@
 //! `chromapm.lock.json` and the pinned tools,
 //! and one program reads that lock,
 //! so the worktree's own lock says which program installs it.
-//! Its exposed links and launcher records
-//!  hold absolute paths,
+//! Its exposed links and launcher records hold absolute paths,
 //! so a copy would run the source checkout's tool versions and guard,
-//! and a branch that changes the
-//!  lock would silently use the source's.
+//! and a branch that changes the lock would silently use the source's.
 //! The install is lock-constrained:
 //! it relinks what is installed and,
-//! when this
-//!  worktree's lock names tools that are not installed,
+//! when this worktree's lock names tools that are not installed,
 //! downloads them.
-//! The owner chose that on 2026-11-03 ("Install online
-//!  during the add"),
+//! The owner chose that on 2026-11-03 ("Install online during the add"),
 //! knowing an add can then download and can retire tool copies another checkout still links.
-//! The summary
-//!  line the program prints says what was installed.
+//! The summary line the program prints says what was installed.
 //! A failed install never fails the add:
 //! it prints the reason and the task (`mise run chromapm:install`).
-//! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release
-//!  had:
+//! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release had:
 //! no install rewrites it,
 //! so the relink removes it instead of reporting a stale record that no install can ever answer,
 //! and the success is counted over the records the lock does declare.

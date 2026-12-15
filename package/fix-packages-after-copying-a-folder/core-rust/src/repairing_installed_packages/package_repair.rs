@@ -1,28 +1,22 @@
 //! What:
 //!  The repair of a new worktree's package-manager state:
-//! after a rung filled the worktree and the ignored files were
-//!  copied,
+//! after a rung filled the worktree and the ignored files were copied,
 //! run each tool's own offline repair so the state it keeps for the old location works at the new one.
 //! Why:
 //!  A copy keeps links and build state exactly as they were.
-//! pnpm's links climb out of the tree by a fixed number of
-//!  levels,
+//! pnpm's links climb out of the tree by a fixed number of levels,
 //! Cargo's build state bakes in the source's paths,
 //! and the toolchain launchers name the source's lock.
-//! Each tool
-//!  knows how to rebuild its own layout,
+//! Each tool knows how to rebuild its own layout,
 //! so the wrapper starts it (the owner's exemption,
-//! 2026-11-03) and never edits
-//!  its files itself.
+//! 2026-11-03) and never edits its files itself.
 //! A repair never fails the add:
 //! it ends in a line that names the command to run,
-//! and a tool the
-//!  environment does not provide is a verdict,
+//! and a tool the environment does not provide is a verdict,
 //! not an error.
 //! The three repairs are tasks of the process's runtime,
 //! one lane each,
-//! so the add waits for the
-//!  slowest of them and a runtime worker is never blocked by one
+//! so the add waits for the slowest of them and a runtime worker is never blocked by one
 //! (`doc/planning/git-policy-cli-full-tokio.md`,
 //! "The order of the move").
 //! Another process changing the files while they are copied or
@@ -191,8 +185,7 @@ impl<'a> OwnedRequest<'a> {
 /// with a panic of its work reported as no findings for it.
 /// Why:
 ///   A workspace that stopped unexpectedly reports nothing and the other lanes still report,
-/// as a scoped thread's panic did before
-///  the move;
+/// as a scoped thread's panic did before the move;
 /// the panic is turned into a value so it cannot end the task that runs every repair.
 /// The step is named as the add's timing record knew it,
 /// and its time is measured here so no file of the repair keeps the record itself.
@@ -337,8 +330,7 @@ pub(crate) async fn repair_copied_folder_awaiting(
 /// for the state where no runtime can be built.
 /// Why:
 ///   The owner's rule is "Commits should never fail.",
-/// so an add still reports each tool's answer where the process cannot build the
-///  runtime its waits need;
+/// so an add still reports each tool's answer where the process cannot build the runtime its waits need;
 /// each tool then reports that in its own words,
 /// and the report and the findings are the ones the three waits give.
 ///
@@ -377,11 +369,9 @@ fn repair_without_the_runtime(
 ///   The tools are independent,
 /// so they run side by side;
 /// the add ends when the slowest does.
-/// This face enters the
-///  process's runtime once and waits there,
+/// This face enters the process's runtime once and waits there,
 /// and where no runtime can be built the three repairs run in turn,
-/// so the add
-///  reports every tool and changes nothing.
+/// so the add reports every tool and changes nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

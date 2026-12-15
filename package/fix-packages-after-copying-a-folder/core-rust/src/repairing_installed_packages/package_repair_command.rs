@@ -1,27 +1,23 @@
 //! What:
 //!  Starting one package-manager program for a worktree repair:
 //! finding it on a search path,
-//! running it in a directory with
-//!  its output captured and a quiet window,
+//! running it in a directory with its output captured and a quiet window,
 //! and saying how it ended.
 //! Why:
 //!  The repairs of a new worktree (`package_repair.rs`) start tools the repository uses (pnpm,
 //! Cargo,
 //! and the toolchain program:
 //!  `chromapm`).
-//! Each one
-//!  must end in a plain verdict the add can word for the person:
+//! Each one must end in a plain verdict the add can word for the person:
 //! the program is missing,
 //! it failed with a reason,
-//! it showed
-//!  no sign of work for its window,
+//! it showed no sign of work for its window,
 //! or it worked.
 //! A tool that works is never ended for being slow (owner,
 //! 2026-11-03:
 //!  "Install online during the add";
 //! pick 9 of `doc/planning/cli-git-shipped-limits-audit.md`,
-//! the coordinator's under the
-//!  owner's delegation and open to the owner's veto),
+//! the coordinator's under the owner's delegation and open to the owner's veto),
 //! with the signs of work the push reads (`push_progress.rs`).
 //! Nothing here decides which tool runs or what its output means.
 //!
@@ -109,34 +105,27 @@ use std::time::Instant;
 /// Why:
 ///   The add must not wait for a tool that does nothing,
 /// and must keep the tail of its output for the log.
-/// A tool that works is
-///  waited for until the ceiling (owner,
+/// A tool that works is waited for until the ceiling (owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)";
 /// the program's `service/wait_ceilings.rs`,
 ///  `REPAIR_TOOL_CEILING`),
 /// where it is ended like a silent one.
 /// The program leads a process group of its own,
-/// so the stop reaches the children it
-///  started too.
+/// so the stop reaches the children it started too.
 /// Where the system counts nothing (no `/proc/<pid>/io`) the quiet window never ends the tool,
-/// and only the
-///  ceiling does.
+/// and only the ceiling does.
 /// The longest quiet gap of the run is kept in the ledger under the program's name and first argument.
-/// The output
-///  goes to anonymous files,
+/// The output goes to anonymous files,
 /// so the ceiling covers the draining of it too:
 /// nothing waits for a stream to close,
-/// a helper that holds
-///  an inherited stream after the tool has exited holds nothing up,
+/// a helper that holds an inherited stream after the tool has exited holds nothing up,
 /// and the stop (the group,
 /// while the leader is not yet reaped,
 ///  so the group number is still the leader's) never has to wait for a helper that left the group.
-/// A helper still running when the
-///  leader has exited successfully is left alone,
+/// A helper still running when the leader has exited successfully is left alone,
 /// because a tool may start a helper on purpose;
-/// at the ceiling or the window the
-///  whole group is stopped.
+/// at the ceiling or the window the whole group is stopped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,8 +154,7 @@ pub fn run_tool(
 /// Why:
 ///  A repair never fails the add:
 /// a tool that could not be run is a failure finding that names the command to run,
-/// which is what
-///  `run_tool` answers with the same words.
+/// which is what `run_tool` answers with the same words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,12 +179,10 @@ pub fn run_refused(
 ///  `run_tool` enters the runtime,
 /// which a caller that is itself a task cannot do
 /// (`RuntimeError::Nested`),
-/// and the
-///  repairs of a new worktree await their tools on the runtime rather than holding a thread for them.
+/// and the repairs of a new worktree await their tools on the runtime rather than holding a thread for them.
 /// The waits,
 ///  their bounds and the words of every end are `run_tool`'s,
-/// because both faces share `run_tool_reaping` and the reaper of a
-///  stopped leader.
+/// because both faces share `run_tool_reaping` and the reaper of a stopped leader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

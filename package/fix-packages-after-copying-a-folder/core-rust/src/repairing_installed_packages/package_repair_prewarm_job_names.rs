@@ -323,8 +323,7 @@ pub struct TheNames {
 /// same path while its first record is still queued,
 /// and then the second one removes the first one's staging copy and the first one reports a failure;
 /// the loser touches nothing but directories this job made.
-/// Another command can create the marker name between this run's look at it and its own exclusive
-/// write of it,
+/// Another command can create the marker name between this run's look at it and its own exclusive write of it,
 /// and that write then answers that somebody's file is there:
 /// this run writes nothing there and stages under names of its own.
 ///
@@ -366,8 +365,7 @@ pub fn names_for(
 }
 
 /// What:
-///  The three names a filling of one workspace uses when another file or directory holds the usual
-/// ones:
+///  The three names a filling of one workspace uses when another file or directory holds the usual ones:
 /// a staging name of this run's own,
 /// its target beside it,
 /// and no marker,
@@ -419,8 +417,7 @@ pub enum TheMarkersAnswer {
 ///   the three ways the project kept (`doc/planning/cli-git-full-tokio.md`,
 ///  "Keep the fallback"),
 ///   so a library file keeps no copy of them and none can drift from the program's.
-///   An exclusive write makes two fillings of one workspace agree on one marker instead of replacing
-/// each other's,
+///   An exclusive write makes two fillings of one workspace agree on one marker instead of replacing each other's,
 /// and the answer says which of them made it:
 /// `AlreadyExists` means another command's file is at that name,
 /// which may be a person's own note,
@@ -493,8 +490,7 @@ pub(super) fn give_back(names: &TheNames) {
 /// Why:
 ///   The names belong to this job alone,
 /// and the caller removes only the names this run chose or its own marker claims,
-/// so what they hold was made by an earlier filling of the same workspace and nothing a person or a
-/// build made.
+/// so what they hold was made by an earlier filling of the same workspace and nothing a person or a build made.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

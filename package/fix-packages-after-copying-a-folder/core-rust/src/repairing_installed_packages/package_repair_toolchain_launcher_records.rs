@@ -8,8 +8,7 @@
 //! Why:
 //!  `package_repair_toolchain.rs` would otherwise pass the file-size limit,
 //!  and both faces of the repair decide what to run from this one reading,
-//!  so the rule that tells an install's work from a copy of an earlier release's layout
-//!  lives in a file of its own.
+//!  so the rule that tells an install's work from a copy of an earlier release's layout lives in a file of its own.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -149,8 +148,7 @@ fn names_declared_by(lock_file: &Path) -> Option<HashSet<String>> {
 ///  when that record can be read and the program it names is there.
 /// Why:
 ///   A launcher the install wrote names the installed program it runs,
-///  which for the toolchain program is the machine-wide install's own
-///  `chromapm/current/chromapm`,
+///  which for the toolchain program is the machine-wide install's own `chromapm/current/chromapm`,
 ///  so a worktree whose link under `.cache/toolchain-bin` is missing still has a program to repair it with.
 ///  A record that cannot be read,
 ///  or one that names a program another install has deleted since,

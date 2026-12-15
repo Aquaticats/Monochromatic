@@ -55,8 +55,7 @@ const TAG: &str = "packageRepairCargoConcurrent";
 /// Why:
 ///   A job that needs the caller's state (the Cargo program,
 /// the request) is a small struct that implements this,
-/// and
-///  a closure that hands back its own future is a job too,
+/// and a closure that hands back its own future is a job too,
 /// so a test can pass one and shipped code writes no closure for a defect path.
 ///
 /// In TS you'd write (pseudocode):
@@ -89,8 +88,7 @@ where
 ///  The words that name one item when its work panicked.
 /// Why:
 ///   The error of a panicked item says which item it was,
-/// and an item that is a plain path or a workspace names itself
-///  through a small struct,
+/// and an item that is a plain path or a workspace names itself through a small struct,
 /// while a closure with the right shape is a label too.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,8 +226,7 @@ async fn take_items<T: Send + Sync + 'static, R: Send + 'static>(
 ///  Run `job` for every item as the tasks of the runtime,
 /// each item once,
 /// one result per item in item order;
-/// an item whose work
-///  panicked has an error that names it and says what the panic said.
+/// an item whose work panicked has an error that names it and says what the panic said.
 /// Why:
 ///   The repairs of different workspaces share no state,
 /// so a queue of items keeps every task busy,
@@ -241,11 +238,9 @@ async fn take_items<T: Send + Sync + 'static, R: Send + 'static>(
 /// The items inside their work at once are never more than `workers`,
 /// because exactly that many tasks take from the queue.
 /// These are tasks and not lanes of `parallel_runner_on_the_runtime_awaiting.rs`:
-/// that runner takes its consumer as a
-///  borrow that is not `Send`,
+/// that runner takes its consumer as a borrow that is not `Send`,
 /// so its run cannot be awaited inside a task of another run,
-/// and the Cargo repair is one wait of the
-///  worktree repair's own task.
+/// and the Cargo repair is one wait of the worktree repair's own task.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

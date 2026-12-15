@@ -86,8 +86,7 @@ pub(crate) enum ToolStart {
 ///  and a dropped `Child` neither kills nor reaps the process,
 /// so the tool would keep rewriting the new worktree with no owner and no bound.
 ///  Whatever way this value is dropped,
-///  the group the child leads is stopped and the child itself is collected by a
-///  reaper,
+///  the group the child leads is stopped and the child itself is collected by a reaper,
 ///  so no path out of a start leaves a package tool running.
 ///
 /// In TS you'd write (pseudocode):
@@ -157,11 +156,9 @@ impl Drop for AChildNotYetTaken {
 /// Why:
 ///   The start waits for the child's own `exec`,
 /// which can wait in the kernel with no end,
-/// so the ceiling ends the wait for
-///  an answer whether or not that `exec` ever comes.
+/// so the ceiling ends the wait for an answer whether or not that `exec` ever comes.
 ///  The fork runs on a job of the blocking pool,
-/// so a start that does not answer holds no worker of the
-///  runtime:
+/// so a start that does not answer holds no worker of the runtime:
 /// the task beside it still runs the timer that ends this wait.
 ///  The child cannot run before this run lets it go,
 /// so an answer that says nothing of the tool ran is true
@@ -274,8 +271,7 @@ pub(crate) async fn start_within(
 thread_local! {
     /// A control holds the child before it reports itself for this long,
     /// which makes a start give no answer at all:
-    /// nothing outside the child can pause it between the
-    ///  fork and its own report.
+    /// nothing outside the child can pause it between the fork and its own report.
     /// The seam is read on the thread that enters the runtime,
     /// so a control sets it there.
     pub static HOLD_BEFORE_EXEC: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
@@ -292,8 +288,7 @@ thread_local! {
 thread_local! {
     /// A control holds the job that started the child for this long after a successful start,
     /// which is the interval between the start and the run's answer,
-    /// and the one the audit of
-    ///  0.6.1-alpha.12 forced.
+    /// and the one the audit of 0.6.1-alpha.12 forced.
     pub static HOLD_AFTER_THE_START: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
 }
 

@@ -168,8 +168,7 @@ fn exchange_the_file_read(
 /// Why:
 ///   The one pair this branch serves is a clone's root on the clone's dataset
 ///  with its Git directory on the checkout's,
-///  and an unprivileged control cannot build two filesystems inside one fixture
-///  root.
+///  and an unprivileged control cannot build two filesystems inside one fixture root.
 ///  The guest arm proves the kernel's own `EXDEV` across the two datasets;
 ///  the seam is how a host control reaches the branch at all.
 ///

@@ -4,14 +4,11 @@
 //! Why:
 //!   A copied `target/` or `node_modules` can be a link to a directory elsewhere,
 //! and the copy of the ignored state copies the link rather than what it names,
-//! so the path a repair is handed lies inside the worktree while the files a clean or an install
-//!  reaches do not:
+//! so the path a repair is handed lies inside the worktree while the files a clean or an install reaches do not:
 //! `cargo clean --package` would delete the source checkout's build output through it.
 //! No repair may touch a directory outside the worktree it serves,
-//! so the two repairs that do (
-//! `package_repair_cargo.rs`,
-//! `package_repair_pnpm.rs`)
-//! ask this first.
+//! so the two repairs that do ( `package_repair_cargo.rs`,
+//! `package_repair_pnpm.rs`) ask this first.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -106,8 +106,7 @@ pub(super) struct Entry {
 
 /// The entries below which a clone stays on one thread,
 /// `PARALLEL_BREAK_EVEN_ENTRIES`;
-/// starting threads costs more than a very small
-///  clone.
+/// starting threads costs more than a very small clone.
 /// Measured with `clone_tree` itself forced to 1,
 /// 2,
 /// 4 and 8 workers (2026-11-03,
@@ -118,8 +117,7 @@ pub(super) struct Entry {
 /// 1.2 ms on 8 workers against 1.8 ms on one for 30,
 ///  8.1 ms against 20.7 ms for 296,
 /// and 13.4 ms against 39.2 ms for 555,
-/// so the old threshold of 512 left clones of up to 511 leaves
-///  on one thread for up to 12 ms more.
+/// so the old threshold of 512 left clones of up to 511 leaves on one thread for up to 12 ms more.
 /// Picked by the coordinator under the owner's delegation,
 /// open to the owner's veto
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
@@ -149,8 +147,7 @@ pub struct Cloned {
 /// or an input/output error".
 /// Why:
 ///   Every step of the clone names the entry it could not handle,
-/// and a named function stands where a closure that
-///  built that text stood.
+/// and a named function stands where a closure that built that text stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,8 +166,7 @@ pub(super) fn say_where<T>(
 
 /// Order two entries by their path below the source,
 /// so parents sort before their children.
-/// `sort_by` takes this
-///  function by path;
+/// `sort_by` takes this function by path;
 /// the sort stays stable.
 pub(super) fn compare_by_relative_path(
     left: &Entry,

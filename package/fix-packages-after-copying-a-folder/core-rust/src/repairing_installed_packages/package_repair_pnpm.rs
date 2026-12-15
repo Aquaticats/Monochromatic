@@ -3,12 +3,10 @@
 //! `pnpm install --offline --frozen-lockfile` in a new worktree whose `node_modules` was copied.
 //! Why:
 //!  pnpm's links reach its store by a path counted in directory levels from the project,
-//! so a copy at another depth holds
-//!  links that are dead or,
+//! so a copy at another depth holds links that are dead or,
 //! worse,
 //! resolve through a parent directory's `node_modules` to the source's packages.
-//! pnpm
-//!  rewrites its own layout for the new location in about the time of a no-op install.
+//! pnpm rewrites its own layout for the new location in about the time of a no-op install.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,8 +81,7 @@ pub fn manual_command(destination: &Path) -> String {
 /// Why:
 ///  The worktree is looked at once,
 /// and the two faces of the repair
-/// (`repair_pnpm` and `repair_pnpm_awaiting`) then differ only in how
-///  they wait for the tool.
+/// (`repair_pnpm` and `repair_pnpm_awaiting`) then differ only in how they wait for the tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,8 +275,7 @@ fn relink_finding(
 /// The callers of this face are synchronous (`package_repair.rs` inside the repair the add runs),
 ///  so it enters the process's runtime once and waits there;
 /// from inside the runtime it refuses,
-/// and `repair_pnpm_awaiting` is the
-///  face such a caller uses.
+/// and `repair_pnpm_awaiting` is the face such a caller uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

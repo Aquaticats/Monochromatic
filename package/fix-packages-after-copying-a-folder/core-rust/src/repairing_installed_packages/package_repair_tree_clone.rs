@@ -1,17 +1,14 @@
 //! What:
 //!  Cloning one directory tree for a worktree repair:
 //! every file cloned (or copied when the filesystem cannot clone),
-//! every
-//!  directory recreated with its mode,
+//! every directory recreated with its mode,
 //! every link recreated with its exact target,
 //! modes and times kept.
 //! Why:
 //!  Cargo keeps its build state outside the worktree when the person's configuration says so,
-//! so a copy of the worktree's
-//!  ignored files does not carry it.
+//! so a copy of the worktree's ignored files does not carry it.
 //! The state is reused by the new worktree's registry and git dependencies,
-//! and Cargo
-//!  decides what is fresh from file times,
+//! and Cargo decides what is fresh from file times,
 //! so the clone keeps them.
 //! The destination must not exist:
 //! nothing is overwritten.
@@ -65,8 +62,7 @@ use std::sync::Arc;
 ///  `clone_tree` enters the runtime,
 /// which a caller that is itself a task cannot do
 /// (`RuntimeError::Nested`),
-/// and the clone of a build directory is one
-///  of the waits a task of the Cargo workspace repair makes.
+/// and the clone of a build directory is one of the waits a task of the Cargo workspace repair makes.
 /// The prewarm is the one caller of this face and it is slow work nobody waits for,
 ///  so the clone leaves one place of the process's bound free of itself:
 /// prewarm waves run four wide and the service's pool has four places,
@@ -196,14 +192,11 @@ async fn clone_tree_within(
 /// Why:
 ///   The count of entries made is returned for the log;
 /// a failure names the entry that could not be made,
-/// and leaves what was
-///  made in place for the person to remove with the destination.
+/// and leaves what was made in place for the person to remove with the destination.
 ///  The callers of this face are synchronous (the Cargo repair of a worktree inside the repair the add runs),
-/// so it
-///  enters the process's runtime once and waits there;
+/// so it enters the process's runtime once and waits there;
 /// from inside the runtime it refuses,
-/// and the Cargo repair's own
-///  items await `clone_tree_awaiting` instead.
+/// and the Cargo repair's own items await `clone_tree_awaiting` instead.
 /// A synchronous caller is a command a person waits for,
 /// so its clone takes the process's general places and no place is kept for it:
 /// only the prewarm's own clone,

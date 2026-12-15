@@ -1,8 +1,7 @@
 //! What:
 //!  What a worktree repair tells the person:
 //! one line for repairs finished or queued,
-//! and one plain line per repair that could not
-//!  finish,
+//! and one plain line per repair that could not finish,
 //! each naming the command that finishes it;
 //! and what it answers its caller:
 //! those findings,
@@ -12,8 +11,7 @@
 //!  A repair never fails the add.
 //! The person must still learn that a worktree needs one more command,
 //! and which,
-//! so a
-//!  failure is always printed (even under `--quiet`,
+//! so a failure is always printed (even under `--quiet`,
 //! which silences only the reports of completed and queued work).
 //!
 //! In TS you'd write (pseudocode):
@@ -178,15 +176,13 @@ pub fn finding_from(
 /// the tool,
 /// what it was doing,
 /// how long it ran,
-/// and that its whole process
-///  group was stopped.
+/// and that its whole process group was stopped.
 /// Why:
 ///   The owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)":
 /// the tool is "ended with an error naming the tool".
-/// The command that
-///  finishes the repair is the finding's `run_instead`,
+/// The command that finishes the repair is the finding's `run_instead`,
 /// which the line prints after this reason.
 ///
 /// In TS you'd write (pseudocode):

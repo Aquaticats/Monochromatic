@@ -4,10 +4,8 @@
 //! the seam a control fails that wait through,
 //! and the reaping of a leader that a stop left behind.
 //! Why:
-//!  The run reads the child's end many times and each read must not wait longer than one
-//! poll interval,
-//! while the stop of a group cannot promise that a process in uninterruptible input waits for
-//! nothing,
+//!  The run reads the child's end many times and each read must not wait longer than one poll interval,
+//! while the stop of a group cannot promise that a process in uninterruptible input waits for nothing,
 //! so the leader is reaped within a budget and handed to the runtime when the budget ends.
 //! Keeping these apart from what a run asks a tool and what it says of it leaves one file that
 //! reads a child's ending and nothing else.
@@ -40,8 +38,7 @@ use std::time::Duration;
 /// whether it was reaped.
 /// Why:
 ///   `run_tool` stops a leader the usual way,
-/// and a named function stands where a closure that ignored the captured
-///  output stood.
+/// and a named function stands where a closure that ignored the captured output stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,8 +61,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 
 /// The child's end if it comes within `POLL_INTERVAL`,
 /// awaited on its pidfd,
-/// and in a control an error once the file the seam
-///  names exists.
+/// and in a control an error once the file the seam names exists.
 pub(super) async fn wait_status(
     child: &mut OwnedChild
 ) -> std::io::Result<Option<std::process::ExitStatus>> {
@@ -97,8 +93,7 @@ thread_local! {
 /// Why:
 ///   The stop is a signal,
 /// and a process whose kernel call cannot be interrupted ends only when the call does.
-/// The add returns
-///  without it,
+/// The add returns without it,
 /// and the task keeps the leader from becoming a zombie for good.
 /// True when the leader ended within the budget.
 ///

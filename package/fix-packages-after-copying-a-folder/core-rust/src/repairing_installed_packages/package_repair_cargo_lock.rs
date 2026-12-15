@@ -87,8 +87,7 @@ const TAG: &str = "packageRepairCargoLock";
 /// Why:
 ///   `cargo clean --package` resolves the workspace,
 /// and Cargo rewrites a lock that no longer matches its manifest;
-/// the
-///  new worktree must stay as checked out,
+/// the new worktree must stay as checked out,
 /// so the file is put back afterwards.
 ///
 /// In TS you'd write (pseudocode):

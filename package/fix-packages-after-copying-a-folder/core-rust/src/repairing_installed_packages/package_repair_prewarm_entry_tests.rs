@@ -55,8 +55,7 @@ fn two_entries_round_trip_through_the_payload() {
 /// What:
 ///  An entry with no member is refused.
 /// Why:
-///   A clean with nothing to clean would publish the source's own artifacts under the worktree's
-/// name,
+///   A clean with nothing to clean would publish the source's own artifacts under the worktree's name,
 /// which is exactly what the repair exists to prevent.
 #[test]
 fn a_payload_that_names_no_member_is_refused() {

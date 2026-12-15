@@ -8,8 +8,7 @@
 //!  The Cargo repair,
 //! the pnpm repair and the toolchain repair each hand a run one command,
 //! and each words the end it got,
-//! so the four types live where both sides can name them
-//! without naming how a run is made.
+//! so the four types live where both sides can name them without naming how a run is made.
 //! They are values:
 //! no run,
 //! no clock and no child is in this file.

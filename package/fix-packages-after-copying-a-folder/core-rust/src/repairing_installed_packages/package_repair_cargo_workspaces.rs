@@ -4,8 +4,7 @@
 //! and the order and uniqueness of the workspaces found.
 //! Why:
 //!  `package_repair_cargo.rs` decides what each workspace's build state needs and stays under the file-size limit;
-//! the
-//!  discovery of workspaces needs nothing from it,
+//! the discovery of workspaces needs nothing from it,
 //! so it lives in a file of its own that the repair imports.
 //!  The directories of the tracked manifests are the caller's to list,
 //! and it hands them in
@@ -149,8 +148,7 @@ pub fn parse_metadata(text: &str) -> Result<Workspace, String> {
 /// in root order.
 /// Why:
 ///   Cargo describes a workspace the same way from any of its members' manifests,
-/// so several manifests of one workspace
-///  must not be repaired several times.
+/// so several manifests of one workspace must not be repaired several times.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,8 +204,7 @@ pub async fn read_workspace_awaiting(
 /// Why:
 ///   The callers of this face are the controls and the synchronous repair,
 /// and both faces must read a run the same way;
-/// from inside the
-///  runtime it refuses,
+/// from inside the runtime it refuses,
 /// and `read_workspace_awaiting` is the face such a caller uses.
 ///
 /// In TS you'd write (pseudocode):

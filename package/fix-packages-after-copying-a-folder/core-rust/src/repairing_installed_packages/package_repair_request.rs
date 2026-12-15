@@ -9,8 +9,7 @@
 //! Cargo,
 //! the toolchain) all read these,
 //! and the repair imports the tools;
-//! the
-//!  shared types live in a file that imports none of them,
+//! the shared types live in a file that imports none of them,
 //! so no two of these files use each other in a loop.
 //!
 //! In TS you'd write (pseudocode):
@@ -52,14 +51,12 @@ const VALUE_OPTIONS: &[&str] = &["-b", "-B", "--reason"];
 
 /// How long one tool may show no sign of work before it is stopped;
 /// a hung tool must not hold an add forever,
-/// and a tool that
-///  works (an install that downloads for a long time) is never stopped for being slow.
+/// and a tool that works (an install that downloads for a long time) is never stopped for being slow.
 ///  Citation:
 /// none,
 /// and **unmeasured as a quiet window**.
 /// The figure was the wall-clock limit of a tool,
-/// and no log held a quiet
-///  gap before `quiet_ledger.rs`;
+/// and no log held a quiet gap before `quiet_ledger.rs`;
 /// the add timing record now carries the longest gap of each tool under `quiet`
 ///  (`doc/planning/cli-git-shipped-limits-audit.md`,
 /// "Package repair tool limit,
@@ -73,8 +70,7 @@ pub const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// `cargo metadata`,
 /// `cargo clean`,
 /// and the toolchain program's `install`,
-/// `chromapm`)
-///  runs,
+/// `chromapm`) runs,
 /// whatever it shows,
 /// before the wrapper ends it with its whole process group.
 /// The quiet window of 600 seconds
@@ -88,27 +84,21 @@ pub const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// measured from real runs,
 ///  after which it's ended with an error naming the tool.
 /// Con:
-/// an extremely slow but working run on a huge repository can hit the
-///  ceiling").
+/// an extremely slow but working run on a huge repository can hit the ceiling").
 ///  Measured:
 /// the add timing log of this repository (79 adds,
 /// 2026-11-03T08:55:46Z to 2026-11-04T13:53:17Z;
-/// 69 of them hold the
-///  per-tool `work` figures):
+/// 69 of them hold the per-tool `work` figures):
 /// the longest `pnpm install` stage took 53.1 s,
 /// the longest toolchain install stage 30.0 s,
-/// and
-///  the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
+/// and the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
 /// 34 workspaces at most,
-/// so
-///  it bounds any one of them).
+/// so it bounds any one of them).
 /// Margin:
 /// the smallest whole number of minutes that is at least five times the longest,
-/// the factor the
-///  service-side ceilings use (`SERVICE_HOLD_CEILING`),
+/// the factor the service-side ceilings use (`SERVICE_HOLD_CEILING`),
 /// so 5 times 211.2 s is 1,056 s and 18 minutes is 1,080 s.
-/// The sample is one
-///  repository over two days with warm package stores,
+/// The sample is one repository over two days with warm package stores,
 /// no cold `pnpm install` of a large dependency graph.
 pub const REPAIR_TOOL_CEILING: Duration = Duration::from_secs(18 * 60);
 
@@ -117,8 +107,7 @@ pub const REPAIR_TOOL_CEILING: Duration = Duration::from_secs(18 * 60);
 /// Why:
 ///   `--quiet` silences the report of success,
 /// and `--no-checkout` asks for a worktree with no files,
-/// which no tool can
-///  repair and which the wrapper leaves exactly as Git made it.
+/// which no tool can repair and which the wrapper leaves exactly as Git made it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,18 +134,15 @@ impl RepairSwitch {
     ///  Read the switches from the arguments of a Git command.
     /// Why:
     ///   The ladder's plan declines forms it does not know (such as `--no-checkout`),
-    /// so the switches are read from the
-    ///  arguments themselves:
+    /// so the switches are read from the arguments themselves:
     /// only the words after `worktree add`,
     /// up to `--` or `--end-of-options`,
     /// and never the value of an option.
     ///  Both terminators end the options in Git's own `parse-options`,
     /// and so they do here:
-    /// a destination
-    ///  literally named `--no-checkout` stands after `--end-of-options`,
+    /// a destination literally named `--no-checkout` stands after `--end-of-options`,
     /// where Git checks the worktree out,
-    /// and reading it as
-    ///  the switch would skip the repair of a worktree that has files.
+    /// and reading it as the switch would skip the repair of a worktree that has files.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -218,11 +204,9 @@ impl RepairSwitch {
 ///  How many threads the repairs use together on a host that offers `available`.
 /// Why:
 ///   The repair of each Cargo workspace and each tool touches state of its own,
-/// so the host's whole budget is the limit (the
-///  standard library reads it from the CPU quota of the control group,
+/// so the host's whole budget is the limit (the standard library reads it from the CPU quota of the control group,
 /// so a capped session gets its own share);
-/// a host that
-///  reports nothing still runs one worker.
+/// a host that reports nothing still runs one worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

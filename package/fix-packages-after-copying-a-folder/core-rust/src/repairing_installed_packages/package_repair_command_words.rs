@@ -7,8 +7,7 @@
 //! Why:
 //!  A repair words every end so a person reads one plain verdict,
 //! and the same words are built whether the run happened here or was abandoned;
-//! keeping them apart from the run lets a control read them without touching
-//! the process's standard error,
+//! keeping them apart from the run lets a control read them without touching the process's standard error,
 //! and lets the ceiling that gives up a write be read beside the line it bounds.
 //!
 //! In TS you'd write (pseudocode):
@@ -101,11 +100,9 @@ impl std::io::Write for ThePersonsStandardError {
 ///  Exempt from a citation under `LQM` (class:
 /// display cap):
 /// it limits how much text a message,
-/// log field or record
-///  names,
+/// log field or record names,
 /// and no command result or duration depends on it.
-/// Classed once in `doc/planning/cli-git-shipped-limits-
-///  audit.md`,
+/// Classed once in `doc/planning/cli-git-shipped-limits- audit.md`,
 /// "Exempt limits";
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
@@ -235,11 +232,9 @@ pub(super) fn describe_status(status: std::process::ExitStatus) -> String {
 /// and what ends it.
 /// Why:
 ///   The two bounds that end a tool (the quiet window and the ceiling) are the only thing that ends it,
-/// and a person who
-///  sees nothing for ten minutes cannot tell a tool that works from one the wrapper lost;
+/// and a person who sees nothing for ten minutes cannot tell a tool that works from one the wrapper lost;
 /// the tool,
-/// its
-///  arguments and the worktree it runs in are what tells them apart.
+/// its arguments and the worktree it runs in are what tells them apart.
 ///  This write runs on the thread that drives the loop,
 /// so a reader that stopped draining would hold the loop inside the kernel and neither bound would ever fire:
 /// the tool the repair owns would never be stopped,
@@ -276,8 +271,7 @@ pub(super) fn say_what_it_waits_for(
 /// which a control reads without touching the process's standard error.
 /// Why:
 ///   A repair's waits are announced on standard error,
-/// which a control of a test binary that runs its tests side by side cannot
-///  take for itself;
+/// which a control of a test binary that runs its tests side by side cannot take for itself;
 /// the words are built here and printed by the caller.
 ///
 /// In TS you'd write (pseudocode):
@@ -324,8 +318,7 @@ fn argument_text(word: &OsString) -> String {
 ///   A tool's wait runs as a task of the process's runtime,
 /// on a worker of its own,
 /// so a record of one thread would miss it;
-/// a control of a test process that runs its tests side by side reads its own line by the
-///  fixture path in it.
+/// a control of a test process that runs its tests side by side reads its own line by the fixture path in it.
 #[cfg(any(test, feature = "test-only-switches"))]
 pub fn notices_said() -> Vec<String> {
     return NOTICES_SAID.lock().expect("notices").clone();
@@ -342,8 +335,7 @@ static NOTICES_SAID: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::
 /// Why:
 ///   Two uses of one program (`cargo metadata`,
 /// `cargo clean`) have different gaps,
-/// and the arguments after the first are
-///  paths that would make a name for every worktree.
+/// and the arguments after the first are paths that would make a name for every worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

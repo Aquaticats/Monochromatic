@@ -148,8 +148,7 @@ fn install_summary(stdout: &[u8]) -> Option<String> {
 /// Why:
 ///  The launcher records are looked at once,
 /// and the two faces of the repair
-/// (`repair_toolchain` and `repair_toolchain_awaiting`) then differ only in how
-///  they wait for the tool.
+/// (`repair_toolchain` and `repair_toolchain_awaiting`) then differ only in how they wait for the tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +173,7 @@ pub(super) struct Install {
 ///  The three answers differ in what they start and report,
 /// and the records are read twice
 /// (before and after the install),
-/// so the
-///  first reading decides what the repair is before either face waits.
+/// so the first reading decides what the repair is before either face waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -218,8 +216,7 @@ fn prepare_install_in_a_job(
 ///  The launcher records are storage work,
 /// and the task that polls the three repairs must never do any of it:
 /// the toolchain wait shares that task with the pnpm ceiling and the Cargo waits,
-///  so a read that waited there would stop
-/// their deadlines with it.
+///  so a read that waited there would stop their deadlines with it.
 /// A refusal from the system runs the same read in turn,
 /// under a place of the process's bound on blocking jobs.
 ///
@@ -522,8 +519,7 @@ pub(super) fn install_finding(
 /// The callers of this face are synchronous (`package_repair.rs` inside the repair the add runs),
 ///  so it enters the process's runtime once and waits there;
 /// from inside the runtime it refuses,
-/// and `repair_toolchain_awaiting` is
-///  the face such a caller uses.
+/// and `repair_toolchain_awaiting` is the face such a caller uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -565,8 +561,7 @@ pub fn repair_toolchain(
 /// so it awaits this face;
 /// the finding is the synchronous face's.
 /// Nothing of this face's work runs on the task that polls it,
-/// so the pnpm and Cargo repairs beside it keep their deadlines
-/// whatever the worktree holds.
+/// so the pnpm and Cargo repairs beside it keep their deadlines whatever the worktree holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

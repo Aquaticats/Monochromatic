@@ -190,8 +190,7 @@ impl ThisWorktreesLock {
     ///  a path that walks into a directory and back out of it,
     /// or a bind mount of the same folder:
     ///  every one of them resolves to the same object,
-    /// and only the object's identity tells that from a copy of another
-    ///  checkout's lock.
+    /// and only the object's identity tells that from a copy of another checkout's lock.
     ///  Comparing spellings deleted a record an install had just written,
     /// which is why the comparison is the object's.
     ///  A name whose object cannot be read (a lock that is gone) falls back to the two spellings this release writes.

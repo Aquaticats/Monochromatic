@@ -6,8 +6,7 @@
 //! Why:
 //!  Cargo bakes absolute paths into what it builds (`CARGO_MANIFEST_DIR`,
 //! build script output),
-//! so build state copied from
-//!  another location is wrong for the worktree's own crates,
+//! so build state copied from another location is wrong for the worktree's own crates,
 //! but registry and git dependencies hold nothing path-specific
 //!  and can be reused.
 //! The owner chose this on 2026-11-03:
@@ -28,8 +27,7 @@
 //! and publishes it only where the worktree still has no build directory of its own
 //! (`package_repair_prewarm.rs`).
 //!  Under Cargo's default layout the build state is inside `target/`,
-//! which is already
-//!  copied,
+//! which is already copied,
 //! so only the clean runs.
 //! `cargo metadata` names both directories,
 //! so no configuration is read by the wrapper.
@@ -147,11 +145,9 @@ impl ItemLabel<Workspace> for RepairLabel {
 /// Why:
 ///   Workspaces are independent (each has its own build directory),
 /// so each is a lane of one awaited ordered run,
-/// and the
-///  manifest directories are the caller's,
+/// and the manifest directories are the caller's,
 /// listed with Git before this repair was called.
-/// The program lookup and the worktree's real path
-///  are one job of the blocking pool,
+/// The program lookup and the worktree's real path are one job of the blocking pool,
 /// because they read the search path and resolve a link,
 /// which are storage waits.
 ///

@@ -66,17 +66,14 @@ const EXITED_BEFORE_ITS_EXEC: i32 = 1;
 /// and the child that reported itself on the first of them.
 /// Why:
 ///  `Command::spawn` returns only after the child's `exec`,
-/// so without this the run learns nothing of the child until the tool could
-///  already have run.
+/// so without this the run learns nothing of the child until the tool could already have run.
 /// The child reports its own number through one pipe and waits at the other,
-/// so the run decides whether the tool ever
-///  runs,
+/// so the run decides whether the tool ever runs,
 /// and a tool the run gave up on never ran at all.
 ///  The run's ends are its two pipes' only copies on its side,
 /// so a byte this gate writes says whether the child may go,
 ///  and closing them is what ends a child that waited:
-/// every end the child holds is closed in it by the kernel at its own
-///  `exec`,
+/// every end the child holds is closed in it by the kernel at its own `exec`,
 ///  and otherwise when this gate is dropped.
 ///
 /// In TS you'd write (pseudocode):
@@ -103,8 +100,7 @@ impl Drop for TheStartGate {
     /// and a copy of its write end that a fork of another start inherited delays that end until that process reaches
     ///  its own `exec`;
     /// one byte the child reads as anything but the word to go ends it at once,
-    /// and a child that was already let go read
-    ///  its byte before this one.
+    /// and a child that was already let go read its byte before this one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -170,8 +166,7 @@ impl TheStartGate {
     /// The descriptor is made here,
     ///  at the report,
     /// while this process is still the child's parent and its number cannot have been reused,
-    /// so a stop of a child that
-    ///  never comes up reaches that child and never a process that took its number.
+    /// so a stop of a child that never comes up reaches that child and never a process that took its number.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -223,8 +218,7 @@ impl TheStartGate {
     /// and the number is safe here
     ///  because the child is still this process's own unreaped one,
     /// which the kernel does not hand to another process until it is reaped.
-    /// The
-    ///  descriptor made at its report names that same child for good,
+    /// The descriptor made at its report names that same child for good,
     /// so the leader is signalled through it too wherever the kernel made one.
     ///
     /// In TS you'd write (pseudocode):

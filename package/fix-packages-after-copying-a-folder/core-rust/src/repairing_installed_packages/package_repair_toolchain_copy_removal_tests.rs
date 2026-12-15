@@ -635,8 +635,7 @@ impl crate::repairing_installed_packages::package_repair_the_programs_own_part::
 
 /// What:
 ///  The program's part of one repair,
-///  as the control that reads the service-log line for a worktree with no readable Git
-///  directory hands it:
+///  as the control that reads the service-log line for a worktree with no readable Git directory hands it:
 ///  the notice is not written and no reason is given.
 /// Why:
 ///  That line is the library's answer to `Ok(false)`,
@@ -656,8 +655,7 @@ fn the_program_with_no_git_directory() -> std::sync::Arc<
 
 /// What:
 ///  The program's part of one repair,
-///  as the control that reads the service-log line for a notice that could not be
-///  written hands it:
+///  as the control that reads the service-log line for a notice that could not be written hands it:
 ///  the write is refused with a reason.
 /// Why:
 ///  That line is the library's answer to `Err`,

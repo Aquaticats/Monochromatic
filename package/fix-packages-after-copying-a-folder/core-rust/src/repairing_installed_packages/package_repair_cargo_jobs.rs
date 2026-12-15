@@ -5,8 +5,7 @@
 //! whose Cargo program and bounds are `package_repair_cargo_one_workspace.rs`'s.
 //! Why:
 //!  `package_repair_cargo.rs` would otherwise pass the file-size limit,
-//! and the jobs need nothing of its decisions but the two
-//!  timed reads and the result of one workspace,
+//! and the jobs need nothing of its decisions but the two timed reads and the result of one workspace,
 //! so they live in a file of their own that the repair imports.
 //!  They name the program's name and the one-workspace reading where those are defined
 //!  (`package_repair_cargo_clean_arguments.rs` and `package_repair_cargo_one_workspace.rs`),
@@ -48,8 +47,7 @@ use std::time::Instant;
 /// Why:
 ///   The runner owns the work it starts,
 /// so the job owns the program and the bounds,
-/// and `cargo metadata` is a child the
-///  task awaits rather than a thread it blocks.
+/// and `cargo metadata` is a child the task awaits rather than a thread it blocks.
 ///  It owns a share of the repair's step list too,
 /// because a job of the pool cannot borrow the frame that started it.
 ///
@@ -148,8 +146,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
 /// as the path it read or as the operating system's own words for why there is none.
 /// Why:
 ///   The lookup and the resolve are one job of the pool,
-/// so they travel as one state and may be taken again where no
-///  thread can start.
+/// so they travel as one state and may be taken again where no thread can start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

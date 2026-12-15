@@ -182,8 +182,7 @@ fn a_mix_says_the_success_is_partial() {
 
 /// A tool stopped at its ceiling is a finding that names the tool,
 /// what it was doing,
-/// how long it ran and the command that runs
-/// it again;
+/// how long it ran and the command that runs it again;
 /// every tool has such a sentence.
 #[test]
 fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_run() {

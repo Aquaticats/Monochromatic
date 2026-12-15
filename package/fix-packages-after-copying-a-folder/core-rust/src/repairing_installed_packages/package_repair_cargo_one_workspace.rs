@@ -92,8 +92,7 @@ pub(super) const TAG: &str = "packageRepairCargo";
 /// Why:
 ///   The repair's items are tasks of the runtime,
 /// which must own what they read;
-/// the program is one path and the two bounds are
-///  copied values,
+/// the program is one path and the two bounds are copied values,
 /// so each item holds them without a lock.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,8 +134,7 @@ pub enum Done {
 /// Why:
 ///   Each workspace's state is in a directory of its own,
 /// so workspaces never touch each other's,
-/// and the tool run is a wait a
-///  task cannot block on.
+/// and the tool run is a wait a task cannot block on.
 /// A workspace whose build state is only in the source checkout is the service's:
 /// the clone that fills it is the repair's heaviest step,
 /// and the worktree is correct without it
@@ -330,8 +328,7 @@ pub async fn repair_workspace_awaiting(
 /// and the command the person can run instead.
 /// Why:
 ///   Every failing step of `repair_workspace` ends the same way,
-/// and a named function stands where a closure that
-///  built this result stood.
+/// and a named function stands where a closure that built this result stood.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
