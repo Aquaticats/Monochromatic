@@ -348,8 +348,7 @@ The AppArmor audit log had no corresponding denial.
 The interrupted body on page two of the installed manager's lookup was a separate event.
 Its retry reached GitHub without any rule change.
 
-Codex applied the [owner's program-specific scope][chromapm-program-scope]
-and saved the evidence under
+Codex applied the [owner's program-specific scope][chromapm-program-scope] and saved the evidence under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/reviewed-milestone-20261215/release-page-network/`.
 The file `allow-chromapm-verified-page-rehearsal-20261215-031818.json` is the saved copy of the temporary rule.
 Its SHA-256 is `ae8404ba8170358283d7e934ae1c31806043845d3460529efdfaabb75cb7584f`.
