@@ -6609,13 +6609,12 @@ the unit runs only the rounds that have no whole result file.
 
 97 of the 98 rounds stand in the folder;
 its README holds the counts.
-The user unit `close-the-issues-of-the-documentation-pass` closes 572 of the issues
+The user unit `close-the-issues-of-the-documentation-pass` closes 581 of the issues
 after `close-the-dead-issues` ends.
 Its plan,
 comments and log stand under `~/temp/agent/closes-from-the-documentation-pass-2026-12-15/`.
 Still to do:
 land round 66,
-read the nine entries the plan's script could not,
 and record what the log says when the unit ends.
 Every other issue of the pass stays open,
 908 of them costing a reader a wrong result.

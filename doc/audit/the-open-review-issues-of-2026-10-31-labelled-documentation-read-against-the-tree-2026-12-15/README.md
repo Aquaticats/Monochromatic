@@ -104,18 +104,16 @@ and every commit the 84 cite is on `main`.
 
 ## What is closed from it
 
-The user unit `close-the-issues-of-the-documentation-pass` closes 572 issues,
+The user unit `close-the-issues-of-the-documentation-pass` closes 581 issues,
 one every sixteen seconds,
 once the earlier close run has ended:
 
 - the 84 that no longer hold,
   as completed,
   each comment quoting its evidence;
-- 488 of the 497 that lose nothing,
+- the 497 that hold and lose nothing,
   as not planned,
   by the owner's rule.
-  The other nine write their class lines in a form the plan's script did not read;
-  they stay open until a person or a later script reads them.
 
 This page first meant the 84 to go back to the owner as a set.
 The owner then asked to be brought only what really needs them,
