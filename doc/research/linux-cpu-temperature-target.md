@@ -502,7 +502,9 @@ No session changes the target again until the owner says so.
 The session first held back any trial of the new control law while the owner rested,
 because a trial with gains that are too weak lets `Tctl` pass the target.
 The owner lifted that hold at once:
-"No, it's fine to install/trial the new control law. I trust review quality and your judgement."
+"No,
+it's fine to install/trial the new control law.
+I trust review quality and your judgement."
 A capture of 1,800 s that began at 2026-12-15T08:15:05-05:00 spans both targets and is split at that moment.
 
 ## Second pass on the proposal 2026-12-15T08:12:34-05:00
