@@ -128,6 +128,16 @@ comparing every reading against every other:
     shared anchors 0 to 2;
     character overlap 0.326 to 0.667
 
+Note 2026-12-15T18:17:34-05:00:
+the character-overlap figures and bands in this record measure distinct-character overlap from these probes,
+not the trigram overlap the pipeline uses.
+The pipeline's corroboration metric is `trigramOverlap` in
+`package/translation-repair/markup/src/reading-corroboration.ts`,
+the share of the smaller reading's distinct character trigrams the larger carries,
+with threshold `CORROBORATION_TRIGRAM_SHARE` 0.30;
+its measured same-picture band is 0.643 to 1.000 and different-picture band 0.000 to 0.129,
+recorded in [the OCR census file](reading-a-picture-at-the-user-boundary-ocr-census-store-proof-and-ocr-gate.md).
+
 Both criteria separate with a gap and no overlap.
 A shared-anchor floor of 3 keeps 5 of 5 same-picture pairs and admits 0 of 40 different ones.
 A character-overlap threshold of 0.75 does the same.
@@ -147,7 +157,7 @@ so it cannot be widened without reading pictures that no transcript describes.
 The wiring was going to be justified as protection:
 a transcript the source cannot account for gets deleted,
 and a reading gives it a source.
-Checking that premise against the nine known transcripts shows it is already false.
+Checking that premise against the eleven known transcripts shows it is already false.
 Every one of them is held by a guard today:
 
 ```text

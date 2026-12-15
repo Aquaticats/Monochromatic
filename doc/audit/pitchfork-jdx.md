@@ -105,6 +105,11 @@ I used the `choosing-technology` process and checked primary sources plus source
    32 Bats tests passed,
    175.52 seconds.
 
+Note 2026-12-15T18:17:20-05:00:
+the Method list of Pitchfork sources omits two source files the body cites as read:
+`settings.toml` for the `proxy.auto_trust` default
+and `src/watch_files.rs` for the watch path.
+
 ## What Pitchfork actually is
 
 Pitchfork is a user-facing supervisor daemon with a CLI client.

@@ -1,5 +1,28 @@
 # AUDIT: regex-replacement parsing performance
 
+Note 2026-12-15T18:19:18-05:00:
+the campaign this audit planned landed on 2026-05-23 in one `perf` commit per target package:
+`f32898b421` for hyperscript,
+`6a6c0c8d1d` for watch-restart,
+`c74532f885` for claude-code-plugin/source,
+`4ab992c97f` for terminal-exec,
+`1c741732fa` for mvm,
+`d4e5902acb` for vmsync,
+`6b8ee1c1d8` for oxlint-stylistic,
+`6f5d2ebfc0` for oxlint-tsdoc,
+`e46783c8fc` for editord,
+`ba8d62a1c8` for hall-monitor,
+`1c57732fb5` for catalog-tighten,
+`34cff6c742` for deps-cube,
+`134bbe2883` for file-enforcer,
+`5d6d35103b` for inference-canary,
+`3160e69014` for inference-canary-viewer,
+`4970a6c4e5` for page-weight,
+`72fa9a90a9` for task-util,
+`78905dfeb0` for toml-edit,
+`5dfdfdfa58` for import-attributes.
+Each named string-scanning site is a linear pass in the tree now or was moved or deleted as noted beside it.
+
 > Moved 2026-10-29 by the generic package category elimination
 > (`doc/planning/generic-category-elimination.md`);
 > paths and names below this note are historical:
@@ -16,6 +39,10 @@
 > `package/dev-script/deps-cube` is now `package/dependency-catalog/cli-cube`;
 > `package/module/hyperscript` is now `package/hyperscript/core`;
 > `package/module/toml-edit` is now `package/toml-edit/core`.
+
+Note 2026-12-15T18:19:18-05:00:
+`package/file-enforcer/core` named in the moved note was deleted on 2026-10-31 in `e7b5130459`.
+The Rust replacement is `package/file-enforcer/core-rust` and `package/file-enforcer/cli`.
 
 > Moved 2026-10-29 by the generic package category elimination
 > (`doc/planning/generic-category-elimination.md`);
@@ -126,6 +153,9 @@ flagging these would be churn):
    O(n^2) worst case,
    O(n) stack.
    Documented as a hot path on every watch event.
+   Note 2026-12-15T18:19:18-05:00:
+   the file moved to `package/watch-restart/cli/src/filter/hidden.ts` on 2026-07-15 in `da4e6ecfb2`,
+   and `containsHiddenSegment` is a single linear pass now.
 - `cli/terminal-exec/src/desktop-entry-types.ts` `expandEscapes`:
   recursive `walk`,
    `acc: acc + c`.
@@ -136,6 +166,11 @@ flagging these would be churn):
    `acc + text.slice(...)`.
    O(n^2) time,
    O(n) stack.
+  Note 2026-12-15T18:19:18-05:00:
+  this file was fixed on 2026-05-23 in `c74532f885`.
+  It was removed on 2026-07-08 in `351f49e0e5`.
+  Its helpers moved to the shared text-scan package and are now in
+  `package/agent-harness-shared/text-scan/src/delimiters.ts`.
 - `claude-code-plugin/source/src/handlers/bash-output-filter/filter-transforms.ts`:
   recursive `walk` plus a nested recursive `findRunEnd` that recurses once per character of a run.
    The function exists to collapse long repeated-character runs,
@@ -144,6 +179,11 @@ flagging these would be churn):
 - `desktop-daemon/editord/src/server/lsp/json-rpc.ts`:
    recursive `skipInlineWs` and `collectDigits` over LSP `Content-Length` headers.
   Adversarial-exploitable (a malicious server can send unbounded header whitespace).
+  Note 2026-12-15T18:19:18-05:00:
+  `skipInlineWs` and `collectDigits` were replaced on 2026-05-23 in `e46783c8fc`
+  by `parseContentLength`'s single linear `scanDigits` pass.
+  The file is now `package-paused/desktop-daemon/editord/src/server/lsp/json-rpc.ts`,
+  paused on 2026-05-25 in `e26035dbb2`.
 - `desktop-daemon/hall-monitor/src/infra/lock.ts` `splitOnWhitespace`:
   recursive `walk` with `[...acc, token]`.
    O(n^2) time,
@@ -175,6 +215,11 @@ and leaves structural recursion.
   `handlers/guardrail.ts`,
   `handlers/stop-reminders/{uncertainty,uncertainty-strip,uncertainty-phrases,uncertainty-citations}.ts`,
   `handlers/terminal-title/formatter-utils.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   the `handlers` folder is now `src/handler` on 2026-07-15 in `7fbea806bc`.
+   `formatter-utils.ts` was removed on 2026-07-05 in `24e11bfb07`.
+   `package/agent-harness-shared/terminal-title/src/command.ts` now summarizes shell commands.
 - `cli/terminal-exec`:
    `src/desktop-entry-types.ts`
 - `cli/vmsync`:
@@ -186,10 +231,18 @@ and leaves structural recursion.
    `src/server/lsp/json-rpc.ts`,
   `src/server/operations/resolve-fs-id.ts`,
   `src/client/editor/auto-indent.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   `resolve-fs-id.ts` was fixed on 2026-05-23 in `e46783c8fc` and remains at
+   `package-paused/desktop-daemon/editord/src/server/operations/resolve-fs-id.ts`.
+   The fs-id package added `package/fs-id/core/src/resolve-fs-id.ts` on 2026-07-09 in `5b5b6b0983`.
 - `desktop-daemon/hall-monitor`:
    `src/infra/lock.ts`
 - `dev-script/watch-restart`:
    `src/filters/hidden.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   this file is now `package/watch-restart/cli/src/filter/hidden.ts`.
 - `dev-script/page-weight`:
    `src/html.ts`,
    `src/url-detect.ts`
@@ -197,6 +250,10 @@ and leaves structural recursion.
    `src/tsgo-filter.ts`,
    `src/oxlint-augment.ts`,
   `src/depends-resolve-glob.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   `tsgo-filter.ts` was renamed `tsc-filter.ts` on 2026-06-22 in `1ea23dd271`.
+   The scanners live at `package/monorepo-task/core-exec/src/tsc-output-filter.ts`.
 - `dev-script/deps-cube`:
    `src/probe-field-parsers.ts`
 - `dev-script/catalog-tighten`:
@@ -205,6 +262,9 @@ and leaves structural recursion.
 - `dev-script/file-enforcer`:
    `src/io/glob.ts`,
   `src/package/mise.generate-index.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   this TypeScript package and both files were deleted on 2026-10-31 in `e7b5130459`.
 - `dev-script/inference-canary`:
    `src/linter-artifacts-timestamp.ts`,
   `src/codegen/sudoku-grid.ts`,
@@ -219,6 +279,9 @@ and leaves structural recursion.
    it is AST recursion)
 - `oxlint-plugin/tsdoc`:
    `src/rules/{empty-tags,structural-tags,tag-escaping,tag-names,tag-validation,type-annotations}.ts`
+
+   Note 2026-12-15T18:19:18-05:00:
+   `src/rules` is now `src/rule` on 2026-07-15 in `da4e6ecfb2`.
 - `oxlint-plugin/stylistic`:
    `src/utility/chain.ts`,
   `src/utility/indent.ts`
