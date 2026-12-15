@@ -63,8 +63,7 @@ every interaction flock-guarded on `/tmp/agent/adb-phone.lock`).
   16),
    so Retrofit 3 correctly defaults to the 4.12.0 stable line.
    Note 2026-12-15T17:35:07-05:00:
-   the same-day sibling `vet-okhttp.md` names OkHttp 5.3.2 (2025-11-18)
-   as the latest stable release on Maven Central,
+   the same-day sibling `vet-okhttp.md` names OkHttp 5.3.2 (2025-11-18) as the latest stable release on Maven Central,
    and it resolved and ran it;
    the alpha claim above is wrong.
    Retrofit 3.0.0 still resolves OkHttp 4.12.0 transitively,
