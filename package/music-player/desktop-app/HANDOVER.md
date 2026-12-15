@@ -115,6 +115,14 @@ The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refus
 `clang` are absent).
 All cargo work runs inside a Fedora podman container.
 
+> Superseded 2026-12-15:
+> the container base is CachyOS
+> (unpinned `docker.io/cachyos/cachyos:latest` from `Containerfile`),
+> not Fedora 41,
+> and the image builds with the nightly `chromapm.lock.json` records,
+> not rustup's stable toolchain
+> (the last Fedora rebuild measured rustc 1.96).
+
 > Superseded:
 > `opus-devel` is no longer needed anywhere.
 > Since 2026-06-08 the `opus` crate (`opus = "0.4"`,
@@ -163,6 +171,12 @@ All cargo work runs inside a Fedora podman container.
    `test`,
   `run` (Wayland/PipeWire/D-Bus/DRI passthrough),
    `gen:fixtures` (host ffmpeg).
+  > Superseded 2026-12-15:
+  > the tasks do not all wrap `podman run`:
+  > they run cargo on the host when the dev libraries are present,
+  > and fall back to the container otherwise;
+  > `run` builds host-first with a container fallback via cargo-zigbuild,
+  > then runs directly on the host with no socket passthrough.
 - The image is already built.
    Rebuild with `mise run //package/music-player/desktop-app:image` if the Containerfile changes.
 

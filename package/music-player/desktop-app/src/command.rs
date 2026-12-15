@@ -54,7 +54,7 @@ use serde::{
 //           - `PartialEq` / `Eq`: enables `==` comparison.
 //           - `Serialize` / `Deserialize`: JSON conversion (see import above).
 //           - `Default`: a zero-arg constructor reading the `#[default]` marker below.
-// Why:      We compare shuffle modes with `==`, copy them around freely, log them,
+// Why:      We compare playback modes with `==`, copy them around freely, log them,
 //           and persist them; each derive unlocks one of those. `Default` is added
 //           here (instead of a hand-written `impl Default`) and reads the `#[default]`
 //           marker on the `Off` variant; clippy flags a manual `impl` that just
@@ -103,7 +103,7 @@ pub enum PlaybackMode {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Command =
-///   | { kind: "openPaths"; paths: string[]; play: boolean }
+///   | { kind: "openRoot"; root: string; select: string | null; play: boolean }
 ///   | { kind: "togglePlay" } | { kind: "play" } | { kind: "pause" }
 ///   | { kind: "next" } | { kind: "prev" }
 ///   | { kind: "selectIndex"; index: number }
@@ -326,11 +326,14 @@ pub enum Command {
     /// What:
     ///      `SetPlaybackMode(PlaybackMode)` a tuple variant carrying the chosen mode.
     /// Why:
-    ///       Set the shuffle mode (off / within-page / all).
+    ///       Set the playback mode:
+    /// `Repeat`,
+    /// `InOrder`,
+    /// `ShufflePage` or `ShuffleAll`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "setShuffle"; mode: PlaybackMode }
+    /// { kind: "setPlaybackMode"; mode: PlaybackMode }
     /// ```
     SetPlaybackMode(
         /// Selected completion and transport behavior.
@@ -346,7 +349,7 @@ pub enum Command {
     ///  the Source Root to scan,
     ///  the optional Selected Track to re-select,
     ///  the position,
-    ///  and the volume/shuffle/repeat settings.
+    ///  and the volume and playback mode settings.
     ///  The engine scans the root,
     ///  re-selects the track if the scan still contains it,
     ///           and loads it PAUSED at the saved position.
@@ -500,8 +503,7 @@ pub enum Command {
 ///   | { kind: "position"; secs: number }
 ///   | { kind: "playing"; on: boolean }
 ///   | { kind: "volume"; volume: number }
-///   | { kind: "shuffle"; mode: PlaybackMode }
-///   | { kind: "repeatTrack"; on: boolean };
+///   | { kind: "playbackMode"; mode: PlaybackMode };
 /// ```
 pub enum Update {
     /// What:
@@ -851,7 +853,7 @@ pub enum Update {
     ),
     /// What:
     ///      `AudioUnavailable { reason }` says the engine could not open any audio output,
-    /// so playback runs silently.
+    /// so no audio is decoded and the transport does not advance.
     /// Why:
     ///       Without it a person on a machine with no sound server and no usable sound card sees tracks "play" with
     ///  no explanation;

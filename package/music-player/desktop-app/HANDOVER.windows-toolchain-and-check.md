@@ -68,13 +68,13 @@ the audio and the taskbar bar can only be confirmed on the real logged-in deskto
 - `cargo clippy -- -D warnings`:
    clean (no warnings).
 - `cargo test`:
-   56 lib tests pass,
+   the library tests pass (56 tests when this check was recorded),
    0 failed (the pure-logic suite plus the two identity drift-guard tests,
    identical to Linux/macOS).
 - Linux regression:
    host build,
    clippy (`-D warnings`),
-   and the 56-test suite stay green;
+   and the unit suite (56 tests when recorded) stays green;
    libopus is built via cmake from the mise `aqua:Kitware/CMake` tool.
 
 ## Bridges tried before handing this off
@@ -111,7 +111,7 @@ TODO | DONE
 Status:
 TODO | DONE
 
-1. Run `target\debug\music-player.exe fixtures\tone.opus`.
+1. Run `target\debug\music-player.exe fixture\tone.opus`.
     Expected:
     a music-player **window** opens on screen,
     and a steady 440 Hz tone plays from the speakers (the 0.3s fixture loops,

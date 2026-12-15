@@ -222,9 +222,12 @@ impl Machine {
     }
 
     /// What:
-    /// `is_disabled` is true after the bus failed or no service answered.
+    /// `is_disabled` reports whether the machine is in `Phase::Disabled`,
+    /// set once the bus failed or no service answered.
     /// Why:
-    /// the bus layer stops connecting once the machine will never ask for anything again.
+    /// no production code calls it;
+    /// the guard is the `Disabled` phase returning no effects,
+    /// so the worker stops asking the bus.
     pub fn is_disabled(&self) -> bool {
         return self.phase == Phase::Disabled;
     }

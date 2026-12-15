@@ -237,13 +237,12 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", 
 [features]
 alsa-fallback = ["dep:cpal"]
 
-# Headless UI regression tests (the src/ui_*_tests.rs files). ElementHandle locates the
-# seek/volume Sliders in the compiled AppWindow, fires the widget's imperative
-# accessibility SetValue action, then asserts the thumb still tracks engine-pushed
-# `position`/`volume` writes: the executable proof that the `value <=> ...` two-way
-# bindings survive user input (a one-way binding is destroyed by the first
-# imperative write, freezing the seek bar). The default testing backend simulates a
-# windowing system with a mock renderer, so these run with no X/Wayland/display.
+# Headless UI regression tests (the ui_*_tests.rs files beside their modules, for example
+# src/ui_interaction_window_tests.rs and src/ui_layout_tests.rs). ElementHandle
+# locates elements in the compiled AppWindow and reads their geometry and accessible state,
+# including the seek handle whose thumb tracks engine-pushed `position` writes. The default
+# testing backend simulates a windowing system with a mock renderer, so these run with no
+# X/Wayland/display.
 # This crate is "preliminary" and does NOT follow semver, so it MUST be pinned with
 # `=` to the exact slint release family (1.19.1) it is versioned against.
 [dev-dependencies]
