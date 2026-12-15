@@ -24,7 +24,9 @@ and sinon integration.
    sinon,
    and expect-type
 - Unit tests import package behavior from built `dist`,
-   never from sibling source files
+   never from sibling source files,
+   except a package with no `mise.toml` build task,
+   whose tests may import sibling source
 - Browser and e2e tests use Playwright,
    executed inside a podman container
 - All tests run through `mise run`;
@@ -50,6 +52,8 @@ mise run watch:test    # alias: tW
 
 **Required for unit tests**:
 unit tests import package code from built `dist`.
+A package with no build task in its `mise.toml` is exempt,
+because it ships no artifact.
 Run `mise run buildAndTest` after source changes,
 including when narrowing to one file,
 because `mise run test` alone can exercise stale artifacts.
@@ -87,7 +91,12 @@ The browser test server (`playwright/serve.ts`) uses h3.
 - E2E tests:
    `{name}.e2e.test.ts`
 
-Test discovery uses `rg --files --glob '**/*.unit.test.*'` -- no configuration file needed.
+The root `test:unit` task discovers files with Node's `fs/promises` `glob` over `**/*.unit.test.ts`,
+with no runner configuration file needed.
+It skips `node_modules`,
+the deprecated and paused trees,
+suites a package's own `test` task owns,
+and `.expensive.` test files unless `--all` is passed.
 
 ## Test file setup
 
@@ -121,7 +130,8 @@ test / Jest:
    `it`,
    `expect` from `@monochromatic-dev/test-harness-core/ts` (not `bun:test`)
 - Import package code under test from built `dist`,
-   not from sibling `src` files
+   not from sibling `src` files,
+   unless the package declares no build task in its `mise.toml`
 - Use `it` (not `test`)
 - `describe` and `it` take an options object `{ name, children/fn }`,
    not positional `(name, callback)` arguments
@@ -130,14 +140,18 @@ test / Jest:
 
 ## Importing code under test
 
-Treat direct imports from sibling source files as a test bug.
+Treat direct imports from sibling source files as a test bug
+unless the package declares no build task in its `mise.toml`.
 Tests for exported package behavior must import from the built `dist` entry point,
 for example `../dist/final/neutral/index.mjs` from a `src/*.unit.test.ts` file.
 This verifies the artifact users consume and catches export-map,
 build,
 and bundling errors.
 
-Relative source imports are allowed only for fixtures,
+A package that declares no build task in its `mise.toml` is exempt entirely:
+it ships no artifact,
+so its tests may import sibling source.
+Relative source imports are otherwise allowed only for fixtures,
 mock data,
 or test-only helpers that are not part of package behavior.
 

@@ -84,11 +84,10 @@ Separating them preserves honesty without creating noise.
 ## What the description covers
 
 The description is intentionally terse:
-"Review code.
-" The skill name `code-review` is the primary trigger signal,
+"Review code according to project standards".
+The skill name `project-code-review` is the primary trigger signal,
 and the skill is listed explicitly in the system prompt's available skills.
-Users invoke it via `/code-review` or by asking to "review code.
-"
+Users invoke it via `/project-code-review` or by asking to "review code".
 
 A longer description with trigger phrases like "audit this PR" or "check code quality"
 would help with fuzzy matching but risks false activation on tangentially related requests.
