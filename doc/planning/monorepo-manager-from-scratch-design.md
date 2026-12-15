@@ -1,5 +1,12 @@
 # From-scratch monorepo manager design
 
+Note 2026-12-15T18:21:57-05:00:
+the status sentences in this document about no code or no authorization describe meow itself.
+The accepted route's file-enforcer rewrite has since landed in
+`package/file-enforcer/core-rust` and `package/file-enforcer/cli`:
+`e570fd802d` released `monochromatic-file-enforcer` 0.1.1 on 2026-10-31,
+and `package/file-enforcer/core-rust/Cargo.toml` now holds `0.1.3-alpha.3`.
+
 ## Status
 
 - Status:

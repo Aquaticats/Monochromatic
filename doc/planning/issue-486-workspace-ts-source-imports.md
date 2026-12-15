@@ -1,5 +1,15 @@
 # Issue #486: do oxlint and tsc handle workspace `/ts` source imports?
 
+Note 2026-12-15T18:20:44-05:00:
+the decision landed in `doc/decision/workspace-ts-source-imports.md`
+(`9509d2ef17`,
+closing #486),
+and rule ST3 in `AGENTS.md` links it.
+The proposal paragraphs,
+the "Open questions" section,
+and the round 4 measurement design record the session before the round answers settled those points;
+they are not open work.
+
 Grilling session record,
 started 2026-09-06.
 Proposal state only;

@@ -91,6 +91,40 @@ package/i18n-compose/core/
         ├── index.ts, types.ts, en.ts, zh.ts, ca.ts
 ```
 
+Note 2026-12-15T18:20:44-05:00:
+the shipped package has `package/i18n-compose/core/src/locale/` (singular),
+with `custom.ts` in that folder and these file sets:
+`en/` holds `index.ts`,
+`types.ts`,
+`morphology.ts`,
+`morphology.unit.test.ts`,
+`render-sentence-core.ts`,
+`render-sentence-helpers.ts`,
+`render-sentence-wh.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+and `render-fragment.ts`;
+`ca/` holds `index.ts`,
+`types.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+`render-fragment.ts`,
+`render-sentence-core.ts`,
+`render-sentence-helpers.ts`,
+and `render-sentence-wh.ts`;
+`zh/` holds `index.ts`,
+`types.ts`,
+`render-np.ts`,
+`render-adverbial.ts`,
+`render-vp.ts`,
+`render-sentence.ts`,
+and `render-fragment.ts`.
+The `locales/` spelling in this tree and in Footgun 3 is not the shipped path.
+
 Renderer responsibilities per locale:
 
 - English:
@@ -201,6 +235,11 @@ These trapped the first implementation and will trap the next contributor unless
      `test-vocab.ts` hit the same limit and split into `test-vocab/{index,types,en,zh,ca}.ts`.
      Plan §12's flat layout is normative for the public API surface but not for source-file organization.
 
+     Note 2026-12-15T18:20:44-05:00:
+     the shipped folder is `src/locale/` (singular),
+     with the file sets named in "Implementation status";
+     the `locales/<lang>/...` path here is not the shipped path.
+
 4.  **TSDoc rules are stricter than `or-throw` makes them look.
     ** Every local `const` requires a TSDoc comment (`tsdoc/require-tsdoc`).
      Every function parameter must be documented by name (`tsdoc/require-param`).
@@ -252,6 +291,15 @@ These trapped the first implementation and will trap the next contributor unless
      `src/ast-types.unit.test.ts` is the type-assertion file.
 
 ## What the Phase 6 contributor should know
+
+Note 2026-12-15T18:20:44-05:00:
+Phase 6 has landed;
+the bullets under this heading describe the state before it did.
+`package/ssg/aquati.cat/src/lib/pipeline-glob.ts` now sets:
+`PIPELINE_GLOB = 'src/{lib,component,client,i18n}/**/*.ts'`,
+`package/ssg/aquati.cat/package.json` depends on `@monochromatic-dev/i18n-compose-core`,
+`package/ssg/aquati.cat/src/i18n/index.ts` is the app-local module,
+and `typesafe-i18n` and its generated files are gone.
 
 These are the bits that did not get written down inside the package itself:
 

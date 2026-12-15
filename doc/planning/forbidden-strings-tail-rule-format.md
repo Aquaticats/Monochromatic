@@ -23,7 +23,7 @@ A section opens with a line matching exactly:
 - the name matches lowercase kebab-with-dots:
   first character `[a-z0-9]`,
    then any of `[a-z0-9.-]`,
-  no adjacent dots or dashes at the spec level is not required,
+  the spec does not forbid adjacent dots or dashes,
   but names are unique within one loaded rule set (duplicate names are a fail-closed load error).
 
 The constrained name alphabet defines valid names;

@@ -1,5 +1,12 @@
 # Bazel route design
 
+Note 2026-12-15T18:21:57-05:00:
+the WR1,
+WR2,
+and WR3 labels under "Watch daemon" are watch-requirement labels of this record,
+not `AGENTS.md` rule codes;
+`AGENTS.md` rules WR2 and WR3 are prose-style rules.
+
 ## Status
 
 - Status:

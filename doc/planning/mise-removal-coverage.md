@@ -938,7 +938,7 @@ fixtures require a Mise executable;
 README and troubleshooting documents teach Mise commands.
 
 Evidence:
-`AGENTS.md:844-879`,
+`AGENTS.md` rule `CM3` (the `mise run` policy),
 `package/agent-harness-shared/shell-command-analyzer/`,
 `package/pi-plugin/guardrail/`,
 `package/claude-code-plugin/source/src/handler/bash-output-filter/`,

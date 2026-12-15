@@ -1,5 +1,15 @@
 # Selective `rust/no-anonymous-functions` through types and directive comments
 
+Note 2026-12-15T18:20:44-05:00:
+Change 1 (inline disable directives with unused-directive reporting) was built in
+`package/linter/monochromatic-lint` by `b564c7ad15` on 2026-10-18;
+its `directive_*.rs` sources and tests are in the tree,
+so the "never built" Status sentence and the Research results claim that no directive code exists are historical.
+Change 2 (the semantic closure criterion) was built as the Dylint library
+`package/linter/monochromatic-lint-closure` (`avoidable_closure`),
+which `monochromatic-lint` runs as rule `rust/avoidable-closure` in `4b786ab4ad`;
+the original `rust/no-anonymous-functions` rule was removed in `fbd1d376ee`.
+
 Status:
 proposal of 2026-10-18.
 On the same day the owner chose a Dylint lint plus comment directives,

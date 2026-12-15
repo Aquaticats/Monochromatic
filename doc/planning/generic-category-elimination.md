@@ -1,5 +1,11 @@
 # Plan: eliminate generic package categories
 
+Note 2026-12-15T18:20:44-05:00:
+the plan landed in two commits on 2026-10-29:
+`113633b259` moved the `cli` packages and `592d78b143` moved the remaining categories.
+`package/` holds none of the eleven categories today.
+The Status section and the Next action section record the state before those commits.
+
 Status:
 grilling in progress (started 2026-10-29),
 executing per category as each category's mapping settles.
