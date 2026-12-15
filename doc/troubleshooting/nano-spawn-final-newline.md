@@ -21,9 +21,9 @@ This matters for CLIs whose contract includes newline presence or absence.
 ## Root cause
 
 The behavior is documented in the installed public type definition.
-`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/index.d.ts:123-126` says a final newline is
-automatically stripped from `result.stdout`.
-The same contract applies to `result.stderr`.
+`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/index.d.ts:90` says a final newline is
+automatically stripped from `result.stdout`,
+and line `:101` says the same of `result.stderr`.
 
 The implementation is `node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:72-75`:
 

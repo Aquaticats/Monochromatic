@@ -95,6 +95,14 @@ if ((receiptPath === undefined) || (receiptPath === ''))
 
 The private harness freezes all tracked auto-mode package files at `68e7ce538a`
 and runs against corrected native artifact `native-release-LytMAt`.
+Note 2026-12-15T17:43:58-05:00:
+the scratch tree was made by `git archive 68e7ce538a package/pi-plugin/auto-mode`,
+with the workspace dependencies available,
+plus a private `mise.toml` whose `snapshot-verification <commit> <task>` ran the named package task in that tree;
+`native-release-LytMAt` was built from that frozen source by `mise run //package/pi-plugin/auto-mode:build:native`
+and sits under `package/pi-plugin/auto-mode/dist/native-release-LytMAt`;
+the scratch folder and its private `mise.toml` were not committed and no longer exist,
+so the commands below are the invocations they ran.
 Both invocations use disposable homes,
 private logs,
 two CPUs and 2 GiB memory.

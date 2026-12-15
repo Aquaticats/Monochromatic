@@ -41,7 +41,7 @@ and only one report
 
 Its preceding first-report path and plain-write classification assertion passed.
 The failure is an additional report within the follow-up window.
-The macOS issue `#1064` fails the earlier first-report comparison instead;
+The macOS issue [#1064][issue-1064] fails the earlier first-report comparison instead;
 the same test name does not make these the same incident.
 
 ## Verification scope
@@ -80,9 +80,9 @@ and burst-report tests passed at ordinals 752,
 and 1057 respectively.
 This is a separate observed successful repeat.
 It neither identifies the historical failure causes nor proves those incidents fixed;
-issues `#1079`,
-`#1080`,
-and `#1081` remain open.
+issues [#1079][issue-1079],
+[#1080][issue-1080],
+and [#1081][issue-1081] remain open.
 The full identity and provider evidence is retained in
 [the native recovery accounting](../audit/depot-native-recovery-2026-10-17.evidence.json).
 
@@ -103,6 +103,12 @@ Measure unchanged-input variability before making a timing or flakiness claim.
 Keep original full-suite outcomes alongside any targeted reproduction.
 No source fix or relaxed assertion is part of this historical CI measurement.
 
-The nextest coverage omission and verified full-run recovery are tracked separately in issue `#1073`
+The nextest coverage omission and verified full-run recovery are tracked separately in issue [#1073][issue-1073]
 and [the nextest diagnosis](depot-native-nextest-completion.md).
 No external-tool defect or upstream filing is established by these application-test results.
+
+[issue-1064]: https://github.com/Aquaticats/Monochromatic/issues/1064
+[issue-1073]: https://github.com/Aquaticats/Monochromatic/issues/1073
+[issue-1079]: https://github.com/Aquaticats/Monochromatic/issues/1079
+[issue-1080]: https://github.com/Aquaticats/Monochromatic/issues/1080
+[issue-1081]: https://github.com/Aquaticats/Monochromatic/issues/1081

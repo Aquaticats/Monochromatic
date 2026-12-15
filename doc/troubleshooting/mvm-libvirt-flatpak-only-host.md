@@ -73,12 +73,14 @@ each hiding the next:
 
 Four independent causes.
 The `mvm` source cited in this section is the state at commit `3871dd434`,
-before the fix.
+before the fix,
+when the package lived at `package/cli/mvm/`;
+that directory moved to `package/mvm/cli/` on 2026-10-29 in `113633b259`.
 
 ### Host executables by bare name
 
 `mvm` ran host executables by bare name from `PATH`.
-`package/mvm/cli/src/virsh.ts:30`:
+`package/cli/mvm/src/virsh.ts:30`:
 
 ```ts
 export function virsh({ args, }: { readonly args: readonly string[]; },): Promise<string> {
@@ -94,7 +96,7 @@ export function virsh({ args, }: { readonly args: readonly string[]; },): Promis
 ```
 
 Disk images came from bare `qemu-img`,
-`package/mvm/cli/src/create.ts:178`:
+`package/cli/mvm/src/create.ts:178`:
 
 ```ts
   await spawn({
@@ -170,7 +172,7 @@ provided there are neither any client connections nor any running domains."
 ### The virtiofs share needs a `virtiofsd` that libvirt can find
 
 `mvm` always gave a domain a virtiofs share for file transfer,
-`package/mvm/cli/src/domain-xml.ts:221`:
+`package/cli/mvm/src/domain-xml.ts:221`:
 
 ```ts
   // virtiofs shared directory for host-guest file transfer
@@ -183,7 +185,7 @@ provided there are neither any client connections nor any running domains."
 ```
 
 and shared memory backing for it,
-`package/mvm/cli/src/domain-xml.ts:273`:
+`package/cli/mvm/src/domain-xml.ts:273`:
 
 ```ts
   // virtiofs requires shared memory backed by memfd
@@ -254,7 +256,7 @@ see `Fix`.
 
 ### The guest agent got 15 seconds
 
-`package/mvm/cli/src/virsh-wait.ts:35`:
+`package/cli/mvm/src/virsh-wait.ts:35`:
 
 ```ts
 const DEFAULT_AGENT_TIMEOUT_MS = 15_000;

@@ -165,6 +165,11 @@ none of the 226 accepted ones lost (see `slint-flickable-wheel-jump-outruns-the-
   It lists a toplevel only once its client has committed a buffer in the next release of the compositor
   (the change is on the branch `worktree-agent-a763037d1a881724e`;
   0.6.1 still lists it early).
+  Note 2026-12-15T17:43:58-05:00:
+  the branch `worktree-agent-a763037d1a881724e` no longer exists,
+  the change committed as `7f044d224f` shipped in 0.6.2,
+  and `is_mapped` at `package/nested-wayland-session/cli/src/window_list.rs:230` defines the gate,
+  filtered into the listing at `:250`.
 - Workaround for 0.6.1:
   read the answer of `wheel` and `scroll` and send them again on `err`;
   before the first `click` or `key`,
@@ -214,11 +219,48 @@ The line was in the file up to 2.75 s late (20 of 3,350 later than 1.5 s).
 
 ## Upstream filing decision
 
-`.out-of-scope/` was checked:
-no matching exemption.
-The compositor is this repository's own package,
-so "upstream" is this repo:
-no external filing is applicable (constraint 1 resolves internally).
+`.out-of-scope/` was checked;
+no exemption matched
+(`bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codeberg.md`,
+`codex-harness.md`,
+`jsr.md`,
+`lightningcss.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
+`pi-gpt55-long-context.md`,
+`terminal-title-fork-parity-tests.md`,
+`typescript-project-references.md`).
+
+Duplicate search on 2026-12-15 found no matching issue or pull request:
+`gh search issues --repo Aquaticats/Monochromatic "nested-wayland focused surface key no-surface"`,
+and `gh search prs` with the same query,
+returned no result;
+`gh search issues --repo Aquaticats/Monochromatic "nested wayland key focus mapped window"` returned no result.
+
+1.  Is it really upstream's fault?
+    No.
+    The compositor is this repository's own package,
+    so "upstream" is this repo and constraint 1 resolves internally.
+2.  Can upstream fix it?
+    Not applicable;
+    the repository owns the control protocol.
+3.  Are they supporting this use case?
+    Not applicable;
+    the repository owns the GUI testing harness.
+4.  Would the repo welcome a contribution?
+    Not applicable;
+    the change is an internal improvement.
+5.  Will they likely fix it?
+    Not applicable;
+    no external maintainer decides it.
+6.  Have we prototyped a minimal fix?
+    Not applicable;
+    this is an improvement idea,
+    not an external defect.
+
 Improvement idea recorded for a future session instead of an issue filed elsewhere:
 the control protocol could optionally report whether a hosted surface currently holds keyboard
 focus (e.g. a `focused` query,

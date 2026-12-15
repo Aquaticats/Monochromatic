@@ -170,7 +170,7 @@ which is why it points away from the real one.
 
 ### The build copies the loader out of its package
 
-`package/config/rolldown/src/index.node.ts` inlines every workspace package:
+`package/config/rolldown/src/index.node.ts:53-56` inlines every workspace package:
 
 ```ts
 export const NODE_ALWAYS_BUNDLE: readonly string[] = [
@@ -179,7 +179,7 @@ export const NODE_ALWAYS_BUNDLE: readonly string[] = [
 ];
 ```
 
-`package/config/rolldown/src/package-externals.ts` then keeps external only what the consuming manifest declares,
+`package/config/rolldown/src/package-externals.ts:215-226` then keeps external only what the consuming manifest declares,
 and states the consequence in its own TSDoc:
 
 ```text
@@ -198,8 +198,13 @@ const externalNames = Object.keys({
   ...manifest.peerDependencies,
 })
   .filter(function isExternalName(name: string): boolean {
-  return !alwaysBundle.some(/* ... */);
-});
+    return !alwaysBundle.some(function matchesName(pattern: BundlePattern): boolean {
+      return matchesBundlePattern({
+        name,
+        pattern
+      });
+    });
+  });
 ```
 
 `satteri` is a transitive of inlined workspace source and is not in the consumer's manifest,
@@ -241,8 +246,9 @@ not a diagnosis of the actual failure.
 `packageExtensions` adds dependencies to another package's manifest so pnpm links them under that package.
 It cures a package importing something it never declared,
 which under isolated linking is unresolvable from that package's own location.
-`pnpm-workspace.yaml` carries exactly one such entry,
-`mitata` reaching for `@mitata/counters`.
+`pnpm-workspace.yaml` carries several entries:
+`mitata` reaching for `@mitata/counters`,
+and `@deepseek-ai/dsh-llm-pi-ai` declaring its runtime dependencies.
 This failure has the opposite shape.
 Nothing is missing from Sätteri's location.
 The code was copied out of that location,
@@ -346,14 +352,13 @@ Tradeoff is artifact size,
 and it is set by how many architectures the artifact must run on.
 Measured at `0.10.5`,
 the bindings run 3.4M to 4.2M each,
-and the six that `supportedArchitectures` installs
-(`x64`,
-`arm64`,
-`current` across `glibc`,
-`musl`,
-`current` on `darwin`,
-`linux`,
-`current`) total 23M.
+and the six platform packages that `supportedArchitectures` installs
+(`@bruits/satteri-darwin-arm64`,
+`@bruits/satteri-darwin-x64`,
+`@bruits/satteri-linux-arm64-gnu`,
+`@bruits/satteri-linux-arm64-musl`,
+`@bruits/satteri-linux-x64-gnu`,
+`@bruits/satteri-linux-x64-musl`) total 23M.
 Shipping only the build host's binding costs 4.2M and makes the artifact host specific,
 which is fine for a private consumer and wrong for a published one.
 
