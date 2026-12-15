@@ -49,9 +49,7 @@ but poor documentation,
 no dedicated GitHub repo,
 and includes default desktop packages we do not want.
 Also inherits Fedora's third-party repo fragility:
-Terra (developer.
-fyralabs.
-com/terra) lagged behind a Fedora release,
+Terra (developer.fyralabs.com/terra) lagged behind a Fedora release,
 blocking work for hours at billable rates.
 
 openSUSE Kalpa:
@@ -160,8 +158,8 @@ It fails for several reasons:
   First build takes 30-60 minutes.
   Any change to the mise config layer invalidates the cache and rebuilds everything.
 - Image size explodes:
-   system packages + Rust toolchain + Node + Bun + Deno + llama.
-  cpp + all cargo-installed tools = 15-20+ GB image before conversion.
+  system packages + Rust toolchain + Node + Bun + Deno + llama.cpp + all cargo-installed tools =
+  15-20+ GB image before conversion.
 - Iteration is painful:
    change one dotfile,
    rebuild the container,
@@ -187,6 +185,8 @@ The two-layer split:
   KDE,
   system packages,
   mise binary,
+  OdyTTY,
+  LibreWolf,
   user account;
   Changes:
   Rarely;
@@ -196,9 +196,7 @@ The two-layer split:
   First-login provisioner;
   What:
   mise toolchains,
-  dotfiles,
-  ghostty,
-  librewolf;
+  dotfiles;
   Changes:
   Often;
   Rebuild cost:
@@ -353,8 +351,7 @@ no atomic cross-tool commits.
 One `Aquaticat/dotfiles` repo with subdirectories.
 nvim may stay separate due to its complexity (plugins,
 Lua config,
-lazy.
-nvim).
+lazy.nvim).
 
 ## Why KDE config is not portable
 

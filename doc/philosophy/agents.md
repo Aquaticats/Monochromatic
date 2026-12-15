@@ -243,7 +243,8 @@ Rationale,
 mechanism,
 and examples relocated here stay discoverable through the single global note at the top of `AGENTS.md` plus the
 section-name correspondence
-(each subsection under "Relocated rule rationale" is named for the `AGENTS.md` section it came from).
+(each subsection under "Relocated rule rationale" is named for the `AGENTS.md` section it came from,
+or for the skill or package doc where the rule now lives).
 If a rule is genuinely crippled without relocated detail,
 move the detail back into `AGENTS.md` rather than pointing here.
 A specific reference (exact section heading) is acceptable only when unavoidable;
@@ -302,8 +303,9 @@ Retired codes are reserved in the local forbidden-strings appendix so they are n
 The explanatory "why/how" for each rule below was moved here so `AGENTS.md` keeps only the terse enforceable rule,
 cue,
 and tokens.
-Headings match the `AGENTS.md` section each rule came from;
-rules since moved to a skill or package doc keep their codes there.
+Headings name the `AGENTS.md` section each rule came from,
+or the skill or package doc where the rule now lives;
+moved rules keep their codes there.
 
 ### Rule details
 
@@ -456,8 +458,7 @@ pure re-exports).
 Examples of a confident claim paired inline with what backs it:
 "the bug is in `ci.py:851` (read the source)";
 "the codebase has 158k TS LOC across 1,903 files (`tokei` output above)";
-"express 4.
-x is supported (verified by reading the package's README at the cloned repo)".
+"express 4.x is supported (verified by reading the package's README at the cloned repo)".
 
 #### Communication style: cite-the-right-source detail
 
@@ -578,7 +579,7 @@ Examples include:
    not `bun install`,
    so those install-path bugs are never hit.
 
-#### Choosing technology and vendors: the encoded checklist
+#### Choosing technology and vendors skill: the encoded checklist
 
 The `choosing-technology` skill encodes context-fork questions,
 the six vendor vetting layers (layoffs,
@@ -754,7 +755,7 @@ leaving a disable open longer than necessary silences unrelated violations.
 so placed between TSDoc and declaration it lands on the TSDoc and the suppression is lost;
 use the block-level disable + enable pair wrapping TSDoc and declaration tightly instead.
 
-#### Simplification and Regular expressions: why no recursion or accumulator over linear input
+#### Simplification and Unbounded input: why no recursion or accumulator over linear input
 
 JS guarantees no tail-call elimination (V8 has none),
 so recursion whose depth tracks input length is a stack-overflow bug at scale;

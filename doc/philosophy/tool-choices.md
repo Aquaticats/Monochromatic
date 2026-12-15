@@ -19,11 +19,11 @@ JSR's npm compatibility bridge (`npm.jsr.io`) has chronic quality issues:
    not a dynamic API.
   Package managers that use this endpoint (vlt,
    potentially others) fail on JSR transitive deps.
-  See `TROUBLESHOOTING.vlt-jsr.md` for the full investigation.
+  See `doc/troubleshooting/vlt-jsr.md` for the full investigation.
 - Past incidents:
    `bun install` failures with 502 errors on JSR's `If-None-Match` handling
   (jsr-io/jsr#1323).
-   See `TROUBLESHOOTING.jsr.md`.
+   See `doc/troubleshooting/jsr.md`.
 - Transitive contamination:
    npm packages published from JSR (e.g. `happy-opfs`) embed `@jsr/*` transitive dependencies in their `package.json`.
    These only resolve if the package manager has JSR scope routing configured (which most don't by default).
@@ -33,8 +33,7 @@ JSR packages that have npm equivalents are referenced by their npm versions:
 
 - <!-- TODO: deprecate Optique --> `@optique/core`,
   <!-- TODO: deprecate Optique --> `@optique/run`:
-   published to both npm and JSR (use npm `dev` tag for 1.
-  x)
+   published to both npm and JSR (use npm `dev` tag for 1.x)
 - `valibot`:
    on npm as `valibot@>=1.4.0` (Standard Schema-compatible)
 
@@ -57,6 +56,14 @@ NueJS:
 requires less common markdown format support.
 
 ## Editor: VSCode/VSCodium/Neovide > WebStorm
+
+VSCode/VSCodium and Neovide are the editors the repository's configuration and desktop integration target
+(`package/config/dprint/README.md`,
+`package/kwin/key-helper/README.md`).
+WebStorm is not preferred:
+its project tree keeps a cached snapshot that can lag disk changes by design,
+and its top ten processes measured more than 4.9 GB resident on 2026-05-25
+(`package-paused/desktop-daemon/editord/docs/decisions/webstorm-comparison.md`).
 
 ## Linting and formatting
 
@@ -98,8 +105,7 @@ Alternatives rejected:
 1. **WebdriverIO**
    - Firefox ESR support
    - No `prefers-contrast`/`prefers-reduced-motion` emulation
-   - No Firefox user.
-     js/Chrome flags support
+   - No Firefox user.js/Chrome flags support
    - Host configuration breaks reproducibility
 
 1. **Playwright standalone**
@@ -131,19 +137,21 @@ Vercel AI SDK forces React dependencies for non-React projects:
 OpenAI SDK:
 direct API integration without unnecessary dependencies.
 
-## Type checking: native tsc > classic tsc6
+## Type checking: native tsc
 
 The monorepo type-checks with the native (Go) TypeScript compiler via `mise run lint:types`.
 TypeScript 7 ships that compiler as the canonical `typescript` package
-(`typescript@7.0.1-rc`,
-binary `tsc`);
+(binary `tsc`);
 it previously ran through the `@typescript/native-preview` dev builds whose binary was `tsgo`.
 
-The classic JavaScript-based compiler survives only as `@typescript/typescript6`
-(binary `tsc6`),
-which re-exports the TypeScript 6 programmatic API that the native compiler will not provide until TypeScript 7.1.
-Only tooling that imports the `typescript` module needs it,
-e.g. `@stryker-mutator/typescript-checker` in the mutation-test package.
+The tree carries no classic JavaScript-based compiler.
+The `typescript` package root exports only its version;
+the programmatic API lives at the `typescript/sync`,
+`typescript/async` and `typescript/ast` subpaths,
+which the semantic Oxlint plugin `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type` imports
+(`doc/troubleshooting/typescript-7-unstable-sync-readonly.md`).
+The mutation tester in `package/mutation-test/cli` builds on `yuku`,
+not Stryker.
 
 The Claude Code TypeScript LSP plugin has been removed (2026-03-10) because:
 
@@ -164,8 +172,10 @@ Zero unnecessary abstractions.
 Utilities are standalone tree-shakeable functions,
 not framework methods.
 
-Production apps that only need routing use raw `Bun.serve()` directly.
-h3 is for packages that need cross-runtime support,
+Production apps that only need routing use h3 directly
+(`package/done/app`,
+`package/done/variant-postcss`).
+h3 is also for packages that need cross-runtime support,
 middleware composition,
 or validation.
 
@@ -204,8 +214,7 @@ Problems with this approach:
   Cloudflare Workers blocks it entirely (issue #58).
   The `aot: false` workaround itself breaks routing in plugin compositions (issue #1244).
 - Diminishing returns:
-   Bun.
-  serve() absorbs framework optimizations over time
+   Bun.serve() absorbs framework optimizations over time
   (built-in route tree with SIMD parameter decoding,
    static responses,
    cookie parsing).
@@ -288,8 +297,7 @@ Hono's TypeScript inference also slows tsserver on large apps (issues #3945,
 
 ### h3 v2 stability
 
-h3 v2 is in RC (v2.0.1-rc.
-16 as of 2026-03-09).
+h3 v2 is in RC (v2.0.1-rc.16 as of 2026-03-09).
 v1 still receives patches.
 The RC label reflects API finalization,
 not instability;
@@ -415,8 +423,7 @@ tsdown fills the gap with:
 
 #### When to revisit
 
-- Rolldown 1.0 stable ships (currently rc.
-  6 as of 2026-02-26).
+- Rolldown 1.0 stable ships (currently rc.6 as of 2026-02-26).
 - Rolldown absorbs auto-external from `package.json` or ships a library preset.
 - `rolldown-plugin-dts` gets absorbed into rolldown core.
 - Any of these would shrink the gap enough to reconsider raw rolldown + mise.
