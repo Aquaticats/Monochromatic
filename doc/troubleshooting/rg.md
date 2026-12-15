@@ -26,8 +26,7 @@ The real reason the first command returns so few is in the section "Root cause".
 - `-l '\.test\.'` runs a regex content search for the pattern `\.test\.`
   and lists files whose contents match.
 
-The files that survive `-l '\.test\.'` happen to contain the
-literal text `.test.`
+The files that survive `-l '\.test\.'` happen to contain the literal text `.test.`
 (typically in an import path like `'./foo.test.ts'` or a comment).
 The other test files contain the word `test` (from test imports,
 `it(...)` calls,
