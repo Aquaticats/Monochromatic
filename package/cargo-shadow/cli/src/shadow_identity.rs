@@ -138,6 +138,8 @@ pub use self::identity_text::{
     IDENTITY_SECTION,
     own_identity,
 };
+/// Gives the PATH search the final program as well as the identity text.
+pub(crate) use self::launcher_chain::shadow_at;
 /// Re-exports the launcher record suffix,
 /// the hop bound and the record follow.
 pub use self::launcher_chain::{

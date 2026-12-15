@@ -217,21 +217,17 @@ pub fn find_in_path_with_image(
             continue;
         }
 
-        // `fs::canonicalize(&candidate)` resolves every symlink to the final path, so every link to the shadow
-        // resolves to the one executable and is recognized under whatever name it was found. The `&&` joins two
-        // conditions inside one `if let`.
+        // A hard link can have a different resolved path and the same file identity.
         if has_skipped_identity(&candidate, &skipped) {
             continue;
         }
+        // Resolve once for the path, launcher and shadow checks. A copy can carry a shadow identity
+        // even when no earlier start has seen it and no link leads back to this program.
         if let Ok(resolved) = fs::canonicalize(&candidate)
-            && (skip.contains(&resolved) || leads_back_to(&resolved, skip, &skipped))
+            && (skip.contains(&resolved)
+                || leads_back_to(&resolved, skip, &skipped)
+                || crate::shadow_identity::shadow_at(resolved).is_some())
         {
-            continue;
-        }
-
-        // A candidate that is a shadow of any version, or a launcher that leads to one, is skipped without being started:
-        // what a file is does not depend on its path or its version (`shadow_identity.rs`).
-        if crate::shadow_identity::shadow_behind(&candidate).is_some() {
             continue;
         }
 
