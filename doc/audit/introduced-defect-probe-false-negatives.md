@@ -100,6 +100,13 @@ so the pipeline can now discuss a relocation while its damage instrument still c
 3.  Only then is a false-negative RATE worth computing,
     because a rate over an instrument with a known blind spot measures the blind spot.
 
+Note added 2026-12-15T18:15:28-05:00:
+`window-gates.mjs` never stood in the repository;
+the handover records it as a scratch script outside it
+(`doc/handover/translation-repair-history-2026-08-19-to-21-window-in-repair-lane-and-verify-instruments.md`).
+The repository check later built from this derivation is `findIntroducedRepetitions` in
+`package/translation-repair/assembly/src/assembly-repetition.ts`.
+
 ## What this does not claim
 
 TWO CASES ARE TWO CASES.
@@ -156,6 +163,15 @@ so this check is silent on it by design,
 and that remains the in-scope false negative belonging to the probe.
 
 ### What is still owed
+
+Note added 2026-12-15T18:15:28-05:00:
+paid;
+`repetitionLogLines` in `package/translation-repair/assembly/src/assembly-damage-log.ts`
+calls `findIntroducedRepetitions`,
+and both production assemblies call `repetitionLogLines`:
+`package/translation-repair/assembly/src/repair-assemble.ts` and
+`package/translation-repair/translate-lane/src/translate-assemble.ts`.
+The check runs during a run now.
 
 The check is a function with tests,
 not yet a stage.

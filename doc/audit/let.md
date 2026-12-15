@@ -256,6 +256,10 @@ the immediately-invoked closing form).
 Some currently wrap `let`-using bodies to bound their scope;
 the pattern is established but rare.
 
+Note added 2026-12-15T18:15:28-05:00:
+the pattern as printed is not a valid regex;
+the immediately-invoked closing form is matched by `}\s*\)\s*\(\s*\)`.
+
 ## Existing enforcement
 
 ### Already on
@@ -506,6 +510,12 @@ ArrowFunctionExpression > BlockStatement > VariableDeclaration[kind='let']
   Rough estimate:
    ~250 catches based on the typed-undefined plus accumulator-then-return pattern counts.
 
+Note added 2026-12-15T18:15:28-05:00:
+this ~250-catch rough estimate disagrees with the ~150 declarations in the Migration cost estimate below,
+and the audit records no query or derivation for either figure.
+Both stand as estimates;
+no record here reconciles them.
+
 ### Option C: module-level `no-let` rule
 
 AST selector:
@@ -567,6 +577,11 @@ verifying tests pass):
    4 to 8 hours.
   Each catch is a real scope-leak case worth fixing structurally.
   Touches ~150 declarations.
+
+  Note added 2026-12-15T18:15:28-05:00:
+  the ~150 declarations here disagree with the ~250 estimated catches under Option B;
+  neither figure is derived in this audit,
+  and both stand as estimates.
 - Option C module-level:
    2 to 4 hours.
   92 declarations,
@@ -638,6 +653,12 @@ Option B (function-body-root) and Option C (module-level) shipped as two separat
    reports each `let` declared at the top level,
    including `export let x` (parsed as `ExportNamedDeclaration` wrapping a `VariableDeclaration`).
    No allowlists.
+
+Note added 2026-12-15T18:15:28-05:00:
+the rule files now stand at `package/oxlint-plugin/no-restricted-syntax/src/rule/no-function-root-let.ts`
+and `package/oxlint-plugin/no-restricted-syntax/src/rule/no-module-root-let.ts`;
+`src/rules/` was the directory at the audit date,
+and commit `da4e6ecfb2` (2026-07-15) singularized it to `src/rule/`.
 
 Both rules:
 
@@ -826,6 +847,14 @@ packages without a `lint:oxlint` task are never checked by these rules.
 `package/figma/to-penpot` is one such package and still holds a module-root `let uuidCounter` in `src/index.ts`.
 Closing that gap is a separate lint-coverage task,
 not part of this migration.
+
+Note added 2026-12-15T18:15:28-05:00:
+commit `57a374033101` (2026-06-01) removed `uuidCounter`;
+its subject is `refactor(figma-to-penpot): split converter into modules and make it lint-clean`.
+`package/figma/to-penpot/mise.toml` now defines `lint`,
+`lint:oxlint`,
+`format:oxlint` and `lint:types`;
+the package is linted and holds no module-root `let uuidCounter` in its `src/`.
 
 ## Appendix: source data
 

@@ -62,6 +62,19 @@ which the mise task template still passes explicitly as `--type-aware` (`mise.to
 No CLI flag is needed for unused-directive reporting;
 the config value already takes effect.
 
+Note added 2026-12-15T18:15:28-05:00:
+the cited settings moved after the audit,
+and the `typeAware` comment at `index.ts:62` was removed.
+`package/config/oxlint/src/config-base.ts` now holds `denyWarnings: true`,
+`reportUnusedDisableDirectives: 'warn'` and `typeAware: true` in `options`;
+commit `05cbf8fd1b` (2026-06-04) moved them out of `index.ts`.
+The installed schema's `reportUnusedDisableDirectives` note is under
+`OxlintOptions.properties.reportUnusedDisableDirectives` in
+`node_modules/oxlint/configuration_schema.json` (lines 17472-17479 on 2026-12-15).
+The mise `lint:oxlint` task template runs `oxlint-wrapper` with no arguments,
+and no line of `mise.toml` passes `--type-aware`;
+commit `fce6c5b815` (2026-09-06) removed that flag because the shared config enables type awareness.
+
 ## Evidence the 301 are genuinely unused
 
 Three independent lines of evidence rule out the false-positive hypothesis,
@@ -132,6 +145,18 @@ The categories that explain them:
      `package/config/tofu/fetch_ips.ts:76` disables it above `while (true)`.
 3.  Dead `oxlint-disable`/`oxlint-enable` block pairs where the rule never fires inside.
     72 of the 301 are `/* oxlint-enable ... */` lines (232 are `oxlint-disable` lines).
+
+    Note added 2026-12-15T18:15:28-05:00:
+    these two figures disagree:
+    72 plus 232 is 304,
+    not 301,
+    while the remediation split below records 231 single-line or file-level directives,
+    63 dead block pairs and 7 dead rules in live blocks,
+    which is 70 flagged `oxlint-enable` lines and 231 others.
+    The removal commits `b89e4f9602` and `a9a3e47941` removed 70 `oxlint-enable` lines,
+    matching the remediation split.
+    Both recorded counts above are kept as written.
+
     Example:
      `package/webapp-forge/server/src/storage/adapter.ts:78`.
     oxlint flags only the enable for such a block;
@@ -158,6 +183,16 @@ It has no per-package lint task,
 so `mise run //package/config/tofu:lint:oxlint` does nothing
 and its `fetch_ips.ts` directives surface only in a root-level whole-tree scan.
 This is the one place where a per-package task and a root scan disagree on the count.
+
+Note added 2026-12-15T18:15:28-05:00:
+the exception no longer holds.
+`package/config/tofu/mise.toml` defines `lint`,
+`lint:tofu`,
+`lint:oxlint` and `lint:types`,
+and the package's TypeScript scripts now stand under `package/config/tofu/src/`;
+`mise run //package/config/tofu:lint:oxlint` runs the package's own check.
+The example above is now `package/config/tofu/src/fetch_ips.ts`,
+and its directive was removed in commit `b89e4f9602`.
 
 ## Reproduce
 

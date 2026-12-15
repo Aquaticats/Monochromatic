@@ -248,6 +248,17 @@ so you need not take my word.
    some one in a hundred,
    are clipped on first hearing.
 
+Note added 2026-12-15T18:15:28-05:00:
+the half-decibel loud bound holds only after background warming has measured a song exactly.
+On a cold first play the recorded policies exceed it:
+the same ledger records an eight-tenths-of-a-decibel margin,
+forty-three songs clipped on first hearing,
+and a worst missed crest of two and a quarter decibels,
+which gives up to 1.45 dB of first-play loud error on those songs,
+while the answer records 1.14 dB worst first-play overshoot for the decided table.
+The realtime clamp holds the overshoot to a brief first-play harshness,
+and background warming then converges each song to exact.
+
 The evidence,
 the tools to reproduce it,
 and the roads I walked are recorded in the plan at `doc/planning/music-player-shared-truepeak-core.md`,
