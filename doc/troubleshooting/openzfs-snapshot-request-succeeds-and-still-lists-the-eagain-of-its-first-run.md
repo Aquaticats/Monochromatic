@@ -95,17 +95,35 @@ so many of them take as many minutes.
 
 ## The repair in the wrapper
 
-Proven by the two controls named under "Verification",
-and on no pool yet when this was written.
 It passes over an `EAGAIN` entry beside a successful call
 and reads the snapshot's identity back,
 which is what proves it.
 It takes a standing snapshot for its own when the name holds the add's own nonce
 and a frozen capture stood before the run.
 
+### Proven on this workstation with `0.6.1-alpha.107`
+
+- At 2026-12-15T17:14:55-05:00 eleven adds started within 0.1 s of each other.
+  All eleven worktrees were ZFS clones 93 s later and none was refused.
+  Their snapshots were taken inside about one second,
+  most of them three transaction groups after the one before:
+  the two groups the kernel waits before it runs a refused request again,
+  and one more.
+  So the collision did happen,
+  and the kernel's own retry carried it.
+- The add that the first release had left stuck at 10:37 that morning was run again word for word.
+  It took the standing snapshot for its own and ended with status 0.
+
+The root handler on the workstation stayed `0.6.1-alpha.106`:
+the repair is in the program a person runs,
+and the handler has no part in the snapshot.
+
 ## What does not work
 
 - Running the same add again on a release without the repair.
+- Another form of the add for the same slot
+  (`git worktree add <path> <branch>` after `git worktree add -b <branch> <path> main`):
+  the slot's record names the form it was written by and refuses the other.
 - `git worktree remove` without force on the slot it left:
   the registration is locked for the clone.
 
