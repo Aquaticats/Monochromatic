@@ -103,7 +103,10 @@ Source comments now describe that current shape:
 Kotlin owns the Android/media-session shell,
 and `RustEngine` owns native decode/output behind the small `AudioEngine` contract.
 
-Measured inventory from the source tree,
+Measured inventory from the source tree at the 2026-06-19 audit
+(historical figures,
+not current counts:
+recount the tree before relying on them),
 excluding Gradle and Rust build outputs:
 
 - Kotlin main source:
@@ -119,7 +122,7 @@ excluding Gradle and Rust build outputs:
   (gitignored,
    produced by `build:native`,
    not committed).
-- Current built APK artifacts found locally:
+- Built APK artifacts found locally at the 2026-06-19 audit:
   debug APK about 23.5 MB,
   release APK about 19.6 MB,
   arm64 native library about 4.4 MB,
@@ -339,7 +342,8 @@ Preserve that.
 
 ## The boundary contract
 
-Future code should follow these rules.
+These rules are the superseded historical recommendation;
+code written after the shared-core proposal does not follow them.
 
 - If it touches Android SDK classes,
    keep it Kotlin.

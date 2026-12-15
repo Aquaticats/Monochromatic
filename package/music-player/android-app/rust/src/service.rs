@@ -139,7 +139,7 @@ fn decoder_stack_id() -> u64 {
 ///  One point-read request carrying its reply channel.
 /// Why:
 ///       A read blocks on the reply;
-///  writes are a separate fire-and-forget channel.
+///  mutations travel on a separate channel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,15 +171,16 @@ struct Read {
 }
 
 /// What:
-///      `struct Write { fingerprint: u64, decision: Decision }`.
-///  One fire-and-forget upsert.
+///      `struct Write { fingerprint: u64, decision: Decision, applied: Option<oneshot::Sender<()>> }`.
+///  One upsert,
+///  optionally acknowledged.
 /// Why:
 ///       Writes never block the JNI thread;
 ///  the cache's precedence keeps an exact row.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Write = { fingerprint: bigint; decision: Decision };
+/// type Write = { fingerprint: bigint; decision: Decision; applied: (() => void) | null };
 /// ```
 struct Write {
     /// What:
@@ -309,7 +310,7 @@ enum Mutation {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class TruePeakService { readTx: Sender<Read>; writeTx: Sender<Write>; }
+/// class TruePeakService { readTx: Sender<Read>; writeTx: Sender<Mutation>; }
 /// ```
 pub struct TruePeakService {
     /// What:
@@ -324,14 +325,14 @@ pub struct TruePeakService {
     /// ```
     read_tx: UnboundedSender<Read>,
     /// What:
-    ///      `write_tx: UnboundedSender<Write>`.
-    ///  The write-request sender.
+    ///      `write_tx: UnboundedSender<Mutation>`.
+    ///  The mutation-request sender.
     /// Why:
-    ///       Carries fire-and-forget upserts to the actor.
+    ///       Carries upserts and removals to the actor.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// writeTx: Sender<Write>;
+    /// writeTx: Sender<Mutation>;
     /// ```
     write_tx: UnboundedSender<Mutation>,
 }

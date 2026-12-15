@@ -41,7 +41,7 @@ symphonia = { workspace = true, features = ["all"] }
 
 # AAudio output (raw ndk::audio, the chosen output backend): pure-Rust FFI to the
 # NDK audio C API, no C/C++ build; links the sysroot libaaudio via #[link]. The
-# `audio` feature is off by default and pulls api-level-26 (the app targets 35).
+# `audio` feature is off by default and pulls api-level-26 (the app targets 37).
 ndk = { workspace = true, features = ["audio"] }
 
 # Lock-free SPSC ring buffer between the decode worker (producer) and the AAudio
