@@ -4,10 +4,8 @@
 //!  another request's receipt is the last observation and not an answer,
 //!  and the deadline reports the request and how to inspect the handler.
 //! Why:
-//!  The plan's acceptance test asks that stale results cause no unauthorized
-//!  filesystem action,
-//!  and the design says a matching receipt is confirmed by the caller's own
-//!  mount view
+//!  The plan's acceptance test asks that stale results cause no unauthorized filesystem action,
+//!  and the design says a matching receipt is confirmed by the caller's own mount view
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Waiting and refusal").
 //!  The frozen clock reaches the deadline without waiting it out.
@@ -129,8 +127,7 @@ fn a_matching_receipt_ends_the_wait() {
 }
 
 /// A receipt under another nonce is stale:
-/// the wait does not accept it and the deadline names it as the last
-/// observation,
+/// the wait does not accept it and the deadline names it as the last observation,
 /// so nothing acted on it.
 #[test]
 fn a_stale_receipt_is_not_an_answer_and_is_reported() {
@@ -290,8 +287,7 @@ fn the_deadline_is_provisional_and_generous() {
 ///  looking until its deadline and names the absent directory in the report.
 /// Why:
 ///   The first request after a boot meets no directory at all,
-///  and ending at once would refuse in no time instead of waiting for the
-///  handler to file its first answer.
+///  and ending at once would refuse in no time instead of waiting for the handler to file its first answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -334,13 +330,11 @@ fn an_absent_results_directory_is_a_last_observation_and_never_the_end() {
 }
 
 /// What:
-///  A results directory that appears and stays empty before the deadline is
-///  reported as no receipt,
+///  A results directory that appears and stays empty before the deadline is reported as no receipt,
 ///  never as a directory that was not there.
 /// Why:
 ///   The report sends a person to the handler's journal,
-///  and "the directory was not there at the deadline" is wrong once the wait read
-///  it successfully afterwards.
+///  and "the directory was not there at the deadline" is wrong once the wait read it successfully afterwards.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -393,17 +387,14 @@ const READS_IN_THE_CONTROL_DEADLINE: u32 = 4;
 ///  and the last look the loop takes once its final sleep returned.
 /// Why:
 ///   The bound and the proof that the count is live both read this number,
-///  so a wait that reads fewer times than this is a wait that never looked
-///  again.
+///  so a wait that reads fewer times than this is a wait that never looked again.
 const READS_AT_THE_DEADLINES_EDGES: u64 = 2;
 
 /// What:
-///  A wait that no receipt answers reads a bounded number of times in a fixed
-///  span,
+///  A wait that no receipt answers reads a bounded number of times in a fixed span,
 ///  which is the sleep between its reads.
 /// Why:
-///   Every other control hands the wait its receipt at once or a deadline that
-///  already passed,
+///   Every other control hands the wait its receipt at once or a deadline that already passed,
 ///  so none of them holds the sleep:
 ///  a wait without it still answers,
 ///  and reads in a tight loop until its deadline.
@@ -446,8 +437,7 @@ fn a_wait_with_no_answer_sleeps_between_its_reads() {
 ///  An answer filed after the wait started ends it,
 ///  which is the second poll and the sleep between the two.
 /// Why:
-///   Every other control hands the wait a receipt that is already on the file or
-///  a zero deadline,
+///   Every other control hands the wait a receipt that is already on the file or a zero deadline,
 ///  so nothing holds the poll loop:
 ///  removing the sleep or the second look would leave them all green.
 ///

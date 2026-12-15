@@ -9,8 +9,7 @@
 //!  (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
 //!  "Unmounted,
 //! pruned or moved worktrees"),
-//!  and the add's own list of commands stays the authority for what resumes an
-//!  unfinished add
+//!  and the add's own list of commands stays the authority for what resumes an unfinished add
 //!  (`making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/add_state_commands.rs`).
 //!  A person reads these sentences,
 //!  so each names the state it found,
@@ -60,8 +59,7 @@ const SWEEP_UNIT: &str = "reconcile-git-worktree-clone-mounts.service";
 ///  The line that says whether the Git registration the record names stands.
 /// Why:
 ///  A registration is what makes a worktree Git's,
-///  and a clone whose registration is gone needs a reader's attention before a
-///  reattach,
+///  and a clone whose registration is gone needs a reader's attention before a reattach,
 ///  so the report says which of the two it found rather than leaving it out.
 ///
 /// In TS you'd write (pseudocode):
@@ -134,8 +132,7 @@ fn intent_sentence(
 /// Why:
 ///  The add's own list of commands is what resumes it,
 ///  and the record's `settleReason=` says which step of the fallback stopped,
-///  so the report names the one command for the shape rather than its own
-///  invention.
+///  so the report names the one command for the shape rather than its own invention.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -160,8 +157,7 @@ fn unfinished_add(
 ///  said in terms of what a person may do to their files.
 /// Why:
 ///  Each arm is the design's own answer for that state,
-///  and an action that needs the pool says so rather than presenting a pool
-///  answer the reader does not have.
+///  and an action that needs the pool says so rather than presenting a pool answer the reader does not have.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

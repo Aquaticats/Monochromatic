@@ -104,8 +104,7 @@ fn an_unfinished_adds_evidence_names_its_phase() {
 }
 
 /// A slot left at `phase=settling` names the add again,
-/// Git's removal and the
-/// settling command,
+/// Git's removal and the settling command,
 /// and claims no grammar refuses the settling command,
 /// so a person is not sent to one that answers with the usage text.
 #[test]
@@ -169,8 +168,7 @@ fn the_unmounted_action_names_the_property_and_the_sweep() {
 ///  A slot a destruction plan names says what `git worktree remove` there does:
 ///  the wrapper's own removal,
 ///  which resumes the plan,
-///  so the sentence neither warns a person off it nor promises it in the words
-///  every other state uses.
+///  so the sentence neither warns a person off it nor promises it in the words every other state uses.
 /// Why:
 ///  The removal's command path takes a slot a destruction plan names,
 ///  because the design's resume path reads the plan and the live pinned parent
@@ -239,8 +237,7 @@ fn a_state_nothing_proves_changes_nothing() {
 ///  The two states the owner's answers of 2026-11-28 added name their own way on.
 /// Why:
 ///  The sentence a person reads beside a slot says what is safe next,
-///  and for these two states the safe things are the settling command and a
-///  forced removal for the plan,
+///  and for these two states the safe things are the settling command and a forced removal for the plan,
 ///  and the cancel command and a forced removal for the staged clone
 ///  (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
 #[test]

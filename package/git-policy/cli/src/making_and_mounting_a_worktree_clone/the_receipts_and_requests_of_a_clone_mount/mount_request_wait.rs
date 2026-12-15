@@ -49,8 +49,7 @@ use std::time::Duration;
 ///  The bound on one caller's wait for a matching receipt,
 ///  in milliseconds.
 /// Why:
-///   The plan makes this the route's first ZFS wait constant and leaves its
-///  size to step 22
+///   The plan makes this the route's first ZFS wait constant and leaves its size to step 22
 ///  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 ///  "Step 7:
 /// The intent property,
@@ -58,13 +57,11 @@ use std::time::Duration;
 ///  and step 22),
 ///  so this value is provisional and cites the guest rounds that exist now
 ///  rather than claiming to be measured for the route.
-///  The guest measurement of one property event through a test zedlet and the
-///  product receipt is kept in
+///  The guest measurement of one property event through a test zedlet and the product receipt is here:
 ///  `package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`;
 ///  step 22 replaces this number when it sizes the wait.
 ///  The number is not derived from that measurement:
-///  it is a provisional ceiling chosen to leave room far above the rounds the
-///  document records,
+///  it is a provisional ceiling chosen to leave room far above the rounds the document records,
 ///  and no round has yet exercised a product handler that attaches a mount,
 ///  which step 8 adds.
 pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(30_000);
@@ -74,8 +71,7 @@ pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(3
 /// Why:
 ///   The handler files a receipt once,
 ///  so the wait has nothing to gain from a tight loop,
-///  and a fixed small interval keeps the account's CPU use bounded without
-///  a synthetic-load test.
+///  and a fixed small interval keeps the account's CPU use bounded without a synthetic-load test.
 pub const MOUNT_REQUEST_POLL_INTERVAL: Duration = Duration::from_millis(50);
 
 /// The boot unit can finish long before a ZFS event reaches the handler.
@@ -146,12 +142,10 @@ impl LastObservation {
 /// Why:
 ///   A timeout and a refused directory are different answers,
 ///  and the timeout must retain the request and what it last saw,
-///  so a person can tell "the handler has not filed" from "the handler filed
-///  another request's result".
+///  so a person can tell "the handler has not filed" from "the handler filed another request's result".
 ///  An absent results directory is not a refusal:
 ///  the first request after a boot meets no directory at all,
-///  and a wait that refused at once would never see the handler file its
-///  first answer.
+///  and a wait that refused at once would never see the handler file its first answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,8 +210,7 @@ impl WaitRefusal {
 ///  Wait for the receipt that answers `request` until `deadline` passes.
 /// Why:
 ///   The read is a storage call,
-///  so a job of the blocking pool carries it and no worker of the runtime is
-///  held by it
+///  so a job of the blocking pool carries it and no worker of the runtime is held by it
 ///  (`doc/planning/git-policy-cli-full-tokio.md`,
 ///  "Full on tokio.
 /// Multi-thread.").
@@ -309,8 +302,7 @@ pub(crate) async fn wait_for_recorded_answer(
 /// Why:
 ///   The read opens,
 ///  checks and reads a file,
-///  and only a job of the blocking pool keeps that off the workers that poll
-///  tasks.
+///  and only a job of the blocking pool keeps that off the workers that poll tasks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -418,11 +410,9 @@ thread_local! {
 ///  Count one read of the wait's loop,
 ///  in a control build only.
 /// Why:
-///   The sleep between reads is what keeps a waiting caller off the CPU for the
-///  whole deadline,
+///   The sleep between reads is what keeps a waiting caller off the CPU for the whole deadline,
 ///  and a wait without it still answers every control:
-///  counting the reads is the one thing a control can read that tells the two
-///  apart.
+///  counting the reads is the one thing a control can read that tells the two apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -436,8 +426,7 @@ fn count_the_read() {
 /// What:
 ///  The reads this thread's waits have taken so far.
 /// Why:
-///  The control of the sleep takes the count before and after one wait of its
-///  own.
+///  The control of the sleep takes the count before and after one wait of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

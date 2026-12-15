@@ -1,7 +1,6 @@
 //! What:
 //!  The add's wait for the clone's mount,
-//!  verified at the slot in the caller's
-//!  own namespace.
+//!  verified at the slot in the caller's own namespace.
 //! Why:
 //!  A clone that exists is not a mounted clone,
 //!  and only the caller's view says
@@ -11,13 +10,10 @@
 //!  step 4).
 //!  The handler attaches through the durable intent and files a receipt,
 //!  but the add reads the mount table through the slot itself:
-//!  the wait must end on what
-//!  the person's own namespace shows,
-//!  and the receipt is the handler's account
-//!  of the same fact.
+//!  the wait must end on what the person's own namespace shows,
+//!  and the receipt is the handler's account of the same fact.
 //!  The deadline is the protocol's provisional request deadline,
-//!  which step 22
-//!  sizes;
+//!  which step 22 sizes;
 //!  a deadline is not cancellation,
 //!  so the report says the request stays.
 //!
@@ -75,8 +71,7 @@ pub struct MountedHere {
 ///  a source that is the clone's dataset and a mount point that is the slot.
 ///  The pause holds this command's own thread,
 ///  which runs no task of the runtime;
-///  the guard's exception list
-///  names it for that reason and awaits it when the route is a task
+///  the guard's exception list names it for that reason and awaits it when the route is a task
 ///  (`checking_the_source_tree_against_the_rules/blocking_code_off_the_runtime_rules_tests.rs`).
 ///
 /// # Errors
@@ -160,8 +155,7 @@ fn one_look(
 ///  The slot's mount as a resume finds it,
 ///  without waiting.
 /// Why:
-///  A resumed add reads whether its clone is mounted before it decides where it
-///  is,
+///  A resumed add reads whether its clone is mounted before it decides where it is,
 ///  and a slot that shows the clone is the state the phase records.
 ///
 /// # Errors
