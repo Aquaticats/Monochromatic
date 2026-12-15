@@ -567,6 +567,81 @@ and `scaling_cur_freq` as possibly the last requested state.
 It also noted that chiplet readings rise with `Tctl`,
 so instants over 95 °C on a chiplet reading become more frequent as `Tctl` rests closer to the number.
 
+## Trial of the ACPI law on the workstation 2026-12-15T09:07:33-05:00
+
+The branch with the law was merged into `main` and the merged tree built.
+The owner had allowed the session to install and tune it,
+and to do so while resting.
+[Owner answers of 2026-12-15][owner-answers]
+
+### What is installed
+
+- `/usr/local/bin/setMaxCpuTemp` is the new build.
+  The step-law binary it replaced is kept at `/usr/local/bin/setMaxCpuTemp.step-law-kept-2026-12-15`.
+- The drop-in `tctl-alone-acpi-law-trial-gains.conf` replaces `tctl-alone-margin-one-degree.conf`.
+  It runs the watch command with `--margin 1 --error-gain 60000 --rate-gain 60000`.
+- The target stayed at 85 °C.
+
+The gains are three times the provisional defaults.
+They come from one rough reading of the recorded sawtooth,
+where a cut of 0.29 GHz moved `Tctl` about 2 °C within a second.
+A regression on the same captures gave inconsistent values,
+because they were recorded with the step law reacting to the temperature.
+
+To undo it,
+install the kept binary over `/usr/local/bin/setMaxCpuTemp`,
+put the earlier drop-in back in place of the trial one,
+run `systemctl daemon-reload`
+and restart the unit.
+A guard does exactly that by itself when `Tctl` stays at 88 °C or more for one second,
+or when the unit stops being active.
+
+### The baseline the law has to beat
+
+With the step law,
+`Tctl` alone
+and a margin of one degree,
+at a target of 85 °C,
+the watcher's ten-second samples from 08:32:53 to 09:07:33 held 48 under load.
+In those `Tctl` had a mean of 75.6 °C,
+a median of 76.5 °C
+and a maximum of 85.0 °C,
+it was within two degrees under the target in 14.6% of them,
+and the average clock was 4,751 MHz.
+In the capture at 100 ms `Tctl` passed 85 °C in 0.8% of samples and peaked at 86.0 °C.
+
+### First ten minutes
+
+The machine was nearly idle:
+the one-minute load never passed 3.4,
+and `Tctl` peaked at 80.6 °C.
+The law lowered the ceiling once,
+for 2.5 s,
+to 5.42 GHz at the lowest,
+while `Tctl` rose through 78.5 to 80.6 °C:
+the rate term acting ahead of the aim,
+from the frequency the busy cores ran at.
+The guard did not act.
+This shows the mechanics and says nothing yet about how the law holds the aim,
+because no real work came near it.
+
+### What runs now
+
+A guarded capture at 100 ms runs for three hours from 2026-12-15T09:18:15-05:00 as the user unit
+`set-max-cpu-temp-acpi-law-trial-guard`.
+Tuning waits for real work to bring `Tctl` to the aim;
+no load is generated for it.
+
+### The journal holds no line from the unit
+
+On this boot `journalctl` returns no entry for `_PID=1`,
+none for the unit
+and none matching the new log lines,
+although the unit was restarted twice and the new build prints the target on its first pass.
+The cause is not diagnosed.
+Until it is,
+the logged target changes and transitions are shown only by the suite.
+
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
