@@ -69,7 +69,7 @@ use crate::lookup_skip::{
 /// Imports the check that tells a shadow,
 /// of any version,
 /// from a real tool.
-use crate::shadow_identity::shadow_behind;
+use crate::shadow_identity::shadow_at;
 
 /// What:
 /// `pub struct Lookup` is the whole answer of one search:
@@ -262,64 +262,39 @@ pub fn find_in_path(
             }
         }
 
-        // What:     `fs::canonicalize(&candidate)` resolves every symlink to the final path, so every link to the
-        // shadow resolves to the one executable and is recognized under whatever name it was found. The `&&` joins two
-        // conditions inside one `if let`.
-        // Why:      A link to this shadow stands on `PATH` as a `pnpm` like any other candidate, and running it would
-        // start the shadow again.
+        // What: Resolve the PATH entry once. Check direct links and earlier starts before reading launcher records.
+        // Why:  Only the final path can tell the running shadow from another copy with identical version text.
+        //       A loop still earns the ordinary shadow warning because it reaches no final path.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const resolved = realpathSync(candidate);
-        // if (resolved === own) { passedOver.push({ path: candidate, reason: { kind: 'is-this-shadow' } }); continue; }
+        // const resolved = tryRealpath(candidate);
+        // const shadow = resolved && shadowAt(resolved);
+        // const ownEntry = resolved === own || shadow?.[1] === own;
         // ```
-        if let Ok(resolved) = fs::canonicalize(&candidate)
-            && resolved == own
-        {
-            passed_over.push(PassedOver {
-                path: candidate,
-                reason: SkipReason::IsThisShadow,
-            });
-            continue;
-        }
-        // What:     `skip.contains(&resolved)` asks whether an earlier start in this chain already picked this very
-        // path; `&&` joins it to the resolution inside one `if let`.
-        // Why:      A program that leads back to the shadow under another name cannot be told from a real tool by its
-        // bytes, and an earlier start has already learned it, so this start passes it over and names it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (skip.includes(resolved)) { passedOver.push({ path: candidate, reason: { kind: 'passed-over-by-an-earlier-start' } }); continue; }
-        // ```
-        if let Ok(resolved) = fs::canonicalize(&candidate)
-            && skip.contains(&resolved)
-        {
-            passed_over.push(PassedOver {
-                path: candidate,
-                reason: SkipReason::PassedOverByAnEarlierStart,
-            });
-            continue;
-        }
-
-        // What:     `shadow_behind(&candidate)` answers `Some(identity)` when the file carries the shadow identity
-        // text, or when a launcher record beside it leads to a file that does, and `None` when it is no shadow.
-        // Why:      A candidate that is a shadow of any version, or a launcher that leads to one, is passed over
-        // without being started: what a file is does not depend on its path (`shadow_identity.rs`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const shadow = shadowBehind(candidate);
-        // if (shadow !== undefined) { passedOver.push({ path: candidate, reason: { kind: 'shadow', identity: shadow } }); continue; }
-        // ```
-        let shadow: Option<String> = shadow_behind(&candidate);
-        if let Some(identity) = shadow {
-            passed_over.push(PassedOver {
-                path: candidate,
-                reason: SkipReason::Shadow {
-                    identity,
-                },
-            });
-            continue;
+        if let Ok(resolved) = fs::canonicalize(&candidate) {
+            let reason = if resolved == own {
+                Some(SkipReason::IsThisShadow)
+            } else if skip.contains(&resolved) {
+                Some(SkipReason::PassedOverByAnEarlierStart)
+            } else if let Some((identity, program)) = shadow_at(resolved) {
+                if program.as_deref() == Some(own) {
+                    Some(SkipReason::IsThisShadow)
+                } else {
+                    Some(SkipReason::Shadow {
+                        identity,
+                    })
+                }
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                passed_over.push(PassedOver {
+                    path: candidate,
+                    reason,
+                });
+                continue;
+            }
         }
 
         // What:     `Lookup { found: Some(candidate), passed_over }` is the tail expression of this arm: the found path
