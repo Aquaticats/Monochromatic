@@ -169,8 +169,7 @@ Unprofiled development processes remain a residual risk.
   Other local rules cover `man//groff`'s `basename`,
   logind's exact uhid module metadata,
   the portal's own `memory.pressure`,
-  and profile-sync-daemon's
-  nested Chromium mountpoints.
+  and profile-sync-daemon's overlays for every browser.
   Portal pressure writes and fresh mount operations remain unexercised
   until their real services repeat them.
   DMI and `sys_module` restrictions remain unchanged.
@@ -590,7 +589,10 @@ recovery entry remains untested.
 KeePassXC save behavior at the selected database path,
 portal
 pressure writes,
-and fresh profile-sync-daemon mount operations remain explicitly unexercised.
+and the start of profile-sync-daemon on the real browser profiles remain explicitly unexercised.
+Its rules were widened and tested on throwaway profiles on 2026-12-15;
+at the next login,
+`systemctl --user is-active psd` should say `active`.
 Unprofiled development and repo processes remain unconfined by design and are disclosed in the
 inventory rather than misreported as universally enforcing.
 IVPN's built-in firewall has not run under the enforcing `ivpn-service` profile on the host,

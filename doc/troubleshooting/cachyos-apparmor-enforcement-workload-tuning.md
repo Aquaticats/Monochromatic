@@ -342,6 +342,43 @@ It lets `busctl` start `systemd-run` under that program's own profile and send i
 Keep both rules:
 without the signal rule `busctl` waits without end and pacman waits with it.
 
+At 2026-12-15T07:10:05-05:00 Claude Code widened `local/fusermount`,
+on the owner's "Make it work" for profile-sync-daemon.
+Its rules named Chromium's folders only.
+A leftover `~/.config/vivaldi` gave the service a second browser to manage,
+`fusermount` refused that overlay,
+and the service then undid every one:
+
+```text
+fusermount3: mount failed: Permission denied
+fuse-overlayfs: cannot mount: Operation not permitted
+ Error: Failed to mount /run/user/1000/psd/user-vivaldi
+ Error: Sync of vivaldi failed, undoing this start
+```
+
+It stopped this way at both logins of 2026-12-09 and at the login of 2026-12-15.
+Three rules replace the nine for Chromium:
+
+```apparmor
+# /etc/apparmor.d/local/fusermount
+mount fstype={fuse,fuse.*} -> @{run}/user/@{uid}/psd/*/,
+umount @{run}/user/@{uid}/psd/*/,
+owner @{run}/user/@{uid}/psd/{,**} rw,
+```
+
+The service's own program ran on throwaway profiles in a separate home folder.
+With the old rules it failed as at login.
+With the new ones it mounted seven overlays,
+Firefox ran on one of them under its enforcing profile,
+the hourly copy and the stop succeeded,
+the files written meanwhile were on disk afterwards,
+and no denial was logged.
+The service was not started on the real profiles:
+that happens at the next login.
+Tradeoff:
+`fusermount` may mount any FUSE file system in the account's own `psd` folder,
+and a crash can lose up to an hour of browser changes.
+
 Measurements and tradeoffs:
 [the AppArmor 5 upgrade record](cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md).
 
