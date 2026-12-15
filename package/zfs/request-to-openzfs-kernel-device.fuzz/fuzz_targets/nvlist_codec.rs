@@ -11,16 +11,13 @@
 `NvList::unpack`,
 then `pack` on whatever decoded.
 Whatever the bytes,
-the
-decoder must either refuse them cleanly or produce a list whose own packing
+the decoder must either refuse them cleanly or produce a list whose own packing
 decodes and re-packs to the same bytes (compared as bytes,
 not `PartialEq`,
 because a NaN double never equals itself).
 A decoded list must pack:
-the
-decoder cannot produce a name or string with an interior NUL,
-nor a nesting
-deeper than the bound both sides share.
+the decoder cannot produce a name or string with an interior NUL,
+nor a nesting deeper than the bound both sides share.
 */
 
 #![no_main]
