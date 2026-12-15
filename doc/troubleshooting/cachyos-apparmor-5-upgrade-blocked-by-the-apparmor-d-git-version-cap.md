@@ -1,11 +1,12 @@
 # CachyOS full upgrade to AppArmor 5.0.2 is blocked by the `apparmor.d-git` packages' `apparmor<5.0.0` cap
 
-Status at 2026-12-15T06:40:00-05:00:
+Status at 2026-12-15T06:52:48-05:00:
 agent-written by Claude Code,
 not reviewed by the owner.
 The owner's request was "Resolve this" with the failed `arch-update` output.
 Claude Code rehearsed the repair in containers,
 then ran it on this machine.
+The owner was not asked before the change from the `-git` packages to the ones without `-git`.
 Open:
 the machine has not been rebooted on the new packages.
 
@@ -21,6 +22,18 @@ error: failed to prepare transaction (could not satisfy dependencies)
 
 Every other pending package waits behind it.
 
+After the upgrade,
+with no local rules,
+programs that ran unconfined before can fail:
+
+```text
+curl: (23) client returned ERROR on write of 8192 bytes
+/usr/bin/tar: setxattrat: Cannot set 'security.capability' extended attribute for file 'c': Operation not permitted
+/usr/bin/tar: n: Cannot mknod: Operation not permitted
+```
+
+`tar` also drops setgid bits with exit status 0 and no message.
+
 ## Root cause
 
 Arch `extra` moved to `apparmor` 5.0.2-2 while the CachyOS `apparmor.d-git` packages still came from a recipe for AppArmor 4.
@@ -31,7 +44,7 @@ Arch `extra` moved to `apparmor` 5.0.2-2 while the CachyOS `apparmor.d-git` pack
   The AUR shows automated browsers a challenge page,
   so this was read from the commit's patch with `curl`.
 - CachyOS builds its `-git` packages [in batches from the AUR][cachyos-batch],
-  and no batch had run since that change.
+  and the package database of 2026-12-14 still carries the build of 2026-12-08.
 - CachyOS had already rebuilt the same profiles without `-git`:
   `apparmor.d`,
   `apparmor.d-base` and `apparmor.d-tools` `0.4918.0-2` (built 2026-12-14) accept AppArmor 5.
@@ -76,6 +89,28 @@ The old policy stays in the kernel until a reboot,
 so the loss shows only after the next boot,
 when the three programs would start unconfined.
 
+### A third gap: AppArmor 5 confines programs that ran unconfined
+
+The `apparmor` package itself brings new enforcing profiles.
+Those for programs installed here are `alsamixer`,
+`curl`,
+`gs`,
+`locale`,
+`lsof`,
+`notify-send`,
+`qpdf`,
+`ssh-keyscan` and `tar`.
+Profiles attach by path,
+so they also confine `/usr/bin/curl` and `/usr/bin/tar` inside rootless containers.
+
+- `curl` may write only under home directories and `/tmp`,
+  and may connect only to sockets there.
+  `curl --output /usr/local/bin/…` in a container build fails.
+- `tar` lacks three capabilities:
+  `fsetid` (keeps setgid bits),
+  `setfcap` (restores file capabilities) and `mknod` (creates device nodes).
+- `ssh-keyscan -f` cannot read its host list.
+
 ### Readings that were wrong
 
 - "The three files will abort the upgrade with `exists in filesystem`."
@@ -96,7 +131,7 @@ when the three programs would start unconfined.
 ## Verification
 
 Versions:
-pacman 7.1.0,
+`pacman` 7.1.0,
 `apparmor` 4.1.8-2.1 to 5.0.2-2,
 kernel `7.3.8-1-cachyos`,
 `apparmor.d` source tag `v0.4918.0`.
@@ -120,8 +155,10 @@ Works:
   the whole upgrade resolves.
 - `pacman -Su --ignore apparmor`:
   the rest of the upgrade resolves and AppArmor stays at 4.1.8.
-- All 1,778 enabled profiles compile with parser 5.0.2 against this machine's saved kernel features,
-  the custom `gh` and `helium` and every `local/` addition included.
+- All 1,778 enabled profile files compile with parser 5.0.2 against this machine's saved kernel features.
+  That is every profile `apparmor.d` ships (`aa-install --all`),
+  more than this machine installs,
+  with the custom `gh` and `helium` and every `local/` addition included.
   A deliberately broken profile failed in the same run.
 
 A container cannot show policy loading or a boot.
@@ -136,7 +173,11 @@ A container cannot show policy loading or a boot.
   0 drifted,
   0 missing.
 - `/etc/apparmor/modes`,
-  `/etc/apparmor/parser.conf` and `/etc/apparmor.d/local/` are unchanged.
+  `/etc/apparmor/parser.conf`,
+  `/etc/apparmor.d/gh`,
+  `/etc/apparmor.d/helium` and `/etc/apparmor.d/local/` equalled an archive made before the upgrade.
+  `parser.conf.pacnew` differed only in comments and in the settings this machine changes,
+  so it was deleted.
 - The kernel lists `dbus-system`,
   `dbus-session`,
   `git`,
@@ -149,6 +190,44 @@ A container cannot show policy loading or a boot.
   without it the desktop does not start
   (see [the missing-profile boot failure](cachyos-apparmor-missing-dbus-profile-boot-failure.md)).
 - All 847 files of the early-boot cache `/etc/apparmor/earlypolicy/` equal those of a cache written afresh by the new parser.
+
+### The newly confined programs
+
+Each program ran beside a copy of itself at another path,
+which no profile confines.
+The "before" results are with the profiles as shipped,
+the "after" results with the local rules under "Verified workarounds".
+
+- `curl --output` to `/mnt/encrypted` on the host and to `/usr/local/bin` in a rootless container:
+  exit 23 before,
+  0 after,
+  0 for the unconfined copy.
+- `curl --unix-socket` to a socket in `/run/user/1000`:
+  exit 7 before,
+  0 after.
+- `curl` reading a key in `~/.ssh`:
+  still refused after,
+  while the unconfined copy reads it.
+- `tar` extracting as root on the host and in a rootless container:
+  mode `2755` became `755` and the file capability was lost before;
+  both equal the unconfined copy after.
+  On the host the device node was missing before and is created after.
+- `ssh-keyscan -f`:
+  0 lines before,
+  9 after.
+- Worked as shipped:
+  `tar` with `gzip`,
+  `zstd`,
+  `xz` and `bzip2`,
+  `tar`,
+  `curl` and `lsof` started from Node,
+  `gs` and `qpdf` on files under home,
+  `locale`,
+  and `notify-send` as `arch-update` uses it.
+- Not run:
+  `alsamixer`,
+  and `gs` or `qpdf` on files outside home,
+  which their profiles refuse with an error.
 
 ## Verified workarounds
 
@@ -170,6 +249,7 @@ because its manifest no longer lists them.
 
 Tradeoffs:
 
+- AppArmor 5 needs the local rules of the next section.
 - Profiles now follow `apparmor.d` releases,
   not the batch builds of its development branch.
   The two builds compared here differ in a handful of profiles,
@@ -181,7 +261,40 @@ Tradeoffs:
 To go back,
 install `apparmor` 4.1.8-2.1 and the three `-git` packages from `/var/cache/pacman/pkg` with `pacman -U`,
 or roll the root dataset back to the snapshot.
-Neither was run.
+`/boot` is a separate partition outside that snapshot,
+and the upgrade rebuilt both initramfs images there.
+Neither way back was run.
+
+### Let the newly confined programs do their usual work
+
+```apparmor
+# /etc/apparmor.d/local/tar
+  capability fsetid,
+  capability setfcap,
+  capability mknod,
+```
+
+```apparmor
+# /etc/apparmor.d/local/curl
+  file rw /**,
+  capability dac_override,
+```
+
+```apparmor
+# /etc/apparmor.d/local/ssh-keyscan
+  owner @{HOME}/** r,
+  owner /tmp/** r,
+```
+
+```bash
+sudo apparmor_parser --replace --skip-read-cache --write-cache \
+    /etc/apparmor.d/tar /etc/apparmor.d/curl /etc/apparmor.d/ssh-keyscan
+```
+
+Tradeoff:
+`curl` may again write wherever its user may.
+The profile still keeps it from credentials such as `~/.ssh`,
+which nothing did before AppArmor 5.
 
 ### Hold AppArmor for one upgrade
 
@@ -197,9 +310,18 @@ and the hold is needed at each upgrade until CachyOS rebuilds the `-git` package
 
 - Waiting for pacman to offer the replacement:
   the packages without `-git` declare no `Replaces`.
-- `--overwrite` for the three profiles:
-  pacman reports no file conflict,
-  so there is nothing to overwrite.
+- `--overwrite` for the three profiles is not needed,
+  because pacman reports no file conflict.
+  Its effect during the swap itself was not tested.
+
+### Seen on the way: the reboot notice of CachyOS never appears
+
+The pacman hook `cachyos-reboot-required` runs `busctl --machine=…@.host --user` to show a desktop notice.
+The enforcing `busctl` profile denies it `/usr/bin/systemd-run`,
+so only the line in pacman's output remains.
+The profile is the same before and after this upgrade,
+so the upgrade did not cause it.
+Nothing was changed for it.
 
 ## Upstream filing decision
 
@@ -213,10 +335,16 @@ Searches of `roddhjav/apparmor.d` for `pacnew`,
 `nslookup` and `apparmor 5` on 2026-12-15 found no report of the `.pacnew` gap.
 
 1.  Is it upstream's fault?
-    No.
-    The cap goes away with the next batch build.
-    In the `.pacnew` gap,
-    pacman and `aa-install` each do what they document.
+    For the cap,
+    no:
+    it goes away with the next batch build.
+    For the `.pacnew` gap,
+    arguably:
+    pacman and `aa-install` each do what they document,
+    yet anyone who makes this move has three programs unconfined after the next boot.
+    For the `tar` and `curl` profiles,
+    probably yes,
+    and AppArmor's tracker was not searched.
 2.  Can upstream fix it?
     Yes,
     for example by having `aa-install` move such a `.pacnew` into place.
@@ -224,16 +352,17 @@ Searches of `roddhjav/apparmor.d` for `pacnew`,
     Yes,
     `apparmor.d` is packaged for Arch.
 4.  Would the repository welcome it?
-    Not checked,
-    since the first answer is no.
+    Not checked.
 5.  Will they likely fix it?
-    Not checked,
-    for the same reason.
+    Not checked.
 6.  Is there a prototype?
-    No.
-    The gap occurs once,
-    at the move from AppArmor 4 to 5,
-    and three renames close it.
+    For the profiles,
+    the local rules under "Verified workarounds" are one.
+    For the `.pacnew` gap,
+    no.
+
+With constraints 4 and 5 unchecked,
+this record makes no recommendation to file.
 
 [aur-commit]: https://aur.archlinux.org/cgit/aur.git/commit/?h=apparmor.d-git&id=3fdf547f467d62beadd8c34cea3acf1ef59679f9
 [cachyos-batch]: https://github.com/CachyOS/PKGBUILDS-git/blob/051b5b5fea50cf3656fa8d3475cf9142e475d90a/script.sh#L7-L16

@@ -312,6 +312,33 @@ delete each block under its `# 2026-12-14` comment
 `local/wl-copy` and `local/systemd-detect-virt` were new and hold only that block),
 then reload the profile.
 
+## Local rules for programs that AppArmor 5 newly confines at 2026-12-15T06:52:48-05:00
+
+AppArmor 5.0.2 brought enforcing profiles for `curl`,
+`tar` and `ssh-keyscan`,
+which ran unconfined under 4.1.8.
+Claude Code added three files:
+
+- `local/tar`:
+  `capability fsetid`,
+  `setfcap` and `mknod`.
+  Without them root's `tar`,
+  also in rootless containers,
+  drops setgid bits with exit status 0,
+  and cannot restore file capabilities or device nodes.
+- `local/curl`:
+  `file rw /**` and `capability dac_override`.
+  Without them `curl --output` fails outside home directories and `/tmp`,
+  also in rootless containers,
+  and `--unix-socket` fails.
+  The profile's refusal of `~/.ssh` still holds.
+- `local/ssh-keyscan`:
+  `owner` reads under home directories and `/tmp`,
+  for `ssh-keyscan -f`.
+
+Measurements and tradeoffs:
+[the AppArmor 5 upgrade record](cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md).
+
 ## Status
 
 Current-boot repairs are measured.

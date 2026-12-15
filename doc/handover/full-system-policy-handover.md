@@ -27,9 +27,12 @@ Unprofiled development processes remain a residual risk.
 - Since 2026-12-15 the policy comes from `apparmor` 5.0.2 and the CachyOS packages `apparmor.d`,
   `apparmor.d-base` and `apparmor.d-tools`,
   which replaced their `-git` versions.
+  New `local/tar`,
+  `local/curl` and `local/ssh-keyscan` keep programs working that AppArmor 5 newly confines.
   Open:
   the first reboot on them,
   where `dbus-system` must be loaded and the duration of `apparmor.service` is worth reading.
+  Keep the snapshot `zpcachyos/ROOT/cos/root@before-apparmor-5-system-update-2026-12-15` until that boot passes.
   See `doc/troubleshooting/cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md`.
 - `/etc/apparmor/modes` contains `default enforce`,
   `include default`,
