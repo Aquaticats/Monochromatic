@@ -261,6 +261,11 @@ Evidence:
 - `internal/backends/winit/Cargo.toml:108`
 - `internal/backends/winit/Cargo.toml:109`
 
+Note added 2026-12-15T18:15:00-05:00:
+checked against upstream `slint-ui/slint` `v1.17.1`,
+`api/rs/slint/Cargo.toml` line 78 reads `unsafe-single-threaded = ["i-slint-core/unsafe-single-threaded"]`,
+and the accessibility feature and its comment sit at lines 80 to 84.
+
 ## Clipboard, menus, and system tray
 
 - `copypasta`:
@@ -319,6 +324,12 @@ Evidence:
 - `internal/backends/linuxkms/Cargo.toml:50`
 - `internal/backends/linuxkms/Cargo.toml:46`
 - `internal/backends/linuxkms/Cargo.toml:53`
+
+Note added 2026-12-15T18:15:00-05:00:
+checked against upstream `slint-ui/slint` `v1.17.1`,
+`api/rs/slint/Cargo.toml` line 212 is blank;
+the backend features are at line 211 (`backend-linuxkms`) and line 215 (`backend-linuxkms-noseat`),
+and the libinput comments are at lines 209 to 210 and 213 to 214.
 
 ## Android backend
 

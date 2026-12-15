@@ -66,8 +66,7 @@ Definitions used in this file:
 ### Q1: npm keywords:monorepo
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:monorepo&size=250&popularity=1.0&quality=0.0&maintenance=0.0&fro>
-- m=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:monorepo&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
@@ -152,8 +151,7 @@ Definitions used in this file:
 ### Q2: npm keywords:build-system
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:build-system&size=250&popularity=1.0&quality=0.0&maintenance=0.0>
-- &from=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:build-system&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
@@ -185,8 +183,7 @@ Definitions used in this file:
 ### Q3: npm keywords:task-runner
 
 - Literal URL:
-- `<https://registry.npmjs.org/-/v1/search?text=keywords:task-runner&size=250&popularity=1.0&quality=0.0&maintenance=0.0&>
-- from=<N>`
+  `https://registry.npmjs.org/-/v1/search?text=keywords:task-runner&size=250&popularity=1.0&quality=0.0&maintenance=0.0&from=<N>`
 - Provider:
   npm registry search API
 - Filters:
