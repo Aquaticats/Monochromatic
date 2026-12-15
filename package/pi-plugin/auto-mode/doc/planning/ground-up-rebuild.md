@@ -436,7 +436,7 @@ not unrelated siblings.
 The existing human Stop interaction aborts the run;
 that is distinct from automatic denial of an individual call.
 
-Pi 1.3.0 provides `ui.select` and `ui.input` in both TUI and RPC declarations.
+Pi 1.10.0 provides `ui.select` and `ui.input` in both TUI and RPC declarations.
 Use a choice followed by optional reason entry as the initial cross-mode proposal.
 Its `ui.custom` RPC implementation returns `undefined`,
 so a custom TUI form alone cannot satisfy both modes.
@@ -561,10 +561,10 @@ Pi retains scheduling,
 including result-dependent sequential preparation and parallel dispatch barriers.
 Independent judgment does not promise that A starts while B awaits review or a human decision.
 
-Installed Pi 1.3.0 source supplies separate dispatch paths in `dist/agent-loop.js`:
-`executeToolCalls` at line 366 selects the mode using configuration and tool execution metadata;
-`executeToolCallsSequential` at line 374 prepares and executes each call in its loop;
-`executeToolCallsParallel` at line 411 prepares calls before its `Promise.all` dispatch at line 453.
+Installed Pi 1.10.0 agent core source supplies separate dispatch paths in `@earendil-works/pi-agent-core/dist/agent-loop.js`:
+`executeToolCalls` at line 372 selects the mode using configuration and tool execution metadata;
+`executeToolCallsSequential` at line 380 prepares and executes each call in its loop;
+`executeToolCallsParallel` at line 414 prepares calls before its `Promise.all` dispatch at line 450.
 Source inspection supports the distinction,
 not a claim that the replacement integration already works.
 Verify configured modes,
@@ -733,7 +733,7 @@ fallback triggers,
 or private hooks to defend against them.
 This limitation is accepted,
 not an unresolved qualification blocker.
-`message_end` handler errors are reported and swallowed at `extensions/runner.js:889`;
+`message_end` handler errors are reported and swallowed at `dist/core/extensions/runner.js:901`;
 throwing there alone is not an execution gate.
 A pending or failed review must still block at `tool_call`.
 Do not wait for sibling `tool_call` events inside the first sibling handler:
@@ -1076,7 +1076,7 @@ The emitted import graph must verify this inventory rather than assuming tree sh
 
 Package:
 `@earendil-works/pi-coding-agent`,
-inspected `1.3.0`.
+inspected `1.10.0`.
 Proposed peer dependency plus catalog development dependency for declarations and host fixtures.
 
 - Supported plugin loading invokes the extension factory inside ordinary Pi.
@@ -1124,7 +1124,7 @@ Auto-mode's own runtime and emitted imports must contain no `pi-ai` or `openai` 
 
 Package:
 host-provided `@earendil-works/pi-agent-core`,
-inspected `1.3.0`.
+inspected `1.10.0`.
 No new direct application dependency or SDK copy is proposed.
 The proposed hook into `dist/agent-loop.js` is withdrawn under the no-Pi-modification constraint.
 
@@ -1692,21 +1692,21 @@ not new runtime qualification results.
   and [adapter README][shell-readme].
 - [Shared test harness manifest][test-manifest] and [Node build configuration][build-config].
 - [Existing adaptive assessment requirements][assessment] and [Span 02 trial][span-trial].
-- Installed Pi `1.3.0` public declarations in
+- Installed Pi `1.10.0` public declarations in
   `package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/dist/index.d.ts`
   and `dist/core/extensions/types.d.ts` under that same installed package.
-- Installed Pi agent core `1.3.0`,
+- Installed Pi agent core `1.10.0`,
   `dist/agent-loop.js`:
   `executeToolCalls`,
   `prepareToolCall`,
   and `runToolCall`.
   Resolved installed path:
-  `node_modules/.pnpm/@earendil-works+pi-agent-core@1.3.0_undici@8.12.2/node_modules/@earendil-works/pi-agent-core/dist/agent-loop.js`.
-- Installed Pi coding agent `1.3.0`,
-  `dist/core/agent-session.js:388` and `:401`:
+  `package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/../pi-agent-core/dist/agent-loop.js`.
+- Installed Pi coding agent `1.10.0`,
+  `dist/core/agent-session.js:459` and `:472`:
   `_executeNestedToolCall` routes through core `runToolCall`.
-- Installed Pi coding agent `1.3.0`,
-  `dist/core/session-manager.js:256` and `:1058`:
+- Installed Pi coding agent `1.10.0`,
+  `dist/core/session-manager.js:285` and `:1103`:
   resolved projection differs from reading branch entries.
 - Installed Node declarations,
   `node_modules/@types/node/module.d.ts`:
