@@ -295,3 +295,111 @@ the owner chose:
 > Pick stands (Recommended)
 
 So the veto on that pick is closed.
+
+## Who runs the backup runbook, and when the owner is asked
+
+### "You run everything. You have sudo passwordless. And only ask me when I'm really needed."
+
+Answered between 2026-12-15T15:39:20-05:00 and 2026-12-15T15:41:40-05:00,
+the time of the record's commit before the dialog and the session's next clock reading,
+together with the cleanup bar of Group 22.
+Asked who runs which of the backup runbook's steps,
+with the session's first-ranked option that the owner type the five steps needing `sudo` or the account name,
+the owner typed:
+
+> You run everything.
+> You have sudo passwordless.
+> And only ask me when I'm really needed.
+
+What the session takes from it,
+as its own reading:
+
+- The runbook's `sudo` commands are the session's to run,
+  and so is what running it turns up on this machine:
+  reading the audit log for a denial,
+  and widening an AppArmor profile's local file.
+  The standing bound on `sudo` elsewhere is not lifted by these words.
+- The account name is never typed or printed by the session:
+  it was copied by a script from the unit file kept from the previous operating system into the new unit file.
+- A question goes to the owner only when the work cannot go on without them.
+  The parked questions of the triage are no longer brought four at a time;
+  each stays written,
+  ready to ask,
+  in [the triage files](../handover/questions-for-the-owner-sorted-2026-12-15/),
+  and one is asked when the work it decides is next.
+
+The session proposes no rule text for `AGENTS.md` here and edits none:
+the sentence is the owner's,
+and the existing rules on asking already point the same way.
+
+### Group 22, the cleanup bar of `cargo-shadow`: "Keep seven days"
+
+Asked whether a build tree that lists dependency names the reader cannot resolve should wait for the twenty-one-day bar,
+the session's first-ranked option,
+or fall at seven idle days on one gone absolute path as today,
+the owner chose:
+
+> Keep seven days
+
+So the present behaviour stands and is now a decided bar,
+no longer one the README leaves for an owner to weigh.
+The session did not ask for the owner's reason:
+what the choice removes is build trees,
+which a build makes again.
+The package is another session's,
+so its README's sentence is that session's to update.
+
+### "I'll be your meat proxy for links you can't access."
+
+Typed while the session worked,
+between its clock readings of 2026-12-15T15:47:36-05:00 and 2026-12-15T15:50:05-05:00.
+So a link that no route of the session reaches may be handed to the owner to open;
+the session tries its own routes first.
+
+### The login to pCloud by hand
+
+Asked through the question tool to run one command in a terminal of their own,
+because pCloud no longer accepts the session the client's database saved and a new login needs the account's password,
+the owner ran it and answered,
+between 2026-12-15T15:52:25-05:00 and 2026-12-15T15:55:19-05:00:
+
+> Down:
+> Everything Downloaded| Up:
+> Everything Uploaded,
+> status is SCANNING
+> fusermount:
+> failed to open mountpoint for reading:
+> Permission denied
+> Down:
+> Everything Downloaded| Up:
+> Everything Uploaded,
+> status is READY
+> fusermount:
+> failed to open mountpoint for reading:
+> Permission denied
+>
+> Should I press Ctrl+C anyway?
+
+The session answered yes in its running text.
+The login had succeeded:
+after the client ended at 2026-12-15T15:56:10-05:00 the database held a new session and no password.
+The mount had been refused by the `fusermount` AppArmor profile,
+which the session widened
+([the record](../troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md)).
+
+### "It's fine to reinit kopia's pcloud repo if the data is in fact broken."
+
+Typed while the session worked,
+between its clock readings of 2026-12-15T15:58:39-05:00 and 2026-12-15T15:59:21-05:00,
+after the session had said that Kopia could not open the repository through the new mount:
+
+> It's fine to reinit kopia's pcloud repo if the data is in fact broken.
+
+The permission has a condition,
+and at the time it was given the condition was not met:
+for the one index file Kopia could not decrypt,
+the checksum pCloud's server holds differs from the bytes the mount returned,
+while three other files of the repository matched exactly.
+So the stored data was not shown broken;
+the client's read of that file was.
+The session initializes nothing unless the bytes the server itself sends fail Kopia.
