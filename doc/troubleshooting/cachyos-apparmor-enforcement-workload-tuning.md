@@ -167,6 +167,141 @@ Do the [live delivery check][live-cutover] in the chosen window.
 [guest-worktree-checks]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 [live-cutover]: ../runbook/zfs-checkout-migration-and-boot-setup.md#start-event-delivery-in-the-chosen-window
 
+## Local rules widened for the day's denials at 2026-12-14T20:07:08-05:00
+
+On 2026-12-14 the owner wrote:
+"Update/widen my permanent apparmor rules."
+That came after a session working on DNS met an `nft` denial and fed its ruleset through standard input instead
+([the DNS record](ivpn-3-15-dns-setting-and-systemd-resolved-dns-over-tls.md)).
+The survey read every `apparmor="DENIED"` line in `/var/log/audit/audit.log` and its four rotated files,
+which began at 2026-12-14T08:40:04-05:00,
+grouped by profile,
+operation,
+path and mask.
+Each rule below answers one group;
+the comment above each rule in the installed file names the group and its count.
+
+```apparmor
+# /etc/apparmor.d/local/nft (appended)
+capability dac_read_search,
+@{HOME}/{,**} r,
+# /etc/apparmor.d/local/man (new)
+/opt/rustup/toolchains/*/share/man/{,**} r,
+# /etc/apparmor.d/local/git (appended)
+/opt/rustup/toolchains/*/bin/ r,
+# /etc/apparmor.d/local/helium (appended)
+@{sys}/devices/virtual/dmi/id/{bios,board}_vendor r,
+@{bin}/xdg-{desktop-menu,icon-resource} r,
+# /etc/apparmor.d/local/lsb-release (appended)
+/etc/{nsswitch.conf,passwd} r,
+# /etc/apparmor.d/local/kscreenlocker_greet (new)
+owner @{tmp}/.org.chromium.Chromium.* r,
+# /etc/apparmor.d/local/kscreenlocker_greet_worker (new)
+/dev/udmabuf rw,
+# /etc/apparmor.d/local/wl-copy (new)
+@{bin}/xdg-mime rPx,
+# /etc/apparmor.d/local/systemd-coredump (appended)
+@{HOME}/** r,
+# /etc/apparmor.d/local/systemd-analyze (appended)
+owner @{HOME}/{,**} r,
+# /etc/apparmor.d/local/systemd-detect-virt (new)
+ptrace (read) peer=pacman,
+# /etc/apparmor.d/local/gh (appended)
+owner @{tmp}/gh-artifact.@{int}.zip rw,
+```
+
+What each answers:
+
+- `nft`:
+  root `nft --file` on a ruleset under the account's mode-0700 home was refused `dac_read_search`,
+  then `dac_override`;
+  `dac_read_search` alone was enough,
+  and the file rule lets it read the ruleset or an `include` folder.
+- `man` and `git`:
+  man-db turns each `PATH` folder into a manual folder and Git lists each `PATH` folder;
+  both were refused a rustup toolchain under `/opt/rustup`,
+  which the host does not have,
+  so the processes ran inside another mount namespace (a container or sandbox).
+- `helium`:
+  the DMI vendor names,
+  and the xdg-utils scripts it starts for its desktop entry and icons reading themselves.
+- `lsb-release`:
+  `/etc/nsswitch.conf` and `/etc/passwd`.
+- `kscreenlocker_greet`:
+  its image loader and a media cover Helium shares as `/tmp/.org.chromium.Chromium.*`;
+  its `worker` child:
+  an inherited `/dev/udmabuf` handle.
+- `wl-copy`:
+  running `xdg-mime`,
+  which has its own profile.
+- `systemd-coredump`:
+  crashed programs built under a worktree's `target` folder and under agent scratch.
+- `systemd-analyze`:
+  a generated-units folder under `~/.local/state`.
+- `systemd-detect-virt`:
+  reading pacman's process from a pacman hook.
+- `gh`:
+  creating a downloaded artifact's zip in `/tmp`.
+
+Left alone,
+with the reason:
+
+- `zed` (ptrace reads of confined processes,
+  disconnected-path lookups and `/dev/tty`):
+  the ZFS clone-removal design limits ZED's scan to unconfined peers and grants no terminal,
+  with workstation delivery and owner review open
+  ("Permanent rules for the installed event scripts at 2026-12-13T19:58:53+00:00");
+  widening it changes what that scan sees.
+- `lsb-release` creating `monochromatic-shadow-start-names-1000` folders through `find`
+  under `~/.cache`,
+  `/tmp` and agent scratch,
+  and opening probe homes under agent scratch:
+  that is the search-shadow launcher writing its state from inside the caller's confinement,
+  in fallback places outside the `@{run}` folder the existing `local/lsb-release` rules allow,
+  mostly from Codex test sandboxes;
+  the launcher's own session owns that design.
+
+Verification:
+each rule that a probe on the host can reach was reproduced before the change and passed after it,
+with `aa-exec --profile <profile> -- <reader>`
+(`cat`,
+`head`,
+`ls` or `touch` on the denied path;
+the lock-screen probe used a file of the same name shape made for it and deleted after).
+Before:
+`helium`,
+`lsb-release`,
+`systemd-analyze`,
+`gh`,
+`kscreenlocker_greet` and `systemd-coredump` exited non-zero,
+and the audit log recorded the same denial shapes as the survey;
+`sudo nft --check --file` on the home ruleset exited 1.
+After:
+all exited 0,
+and no new denial named those profiles.
+Not reproduced:
+`man` and `git` (no `/opt/rustup` on the host),
+`wl-copy` (a probe would replace the owner's clipboard),
+the lock-screen worker's `/dev/udmabuf` and `systemd-detect-virt`'s ptrace.
+Every touched profile listed `(enforce)` in `/sys/kernel/security/apparmor/profiles` afterwards.
+`systemd-coredump` loads from `systemd-coredump.apparmor.d`
+(the `disable` folder links the other file,
+and the parser printed `Skipping profile in /etc/apparmor.d/disable: systemd-coredump`),
+so that file is the one to reload.
+
+```sh
+sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/<profile>
+sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/systemd-coredump.apparmor.d
+```
+
+Restore:
+delete each block under its `# 2026-12-14` comment
+(`local/man`,
+`local/kscreenlocker_greet`,
+`local/kscreenlocker_greet_worker`,
+`local/wl-copy` and `local/systemd-detect-virt` were new and hold only that block),
+then reload the profile.
+
 ## Status
 
 Current-boot repairs are measured.
