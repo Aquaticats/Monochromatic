@@ -237,10 +237,8 @@ etc.) are intentionally rejected.
 
 ### Custom predicates
 
-- `satisfiesOrThrow({ value, predicate? })(candidate)` throws when the synchronous
-  satisfaction check fails.
-- `satisfiesOrThrowAsync({ value, predicate? })(candidate)` throws when the async-capable
-  satisfaction check fails.
+- `satisfiesOrThrow({ value, predicate? })(candidate)` throws when the synchronous satisfaction check fails.
+- `satisfiesOrThrowAsync({ value, predicate? })(candidate)` throws when the async-capable satisfaction check fails.
 
 When `predicate` is omitted,
 both helpers use `Object.is(candidate, value)`.
@@ -257,8 +255,7 @@ That is a supported use case:
 the helper does not wrap or replace predicate-thrown errors,
 so predicates can provide domain-specific diagnostics.
 Predicates must return literal booleans.
-The synchronous helper rejects Promise-returning predicates at runtime and points callers to
-`satisfiesOrThrowAsync`.
+The synchronous helper rejects Promise-returning predicates at runtime and points callers to `satisfiesOrThrowAsync`.
 The async helper accepts `boolean` or `Promise<boolean>`,
 then rejects resolved non-boolean values.
 Async predicate rejections also propagate unchanged.
@@ -375,8 +372,7 @@ Callers that need a NaN-narrowed type must use `Number.isNaN` separately.
   even when the import line is folded or out of view.
 - **`ExtractOrUnknown` over `Extract`.
   ** Plain `Extract<unknown, X>` evaluates to `never`,
-  silently breaking the most common call shape (a value typed `unknown` from parsed JSON or
-  a fetched payload).
+  silently breaking the most common call shape (a value typed `unknown` from parsed JSON or a fetched payload).
    Every narrowing helper uses `ExtractOrUnknown` instead.
 - **Skipped categories.
   ** Value-range refinements (`positiveOrThrow`,

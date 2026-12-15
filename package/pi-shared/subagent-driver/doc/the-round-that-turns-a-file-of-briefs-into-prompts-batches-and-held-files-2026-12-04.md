@@ -24,8 +24,7 @@ No closing line for issue 6893 is written.
 Read in the worktree,
 made from `main` at `9d4668d805`.
 
-- `package/pi-shared/subagent-driver/src/write-a-prompt-and-its-batch-entry-from-a-frame.ts`
-  was one piece of the path:
+- `package/pi-shared/subagent-driver/src/write-a-prompt-and-its-batch-entry-from-a-frame.ts` was one piece of the path:
   - lines 258 to 274 wrote the prompt under `.<prompt file>` and renamed it into place;
   - line 298 built the batch entry of one entry,
     with the virtual writer's provider and model (`VIRTUAL_WRITER`,
@@ -39,8 +38,7 @@ made from `main` at `9d4668d805`.
     for a prompt out of a frame;
   - `a-resume-of-one-ended-round.ts:86` (`resumeEntryOf`),
     for a resume,
-    which spreads a finished round's entry and changes
-    `prompt` and `sessionOf`;
+    which spreads a finished round's entry and changes `prompt` and `sessionOf`;
   - `write-a-fix-brief-for-each-review.ts:511`,
     for a review's fix,
     which pushes `name`,
@@ -166,8 +164,7 @@ and a brief the session has already handled takes none.
 ## 5. The two lines a queued brief and a waiting brief get, and the last line
 
 From one real invocation of 2026-12-04,
-kept whole in
-`keep/a-real-invocation-a-session-shape-three-briefs-2026-12-04.log` in the round's scratch folder.
+kept whole in `keep/a-real-invocation-a-session-shape-three-briefs-2026-12-04.log` in the round's scratch folder.
 The three briefs were written into one file:
 `a-round` waits on nothing,
 `b-round` waits for `a-round`,
@@ -208,8 +205,7 @@ each kept in its own log under `keep/`:
 One control,
 the one this round is sized by (`AGENTS.md` rule `SZ2`:
 no real run has met the state,
-and two rounds on one
-file would lose the first round's work,
+and two rounds on one file would lose the first round's work,
 so the round is the cheapest change that makes it safe plus one control):
 
 - **refuses a file whose two briefs name one file and the later one does not wait for the earlier,
@@ -227,8 +223,7 @@ so the round is the cheapest change that makes it safe plus one control):
 - Committed red at `0045f7e78e`,
   before the command made the check:
   `keep/control-two-briefs-on-one-file-red-run-2026-12-04.log` holds the whole run,
-  whose failing line is
-  `[FAIL] AssertionError: expected +0 to equal 1`:
+  whose failing line is `[FAIL] AssertionError: expected +0 to equal 1`:
   the command exited 0 and wrote both briefs.
   At that commit the reader that makes the check stood in its own module with its test,
   and no command called it,
@@ -534,11 +529,9 @@ over `main` at `213af73ce335ddc2e6a42730ec0249bfe6a0d04c`,
 and `38995280a9`,
 over `main` at `73c37d73dbee1b40b8366c08890f4cdbf13b2188`,
 which is the tree the last checks ran on.
-Both merges left every list
-both branches added to with both sides' entries:
+Both merges left every list both branches added to with both sides' entries:
 `src/index-of-the-round-tools.ts`,
-`README.md` and `mise.toml` merged without
-a conflict,
+`README.md` and `mise.toml` merged without a conflict,
 and the section and the task still stand in their places.
 
 ## 13. What was not verified, and why
@@ -548,8 +541,7 @@ and the section and the task still stand in their places.
   that is another writer's machine and another round's work,
   and this brief starts no round.
 - The held file's content is the round's name,
-  which is what `hold-a-batch-until-every-named-round-has-merged` takes as
-  `--batch`.
+  which is what `hold-a-batch-until-every-named-round-has-merged` takes as `--batch`.
   The launcher `start-batches-in-turn-and-say-which-rounds-did-not-start` builds a batch list's path with a day
   typed into the code,
   `2026-11-29` (`src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts:436`,
@@ -560,16 +552,14 @@ and the section and the task still stand in their places.
 - The command was not run through `mise run //package/pi-shared/subagent-driver:write-the-prompts-and-batches-of-a-file-of-briefs`:
   the captures were taken by running the command's own file with `node`,
   which is what the task runs.
-  The task is added and
-  named in `README.md`,
+  The task is added and named in `README.md`,
   and the package's own task-name test (`tasks-hand-every-word-to-their-command.unit.test.ts`) is green.
 - `monochromatic-lint` on `package/pi-shared/subagent-driver/README.md` exits 1 with three errors of
   `markdown/semantic-line-breaks` at lines 2550 and 2575 and 43 warnings,
   all of them on lines this round did not write:
   `git blame` names commit `05eeb28630` for those lines,
   which arrived in the merge of `origin/main`.
-  This brief forbids
-  rewriting a line another brief of the seven wrote,
+  This brief forbids rewriting a line another brief of the seven wrote,
   so they are named and left.
   No finding stands on a line this round wrote.
 
@@ -594,13 +584,11 @@ and the section and the task still stand in their places.
   because nothing was written for them either.
 - Two briefs of one name are refused:
   this is the one check beyond the brief's list,
-  and it is the shape of the file's own
-  rule,
+  and it is the shape of the file's own rule,
   since two briefs of one name would write one prompt twice.
 - A brief the session has already handled is written by nothing at all:
   its line says so and it takes no order,
-  which is what
-  makes a second run of the command on a grown file safe.
+  which is what makes a second run of the command on a grown file safe.
 - The day in a batch list's name is read from the clock (`new Date().toISOString().slice(0, 10)`) and is not an option.
 - `--provider` and `--model` are offered although the brief asks only that the entry name the package's own writer by
   default:

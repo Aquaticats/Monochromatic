@@ -29,8 +29,7 @@ The private `character-role-audit-final.json` receipt records each source and ro
 Character measurement does not replace max-lines enforcement;
 wrapping remains valid formatting and over-limit modules still need coherent splits.
 
-The independent full-package lint checkpoint at `329df9f855`
-reports 11,047 warnings and 129 errors across 885 files.
+The independent full-package lint checkpoint at `329df9f855` reports 11,047 warnings and 129 errors across 885 files.
 Of those warnings,
 8,498 concern unsafe member access,
 assignment,
@@ -184,8 +183,7 @@ Its installed-directory counts are distinct from a deployment or executed-import
 The [retired extension pipeline](retired-extension.md) no longer supplies another execution-permission path.
 The tracked inventory changes from 881 files to 847 files,
 including the new architecture documents and regressions.
-The inventory's maintained non-test `src` category changes from 96 files and 18,761 lines
-to 65 files and 10,484 lines.
+The inventory's maintained non-test `src` category changes from 96 files and 18,761 lines to 65 files and 10,484 lines.
 Verification changes from 49,012 lines to 41,673 lines by removing tests exclusive to retired behavior.
 Native production remains approximately 55,855 lines;
 this refactor does not claim that every retained internal module is minimal.
@@ -246,5 +244,4 @@ and verification boundary.
 These responsibilities do not justify duplicating the retired permission pipeline or public export lists.
 
 The root `TCV` rule remains unchanged by the user's explicit decision.
-Request-payload verification belongs in
-[review input verification](../native/review-input-verification.md).
+Request-payload verification belongs in [review input verification](../native/review-input-verification.md).

@@ -4,39 +4,27 @@ Ready to publish.
 
 Watch source files and restart a long-running child process on content change.
 
-Replaces `watchexec` in editord's dev loop and is reusable as a library for any
-workspace dev server.
-Two failures the previous loop paid for are excluded by
-construction:
-signal propagation through deep process trees (the watcher owns
-one child,
+Replaces `watchexec` in editord's dev loop and is reusable as a library for any workspace dev server.
+Two failures the previous loop paid for are excluded by construction:
+signal propagation through deep process trees (the watcher owns one child,
 not a tree),
-and the SIGINT hang from watchexec's `-j` filter (no
-filter DSL,
+and the SIGINT hang from watchexec's `-j` filter (no filter DSL,
 no embedded interpreter).
 
 ## Why a package
 
-editord originally shelled out to `watchexec -w src/server --no-meta -r --
-node src/server/index.ts`.
-Two failure modes documented in
-the repo-root `TROUBLESHOOTING.mise-watch.md` motivated the
-replacement:
-a Tokio reference-cycle SIGINT hang in watchexec's jaq filter
-mode,
-and SIGTERM not reaching grandchildren through the `watchexec → mise → sh
-→ node` chain.
+editord originally shelled out to `watchexec -w src/server --no-meta -r -- node src/server/index.ts`.
+Two failure modes documented in the repo-root `TROUBLESHOOTING.mise-watch.md` motivated the replacement:
+a Tokio reference-cycle SIGINT hang in watchexec's jaq filter mode,
+and SIGTERM not reaching grandchildren through the `watchexec → mise → sh → node` chain.
 A workspace-local TypeScript implementation pins the runtime we
 can audit (chokidar plus `child_process.spawn`) and exposes a library API that
 other dev servers in the workspace can reuse without learning a new tool.
 
-The save-side content-equality skip in
-`package/desktop-daemon/editord/src/server/operations/save.ts` is unchanged
+The save-side content-equality skip in `package/desktop-daemon/editord/src/server/operations/save.ts` is unchanged
 and complementary:
 editord's own writes never reach the watcher,
-and the
-watcher's content-hash filter catches byte-identical writes from external
-editors (vim,
+and the watcher's content-hash filter catches byte-identical writes from external editors (vim,
 vscode) that bypass `save.ts` entirely.
 
 ## CLI
@@ -68,8 +56,7 @@ watch-restart -w src/server -- node src/server/index.ts
 ### Filter flags
 
 These flags shape which events fire a restart.
-Filters compose AND across
-categories,
+Filters compose AND across categories,
 OR within a category.
 
 - `-w`,
@@ -193,8 +180,7 @@ These flags shape how the child is killed and relaunched once a match fires.
 
 ### AND-of-OR-of cap rule
 
-The CLI compiles every flag dimension into a single filter that ANDs across
-categories with OR within each.
+The CLI compiles every flag dimension into a single filter that ANDs across categories with OR within each.
 Concretely,
 an event fires iff:
 
@@ -212,13 +198,10 @@ an event fires iff:
 (NOT --content-changed OR hash differs from cached)
 ```
 
-Compositions beyond this shape (e.g. `(A AND B) OR (C AND D)`) fall back
-to the library API's `filter?` option,
-which accepts a TypeScript
-predicate function.
+Compositions beyond this shape (e.g. `(A AND B) OR (C AND D)`) fall back to the library API's `filter?` option,
+which accepts a TypeScript predicate function.
 This is a deliberate design choice;
-see
-`HANDOVER.custom-dev-server-watcher.md` for the analysis.
+see `HANDOVER.custom-dev-server-watcher.md` for the analysis.
 
 ## Library
 
@@ -323,67 +306,53 @@ watch-restart -w src --clear -- node src/index.ts
 ## Choices
 
 - **chokidar 5** for file watching,
-   not `@parcel/watcher` (native install
-  surface),
+   not `@parcel/watcher` (native install surface),
    `fabiospampinato/watcher` (smaller production track record),
   native `fs.watch` (atomic-save and chunked-write handling is on us),
-   or
-  watchman (daemon designed to amortise across many tools;
-   one project is the
-  wrong scale).
+   or watchman (daemon designed to amortise across many tools;
+   one project is the wrong scale).
 - **`ignore` (kaelzhang/node-ignore) for `.gitignore` parsing**,
-   not a
-  hand-rolled matcher.
+   not a hand-rolled matcher.
    Gitignore semantics are subtle (negation `!`,
   anchored leading `/`,
    directory-only trailing `/`,
-   double-star `**`)
-  and delegating to a battle-tested zero-dep library keeps the
+   double-star `**`) and delegating to a battle-tested zero-dep library keeps the
   behaviour predictable and matched to git's own rules.
 - **Custom `child_process.spawn` wrapper** for restart,
    not `nodemon`
   (Node-only restart semantics),
    `pm2` (production process manager),
-   or
-  `node --watch` (watches the import graph,
+   or `node --watch` (watches the import graph,
    no content-hash filter,
   HMR-like semantics wrong for a server with sockets/tokens).
 - **Process-group ownership on by default**.
-   The default child is spawned
-  detached (POSIX `setsid`) and signaled via `-pid` so a dev command that
+   The default child is spawned detached (POSIX `setsid`) and signaled via `-pid` so a dev command that
   itself spawns workers (node `--watch`,
-   vite) gets killed together with
-  its subtree.
+   vite) gets killed together with its subtree.
    `--no-process-group` reverts to direct-child signalling.
 - **No DSL filter language**.
-   Structured CLI flags compile down to a
-  TypeScript predicate internally;
-   the library API's `filter?` covers cases
-  the flag set does not.
+   Structured CLI flags compile down to a TypeScript predicate internally;
+   the library API's `filter?` covers cases the flag set does not.
    The handover document records the option matrix
   (CEL via `@marcbachmann/cel-js`,
    JSONLogic,
    jq via WASM,
    custom mini-DSL).
 - **In-memory content-hash cache**.
-   Pre-populated during chokidar's initial
-  walk (events before the `ready` event record without restarting);
-   after
-  `ready` an unknown path is treated as a genuinely new file and fires.
+   Pre-populated during chokidar's initial walk (events before the `ready` event record without restarting);
+   after `ready` an unknown path is treated as a genuinely new file and fires.
   Persisting the cache to disk is intentionally out of scope.
 
 ## Tests
 
-`mise run //package/watch-restart/cli:test:unit` covers the baseline
-cases plus the Q6 expansion:
+`mise run //package/watch-restart/cli:test:unit` covers the baseline cases plus the Q6 expansion:
 
 Baseline:
 
 1. Byte-identical write produces no restart.
 2. Atomic save (rename `_tmp` → file) has a skipped unit-test placeholder because
    chokidar `atomic` + `awaitWriteFinish` timing is flaky in isolation;
-    coverage is
-   expected through editord dev-loop integration verification.
+    coverage is expected through editord dev-loop integration verification.
 3. Two writes inside the debounce window coalesce to one restart.
 4. Deletion fires once and clears the file's cache entry.
 5. SIGTERM exits the watcher and child cleanly within `--stop-timeout`.
@@ -395,26 +364,21 @@ Baseline:
    subsequent same-hash events skip;
     different-hash events restart.
 10. `--no-initial` does not run the child at startup;
-     the first qualifying
-    event still triggers a start.
+     the first qualifying event still triggers a start.
 
 Q6 (watchexec parity):
 
-11. `regexFilter` admits anchored alternation (`\.(test|spec|fixture)\.[jt]sx?$`)
-    against `relativePath`;
+11. `regexFilter` admits anchored alternation (`\.(test|spec|fixture)\.[jt]sx?$`) against `relativePath`;
      exclude beats include when both match.
 12. `typeFilter` admits / rejects based on `entity` (`'file'` vs `'dir'`);
     default `['file']` ignores `addDir` / `unlinkDir` events.
 13. `hiddenFilter` rejects path segments starting with `.`;
-     `allowHidden`
-    passes them through.
+     `allowHidden` passes them through.
      Extension-only dots (e.g. `index.ts`) are not hidden.
 14. `gitignoreFilter` reads each watch root's `.gitignore`,
-     parses with
-    the `ignore` package,
+     parses with the `ignore` package,
      and rejects matched paths.
-     ENOENT on a configured
-    `extraFile` collapses to no-op;
+     ENOENT on a configured `extraFile` collapses to no-op;
      multi-root patterns AND together.
 15. `--depth 1` admits root files and one level of subdirs;
      rejects deeper.
@@ -424,8 +388,7 @@ Q6 (watchexec parity):
      default does not.
 18. `killSignal: 'SIGHUP'` sends SIGHUP first,
      then SIGKILL escalates.
-19. `processGroup: true` (default) routes through the configured
-    `processSignal` sink with negative pid;
+19. `processGroup: true` (default) routes through the configured `processSignal` sink with negative pid;
      the direct-handle path is not taken.
 20. `clear: true` runs the configured `writeClear` sink before every spawn
     (initial and restart);

@@ -4,8 +4,7 @@ Runs the Garage bisync of `~/Plain` as soon as a file changes there,
 instead of waiting for the next timer run,
 and raises a desktop alert when a run fails and when it recovers.
 
-The design and the measurements behind every setting are in
-`doc/planning/garage-bisync-run-on-file-change.md`;
+The design and the measurements behind every setting are in `doc/planning/garage-bisync-run-on-file-change.md`;
 the rclone behaviour that needs the second pass is in
 `doc/troubleshooting/rclone-bisync-use-server-modtime-phantom-conflicts.md`;
 the setup this extends is `doc/handover/garage-file-sync.md`.
@@ -13,14 +12,11 @@ the setup this extends is `doc/handover/garage-file-sync.md`.
 ## What a change does
 
 1.  `rclone-bisync-garage-watch.service` runs directory-watcher 3.2.1 over `~/Plain`.
-2.  After ten seconds without a further change (a minute at most while changes keep
-    arriving),
+2.  After ten seconds without a further change (a minute at most while changes keep arriving),
     the watcher's hook starts `rclone-bisync-garage-after-current.service`.
 3.  That trigger unit is ordered `After=` the sync unit,
-    so it waits for a run that is
-    going and then starts one more.
-    systemd merges every request that lands during a
-    run into that one follow-up.
+    so it waits for a run that is going and then starts one more.
+    systemd merges every request that lands during a run into that one follow-up.
 4.  The sync unit runs bisync twice,
     one pass after the other.
 
@@ -67,12 +63,10 @@ Garage cannot notify a client that the bucket changed.
   the success template,
   started by `OnSuccess=`,
   which runs `src/alert.ts` with `--trigger=unit-succeeded`.
-  The entry reads systemd's `MONITOR_*` variables and calls a run a recovery only when it
-  exited with status 0;
+  The entry reads systemd's `MONITOR_*` variables and calls a run a recovery only when it exited with status 0;
   it stays silent when they say otherwise or are missing.
   The two templates must stay separate:
-  systemd 262 passes no `MONITOR_*` variables to a handler that one unit names in both
-  `OnFailure=` and `OnSuccess=`
+  systemd 262 passes no `MONITOR_*` variables to a handler that one unit names in both `OnFailure=` and `OnSuccess=`
   (its journal line:
   "multiple trigger source candidates for exit status propagation",
   measured on this PC's user manager at 2026-11-25T21:34:00-05:00),
@@ -109,12 +103,10 @@ Garage cannot notify a client that the bucket changed.
 
 ## Alerts
 
-- The first failure of a streak alerts and writes
-  `~/.local/state/rclone-bisync-garage-alert/<unit>.json`.
+- The first failure of a streak alerts and writes `~/.local/state/rclone-bisync-garage-alert/<unit>.json`.
 - Further failures inside an hour are silent;
   one an hour or more later alerts again.
-- A run that exits with status 0 closes the streak with one recovery alert and removes
-  the file.
+- A run that exits with status 0 closes the streak with one recovery alert and removes the file.
 - A run stopped by hand is a stop,
   not a failure:
   stopping a running oneshot ends it in `Result=signal`,
@@ -122,35 +114,28 @@ Garage cannot notify a client that the bucket changed.
   and rclone that catches SIGTERM exits with status 143
   (measured under systemd 262 on this PC at 2026-11-25T21:54:10-05:00).
   Both shapes are silent and leave an open streak open.
-- The watcher's change hook reports a `systemctl` failure by running the entry directly
-  under `node`,
+- The watcher's change hook reports a `systemctl` failure by running the entry directly under `node`,
   so the notice does not depend on the thing that failed.
 - The watcher's target `onStartWatch` hook reports its recovery once,
   when its streak is open,
-  and keeps the streak with its last alert time and a `recovered` mark instead of
-  removing it.
+  and keeps the streak with its last alert time and a `recovered` mark instead of removing it.
   A watcher that keeps crashing and restarting therefore sends one failure
   and one recovery,
   not two notices every thirty seconds:
-  a crash inside the hour is
-  silent and keeps the mark,
+  a crash inside the hour is silent and keeps the mark,
   so the next start sends no second recovery,
-  while a crash an
-  hour or more after the last alert alerts again and clears the mark.
-  The sync and
-  trigger units still close their streak with the recovery notice.
+  while a crash an hour or more after the last alert alerts again and clears the mark.
+  The sync and trigger units still close their streak with the recovery notice.
   directory-watcher runs the hook only after the watches are in place,
   so a watcher that fails while adding them reports no recovery.
 - A recovery notice uses normal urgency and an information icon;
   a failure uses critical urgency and an error icon.
 - The state file is written only after `notify-send` exits 0,
-  so a failed notification
-  does not silence the next attempt.
+  so a failed notification does not silence the next attempt.
 
 Names that start with `.` or `_` are not watched by directory-watcher 3.2.1 and cannot
 be re-included (`docs/guide/events.md` at `v3.2.1`);
-those files reach the bucket
-through the five-minute timer.
+those files reach the bucket through the five-minute timer.
 The owner accepted this at 2026-11-25T20:41:14-05:00.
 
 ## Install
@@ -181,8 +166,7 @@ that shares the source file's inode.
 It also names every unit file under `~/.config/systemd/user` whose name starts with
 `rclone-bisync-garage` and that this package does not ship,
 and every extra file in a drop-in folder of a unit this package does ship,
-because the user manager loads those too and a stale one keeps acting beside the current
-ones.
+because the user manager loads those too and a stale one keeps acting beside the current ones.
 
 The install writes into `$HOME`;
 `-- --home=<folder>` installs into another home folder,
@@ -209,8 +193,7 @@ which is how the tests run it.
 
 The order matters:
 the watcher's hook starts the trigger unit,
-which starts the sync
-unit,
+which starts the sync unit,
 so installing the watcher first would fail its hooks until the other units exist.
 
 ## What stays on the host

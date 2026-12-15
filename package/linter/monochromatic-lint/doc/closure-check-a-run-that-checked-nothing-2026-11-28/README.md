@@ -14,8 +14,7 @@ section "Machine requirements and skips".
 
 ## The state the issue was measured in
 
-A copy of `package/linter/monochromatic-lint-closure` was given a `rust-toolchain.toml`
-naming `nightly-2026-11-21`,
+A copy of `package/linter/monochromatic-lint-closure` was given a `rust-toolchain.toml` naming `nightly-2026-11-21`,
 which the image does not hold,
 and `RUSTUP_AUTO_INSTALL=0` was exported,
 so `rustup` never installs a toolchain a file names on its own.
@@ -48,8 +47,7 @@ which is the issue's cause:
 
 - `rustup show active-toolchain` in the library directory exits `1`
   (`error: override toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed: the toolchain file at '/work/repo/lint-closure/rust-toolchain.toml' specifies an uninstalled toolchain`).
-- `cargo dylint --path …/lint-closure --manifest-path …/pkg/Cargo.toml -- --locked --message-format json`
-  exits `0`,
+- `cargo dylint --path …/lint-closure --manifest-path …/pkg/Cargo.toml -- --locked --message-format json` exits `0`,
   prints nothing on standard output,
   and prints two warnings on standard error:
   ``Warning: `cargo metadata` exited with an error: error: toolchain 'nightly-2026-11-21-x86_64-unknown-linux-gnu' is not installed``

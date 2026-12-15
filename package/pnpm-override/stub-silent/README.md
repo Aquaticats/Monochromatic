@@ -4,8 +4,7 @@ Ready to publish.
 
 A workspace stub package used by `.pnpmfile.mjs` to substitute for blocked dependencies whose policy is `silent`.
 
-When a package is blocklisted with `action: 'silent'`
-in the policy table at the repo root's `.pnpmfile.policies.json`
+When a package is blocklisted with `action: 'silent'` in the policy table at the repo root's `.pnpmfile.policies.json`
 (read by the hook in `.pnpmfile.mjs`),
 the pnpm install hook rewrites every transitive dependency entry pointing at the blocked package to point here instead.
 The stub exports a callable Proxy whose property access,

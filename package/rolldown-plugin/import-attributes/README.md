@@ -46,8 +46,7 @@ All three forms produce a module whose default export is the file content as a s
 
 ## How it works
 
-The plugin uses two mechanisms to intercept imports before rolldown tries to parse
-non-JavaScript files:
+The plugin uses two mechanisms to intercept imports before rolldown tries to parse non-JavaScript files:
 
 1. **`transform` hook**:
     rewrites `with { type: '...' }` clauses into query parameters
@@ -59,8 +58,7 @@ non-JavaScript files:
    The plugin reads the importer's source to detect the attribute clause
    and tags the resolved ID with the appropriate query parameter.
    Measured on rolldown 1.3.0,
-    a dynamic import the transform rewrote resolves from its tagged
-   specifier and never reaches this scan,
+    a dynamic import the transform rewrote resolves from its tagged specifier and never reaches this scan,
     so the scan covers what the transform could not rewrite.
 
 The `load` hook then intercepts tagged IDs,

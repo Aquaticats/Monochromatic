@@ -76,11 +76,9 @@ approaches can be diffed side by side at the same scale of UI.
    PostCSS `@mixin` + `@apply` (via `@monochromatic-dev/css-cli`)
 
 These comparison packages exist purely as reference.
-They inherit product changes from
-this package;
+They inherit product changes from this package;
 they are not intended to be shipped,
-and may be deleted once their
-comparison value is exhausted.
+and may be deleted once their comparison value is exhausted.
 See each variant's README for the per-file differences.
 
 ## Further reading

@@ -20,8 +20,7 @@ and then the two arms that ended the asking too early and the slice a stop job q
 Status:
 **unapproved and non-final**.
 Written by six Pi runs:
-one on branch
-`fix/cargo-shadow-cli-issue-6619-ten-scope-tests-failed-together-once-and-passed-in-the-next-two-runs`,
+one on branch `fix/cargo-shadow-cli-issue-6619-ten-scope-tests-failed-together-once-and-passed-in-the-next-two-runs`,
 one on branch
 `fix/cargo-shadow-cli-issue-6623-the-route-questions-asking-again-is-sized-from-a-measured-manager-reexec`,
 which added the measurement,
@@ -105,8 +104,7 @@ Measured 2026-11-27 on this host:
   once:
   ten passed,
   in 0.099 s to 5.100 s each.
-  The slowest is
-  `bounded_run_end::retire_tests::the_question_at_a_run_end_keeps_the_bound_the_promise_names`,
+  The slowest is `bounded_run_end::retire_tests::the_question_at_a_run_end_keeps_the_bound_the_promise_names`,
   which reads a promise of five seconds.
 - the ten tests with a `systemctl` on `PATH` that refuses every request:
   ten failed,
@@ -170,8 +168,7 @@ and the view of the slice directory are all the same on every ask this host give
 What is left is the two answers that are about a moment:
 a program this package starts (`systemctl`) that did not run or did not answer,
 and the read of the caller's control group's limits,
-which is four files of
-`/sys/fs/cgroup` under the caller's own group.
+which is four files of `/sys/fs/cgroup` under the caller's own group.
 The first of those is what a refused ask looks like,
 and it is the one the controls here plant;
 the second is not planted by any control of this package.
@@ -233,8 +230,7 @@ and what that ask answers decides the asking (`the_manager_answered_a_start`,
 - an empty answer ends the asking where the start's own words are the manager's answer about the slice:
   they name the slice after `Failed to start <slice>: ` and carry none of the words a transport that went away prints.
   A masked slice's refusal does not change with a wait:
-  it answered the start and the ask after it in 3 asks and about
-  0.1 s,
+  it answered the start and the ask after it in 3 asks and about 0.1 s,
   where five asks spent 895 ms (measured 2026-11-27,
   below);
 - an empty answer after a transport's words,
@@ -401,8 +397,7 @@ So an ask fails while the manager reexecutes and not after it,
 for as long as the reexec lasts:
 the longest window measured was 0.588 s (container) and 0.393 s (guest),
 against the 0.365 s this account's own reexec took on 2026-11-27.
-`ASKING_AGAIN_ATTEMPTS` (five) and `ASKING_AGAIN_PAUSE` (two hundred milliseconds)
-span 0.800 s,
+`ASKING_AGAIN_ATTEMPTS` (five) and `ASKING_AGAIN_PAUSE` (two hundred milliseconds) span 0.800 s,
 which covers the longest of them even when the first ask falls at its start.
 
 What this does not cover:
@@ -427,8 +422,7 @@ the asking again rode through it.
 The 11 calls that exited 1 met the window after the discovery had answered
 (7 of `0.1.5-alpha.16`'s 12 and 4 of `0.1.5-alpha.17`'s 12,
 every one on the delegated route),
-with the scope launcher's
-`Failed to connect to user scope bus via local transport: Connection refused`
+with the scope launcher's `Failed to connect to user scope bus via local transport: Connection refused`
 in the output of the calls whose standard error that read kept,
 and `cargo update --workspace --offline failed` from the install.
 The two releases differ only in where the reexec fell inside each call,
@@ -449,8 +443,7 @@ The figure is held by two controls (`src/control_group_route_discovery_reexec_te
   the same control failed in 0.157 s with
   `the user manager cannot start app.slice (... the stand-in refused an ask inside the measured moment)`.
   With the sized constants it rode through the moment in 0.644 s with five asks.
-- `the_question_answers_across_a_real_reexec_of_a_containers_manager`
-  reexecutes the user manager it finds,
+- `the_question_answers_across_a_real_reexec_of_a_containers_manager` reexecutes the user manager it finds,
   three times,
   and requires every discovery made across them to answer.
   It runs only inside a container
@@ -794,8 +787,7 @@ What the read answers:
   a manager may be there and the asking again is kept.
   That is the safe direction for the cost:
   a socket file left behind with nothing listening answers `Connection refused`,
-  and a call there spends the span rather than being refused early (the states are in the README's
-  `Development`).
+  and a call there spends the span rather than being refused early (the states are in the README's `Development`).
   An empty `$XDG_RUNTIME_DIR` with a live address is that case too:
   the read names the address and keeps the asking,
   where systemd 262 refuses at once because it takes `/systemd/private`,
@@ -911,8 +903,7 @@ in two runs.
 
 The first run took one sample in a loop with no fork in it and wrote a line only where a sample differed from
 the one before it,
-so its interval between two samples is 12.65 us and its file holds the moments of change and not a count of
-each state:
+so its interval between two samples is 12.65 us and its file holds the moments of change and not a count of each state:
 553,220 samples over 7 s,
 and three reexecs of 0.390 s,
 0.369 s and 0.286 s beginning 1.50 s,
@@ -1038,8 +1029,7 @@ written on 2026-11-27 with the source above:
 four the read counts (the manager's own socket,
 the user bus socket where no address is set,
 a socket an address names where no runtime directory is set,
-and a socket an address names where one is)
-and one it does not (the user bus socket beside a bus address),
+and a socket an address names where one is) and one it does not (the user bus socket beside a bus address),
 and each requires the count the read answers with:
 one ask where nothing a transport can be carried over is there,
 and the full five where one is.
@@ -1158,8 +1148,7 @@ and the delegated route in all 48.
 
 Measured against a manager that answers with a refusal of its own,
 `app.slice` masked in that container's manager and stopped,
-so `show` answers no control group at once and `start` answers
-`Failed to start app.slice: Unit app.slice is masked.`:
+so `show` answers no control group at once and `start` answers `Failed to start app.slice: Unit app.slice is masked.`:
 
 - `0.1.5-alpha.15`:
   1 ask,
@@ -1273,16 +1262,14 @@ the layout's 20 services were still starting),
   18 of 18,
   each after `show`,
   `start` and one more `show`,
-  and in the lost-reply state the third ask answered the slice's path and
-  the call was refused anyway.
+  and in the lost-reply state the third ask answered the slice's path and the call was refused anyway.
 
 After the change,
 three calls each arm and state,
 36 calls:
 
 - `0.1.5-alpha.18`'s binary took the delegated route in 9 of 9 calls:
-  6 asks in the first and third states (a moment of
-  200 ms,
+  6 asks in the first and third states (a moment of 200 ms,
   then the start again),
   3 asks in the second (the path the third ask reported);
 - `0.1.5-alpha.17` and its copy stayed on the weaker path in 9 of 9 of the first and third states and,
@@ -1317,8 +1304,7 @@ with `Failed to start transient scope unit: Transaction for cargo-shadow-....sco
 local index.
 After the change,
 12 calls in the same container,
-11 of them with the state in place at the call (the ground truth
-printed `active/active` with the slice's path):
+11 of them with the state in place at the call (the ground truth printed `active/active` with the slice's path):
 `0.1.5-alpha.18`'s binary exited 0 and delegated in 3 of 3,
 in 3 asks and 3.8 s to 6.1 s;
 `0.1.5-alpha.16` did the same in 3 of 3 (2 asks,
@@ -1364,8 +1350,7 @@ beside a stop of 30 s;
 `0.1.5-alpha.18` waited the same 29.88 s to 29.94 s).
 The way not taken is `--job-mode=replace` on the scope launcher:
 it carries the same call in the same 3.719 s,
-but it makes every call's transaction able to replace a queued job of any
-unit it touches,
+but it makes every call's transaction able to replace a queued job of any unit it touches,
 which is the protection `fail` mode is for.
 
 ### A start that spent the bound leaves no route, and the call stops
@@ -1609,8 +1594,7 @@ and the figure above is the run as it was measured then.
   and the next red run's kept messages are what would show what does.
 - A manager that died and left its files behind.
   The read keeps the asking again where a socket is there or `$XDG_RUNTIME_DIR/systemd` is,
-  so a host whose manager is gone and whose socket file or runtime directory was not removed is still asked
-  five times,
+  so a host whose manager is gone and whose socket file or runtime directory was not removed is still asked five times,
   which is 5 asks and about 0.86 s a call (measured 2026-11-27 for every state the README's `Development` lists).
   That is the safe direction:
   at the instant an ask fails,

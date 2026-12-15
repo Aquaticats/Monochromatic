@@ -14,8 +14,7 @@ but only where ripgrep parses it as a flag:
 
 - `rg -e --no-config`,
   `rg --regexp --no-config`,
-  `rg -ne --no-config` and `rg -e--no-config` search for the
-  word `--no-config`:
+  `rg -ne --no-config` and `rg -e--no-config` search for the word `--no-config`:
   the word after a value-taking flag is that flag's value,
   so the file is still read,
   and with a file holding `--hidden` the run names a hidden file.
@@ -72,8 +71,7 @@ which answered `NotRead`.
 `tests/shim.rs` holds `a_no_config_pattern_is_not_the_switch_that_stops_the_read`:
 with a configuration file holding `--hidden` at a repository root,
 `rg -e --no-config`,
-`rg --regexp --no-config` and `rg -ne --no-config` must be refused with the exit code 2 and
-the real tool not started,
+`rg --regexp --no-config` and `rg -ne --no-config` must be refused with the exit code 2 and the real tool not started,
 `rg -e --no-config .` must run,
 and `rg --no-config -e --no-config` must run.
 Red before the change on the first command line,

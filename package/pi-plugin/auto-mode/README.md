@@ -35,8 +35,7 @@ The remaining native descriptions and source links in this README are historical
 Their source is preserved in Git history:
 `ff55ced353` (2026-10-19,
 refactor(pi-plugin-auto-mode):
-retire unapproved native Pi build)
-removed it,
+retire unapproved native Pi build) removed it,
 so `git show ff55ced353^:package/pi-plugin/auto-mode/native` is the durable copy.
 A working copy also sits at `~/temp/agent/pi-auto-mode-before-rebuild-20261019/package/pi-plugin/auto-mode/`
 on the machine that made the move;
@@ -108,14 +107,12 @@ including text resembling shell syntax.
 Incomplete or unsupported parsed structure routes the original operation to human confirmation.
 The historical `native/review-input-verification.md`
 (removed 2026-10-19;
-retained in the same pre-rebuild worktree)
-documents request-capture coverage and complete-session replay requirements.
+retained in the same pre-rebuild worktree) documents request-capture coverage and complete-session replay requirements.
 Complete copies of the root policy in visible messages are replaced by a reference to selected excerpts.
 Older conversation receipts stay local for provenance.
 Each clause question includes the complete proposed operation beside the selected clause.
 
-Initialization and reload consult the persistent rule-relevance cache and send only changed or missing
-tagged rules,
+Initialization and reload consult the persistent rule-relevance cache and send only changed or missing tagged rules,
 individually with heading context,
 to Luna.
 Tagged root rules scoring below `0.60`,
@@ -155,8 +152,7 @@ Recoverable clause-assessment failures try the decision model
 within the original cancellation lifetime and transport allowance.
 Missing observation evidence,
 exhausted automatic review,
-and unresolved final decisions
-fall back to manual approval of the complete prepared operation.
+and unresolved final decisions fall back to manual approval of the complete prepared operation.
 This fallback retains native operation identity,
 tool and argument checks,
 and cancellation.

@@ -6,8 +6,7 @@ Wraps the Anthropic `messages.countTokens` endpoint into a minimal library
 with file-reading conveniences and an optique-based CLI.
 
 **No inference costs.
-**
-This uses the dedicated token counting endpoint (`POST /v1/messages/count_tokens`),
+** This uses the dedicated token counting endpoint (`POST /v1/messages/count_tokens`),
 not the messages endpoint.
 Content is never sent to a model for generation:
 the API only runs the tokenizer and returns a count.

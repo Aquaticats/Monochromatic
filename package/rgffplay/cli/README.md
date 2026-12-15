@@ -59,8 +59,7 @@ The TypeScript version is more verbose,
 but `bracketFirst`,
 `buildGlob`,
 `findFiles` are self-documenting.
-You can skim the function names and understand the pipeline
-without parsing cryptic sigils.
+You can skim the function names and understand the pipeline without parsing cryptic sigils.
 
 ## Known limitations
 

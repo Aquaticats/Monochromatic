@@ -69,8 +69,7 @@ No whole-directory cleanup is used.
 
 The archive contains 12,626 files totaling 7,064,174,193 original bytes
 and 194,896,137 gzip bytes.
-Its private location is
-`${HOME}/temp/agent/pi-mimo-lint-approval-20261017/diagnostic-archive`.
+Its private location is `${HOME}/temp/agent/pi-mimo-lint-approval-20261017/diagnostic-archive`.
 The adjacent `archive-manifest.jsonl` records original paths,
 archive paths,
 SHA-256,

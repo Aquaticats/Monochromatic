@@ -9,15 +9,11 @@ running in GitHub Actions with a real Wayland compositor and terminal emulator.
 
 Unit tests for file coordination and hook handler branching did not catch the bugs
 that appeared in practice.
-Every bug found so far was an integration issue between
-components:
+Every bug found so far was an integration issue between components:
 stdout text not delivering from plugin hooks,
-stale env vars causing
-cross-session contamination,
-`additionalContext` being silently dropped for certain
-hook events.
-These only surface when the full pipeline runs end-to-end through
-Claude Code's actual hook system.
+stale env vars causing cross-session contamination,
+`additionalContext` being silently dropped for certain hook events.
+These only surface when the full pipeline runs end-to-end through Claude Code's actual hook system.
 
 ### Architecture
 
@@ -77,8 +73,7 @@ claude plugin install claude-spawn@Monochromatic --scope user
 ```
 
 This requires the repo to be pushed to GitHub before the test runs.
-GitHub Actions ensures the marketplace source (Aquaticat/Monochromatic) matches
-the commit under test.
+GitHub Actions ensures the marketplace source (Aquaticat/Monochromatic) matches the commit under test.
 
 These commands run inside the container **before** launching the interactive session.
 The marketplace add + install writes hook entries into `~/.claude/settings.json`,
@@ -131,8 +126,7 @@ Config:
 9. Refocus parent foot window:
     `swaymsg` (child foot window steals focus on spawn)
 10. Type verification prompt:
-     instruct Claude to write a marker file if it received
-    the spawn result via system-reminder
+     instruct Claude to write a marker file if it received the spawn result via system-reminder
 11. Press Enter
 12. Wait for marker file `/tmp/e2e-result.txt`
 13. Verify marker file contains `SPAWN_E2E_PASS`
@@ -151,10 +145,8 @@ Runs inside the container as the entrypoint.
    builds container image,
    cached via `task-depends`
 - `test:e2e`:
-   `podman run` with `ANTHROPIC_API_KEY` forwarded from
-  `CLAUDE_CODE_TEST_CLAUDE_API_KEY`;
-   no volume mounts needed since the plugin
-  is installed from the marketplace inside the container
+   `podman run` with `ANTHROPIC_API_KEY` forwarded from `CLAUDE_CODE_TEST_CLAUDE_API_KEY`;
+   no volume mounts needed since the plugin is installed from the marketplace inside the container
 
 ### GitHub Actions workflow
 
@@ -186,10 +178,8 @@ Steps:
    need a minimal `~/.config/sway/config`
 - sway refuses to start as root;
    container needs a non-root user or `--unsupported-gpu` flag
-- `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` must be set correctly for foot and wtype
-  to find the compositor socket
-- `mesa-dri-drivers` or equivalent must be installed for `WLR_RENDERER_ALLOW_SOFTWARE`
-  to find a software renderer
+- `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` must be set correctly for foot and wtype to find the compositor socket
+- `mesa-dri-drivers` or equivalent must be installed for `WLR_RENDERER_ALLOW_SOFTWARE` to find a software renderer
 
 **Input automation:
 **
@@ -209,14 +199,11 @@ Steps:
   that run outside a session;
    unclear if they work non-interactively (no TTY)
 - The marketplace fetches from GitHub;
-   the test container needs network access
-  to `github.com` and `raw.githubusercontent.com`
+   the test container needs network access to `github.com` and `raw.githubusercontent.com`
 - If the marketplace caches plugin versions,
-   a recently pushed commit
-  might not be immediately available
+   a recently pushed commit might not be immediately available
 - The marketplace install downloads and builds the plugin;
-  `node` must be available in the container for the `#!/usr/bin/env node` shebang
-  in the built hook handler
+  `node` must be available in the container for the `#!/usr/bin/env node` shebang in the built hook handler
 
 **Claude Code TUI:
 **
@@ -227,13 +214,11 @@ Steps:
    onboarding wizard;
   need env vars or flags to skip these in a fresh container
 - Bash tool permission prompts:
-   Claude asks for sandbox bypass permission when
-  `spawn-claude` tries to write files;
+   Claude asks for sandbox bypass permission when `spawn-claude` tries to write files;
    need to pre-approve or auto-accept
 - Detecting "ready for input":
    no simple signal;
-   requires polling terminal buffer
-  content (via compositor screen capture or a tmux intermediary)
+   requires polling terminal buffer content (via compositor screen capture or a tmux intermediary)
 - Stop hook does not terminate the session;
    Claude continues running after Stop fires;
   the test cannot rely on session exit as a completion signal
@@ -258,8 +243,7 @@ Steps:
 - Multiple foot windows exist simultaneously (parent + child);
   child window closes on child session end;
    parent remains
-- The orchestrator must handle the case where Claude decides not to follow
-  the verification prompt (LLM non-compliance)
+- The orchestrator must handle the case where Claude decides not to follow the verification prompt (LLM non-compliance)
 
 ### Effort and cost estimate
 
@@ -271,10 +255,8 @@ each layer (sway in container,
 CC first-run,
 buffer polling,
 marketplace install,
-wtype focus management) is independently capable of
-burning a full day.
-Debugging requires push-to-CI round-trips with no
-screen to look at:
+wtype focus management) is independently capable of burning a full day.
+Debugging requires push-to-CI round-trips with no screen to look at:
 need `grim` screenshot capture for remote debugging,
 which is yet another component.
 
@@ -289,22 +271,19 @@ Inherently flaky due to LLM non-compliance with verification prompts.
 
 1. What is Claude Code's exact first-run flow?
    Can it be skipped with env vars or CLI flags?
-2. Does `claude plugin marketplace add` + `claude plugin install` work
-   non-interactively (no TTY,
+2. Does `claude plugin marketplace add` + `claude plugin install` work non-interactively (no TTY,
     no prompts)?
    If it prompts for confirmation,
     need to pipe `yes` or find a `--yes` flag.
 3. Does sway's `--unsupported-gpu` flag allow running as root in a container,
    or is a non-root user required?
 4. Can `wtype` target a specific sway window by `app_id` rather than the focused window?
-5. What is the most reliable way to detect "Claude is ready for input"
-   by polling terminal buffer content?
+5. What is the most reliable way to detect "Claude is ready for input" by polling terminal buffer content?
    Candidates:
     `swaymsg` IPC to read buffer,
     tmux `capture-pane` as intermediary,
    or screen capture + OCR (heavyweight)
-6. Does the marketplace install pull the plugin source at the current HEAD
-   of the default branch,
+6. Does the marketplace install pull the plugin source at the current HEAD of the default branch,
     or a tagged release?
    If HEAD,
     the test always matches the pushed commit.

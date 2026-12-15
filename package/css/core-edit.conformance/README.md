@@ -1,9 +1,7 @@
 # @monochromatic-dev/css-core-edit.conformance
 
-Curated CSS conformance corpus for
-[`@monochromatic-dev/css-core-edit`](../core-edit/README.md),
-category-modeled on the
-[css-parsing-tests](https://github.com/tabatkins/css-parsing-tests) suite:
+Curated CSS conformance corpus for [`@monochromatic-dev/css-core-edit`](../core-edit/README.md),
+category-modeled on the [css-parsing-tests](https://github.com/tabatkins/css-parsing-tests) suite:
 stylesheet structure,
 at-rules,
 declarations,
@@ -18,10 +16,8 @@ css-edit is deliberately stricter than the spec's error-recovery behavior
 (malformed input throws instead of producing recovery nodes),
 so the suite's invalid-input expectations differ by design.
 
-Valid cases must parse and round-trip byte-exactly with expected top-level
-node kinds;
-invalid cases must throw `CssParseError` with a stable message
-fragment.
+Valid cases must parse and round-trip byte-exactly with expected top-level node kinds;
+invalid cases must throw `CssParseError` with a stable message fragment.
 
 ## Running
 

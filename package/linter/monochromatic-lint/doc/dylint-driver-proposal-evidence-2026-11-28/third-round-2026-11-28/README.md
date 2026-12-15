@@ -23,10 +23,8 @@ the owner declares completion.
   sha256 `34ca8f26d618be2cbfce78bfd209aec0ae2d1c2faf7f00f4144374df37de485a`,
   copied from the machine-global install.
   Every `run.txt` prints it.
-- Each container ran detached as rootless `podman` with
-  `--cpus=4 --memory=8g --pids-limit=1024 --blkio-weight=10`,
-  and the host script ran in `systemd-run --user --scope --slice=agent-work.slice`
-  with `MemoryMax`,
+- Each container ran detached as rootless `podman` with `--cpus=4 --memory=8g --pids-limit=1024 --blkio-weight=10`,
+  and the host script ran in `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
   `CPUQuota`,
   `TasksMax`,
   `IOWeight=1` and `RuntimeMaxSec`.
@@ -49,8 +47,7 @@ the owner declares completion.
 ### `m12`: Answer I on the channel's current compiler
 
 The floating channel is today's `nightly` with the components Answer I installs,
-the library has no
-toolchain file,
+the library has no toolchain file,
 no driver exists,
 and the three caches a warm run fills were filled first with the network,
 so the linter's driver probe resolves the crate and reaches the library build.
@@ -77,8 +74,7 @@ so the linter's driver probe resolves the crate and reaches the library build.
 ### `m13`: Answer K1's file, with today's compiler also on the channel
 
 This run was meant to reduce the floating channel to the minimal profile first,
-so that it would measure
-K1 alone.
+so that it would measure K1 alone.
 `rustup component remove` failed inside the container with
 `Invalid cross-device link (os error 18)` while moving `rustc-src` (`log/component-remove.txt`),
 so the channel kept the components and the run measures K1's file **with** the components on the channel.
@@ -100,19 +96,16 @@ because the linter's probe passed on the channel's components (`log/d-record.txt
   `rustup show active-toolchain` fails (`log/a-active.err`);
   the linter prints **no record at all and exits `0`**,
   and its `--debug` notes say the driver check did
-  not run and that the package produced "0 report(s) from the compiler"
-  (`log/a-linter.jsonl` is empty,
+  not run and that the package produced "0 report(s) from the compiler" (`log/a-linter.jsonl` is empty,
   `log/a-linter-debug.err`).
 - Arm B:
   the same file with auto-install on.
   rustup installs the toolchain and the file's components,
   with the deprecation warning,
-  and the installed components are itemised in
-  `log/b-installed-components.txt`.
+  and the installed components are itemised in `log/b-installed-components.txt`.
 - Arm C:
   a present toolchain that lacks a declared component.
-  `rustup show active-toolchain` downloads and
-  adds the two components (`log/c-components-before.txt`,
+  `rustup show active-toolchain` downloads and adds the two components (`log/c-components-before.txt`,
   `log/c-components-after-show.txt`);
   a later `cargo --version` adds nothing more.
 - Arm D:
@@ -160,8 +153,7 @@ K1 returns the six findings with the variable and I returns status 2.
 A toolchain installed with the minimal profile,
 and a file declaring `rustc-dev` and `llvm-tools-preview`.
 `rustup toolchain install` with no argument in that directory synced the channel,
-downloaded the two
-components and reported the active toolchain installed (`log/a-install.txt`,
+downloaded the two components and reported the active toolchain installed (`log/a-install.txt`,
 `log/components-before.txt`,
 `log/components-after.txt`);
 a bare `rustup show active-toolchain` then prints the name (`log/b-show.txt`).
@@ -197,15 +189,13 @@ and today's date is the install that carries `c82ce1563`.
 which rustup does not have,
 with auto-install off.
 `cargo dylint --version` exits 1 (`log/b-version.err`),
-and the linter returns one
-`core/processing-failure` record at `monochromatic-lint.config.jsonc` and status **2**
+and the linter returns one `core/processing-failure` record at `monochromatic-lint.config.jsonc` and status **2**
 (`log/c-record.txt`).
 This is the `ProbeFailure::Broken` branch,
 measured.
 The first attempts of this measurement did not reach it and their logs are not kept:
 `cargo dylint --version` alone ignores a toolchain file in a library directory,
-and a cold registry
-turns the run into a dependency skip before the probe matters.
+and a cold registry turns the run into a dependency skip before the probe matters.
 
 ## The probes
 

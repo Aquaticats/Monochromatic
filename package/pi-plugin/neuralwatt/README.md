@@ -32,8 +32,7 @@ This package takes the rule as two Pi peers and no others:
 `@earendil-works/pi-ai` and `@earendil-works/pi-coding-agent`,
 both at `"*"`.
 Every other dependency is a workspace package,
-and the provider is hand-built from
-pi's `Provider` shape instead of pi's `createProvider`,
+and the provider is hand-built from pi's `Provider` shape instead of pi's `createProvider`,
 which would persist model metadata this plugin refuses to write.
 
 ## What it does
@@ -51,8 +50,7 @@ which would persist model metadata this plugin refuses to write.
   `Neuralwatt: the live listing read failed (...), so the catalog generated at build serves this start.` Measured with no network (a network namespace whose positive control was `curl` exit 7),
   a start lists the recording's models and prints that line.
 - On `session_start` with reason `startup` or `reload`,
- asks pi's model registry to refresh
- the route with network access;
+ asks pi's model registry to refresh the route with network access;
  every other reason,
  and `allowNetwork: false`,
  leaves the catalog untouched.
@@ -94,23 +92,19 @@ The credential resolves in this order:
  and logs guidance naming the homes above.
 
 The store read hides `NEURALWATT_API_KEY` from the reader's environment slice,
-so a
-stored value wins over a stale environment value.
+so a stored value wins over a stale environment value.
 No secret value is ever logged.
 
 ## Credential memory
 
-pi resolves the credential once per request and again for each availability
-check,
+pi resolves the credential once per request and again for each availability check,
 so a per-request store read would decrypt the store several times a turn.
-[`src/credential-memory.ts`](src/credential-memory.ts) remembers the read
-instead:
+[`src/credential-memory.ts`](src/credential-memory.ts) remembers the read instead:
 
 - A request inside `CREDENTIAL_REVALIDATION_INTERVAL_MS` resolves from memory
  and decrypts nothing.
 - Once that window passes,
- the remembered key is still served while the store is re-read behind the
- request,
+ the remembered key is still served while the store is re-read behind the request,
  so no request waits on sops.
 - A store read that fails keeps the last good key and logs that it did.
 - Concurrent resolutions share one read.
@@ -153,8 +147,7 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 }
 ```
 
-Then supply the credential through one of the homes in
-[credential homes](#credential-homes):
+Then supply the credential through one of the homes in [credential homes](#credential-homes):
 the repository `.env.local.json` store,
 pi's `auth.json`,
 `--api-key`,
@@ -207,7 +200,6 @@ the provider refresh lifecycle,
 the serialized dispatch payload
 (including a positive control where the role pin is lifted),
 registration and session lifecycle,
-and a never-persist byte-identity guard over
-`models-store.json`,
+and a never-persist byte-identity guard over `models-store.json`,
 `models.json`,
 and `enabledModels`.

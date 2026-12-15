@@ -10,8 +10,7 @@ and the `exports` map serves each `lib/_stream_*.js` deep path from a `lib/_stre
 the matching class from `node:stream`,
 so deep imports such as `require('readable-stream/lib/_stream_writable.js')`,
 the shape `winston-transport`'s `modern.js` used,
-continue to
-resolve.
+continue to resolve.
 The package declares `"type": "module"` so its unit test loads as ESM,
 and every file a consumer loads (`index.cjs`,
 `lib/*.cjs`) stays CommonJS by its extension.

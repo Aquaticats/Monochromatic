@@ -92,8 +92,7 @@ because the reader that answers whether the text reads is the one that writes th
 so the cost is linear in the list and no longer per entry of the folder.
 
 The controls are `a_list_of_dead_key_lines_that_read_as_uses_scans_no_other_line` and
-`a_list_of_six_word_edits_lists_the_package_folder_once` in
-`src/layout_allow_list_tests.rs`,
+`a_list_of_six_word_edits_lists_the_package_folder_once` in `src/layout_allow_list_tests.rs`,
 with `src/layout_allow_entries.rs`'s work counters for the names a reading builds and the folders it lists.
 Each was shown able to fail by putting the old shape back:
 the walk over the entries reads 40,000 of them for 200 lines,
@@ -177,8 +176,7 @@ and the sentence controls hold three characters and a folder character beside a 
   and the finding reads `cannot read <package>/src/f/o<U+200B>ne.rs: No such file or directory (os error 2)`.
   The same package with a space in that file's name is read,
   and so is one that declares a folder whose name holds the same character.
-  Reproduce it with a package holding `src/f/mod.rs` with
-  `#[path = "o<U+200B>ne.rs"] pub mod one;`,
+  Reproduce it with a package holding `src/f/mod.rs` with `#[path = "o<U+200B>ne.rs"] pub mod one;`,
   the file itself at `src/f/o<U+200B>ne.rs`,
   and `rust/file-order-in-folder` selected for the package's Rust files.
   The read did not meet it,
@@ -190,8 +188,7 @@ and the sentence controls hold three characters and a folder character beside a 
 
 ### The round on the Markdown line break
 
-The round
-`monochromatic-lint-alpha-24-read-the-line-break-fix-settles-in-one-pass-and-keeps-the-line-limit`
+The round `monochromatic-lint-alpha-24-read-the-line-break-fix-settles-in-one-pass-and-keeps-the-line-limit`
 took the join of `markdown/semantic-line-breaks`:
 the read's Low 5,
 Low 7 and Low 8,
@@ -270,14 +267,11 @@ in the code:
   the first fragment keeps it and a later fragment that answers the same range gets none,
   so the pass applies both breaks and the one join together.
 
-The joins module's tests gained
-`an_emphasis_closed_break_point_ends_its_line`
+The joins module's tests gained `an_emphasis_closed_break_point_ends_its_line`
 and `two_fragments_ending_at_one_line_ending_give_one_join`,
-and the rule's tests gained
-`a_fragment_ending_inside_closing_emphasis_stays_and_the_fix_settles`,
+and the rule's tests gained `a_fragment_ending_inside_closing_emphasis_stays_and_the_fix_settles`,
 `two_breaks_sharing_a_line_ending_settle_in_one_pass`
-and the changing-pass control
-`both_shapes_change_one_pass_and_no_more`,
+and the changing-pass control `both_shapes_change_one_pass_and_no_more`,
 which runs the fix loop itself and requires one changed pass on each shape and on both in one document.
 The control's red is the old count of 2 and the old `Limit`:
 before the fix the same fixtures give the numbers in the list above.
@@ -352,8 +346,7 @@ quoted:
 > and both releases write `> ` on the line they insert.
 
 Reproduced:
-`> One two, so we` followed by `stop here.` fixes to
-`> One two,` and `> so we stop here.` in one pass.
+`> One two, so we` followed by `stop here.` fixes to `> One two,` and `> so we stop here.` in one pass.
 
 The package's own records support the code:
 
@@ -376,8 +369,7 @@ Changed,
 in the README,
 which was the record that was wrong:
 
-- The bullet that said a blockquote break carries no `>` leaves the section
-  "What `--fix` leaves alone",
+- The bullet that said a blockquote break carries no `>` leaves the section "What `--fix` leaves alone",
   because the fix is not withheld there.
 - The join paragraph states that a line broken inside a block quote is written with the paragraph's own markers,
   and why laziness alone is not enough.
@@ -471,8 +463,7 @@ whose tail holds three words and so carries no join.
 
 #### Clippy findings that no finding of the read named
 
-`lint:types` runs `cargo check --locked` and then
-`cargo clippy --locked --all-targets -- -D warnings`,
+`lint:types` runs `cargo check --locked` and then `cargo clippy --locked --all-targets -- -D warnings`,
 and this crate denies `implicit_return`,
 `shadow_same` and `shadow_unrelated`.
 The round's own code drew five of them:
@@ -519,9 +510,7 @@ in its own capped scope:
   (`cargo nextest run --test closure_binary --run-ignored only`),
   one test named `host_real_run_over_wg_quicker_exempt`,
   so it names no test of this round.
-  It fails because the Dylint driver for the active toolchain and
-  `dylint_driver` 6.4.0
-  are not on this machine:
+  It fails because the Dylint driver for the active toolchain and `dylint_driver` 6.4.0 are not on this machine:
   "the Dylint driver for toolchain `nightly-x86_64-unknown-linux-gnu` ... is absent
   (cargo-dylint is 6.4.0),
   and `dylint_driver` 6.4.0 with its dependencies is not in the cargo cache,
@@ -553,8 +542,7 @@ in its own capped scope:
 
 ## 0.5.2-alpha.25, read on 2026-11-28
 
-The read covered release commit `6f52a414fc`
-with the released binaries and fixture trees only:
+The read covered release commit `6f52a414fc` with the released binaries and fixture trees only:
 nothing was built,
 no test suite was run,
 and no file of this repository was written.
@@ -565,8 +553,7 @@ Three of those findings and one change the read found no claim for belong to thi
 the other five findings and two controls belong to the round that answers the allow-list reader,
 and the closure rule of issue 6667 belongs to neither.
 
-The read was written at `2026-11-28T06:22:20-05:00`
-in a scratch folder that expires a day after its last change,
+The read was written at `2026-11-28T06:22:20-05:00` in a scratch folder that expires a day after its last change,
 so what this section uses from it is restated here
 from the release's own source and from runs of both released binaries.
 
@@ -721,8 +708,7 @@ each in one changing pass with a second `--fix` changing nothing:
   a line of **120**.
 
 The code is right and the release note was the sentence that overreached:
-`src/markdown_semantic_breaks.rs` writes the paragraph's continuation prefix before the rest of
-the author's line,
+`src/markdown_semantic_breaks.rs` writes the paragraph's continuation prefix before the rest of the author's line,
 and only `src/markdown_fragment_joins.rs`,
 `fragment_join`,
 compares a width with the limit.
@@ -749,8 +735,7 @@ so laziness changes nothing a reader sees today.
 What it would take is a `continuation_prefix` that writes nothing for a break whose tail was the
 author's own lazy line,
 and it would cost the raw structure:
-a blank line planted before the tail stays inside the quotation and the list item in the marked
-form,
+a blank line planted before the tail stays inside the quotation and the list item in the marked form,
 and moves the tail to a top-level paragraph in the lazy one.
 That fragility is what `src/markdown_prose_context.rs`,
 `continuation_prefix`,
@@ -807,14 +792,12 @@ already keeps as the line's `prefix`,
 and answer them by line offset.
 It cannot write a joined line over the limit,
 because the sum counted is the host line's own width:
-the run's margin only decides how much of a line's indent sits in the prefix and how much in the
-text,
+the run's margin only decides how much of a line's indent sits in the prefix and how much in the text,
 so prefix plus text is the same number either way,
 and the absorbing line keeps its own prefix.
 Its cost is a bound that differs between lines of one run,
 so the same words join or stay depending on which line of the run absorbs them.
-The widest prefix was kept because one number per projected source is what the round before this
-one built,
+The widest prefix was kept because one number per projected source is what the round before this one built,
 and no record asks for a per-line bound.
 
 #### The host-width controls hold a mixed run and a `///` marker (the third control of the read's Low 5)
@@ -898,8 +881,7 @@ in its own capped scope:
   so it names one test,
   `host_real_run_over_wg_quicker_exempt`,
   and no test of this round.
-  It fails because the Dylint driver for the active toolchain and `dylint_driver` 6.4.0
-  are not on this machine:
+  It fails because the Dylint driver for the active toolchain and `dylint_driver` 6.4.0 are not on this machine:
   "the Dylint driver for toolchain `nightly-x86_64-unknown-linux-gnu` ... is absent
   (cargo-dylint is 6.4.0),
   and `dylint_driver` 6.4.0 with its dependencies is not in the cargo cache,
@@ -914,8 +896,7 @@ in its own capped scope:
   Its first run over the same two files was red:
   the join paragraph had commas inside a line,
   and the new section had commas and a colon inside a line,
-  which `markdown/semantic-line-breaks` reports at three lines of the README and at 14 lines of
-  the section,
+  which `markdown/semantic-line-breaks` reports at three lines of the README and at 14 lines of the section,
   and every one of those lines was rewritten to end at its clause.
 - A render of every Markdown passage the round changed,
   through `pandoc --from gfm --to html`,
@@ -1023,16 +1004,14 @@ for the line whose folder the reader does not find
 - after:
   `... and 1 more character a reader cannot see: the reader does not treat them as whitespace, so take that character out, and write a whitespace character where it stood if it stood where one belongs. A character that stands in the name of a real folder is part of that name, and renaming that folder is the edit that takes it out.`
 
-The controls are
-`a_refusal_names_the_edit_for_each_character_by_where_it_stands`
+The controls are `a_refusal_names_the_edit_for_each_character_by_where_it_stands`
 (whole sentences,
 for the folder's character second,
 for it in the middle of three,
 for it first with a file name's after it,
 for one character outside the folder's name,
 and for a refusal that names no folder,
-with the all-in-folder sentence as its control)
-and the strengthened
+with the all-in-folder sentence as its control) and the strengthened
 `a_refusal_leaves_the_folder_s_own_character_out_of_its_advice`.
 Each was shown able to fail by putting the release's shape back:
 with the question asked of no character the new test read
@@ -1232,8 +1211,7 @@ which is the path every walk over the entries takes,
 and `holds_a_module_file` counts its listings,
 which is the question the second control now asks of a folder that holds files.
 With the release's scan put back,
-the first control read
-`200 dead key lines read 40600 entries of the list, where the reporting hands out 3 lists`:
+the first control read `200 dead key lines read 40600 entries of the list, where the reporting hands out 3 lists`:
 40,000 for the walk (200 entries per line over 200 lines)
 and 600 for the three times the reporting asks for the entries (its length and its two passes).
 With the counter handed no entries it read
@@ -1242,8 +1220,7 @@ so a counter that counts nothing fails the control as a scan does.
 With the release's per-line call put back,
 the second read 100 listings for 50 lines.
 
-The alpha.24 record's sentence
-`the walk over the entries reads 40,000 of them for 200 lines`
+The alpha.24 record's sentence `the walk over the entries reads 40,000 of them for 200 lines`
 rests on the alpha.24 round's own record commit `23ebfdb868` (2026-11-28T03:19:55-05:00),
 which wrote it;
 no committed counter stood on that path then,
@@ -1251,8 +1228,7 @@ so the earlier read could not find what produced it.
 The figure is the walk's own count (200 entries per line over 200 lines)
 and is now what the committed counter reads with the scan in place,
 which is why the sentence is kept.
-The same paragraph's `the listing runs 100 times for 50 lines`
-is what the release's per-line call reads,
+The same paragraph's `the listing runs 100 times for 50 lines` is what the release's per-line call reads,
 two readings per line over 50 lines.
 
 #### What the allow-list round did not do
@@ -1801,8 +1777,7 @@ each consistent with the boundary rule above rather than a defect:
 - `Ask Dr.[^1]` then `Smith about it later today.`;
 `He bought pens, paper, etc.[^1]`;
   `He waited...[^1]`;
-  and `The value is 3.[^1]` then `14 is the next digits in the same number.`
-  Their footnote-free forms (`Dr.`,
+  and `The value is 3.[^1]` then `14 is the next digits in the same number.` Their footnote-free forms (`Dr.`,
   `etc.`,
   `...`,
   `3.` at a line's end) were already silent in both releases,
@@ -2188,8 +2163,7 @@ a skip whose command fills the gap,
 as the README says of the git bullet
 (`README.md:524` to `:528`,
 "the same command,
-which fills the git database too")
-and as the capture record says ("A gap a fetch fills",
+which fills the git database too") and as the capture record says ("A gap a fetch fills",
 `doc/cargo-offline-failure-answers-2026-11-28/README.md:66`).
 
 Found (ran,
@@ -2258,8 +2232,7 @@ no `.githooks`,
 and `rg` found no other use of the binary in `.github/workflows`,
 `monochromatic-git-policy-cli.config.jsonc` or `file-enforcer.config.jsonc`.
 `cargo fetch --locked` exits 101 on a stale lock (ran),
-so the task stops before the linter runs and the fall is not
-seen there.
+so the task stops before the linter runs and the fall is not seen there.
 A direct run of the binary,
 or a package with no tracked lock (the fetch task visits only tracked locks),
 does see the skip.
@@ -2316,8 +2289,7 @@ I looked for the state where the named commands leave the next run worse (the br
 the cost is an unrelated dependency moving to a version already downloaded,
 which a diff of `Cargo.lock` shows.
 The capture record's proof (`stale-lock-metadata-after-update.stderr`) used a fixture with no registry pin,
-so it could
-not show this.
+so it could not show this.
 Why Low:
 advice broader than needed,
 never unworkable.
@@ -2326,8 +2298,7 @@ never unworkable.
 
 Where:
 `src/closure_offline_answer.rs:262` to `:268` (scan of every line,
-before any other reading)
-and `:273` to `:277` (lock phrases before cold phrases).
+before any other reading) and `:273` to `:277` (lock phrases before cold phrases).
 
 Found (ran,
 `s02`,
@@ -2335,15 +2306,13 @@ Found (ran,
 `s12`).
 No Markdown or TOML file under `package/linter`,
 nor `mise.toml`,
-holds these phrases outside the linter's own README and
-`doc` (`rg`),
+holds these phrases outside the linter's own README and `doc` (`rg`),
 and no `Cargo.toml` under `package` holds `offline mode` (`rg`).
 
 - falls,
   2 to a skip in alpha.31,
   with a message that says "cargo names a crate,
-  an archive or a git checkout" about a
-  line that is not cargo's:
+  an archive or a git checkout" about a line that is not cargo's:
   a folder named `you are in the offline mode (x)` under a lock refusal or an invalid edition or a workspace error;
   a manifest line `version = not-a-version # you are in the offline mode (--offline)` that cargo quotes;
   a wrapper line `warning: can't check for updates in offline mode (--offline)` before a manifest error;
@@ -2373,15 +2342,13 @@ No control holds that a quoted or wrapper line carrying a phrase stays a failure
 
 `doc/second-pass-reads-of-released-versions.md:1987`:
 "`closure_offline_answer` names what each phrase covers,
-and a typo'd crate name and an unsatisfiable requirement are
-named as the arms they are."
+and a typo'd crate name and an unsatisfiable requirement are named as the arms they are."
 `rg -i 'typo|mistyped|unsatisf'` over `closure_offline_answer.rs`,
 `closure_cargo.rs`,
 `closure_driver.rs` and `closure_driver_probe.rs` finds nothing.
 Ran (`s06` F1):
 `libc = "=0.0.0"` (no published version) gets the two-cause message,
-which offers a fetch and a
-`cargo update`,
+which offers a fetch and a `cargo update`,
 and `cargo update --offline` fails with the same line (the fetch failed on the network here).
 Ran (`s14` T1):
 `libcc = "1"` in a home whose index holds `libc` prints the same `no matching package named` line as a
@@ -2411,8 +2378,7 @@ The skip is correct and the fetch arm is listed first;
 the message could say which arm it is when the marker is present.
 With the full index restored,
 as a fetch would,
-the same probe gives `failed to download` and a skip that
-`cargo fetch --locked` fills (ran).
+the same probe gives `failed to download` and a skip that `cargo fetch --locked` fills (ran).
 
 ### Low 5: message punctuation and attribution
 
@@ -2427,8 +2393,7 @@ A git-phrase line is quoted whole with its `error: ` label
 P1 in `s02`),
 where every other line is quoted without it.
 In the skip that a wrapper line or a quoted line triggers,
-the message says `cargo names a crate, an archive or a git
-checkout` about text cargo did not print.
+the message says `cargo names a crate, an archive or a git checkout` about text cargo did not print.
 
 ### Low 6: a directory override naming a custom toolchain gets an install command that cannot work
 
@@ -2438,15 +2403,13 @@ and `src/closure_driver_probe.rs:416` to `:430` (the kind comes from the words a
 
 Found (ran with a stand-in rustup,
 `s05` R6;
-read of rustup 1.29.3 `src/config.rs` `ensure_active_toolchain` and
-`find_override_from_dir_walk`,
+read of rustup 1.29.3 `src/config.rs` `ensure_active_toolchain` and `find_override_from_dir_walk`,
 `src/toolchain.rs` `with_source`):
 for a directory override (the settings file) naming a custom toolchain whose link is gone,
 rustup builds `override toolchain 'mine' is not installed: the directory override for '<path>' specifies an uninstalled
 toolchain`.
 That carries the `specifies an uninstalled toolchain` words,
-so it is the `Selected` kind and the advice is
-`rustup toolchain install` with no toolchain named.
+so it is the `Selected` kind and the advice is `rustup toolchain install` with no toolchain named.
 `ensure_active_toolchain` installs only `OverrideCfg::Official`;
 for a custom override it calls `Toolchain::with_source` and returns that same refusal,
 so the install cannot create it and `rustup toolchain link` is the command.

@@ -58,8 +58,7 @@ all of them second passes by Claude instances and none an independent review:
 The third read is answered finding by finding in "The third read" below,
 and the fourth in "The fourth read,
 and the fourth revision that answered it" at the end.
-The first two are answered in "The first two reads" by naming the section of the proposal that holds
-each answer now,
+The first two are answered in "The first two reads" by naming the section of the proposal that holds each answer now,
 because the revision took the finding-by-finding answers out of the proposal
 and into this file:
 a reader answering the owner's questions does not need them.
@@ -81,8 +80,7 @@ Read whole:
 `package/mpm-shadow/cli/src/toolchain/install_rust_android.rs` (`install_rust_toolchain`,
 `install_rust_components`),
 the `rust` row of `toolchain.plan.jsonc`,
-and the `rust` entry of
-`toolchain.lock.json`.
+and the `rust` entry of `toolchain.lock.json`.
 Ran:
 `git grep --line-number 'rustup update' -- ':!doc' ':!*.md'` (no hit),
 `rg --count-matches 'toolchain install nightly' .github` (17 in `cargo-publish.yml`,
@@ -93,8 +91,7 @@ The finding is right in every part.
 `rustup_channel()` returns the declaration's `packageId`,
 the plan writes `"{version}"`,
 the lock holds `nightly-2026-11-16`,
-and both the toolchain install and every component add pass
-`tool.rustup_channel()`.
+and both the toolchain install and every component add pass `tool.rustup_channel()`.
 So `toolchain:install` puts the components on the dated toolchain and on nothing else,
 and no repository task moves the rustup channel named `nightly`.
 The finding's second half is right too:
@@ -122,8 +119,7 @@ Read Dylint's releases and pull request 2203 with `gh` (reads only):
 latest release 6.4.0 of 2026-11-10,
 pull request 2203 merged 2026-11-24,
 `master` 51 commits past `v6.4.0`.
-Read M2b's `E0603` log and M8's in-container script (the `cp -a` of the 2026-11-17 install over the
-floating name).
+Read M2b's `E0603` log and M8's in-container script (the `cp -a` of the 2026-11-17 install over the floating name).
 Then measured the two states in one image and on one day:
 M12 (Answer I on the channel's current compiler) and M15a (Answer K1 alone,
 floating channel minimal),
@@ -202,8 +198,7 @@ M12),
 that every linted package must also compile on the library's toolchain
 (the owner record's "Known limits" and Dylint's own documentation),
 that the daily update reports only the closure package and only once,
-and that whoever runs the root lint
-task meets the breakage.
+and that whoever runs the root lint task meets the breakage.
 The "not known" item it named is gone.
 
 ### Medium 2: reasons for I over K1 that are not delivered results, and a timing with no spread
@@ -217,8 +212,7 @@ M15a and the source.
 The finding is right on each:
 the six findings are a tie where both deliver;
 "needs neither the file nor the variable" is a count of parts;
-the 91 s and 123 s are one run each on
-different compilers;
+the 91 s and 123 s are one run each on different compilers;
 the driver directory's name is a coincidence of how Dylint names a library with no file;
 and K1's "cannot drift" is robustness,
 not delivery.
@@ -230,8 +224,7 @@ K1 over K2 on whether the run happens at all (nothing installs K2's date,
 the cleaner keeps only what the lock
 or a checkout-root file names),
 K2 over I on measured delivery today,
-I last on today's delivery with the
-release that would change it named.
+I last on today's delivery with the release that would change it named.
 The timing is withdrawn as a reason.
 
 ### Medium 3: the decisions as a set
@@ -246,15 +239,13 @@ the plan's route list (`rg --only-matching '"route": "[a-z-]+"' toolchain.plan.j
 and the lock's exported `RUSTUP_TOOLCHAIN`.
 
 The finding is right that the two decisions were not independent as ranked,
-that option M and option E were
-used in the combinations list without ever being described,
+that option M and option E were used in the combinations list without ever being described,
 that four combinations were unnamed,
 and that two of the "cannot be built" reasons do not hold.
 
 **What the proposal changed.**
 "How the decisions depend on each other" states every dependence,
-including T's assumption and the lock's
-exported dated value (which was not measured);
+including T's assumption and the lock's exported dated value (which was not measured);
 options M and E are removed rather than half-described,
 and the facts they carried are kept
 (`dylint-link`'s own read of the variable,
@@ -263,8 +254,7 @@ because Dylint removes the variable first);
 the four missing pairs are named in "Combinations,
 and what cannot be built";
 the K2-with-the-cleaner entry is no longer called impossible,
-because the file installs its toolchain on first
-use (M14 arm B,
+because the file installs its toolchain on first use (M14 arm B,
 M15b) and the real cost is a date nothing keeps;
 the status-with-severity pair is called a conflict of intent,
 not an impossibility.
@@ -289,10 +279,8 @@ the version the image and this machine carry:
   the linter prints no record and exits 0.
 
 So the second read's L5 is wrong as written for this rustup,
-the earlier reply was right for the
-absent-toolchain case and thinner than the log,
-and the case neither covered (a present toolchain missing a
-component) does add the component.
+the earlier reply was right for the absent-toolchain case and thinner than the log,
+and the case neither covered (a present toolchain missing a component) does add the component.
 The deprecated behaviour is still deprecated,
 and the supported step is the answer that does not depend on it.
 
@@ -315,21 +303,18 @@ both comments are under one account,
 and the second says "the project answered",
 not that the owner did.
 The plan's routes (none compiles).
-The review's own date evidence about the tool links is theirs and I did not
-re-check it.
+The review's own date evidence about the tool links is theirs and I did not re-check it.
 
 The finding is right that the attribution is not the session's to make and that half of question 7 is settled
 by source.
 
 **What the proposal changed.**
 Z over A now rests on delivery today (Z delivers with parts that exist and is measured;
-A has no route that
-compiles),
+A has no route that compiles),
 not on the pause.
 The 6316 comment is quoted with its own words.
 The owner question about that comment is gone:
-who answered it is a record question for the coordinating
-session (named in the report below),
+who answered it is a record question for the coordinating session (named in the report below),
 and question 7 is now about where the counts live.
 
 ### Medium 6: things read and not run, written as results
@@ -337,8 +322,7 @@ and question 7 is now about where the counts live.
 **What I checked.**
 Mechanism T (the container set the variable by hand;
 no `mise` task ran),
-option F under I (no kept offline
-driver build under I with a pre-filled registry),
+option F under I (no kept offline driver build under I with a pre-filled registry),
 Answer C's temporary directory (no kept run fails for it),
 and K1's components (M11's count).
 
@@ -358,8 +342,7 @@ each with the recommended answer,
 its basis marked as measured,
 line read or not measured,
 and what a yes leaves undecided;
-then the basis legend and the three facts that
-would change the order.
+then the basis legend and the three facts that would change the order.
 The revision history and the finding-by-finding answers are out of the proposal and into this file.
 
 ### Medium 8: label-thin options, examples without results, decisions without rankings
@@ -415,8 +398,7 @@ and it says `--silent` is read and not run.
 Checked:
 right on all three.
 `third-round-2026-11-28/` keeps `run.txt` and `log/` for every measurement,
-and M14 and M15b carry what M11
-measured,
+and M14 and M15b carry what M11 measured,
 with names that say what they show.
 M11 is cited only for the rustup version and the warning text.
 A section of its own was not added,
@@ -440,8 +422,7 @@ the 2.09 GiB figure appeared only in a reply,
 and Answer C's `TMPDIR` sentence was unchanged.
 Right.
 The figure is now beside the local providers and in Answer H's cost,
-and Answer C's temporary-directory
-trap is labelled a design.
+and Answer C's temporary-directory trap is labelled a design.
 
 ### Low 6: M7's setup is not kept
 
@@ -463,8 +444,7 @@ Its closing list is answered by:
 - the plan row installing a dated toolchain,
   and nothing moving the floating channel:
   "The plan row installs a dated toolchain,
-  and puts the components on it" and
-  "Nothing in the repository moves the floating channel";
+  and puts the components on it" and "Nothing in the repository moves the floating channel";
 - today's `nightly` being `c82ce1563`,
   on which 6.4.0 fails,
   and the merged unreleased fix:
@@ -493,8 +473,7 @@ it says so.
 The first read's sixteen findings (2026-11-27) are answered by the sections named beside them:
 
 - its F1 and F2 (the proxy arm and the shadow):
-  "What `cargo dylint` itself does" and
-  "The linter's message,
+  "What `cargo dylint` itself does" and "The linter's message,
   the warm command,
   the tasks and the workflows",
   with M15a measuring the proxy state.
@@ -506,8 +485,7 @@ The first read's sixteen findings (2026-11-27) are answered by the sections name
   "What a skipped rule returns" and Decisions 1 to 5.
 - its F9 (precedent):
   the rankings carry their own reasons;
-  no answer refers to the ranking of an earlier
-  draft.
+  no answer refers to the ranking of an earlier draft.
 - its F10 to F13:
   "The machine's state,
   and the four toolchain names" and Decision 3;
@@ -522,13 +500,11 @@ The second read's eighteen findings (2026-11-28) and where they stand:
 
 - High 1 (the pin question):
   closed in the owner-record section,
-  which quotes the words whole and separates
-  "not approved" from "refused".
+  which quotes the words whole and separates "not approved" from "refused".
 - High 2 (K never measured alone;
   I's disqualification):
   closed by M7 and M8 for their states,
-  and superseded
-  by M15a and M12 for today's state.
+  and superseded by M15a and M12 for today's state.
   **Changed:**
   the earlier answer called M8 the measurement of I;
   this revision says M8 measured I on a stale channel and M12 measures it on today's compiler.
@@ -550,8 +526,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   "The machine's state" and Mechanism T and Design SH.
 - Medium 4 (options half-described):
   **changed.**
-  Its answer for Answer I was "the plan's row installs the
-  components";
+  Its answer for Answer I was "the plan's row installs the components";
   the plan row installs them on the dated toolchain,
   and Answer I now needs a new step.
 - Medium 5 (pairs):
@@ -566,8 +541,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   and the owner's seventh question is where the counts live.
 - Medium 7 (records not cited):
   the four records are cited where they bear,
-  including the daily update's
-  package check.
+  including the daily update's package check.
 - Medium 8 (M3's facts):
   the counts and the wall times are in "The earlier rounds' measurements".
   **Changed:**
@@ -582,8 +556,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   **Changed:**
   its L5 dispute is settled by measurement (M14,
   M15b):
-  the second read was wrong about rustup
-  1.28.0 and later,
+  the second read was wrong about rustup 1.28.0 and later,
   and right that the components had not been shown.
 
 ## The report of this revision
@@ -597,8 +570,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   digest `822e32a11951...`.
 - Seven container runs,
   each detached,
-  each capped at `--cpus=4 --memory=8g --pids-limit=1024
-  --blkio-weight=10`,
+  each capped at `--cpus=4 --memory=8g --pids-limit=1024 --blkio-weight=10`,
   inside a `systemd-run --user --scope --slice=agent-work.slice` with limits:
   M12,
   M13,
@@ -681,12 +653,10 @@ and named so:
 - Decision 1:
   **K1 > K2 > I**,
   on findings returned on the proxies with T's variable,
-  on the compiler each
-  answer names.
+  on the compiler each answer names.
   K1 over K2:
   whether the run happens at all (the lock names K1's toolchain,
-  nothing installs
-  K2's date,
+  nothing installs K2's date,
   the cleaner keeps only what the lock or a checkout-root file names).
   K2 over I:
   measured delivery today.
@@ -703,8 +673,7 @@ and named so:
 - Decision 3:
   **B > Z > A**,
   on reaching findings without anyone remembering a step,
-  with the parts that exist
-  today.
+  with the parts that exist today.
   A's reversal when a route exists is written down.
 - Decision 4:
   **C > H > neither**,
@@ -721,8 +690,7 @@ and named so:
   on how soon the rule picks up an upstream fix.
 - Decision 7:
   **the existing record > its own record**,
-  on whether the two counts of one quantity can be
-  compared.
+  on whether the two counts of one quantity can be compared.
 
 ### The questions, and what a yes leaves undecided
 
@@ -743,8 +711,7 @@ and named so:
    whether the shadow gets a rule for that tree.
    CL or SH:
    what replaces the shadow's checks,
-   and how the linter's own probe reads a compiler with
-   `rustc-dev`.
+   and how the linter's own probe reads a compiler with `rustc-dev`.
 3. Who builds the driver.
    B:
    what a lint run does without the network,
@@ -796,32 +763,27 @@ and named so:
   as the preference to confirm rather than as a result.
 - **Removing options M and E from the combinations list rather than describing them.**
   The way not taken:
-  describe M (cargo's `[env]` in the library's configuration) and E (a shipped driver asset)
-  and rank them.
+  describe M (cargo's `[env]` in the library's configuration) and E (a shipped driver asset) and rank them.
   Its cost:
   two mechanisms the owner might have wanted are no longer offered;
   the facts they carried (that `dylint-link` reads the variable itself,
-  and that an asset built for one
-  toolchain carries that toolchain's RUNPATH) are kept in the text,
+  and that an asset built for one toolchain carries that toolchain's RUNPATH) are kept in the text,
   so a reader can ask for them again.
 - **Dropping the owner question about the 2026-11-23 comment.**
   The way not taken:
   keep it and ask the owner to interpret a text attributed to "the project".
   Its cost:
-  a record question for the coordinating session now stands open in this file instead of in the
-  owner's list.
+  a record question for the coordinating session now stands open in this file instead of in the owner's list.
 - **Adding a fifth part to Decision 5 (a run that checked nothing).**
   The record has four;
   the measurement (M14 arm A) showed a shape none of them catches.
   The way not taken:
   leave it as a "not known" limit.
   Its cost:
-  the owner is asked about one more part than
-  the record proposed.
+  the owner is asked about one more part than the record proposed.
 - **Keeping M13 in the evidence although its intended state failed.**
   The component removal failed inside the container,
-  so it measures K1's file with the components also on the
-  channel.
+  so it measures K1's file with the components also on the channel.
   The way not taken:
   delete it and keep only M15a.
   Its cost:
@@ -834,15 +796,13 @@ and named so:
   The way not taken:
   open an issue for it now.
   Its cost:
-  it is recorded here and in
-  Decision 5,
+  it is recorded here and in Decision 5,
   and the coordinating session decides whether to file it.
 - **Not repeating the 30-package M3 run.**
   The way not taken:
   re-run it today so the counts stand in one state.
   Its cost:
-  the counts are the
-  2026-11-27 run's,
+  the counts are the 2026-11-27 run's,
   recounted from its kept files,
   and the proposal says so.
 
@@ -859,8 +819,7 @@ and named so:
   no workflow:
   forbidden by the brief.
 - The ignored host test `host_real_run_over_wg_quicker_exempt`:
-  it needs the host's driver and would write
-  under the home directory.
+  it needs the host's driver and would write under the home directory.
 - `cargo-shadow` in a container:
   the shadow's hand-off is read,
   not run.
@@ -907,8 +866,7 @@ and named so:
   (774 `markdown/semantic-line-breaks`,
   5 `markdown/single-h1`).
   It is not edited,
-  because it is another session's text and a reader comparing it with its scratch copy
-  should find it unchanged;
+  because it is another session's text and a reader comparing it with its scratch copy should find it unchanged;
   the two earlier read copies in this folder carry 1326,
   8 and 3 of the same kinds.
 - `scripts/check-quotations.ts` reports `92 of 92 quotations matched`.
@@ -999,10 +957,8 @@ M16's arm B is the expiry:
 a file naming the channel's compiler returns the same `E0603` and status 2 as I.
 And the compiler a fresh install resolves is not this host's channel's:
 `c82ce1563` against `5df8c02af`.
-No kept log shows what
-`rustup toolchain install --no-self-update nightly` and
-`rustup component add rustc-dev llvm-tools-preview rust-src --toolchain nightly`
-do to `5df8c02af`.
+No kept log shows what `rustup toolchain install --no-self-update nightly` and
+`rustup component add rustc-dev llvm-tools-preview rust-src --toolchain nightly` do to `5df8c02af`.
 
 **What changed.**
 
@@ -1086,8 +1042,7 @@ and K1 and K2 "put a package-local `rust-toolchain.toml` back" without saying so
   the newest lock commits name other tools (the newest at `2026-11-28T08:20:18-05:00`),
   and the `rust` entry stands at `nightly-2026-11-16`.
 - `doc/decision/rust-closure-lint-dylint.md` lines 63 to 65 and 66 to 71:
-  "The package therefore has no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override"
-  and "Still not approved:
+  "The package therefore has no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override" and "Still not approved:
   ... a pin of the nightly".
 - `package/linter/monochromatic-lint-closure/README.md` lines 185 to 192:
   the same arrangement,
@@ -1120,8 +1075,7 @@ and a test in the same package asserts exactly that for `nightly`".
 
 - `package/mpm-shadow/cli/src/toolchain/install_tests.rs`,
   `rust_components_and_targets_use_the_package_id_channel_that_was_installed`:
-  with `package_id = Some("nightly")` it asserts
-  `rustup toolchain install --no-self-update nightly` and
+  with `package_id = Some("nightly")` it asserts `rustup toolchain install --no-self-update nightly` and
   `rustup component add clippy --toolchain nightly`.
 - `package/mpm-shadow/cli/src/toolchain/model.rs`,
   `rustup_channel`:
@@ -1307,8 +1261,7 @@ which its own log does not show.
 
 `rg --count-matches 'error\[E0603\]' ../third-round-2026-11-28/m12/log/a-linter.jsonl` is 0;
 the record begins "The end of cargo's messages was:"
-and `../third-round-2026-11-28/m12/log/b-warm.err` line 3 holds
-``error[E0603]: enum `ErrorOutputType` is private``.
+and `../third-round-2026-11-28/m12/log/b-warm.err` line 3 holds ``error[E0603]: enum `ErrorOutputType` is private``.
 Changed:
 the three places say "the tail of" the error,
 and arm B is named for the header and the `dylint_linting-6.4.0/src/lib.rs:794` path.
@@ -1515,8 +1468,7 @@ leaving part 5's silent pass as it is.
   and the words do not say which mechanism.
 - **Part 5's recommendation.**
   A processing failure,
-  with the record's own answer (a warning skip for a missing prerequisite)
-  stated beside it as a departure.
+  with the record's own answer (a warning skip for a missing prerequisite) stated beside it as a departure.
   The way not taken was to recommend the record's shape;
   that costs the red a gate would otherwise get,
   and keeps a `--quiet` run looking clean.

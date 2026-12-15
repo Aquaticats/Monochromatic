@@ -36,13 +36,10 @@ which are a different storage lifetime from log state.
 
 Destinations stay project-local (proposal option L2,
 recorded in `doc/decision/module-logger-log-accumulation.md`).
-The day-directory nesting under that destination is a deliberate layout change
-shipped in `0.4.5`,
+The day-directory nesting under that destination is a deliberate layout change shipped in `0.4.5`,
 not a location change.
-Moving the defaults to user state (proposal option L1)
-remains the recorded escape
-if the retained window ever re-triggers the cli-git linked-worktree copy stall
-of issue 571,
+Moving the defaults to user state (proposal option L1) remains the recorded escape
+if the retained window ever re-triggers the cli-git linked-worktree copy stall of issue 571,
 which carries the ignored log tree into every new worktree.
 
 ## File layout
@@ -60,8 +57,7 @@ A `.logger-retention-sweep` stamp file in the destination root
 throttles retention sweeps to one walk per five minutes per directory.
 It is housekeeping state,
 not a log file.
-Legacy flat `*.log.jsonl` strays in the destination root
-age out alongside the day directories,
+Legacy flat `*.log.jsonl` strays in the destination root age out alongside the day directories,
 keyed by their name prefix.
 
 ## Retention window
@@ -110,8 +106,7 @@ so no filesystem probe or write happens at all.
 `MONOCHROMATIC_LOG_DIRECTORY` reroutes the destination
 for default loggers and for sinks without their own `directory` argument;
 an empty string preserves ancestor discovery.
-Test harnesses point it at a per-run scratch directory
-to keep runs hermetic even without the kill switch.
+Test harnesses point it at a per-run scratch directory to keep runs hermetic even without the kill switch.
 Documented defaults for normal runs do not change.
 
 ## Backlog purge
@@ -119,8 +114,7 @@ Documented defaults for normal runs do not change.
 The new layout never revisits the old flat files,
 so the retention window is applied once,
 by hand,
-to the `*.log.jsonl` backlog in `node_modules/.monochromatic`
-of every worktree of this repository.
+to the `*.log.jsonl` backlog in `node_modules/.monochromatic` of every worktree of this repository.
 Backlog logs older than the 14-day window are purged
 and the deliberate run directories stay.
 That purge lands with `0.4.5`,

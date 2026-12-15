@@ -129,8 +129,7 @@ Each rule is the project's own requirement.
   A test or probe that needs a manager runs inside a container
   (`podman run` with `--cpus`,
   `--memory`,
-  `--pids-limit`)
-  or a throwaway VM (`mvm`),
+  `--pids-limit`) or a throwaway VM (`mvm`),
   whose bus is not this machine's.
   A private `dbus-daemon` on a socket under the run's `$TMPDIR`,
   with `DBUS_SESSION_BUS_ADDRESS` pointed at it,
@@ -449,8 +448,7 @@ Each rule is the project's own requirement.
   so read the name and go on without the value.
   What is masked is the value alone and its JSON-escaped,
   percent-encoded and base64 forms;
-  a value inside a message or a file someone encoded some other way
-  is not one of those forms,
+  a value inside a message or a file someone encoded some other way is not one of those forms,
   which is why the ban above is unchanged.
 - Never write to this repository's Git config (`git remote set-url`,
   `git config` outside a throwaway repository):
@@ -576,24 +574,21 @@ Say in the report that it happened and in which tree.
   a status line,
   an API response,
   a log line,
-  a command's output)
-  is copied from a real capture or built the way the producer's source builds it,
+  a command's output) is copied from a real capture or built the way the producer's source builds it,
   and the line beside it says which:
   the capture's file path,
   or the producer's installed `path:line`.
   A stand-in written by hand says it is a stand-in where it is defined,
   and no claim about real behaviour rests on it.
   A string that stands for no program's output at all
-  (a boundary input such as a token count that happens to hold a status)
-  stays made up,
+  (a boundary input such as a token count that happens to hold a status) stays made up,
   and says so where it is defined beside the boundary it tests.
   On 2026-11-18 a writer's tests used refusal messages no installed Pi adapter produces,
   its README claimed on their strength that a real OpenAI refusal would hand off,
   and its review found the adapter's own form (`OpenAI API error (429): ...`,
   built by `formatProviderError` in `@earendil-works/pi-ai`) was not recognised.
 - A review checks each such constant against its producer
-  (the installed source or a real capture)
-  and reports each one that has neither,
+  (the installed source or a real capture) and reports each one that has neither,
   and each claim about real behaviour that rests only on a stand-in.
   Captured forms exist on this machine:
   a run's `modelError` in `summary.json`,
@@ -608,8 +603,7 @@ The main checkout (the repository path without `.claude/worktrees`) is read-only
 an edit left there blocks merges for everyone,
 and a build or test run there does not test the run's code.
 Since 2026-11-27 a run started in a worktree has such an edit refused:
-the driver answers an `edit` or `write` call that names the main checkout
-with the worktree's copy of that path
+the driver answers an `edit` or `write` call that names the main checkout with the worktree's copy of that path
 (issue 6636;
 `package/pi-shared/subagent-driver/README.md`,
 "The main checkout is read-only for a run").

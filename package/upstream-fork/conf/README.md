@@ -14,8 +14,7 @@ and change events.
 
 ### Attribution
 
-Derived from [`conf`](https://github.com/sindresorhus/conf) by
-[Sindre Sorhus](https://sindresorhus.com),
+Derived from [`conf`](https://github.com/sindresorhus/conf) by [Sindre Sorhus](https://sindresorhus.com),
 released upstream under the [MIT License](LICENSES/MIT.txt).
 Store semantics,
 the on-disk and encryption wire formats,
@@ -25,10 +24,8 @@ and error message texts come from `conf`'s GitHub source at fork time
 (commit `83e267178f`,
 version-labeled 15.1.0).
 npm `conf` 15.1.0 predates that commit and differs observably,
-so the fuzz sidecar's differential oracle pins the forked snapshot
-instead of the npm release.
-Upstream's copyright and permission notice are preserved verbatim in
-`LICENSES/MIT.txt`;
+so the fuzz sidecar's differential oracle pins the forked snapshot instead of the npm release.
+Upstream's copyright and permission notice are preserved verbatim in `LICENSES/MIT.txt`;
 this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
 
@@ -56,8 +53,7 @@ config.get('theme'); // => 'dark'
 
 #### Store
 
-`createConf(options)` resolves one config file and returns a frozen store
-object bound to it.
+`createConf(options)` resolves one config file and returns a frozen store object bound to it.
 `path` names the file,
 `store` reads or replaces everything,
 `size` counts items,
@@ -82,8 +78,7 @@ so changes another process made survive the write.
 
 `defaults` seeds missing items;
 `schema` validates the store as JSON Schema draft-2020-12 through ajv,
-applying schema `default` values and reporting violations as
-`SchemaViolationError`.
+applying schema `default` values and reporting violations as `SchemaViolationError`.
 `rootSchema` adds root keywords and `ajvOptions` tunes ajv.
 Values in `defaults` overwrite schema defaults.
 
@@ -101,17 +96,13 @@ keyed by PBKDF2-SHA512 over the initialization vector.
 
 #### Migrations
 
-`migrations` maps versions or semver ranges to handlers that run when
-`projectVersion` upgrades.
-Bookkeeping lives under the reserved `__internal__` key and never surfaces
-through the store.
-A failed step restores the store to its pre-step snapshot and throws
-`MigrationFailedError`.
+`migrations` maps versions or semver ranges to handlers that run when `projectVersion` upgrades.
+Bookkeeping lives under the reserved `__internal__` key and never surfaces through the store.
+A failed step restores the store to its pre-step snapshot and throws `MigrationFailedError`.
 
 #### Watching and cache
 
-`watch` reports file changes made by other processes to `onDidChange` and
-`onDidAnyChange` subscribers.
+`watch` reports file changes made by other processes to `onDidChange` and `onDidAnyChange` subscribers.
 `cache` keeps the store in memory between writes,
 dropping it on every write and on watched changes.
 
@@ -119,8 +110,7 @@ dropping it on every write and on watched changes.
 
 #### Factory instead of a class
 
-`createConf(options)` returns a frozen object instead of exposing a `Conf`
-class,
+`createConf(options)` returns a frozen object instead of exposing a `Conf` class,
 because repository lint bans classes for long-lived stateful objects.
 The `store` getter/setter survives as a property accessor,
 and `_closeWatcher` is renamed `closeWatcher`.
@@ -139,14 +129,12 @@ Single-input members keep their positional key
 `has(key)`,
 `delete(key)`,
 `onDidAnyChange(callback)`).
-Repository lint bans rest parameters and multi-positional-parameter
-declarations outright.
+Repository lint bans rest parameters and multi-positional-parameter declarations outright.
 
 #### Change callbacks
 
 `onDidChange` and `onDidAnyChange` callbacks receive one change object
-(`{ newValue?, oldValue? }` and `{ newValue, oldValue }`) instead of
-positional pairs,
+(`{ newValue?, oldValue? }` and `{ newValue, oldValue }`) instead of positional pairs,
 and are not invoked with a `this` argument.
 
 #### Error types
@@ -167,8 +155,7 @@ Invalid input throws typed errors
 `DecryptionFailedError`,
 `InvalidAuthenticationTagError`,
 `MigrationFailedError`) instead of bare `TypeError` or `Error`.
-Each class extends the same base upstream throws and carries upstream's
-message text verbatim,
+Each class extends the same base upstream throws and carries upstream's message text verbatim,
 so migrating callers see identical diagnostics.
 
 #### In-repo dependencies
@@ -176,8 +163,7 @@ so migrating callers see identical diagnostics.
 The atomic write,
 debounce,
 per-user config directory resolution,
-and byte conversion helpers live in this package instead of upstream's
-`atomically`,
+and byte conversion helpers live in this package instead of upstream's `atomically`,
 `debounce-fn`,
 `env-paths`,
 and `uint8array-extras` dependencies,
@@ -189,15 +175,12 @@ leaving those off the trust surface of the write path.
 and `json-schema-typed` stay as dependencies:
 their path grammar,
 semver-range predicate semantics,
-and JSON Schema coverage are behavior-defining and would be reimplementations
-with drift risk.
+and JSON Schema coverage are behavior-defining and would be reimplementations with drift risk.
 
 #### Atomic write
 
-Writes stage a randomly named sibling in the config file's own directory and
-rename it over the target,
-which keeps the rename on one filesystem and makes upstream's cross-device
-fallback unnecessary.
+Writes stage a randomly named sibling in the config file's own directory and rename it over the target,
+which keeps the rename on one filesystem and makes upstream's cross-device fallback unnecessary.
 Crash durability is rename-based;
 upstream's fsync pass is not reproduced.
 The Snap direct-write workaround (sindresorhus/conf#82) is preserved.
@@ -212,10 +195,8 @@ so the fork imports it plainly.
 
 #### Reserved-key scan
 
-The `__internal__`-key scan over multi-item `set` payloads walks breadth-first
-with a visited set,
-so cyclic payloads terminate instead of exhausting the call stack as
-upstream's recursion would.
+The `__internal__`-key scan over multi-item `set` payloads walks breadth-first with a visited set,
+so cyclic payloads terminate instead of exhausting the call stack as upstream's recursion would.
 
 #### Store access copies
 
@@ -234,8 +215,7 @@ the copies satisfy the repository's readonly-parameter contract.
 `migrate.ts` migration execution,
 `watcher.ts` file watching,
 `store-access.ts` key access,
-`file-io.ts` the synchronous filesystem boundary (see
-`DECISION.sync-api.md`),
+`file-io.ts` the synchronous filesystem boundary (see `DECISION.sync-api.md`),
 and `options.ts`/`prepare-options.ts` configuration.
 Test files sit beside each module as `<stem>.unit.test.ts`,
 so mutation testing selects each module's tests automatically.

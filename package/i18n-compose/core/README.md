@@ -89,8 +89,7 @@ or `t(locale)` accessor is exported.
 
 Static UI strings such as `siteName`,
 `noResults`,
-or `chooseALang`
-belong in the `label` vocabulary,
+or `chooseALang` belong in the `label` vocabulary,
 not the `noun` vocabulary.
 Putting them in `noun` makes them available in grammatical slots
 (counted,

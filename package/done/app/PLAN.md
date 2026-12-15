@@ -996,8 +996,7 @@ Time: {currentTime}
 ```
 
 **Task splitting prompt (4.3):
-**
-Handled by the autofill prompt above via the `splitSuggestion` field.
+** Handled by the autofill prompt above via the `splitSuggestion` field.
 When the autofill response includes a non-null `splitSuggestion`,
 the UI shows a confirmation dialog.
 
@@ -1899,11 +1898,9 @@ in descending priority order.
 2.3,
 2.4,
 4.1,
-4.2
-**Core (partial):
+4.2 **Core (partial):
 ** 1.3 (tasks + settings done;
-attachments/reminders not started)
-**Core (not started):
+attachments/reminders not started) **Core (not started):
 ** 4.3,
 4.4,
 5.1,
@@ -1913,16 +1910,14 @@ attachments/reminders not started)
 7.1b,
 7.1d,
 7.4,
-7.5
-Note:
+7.5 Note:
 Dockerfile simplified (no framework build step):
 single stage,
 Bun runs TS directly.
 
 **`priority:medium`:
 done:
-** 3.3 (blocking UI)
-**`priority:medium`:
+** 3.3 (blocking UI) **`priority:medium`:
 not started:
 ** 6.4 (email reminders),
 6.5 (daily backup)
@@ -1931,12 +1926,10 @@ not started:
 done:
 ** 3.1 (timer logic),
 3.2 (in-progress screen),
-3.4 (search)
-**`priority:low`:
+3.4 (search) **`priority:low`:
 partial:
 ** 6.6 (settings screen;
-UI skeleton only)
-**`priority:low`:
+UI skeleton only) **`priority:low`:
 not started:
 ** 6.1 (PWA),
 6.2 (geolocation),

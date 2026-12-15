@@ -190,8 +190,7 @@ every mechanism result carries over.
    no warnings,
    0 `import(` in each.
 - End-user check on the node artifact:
-   one `logger.info` plus `flush()` created
-   `node_modules/.monochromatic/2026-09-06T18-35-55.672Z.log.jsonl`
+   one `logger.info` plus `flush()` created `node_modules/.monochromatic/2026-09-06T18-35-55.672Z.log.jsonl`
    with the record.
 - Survey:
    no workspace package both depends on the logger,
@@ -270,8 +269,7 @@ rolldown inputs `index.ts` plus `node.ts` (node) and `index.ts` plus `browser.ts
    `sinks.createFileSink()` fails with `TS2339: Property 'createFileSink' does not exist`.
 - `require-eventual-artifact` classifies subpath imports as unchecked
    (`package/oxlint-plugin/test-import/src/import-classification.ts`),
-   so tests importing `@monochromatic-dev/logger-core/node`
-   pass the rule without suppression.
+   so tests importing `@monochromatic-dev/logger-core/node` pass the rule without suppression.
 - Survey matches prototype 1:
    no directly affected package;
    the five neutral-only libraries (`css-edit`,

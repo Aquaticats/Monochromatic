@@ -21,12 +21,9 @@ What was done and checked is in the sections that follow;
 what is open is in the last section.
 Everything the new release does was read,
 not run:
-there is no 0.1.3-alpha.3 binary on this machine and I compiled
-nothing.
+there is no 0.1.3-alpha.3 binary on this machine and I compiled nothing.
 The one thing I ran is the installed 0.1.3-alpha.2 binary,
-named in section 1 (the part on older readers of this
-release's
-marker).
+named in section 1 (the part on older readers of this release's marker).
 
 - Older tag `monochromatic-pnpm-shadow-v0.1.3-alpha.2`:
   commit `2028f91a694d6c88256d76ae38edf1d11199101e` (2026-11-30T06:41:09-05:00).
@@ -39,15 +36,13 @@ marker).
   `7c85f16143` (2026-11-30T15:01:11-05:00,
   the arrival marker carries the
   starting shadow's tool name and a hop count) and `f9c9ad9609` (2026-11-30T15:01:22-05:00,
-  the copies check compares the
-  whole shared folder).
+  the copies check compares the whole shared folder).
 - `git fetch origin --tags` printed nothing and both tags resolved.
   I ran it a second time at 2026-11-30T18:37:45-05:00,
   after the other tools' release tags had landed
   (the newest of them at 2026-11-30T23:14:56Z),
   and it again printed nothing;
-  the newest tag of each of the four tools is the
-  one section 3 names.
+  the newest tag of each of the four tools is the one section 3 names.
 - Review finished at 2026-11-30T18:38:47-05:00.
 
 The whole change is nine files:
@@ -142,8 +137,7 @@ except where the older reader is named):
   and `run_shim` returns before `mark_start`.
 - A marker an older release wrote.
   Every tag of the four tools that writes the marker at all (54 tags,
-  surveyed by `git grep` for the `format!("{word} {pid}`
-  line in `src/`) wrote the same four-field shape,
+  surveyed by `git grep` for the `format!("{word} {pid}` line in `src/`) wrote the same four-field shape,
   `<mode> <pid> <birth> <identity>`,
   with no tool name and no count,
   and the three newest tags are the only ones that differ.
@@ -177,21 +171,17 @@ run:
 I started the installed `pnpm-shadow` 0.1.3-alpha.2
 (`~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-pnpm-shadow/0.1.3-alpha.2/pnpm-shadow`,
 found through the repository's launcher record,
-identity text checked in the binary)
-as `pnpm` from a shell that had left it a marker for its parent.
+identity text checked in the binary) as `pnpm` from a shell that had left it a marker for its parent.
 With `spawn <pid> <birth> monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=1 tool=pnpm` it printed its one stop line and
 exited 2.
 With the old four-field shape it printed the same line and exited 2.
 So the claim "two keyed fields at the end so an installed release still stops" holds for alpha.2 (run).
 It holds by reading for every older release of the four:
 the `parse_arrival` of each of the 54 older tags that writes the marker is the same `splitn(4, ' ')` with the whole
-remainder as the
-starter (surveyed with `git grep`),
-and `arrival_marker.rs` is the same blob `4ff8faa557` in the newest older tag of
-every tool.
+remainder as the starter (surveyed with `git grep`),
+and `arrival_marker.rs` is the same blob `4ff8faa557` in the newest older tag of every tool.
 One cosmetic effect:
-the older release's line reads
-"started by monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=1 tool=pnpm (process N)",
+the older release's line reads "started by monochromatic-pnpm-shadow 0.1.3-alpha.3 hop=1 tool=pnpm (process N)",
 the two fields inside the starter's name.
 
 ## 2. Does a chain end
@@ -199,8 +189,7 @@ the two fields inside the starter's name.
 How the count is bounded:
 `MAX_ARRIVAL_HOPS` is 8 (`arrival_marker.rs:49`).
 The first shadow of a chain writes `hop=1`,
-each shadow that finds a marker meant for it writes the found count plus
-one,
+each shadow that finds a marker meant for it writes the found count plus one,
 and a shadow that finds a count of eight or more stops (`:350` to `:352`).
 At most eight starts write a marker and the ninth shadow stops.
 At the bound the shadow prints one line ("this chain of starts has changed names as many times as one chain of starts
@@ -217,16 +206,14 @@ not run;
 no real layout I know of looks like this):
 `PATH` holds the `mpm-shadow` link named `mpm`,
 the `pnpm-shadow` link named `pnpm`,
-then a folder whose `mpm` is
-`exec pnpm "$@"` and whose `pnpm` is `exec mpm "$@"`.
+then a folder whose `mpm` is `exec pnpm "$@"` and whose `pnpm` is `exec mpm "$@"`.
 `mpm-shadow`'s name is `"mpm"` (`package/mpm-shadow/cli/src/constants.rs:33`),
 it marks its start in spawn mode
 (`package/mpm-shadow/cli/src/shim.rs:265`) and reads the marker with `arrival_stop` (`:484` to `:485`).
 `mpm install` goes:
 `mpm-shadow` (hop 1,
 spawns the script) then the script execs `pnpm`,
-so this tool arrives as the writer's
-direct child,
+so this tool arrives as the writer's direct child,
 meant,
 `tool=mpm` is not `pnpm`,
 count 1 is below eight,
@@ -235,8 +222,7 @@ its script execs `mpm`,
 which arrives under an exec marker for its own process,
 writes `hop=3`;
 and so on to `hop=8` written by this tool,
-after which the next `mpm-shadow` finds eight and stops with the
-changed-names line.
+after which the next `mpm-shadow` finds eight and stops with the changed-names line.
 The real `mpm` and the real `pnpm` never run.
 Each waiting `mpm-shadow` should hand the status 2 up;
 I did not trace that in `mpm-shadow`.
@@ -246,8 +232,7 @@ the scripts are mine.
 
 Where the count does not reach:
 a link that forks (a script that runs `pnpm` as a child instead of replacing itself) puts a process between the writer
-and the next
-shadow,
+and the next shadow,
 so the marker is not meant for it,
 the shadow starts fresh at `hop=1`,
 and the ring is as unbounded as it was in alpha.2.
@@ -305,8 +290,7 @@ At the repository's `HEAD` all four trees are identical (`src/shadow_identity` i
 the copies check `4e7570d6cd` in every crate),
 and `cargo-shadow`'s call sites at `HEAD` pass `SHADOWED_NAME` (`"cargo"`) like the others.
 So this is a rollout state:
-a person who installs the newest release of each tool gets three shadows that write the
-new marker
+a person who installs the newest release of each tool gets three shadows that write the new marker
 and `cargo-shadow` writing the old one.
 Nothing breaks:
 new reading old is `NoToolName` and a stop,
@@ -357,8 +341,7 @@ What it does not catch:
   then `fs::read` does).
   None of these matters to a build.
 - It does not run outside a checkout that holds all four crates (`Cargo.toml` `include` leaves `tests/` out of the
-  published
-  package),
+  published package),
   which is the intended place,
   not a gap.
 - The check has no test of its own:
@@ -393,8 +376,7 @@ Because the second shadow can now run,
 the loop guard can see a second hop again,
 which the second quoted sentence denies.
 The README points to `package/search-shadow/cli/README.md` ("Never starts a shadow",
-the Arrival bullet) for the full
-description,
+the Arrival bullet) for the full description,
 and that one was updated,
 so the pnpm README is a short copy that now contradicts its source.
 
@@ -407,8 +389,7 @@ low,
 as wording,
 not medium as a broken contract.
 The behaviour change is deliberate and is stated in the module doc of `src/shadow_identity.rs:22` to `:34` and in the
-family's full
-description that this README points to;
+family's full description that this README points to;
 it is reachable in this tool only through a new-release shadow of another tool;
 and no start that ran in alpha.2 is stopped by it.
 Were the README the only place that states the rule,
@@ -541,8 +522,7 @@ not run):
   so the chain is bounded at eight,
   and,
   as I read it,
-  the loop guard (`shim.rs:288` to `301`)
-  skips the launcher the next time round,
+  the loop guard (`shim.rs:288` to `301`) skips the launcher the next time round,
   so the worst case is a few extra starts before the real `pnpm` runs,
   not a wrong program.
 - A later field inserted between `hop=` and `tool=` (`... hop=1 epoch=2 tool=pnpm`) fails the other way:
@@ -560,8 +540,7 @@ Mend:
 read the tool name as the one token after ` tool=` (up to the next space) and ignore trailing keyed fields,
 and add the case to `text_that_is_not_an_arrival_marker_is_ignored` or a sibling test.
 I would fix it the next time the folder is touched,
-because the fix has to land in four copies and the format is meant
-to grow.
+because the fix has to land in four copies and the format is meant to grow.
 
 #### What the reader of 0.1.3-alpha.3 did
 
@@ -723,12 +702,10 @@ Where and what:
 - No test in this crate starts the shadow with a marker that is meant for it and names another tool.
   So these are reached by nothing here:
   the pass-through branch of `shim.rs:276` to `281`,
-  the count continuing at
-  `arrival_marker.rs:471` to `477`,
+  the count continuing at `arrival_marker.rs:471` to `477`,
   and the stop at eight through `run_shim`.
   The shared unit tests (`src/shadow_identity_tests.rs:527` to `558`) test `arrival_stop` as a function,
-  with the boundary at
-  `MAX_ARRIVAL_HOPS - 1` and `MAX_ARRIVAL_HOPS`,
+  with the boundary at `MAX_ARRIVAL_HOPS - 1` and `MAX_ARRIVAL_HOPS`,
   which is good,
   but they do not test `mark_start` or the call sites.
 - `tests/never_start_another_shadow.rs:249` to `255` builds `spawn <pid> <birth> monochromatic-other-shadow 0.0.0`,
@@ -765,12 +742,9 @@ I mutated nothing).
 Given that the wiring is three short lines,
 I rank it low.
 Mend:
-one test per route in `never_start_another_shadow.rs` that starts the shadow with a meant marker
-`tool=mpm hop=1`,
-asserts the real
-script runs and its marker ends `hop=2 tool=pnpm`;
-and one with `hop=8 tool=mpm` that asserts exit 2 and "changed
-names".
+one test per route in `never_start_another_shadow.rs` that starts the shadow with a meant marker `tool=mpm hop=1`,
+asserts the real script runs and its marker ends `hop=2 tool=pnpm`;
+and one with `hop=8 tool=mpm` that asserts exit 2 and "changed names".
 
 #### What this round did (2026-11-30T19:05:35-05:00)
 
@@ -1036,11 +1010,9 @@ with the fact that the other two reasons do not get it.
   this release runs.
   The new stops are a subset of the old "stop on any meant marker".
 - `arrival_value` writes the identity text with a space,
-  and the identity text is a crate name and a version with no
-  ` hop=` or
+  and the identity text is a crate name and a version with no ` hop=` or
   ` tool=` inside it (`identity_text.rs:59` to `:68`),
-  so reading the fields off the end cannot be fooled by the
-  starter.
+  so reading the fields off the end cannot be fooled by the starter.
 - The count continues only for a marker meant for this process,
   so a marker a real tool's own script inherits (the case where
   `pnpm run` calls `pnpm`) restarts at `hop=1` and does not limit an unrelated run (`arrival_marker.rs:461` to `475`).
@@ -1101,8 +1073,7 @@ with the fact that the other two reasons do not get it.
   including the ring,
   the pass-through and the findings.
 - That the published crate on crates.io is the tag's tree,
-  and that the release workflow ran as the commit message
-  says.
+  and that the release workflow ran as the commit message says.
   I had no reason or permission to leave the repository and its tags for that.
 - The "red shown first" claim and the "container check record" in the second merge's message.
   I did not locate those records;

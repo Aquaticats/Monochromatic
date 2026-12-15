@@ -44,20 +44,17 @@ The built-in Explore subagent has no anti-hallucination guardrails in its system
 and users cannot modify its system prompt or model selection.
 
 **GitHub pages fail to render via WebFetch.
-**
-GitHub issues,
+** GitHub issues,
 PRs,
 and especially discussions use JavaScript-rendered content.
-WebFetch and even `linkup-fetch` with `renderJs: true` return error placeholders
-instead of discussion comments.
+WebFetch and even `linkup-fetch` with `renderJs: true` return error placeholders instead of discussion comments.
 Tested 2026-03-31:
 
 - `WebFetch` on `github.com/jdx/mise/discussions/1250`:
    returns nav chrome only
 - `linkup-fetch` with `renderJs: true` on same URL:
    title loads,
-   comments return
-  "Uh oh!
+   comments return "Uh oh!
    There was an error while loading"
 - `gh api graphql` for same discussion:
    returns full body and all comments immediately
@@ -97,30 +94,24 @@ It does not replace Explore for local codebase searches.
 ### What does not work
 
 **WebFetch on GitHub discussions.
-**
-Returns only page chrome.
+** Returns only page chrome.
 The discussion body and comments are JavaScript-rendered
 and never appear in the fetched HTML.
 
 **`linkup-fetch` with `renderJs: true` on GitHub discussions.
-**
-The page title and header render,
-but comments consistently return
-"Uh oh!
+** The page title and header render,
+but comments consistently return "Uh oh!
 There was an error while loading" error placeholders.
 Tested on `github.com/jdx/mise/discussions/1250` (2026-03-31).
 This may be a GitHub anti-scraping measure or a timing issue with JavaScript hydration.
 
 **`CLAUDE.md` rules alone.
-**
-The hallucination happens inside the subagent,
+** The hallucination happens inside the subagent,
 which does not read `CLAUDE.md`.
 Rules in `CLAUDE.md` can instruct the main session to verify subagent output,
 but cannot prevent the subagent from fabricating in the first place.
 
 **Changing the built-in Explore agent's model or prompt.
-**
-The Explore agent's system prompt and model (Haiku) are hardcoded in Claude Code.
+** The Explore agent's system prompt and model (Haiku) are hardcoded in Claude Code.
 Users cannot configure them.
-The only option is to create a competing plugin agent
-with a better description that gets selected instead.
+The only option is to create a competing plugin agent with a better description that gets selected instead.

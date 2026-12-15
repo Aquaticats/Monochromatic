@@ -4,8 +4,7 @@ Regex-free text-scanning helpers shared by agent harness integrations.
 
 This package lives under `package/agent-harness-shared/` because current
 consumers are Pi and Claude Code plugin code paths.
-It is a holding package for the DRY extraction in
-`doc/planning/dry-pi-plugins-claude-code-plugin.md`.
+It is a holding package for the DRY extraction in `doc/planning/dry-pi-plugins-claude-code-plugin.md`.
 Long-term generic module splits are tracked in GitHub issue #276.
 
 ## Pi dependency trust

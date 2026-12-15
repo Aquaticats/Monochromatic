@@ -29,8 +29,7 @@ while the code,
 the function-level docs,
 and the passing tests all cache it.
 
-The only consumer (`package/rss/app/src/index.ts`)
-never touches `.delete`,
+The only consumer (`package/rss/app/src/index.ts`) never touches `.delete`,
 `.clear`,
 `.store`,
 or `.size`,
@@ -58,8 +57,7 @@ so the entire cache-management surface has a test-only blast radius.
        `` `${String(argKey.length)}:${argKey}${salt}` ``.
 - [ ] Confirm injectivity:
        the prefix is decimal digits then a colon,
-       so the first colon always marks the
-      `argKey` boundary and `argKey` is recovered by its declared length,
+       so the first colon always marks the `argKey` boundary and `argKey` is recovered by its declared length,
        leaving the remainder as `salt`.
       The split is unambiguous even when `argKey` or `salt` contains colons,
        newlines,
@@ -112,17 +110,14 @@ type MemoizedCallOptions<TArgs extends readonly unknown[]> =
 ## Phase 4: correct the undefined docs (candidate 2)
 
 - [ ] In `src/index.ts` `@packageDocumentation`,
-       state that a stored `undefined` is cached and
-      `ABSENT` is the only miss signal.
+       state that a stored `undefined` is cached and `ABSENT` is the only miss signal.
 - [ ] Make the same correction in `README.md`;
-       drop the source-escape-hatch and management-surface
-      sections that no longer match the interface.
+       drop the source-escape-hatch and management-surface sections that no longer match the interface.
 
 ## Phase 5: simplify the consumer (rss)
 
 - [ ] In `package/rss/app/src/index.ts`,
-       drop `keyFn: () => ''` from both
-      `memoizeAsync` calls and `args: []` from the call sites,
+       drop `keyFn: () => ''` from both `memoizeAsync` calls and `args: []` from the call sites,
        relying on the argless default.
 - [ ] Verify rss still builds and serves (see verification below).
 
@@ -135,8 +130,7 @@ not by reading keys.
 
 - [ ] Replace assertions that read the key format (`store.get('1:v1')`,
        `delete('1:v1')`,
-       `.store`)
-      with behavioral assertions through the surviving surface.
+       `.store`) with behavioral assertions through the surviving surface.
 - [ ] Add an STB adversarial collision suite:
        argument keys and salts containing colons,
        leading digits,
@@ -179,7 +173,6 @@ not built now:
   all blocked until the kv-store `Store`/`SyncStore` contracts gain enumeration and an eviction callback.
 - A caller-supplied low-level key encoder:
    it would re-leak the private format;
-   `keyFn` plus `salt`
-  is already the key-customization seam at the right altitude.
+   `keyFn` plus `salt` is already the key-customization seam at the right altitude.
 - A dedicated `MemoizeKeyFnError`:
    the type system already enforces a string return from `keyFn`.

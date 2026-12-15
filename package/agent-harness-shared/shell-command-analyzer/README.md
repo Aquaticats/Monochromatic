@@ -51,8 +51,7 @@ whose `parts` field is typed `undefined`.
 
 ## A node kind the traversal does not know
 
-`ShellCommandAnalysis.notUnderstoodNodeKinds` names every parser node kind
-the walk met and had no visitor for.
+`ShellCommandAnalysis.notUnderstoodNodeKinds` names every parser node kind the walk met and had no visitor for.
 An empty list means the answered tree was walked whole;
 a non-empty list means part of the command was named instead of read,
 so `commands` is not proof that nothing else runs.
@@ -113,15 +112,13 @@ without going through the `git` wrapper this repository puts on PATH.
 
 ### What counts as the real Git
 
-The executable name and the folder come from `@monochromatic-dev/git-executable-core`
-rather than being spelled here,
+The executable name and the folder come from `@monochromatic-dev/git-executable-core` rather than being spelled here,
 so an install outside `/usr/bin` is still recognized.
 A word counts as the real Git only when it carries a path separator
 and its last segment matches,
 so a document under a directory named `git`
 and a differently named binary beside Git stay allowed.
-The folder that holds that executable is the one a search-path assignment must name
-to reach it.
+The folder that holds that executable is the one a search-path assignment must name to reach it.
 
 Callers may inject executable names and folders for fixtures.
 An injected name is enough to classify a path word;
@@ -151,13 +148,11 @@ and each one is reported:
 A search-path decision never reads shell state.
 An entry the shell only resolves at run time (`$PATH`,
 `~/bin`,
-`$(dirname "$0")`)
-names no readable folder and never matches,
+`$(dirname "$0")`) names no readable folder and never matches,
 so `PATH=$HOME/.local/bin:$PATH git commit` stays allowed.
 The guard also does not look at what a folder contains:
 a folder is compared by spelling,
-so a directory that happens to hold a copy of Git is reported only when it is
-the folder the resolver reports.
+so a directory that happens to hold a copy of Git is reported only when it is the folder the resolver reports.
 
 ### Wrappers
 
@@ -165,8 +160,7 @@ Program wrappers are stripped before the subcommand is read,
 one entry per program,
 for every wrapper layer a command line spells.
 Two shapes are tabled,
-in `src/program-wrappers-that-own-only-options.ts` and
-`src/program-wrappers-that-own-leading-words.ts`:
+in `src/program-wrappers-that-own-only-options.ts` and `src/program-wrappers-that-own-leading-words.ts`:
 
 - Wrappers whose words before the program are their own options:
   `NAME=value` prefixes,
@@ -239,8 +233,7 @@ and `find . -exec git commit {} \;` reaches the wrapper.
 
 `ssh` joins its arguments into one command line the remote login shell runs,
 so that line is read the way a local script string is:
-`ssh build-host /usr/bin/git commit` and
-`ssh build-host 'cd /repo && /usr/bin/git commit -m x'` are refused,
+`ssh build-host /usr/bin/git commit` and `ssh build-host 'cd /repo && /usr/bin/git commit -m x'` are refused,
 while `ssh build-host git commit` stays allowed,
 because the remote search path,
 and whether that host installs the wrapper,
@@ -257,8 +250,7 @@ plain `rev-parse`,
 `show`,
 `status`,
 `ls-remote` and the rest of the read set,
-plus `branch`/`tag`/`config`/`symbolic-ref` listing forms and the verb-first read forms of
-`stash`,
+plus `branch`/`tag`/`config`/`symbolic-ref` listing forms and the verb-first read forms of `stash`,
 `remote`,
 `worktree`,
 `reflog`,
@@ -281,8 +273,7 @@ because the guard reads command text and runs no shell evaluator:
 - `eval "$G commit"` and `$(command -v git) commit`.
 
 A shell script string a shell reads from standard input is not followed:
-`bash <<< '/usr/bin/git commit'` and `printf '%s' '/usr/bin/git commit' | bash`
-run a script the guard never reads.
+`bash <<< '/usr/bin/git commit'` and `printf '%s' '/usr/bin/git commit' | bash` run a script the guard never reads.
 
 Programs that run another program but carry no entry here are not followed either:
 `su -c '/usr/bin/git commit'`,
@@ -305,21 +296,18 @@ A short-option cluster whose last letter takes a separate value hides the progra
 `ssh -vp 22 build-host /usr/bin/git commit`,
 `systemd-run -qu build -- /usr/bin/git commit`,
 `watch -tn 1 '/usr/bin/git commit'`,
-and `flock -xw 5 /repo.lock /usr/bin/git commit`
-read that value as a program or as the wrapper's own leading word.
+and `flock -xw 5 /repo.lock /usr/bin/git commit` read that value as a program or as the wrapper's own leading word.
 A `find` expression whose operand spells one of those command options
 (`find . -name '-exec' -exec /usr/bin/git commit {} \;`) is read as that option too.
 A unit property that carries the environment
-(`systemd-run --property=Environment=PATH=/usr/bin -- sh -c 'git commit'`)
-is read for its option only,
+(`systemd-run --property=Environment=PATH=/usr/bin -- sh -c 'git commit'`) is read for its option only,
 never for its property value.
 
 A `sudo` that resets the search path to its own `secure_path` is not detected:
 that value lives in the sudoers configuration,
 not in the command text.
 `local PATH=...` inside a function is not tracked as setting the search path.
-`git` reached through a relative path or a symlink whose target is the real binary
-is read by spelling,
+`git` reached through a relative path or a symlink whose target is the real binary is read by spelling,
 never resolved.
 
 When real-Git resolution fails the guard stays inactive and logs at debug level:
@@ -425,8 +413,7 @@ because the loop around that lookup could not be read at all.
 `timeout 60 bash -c 'while pgrep -f x; do sleep 1; done' "unterminated` are refused for that reason.
 So is straight-line `pgrep -af build "unterminated`,
 which the parsed path allows:
-an unparsable command gives the guard no way to tell a loop from a
-single lookup.
+an unparsable command gives the guard no way to tell a loop from a single lookup.
 Prose that never reaches a program position stays allowed,
 so `printf pgrep pidof "unterminated` and `echo "use pgrep in a while loop` are not refused.
 A redirection standing before the lookup or attached to it is read as a redirection,
@@ -451,11 +438,9 @@ so a here-document body is read as command text:
 `cat <<EOF` whose body spells `while pgrep x; do sleep 1; done` is refused
 even though the body is document text rather than a command.
 
-A lookup spelled through a variable (`while "$LOOKUP" -f x; do sleep 1; done`)
-is not read,
+A lookup spelled through a variable (`while "$LOOKUP" -f x; do sleep 1; done`) is not read,
 in a parsed command or an unparsable one.
-A shell script read from standard input (`bash <<< 'until ! pgrep x; do sleep 1; done'`)
-is not followed either.
+A shell script read from standard input (`bash <<< 'until ! pgrep x; do sleep 1; done'`) is not followed either.
 A command substitution inside quotes is hidden by them in an unparsable command,
 so `while test "$(pgrep -f x)"; do sleep 1; done "unterminated` is not refused,
 though a parsed command reads it,
@@ -475,13 +460,11 @@ after a parse error.
 
 ## Literal deletion path guard
 
-`findLiteralRmPaths` reports the deletion commands whose targets are not written
-out,
+`findLiteralRmPaths` reports the deletion commands whose targets are not written out,
 which this repository bans:
 a path spelled through a variable,
 a substitution,
-or an arithmetic expression
-can widen when that value is unset or empty,
+or an arithmetic expression can widen when that value is unset or empty,
 while the command text still looks narrow.
 The rule is about spelling rather than effect,
 so `rm --recursive /home/user/temp/agent/scratch` names one path and stays allowed.
@@ -489,8 +472,7 @@ so `rm --recursive /home/user/temp/agent/scratch` names one path and stays allow
 The rule covers `rm`,
 `rmdir`,
 `unlink`,
-`shred` and `find -delete`
-by the owner's decision in
+`shred` and `find -delete` by the owner's decision in
 [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record].
 The readers keep the branch's `rm` names;
 each program is a predicate of its own inside them.
@@ -535,8 +517,7 @@ A different program that takes one of them as a subcommand is not that program:
 `podman rm`,
 `docker rm`,
 `npm rm`,
-`pnpm rm` and `cargo rm`
-name their own program word,
+`pnpm rm` and `cargo rm` name their own program word,
 so they stay allowed.
 
 `find -delete` is a finding whatever its starting points spell,
@@ -568,14 +549,12 @@ such as `/home`,
 a path holding `//`,
 and a path with a segment `undefined` or `null`.
 The home folder is the caller's,
-injected as `homeFolder` and defaulting to this
-process's home,
+injected as `homeFolder` and defaulting to this process's home,
 never a username written into this package.
 Literal paths below those shapes stay allowed,
 so `rm --recursive /home/user/temp/agent/scratch` and `rmdir -p /home/user/temp/agent/x/y` pass.
 
-A deletion whose paths come from outside the command text is a finding whatever its
-operands spell:
+A deletion whose paths come from outside the command text is a finding whatever its operands spell:
 one that `xargs` runs (`tr ' ' '\n' | xargs rm -rf`),
 and one that `find -exec`,
 `-execdir`,
@@ -588,8 +567,7 @@ a shell `-c` string,
 the source `eval` or `ssh` joins,
 a function body,
 the command lines `find` runs,
-and a command the parser rejected (read from its
-raw words,
+and a command the parser rejected (read from its raw words,
 because the visible text is the only evidence it carries).
 
 One shell-source form is read here that no other guard reads:
@@ -600,8 +578,7 @@ because a shell may read that body as a script (`bash <<'EOF'`,
 A body read for its text is read with its delimiter's quoting ignored,
 since a quoted delimiter still hands the shell the same script characters.
 
-`findLiteralRmPathsInCommand` also reads the script files a Bash command runs
-from disk,
+`findLiteralRmPathsInCommand` also reads the script files a Bash command runs from disk,
 relative to that call's working directory:
 a shell with a file operand (`bash deploy.sh`,
 `busybox sh deploy.sh`),
@@ -609,8 +586,7 @@ a shell with a file operand (`bash deploy.sh`,
 and a command word carrying a path separator whose file starts with a shell shebang
 (`./cleanup` with `#!/bin/bash`).
 It follows the command's own words only,
-so a script that runs another script is
-not followed,
+so a script that runs another script is not followed,
 and a file that cannot be read gives no finding and logs at debug level.
 
 The text a change is judged against is read the same way,

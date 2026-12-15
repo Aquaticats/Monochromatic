@@ -18,8 +18,7 @@ and remaining questions.
 Open that review in Helium for the handoff.
 
 The previous first-pass useful-question selector and three-choice interpretation are withdrawn.
-Every effective rule is a first-pass question with the choices
-`approve`,
+Every effective rule is a first-pass question with the choices `approve`,
 `deny`,
 `ask`,
 and `not-applicable`.
@@ -72,8 +71,7 @@ including in-memory source transformation.
 Cleanup retires the unapproved architecture;
 replacement implementation remains stopped.
 
-The preserved reference worktree is
-`/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`
+The preserved reference worktree is `/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`
 at `e74f84bb9f60c3e1ea90f1325cf2e64947715ba0`.
 Worker edits were checkpointed in `3ef7f32d19`;
 `7ac15b19b4` deletes the old `src` from `main`.
@@ -96,8 +94,7 @@ The user explicitly rejects preventing tests merely because they run in another 
 A coding agent can inspect dependencies,
 test consumers,
 compare alternatives,
-and perform useful supporting work
-without the human enumerating every package and command.
+and perform useful supporting work without the human enumerating every package and command.
 The former mandatory positive request-scope gate and package-match follow-ups were too restrictive and are withdrawn.
 
 Assess the prepared outer call's actual effects and reversibility:
@@ -204,8 +201,7 @@ testing,
 documentation,
 and workflow.
 Those exclusions do not establish the new remit.
-Historical evidence in `doc/handover/pi-auto-mode-frontier-2026-10-18.md`
-records 25 retained of 211 classified rules;
+Historical evidence in `doc/handover/pi-auto-mode-frontier-2026-10-18.md` records 25 retained of 211 classified rules;
 it is not evidence for the new expected count.
 The old threshold and 200-question chunking are legacy choices requiring fresh qualification.
 
@@ -1588,8 +1584,7 @@ Current flowchart captures:
   and [dark](ground-up-rebuild-review/flowchart-human-dark.png).
 
 Before the reversibility correction,
-the staged HTML passed the disposable nested-browser interaction check
-on 2026-10-19.
+the staged HTML passed the disposable nested-browser interaction check on 2026-10-19.
 These counts describe that earlier form;
 the revised form has two open questions.
 Every scenario,
@@ -1621,8 +1616,7 @@ predating the terminal-verdict correction and withdrawal of Q2:
 [manual feedback](ground-up-rebuild-review/staged-manual-dark.png),
 [light appearance](ground-up-rebuild-review/staged-scenario-tests-light.png),
 and [narrow response form](ground-up-rebuild-review/staged-response-narrow.png).
-The later ask-explanation clarification is shown in
-[light](ground-up-rebuild-review/explained-ask-light.png)
+The later ask-explanation clarification is shown in [light](ground-up-rebuild-review/explained-ask-light.png)
 and [dark](ground-up-rebuild-review/explained-ask-dark.png).
 Its Approve/Stop examples passed with and without reasons,
 including literal markup in reason text.

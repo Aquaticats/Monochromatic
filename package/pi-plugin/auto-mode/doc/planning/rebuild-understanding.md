@@ -27,8 +27,7 @@ Each tool call is reviewed individually through public APIs.
 Cross-call interaction analysis is not a separate shared review or approval requirement.
 
 The agent's former interpretation,
-automatically escalating or withholding execution whenever integration coverage
-was incomplete,
+automatically escalating or withholding execution whenever integration coverage was incomplete,
 was too restrictive and was explicitly corrected.
 A missing API alone is not a rule requiring human confirmation.
 An actual instruction requiring confirmation still applies.

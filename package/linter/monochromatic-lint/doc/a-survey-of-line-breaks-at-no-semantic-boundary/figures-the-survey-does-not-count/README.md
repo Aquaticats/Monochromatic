@@ -4,8 +4,7 @@ Each file here holds the command and the whole output of one figure the proposal
 that `../output.txt` does not count.
 Every figure the proposal takes from the survey itself is a row of `../output.txt`.
 
-Run by the round that reran the survey at commit
-`bc5b4ca2bae7fc5bb80475448c31d4d57f51f83c` (2026-11-28T03:19:11-05:00)
+Run by the round that reran the survey at commit `bc5b4ca2bae7fc5bb80475448c31d4d57f51f83c` (2026-11-28T03:19:11-05:00)
 unless a file says otherwise.
 
 A record of a commit is `git log` output,
@@ -55,8 +54,7 @@ A measurement this round ran with the installed binary:
 
 - `host-width-of-a-joined-doc-line.txt`:
   a joined virtual doc line of 119 characters is a host line of 123,
-127 or 131 characters
-  at an item indent of 0,
+127 or 131 characters at an item indent of 0,
 4 or 8.
 - `no-rule-bounds-a-prose-line.txt`:
   the 30 shipped rule ids,
@@ -95,8 +93,7 @@ this round checked the format on a fixture of its own
 and did not repeat the run,
 whose copies folder is gone and whose `filename` fields therefore name paths that no longer exist.
 
-`../repository-configuration-on-package-git-policy-cli.jsonl`
-is the output of
+`../repository-configuration-on-package-git-policy-cli.jsonl` is the output of
 
 ```sh
 # from the worktree root

@@ -4,8 +4,7 @@
 
 The 2026-10-17 refactor shares actual Pi preparation,
 execution,
-and finalization phases
-across top-level and Codemode child groups.
+and finalization phases across top-level and Codemode child groups.
 `prepared-dispatch.mjs` retains the actual prepared records,
 reviews the complete group,
 and releases those records into native execution.
@@ -207,8 +206,7 @@ There is no accepted numeric line budget.
 Full maintained Oxlint covers 813 files with 486 rules:
 83 errors and 13,686 warnings remain for MiMo's lint pass.
 Behavioral verification does not establish lint completion.
-Inventories and receipts remain private under
-`${HOME}/temp/agent/pi-mimo-lint-approval-20261017`.
+Inventories and receipts remain private under `${HOME}/temp/agent/pi-mimo-lint-approval-20261017`.
 
 ## Checkpoint maintenance lessons
 
@@ -297,8 +295,7 @@ the replacement still requires its own built ownership and real-host checks.
 The first rebuilt factory passes the original identity cases,
 but separate enumeration and serialization checks expose another observable change.
 The original class passes both;
-the factory publishes enumerable getters and serializes 2,425 code units of loader state
-instead of the original `{}`.
+the factory publishes enumerable getters and serializes 2,425 code units of loader state instead of the original `{}`.
 The correction keeps the issued operations nonenumerable during staged construction,
 before the object enters its ownership map or is frozen.
 The maintained consumer checks this behavior without printing the serialized loader state.

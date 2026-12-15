@@ -10,15 +10,13 @@ revalidates the files it read,
 and publishes generated files one by one.
 A per-worktree server serializes every write over an owner-only Unix socket.
 The command line lives in [`package/file-enforcer/cli`](../cli/README.md);
-this crate has no command-line parsing so that
-other tools (meow) can link it.
+this crate has no command-line parsing so that other tools (meow) can link it.
 The accepted design is [`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
 
 ## How a run works
 
 1. The config is parsed with `monochromatic-jsonc-edit` (`parse_jsonc_with_spans`),
-   converted to plain JSON (duplicate keys and unpaired surrogates
-   are rejected),
+   converted to plain JSON (duplicate keys and unpaired surrogates are rejected),
    and decoded by hand into `Config`.
    Every problem is reported as `file:line:col: /json/pointer: message`,
    with the position of the offending value
@@ -30,8 +28,7 @@ The accepted design is [`doc/decision/file-enforcer-rust-rewrite.md`](../../../d
    the real files plus what earlier rules planned.
    Rule failures,
    two writers of one path that do not compose,
-   and a rule reading a later rule's output are all
-   collected,
+   and a rule reading a later rule's output are all collected,
    and a failing run writes nothing.
 4. `compute_drift` compares the plan with the real files.
    `select_drifts` (`output_scope.rs`) then keeps the part the request's `OutputScope` names
@@ -70,8 +67,7 @@ Every line written is one JSON object:
 `code`,
 `message`,
 optional `hint`,
-then
-extra members such as `path` and `rule`.
+then extra members such as `path` and `rule`.
 
 ## Committed and local outputs
 
@@ -96,8 +92,7 @@ because a home directory has no ignore policy).
   since a negation cannot reopen a path below an ignored directory.
   A per-rule config field was rejected:
   it would repeat the ignore file,
-  could not split a rule with outputs on both
-  sides,
+  could not split a rule with outputs on both sides,
   and would change the config schema the retired TypeScript tool still reads.
 - No `git` process,
   no `.git` directory and no index.
@@ -122,8 +117,7 @@ because a home directory has no ignore policy).
 
 Other crates (the dependency-catalog library,
 the in-repo browserslist crate,
-the JetBrains XML crate) plug in by
-implementing two traits and registering a builder.
+the JetBrains XML crate) plug in by implementing two traits and registering a builder.
 The engine never names them.
 
 ```text
@@ -146,22 +140,19 @@ registry.register("browserslist", Box::new(MyBuilder));
   `read_bytes`,
   `mode_of`,
   `list`,
-  and `expand_glob` from
-  `view_glob`.
+  and `expand_glob` from `view_glob`.
   Reads of planned paths see earlier rules' output.
   Every read is recorded,
   which is what revalidation,
   `watch` and `explain` use,
-  so a rule cannot hide an input and
-  does not declare its inputs.
+  so a rule cannot hide an input and does not declare its inputs.
 - `plan` returns `RulePlan { changes, warnings }`.
   `Change` is `Write { path, content, mode }` (a `mode` of `None` keeps an existing file's mode),
   `Remove { path }`,
   `SetMode { path, mode }` or `RemoveDirectory { path }`.
   Paths are repo-relative with `/` separators and no `.` or `..` segments.
 - `composes` is `true` for a rule that transforms a file other rules also transform,
-  reading it through the view and
-  writing the changed text (the `toml-keys` and `rust-catalog` kinds).
+  reading it through the view and writing the changed text (the `toml-keys` and `rust-catalog` kinds).
   Two rules writing one path fail the run unless both compose.
   A rule that reads a path must come after every rule that writes it,
   unless it writes that path itself
@@ -171,8 +162,7 @@ registry.register("browserslist", Box::new(MyBuilder));
   Put non-fatal notices in `warnings`;
   they are printed as `warning` events and are not drift.
 - The config entry is a variant of `RuleConfig` (in `config_types.rs`) decoded and schema-checked by this crate,
-  so a
-  new field means editing `config_types.rs`,
+  so a new field means editing `config_types.rs`,
   `config_decode_rules.rs`,
   the corpus in `fixtures/config-corpus.jsonc`,
   and rewriting the committed schema (`mise run //package/file-enforcer/core-rust:schema:write`).
@@ -181,19 +171,16 @@ registry.register("browserslist", Box::new(MyBuilder));
 
 Until a builder is registered,
 the default registry installs `NotWiredBuilder`,
-whose rule plans no changes and emits
-a `kind-not-wired` warning naming the rule and the library to link.
+whose rule plans no changes and emits a `kind-not-wired` warning naming the rule and the library to link.
 That is deliberately a warning with exit code 0:
 the run stays usable,
-and the warning says the rule's outputs are
-neither written nor checked.
+and the warning says the rule's outputs are neither written nor checked.
 
 - `rust-catalog` (dependency-catalog library):
   fields `catalog` (the `rust-catalog.toml` path) and `manifests` (globs).
   It must compose,
   read each `Cargo.toml` through the view after the `toml-keys` rules,
-  and plan both the catalog and
-  every `[workspace.dependencies]` change in one pass so a failure writes nothing.
+  and plan both the catalog and every `[workspace.dependencies]` change in one pass so a failure writes nothing.
 - `browserslist` (browserslist crate):
   fields `source` (`.browserslistrc`),
   `output`
@@ -289,27 +276,23 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   only the holder probes the socket,
   removes it when the probe is refused (verified stale),
   and spawns the server detached (`setsid`,
-  null standard
-  streams).
+  null standard streams).
   Others wait and reconnect.
 - Handshake:
   the first request is `handshake` with the protocol version,
   the build identity (version,
-  size and mtime of
-  the executable) and the worktree identity (canonical path,
+  size and mtime of the executable) and the worktree identity (canonical path,
   device,
   inode).
   A mismatch gets error `-32001` and the server drains and exits;
-  the client waits for the socket to disappear and
-  starts a new one.
+  the client waits for the socket to disappear and starts a new one.
 - Requests are JSON-RPC 2.0 lines.
   `run` takes `mode` (`write`,
   `check`,
   `explain`),
   `configPath`,
   and `expectedDir` or `path`;
-  events stream back as
-  `event` notifications,
+  events stream back as `event` notifications,
   then the response carries `exitCode`.
   A connection lost before the response is reported and never replayed.
   `watch` streams events until the client leaves;
@@ -317,16 +300,13 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
 - All runs execute one at a time under one lock.
 - The server exits after its idle time with no connection,
   when its worktree root disappears or is replaced,
-  and after
-  a handshake mismatch.
+  and after a handshake mismatch.
 - `watch` watches every path the last run read (files,
   listed directories,
-  absent paths through their nearest
-  existing ancestor,
+  absent paths through their nearest existing ancestor,
   the config),
   re-checks when something changes,
-  warns with `generated-file-edited` when a drifted
-  file was itself among the changed paths,
+  warns with `generated-file-edited` when a drifted file was itself among the changed paths,
   and then writes.
   Access events are ignored,
   because the run reads files.
@@ -341,8 +321,7 @@ mise run //package/file-enforcer/core-rust:lint:types
 `src/schema_tests.rs` holds the golden test (the committed `file-enforcer.schema.json` equals the derived schema) and the
 corpus check:
 every sample in `fixtures/config-corpus.jsonc` is decoded by hand and validated by `jsonschema`,
-and the
-test names every disagreement.
+and the test names every disagreement.
 `decoderStricter` samples list what JSON Schema cannot express,
 each with its reason.
 The server tests use sockets under a short directory,

@@ -34,8 +34,7 @@ Config path:
 ```
 
 The file holds only the blocklist.
-Provider credentials live in the process environment or in the repo's
-encrypted store,
+Provider credentials live in the process environment or in the repo's encrypted store,
 never in this file.
 
 The blocklist is global and is applied locally after search results,
@@ -50,8 +49,7 @@ A non-blank `DEEPSEEK_API_KEY`,
 or `LINKUP_API_KEY` in the process environment wins.
 Otherwise the key comes from the repo's sops/age-encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`,
-the same reader the MCP
-server and the dsh bundle use.
+the same reader the MCP server and the dsh bundle use.
 
 The reader locates the store in this order:
 
@@ -75,26 +73,22 @@ then `age.txt` in the mise configuration directory
 The reader returns only requested keys that the environment did not supply,
 and it never mutates `process.env`.
 When the store is unavailable,
-the extension still loads the blocklist and
-GitHub-routed `web_fetch` through `gh`;
+the extension still loads the blocklist and GitHub-routed `web_fetch` through `gh`;
 only calls that need a missing provider key fail,
 with the existing credential message plus a value-free store diagnostic.
 
 The old `exaApiKey` and `linkupApiKey` fields are no longer read.
 A config still carrying them,
 or a legacy `pi-linkup.json`,
-raises
-`SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
+raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
 That migration moves both values into `.env.local.json`,
-verifies the store by
-decrypting it,
+verifies the store by decrypting it,
 then removes the old fields and the legacy file.
 
 ## Tool behavior
 
 `web_search` searches with DeepSeek first when DeepSeek credentials are configured.
-It uses Exa next and Linkup last when earlier credentials are missing or the
-earlier provider fails.
+It uses Exa next and Linkup last when earlier credentials are missing or the earlier provider fails.
 DeepSeek search uses fixed behavior:
 
 - maximum result count (`count: 50`)
@@ -141,13 +135,11 @@ Other search response shapes are returned as JSON.
 `web_fetch` routes GitHub URLs through the local `gh` CLI before any paid provider.
 Every other URL fetches through DeepSeek first,
 then Linkup renderJs,
-then Exa
-contents when earlier credentials are missing or the earlier provider fails.
+then Exa contents when earlier credentials are missing or the earlier provider fails.
 DeepSeek fetch failures,
 empty page content,
 timeouts,
-and HTTP errors all fall
-through to the next provider.
+and HTTP errors all fall through to the next provider.
 
 GitHub hosts carrying a `gh` mapping:
 

@@ -82,8 +82,7 @@ one walker driven by marker values:
    `readSymbolicLink`,
    `exists`,
    `isDirectory`,
-   `isFile`)
-   and the sentinel `readTextFile` and `readSymbolicLink` return for an absent path.
+   `isFile`) and the sentinel `readTextFile` and `readSymbolicLink` return for an absent path.
 
 ### `./node` (Node and Bun only)
 

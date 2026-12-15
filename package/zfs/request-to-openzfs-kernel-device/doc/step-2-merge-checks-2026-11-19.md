@@ -3,8 +3,7 @@
 **Non-final,
 unapproved.**
 This records what an agent ran and what each check answered;
-it is not the project's
-acceptance of step 2,
+it is not the project's acceptance of step 2,
 and the owner alone decides that.
 
 It records the checks the plan's "How it merges" names for step 2
@@ -16,17 +15,13 @@ the bounded fuzz smoke,
 and the repository linter;
 then the guest recipe that is the step's own acceptance.
 The fuzz smoke is the one the earlier integration pass could not run,
-so this round closes the merge sentence
-"the bounded fuzz smoke passes" with its own run.
-The live arms' measured values are in
-[`guest-measurements-2026-11-19.md`](guest-measurements-2026-11-19.md);
+so this round closes the merge sentence "the bounded fuzz smoke passes" with its own run.
+The live arms' measured values are in [`guest-measurements-2026-11-19.md`](guest-measurements-2026-11-19.md);
 this file records the checks around them.
 
 The logs live outside the repository,
-in this round's `keep/round-evidence/` folder beside the
-brief that asked for the run,
-which is
-`/home/user/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`,
+in this round's `keep/round-evidence/` folder beside the brief that asked for the run,
+which is `/home/user/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`,
 and this file cites them by name.
 (scratch,
 deleted on 2026-11-27;
@@ -39,17 +34,13 @@ Image:
 (ID `19b0b4b5bcf9`).
 It was neither rebuilt nor retagged this round.
 
-Every check ran as
-`podman run --rm --init --network none --cpus 4 --memory 4g --pids-limit 512
---blkio-weight 10`,
+Every check ran as `podman run --rm --init --network none --cpus 4 --memory 4g --pids-limit 512 --blkio-weight 10`,
 with the worktree mounted read-only at `/work`,
 a scratch `CARGO_TARGET_DIR`,
 and `CARGO_NET_OFFLINE=true`.
 The two `cargo fmt --check` checks ran with `--cpus 2`;
-the `file-enforcer write` check ran on a writable tracked-only copy instead of
-the read-only mount.
-The driver recorded each real exit status in
-`container-checks-summary.log`,
+the `file-enforcer write` check ran on a writable tracked-only copy instead of the read-only mount.
+The driver recorded each real exit status in `container-checks-summary.log`,
 and each check's whole output is `container-<check>.log`:
 
 1.  `cargo nextest run --release --locked --offline --status-level all`:
@@ -86,16 +77,14 @@ and each check's whole output is `container-<check>.log`:
     same image:
     exit 1,
     the same single drift,
-    `.config/mise/conf.d/10-bin.local.toml`
-    with rule `mise-bin-list`,
+    `.config/mise/conf.d/10-bin.local.toml` with rule `mise-bin-list`,
     so it is not the branch's.
 10. `file-enforcer write` on a tracked-only copy of `HEAD`:
     exit 0,
     29 files written,
     every one of them gitignored and none tracked;
     `git diff --stat` and `git ls-files --others --exclude-standard` are empty,
-    and `file-enforcer check` on the copy afterwards is
-    exit 0 with `drifted: 0`.
+    and `file-enforcer check` on the copy afterwards is exit 0 with `drifted: 0`.
     This copy is the branch's result.
 11. `monochromatic-lint package/zfs/request-to-openzfs-kernel-device
     package/zfs/request-to-openzfs-kernel-device.fuzz`:
@@ -123,9 +112,7 @@ each named `zfs-step-2-lows-2026-11-20-<check>`.
 Its logs are in this round's `keep/` folder,
 `/home/user/temp/agent/zfs-step-2-merge-lows-fixed-2026-11-20/keep/`,
 as `container-<check>.log` and `container-checks-summary.log`,
-taken between
-2026-11-20T01:16:13-05:00 and
-2026-11-20T01:16:38-05:00,
+taken between 2026-11-20T01:16:13-05:00 and 2026-11-20T01:16:38-05:00,
 with the linter's own reruns after them,
 whose times `container-checks-summary.log` holds.
 (scratch,
@@ -151,14 +138,12 @@ what this record uses from it is stated here).
   lines the lows round had just written;
   both were fixed and its later runs are green.
 
-The red for the new test is
-`red-6-failed-write-reply-decode-error-replaces-the-kernel-error.patch`,
+The red for the new test is `red-6-failed-write-reply-decode-error-replaces-the-kernel-error.patch`,
 also in that folder:
 with it,
 nextest fails on that test
 (`left: None`,
-`right: Some(7)`)
-and Clippy exits 0.
+`right: Some(7)`) and Clippy exits 0.
 
 The recipe changed in this round,
 so it ran once in a fresh guest on the `libvirt` backend,
@@ -186,17 +171,13 @@ with `ZFS_BINDING_IMAGE_TAG` set so each run built its own image.
 It ran twice:
 first on the tree as it stood before the last documentation commits
 (`fuzz-smoke.log`,
-image
-`localhost/zfs-request-to-openzfs-kernel-device-fuzz:zfs-step-2-integration-pass-findings-fixed-2026-11-19`),
+image `localhost/zfs-request-to-openzfs-kernel-device-fuzz:zfs-step-2-integration-pass-findings-fixed-2026-11-19`),
 then on the shipped tree (`fuzz-smoke-shipped.log`,
-image
-`localhost/zfs-request-to-openzfs-kernel-device-fuzz:zfs-step-2-findings-fixed-shipped-2026-11-19`).
+image `localhost/zfs-request-to-openzfs-kernel-device-fuzz:zfs-step-2-findings-fixed-shipped-2026-11-19`).
 Both passed,
-and the shipped tree leaves `src/nvlist/` and the sidecar byte-identical to
-`08c9dea25f`,
+and the shipped tree leaves `src/nvlist/` and the sidecar byte-identical to `08c9dea25f`,
 the tip the first run built
-(`git diff 08c9dea25f..HEAD -- src/nvlist request-to-openzfs-kernel-device.fuzz`
-is empty).
+(`git diff 08c9dea25f..HEAD -- src/nvlist request-to-openzfs-kernel-device.fuzz` is empty).
 Each run built the image from the wrapper's gate base
 `localhost/git-policy-native-test-base:6fa67475da3a-97221c29742b`,
 and ran the target for its 30-second bound with no network,
@@ -211,8 +192,7 @@ cargo-fuzz 0.13.2
 Done 1673755 runs in 31 second(s)
 ```
 
-The first run printed the same versions and
-`Done 2152978 runs in 31 second(s)`.
+The first run printed the same versions and `Done 2152978 runs in 31 second(s)`.
 Neither run found a failing input;
 the growing corpus and any artifacts stay in
 `node_modules/.monochromatic/zfs-binding-fuzz/` of the checkout that ran them,
@@ -240,8 +220,7 @@ in a user unit (`zfs-step-2-findings-guest-final`,
 `TasksMax=1024`,
 `IOWeight=1`),
 `mvm` `libvirt` backend only.
-The recipe exited 0 and printed
-`zfs step 2 fixture: step 'all' finished`.
+The recipe exited 0 and printed `zfs step 2 fixture: step 'all' finished`.
 It took 5 min 30 s,
 from `mvm-create.log` to `mvm-list-after-destroy.log`.
 
@@ -267,15 +246,13 @@ from `mvm-create.log` to `mvm-list-after-destroy.log`.
 - The markers the recipe requires are present in `root-suite.log`:
   `MEASUREMENT guest kernel=`,
   `layout zfs_cmd bytes=`,
-  `MEASUREMENT promoted-batch ` and
-  `MEASUREMENT snapshot-ioctl `;
+  `MEASUREMENT promoted-batch ` and `MEASUREMENT snapshot-ioctl `;
   `account-suite.log` has the `MEASUREMENT account ` lines,
   including the two the new arms print.
 - Teardown:
   `teardown.log` lists only the delegated pool `zfsstep2-account`,
   as documented;
-  `mvm-destroy.log` records
-  `VM zfs-step-2-findings-final destroyed`,
+  `mvm-destroy.log` records `VM zfs-step-2-findings-final destroyed`,
   and `mvm-list-after-destroy.log` reads `no VMs found`.
 
 ## The reds
@@ -284,18 +261,15 @@ Each new live arm was shown red first,
 in a guest,
 by a one-hunk patch on the committed code.
 Two trees of the package came from `git archive HEAD`;
-each patch file is in the same `round-evidence/` folder beside the suite log
-it produced.
+each patch file is in the same `round-evidence/` folder beside the suite log it produced.
 
 `red-a-guest-logs/` (guest `zfs-step-2-findings-red-roots`,
 kept with `--keep-guest`,
-its full root log pulled to `red-a-root-suite.log`)
-ran three patches:
+its full root log pulled to `red-a-root-suite.log`) ran three patches:
 
 - `red-1-snapshot-props-ignored.patch`:
   `ZfsDevice::snapshot` passes `None` instead of the request's properties.
-  `live_write_tests::a_snapshot_set_with_a_user_property_creates_each_and_answers_with_no_failure`
-  failed:
+  `live_write_tests::a_snapshot_set_with_a_user_property_creates_each_and_answers_with_no_failure` failed:
   `the reply carries no 'monochromatic:request'`,
   so the arm guards the `props` member.
 - `red-2-clone-props-ignored.patch`:
@@ -307,30 +281,24 @@ ran three patches:
   `live_write_tests::a_creation_time_user_property_past_the_value_limit_is_refused_and_creates_nothing`
   failed because the kernel accepted the clone:
   `the kernel refuses a user property value past its limit: Some(NvList ...)`.
-- The suite summary was
-  `198 tests run: 195 passed, 3 failed, 9 skipped`,
+- The suite summary was `198 tests run: 195 passed, 3 failed, 9 skipped`,
   and those three were the only failures.
 
-`red-b-guest-logs/` (guest `zfs-step-2-findings-red-account`)
-ran two patches:
+`red-b-guest-logs/` (guest `zfs-step-2-findings-red-account`) ran two patches:
 
 - `red-4-checkout-snapshot-grant-removed.patch`:
   the fixture no longer grants local `snapshot` on the checkout.
-  `live_account_tests::the_account_snapshots_the_checkout_and_the_reply_carries_no_failure`
-  failed with
+  `live_account_tests::the_account_snapshots_the_checkout_and_the_reply_carries_no_failure` failed with
   `Request { source: Call { operation: Snapshot, target: "zfsstep2-account", errno: 1 } }`.
 - the clone hunk of `red-2-clone-props-ignored.patch`:
   `ZfsDevice::clone` passes `None`.
   `live_account_tests::the_account_clones_with_a_creation_time_user_property`
   failed with `the reply carries no 'monochromatic:desired-state'`.
-- The root suite also hits the grants test and both creation-time property
-  arms when these two hunks are in place,
-  so the copy of the recipe the red run used narrows its root `--filterset` to
-  leave those three out
+- The root suite also hits the grants test and both creation-time property arms when these two hunks are in place,
+  so the copy of the recipe the red run used narrows its root `--filterset` to leave those three out
   (`red-5-root-suite-filter-narrowed-for-the-account-red.patch`).
   The account suite itself ran unchanged.
-- The summaries were
-  `195 tests run: 195 passed, 12 skipped` for the root suite and
+- The summaries were `195 tests run: 195 passed, 12 skipped` for the root suite and
   `9 tests run: 7 passed, 2 failed, 198 skipped` for the account suite.
 
 Two attempts before these are kept as well,
@@ -343,15 +311,13 @@ because each failed for a reason outside the arms:
   nothing records where that attempt's qemu process ran,
   and a later run under the same caps
   (`MemoryMax=2G`,
-  `CPUQuota=100%`)
-  kept qemu outside its unit and finished the whole recipe,
+  `CPUQuota=100%`) kept qemu outside its unit and finished the whole recipe,
   so the caps as such do not explain it.
   The caps were raised for every later run regardless.
 - `red-b-aborted-attempt-logs/` holds a run that started the recipe from the
   worktree while passing the red tree only as `--crate`.
   The recipe is the worktree's,
-  so its root filter was the shipped one and the
-  root suite stopped before the account episode;
+  so its root filter was the shipped one and the root suite stopped before the account episode;
   the red copy's own recipe was then run instead.
 
 ## What this round did not do
@@ -363,6 +329,5 @@ because each failed for a reason outside the arms:
 - It did not run `dprint check` or an oxlint sweep:
   the brief names neither,
   and the package has no task that covers its two `.ts` files.
-- The main checkout's `file-enforcer check` drift (check 9) is recorded here but
-  not repaired:
+- The main checkout's `file-enforcer check` drift (check 9) is recorded here but not repaired:
   that file belongs to whichever session is working in the main checkout.

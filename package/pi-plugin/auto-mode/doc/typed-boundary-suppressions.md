@@ -11,8 +11,7 @@ and why the supported configuration cannot express the value.
 
 Rule source:
 `package/oxlint-plugin/no-restricted-syntax/src/rule/no-nullish-union.ts`.
-`package/config/oxlint/src/rule/restriction.ts`
-configures `no-restricted-syntax/no-nullish-union` at `error`.
+`package/config/oxlint/src/rule/restriction.ts` configures `no-restricted-syntax/no-nullish-union` at `error`.
 The rule message lists five supported branches:
 optional properties,
 if-guards,
@@ -38,30 +37,25 @@ and untyped `registered-authority.mjs` compares that result by identity
 - `native/contract/integration/policy-source/policy-loader.ts`
  (`resourceInputs` return).
  Owner:
- `native/contract/integration/policy-source/policy-input-collector.mjs`
- consumes it as `nativeResourceToolInputs??[]`,
+ `native/contract/integration/policy-source/policy-input-collector.mjs` consumes it as `nativeResourceToolInputs??[]`,
  so the unconfigured-reader absence must stay `undefined`.
 
 Why the supported configuration cannot express these values:
 
-- Branch (1) optional properties cannot hold an explicit `undefined` value
- under `exactOptionalPropertyTypes`,
+- Branch (1) optional properties cannot hold an explicit `undefined` value under `exactOptionalPropertyTypes`,
  and these boundaries pass explicit values onward rather than omit keys.
 - Branch (2) if-guards cannot cover a return position whose absence is the contract.
 - Branch (3) `nonNullishOrThrow` would turn the original absence into a failure,
  changing behavior.
-- Branch (4) unique-symbol sentinels would change values observed by untyped
- `??`,
+- Branch (4) unique-symbol sentinels would change values observed by untyped `??`,
  truthiness,
  and identity consumers.
 - The rule exposes no configuration option,
- and the declaration-file override in
- `package/config/oxlint/src/overrides.ts` does not cover it.
+ and the declaration-file override in `package/config/oxlint/src/overrides.ts` does not cover it.
 
 ## `unicorn/custom-error-definition`
 
-`native/contract/integration/policy-source/registration.d.mts`
-declares `InstructionRegistrationError` for the untyped
+`native/contract/integration/policy-source/registration.d.mts` declares `InstructionRegistrationError` for the untyped
 `native/contract/integration/policy-source/registration.mjs` owner,
 which sets `this.name = this.constructor.name` at runtime.
 An ambient declaration cannot carry an initializer

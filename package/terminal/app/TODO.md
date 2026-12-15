@@ -10,8 +10,7 @@ then reduce latency at the user boundary.
 
 Running the package task can panic inside Ghostty page-list resize integrity checks.
 Reproduce with `mise run //package/terminal/app:run`,
-then inspect the resize path that sends Slint-measured
-rows and columns into Ghostty.
+then inspect the resize path that sends Slint-measured rows and columns into Ghostty.
 
 ```txt
 user@bazzite:~/Monochromatic$ mise run //package/terminal/app:run

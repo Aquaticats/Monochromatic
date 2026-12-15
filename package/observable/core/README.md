@@ -21,8 +21,7 @@ Both variants expose the same two methods:
 
 - `getValue()` returns the current value synchronously.
 - `setValue(newValue)` stores `newValue`,
-   then invokes the change handler with the new
-  value followed by the previous value.
+   then invokes the change handler with the new value followed by the previous value.
 
 ## State updates before the handler runs
 
@@ -50,8 +49,7 @@ count.setValue(1,); // logs "0 -> 1, current 1"
 The two variants differ only in how `setValue` treats the handler.
 
 Both wrap one internal container core (`src/create-observable-core.ts`):
-the container and the order of
-its update are written once,
+the container and the order of its update are written once,
 and each side supplies only its handler discipline.
 Neither side is generated from the other.
 
@@ -61,8 +59,7 @@ Synchronous,
 - `setValue` returns `void`.
 - `onChange` is `(newValue, oldValue) => void`.
 - A thrown error from `onChange` propagates out of `setValue` synchronously,
-   so wrap the call
-  in a `try` or assert on the throwing call directly.
+   so wrap the call in a `try` or assert on the throwing call directly.
 
 Asynchronous,
 `createObservableAsync`:
@@ -70,16 +67,14 @@ Asynchronous,
 - Construction returns a promise;
    `await` it.
    Construction itself is synchronous,
-   but the
-  promise lets callers `await` the container in top-level module code.
+   but the promise lets callers `await` the container in top-level module code.
 - `setValue` is `async` and returns `Promise<void>`;
    it awaits `onChange` before resolving.
 - `onChange` is `(newValue, oldValue) => void | Promise<void>`.
 - Because `setValue` awaits the handler,
    a rejected handler rejects the `setValue` promise.
   This differs from a fire-and-forget design:
-   callers can `await setValue(...)` and catch the
-  rejection.
+   callers can `await setValue(...)` and catch the rejection.
 
 ## Usage
 

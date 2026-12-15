@@ -297,8 +297,7 @@ Identity = `{a:1, b:0, c:0, d:1, e:0, f:0}`
 ### Blend modes
 
 "normal"|"darken"|"multiply"|"color-burn"|"lighten"|"screen"|
-"color-dodge"|"overlay"|"soft-light"|"hard-light"|"difference"|
-"exclusion"|"hue"|"saturation"|"color"|"luminosity"
+"color-dodge"|"overlay"|"soft-light"|"hard-light"|"difference"| "exclusion"|"hue"|"saturation"|"color"|"luminosity"
 
 ## Media JSON (`files/{fileId}/media/{mediaId}.json`)
 
@@ -469,8 +468,7 @@ etc.
 ### .fig files (design)
 
 Each CANVAS node becomes a Penpot page.
-CANVAS nodes named
-"Internal Only Canvas" (with `internalOnly: true`) are skipped.
+CANVAS nodes named "Internal Only Canvas" (with `internalOnly: true`) are skipped.
 Child frames,
 groups,
 text,
@@ -482,18 +480,15 @@ etc. become Penpot shapes.
 Each SLIDE node becomes a Penpot page.
 The CANVAS,
 SLIDE_GRID,
-and SLIDE_ROW structural nodes are skipped (they are just
-Figma-internal containers).
-A deck with 10 slides produces
-10 Penpot pages.
+and SLIDE_ROW structural nodes are skipped (they are just Figma-internal containers).
+A deck with 10 slides produces 10 Penpot pages.
 
 ### .jam files (whiteboards)
 
 Same as .
 fig:
 each CANVAS becomes a page.
-STICKY notes are
-converted as frames (Penpot has no sticky note type).
+STICKY notes are converted as frames (Penpot has no sticky note type).
 SECTION,
 VECTOR,
 and ROUNDED_RECTANGLE nodes map normally.
@@ -501,10 +496,8 @@ and ROUNDED_RECTANGLE nodes map normally.
 ### Paint type resolution
 
 Figma Paint objects have both `__type` (schema type name,
-e.g. "Paint")
-and `type` (enum value,
+e.g. "Paint") and `type` (enum value,
 e.g. "PaintType.
 SOLID").
-Always check `type`
-first for the paint variant,
+Always check `type` first for the paint variant,
 not `__type`.

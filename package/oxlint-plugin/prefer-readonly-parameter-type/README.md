@@ -24,8 +24,7 @@ Every call reached from caller-owned state has one accepted outcome:
 
 - exact repository-owned or source-map-resolved shipped implementation proves its effects;
 - separately verified isolated value shares no caller-owned identity or capability;
-- default-library collection member's effect on its receiver's structure is derivable from the paired
-  read-only view,
+- default-library collection member's effect on its receiver's structure is derivable from the paired read-only view,
   and every caller-supplied observer it hands receiver state to is owned source whose own effects propagate;
 - exact `ForeignHostCapability` marker plus `@mutates` contract bounds
   runtime-owned host behavior after inference fails;
@@ -291,8 +290,7 @@ and the options that only steer module resolution
 `configFilePath`,
 `pathsBasePath`).
 A change in what a reference resolves to changes the closure,
-so two projects whose `paths` differ share an entry
-exactly when the files their references reach agree.
+so two projects whose `paths` differ share an entry exactly when the files their references reach agree.
 
 ### Fallbacks
 
@@ -382,8 +380,7 @@ also carries foreign ownership,
 and admits unresolved behavior only with corresponding `@mutates` contract.
 Same-named local aliases remain opaque.
 
-See the
-[foreign-provenance guide](../../../doc/troubleshooting/oxlint-prefer-readonly-foreign-provenance.md).
+See the [foreign-provenance guide](../../../doc/troubleshooting/oxlint-prefer-readonly-foreign-provenance.md).
 
 ## Callback invocation
 
@@ -397,8 +394,7 @@ Unknown and external callbacks remain fail closed.
 
 Shipped-implementation inference resolves a **call to a package export**,
 and only that.
-Two spellings
-reach it:
+Two spellings reach it:
 
 ```ts
 import { readFile, } from 'node:fs/promises';
@@ -429,8 +425,7 @@ and the retained-closure rules cover what it hands over.
 Measured,
 so the practical consequence is stated rather than implied:
 across two packages in this repository,
-of the calls reaching this decision
-104 had a receiver that was a global or a local,
+of the calls reaching this decision 104 had a receiver that was a global or a local,
 52 had a receiver that was not a plain identifier,
 and the ones that did resolve an export identity were `node:` builtins,
 which then correctly fail because a builtin ships no implementation to inspect.
@@ -492,8 +487,7 @@ TypeScript permits assigning a value-returning function where a `void`-returning
 and permits no other such substitution,
 so `void` on a callable *type* constrains nothing about what the callable returns.
 A call through a parameter,
-a mutable local or a member signature is therefore treated as able to hand
-back state,
+a mutable local or a member signature is therefore treated as able to hand back state,
 while a call to a function declaration keeps its `void` at face value.
 One consequence is worth stating plainly:
 a closure completing with `console.log(...)` withholds,
@@ -502,8 +496,7 @@ because that name resolves to a member of an interface rather than to a function
 A parameter default does not stand for every value the parameter can hold.
 Where the rule can name the callables an expression might be,
 it uses them as evidence and joins their answer with the declared result type rather than replacing it.
-So writing `producer: () => Row | string = (): string => 'leaf'` does not narrow the analysis to the
-default,
+So writing `producer: () => Row | string = (): string => 'leaf'` does not narrow the analysis to the default,
 and both the default's own body and the declared union decide together.
 
 If a parameter you expected to be offered is withheld for either reason,

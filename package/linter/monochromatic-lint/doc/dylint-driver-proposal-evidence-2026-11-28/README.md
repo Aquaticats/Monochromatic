@@ -101,8 +101,7 @@ built from `docker.io/cachyos/cachyos-v4:latest` with `rustup`,
 `git`,
 `cargo-dylint` and `dylint-link` 6.4.0,
 and the three nightlies the measurements name;
-its Containerfile is the one in the first round's section above plus
-`nightly-2026-11-17` with `rustc-dev`,
+its Containerfile is the one in the first round's section above plus `nightly-2026-11-17` with `rustc-dev`,
 `llvm-tools-preview` and `rust-src`,
 and a `git` in the package list.
 The linter is the released `monochromatic-lint` 0.5.2-alpha.25 (`sha256` begins `34ca8f26d6`,
@@ -123,8 +122,7 @@ printed in each `run.txt`).
   option I on this host's floating compiler (`5df8c02af`,
   2026-11-16).
   `log/toolchains-*.txt`,
-  `log/floating-components.txt` and `log/floating-rustc-version.txt`
-  are the state,
+  `log/floating-components.txt` and `log/floating-rustc-version.txt` are the state,
   `log/a-*.jsonl` the driver-gap skip,
   `log/b-warm.*` the 91 s warm build (library 46.88 s,
   driver 38.85 s),
@@ -134,8 +132,7 @@ printed in each `run.txt`).
   the three statuses of a skip for both causes,
   with the status lines kept.
 - `m11-rustup-installs-an-absent-toolchain/`:
-  what `rustup` 1.29.3 does when a directory's `rust-toolchain.toml` names a toolchain it does not
-  have.
+  what `rustup` 1.29.3 does when a directory's `rust-toolchain.toml` names a toolchain it does not have.
 - `gate-read-second-2026-11-28/`:
   the second same-vendor gate read,
   whole,
@@ -183,14 +180,12 @@ printed in each `run.txt`).
   the skip's statuses,
   and the `nightly` arm of F5.
   `log/skip-default.jsonl`,
-  `log/skip-max-warnings.jsonl` and `log/skip-quiet.jsonl` are the three
-  probes;
+  `log/skip-max-warnings.jsonl` and `log/skip-quiet.jsonl` are the three probes;
   `log/nightly-driver.err.tail.txt` and `log/execve-counts.txt` are the `nightly` arm;
   `log/k-warm.err.building-driver.txt` and `log/k-warm.err.finished.txt` name the toolchain Dylint
   chose and the build times;
   `log/k-driver-tree.txt`,
-  `log/k-driver-version.txt` and `log/k-driver-readelf.txt` are the driver's
-  place,
+  `log/k-driver-version.txt` and `log/k-driver-readelf.txt` are the driver's place,
   version and dynamic section;
   `log/k-linter.jsonl` is the six findings;
   `log/no-file-linter.jsonl` is the skip with the original library;
@@ -229,8 +224,7 @@ and `scripts/check-quotations.ts` checks each one after normalising whitespace.
 It was last run on 2026-11-28 by the third revision and reported `92 of 92 quotations matched`.
 Two rows that quoted `doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md`
 were removed by that revision,
-because the sentences they quoted are no longer in that record and the
-revision's text does not quote it.
+because the sentences they quoted are no longer in that record and the revision's text does not quote it.
 The issue and the CI step are quoted from the captures in `issue/` and `ci/`.
 The upstream quotations come from the tag's tarball,
 whose excerpts are in `upstream/dylint-v6.4.0-excerpts.txt` with the tarball's sha256.
@@ -244,12 +238,10 @@ and these ran in containers and scratch folders that no longer exist,
 so no rewrite could be shown to print the same output.
 Their output is kept in the folders of this one;
 their text is at `git show <commit>:<path>`,
-with the commit that added each one listed in
-`doc/evidence-scripts-become-typescript-2026-11-28/README.md`.
+with the commit that added each one listed in `doc/evidence-scripts-become-typescript-2026-11-28/README.md`.
 Each was copied into its container and run there;
 the host wrapper that started the container is described above and is not kept,
-because its paths
-name the run's scratch folder.
+because its paths name the run's scratch folder.
 
 The third round kept its host scripts as well,
 in `third-round-2026-11-28/scripts/`,

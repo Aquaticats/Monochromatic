@@ -75,8 +75,7 @@ still open).
 ### 2. Magnitude-driven unit selection is out of scope
 
 The auto-select-best-unit feature
-(`"0.3ms" -> "51ms" -> "1.2s"` depending on input magnitude)
-was redirected to a hypothetical
+(`"0.3ms" -> "51ms" -> "1.2s"` depending on input magnitude) was redirected to a hypothetical
 `Intl.RelativeTimeFormat` v2 ([ecma402#498][e498],
 still open).
 The proposal team's framing in [proposal-intl-duration-format#174][i174],
@@ -96,8 +95,7 @@ And @FrankYFTang on the charter:
 
 [#32][i32] is the longest thread on adaptive unit-set selection.
 The options debated
-(`smallestUnit` / `largestUnit` / `hideZeroValued` / `requiredFields`)
-all let the caller fix the field set;
+(`smallestUnit` / `largestUnit` / `hideZeroValued` / `requiredFields`) all let the caller fix the field set;
 none picks the field set from input magnitude.
 No `bestFit`-style option was added.
 
@@ -114,8 +112,7 @@ they are not in scope for this package.
 `formatTrackedTime` was first migrated to `Intl.DurationFormat` with `style: 'digital'`,
 producing `H:MM:SS`.
 That shape forces mental arithmetic past 24h (a 3-day task renders `73:00:00`),
-so a second migration
-hand-rolled an ultra-compact ladder.
+so a second migration hand-rolled an ultra-compact ladder.
 The hand-roll is justified by three Intl gaps that compose:
 
 1. `Intl.DurationFormat` with `style: 'narrow'` produces `Xh Ym` (space-separated).

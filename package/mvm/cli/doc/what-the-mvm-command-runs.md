@@ -24,8 +24,7 @@ whether a `mvm` that is ever published should run a built copy again
 Free page reporting landed in `src/domain-xml-builders.ts` on 2026-11-25
 (commit `269b812807`,
 `doc/decision/mvm-guests-report-free-pages.md`).
-Six guests made between 2026-11-27T21:25 and 2026-11-28T01:08
-were defined with `<memballoon model='virtio'>` alone,
+Six guests made between 2026-11-27T21:25 and 2026-11-28T01:08 were defined with `<memballoon model='virtio'>` alone,
 while two made at 04:53 and 05:16 carried `freePageReporting='on'`
 (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
 "Six of the eight guests could not give memory back").
@@ -57,8 +56,7 @@ so no registry install ever carries this manifest.
 No build output sits between the command and its code,
 so there is nothing to compare,
 nothing to refuse,
-and no window
-in which a merge can leave a run on older code.
+and no window in which a merge can leave a run on older code.
 It also needs no new code path.
 
 Cost,
@@ -108,14 +106,12 @@ Every round in a worktree would then have to rebuild before it could act.
 `dist/final/node/cli.mjs` holds no program:
 it is one import of `../../../src/cli.ts`.
 Nothing executes an older copy through it,
-and a `node_modules/.bin/mvm` shim written before the manifest changed
-still reaches the source,
+and a `node_modules/.bin/mvm` shim written before the manifest changed still reaches the source,
 because the path it names leads there.
 
 This is what makes the change reach existing worktrees:
 pnpm rewrites a shim only on install,
-so without the launcher every worktree made before that install
-would keep running its old bundle.
+so without the launcher every worktree made before that install would keep running its old bundle.
 With it,
 `mise run //package/mvm/cli:build` in a worktree is enough,
 and that is the command every round touching this package already runs.
@@ -143,10 +139,8 @@ on a machine where many rounds start at once.
   No install ran in the round that wrote this (it is banned in a worktree),
   so the fresh shim itself is unexercised here.
   The repository already carries that shape:
-  `package/claude-code-plugin/source` declares
-  `"bin": { "spawn-claude": "./src/cli/spawn-claude.ts" }`
-  and the installed shim for it ends
-  `exec node .../package/claude-code-plugin/source/src/cli/spawn-claude.ts`.
+  `package/claude-code-plugin/source` declares `"bin": { "spawn-claude": "./src/cli/spawn-claude.ts" }`
+  and the installed shim for it ends `exec node .../package/claude-code-plugin/source/src/cli/spawn-claude.ts`.
 - A published `mvm` would be the exception,
   below.
 
@@ -201,20 +195,17 @@ each command run once from the worktree's root:
 - `mise run //package/mvm/cli:build`
 - `mise run //package/mvm/cli:lint:types`
 - `mise run //package/mvm/cli:lint:oxlint`
-- `node src/the-mvm-command-runs-the-source-beside-it.unit.test.ts`
-  from the package folder,
+- `node src/the-mvm-command-runs-the-source-beside-it.unit.test.ts` from the package folder,
   after the build
 - `mise run //package/mvm/cli:test:unit`,
   three times over the round
 
 and the real command,
 from the worktree's root:
-`./node_modules/.bin/mvm --help` and `./node_modules/.bin/mvm --backend libvirt list`
-both answered.
+`./node_modules/.bin/mvm --help` and `./node_modules/.bin/mvm --backend libvirt list` both answered.
 
 The unit suite's first run ended red in one file this change does not touch:
-`src/cli-session-daemon.unit.test.ts` failed
-"starts one unit when two processes find no daemon at the same time"
+`src/cli-session-daemon.unit.test.ts` failed "starts one unit when two processes find no daemon at the same time"
 with `expected [] to have a length of 1 but got +0`.
 The second run of the same code passed in 27.40 s,
 the run after the merge into `main` passed in 27.06 s,
@@ -223,20 +214,17 @@ The case starts two CLIs at once and expects exactly one of them to lose the uni
 the stand-in `systemd-run` settles the claim with an exclusive create,
 `{ flag: \'wx\' }` in the program text it writes
 (`src/fixture.fake-systemd-run.ts`),
-so a run in which the first CLI has finished before the second reaches the start
-has no loser to find,
+so a run in which the first CLI has finished before the second reaches the start has no loser to find,
 and how many files run beside it decides how often that happens.
 Whether this change makes it more likely is not measured:
 separating the two arms needs a campaign of repeated suite runs,
 which this round's rules ban,
-so a later round should measure it or make the case start its two CLIs in a way that
-cannot serialize.
+so a later round should measure it or make the case start its two CLIs in a way that cannot serialize.
 
 ## What a published `mvm` would need
 
 Node refuses TypeScript under `node_modules`,
-so a `bin` naming `src/cli.ts` works only where the package is never installed from a
-registry,
+so a `bin` naming `src/cli.ts` works only where the package is never installed from a registry,
 which is what `private: true` states
 (`doc/decision/npm-publishing.md`,
 "Published surface is the built artifact;
@@ -244,8 +232,7 @@ which is what `private: true` states
 
 The tarball would not be enough either:
 the manifest's `files` is `["dist/final", "LICENSES"]`,
-so a `pnpm pack` of this package now carries a launcher whose `../../../src/cli.ts` is not in
-the tarball.
+so a `pnpm pack` of this package now carries a launcher whose `../../../src/cli.ts` is not in the tarball.
 No task checks it.
 `npm:package:pack` in the root `mise.toml` takes a package name by hand and nothing calls it,
 and the changeset release path skips a private package,

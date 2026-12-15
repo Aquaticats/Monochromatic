@@ -30,10 +30,8 @@ The shared `@monochromatic-dev/config-oxlint` package enables the TSDoc rules it
 and keeps the yield rules off because `@yields` is not part of TSDoc.
 
 The package default export resolves to the prebuilt,
-self-contained
-`dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
-TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for
-development.
+self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
+TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Rules
 
@@ -65,8 +63,7 @@ development.
 - **multiline-blocks**:
    requires multiline format for all TSDoc comments and auto-fixes single-line blocks to star-less body lines
 - **no-multi-asterisks**:
-   disallows `** text` lines (doubled canonical prefixes) while permitting literal-leading Markdown such as
-  `**Note**`
+   disallows `** text` lines (doubled canonical prefixes) while permitting literal-leading Markdown such as `**Note**`
 - **tag-lines**:
    requires blank comment lines before block tags
 - **empty-tags**:

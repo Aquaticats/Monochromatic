@@ -10,8 +10,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    creates and starts a new VM (image plus,
    for hetzner,
    `server_type`/`location`),
-   with optional `vcpus` and `memory` floors that each backend sizes as the
-   CLI's `--vcpus` and `--memory` do:
+   with optional `vcpus` and `memory` floors that each backend sizes as the CLI's `--vcpus` and `--memory` do:
    exactly those on libvirt,
    the smallest server type that fits on hetzner,
    and the cheapest size that fits on ovh,
@@ -33,10 +32,8 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    `run_in_vm` takes no size word at all,
    so its refusal names the variable alone.
    The answer names the size the machine was made with,
-   in the line the CLI
-   prints for the same create,
-   because a caller that never sees that line would otherwise learn only that
-   something was created.
+   in the line the CLI prints for the same create,
+   because a caller that never sees that line would otherwise learn only that something was created.
    `network` says what the guest's network is:
    `user` is the default,
    QEMU user-mode networking (SLIRP) for outbound internet access;
@@ -68,8 +65,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    without creating anything.
    Mirrors the CLI's `mvm sizes`:
    on libvirt the exact numbers a guest is allocated,
-   on hetzner the server types that fit ordered by their own hourly price with
-   the smallest marked,
+   on hetzner the server types that fit ordered by their own hourly price with the smallest marked,
    and on ovh the sizes that fit ordered cheapest first by the whole hour
    OVHcloud bills with the one a create would take marked.
    Called with neither floor it prints what the default floors of 4 vCPUs and 8 GiB select,
@@ -91,8 +87,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
 
 Every tool requires a `backend` argument (`libvirt`,
 `hetzner`,
-or
-`ovh`).
+or `ovh`).
 There is no default,
 and a call that names none is refused before any backend is resolved:
 neither a local guest nor a rented machine starts by omission,
@@ -112,10 +107,8 @@ The advertised schema lists `backend` as required,
 so a client that validates locally refuses such a call too.
 It mirrors the CLI's `--backend` selection,
 which also has no default.
-Since
-nothing records which backend a VM lives on,
-pass the same `backend` to
-follow-up tool calls that you used in `create_vm`.
+Since nothing records which backend a VM lives on,
+pass the same `backend` to follow-up tool calls that you used in `create_vm`.
 
 ## Backends
 
@@ -124,8 +117,7 @@ follow-up tool calls that you used in `create_vm`.
    Linux only.
 - **hetzner**:
    Hetzner Cloud over the HTTP API;
-   requires `HCLOUD_TOKEN` and an
-  OpenSSH 9.0+ client.
+   requires `HCLOUD_TOKEN` and an OpenSSH 9.0+ client.
    Provisions real,
    billed servers.
    Tunables:
@@ -135,12 +127,10 @@ follow-up tool calls that you used in `create_vm`.
 ## Tests
 
 The package's own suites never reach a backend.
-`src/tool-handlers.unit.test.ts` replaces the registry entry of every kind the CLI registers with
-one inert stand-in,
+`src/tool-handlers.unit.test.ts` replaces the registry entry of every kind the CLI registers with one inert stand-in,
 and `src/index.unit.test.ts` names a kind nothing answers to.
 Every kind is replaced rather than only the one the cases name,
-because a handler call that reached a kind left real would be a call into the machine the suite
-runs on:
+because a handler call that reached a kind left real would be a call into the machine the suite runs on:
 on 2026-11-28 a run of these cases from a branch whose resolver still answered a default for an
 unnamed backend started a real libvirt template build on the project's own host.
 

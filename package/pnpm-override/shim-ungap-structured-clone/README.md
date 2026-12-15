@@ -9,8 +9,7 @@ identical to what the upstream package's default export resolves to
 on every runtime where native `structuredClone` exists
 (Node 17+,
 Bun,
-all modern browsers per the Firefox ESR 140 baseline
-in `PHILOSOPHY.browser-support.md`).
+all modern browsers per the Firefox ESR 140 baseline in `PHILOSOPHY.browser-support.md`).
 
 `pnpm-workspace.yaml` substitutes the deprecated upstream package with this shim
 via `overrides: { '@ungap/structured-clone': 'link:package/pnpm-override/shim-ungap-structured-clone' }`.

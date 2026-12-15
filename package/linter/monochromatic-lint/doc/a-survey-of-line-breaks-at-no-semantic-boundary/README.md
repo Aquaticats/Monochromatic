@@ -26,8 +26,7 @@ A break is counted when all of these hold:
   is not one of `,` `.` `;` `:` `?` `!`.
   That is the set `markdown_break_points.rs` breaks after.
 
-The harness reads Markdown and Rust doc comments through the linter's own
-`MarkdownSource` and `processors::extract`,
+The harness reads Markdown and Rust doc comments through the linter's own `MarkdownSource` and `processors::extract`,
 so a paragraph and a doc comment are the ones the rule sees.
 It resolves each path's configuration through `config_lookup` and `config_match`,
 so a path the configuration ignores or turns the rule off for is netted out.
@@ -83,8 +82,7 @@ not a grammar;
 whether these are the boundaries `AGENTS.md` rule MD1 means is the owner's question.
 
 Each break also carries the width of its **clause**:
-the run of lines from the previous line ending at a break point or a hard break
-to the next one,
+the run of lines from the previous line ending at a break point or a hard break to the next one,
 joined with single spaces,
 after each line's own indentation,
 plus the paragraph's continuation indent.
@@ -154,8 +152,7 @@ into the same folder,
 and it is kept beside this file as `reported-paragraphs-after-the-fix-config.jsonc`.
 A control copy goes through the same invocation as the copies,
 so the measurement can be seen to see a fix run:
-its text is
-`Aaa bbb, the` / `ccc ddd eee.`,
+its text is `Aaa bbb, the` / `ccc ddd eee.`,
 the unfixed copy holds one break at no boundary and the fixed copy holds none,
 and the harness asserts both that the copy changed and that it now holds zero.
 
@@ -172,8 +169,7 @@ and on the control measurement kept beside this survey.
 Part of the `10,028` remaining breaks may therefore sit in paragraphs the fix leaves reported,
 and the population after a full fix run is at most `220,235`.
 
-The reported breaks that remain are the post-fix count of each file
-less the breaks that were already quiet in it.
+The reported breaks that remain are the post-fix count of each file less the breaks that were already quiet in it.
 That subtraction is sound in one direction only:
 a join is attached to a break one pass plans,
 so a fix never removes a break outside a paragraph the rule reports,
@@ -209,8 +205,7 @@ and the `1,524` is a floor on what it joins.
   the one-rule configuration the after-the-fix measurement used,
   copied from the harness's own constant.
 - `repository-configuration-on-package-git-policy-cli.jsonl`:
-  what the repository's own configuration reports on `package/git-policy/cli`
-  at the recorded commit,
+  what the repository's own configuration reports on `package/git-policy/cli` at the recorded commit,
 which is the figure the proposal quotes for the tree not being green.
 - `figures-the-survey-does-not-count/`:
   the command and output of every figure this proposal quotes that the survey does not count itself,
@@ -241,8 +236,7 @@ and it differs from the harness the recorded run used in five hunks:
 three for the after-the-fix control
 (the control text,
 the count it expects,
-and passing the control copy through the same fix run as the copies)
-and two for the host prefix
+and passing the control copy through the same fix run as the copies) and two for the host prefix
 (the join is asked with the host's own prefix,
 and a Rust doc comment carries it).
 The recorded run used this file as `bc5b4ca2ba` holds it,
@@ -295,8 +289,7 @@ git worktree add .claude/worktrees/line-break-survey-rerun bc5b4ca2bae7fc5bb8047
    ```
 
 1.
-   Change this constant in `src/markdown_fragment_joins.rs`
-   from `2` to `usize::MAX`.
+   Change this constant in `src/markdown_fragment_joins.rs` from `2` to `usize::MAX`.
    This is the only lifted guard,
    and this edit is the reason the removal count is a model:
 

@@ -2,18 +2,14 @@
 
 Each capture below is kept on one line,
 however long,
-because a wrap would change the text the
-tests compare.
+because a wrap would change the text the tests compare.
 
 Every fixture text this package tests against is recorded here.
-A captured text carries the run
-folder whose `summary.json` holds it under `${HOME}/temp/agent`,
-the file’s modification date and its
-length in characters;
+A captured text carries the run folder whose `summary.json` holds it under `${HOME}/temp/agent`,
+the file’s modification date and its length in characters;
 the tests cite this file instead of a run folder that cleanup removes.
 A text with no capture carries either the installed Pi file and line that produces it,
-or a statement that
-it is made up and the boundary it tests.
+or a statement that it is made up and the boundary it tests.
 
 ## OpenAI’s policy stop
 
@@ -27,21 +23,17 @@ field `modelError`:
 
 The text alone is recorded,
 not the wire event that carried it:
-it begins with the sentence and
-carries no status prefix.
+it begins with the sentence and carries no status prefix.
 
 ```text
 This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. If you’re doing authorized security work that requires more cyber permissive safeguards, apply for Daybreak access via https://platform.openai.com/settings/organization/status-and-access before retrying.
 ```
 
 The suite also composes a 503 whose body opens with this advisory,
-`503: ` followed by the
-recorded advisory (`src/transient-refusal.unit.test.ts` `OPENING_IN_503`).
-That composite is not a
-capture:
+`503: ` followed by the recorded advisory (`src/transient-refusal.unit.test.ts` `OPENING_IN_503`).
+That composite is not a capture:
 the advisory is the recorded text of this section,
-and the `503: ` prefix is the installed
-Completions adapter's own formatting.
+and the `503: ` prefix is the installed Completions adapter's own formatting.
 Boundary:
 OpenAI's opening outranks a transient status,
 so the request ends at the member that produced it with the rewritten stop instead of moving on.
@@ -53,8 +45,7 @@ so the request ends at the member that produced it with the rewritten stop inste
   138 characters.
 
 The quoted form `429 "..."` is the other way a recorded refusal begins;
-ten recorded values carry
-it and 201 begin `429: {`.
+ten recorded values carry it and 201 begin `429: {`.
 
 ```text
 429 "You've exceeded your subscription rate limits. Upgrade, or try again later. You can view your usage at https://synthetic.new/billing"
@@ -67,8 +58,7 @@ it and 201 begin `429: {`.
   795 characters.
 
 It names `retry_strategy.suggested_initial_delay_s`,
-the provider-given delay the plugin takes as
-the member’s hold.
+the provider-given delay the plugin takes as the member’s hold.
 
 ```text
 429: {"type":"rate_limit_error","code":"concurrent_budget_exceeded","message":"Concurrent limit reached for deepseek-ai/DeepSeek-V4.1-Flash: 6/6 slots in use. Wait for a request to complete and retry. Your subscription is in overage with auto-renew off, so pay-as-you-go limits apply until it renews. Turn auto-renew back on to restore your account level's limits: https://docs.neuralwatt.com/billing/account-levels#overage-with-auto-renew-off","retry_strategy":{"type":"concurrent_drain","suggested_initial_delay_s":1,"max_delay_s":30,"backoff":"exponential","backoff_base":2,"jitter":true},"retryable":true,"context":{"budget":6,"in_flight":6,"model":"deepseek-ai/DeepSeek-V4.1-Flash","limit_type":"concurrent","tpm_window_tokens":0,"tpm_limit":5242880,"floor":5,"burst":6,"burst_shed":false}}
@@ -127,8 +117,7 @@ not a body that is itself a JSON string.
 
 Pi 1.7.0's overflow list reads none of its words
 (`@earendil-works/pi-ai` dist/utils/overflow.js),
-so the pool reads this text itself (`SIZE_REFUSAL_WORDINGS` in `src/rate-limit-evidence.ts`) beside
-Pi's own detector,
+so the pool reads this text itself (`SIZE_REFUSAL_WORDINGS` in `src/rate-limit-evidence.ts`) beside Pi's own detector,
 and the text is replayed by `src/size-refusal-fixture.ts` as `SIZE_REFUSAL`.
 
 ## A member's server error, quoted form
@@ -418,13 +407,11 @@ what the sentence says is that no request can be served until the balance is pai
 
 Captured on 2026-11-26 on this machine,
 node v26.13.1 with the undici it bundles,
-by driving the
-installed `openai-completions` and `openai-responses` adapters over real loopback sockets and over
+by driving the installed `openai-completions` and `openai-responses` adapters over real loopback sockets and over
 undici-shaped failures,
 then reading the terminal `errorMessage` the pool reads.
 Both adapters reported every text identically.
-The driving script is kept as
-`capture-transport-errors.ts` in the round folder of issue 6515's round
+The driving script is kept as `capture-transport-errors.ts` in the round folder of issue 6515's round
 (2026-11-26).
 
 Measured on a real socket or real resolver,
@@ -432,8 +419,7 @@ so the shape is what Pi produces rather than a guess:
 
 - `Connection error.: connect ECONNREFUSED 127.0.0.1:<port>`,
   a closed loopback port.
-  The port is
-  bound at capture time,
+  The port is bound at capture time,
   so the suites replay `127.0.0.1:443` instead.
 - `Connection error.: read ECONNRESET`,
   a loopback server that accepted and closed without a byte.
@@ -445,16 +431,14 @@ so the shape is what Pi produces rather than a guess:
   the host's own resolver.
 
 Reproduced from an undici-shaped fetch failure,
-because this host cannot make the transport raise
-them:
+because this host cannot make the transport raise them:
 a black-hole address answered `connect ENETUNREACH` here,
 and `EAI_AGAIN` needs a resolver
 that fails temporarily rather than denying a name.
 
 - `Request timed out.: Connect Timeout Error (attempted address: stand-in.example:443, timeout: 10000ms) (UND_ERR_CONNECT_TIMEOUT)`,
   which is byte for byte the text the live failure of 2026-11-26 recorded,
-  with the host and port
-  replaced.
+  with the host and port replaced.
   The wrapper sentence is the `openai` SDK's `APIConnectionTimeoutError` default
   (`openai` 7.59.0 `core/error.mjs`),
   and the parenthesised code is Pi's `withCauseDetail`.
@@ -462,22 +446,19 @@ that fails temporarily rather than denying a name.
 
 The suites replay all six from one fixture (`src/transport-failure-fixture.ts`),
 and `src/adapter-transport-failure.unit.test.ts` reads every text back from both adapters,
-so a change in
-Pi's formatting fails that suite rather than silently disabling the move.
+so a change in Pi's formatting fails that suite rather than silently disabling the move.
 
 ## Texts taken from the installed Pi, with file and line
 
 These stand for Pi's own behaviour.
 The source is the installed build,
 not a capture;
-each line was
-read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.2 in this worktree's
+each line was read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.2 in this worktree's
 `node_modules`.
 
 - The pool's provisional window and output limit
   (`src/model-pools.ts`):
-  Pi's own fallback for a model that declares
-  no window,
+  Pi's own fallback for a model that declares no window,
   `dist/core/provider-composer.js` `modelFromJson`.
   No file in this package states it as a literal since 2026-11-30.
   The build asks the installed release for the pair,
@@ -511,8 +492,7 @@ read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.
   `'timed out'`,
   `'server_busy'`,
   `'ResourceExhausted'`,
-  the fetch and
-  HTTP/2 phrasings):
+  the fetch and HTTP/2 phrasings):
   the same classifier's patterns,
   `dist/utils/retry.js`.
 - The default stand-in member windows and output limits,
@@ -520,12 +500,10 @@ read at `@earendil-works/pi-coding-agent` 1.5.2 and `@earendil-works/pi-ai` 1.5.
   (`src/stand-in-pi-fixture.ts`):
   the installed provider catalogs,
   `@earendil-works/pi-ai` `dist/providers/data/*.json`,
-  and the member extension sources under
-  `package/pi-plugin/`.
+  and the member extension sources under `package/pi-plugin/`.
 - The members both pools ask,
   in their order (`src/member-order-fixture.ts`):
-  `.agents/skills/pi-as-subagent`
-  `SKILL.md`,
+  `.agents/skills/pi-as-subagent` `SKILL.md`,
   section "Who writes and who reviews",
   as that file cites its owner decisions.
 - Qwen's `Requests rate limit exceeded` wording and its one-minute advice
@@ -546,8 +524,7 @@ Each is here so a reader never mistakes it for evidence.
   a 429 body.
   Boundary:
   the installed adapter's refusal formatting,
-  compared byte for byte in
-  `src/adapter-refusal.unit.test.ts`.
+  compared byte for byte in `src/adapter-refusal.unit.test.ts`.
 - `Fixture system instruction` and `Fixture request` (`src/stand-in-pi-fixture.ts` `TRANSCRIPT`):
   boundary:
   the transcript object reaching a member is the one the caller supplied.
@@ -561,8 +538,7 @@ Each is here so a reader never mistakes it for evidence.
 - `503: {"error":{"message":"Request blocked by safety policy","type":"server_error"}}` and
   `503: {"error":{"message":"Upstream says a possible risk applies","type":"server_error"}}`
   (`src/transient-refusal.unit.test.ts` `POLICY_WORDED_503S`):
-  a capacity 503 whose body carries
-  policy wording.
+  a capacity 503 whose body carries policy wording.
   Boundary:
   the transient status the refusal opens with decides the handoff,
   so wording inside the body cannot turn it into a stop that ends the request at that member;
@@ -574,38 +550,31 @@ Each is here so a reader never mistakes it for evidence.
   the Cloudflare origin error headings.
   Boundary:
   the status a refusal opens with,
-  so the pool moves the request on before Pi's own classifier reads
-  `timed out`.
+  so the pool moves the request on before Pi's own classifier reads `timed out`.
   The wording is Cloudflare's published error page for each status
   (<https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/>,
   read 2026-11-19),
   and the `<status>: ` prefix is the installed adapter's formatting.
   No run folder still on this machine holds either text;
-  a measured 522 run that used the heading
-  verbatim is recorded in `doc/hybrid-native-virtual-model-prototype.md`,
-  under “Where this brief's
-  fact list is wrong”.
+  a measured 522 run that used the heading verbatim is recorded in `doc/hybrid-native-virtual-model-prototype.md`,
+  under “Where this brief's fact list is wrong”.
 - `429: OpenAI API error (523): upstream unavailable` and
   `429:openai api error (523): upstream unavailable` (`src/transient-refusal.unit.test.ts`):
   boundary:
   the refusal's own leading 429 decides,
   so a body that quotes a Responses failure label
   for a Cloudflare status stays a rate limit instead of becoming transient.
-  The unspaced spelling
-  writes the same quote with no space after the 429's colon,
+  The unspaced spelling writes the same quote with no space after the 429's colon,
   which no adapter writes.
 - `standin API error (523): origin is unreachable` (`src/transient-refusal.unit.test.ts`):
   a Responses failure label for a non-OpenAI provider.
   Boundary:
   the label opens the text,
-  so the pool
-  reads the status from it with no response exposed by the adapter.
+  so the pool reads the status from it with no response exposed by the adapter.
 - The `Retry-After` hold (`src/transient-refusal.unit.test.ts`,
-  the `transientHold` case) drives a
-  hand-made `onResponse` call on a 503.
+  the `transientHold` case) drives a hand-made `onResponse` call on a 503.
   No installed adapter makes that call,
-  because each calls the
-  hook after a successful response alone,
+  because each calls the hook after a successful response alone,
   as `README.md` states under "Changing limits".
   Boundary:
   the header path the plugin keeps for an adapter that starts exposing failed responses.
@@ -633,12 +602,10 @@ Each is here so a reader never mistakes it for evidence.
   `4290 tokens exceeded the window`
   (`src/routing.unit.test.ts` `TERMINAL_ERRORS`):
   boundary:
-  a failure is not a refusal unless it
-  opens with a status,
+  a failure is not a refusal unless it opens with a status,
   so a mention of 429,
   a timeout phrase,
-  a 400 that names no size and a number that
-  begins with 429 all end the request at that member.
+  a 400 that names no size and a number that begins with 429 all end the request at that member.
   A refusal for the size of the request is not one of these any more:
   `src/size-refusal.unit.test.ts` decides that case.
 - `500: {"error":{"message":"Internal server error","type":"server_error"}}`,
@@ -675,8 +642,7 @@ Each is here so a reader never mistakes it for evidence.
   the after-output case):
   the text a member exposes before its connection dies.
   Boundary:
-  a transport failure after output ends
-  the request at that member.
+  a transport failure after output ends the request at that member.
 - `Provider returned an error` (`src/routing.unit.test.ts`,
   `src/transient-refusal.unit.test.ts`):
   a failure whose text names no status.
@@ -706,8 +672,7 @@ Each is here so a reader never mistakes it for evidence.
   the current and previous weekly key names,
   and a request count at its limit.
   Their key names come from `doc/troubleshooting/synthetic-quota-weekly-block-renamed.md`;
-  that a depleted
-  window holds the member only when it also names a reset time is an inference recorded in the
+  that a depleted window holds the member only when it also names a reset time is an inference recorded in the
   fixture's own comment.
 - `Bearer stand-in-header-only`,
   `Basic stand-in`,
@@ -717,12 +682,10 @@ Each is here so a reader never mistakes it for evidence.
   `{ name: 'stand-in resolver failure' }`
   (`src/quota-auth-and-cancel.unit.test.ts`):
   boundaries:
-  a header-only bearer is used and unrelated
-  headers are not forwarded;
+  a header-only bearer is used and unrelated headers are not forwarded;
   a non-Bearer value,
   a resolver exception,
-  a registry refusal and a
-  non-Error transport failure all leave the member admitted and send no quota request.
+  a registry refusal and a non-Error transport failure all leave the member admitted and send no quota request.
 - `stand-in-outer-key`,
   `stand-in-outer-header`,
   `CREDENTIAL_MARKER` (`src/routing.unit.test.ts`):
@@ -730,8 +693,7 @@ Each is here so a reader never mistakes it for evidence.
   nothing the caller supplied as a credential reaches a member.
 - `tool-fixture` and `fixtureTool` (`src/routing.unit.test.ts`):
   boundary:
-  once a tool event was
-  exposed,
+  once a tool event was exposed,
   a failure ends the request at that member instead of being retried elsewhere.
 - `Request flagged as a possible risk`,
   `Rejected by the content-filter. Contact support.`,
@@ -755,8 +717,7 @@ Each is here so a reader never mistakes it for evidence.
   (`paddingOf`,
   `paddingAboveWindow`,
   `paddingBelowWindow`,
-  `paddingNearWindow`)
-  and `src/request-size.unit.test.ts` (`PADDING`):
+  `paddingNearWindow`) and `src/request-size.unit.test.ts` (`PADDING`):
   boundary:
   a request's estimated size,
   which decides whether a member's own window can hold it

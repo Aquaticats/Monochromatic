@@ -4,11 +4,9 @@ Read requested keys from the repository's sops/age-encrypted `.env.local.json`
 without loading the whole secret set and without mutating `process.env`.
 
 The reader never logs or throws a secret value.
-It returns only the keys the
-caller asked for,
+It returns only the keys the caller asked for,
 treats the store as encrypted-only,
-and resolves the age
-identity the same way mise does.
+and resolves the age identity the same way mise does.
 
 ## Install
 
@@ -47,8 +45,7 @@ Merge with the environment while preserving its precedence:
 const resolvedEnvironment = { ...env, ...values, };
 ```
 
-`values` contains only requested keys that were absent or blank in the passed
-environment and present in the store.
+`values` contains only requested keys that were absent or blank in the passed environment and present in the store.
 Callers therefore never need to decide
 which source wins.
 
@@ -58,18 +55,15 @@ which source wins.
 - `process.env` is never mutated.
   Pass `env` to read a different environment.
 - When every requested key already has a non-blank environment value,
-  the
-  store is not discovered,
+  the store is not discovered,
   read,
   or decrypted;
-  the result is
-  `{ values: {}, loaded: false }`.
+  the result is `{ values: {}, loaded: false }`.
 - No store means the same absent result,
   with no error.
 - A blank value in the environment counts as absent.
 - `loaded: true` means the store was decrypted and validated;
-  `path` is its
-  canonical real path.
+  `path` is its canonical real path.
 - The module caches nothing,
   hydrates nothing,
   and reloads nothing.
@@ -77,10 +71,8 @@ which source wins.
 ## Discovery
 
 An explicit `path` option is authoritative,
-and when it is absent a non-blank
-`env.ENV_LOCAL_JSON_PATH` supplies the same authoritative path,
-resolved
-against `cwd`.
+and when it is absent a non-blank `env.ENV_LOCAL_JSON_PATH` supplies the same authoritative path,
+resolved against `cwd`.
 Neither falls through to discovery,
 and a missing,
 unreadable,
@@ -92,16 +84,13 @@ discovery runs in this order:
 1. The nearest repository root,
    either a Git repository or a mise monorepo,
    that contains `.env.local.json`.
-   Outer repository roots are checked when
-   the nearest one has no store.
+   Outer repository roots are checked when the nearest one has no store.
 2. A bounded upward walk from `realpath(cwd)` that stops at the nearest of:
    the repository root when `cwd` is inside one,
-   `realpath(home)` when `cwd`
-   is under home,
+   `realpath(home)` when `cwd` is under home,
    or the filesystem root.
 
-A store found by the bounded walk outside any repository root logs a warning
-naming its path.
+A store found by the bounded walk outside any repository root logs a warning naming its path.
 A store in a repository subdirectory is still accepted.
 
 ## Identity resolution
@@ -120,10 +109,8 @@ in this order:
 5. `${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/age.txt`.
 
 A missing identity raises `EnvLocalJsonMissingIdentityError`,
-whose
-`candidates` list names every option consulted and why it was skipped.
-Key
-material never appears in that message.
+whose `candidates` list names every option consulted and why it was skipped.
+Key material never appears in that message.
 
 Only a curated environment reaches the sops child process:
 `PATH`,
@@ -131,19 +118,15 @@ Only a curated environment reaches the sops child process:
 `XDG_CONFIG_HOME`,
 `TMPDIR`,
 locale names,
-the mise tool locations and
-trusted-config path when set,
+the mise tool locations and trusted-config path when set,
 and the resolved identity variable.
-Unrelated
-credentials in the parent environment are not forwarded.
+Unrelated credentials in the parent environment are not forwarded.
 
 ## Encryption and validation
 
-The reader rejects a store before resolving an identity or running sops when
-the file is not valid JSON,
+The reader rejects a store before resolving an identity or running sops when the file is not valid JSON,
 has no top-level `sops` metadata object,
-lacks a
-version or MAC,
+lacks a version or MAC,
 or has no supported key group.
 
 After decryption it requires a JSON object whose every top-level value is:
@@ -153,8 +136,7 @@ After decryption it requires a JSON object whose every top-level value is:
 - not still prefixed with `ENC[`.
 
 Those failures are `EnvLocalJsonShapeError`.
-Decrypted content and sops output
-are never included in an error or log.
+Decrypted content and sops output are never included in an error or log.
 
 ## CLI
 
@@ -165,10 +147,8 @@ env-local-json edit .env.local.json
 ```
 
 It resolves the identity with the same precedence as the reader,
-then runs
-`sops edit` with inherited stdio and the curated child environment,
-keeping
-the user's `EDITOR` and `VISUAL`.
+then runs `sops edit` with inherited stdio and the curated child environment,
+keeping the user's `EDITOR` and `VISUAL`.
 The sops exit status is passed through.
 Malformed usage exits with status 2.
 
@@ -179,23 +159,16 @@ This replaces hardcoding `SOPS_AGE_KEY_FILE` in a `secrets:edit` task.
 `src/identity.ts`,
 `src/write.ts`,
 and the CLI are internal modules.
-They are
-reachable through `@monochromatic-dev/env-local-json-core/testing` for
-tests and migration tooling,
+They are reachable through `@monochromatic-dev/env-local-json-core/testing` for tests and migration tooling,
 not from the public index:
 
 - `resolveSopsIdentity({ env, home, })` returns the resolved identity.
-- `buildSopsChildEnv({ env, home, identity, interactive, })` returns the
-  curated child environment.
-- `writeEnvLocalJsonValues({ path, values, env, home, })` requires an
-  existing encrypted store,
-  copies it to a same-directory temporary file at
-  mode 0600,
+- `buildSopsChildEnv({ env, home, identity, interactive, })` returns the curated child environment.
+- `writeEnvLocalJsonValues({ path, values, env, home, })` requires an existing encrypted store,
+  copies it to a same-directory temporary file at mode 0600,
   applies each value with `sops set --value-stdin`,
-  and renames the
-  temporary file over the store atomically.
-  A failure removes the temporary
-  file and leaves the store untouched.
+  and renames the temporary file over the store atomically.
+  A failure removes the temporary file and leaves the store untouched.
 
 ## Errors
 
@@ -210,10 +183,8 @@ not from the public index:
 - `EnvLocalJsonDecryptError` - sops failed,
   timed out,
   was aborted,
-  or
-  exceeded the output bound;
-  `kind` and `exitCode` describe the failure
-  without sops output.
+  or exceeded the output bound;
+  `kind` and `exitCode` describe the failure without sops output.
 - `EnvLocalJsonShapeError` - decrypted content failed validation.
 
 ## Test fixtures
@@ -273,12 +244,9 @@ not credentials or real stores.
 
 Unit tests generate real age identities and sops ciphertext in `mktemp`
 directories and cannot pass without `sops` and `age-keygen`;
-a missing tool
-fails with the `mise install sops age` remediation.
-The repository's own
-store is never read or written.
-A container matrix test exercises the built
-artifact under Ubuntu as root and as a non-root user.
+a missing tool fails with the `mise install sops age` remediation.
+The repository's own store is never read or written.
+A container matrix test exercises the built artifact under Ubuntu as root and as a non-root user.
 
 Run,
 from the repository root:

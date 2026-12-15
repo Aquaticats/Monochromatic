@@ -2,8 +2,7 @@
 
 Formatter for hidden current local wall-clock time context payloads.
 
-This package lives under `package/agent-harness-shared/` because it is shared
-by multiple agent harness integrations.
+This package lives under `package/agent-harness-shared/` because it is shared by multiple agent harness integrations.
 It is currently published as `@monochromatic-dev/agent-harness-shared-current-time-context`;
 the path move is separate from any package-name migration.
 

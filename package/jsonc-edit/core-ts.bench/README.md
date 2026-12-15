@@ -6,8 +6,7 @@ This package holds the benchmark so the runtime package's `src/` stays pure prod
 (no benchmark,
 fuzz,
 or conformance tooling),
-which keeps a whole-package mutation run scoped
-to real runtime files.
+which keeps a whole-package mutation run scoped to real runtime files.
 See the fuzz and conformance sidecars for the other tooling.
 
 ## Run
@@ -20,5 +19,4 @@ It compares `parseJsonc` against microsoft `jsonc-parser` and `jsonc-eslint-pars
 document (where jsonc-edit takes the native `JSON.parse` fast-path) and a commented document
 (where it uses the structured parser).
 Numbers are machine-dependent;
-run the task to reproduce
-them locally.
+run the task to reproduce them locally.

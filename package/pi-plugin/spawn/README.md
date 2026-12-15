@@ -1,8 +1,7 @@
 # Pi Spawn
 
 Pi Spawn provides `spawn-pi`,
-a visible child Pi session launcher with first-result forwarding
-back into the parent Pi session.
+a visible child Pi session launcher with first-result forwarding back into the parent Pi session.
 
 ## Pi dependency trust
 
@@ -27,8 +26,7 @@ pi install ./package/pi-plugin/spawn
 ```
 
 The repository root depends on this package as a workspace dev dependency,
-so `pnpm install`
-links `spawn-pi` into `node_modules/.bin` for normal repo shells.
+so `pnpm install` links `spawn-pi` into `node_modules/.bin` for normal repo shells.
 
 For local development without installing:
 
@@ -37,8 +35,7 @@ pi -e ./package/pi-plugin/spawn/src/index.ts
 ```
 
 When the extension starts in an interactive Pi session,
-it symlinks `spawn-pi` to
-`~/.local/bin/spawn-pi` if no `spawn-pi` command is already on `PATH`.
+it symlinks `spawn-pi` to `~/.local/bin/spawn-pi` if no `spawn-pi` command is already on `PATH`.
 Built package installs expose `dist/final/node/cli.mjs` as the command;
 source-mode development uses `src/cli.ts`,
 which has a Node shebang.
@@ -59,15 +56,13 @@ The command prints:
 
 A new terminal window opens with `pi` running the given prompt.
 After the child Pi agent loop finishes its first response,
-the parent extension
-uses Pi's `sendMessage` API to inject a visible custom message containing the child session id,
+the parent extension uses Pi's `sendMessage` API to inject a visible custom message containing the child session id,
 session file,
 and last assistant message.
 
 If no parent Pi session mapping exists,
 `spawn-pi` prints a warning,
-launches the child Pi
-without result forwarding,
+launches the child Pi without result forwarding,
 and prints:
 
 ```json
@@ -133,23 +128,19 @@ then delivers the formatted result as a `spawn-pi` custom message with `triggerT
 - If no parent session mapping exists,
    `spawn-pi` falls back to an unlinked child Pi session.
   The child terminal still opens,
-   but no spawn state is written and no result is injected back
-  into the parent session.
+   but no spawn state is written and no result is injected back into the parent session.
 - Result forwarding is first-result forwarding.
    After the parent consumes a child result,
   later manual conversation inside that child terminal is not reported through the same spawn id.
 - The process-tree lookup uses Linux `/proc`.
    If that fails,
-   the CLI falls back to the most
-  recently written PID mapping,
+   the CLI falls back to the most recently written PID mapping,
    which is suitable for one active parent Pi session.
 - The child must load this extension.
-   The parent extension passes `--extension <current extension path>`
-  to the child,
+   The parent extension passes `--extension <current extension path>` to the child,
    which covers local development and package installs.
 - `terminal-exec` opens a real terminal window.
-   Do not use `spawn-pi` when a background
-  noninteractive result is desired;
+   Do not use `spawn-pi` when a background noninteractive result is desired;
    use Pi print or JSON mode instead.
 
 ## Development

@@ -331,8 +331,7 @@ and 390-pixel layout in light and dark themes.
 All 12 diagrams pass geometry and narrow-screen keyboard scrolling in both themes.
 No page or console errors were reported.
 The retained [question overview](ground-up-rebuild-review/complete-review-frontier-dark.png)
-and [individual-call diagram](ground-up-rebuild-review/individual-chart-grouping-dark.png)
-show the revised scope;
+and [individual-call diagram](ground-up-rebuild-review/individual-chart-grouping-dark.png) show the revised scope;
 corresponding light captures and every question panel are retained beside them.
 The Markdown renderer passes this inventory and the other affected documents.
 

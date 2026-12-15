@@ -94,12 +94,10 @@ The judge picks one of the following situations.
   or that evidence releases the wait.
   Without evidence it blocks and the reminder tells the agent to list the peer sessions.
   A `ListAgents` result counts only when it lists a busy peer session,
-  and evidence from before the last human turn
-  does not count.
+  and evidence from before the last human turn does not count.
   The hook reads the Code Mode `ListAgents` record captured from Claude Code 2.1.347 (a virtual assistant call
   answered by a virtual user record with `toolUseResult.sections`);
-  the shape of a direct `ListAgents` call
-  outside Code Mode was not captured and is not recognized.
+  the shape of a direct `ListAgents` call outside Code Mode was not captured and is not recognized.
   A peer message counts from its queued `<cross-session-message>` record in the current turn.
 - `pauses_for_handoff` and `work_closed` release the turn.
 

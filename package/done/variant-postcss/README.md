@@ -1,8 +1,7 @@
 # Done (PostCSS `@apply` comparison variant)
 
 PostCSS-pipeline implementation of `../app`,
-kept as a reference point for
-comparing CSS frameworks at full-app scale.
+kept as a reference point for comparing CSS frameworks at full-app scale.
 Same product spec,
 AI prompts,
 database schema,
@@ -17,8 +16,7 @@ This README only documents what this variant changes.
 `../app` is the canonical implementation and uses h-css (typed TypeScript composition;
 see `PHILOSOPHY.css.md`).
 This `done-postcss` package implements the same UI using the PostCSS `@mixin` + `@apply`
-pipeline (via `@monochromatic-dev/css-cli`) so reviewers can diff the two approaches
-side by side at the same scale.
+pipeline (via `@monochromatic-dev/css-cli`) so reviewers can diff the two approaches side by side at the same scale.
 
 The package is kept buildable while the comparison is useful.
 It is not part of the shipped product and should not be extended with `done`-only features.
@@ -27,37 +25,29 @@ It is not part of the shipped product and should not be extended with `done`-onl
 
 ### CSS authoring
 
-- `done` writes mixins as TypeScript functions returning `CssDeclarations`
-  in `src/client/mixins.ts`,
+- `done` writes mixins as TypeScript functions returning `CssDeclarations` in `src/client/mixins.ts`,
    composed via object spread.
-  `done-postcss` writes them in `src/client/mixins.css` with `@define-mixin` /
-  `@apply` syntax.
+  `done-postcss` writes them in `src/client/mixins.css` with `@define-mixin` / `@apply` syntax.
 - `done` builds global styles inside TypeScript (`styles.ts` plus per-layer modules).
-  `done-postcss` writes them in `src/client/styles.css` and imports the compiled
-  output with `with { type: 'text' }`.
+  `done-postcss` writes them in `src/client/styles.css` and imports the compiled output with `with { type: 'text' }`.
 - Component-level Shadow DOM styles in `done` are `$({ rule, decls, children })` calls
   with typed value constructors (`cssRem`,
    `cssVar`,
    `cssInt`).
-  In `done-postcss` they are ``css(`@apply --foo; ...`)`` template strings expanded
-  at runtime by `build-tool-css`.
+  In `done-postcss` they are ``css(`@apply --foo; ...`)`` template strings expanded at runtime by `build-tool-css`.
 
 ### Build pipeline
 
 - `done` has no `build:css` task and no startup CSS step;
-   h-css emits CSS inside the
-  TypeScript bundles at build time,
+   h-css emits CSS inside the TypeScript bundles at build time,
    or inline at SSR time.
-- `done-postcss` has a `mise run build:css` task that compiles `styles.css` into
-  `dist/css/`,
-   and `src/server.ts` calls `buildCSS()` at startup to refresh the
-  compiled output.
+- `done-postcss` has a `mise run build:css` task that compiles `styles.css` into `dist/css/`,
+   and `src/server.ts` calls `buildCSS()` at startup to refresh the compiled output.
 
 ### Dependencies
 
 - `done` depends on the workspace's shared `@monochromatic-dev/hyperscript-core`.
-- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and
-  `postcss`,
+- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and `postcss`,
    plus the `@monochromatic-dev/rolldown-plugin-import-attributes`
   devDependency that lets client code import pre-built CSS via `with { type: 'text' }`.
 

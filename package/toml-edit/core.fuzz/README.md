@@ -1,7 +1,6 @@
 # @monochromatic-dev/toml-edit-core.fuzz
 
-Property-based verification campaign for
-[`@monochromatic-dev/toml-edit-core`](../core/README.md).
+Property-based verification campaign for [`@monochromatic-dev/toml-edit-core`](../core/README.md).
 
 Non-runtime sidecar,
 mirroring `logger.fuzz`,

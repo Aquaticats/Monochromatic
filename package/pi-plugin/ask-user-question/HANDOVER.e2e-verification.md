@@ -2,8 +2,7 @@
 
 ## What this proves
 
-This procedure verifies the installed extension
-through a real fullscreen Pi session
+This procedure verifies the installed extension through a real fullscreen Pi session
 and Nano selected by user-level config.
 It covers multiline submission,
 cancellation,
@@ -23,8 +22,7 @@ TODO
 2. Run `mise run //package/pi-plugin/ask-user-question:build`.
    The command should exit successfully and list `index.mjs` and `answer-helper.mjs`.
 3. Run `pi list`.
-   The output should contain
-   `/var/home/user/Monochromatic/package/pi-plugin/ask-user-question`.
+   The output should contain `/var/home/user/Monochromatic/package/pi-plugin/ask-user-question`.
 4. Confirm `~/.pi/agent/extensions/pi-ask-user-question.json` contains `{"editor":"nano"}`.
    The effective editor override should be Nano.
 5. Close any stale Ghostty answer window.

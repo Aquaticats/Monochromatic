@@ -18,16 +18,12 @@ that container is untrusted:
 - Any anomaly (per-mutant timeout,
    runtime error,
    restore failure,
-   container failure)
-  re-runs the shard remainder in fresh half-size shards;
-   bisection bottoms out at
-  single-mutant shards,
+   container failure) re-runs the shard remainder in fresh half-size shards;
+   bisection bottoms out at single-mutant shards,
    so every mutant eventually gets an untainted position-1 run
   if needed.
-- Every Survived and final Timeout result is confirmed as the first mutant in a
-  fresh container before being reported.
-   Killed results are accepted from any
-  shard position.
+- Every Survived and final Timeout result is confirmed as the first mutant in a fresh container before being reported.
+   Killed results are accepted from any shard position.
 
 ## Statuses and reporting
 
@@ -45,8 +41,7 @@ position,
 rerun count,
 confirmed flag.
 Exit code is zero when the run completes (survivors included);
-nonzero only on
-infrastructure failure.
+nonzero only on infrastructure failure.
 
 ## Work-tree copy
 
@@ -66,8 +61,7 @@ and generated directories such as `node_modules` and `dist` stay excluded as a s
 
 Each mutant is checked with `tsgo --noEmit --incremental --project` inside the
 shard container (warm `.tsbuildinfo` from the baseline check);
-non-compiling
-mutants are reported as compileError and skip test execution.
+non-compiling mutants are reported as compileError and skip test execution.
 
 ## Usage
 
@@ -87,10 +81,8 @@ Flags:
 `--shard-size` (default 16),
 `--containers` (concurrent shard containers,
 default 2),
-`--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/
-`--session-timeout-seconds` (per-container caps),
-`--timeout-ms` (per-mutant
-floor) and `--timeout-factor` (multiple of baseline test time),
+`--memory`/`--cpus`/`--pids-limit`/`--work-tmpfs-size`/ `--session-timeout-seconds` (per-container caps),
+`--timeout-ms` (per-mutant floor) and `--timeout-factor` (multiple of baseline test time),
 `--selinux-relabel`,
 `--skip-image-build`,
 `--report <file>`.
@@ -106,10 +98,8 @@ which has no weight option) is bounded to 4 GiB and 4 CPUs
 
 Test selection:
 `<stem>.unit.test.ts` plus dot-sidecars
-(`<stem>.regression.unit.test.ts`) plus package-level
-`src/integration.unit.test.ts` when present.
-Files no test selects skip
-containers entirely;
+(`<stem>.regression.unit.test.ts`) plus package-level `src/integration.unit.test.ts` when present.
+Files no test selects skip containers entirely;
 their mutants report as confirmed survivors.
 
 ## Suppression
@@ -119,15 +109,11 @@ their mutants report as confirmed survivors.
 export const label = 'exact copy matters here';
 ```
 
-`mutation-test-disable-next-line [families] [-- reason]` suppresses the next
-line;
-`mutation-test-disable-file [families] [-- reason]` suppresses the whole
-file.
+`mutation-test-disable-next-line [families] [-- reason]` suppresses the next line;
+`mutation-test-disable-file [families] [-- reason]` suppresses the whole file.
 Bare directives suppress every family;
-unknown family names throw at
-enumeration.
-Suppressed mutants land in the report's `ignored` bucket with
-their reasons.
+unknown family names throw at enumeration.
+Suppressed mutants land in the report's `ignored` bucket with their reasons.
 
 ### Suppressing one replacement
 
@@ -187,8 +173,7 @@ method,
 arrow,
 regex.
 The regex family is a reduced-scope token mutator (quantifier swaps,
-anchor
-drops,
+anchor drops,
 escape-class negations),
 not a weapon-regex port.
 
@@ -199,7 +184,6 @@ not a weapon-regex port.
 parser JS bindings,
 oxc-parser then and yuku-parser now,
 return UTF-16 string offsets,
-so the
-splicer works on JS string slices,
+so the splicer works on JS string slices,
 not Buffers).
 Integration expectations live in `package/mutation-test/cli.fixture`.

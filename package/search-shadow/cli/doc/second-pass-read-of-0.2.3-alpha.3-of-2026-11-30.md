@@ -18,8 +18,7 @@ It changes nothing in the repository and files nothing.
 Finished at 2026-11-30T18:41:17-05:00 (`date --iso-8601=seconds`).
 The probe files made while reading (the ripgrep manual,
 fixture programs,
-a FIFO) were deleted from the scratch folder
-afterwards,
+a FIFO) were deleted from the scratch folder afterwards,
 and the one background search a probe left was stopped;
 this file is all that remains.
 
@@ -71,8 +70,7 @@ and `src/policy.rs` kept the invocation record and the choice of policy by tool 
   `src/lib.rs`,
   `src/priority.rs`,
   `src/shadow_identity.rs`,
-  and the test files
-  `src/policy_tests.rs`,
+  and the test files `src/policy_tests.rs`,
   `src/link_tests.rs`,
   `src/real_binary_tests.rs`,
   `src/shadow_identity_tests.rs`,
@@ -166,8 +164,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   and `bash` stops with `bad interpreter` and status 126.
   Two edges of that paragraph are in finding L5.
 - The new test goes red for the reason it claims:
-  with the old mode test the `011` candidate is chosen and the run
-  ends with status 126,
+  with the old mode test the `011` candidate is chosen and the run ends with status 126,
   where the program behind it prints.
   The control `runs_the_first_candidate_the_caller_may_execute` and the guard `skips_a_candidate_that_is_a_shadow`
   each fail under one wrong implementation (skip everything,
@@ -193,8 +190,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   The two claims `link.rs` makes of `mpm-shadow` (`remove_older_archives` in `published_archive.rs`,
   `link_stable_programs` in `install_archive.rs`) both exist at the newer tag and say what `link.rs` says.
 - The repair keeps the rule of the release before it:
-  `is_a_shadow_link` still accepts a symlink that resolves to this
-  program,
+  `is_a_shadow_link` still accepts a symlink that resolves to this program,
   a symlink whose target is spelled `…/search-shadow` (the dangling case),
   or one that leads to a shadow;
   anything else is left alone (`leaves_a_dangling_link_to_another_program_alone` holds the last).
@@ -214,8 +210,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
 - Answers the earlier read's finding 4 (issue 6772) for every link written from now on.
   It does not and cannot repair the links already written in other checkouts:
   the earlier round measured 128 dangling links in 52 worktree folders,
-  and they stay dangling until
-  `search-shadow link` is run in each.
+  and they stay dangling until `search-shadow link` is run in each.
   The README says exactly that (section "After an install or an upgrade"),
   and the merge message leaves the question
   whether one install should repair the other checkouts' folders with the owner.
@@ -223,8 +218,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
 ### 3. The pipe refusal and the wide-walk refusal read ripgrep's flag values (merge `b4a0743b6f`, issues 6770 and 6771): sound, with L2
 
 - The vocabulary in `src/rg_flags.rs` was checked against `rg --generate man` of ripgrep 16.0.0 by hand,
-  apart from the
-  crate's own test:
+  apart from the crate's own test:
   - Long flags:
     the manual names 152 flags besides prose `--print0`;
     the source's `KNOWN_LONG_FLAGS` holds 152;
@@ -232,8 +226,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   - Long flags with a value:
     39 are written `--name=VALUE` in the manual's synopses;
     the source's `VALUE_LONG_FLAGS` holds those 39 and `--maxdepth`,
-    which the manual gives only as prose (the alias of
-    `--max-depth`).
+    which the manual gives only as prose (the alias of `--max-depth`).
   - One-letter flags:
     the manual's synopses show 42 letters;
     `KNOWN_SHORT_LETTERS` holds the same 42.
@@ -244,8 +237,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   `--file - a.txt`,
   `-f- a.txt`,
   `--in - needle`,
-  `--in0 - needle` set
-  `stdin_marker_named`,
+  `--in0 - needle` set `stdin_marker_named`,
   so no pipe refusal;
   `-G '*.txt' needle`,
   `--max-bytes 10000 needle`,
@@ -263,8 +255,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   `rg --in paths.txt` alone is an error "requires at least one pattern",
   so the file's paths are not taken as a pattern;
   `rg --in empty.txt needle` is an error "requires at least one path",
-  so `paths_from_a_flag` may over-count when the
-  list is empty,
+  so `paths_from_a_flag` may over-count when the list is empty,
   which only declines a refusal.
 - The decline rule (`unknown_flag_seen`) is safe in the direction that matters here:
   with the ripgrep this vocabulary was taken from,
@@ -272,8 +263,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   so the real tool decides and walks nothing.
 - No argument is rewritten,
   reordered or dropped on the way to ripgrep:
-  `launch.rs` and `announce.rs` pass the original
-  `OsString` list (`command.args(arguments)`),
+  `launch.rs` and `announce.rs` pass the original `OsString` list (`command.args(arguments)`),
   and the policy reads lossy copies and only decides.
   So there is no path in this release by which a search returns the wrong lines.
 - Tests:
@@ -288,8 +278,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
 
 - The rule (`arrival_marker.rs:330-360`,
   `arrival_stop`):
-  an arrival meant for this process stops when the marker holds
-  no tool name (`NoToolName`),
+  an arrival meant for this process stops when the marker holds no tool name (`NoToolName`),
   when it holds this shadow's own name (`SameTool`),
   or when its count is 8 or more
   (`TooManyHops`);
@@ -301,8 +290,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   exec start:
   the shadow `egrep` execs the script,
   the script execs the `grep` link in the same process,
-  and
-  `is_meant_for` (Exec compares own process number and birth) is true;
+  and `is_meant_for` (Exec compares own process number and birth) is true;
   names differ (`egrep` against `grep`),
   count is 1;
   the `grep` shadow runs,
@@ -311,15 +299,12 @@ and the release's own evidence for the fifth is thinner than its merge message r
   Spawn start (`egrep --version`):
   the script is the child,
   `exec grep` keeps the child's number,
-  and the marker
-  names the parent (Spawn compares the parent),
+  and the marker names the parent (Spawn compares the parent),
   so the same decision is made.
 - The older-release direction:
   an older shadow (any of the four crates,
-  alpha.2 or before) that this release's shadow
-  starts reads the new marker with `splitn(4, ' ')`,
-  takes the two new keyed fields as part of the starter's identity
-  text,
+  alpha.2 or before) that this release's shadow starts reads the new marker with `splitn(4, ' ')`,
+  takes the two new keyed fields as part of the starter's identity text,
   finds the marker meant for it,
   and stops,
   as before.
@@ -330,8 +315,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
   (`a_marker_from_an_older_release_with_no_tool_name_stops_the_shadow`).
 - A marker a person's environment already carries is ignored unless its process number and its birth identity match
   the current process (Exec) or its parent (Spawn);
-  `mark_start` reads an inherited count only through the same
-  `arrival_at_this_process()`,
+  `mark_start` reads an inherited count only through the same `arrival_at_this_process()`,
   so a stale or foreign marker adds no count (but see L4:
   no test holds that).
   A forged count cannot overflow:
@@ -346,8 +330,7 @@ and the release's own evidence for the fifth is thinner than its merge message r
 - The four crates carry byte-identical copies:
   git blob ids of `src/shadow_identity.rs`,
   `src/shadow_identity_tests.rs`,
-  `tests/shadow_identity_copies.rs` and the six files under `src/shadow_identity/` are equal across
-  `search-shadow`,
+  `tests/shadow_identity_copies.rs` and the six files under `src/shadow_identity/` are equal across `search-shadow`,
   `cargo-shadow`,
   `mpm-shadow` and `pnpm-shadow` at the newer tag.
 - Answers the earlier read's finding 1 (issue 6769):
@@ -359,11 +342,9 @@ and the release's own evidence for the fifth is thinner than its merge message r
 ### 5. The copies check compares the whole shared folder (merge `f9c9ad9609`, issue 6784): the check is sound, its record is thin
 
 - `tests/shadow_identity_copies.rs` enumerates this crate's `src/shadow_identity/` and each sibling's,
-  names a file in
-  one set only (both directions),
+  names a file in one set only (both directions),
   compares the bytes of every file in both,
-  and still compares the three listed files
-  outside the folder.
+  and still compares the three listed files outside the folder.
   A tenth file in one crate alone fails the suites of the other three and its own.
   It panics rather than passes when a folder cannot be read or resolved.
   That is the right shape.
@@ -428,8 +409,7 @@ in the scratch folder,
   status 1.
 
 So a person who starts a search through the shadow and then runs `pkill rg`,
-`killall rg` or `pgrep -x rg` to stop
-it matches nothing (`pgrep` run;
+`killall rg` or `pgrep -x rg` to stop it matches nothing (`pgrep` run;
 `pkill` and `killall` match on the same name,
 by reading,
 not run);
@@ -438,8 +418,7 @@ not run);
 The same fact is what makes the container check hang (the recorded run:
 `pgrep --newest --exact grep` answers nothing,
 so the check's `kill` has no target and `wait` never returns),
-so `mise run //package/search-shadow/cli:test:container`
-cannot finish on this release.
+so `mise run //package/search-shadow/cli:test:container` cannot finish on this release.
 
 What would mend it:
 a design choice for the owner,
@@ -448,8 +427,7 @@ Either the start keeps a path whose last segment is the tool's name (the way a s
 with the arrival marker covering the window between check and start),
 or the limit is accepted and written down.
 Either way the README should say what `comm` shows,
-and the container check's two `pgrep --newest --exact` lines
-should match on the full command line.
+and the container check's two `pgrep --newest --exact` lines should match on the full command line.
 Measured,
 not from reading alone,
 apart from `pkill` and `killall`.
@@ -620,13 +598,11 @@ which answers only for exactly two letters after the dash (`policy.rs:228`:
 `stdin_marker_named` stays false,
 `a.txt` is one path,
 the pipe is a pipe,
-and the run ends at the pipe refusal with
-status 2 and a message that says the pipe would be dropped.
+and the run ends at the pipe refusal with status 2 and a message that says the pipe would be dropped.
 The spellings the tests hold (`-f-`,
 `-f -`,
 `--file=-`) work;
-`-f=-` is the one a person who writes `--file=-` by habit
-may type.
+`-f=-` is the one a person who writes `--file=-` by habit may type.
 Mend:
 also accept `letters[position + 1] == '=' && letters[position + 2] == '-'` with length `position + 3`.
 
@@ -667,8 +643,7 @@ the end-to-end case with the same dropped-pipe message this finding quotes.
 which is what ends a ring of programs that hand the search to one another."
 
 `arrival_marker.rs:471-477` reads the inherited count through `arrival_at_this_process()`,
-which is true only for the
-process the marker names (Exec) or its direct child (Spawn).
+which is true only for the process the marker names (Exec) or its direct child (Spawn).
 A wrapper that starts the next shadow as a child,
 `egrep "$@"` without `exec`,
 is another process:
@@ -676,8 +651,7 @@ the marker is not meant for it,
 the count restarts at 1,
 the same-name rule does not apply,
 and the ring does not end.
-That is the older rule's behaviour too (`README.md:230` says a script the real tool runs "is further down and
-passes"),
+That is the older rule's behaviour too (`README.md:230` says a script the real tool runs "is further down and passes"),
 so nothing regressed;
 but the sentence promises more than the mechanism holds.
 By reading,
@@ -759,12 +733,10 @@ Unapproved and non-final.
   the three manual tests print `skipping:` and return,
   so they pass.
   The vocabulary's only anchor is then absent,
-  and a version of ripgrep that differs from 16.0.0 makes the same tests
-  fail for a reason that is not a defect.
+  and a version of ripgrep that differs from 16.0.0 makes the same tests fail for a reason that is not a defect.
   The README names this ("holds it against the installed ripgrep's own `rg --generate man`") but not the skip.
 - `src/real_binary_tests.rs:143,178` and `tests/a_candidate_the_caller_may_not_execute.rs:306`:
-  the `011` and `411`
-  controls return when the caller is root.
+  the `011` and `411` controls return when the caller is root.
   A suite run as root (a container) is green with the new rule untested.
 - `tests/shim.rs:642` is not formatted:
   `fn runs_a_piped_search_whose_flag_the_shadow_does_not_know() {    let (root, path_variable) = make_world();`.
@@ -813,8 +785,7 @@ Unapproved and non-final.
 
 `README.md:162-170`:
 "which happens when its interpreter or its loader is gone,
-the search ends with exit code 126 …
-`bash` ends at such a candidate too,
+the search ends with exit code 126 … `bash` ends at such a candidate too,
 and `execvp`,
 which `env` uses,
 goes on only when the interpreter is missing …".
@@ -874,13 +845,11 @@ Unapproved and non-final.
 The fifth merge's message says the container check "has a record of its run".
 The record (`5f7953c339`,
 in a commit body,
-not in a doc) is of `da86d88cee` (2026-11-30T13:39:55-05:00) and ends
-at 31 PASS,
+not in a doc) is of `da86d88cee` (2026-11-30T13:39:55-05:00) and ends at 31 PASS,
 2 FAIL and a hang.
 The two failures are the arrival stop's,
 which the fourth merge removes,
-so a run at the release commit would no longer
-print them;
+so a run at the release commit would no longer print them;
 no run at `e36f056c84` or at any commit after the egrep merge is recorded.
 The hang is M1 and is still there.
 `mise.toml` `test:container` also still carries the two `pgrep --exact` snippets.
@@ -904,27 +873,23 @@ fails no check,
 and its last line is `Finished in 7.60s`.
 Its two lines that looked a process up by the kernel's own name
 (`pgrep --newest --exact grep`,
-`pgrep --newest --exact find`)
-look it up by its command line instead
+`pgrep --newest --exact find`) look it up by its command line instead
 (`pgrep --newest --full --exact "grep foo"`),
 which is right on a kernel that names the process after the link the start was given
 and on one that names it after the descriptor,
 and each of them prints the name the kernel gave the process,
 so the log says which kernel the check ran on.
-The whole output of that run is kept as
-`doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`.
+The whole output of that run is kept as `doc/container-check-runs/run-of-2026-11-30T19-34-29-05-00.txt`.
 A second run of the same check,
 from the merge commit `1523a8880c`,
-is kept as
-`doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`;
+is kept as `doc/container-check-runs/run-of-2026-11-30T19-56-16-05-00.txt`;
 it prints `PASS` 46 times,
 fails no check,
 and its last line is `Finished in 7.56s`.
 A third run,
 from `98eb709704`,
 the last commit of the branch after the second merge of `origin/main`,
-is kept as
-`doc/container-check-runs/run-of-2026-11-30T20-25-46-05-00.txt`,
+is kept as `doc/container-check-runs/run-of-2026-11-30T20-25-46-05-00.txt`,
 with the same 46 `PASS` lines and its own `Finished in 18.76s`.
 Beside the first run's output in that file are the two lines as 0.2.3-alpha.3 shipped them,
 run in the same container image against a program started the way that release started one:
@@ -1214,24 +1179,20 @@ as the brief for this round asked.
   except where a line above says "run".
 - No test or build was run,
   so whether the new tests are green,
-  and whether the red cases the merge messages report
-  are red,
+  and whether the red cases the merge messages report are red,
   is not checked here;
   each test was read only for what it can and cannot fail.
 - `euidaccess` for root,
   on a `noexec` mount,
   with an ACL,
-  and on a file system that records no permission bits
-  were not tried;
+  and on a file system that records no permission bits were not tried;
   the README's paragraphs on them rest on the system call's documented meaning.
 - A `PATH` that holds two shadow folders of different releases,
-  and an older `egrep` or `grep` shadow met by a newer one
-  in the same chain,
+  and an older `egrep` or `grep` shadow met by a newer one in the same chain,
   were reasoned (the older one stops,
   as before) and not run.
 - The `mpm-shadow` launcher behind `.cache/toolchain-bin/rg` was not fixtured;
-  whether an older `mpm-shadow` launcher
-  copes with the new marker rests on the sibling shim code,
+  whether an older `mpm-shadow` launcher copes with the new marker rests on the sibling shim code,
   which checks the marker only under the name `mpm`.
 - The aarch64 archive and the release workflow were not examined beyond the asset list and the sums file name;
   `tool_directory/current` behaviour under a different install route (not `mpm-shadow`'s archive route) was not read.
@@ -1239,8 +1200,7 @@ as the brief for this round asked.
   not from running them
   (only `pgrep --exact` was).
 - Whether a Claude Code Bash tool starts its commands with a pipe,
-  a file or no standard input (decides how often L1
-  bites) was not measured.
+  a file or no standard input (decides how often L1 bites) was not measured.
 - Files unchanged by the release and listed above as not read were not read.
 
 ## Issue 6780: the value options of `bfs` and a ripgrep configuration file (mended on 2026-11-30)
@@ -1301,8 +1261,7 @@ The parser test,
 `policy_find::tests::the_leading_flags_are_the_ones_bfs_help_names`,
 compares all three lists with `bfs -help` in both directions and skips when no bfs is on PATH.
 It ran here with bfs 4.1.7 on PATH and passed.
-The controls are
-`policy_walk_tests::find_start_points_skips_a_leading_value_option_and_its_value`,
+The controls are `policy_walk_tests::find_start_points_skips_a_leading_value_option_and_its_value`,
 `policy_walk_tests::refuses_a_bfs_whose_value_option_sits_before_a_wide_start_point`
 and `shim::refuses_a_wide_bfs_walk_whose_value_option_sits_before_the_start_point`.
 With `-S` and `-f` taken out of the separate-value list and `-S` out of the either-way list,

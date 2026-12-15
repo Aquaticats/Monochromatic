@@ -5,8 +5,7 @@ Per-page transfer-size audit for a built static site.
 ## What it does
 
 For each `.html` file under the given dist directory,
-sums the wire transfer size of the HTML itself plus every asset a browser
-would fetch to render it,
+sums the wire transfer size of the HTML itself plus every asset a browser would fetch to render it,
 then reports the distribution:
 `min`,
 `max`,
@@ -19,11 +18,9 @@ it treats the dist directory as a black box of HTML and adjacent assets.
 ## Wire size rule
 
 For each counted file,
-the script reports the size of the `.zst`
-companion when one exists alongside it on disk,
+the script reports the size of the `.zst` companion when one exists alongside it on disk,
 otherwise the raw size.
-This matches file servers that serve precompressed variants when the client
-advertises `Accept-Encoding: zstd`.
+This matches file servers that serve precompressed variants when the client advertises `Accept-Encoding: zstd`.
 
 ## Asset discovery
 
@@ -51,8 +48,7 @@ advertises `Accept-Encoding: zstd`.
 External URLs (`http://`,
 `https://`,
 `//cdn...`,
-`data:...`) and fragment-only
-references (`#id`) do not contribute to transfer weight and are omitted.
+`data:...`) and fragment-only references (`#id`) do not contribute to transfer weight and are omitted.
 
 ## Usage
 

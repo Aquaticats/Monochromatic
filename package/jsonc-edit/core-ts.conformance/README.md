@@ -6,13 +6,11 @@ so the runtime package's `src/` stays pure production code (and a whole-package 
 stays scoped to real runtime files).
 
 The corpus targets VS Code JSONC semantics:
-JSON plus `//` and block comments and trailing
-commas,
+JSON plus `//` and block comments and trailing commas,
 but not JSON5 (no single quotes,
 unquoted keys,
 or hex).
-Valid cases parse to an
-expected value;
+Valid cases parse to an expected value;
 invalid or JSON5-only cases throw.
 
 ## Run

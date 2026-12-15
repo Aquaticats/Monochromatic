@@ -45,8 +45,7 @@ The shape now follows `package/logger/core/DECISIONS.md`
    `#posix-path` (`node`:
    `node:path/posix`;
    `default`:
-   the pure-JS implementation)
-   and `#root-filesystem` (`node`:
+   the pure-JS implementation) and `#root-filesystem` (`node`:
    `node:fs/promises`;
    `default`:
    OPFS or an empty backend).
@@ -171,8 +170,7 @@ The shape now:
    `readSymbolicLink`,
    `exists`,
    `isDirectory`,
-   `isFile`)
-   and drops `resolvePath`:
+   `isFile`) and drops `resolvePath`:
    both adapters implemented it with the same POSIX arithmetic,
    so the Git marker resolves gitfile and `commondir` targets through `#posix-path`.
 - `createMemoryRootFilesystem({ files, directories, links })` is the third adapter,
@@ -239,19 +237,16 @@ Measured on 2026-09-08:
 
 ## ensureFile's create is exclusive, and the parent is created only when a create needs it (2026-11-09)
 
-`ensureFile` decided to create the file from a `stat` result and then opened
-it with flag `w`,
+`ensureFile` decided to create the file from a `stat` result and then opened it with flag `w`,
 which truncates.
 The `stat` proved absence only at that moment:
-a second writer that created and wrote the file in between had its contents
-destroyed,
+a second writer that created and wrote the file in between had its contents destroyed,
 measured as 40 truncations in 40 interleaved rounds against the previous code.
 
 The shape now:
 
 - `ensureFile` creates with flag `wx`,
-   so an entry that appears in the window is reported as `EEXIST` instead of
-   being opened for writing.
+   so an entry that appears in the window is reported as `EEXIST` instead of being opened for writing.
    `EEXIST` falls back to the existing-entry path:
    re-stat,
    refuse a non-file,
@@ -272,8 +267,7 @@ The shape now:
     refusing `EACCES` again would instead break a parent that holds traverse
     but not write,
     which the previous code repaired.
-- A path that `EEXIST` reported while `stat` reports no entry is a symbolic
-   link whose target is absent,
+- A path that `EEXIST` reported while `stat` reports no entry is a symbolic link whose target is absent,
    since `stat` follows links.
    Its target is created with flag `a`:
    an append creates the file when it is absent and writes nothing to a file
@@ -298,25 +292,21 @@ Rejected shapes:
 ## One `?query` suffix policy for the ensure and empty families (2026-11-09)
 
 `ensurePath` parsed the path as given,
-so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created
-a file literally named `x.js?raw`,
+so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created a file literally named `x.js?raw`,
 while `emptyPath` stripped the suffix and truncated the unrelated `dist/x.js`.
-A caller that ensured a bundler-style spelling and then emptied it lost the
-contents of a file it never named.
+A caller that ensured a bundler-style spelling and then emptied it lost the contents of a file it never named.
 
 The shape now:
 
 - `query-suffix.ts` owns the spelling:
    `stripQuerySuffix` cuts everything from the first `?`,
-   and every function in both families calls it before parsing a path or
-    touching the disk.
+   and every function in both families calls it before parsing a path or touching the disk.
    `ensurePath` decides file or directory from the stripped path,
     so `.js?raw` is a file and `logs?raw` a directory,
     the same decision `emptyPath` makes.
 - Each function returns the spelling it was given,
    suffix included.
-   `emptyPath` returned the stripped path down the directory branch and the
-    given spelling down the file branch,
+   `emptyPath` returned the stripped path down the directory branch and the given spelling down the file branch,
     which the function's own documentation contradicts;
     both branches now return the given spelling.
 

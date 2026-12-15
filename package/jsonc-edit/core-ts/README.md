@@ -10,11 +10,9 @@ queryable data.
 
 Sibling of `@monochromatic-dev/toml-edit-core`.
 Where `toml-edit` wraps a third-party parser and offers byte-identical splice,
-`jsonc-edit`
-keeps a hand-written parser whose distinctive value is a normalized comment model:
+`jsonc-edit` keeps a hand-written parser whose distinctive value is a normalized comment model:
 every object key and every value carries at most one comment,
-and stacked `//` or `//region`
-lines merge into a single comment.
+and stacked `//` or `//region` lines merge into a single comment.
 Ownership follows lines:
 a comment before a separator belongs to the key or value it precedes,
 and one after a separator on a later line belongs to the next key,
@@ -34,24 +32,20 @@ and comment-as-data API,
 with unit tests co-located in this package and property,
 conformance,
 benchmark,
-and
-coverage-gate tooling in sidecar packages (see below).
+and coverage-gate tooling in sidecar packages (see below).
 See `doc/handover/jsonc-edit.md` for the build history.
 
 ## Tooling sidecars
 
-This package's `src/` is kept pure runtime code so a whole-package mutation run stays scoped
-to real runtime files.
+This package's `src/` is kept pure runtime code so a whole-package mutation run stays scoped to real runtime files.
 The non-runtime tooling lives in per-concern sidecar packages beside it:
 
 - `@monochromatic-dev/jsonc-edit-core-ts.fuzz`:
-   fast-check property tests (round-trip and the STB
-  comment-safety guard),
+   fast-check property tests (round-trip and the STB comment-safety guard),
    the run budget,
    and the deterministic V8 coverage-reachability gate.
 - `@monochromatic-dev/jsonc-edit-core-ts.bench`:
-   the parse benchmark against microsoft
-  `jsonc-parser` and `jsonc-eslint-parser`.
+   the parse benchmark against microsoft `jsonc-parser` and `jsonc-eslint-parser`.
 - `@monochromatic-dev/jsonc-edit-core-ts.conformance`:
    the curated JSONC conformance corpus.
 
@@ -69,26 +63,21 @@ mise run //package/jsonc-edit/core-ts:test:mutation -- --full-suite
 `edit`,
 `comment`),
 not per source file,
-so every source file must run
-against the whole unit suite rather than a filename-stem-matched subset.
+so every source file must run against the whole unit suite rather than a filename-stem-matched subset.
 
 The harness also includes the sidecar packages' `*.unit.test.ts` files as mutant killers (it
 discovers sibling `jsonc-edit.<concern>` packages automatically),
-so the property and conformance
-suites participate even though they live outside the runtime package.
+so the property and conformance suites participate even though they live outside the runtime package.
 
 The branch-level unit suite drives the whole-package score to 95.76% (474 killed,
 12 survived,
 9 timeout,
 588 compile-error).
-Every remaining survivor is a verified equivalent mutant (no test
-can distinguish it,
+Every remaining survivor is a verified equivalent mutant (no test can distinguish it,
 for example a loop bound guarded by an `undefined` check or a log-only string)
 and every timeout is an infinite-loop mutant that Stryker's default scoring counts as killed.
-So
-every non-equivalent mutant is killed.
-The equivalents and timeouts are enumerated with their
-proofs in `doc/handover/jsonc-edit.md`,
+So every non-equivalent mutant is killed.
+The equivalents and timeouts are enumerated with their proofs in `doc/handover/jsonc-edit.md`,
 and a survivor-triage pitfall (per-operand mutants that
 look like a harness bug) is written up in `doc/troubleshooting/stryker-survivor-triage.md`.
 
@@ -99,8 +88,7 @@ look like a harness bug) is written up in `doc/troubleshooting/stryker-survivor-
    and write,
    and are addressable as data by path.
 - Every document parses structurally,
-   so clean and commented input keep the same number
-  spellings,
+   so clean and commented input keep the same number spellings,
    comment ownership and nesting limit.
 - Runs in every modern environment:
   zero runtime dependencies,
@@ -108,8 +96,7 @@ look like a harness bug) is written up in `doc/troubleshooting/stryker-survivor-
 - Canonical write model:
   unedited values keep their raw scalar text,
    all comments are preserved,
-   and formatting is
-  deterministic.
+   and formatting is deterministic.
   This is not byte-identical splice;
   whitespace between tokens is normalized.
 
@@ -139,8 +126,7 @@ const text = jsoncStringify({ state: next, },);
 The lower-level `parseJsonc` (returning a `JsoncValue`) and `emitJsoncValue` are also
 exported for callers that do not need the edit state.
 
-A path segment addresses a record member with a string and an array element with
-a non-negative integer.
+A path segment addresses a record member with a string and an array element with a non-negative integer.
 `-1`,
 a fraction,
 `NaN`,
@@ -174,11 +160,9 @@ An earlier revision took a native `JSON.parse` shortcut for comment-free documen
 measured roughly 11055 ops/s on clean input.
 That shortcut was removed because it dropped unedited number spellings (`1e0` emitted as
 `1`) and bypassed the 512-container nesting limit,
-both of which the supported behavior
-requires.
+both of which the supported behavior requires.
 The roughly fourfold clean-input cost is the measured price of that correctness;
-run the task
-to reproduce the numbers locally,
+run the task to reproduce the numbers locally,
 since they are machine-dependent.
 
 ## Comment model
@@ -196,23 +180,19 @@ Every node may carry a `comment` of type `inline`,
 `block`,
 or `mixed`.
 Record keys are themselves comment-bearing,
-so `{ /* a */ "k": /* b */ "v" }` attaches
-`a` to the key and `b` to the value.
+so `{ /* a */ "k": /* b */ "v" }` attaches `a` to the key and `b` to the value.
 Duplicate keys are malformed input:
-the behavior is undefined and not a supported
-contract.
+the behavior is undefined and not a supported contract.
 Correctly handling malformed JSON or JSONC is not a design goal,
 so which member a read,
 edit or delete resolves to when a key repeats is unspecified.
 Every document takes the same structured parse path,
-so clean and commented input cannot
-diverge.
+so clean and commented input cannot diverge.
 
 ## Owner answers of 2026-11-10
 
 - Asked what deleting a JSONC array index past the end should do (issue 1409),
-  the owner answered at
-  2026-11-10T08:10:46-05:00:
+  the owner answered at 2026-11-10T08:10:46-05:00:
   "TypeScript reports an error".
   So `delete(doc, ['list', 5])` throws
   `JsoncPathNotFoundError` in TypeScript and returns `PathNotFound` in the Rust port.

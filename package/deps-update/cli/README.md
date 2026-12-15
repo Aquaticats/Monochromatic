@@ -36,8 +36,7 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
      `pnpm-lock.yaml`,
      `.npmrc`,
      `.pnpmfile*`,
-     and every workspace project's `package.json`)
-     into a temporary directory,
+     and every workspace project's `package.json`) into a temporary directory,
      and runs `pnpm update --recursive --lockfile-only --config.minimum-release-age-strict=false` there.
      In loose mode pnpm appends each immature pick to that copy's `minimumReleaseAgeExclude`.
 5.  Reports each appended version with its registry publish time,

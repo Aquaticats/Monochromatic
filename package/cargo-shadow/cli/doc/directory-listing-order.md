@@ -18,8 +18,7 @@ A directory made as the replacement protocol leaves one
 (the target `Cargo.lock`,
 a sibling `.{name}.shadow-{suffix}.tmp` swapped into place,
 then the displaced file hard-linked to `Cargo.lock.displaced`,
-then the temporary unlinked)
-answered in name order three times and reversed five times in eight rounds
+then the temporary unlinked) answered in name order three times and reversed five times in eight rounds
 (`getdents64` through `os.scandir`,
 measured 2026-11-27).
 The answer was not a property of that directory alone:

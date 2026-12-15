@@ -113,8 +113,7 @@ which is why a member Pi adds would fail only in those six.
   then that the Advisor tool's question parameter exists.
 - `package/pi-plugin/guardrail/src/mise.verify-extension.ts:151`.
   The same 33 members and the same names,
-  reading the level `'high'` and recording
-  `provider:complete-provider` for any provider object.
+  reading the level `'high'` and recording `provider:complete-provider` for any provider object.
   Asserts one expected name,
   `event:tool_call`.
   Installs `HOME` through a disposable that restores it.
@@ -126,8 +125,7 @@ which is why a member Pi adds would fail only in those six.
   The same,
   with `'high'`,
   a provider identity of the name or the object's `id`,
-  and a recorded
-  `thinking-level:set`;
+  and a recorded `thinking-level:set`;
   the factory call is bounded at 15s because it reads a live listing.
   Asserts `provider:neuralwatt`,
   `event:session_start` and `event:session_shutdown`.
@@ -141,8 +139,7 @@ which is why a member Pi adds would fail only in those six.
   and a snapshot function for the registrations.
   Asserts two tool names are present and,
   unlike every other one of the fifteen,
-  that no other
-  registration exists.
+  that no other registration exists.
   Sets `HOME` and changes the working folder to the throwaway folder,
   and restores neither.
 
@@ -150,8 +147,7 @@ which is why a member Pi adds would fail only in those six.
 
 Each casts a partial object,
 so none of them would report a member Pi adds,
-and a few record a
-member whose signature Pi declares differently.
+and a few record a member whose signature Pi declares differently.
 
 - `package/pi-plugin/advisor/src/extension.unit.test.ts:270`.
   Provides `on`,
@@ -164,8 +160,7 @@ member whose signature Pi declares differently.
   `appendEntry`.
   Records tool names with their `execute`,
   command names with their handler,
-  renderer types and
-  event handlers per event.
+  renderer types and event handlers per event.
   Asserts the registrations and then drives the recorded handlers.
 - `package/pi-plugin/advisor/src/operation-failure-accounting.unit.test.ts:13`.
   Provides `on` (one handler per event) and `appendEntry`.
@@ -176,8 +171,7 @@ member whose signature Pi declares differently.
   keeping an array per event.
   Asserts exactly one handler for `agent_settled`,
   no other event,
-  and then drives the handler
-  through an injected delivery boundary.
+  and then drives the handler through an injected delivery boundary.
 - `package/pi-plugin/ask-user-question/src/mise.verify-extension.ts:134`.
   Provides `registerTool` (captured whole) and `on` (the event name).
   Asserts one tool,
@@ -232,8 +226,7 @@ member whose signature Pi declares differently.
   Asserts exactly one command,
   no tool,
   exactly two entry renderers,
-  and the exact event inventory
-  with its handler counts.
+  and the exact event inventory with its handler counts.
 - `package/pi-plugin/goal/src/completion.unit.test.ts:301`.
   Provides `on` (arrays per event) and `registerTool` (a count).
   Asserts no tool is registered and drives the settlement handlers.
@@ -272,8 +265,7 @@ member whose signature Pi declares differently.
   for its own provider.
 - `package/pi-plugin/spawn/src/pi-test-harness.ts:344`.
   Provides 24 members with `sendMessage` recording message and options,
-  and wraps each captured
-  handler for `session_start`,
+  and wraps each captured handler for `session_start`,
   `session_shutdown` and `agent_end`.
   Asserts three registrations,
   then drives two handlers with fixture events and contexts.
@@ -303,8 +295,7 @@ member whose signature Pi declares differently.
 ### What is not a fake, and why the count is 28 and not more
 
 - `package/pi-plugin/advisor/src/verify-host-fixture.ts` and
-  `package/pi-plugin/bash-poke/src/busy-agent-host-fixture.ts` are extensions loaded into a real
-  Pi host,
+  `package/pi-plugin/bash-poke/src/busy-agent-host-fixture.ts` are extensions loaded into a real Pi host,
   registering scripted providers behind a guard variable.
 - `package/pi-plugin/openai-fast/src/host-fixture-session.ts` drives real SDK sessions and reads
   the real `ExtensionAPI` the session hands it.
@@ -318,24 +309,19 @@ published as `@monochromatic-dev/pi-shared-extension-verification`.
 
 The name follows the repository's rules:
 one folder segment per word and each singular,
-and the package name is `@monochromatic-dev/` plus
-the path under `package/` with `/` turned to `-`.
+and the package name is `@monochromatic-dev/` plus the path under `package/` with `/` turned to `-`.
 It sits in `package/pi-shared`,
 the home the owner chose on 2026-12-01,
-beside `model-review` and
-`subagent-driver`.
+beside `model-review` and `subagent-driver`.
 It says what the contents do:
 it verifies built Pi extensions,
-holding the fake host the
-verification runs against and the runner that runs it.
+holding the fake host the verification runs against and the runner that runs it.
 
 The way not taken is a name for the host alone,
 `package/pi-shared/fake-pi-host`.
 It reads well for the mechanism but not for the work,
-and it hides the runner that every plugin's
-`verify:extension` task now imports;
-the cost of the chosen name is that a reader who wants only the
-host finds it under a word about the verification.
+and it hides the runner that every plugin's `verify:extension` task now imports;
+the cost of the chosen name is that a reader who wants only the host finds it under a word about the verification.
 
 ## What the host offers, and what a plugin opts into
 
@@ -345,35 +331,28 @@ and `api` is an `ExtensionAPI` declared whole.
 
 - Every member is implemented,
   so a member Pi adds,
-  removes or retypes is a compile error in this
-  package alone.
+  removes or retypes is a compile error in this package alone.
   Two siblings build the members,
-  one for what registers something and one for what
-  answers a read or changes state,
-  and `fake-extension-host.ts` joins them into the interface's
-  type;
+  one for what registers something and one for what answers a read or changes state,
+  and `fake-extension-host.ts` joins them into the interface's type;
   the join is the single place a new member must be answered.
 - Every call is recorded with its member,
   its arguments and,
   for a registration,
-  the name the fakes
-  of 2026-12-01 compared.
+  the name the fakes of 2026-12-01 compared.
   The names are exactly theirs,
-  including `unevent:<event>` for the answer
-  `on` gives back.
+  including `unevent:<event>` for the answer `on` gives back.
 - Every handler is kept per event,
   in registration order,
   none dropped,
   so a duplicate is visible.
 - `handlerFor({ event, lookup })` answers one handler by the lookup the plugin states,
-  and the two
-  lookups of 2026-12-01 are both available:
+  and the two lookups of 2026-12-01 are both available:
   `exactly-one` and `first`.
   An event with no handler,
   or a duplicate under `exactly-one`,
   throws `HandlerLookupError` naming the event,
-  the count and the
-  lookup.
+  the count and the lookup.
   Moved on 2026-12-06:
   `handlerFor({ event })` answers the one handler an event carries,
   and an event that carries none or more than one throws `HandlerLookupError`,
@@ -385,19 +364,15 @@ and `api` is an `ExtensionAPI` declared whole.
 
 A plugin opts into three fields of `FakeExtensionHostOptions` beyond the two it must state:
 `onMessageSent` (the spy `bash-poke` and `spawn` carry today),
-`settings` (what `getSettings()`
-answers) and `mcpServers` (what `getMcpServers()` answers).
+`settings` (what `getSettings()` answers) and `mcpServers` (what `getMcpServers()` answers).
 
 ## The points this round decided nothing about
 
 Issue 621 lists four defects in how the fakes verified,
-and its triage comment of 2026-10-20 names
-two more decisions:
+and its triage comment of 2026-10-20 names two more decisions:
 the strict lookup of a handler by type and scope,
-and the contract for restoring
-process-wide state.
-The owner's answer of 2026-12-01 says a round that builds the host decides
-neither the four nor the two,
+and the contract for restoring process-wide state.
+The owner's answer of 2026-12-01 says a round that builds the host decides neither the four nor the two,
 and this round decided none of them:
 each is a value a plugin states,
 and `policy.ts` names the values with the plugins that behave that way.
@@ -410,21 +385,17 @@ and `policy.ts` names the values with the plugins that behave that way.
   and `search-fetch` states `refused`
   while `spawn` states `accepted`.
 - The leak of the throwaway `HOME` and the working folder (one of the four),
-  and the restore
-  contract the triage comment names.
+  and the restore contract the triage comment names.
   `guardrail` set `HOME` and put it back;
   `search-fetch` set it,
   changed the working folder and restored neither;
-  twelve of the fourteen verifications that faked
-  the host set no `HOME` at all.
+  twelve of the fourteen verifications that faked the host set no `HOME` at all.
   `processState` is `'unchanged'`,
-  `'home-restored'` or
-  `'home-and-directory-left-changed'`,
+  `'home-restored'` or `'home-and-directory-left-changed'`,
   and the runner installs the throwaway folder only for the two
   that name one.
   `search-fetch` keeps its leak,
-  `spawn` keeps setting only its own
-  `PI_CODING_AGENT_DIR` through its own disposable,
+  `spawn` keeps setting only its own `PI_CODING_AGENT_DIR` through its own disposable,
   and no plugin's answer is imposed on another.
   Moved on 2026-12-06:
   `search-fetch` states `'home-restored'`,
@@ -432,27 +403,20 @@ and `policy.ts` names the values with the plugins that behave that way.
   and `installProcessState` installs a throwaway `HOME` and puts back the one it found.
   The sentences above name the values as they stood on 2026-12-01.
 - The extra assertion hook one package had and no other (one of the four).
-  Every plugin's own
-  assertions now sit in its `afterRegistration`,
-  so `advisor`'s tool-parameter check has a place that
-  is not a new fake,
+  Every plugin's own assertions now sit in its `afterRegistration`,
+  so `advisor`'s tool-parameter check has a place that is not a new fake,
   and no other plugin gains it.
 - The strict handler lookup,
   by type and by scope (one of the four,
-  and the first of the triage
-  comment's decisions).
-  `agent-settled-notification` required exactly one handler for its event and
-  threw on a second;
+  and the first of the triage comment's decisions).
+  `agent-settled-notification` required exactly one handler for its event and threw on a second;
   `current-time-context`,
   `spawn`,
-  `statusline` and `terminal-title` took the
-  first of any number;
+  `statusline` and `terminal-title` took the first of any number;
   `goal` counted every array.
-  The host keeps every handler and the plugin picks
-  `exactly-one` or `first`,
+  The host keeps every handler and the plugin picks `exactly-one` or `first`,
   so neither strictness nor scope is decided;
-  the type is the plugin's
-  own,
+  the type is the plugin's own,
   named at the call,
   because only the plugin knows which event it registered against.
 - How a provider registration is recorded (a divergence the issue lists).
@@ -462,22 +426,18 @@ and `policy.ts` names the values with the plugins that behave that way.
   `search-fetch` records `String(providerOrName)`;
   `model-retirement` keeps the whole object and its config.
   `recordsProviderAs` takes the first three,
-  and a plugin that keeps the object reads
-  `calls('registerProvider')`.
-  `search-fetch` states `name-or-string-form` and `spawn` states
-  `name-or-provider-id`,
+  and a plugin that keeps the object reads `calls('registerProvider')`.
+  `search-fetch` states `name-or-string-form` and `spawn` states `name-or-provider-id`,
   each its own fake's rendering,
   though neither registers a provider at load.
 - The thinking level a host reports before an extension sets one is not one of the six,
   but the fakes disagreed:
   `guardrail`,
   `neuralwatt`,
-  `qwen-token-plan-individual` and `thinking-default`
-  answered `'high'`,
+  `qwen-token-plan-individual` and `thinking-default` answered `'high'`,
   and `advisor`,
   `current-time-context`,
-  `search-fetch` and `spawn` answered
-  `'off'`.
+  `search-fetch` and `spawn` answered `'off'`.
   `thinkingLevel` is required,
   and both plugins this round moved state `'off'`.
 
@@ -490,25 +450,21 @@ and one whose fake was cast,
 
 The choice was measured two ways,
 because "the most of the host" has two readings,
-and they point
-differently.
+and they point differently.
 Both counts are from the files,
 read whole.
 
 What each verification would use of the host's facilities,
-counted one per facility a moved file
-would call or state:
+counted one per facility a moved file would call or state:
 registration recording,
 handler capture,
 the handler lookup,
-a tool definition
-read,
+a tool definition read,
 a provider registration recorded,
 the process-wide answer,
 the unexpected filter,
 the `requires` list and the `afterRegistration` hook.
-The module guard and the answer line every
-verification uses are left out of every count.
+The module guard and the answer line every verification uses are left out of every count.
 
 - `agent-settled-notification` and `model-retirement` reach 6.
 - `current-time-context`,
@@ -528,8 +484,7 @@ The pair this round moved,
 reaches 6.
 
 How many of the interface's 33 members each cast fake provides,
-which is how much of the host's
-recording surface a move would exercise:
+which is how much of the host's recording surface a move would exercise:
 
 - `spawn` and `current-time-context` provide 24.
 - `goal` provides 4;
@@ -544,34 +499,25 @@ Why `search-fetch` and `spawn` anyway:
 - `search-fetch` is the only one of the 28 fakes that compared a flat registration list and refused
   a name it did not expect,
   and one of the two that changed the working folder.
-  Moving it is what
-  turns the strict filter and the leak into values a plugin states,
-  and it is the only way to keep
-  both of issue 621's defect points visible in a moved verification this round.
+  Moving it is what turns the strict filter and the leak into values a plugin states,
+  and it is the only way to keep both of issue 621's defect points visible in a moved verification this round.
 - `spawn` is one of the two cast fakes that provide 24 members,
-  so it exercises the most of the
-  host's recording surface any cast fake can,
-  and its verification drives two lifecycle handlers
-  with fixture events and contexts.
+  so it exercises the most of the host's recording surface any cast fake can,
+  and its verification drives two lifecycle handlers with fixture events and contexts.
 - Between them they use registration recording for two kinds,
   the strict filter,
-  two of the three
-  process-wide answers,
+  two of the three process-wide answers,
   handler capture,
   the handler lookup and the `afterRegistration` hook.
 
 The way not taken is the one that scores higher by facility count:
 `search-fetch` with `model-retirement`,
-which reaches 7 instead of 6 and would exercise a provider
-registration recorded by identity.
-It was not taken because `model-retirement`'s cast fake provides
-3 of the 33 members,
+which reaches 7 instead of 6 and would exercise a provider registration recorded by identity.
+It was not taken because `model-retirement`'s cast fake provides 3 of the 33 members,
 so the move would prove less about the recording the host exists for,
 and its verification is the one that reads a whole provider config back;
-the cost of leaving it is that the
-provider recording stays unexercised by any moved verification this round,
-which is a point issue
-621 lists and which a later round can take with `neuralwatt`,
+the cost of leaving it is that the provider recording stays unexercised by any moved verification this round,
+which is a point issue 621 lists and which a later round can take with `neuralwatt`,
 `qwen-token-plan-individual` or `model-retirement`.
 
 ## What the whole-interface check found
@@ -594,17 +540,14 @@ was hiding three things that the whole interface reports:
 - its `on` answered nothing,
   where Pi answers the way back out of the registration.
   The fake's signature was the wrong one and the cast made it compile.
-  Nothing the plugin ships calls the
-  answer,
+  Nothing the plugin ships calls the answer,
   so no shipped behaviour changes;
   the verification's fake was the only thing wrong,
   and it is gone.
 - its `registerProvider` knew only the name form,
-  so a provider object would have been recorded as
-  `provider:[object Object]`;
+  so a provider object would have been recorded as `provider:[object Object]`;
   the plugin registers no provider,
-  so nothing was hidden from an
-  assertion either.
+  so nothing was hidden from an assertion either.
 - nine members were absent:
   `registerMarkdownTransformer`,
   `registerEntryRenderer`,
@@ -614,8 +557,7 @@ was hiding three things that the whole interface reports:
   `unregisterMcpServer`,
   `getMcpServers`,
   `registerVirtualModel` and `unregisterVirtualModel`.
-  The plugin calls none of
-  them,
+  The plugin calls none of them,
   so the gap was in what the verification could see,
   not in what the plugin does.
 
@@ -627,11 +569,9 @@ and the only shipped files this round changed are the two `mise.verify-extension
 ## What a later round must know
 
 - The subject names the extension in the answer line and in every failure,
-  and the runner also uses
-  it to name the throwaway folder.
+  and the runner also uses it to name the throwaway folder.
 - `expectedRegistrations` is compared without order,
-  which is what every fake but `search-fetch`
-  did.
+  which is what every fake but `search-fetch` did.
   A plugin that wants an exact list states `unexpectedRegistrations: 'refused'`;
   leaving it `accepted` is a choice,
   not a default.
@@ -646,8 +586,7 @@ and the only shipped files this round changed are the two `mise.verify-extension
   `neuralwatt` and `qwen-token-plan-individual`,
   `name-or-complete-provider-marker` for `guardrail` and `thinking-default`,
   and `name-or-string-form` for `search-fetch`.
-  A plugin that keeps the whole registration reads
-  `calls('registerProvider')`.
+  A plugin that keeps the whole registration reads `calls('registerProvider')`.
   Moved on 2026-12-06:
   `recordsProviderAs` is gone,
   and the host records a provider object by the `id` it declares.
@@ -663,8 +602,7 @@ and the only shipped files this round changed are the two `mise.verify-extension
   the host records the definition Pi was given and reads only its name.
 - A plugin's `afterRegistration` is where its own assertions go.
   It is async,
-  and a rejection fails
-  the verification.
+  and a rejection fails the verification.
 - `statusline` freezes `Date.now` and `agent-settled-notification` injects a delivery boundary;
   both stay in the plugin's file,
   beside the runner call.
@@ -676,8 +614,7 @@ and the only shipped files this round changed are the two `mise.verify-extension
 ## What was run, and what each run named
 
 Every task through `mise run`,
-each in its own `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax`,
+each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec`.
@@ -701,14 +638,12 @@ with `MemoryMax`,
   `spawn-pi verified: spawn-pi extension verified: event:session_start, event:session_shutdown, event:agent_end; Node CLI artifact; source CLI help; inert built CLI help`.
 - `mise run //package/pi-shared/extension-verification:test:unit`,
   exit 0,
-  naming five suites and 56
-  tests:
+  naming five suites and 56 tests:
   `createFakeExtensionHost` with 25,
   `verifyBuiltExtension` with 14,
   `providerIdentity` with 9,
   `isExtensionModule` with 5 and `missingRequiredExports` with 3.
-  The suite names and each test's
-  name were read from the output with `MONOCHROMATIC_VERBOSE=true`.
+  The suite names and each test's name were read from the output with `MONOCHROMATIC_VERBOSE=true`.
 - `mise run //package/pi-shared/extension-verification:lint:types`,
   exit 0.
 - `mise run //package/pi-shared/extension-verification:lint:oxlint`,
@@ -722,12 +657,10 @@ with `MemoryMax`,
   the repository's own fixer,
   run over this package only.
 
-The failing run kept as evidence is the package's own test suite before the fix of
-2026-12-01T14:30:01-05:00:
+The failing run kept as evidence is the package's own test suite before the fix of 2026-12-01T14:30:01-05:00:
 `sets HOME to a throwaway folder and puts back the one it found` failed
 with `expected '/home/user' to not equal '/home/user'`,
-because the runner returned its promise from
-inside a `using` scope,
+because the runner returned its promise from inside a `using` scope,
 which ends when the async function returns.
 
 ## What this round did not verify, and why
@@ -739,8 +672,7 @@ which ends when the async function returns.
   nothing loads it in a real session,
   because its only consumers are verification tasks.
 - The package is not covered at 100 percent by a coverage run:
-  this round read the suites' names and
-  saw them pass,
+  this round read the suites' names and saw them pass,
   and it did not measure line coverage.
 - The two moved verifications were run on this machine only,
   where `HOME`,
@@ -754,33 +686,25 @@ which ends when the async function returns.
 
 - The package name,
   `extension-verification` rather than `fake-pi-host`:
-  the way not taken names
-  the mechanism and hides the runner,
+  the way not taken names the mechanism and hides the runner,
   and costs a reader two files instead of one.
 - The host requires `recordsProviderAs` and `thinkingLevel` instead of defaulting them.
   A default would have decided a point for the plugins that never state one;
-  the cost is that a later plugin
-  writes two fields it does not use.
+  the cost is that a later plugin writes two fields it does not use.
 - The runner takes `unexpectedRegistrations` and `processState` as required values,
-  and installs a
-  throwaway `HOME` only for the two values that name one.
-  The alternative was the issue's proposed
-  default of always installing one through a disposable,
+  and installs a throwaway `HOME` only for the two values that name one.
+  The alternative was the issue's proposed default of always installing one through a disposable,
   which would have changed `search-fetch`
   and `spawn` without a decision;
-  the cost is that a plugin's verification can run with the user's
-  own `HOME` when it states `unchanged`,
+  the cost is that a plugin's verification can run with the user's own `HOME` when it states `unchanged`,
   which is what twelve of the fourteen did before.
 - The registration names are string keys built in this package,
-  and the two moved plugins write
-  them as literals in their expected lists,
+  and the two moved plugins write them as literals in their expected lists,
   as every fake did.
-  Exporting key builders and using them
-  in both places would remove the literals;
+  Exporting key builders and using them in both places would remove the literals;
   it costs a round that touches every verification file.
 - `installProcessState` is exported beside the runner,
-  because a plugin's own further checks may
-  need the folder the verification called `HOME`.
+  because a plugin's own further checks may need the folder the verification called `HOME`.
 - A plugin's handler lookup names its type at the call site through a type parameter,
   with a documented lint suppression on that one type alias.
   The alternative was a cast helper per plugin;
@@ -790,20 +714,17 @@ which ends when the async function returns.
 
 - `pnpm install` was not run,
   per the brief and the worktree rule;
-  the lock was regenerated with
-  `--lockfile-only --offline`,
+  the lock was regenerated with `--lockfile-only --offline`,
   which writes the lock and no `node_modules`.
 - `mise run toolchain:install` was not run.
 - No container,
   no guest and no machine was started,
   and no ZFS,
-  mount or service manager command was
-  run.
+  mount or service manager command was run.
 - No release and no workflow was dispatched.
 - `slopo:analyze` was not re-run:
   it reports the fake-host clusters,
-  and this round moved two of the
-  fourteen verifications,
+  and this round moved two of the fourteen verifications,
   so a cluster report would still name the twelve that remain.
 
 ## Nothing is left running
@@ -811,8 +732,7 @@ which ends when the async function returns.
 No process,
 unit,
 container or guest of this round is left:
-every command ran in a
-`systemd-run --user --scope` that ended when the command did,
+every command ran in a `systemd-run --user --scope` that ended when the command did,
 no unit was started as a service,
 and no machine was rented.
 

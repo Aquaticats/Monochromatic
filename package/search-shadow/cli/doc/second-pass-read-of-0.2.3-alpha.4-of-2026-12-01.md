@@ -16,8 +16,7 @@ Unapproved and non-final.
 A Claude Sonnet reader wrote this for the session that released the version.
 It changes nothing in the repository and files nothing.
 Every finding says whether it was read (from source,
-a document or a fetched primary source) or reasoned (an inference
-from source that no run confirmed).
+a document or a fetched primary source) or reasoned (an inference from source that no run confirmed).
 Nothing was built,
 tested or started:
 the brief forbids it,
@@ -128,8 +127,7 @@ Where:
 `SIGTERM`,
 `SIGHUP`,
 `SIGQUIT`,
-installed for the
-life of the run,
+installed for the life of the run,
 no `SA_RESTART`,
 old disposition dropped).
 
@@ -138,32 +136,27 @@ after the grace (five seconds) the stop sends `SIGKILL` to the tool and then wai
 `SIGKILL` does not end a task that is in non-killable uninterruptible sleep,
 and for such a tool `wait()` stays blocked.
 Rust's `Child::wait` is `cvt_r(|| waitpid(pid, ..., 0))`,
-which retries on `EINTR` (read in the fetched
-`sys/process/unix/unix.rs`;
+which retries on `EINTR` (read in the fetched `sys/process/unix/unix.rs`;
 the pidfd route above it was not read),
-and the four signals a caller would use are recorded by the
-handler and not acted on,
+and the four signals a caller would use are recorded by the handler and not acted on,
 so `kill`,
 `timeout` without `--kill-after`,
 Ctrl-C and a closed terminal cannot end the shadow.
 Only `SIGKILL` of the shadow does.
 The module's own words are "the shadow must not wait for that forever (the project's rule:
-nothing may wait forever)"
-and "the grace is that promise's bound",
+nothing may wait forever)" and "the grace is that promise's bound",
 and the promise has no bound after the kill.
 
 How narrow the state is,
 stated so the rank can be judged:
 the file's example,
-"a hung network file system"
-(`stopping_the_tool.rs:12-14`),
+"a hung network file system" (`stopping_the_tool.rs:12-14`),
 is a weak one,
 because the kernel's NFS code has been made killable operation by operation
 (a 2024 commit,
 `38a125b315` "fs/nfs/io:
 make nfs_start_io_*() killable",
-says it "aims to complete the coverage of NFS
-operations being killable"),
+says it "aims to complete the coverage of NFS operations being killable"),
 so `SIGKILL` usually ends such a tool.
 The states that do keep a task past `SIGKILL` are waits inside a block-device or file-system driver on failing hardware (this
 host's README names a DRAM-less NVMe and a ZFS root,
@@ -172,19 +165,16 @@ That half is reasoned from kernel behaviour and was not reproduced or re-read in
 Why High and not Medium:
 the brief's definition is "a run that cannot end by itself",
 and this one cannot,
-by the shadow's own
-design (handlers that swallow the signals) and not only by the tool's.
+by the shadow's own design (handlers that swallow the signals) and not only by the tool's.
 The sibling crate's same-day read ranked the same pattern Medium (M-2);
-a reader who holds the narrow trigger against the
-sibling's rank may want Medium here.
+a reader who holds the narrow trigger against the sibling's rank may want Medium here.
 
 The same stop is called for a reader that left (`output_cap.rs:403-406`) and for a failed delivery (`output_cap.rs:427-447`),
 so the hang also follows `rg PATTERN | head` when the tool is in that state.
 
 What a person sees:
 a capped search whose tool is held in the kernel leaves a shadow that never returns,
-prints no further
-line,
+prints no further line,
 and ignores `kill`.
 
 Precedent in this release window:
@@ -195,8 +185,7 @@ The search-shadow cap was written the same day and has the unbounded form.
 
 How a round shows it red:
 give `stop_within` a seam for the wait (a closure or a trait),
-hand it a child handle whose wait never
-answers,
+hand it a child handle whose wait never answers,
 and assert the stop returns within a stated bound with a status that says the tool is still there.
 No stand-in made of `sh` can reproduce the state,
 which is why the file's test uses `trap "" TERM` and its comment calls that
@@ -213,8 +202,7 @@ Read.
 Where:
 `src/policy.rs:779` (`words_ripgrep_reads(arguments, configuration)?` returns `None` for
 `RipgrepConfig::Unknown`) comes before the `-r` refusal at `:795`,
-the pipe refusal at `:807` and the wide-walk decision at
-`:821-839`.
+the pipe refusal at `:807` and the wide-walk decision at `:821-839`.
 `src/rg_config.rs:202-223` answers `Unknown` for a path that does not exist,
 a directory,
 a file that cannot be opened,
@@ -228,27 +216,23 @@ with `RIPGREP_CONFIG_PATH=/some/missing/file` (a dotfile that exports the variab
 exists is the ordinary way to meet this),
 at a git repository root `rg --hidden needle` is not refused and walks everything,
 `rg -rl needle` prints the text `l` in place of every match with no refusal,
-and a pipe beside a named path is dropped
-silently.
+and a pipe beside a named path is dropped silently.
 The README says `-r` is refused "anywhere ... There is no escape hatch" (`README.md:61-68`) and the pipe refusal has "no
 escape hatch" (`README.md:90`).
 It says of the configuration file "so the real ripgrep decides,
-as it does for a flag word the shadow cannot place"
-(`README.md:145-146`),
+as it does for a flag word the shadow cannot place" (`README.md:145-146`),
 but for an unknown flag word the `-r` refusal still applies (`policy_tests.rs:418` holds that) and for
 an unknown configuration file it does not.
 
 The decline is also unnecessary for the common causes.
 `README.md:150-151` itself says "A file ripgrep itself cannot read makes ripgrep warn and search without it,
-so nothing it holds
-can widen that run",
+so nothing it holds can widen that run",
 and the end-to-end test's comment says the same (`tests/shim.rs:2190-2191`).
 The cases that need a decline are a pipe or device (reading them would lose bytes) and a regular file that changes between the
 two reads.
 
 The test that should hold it cannot fail:
-`tests/shim.rs:2192-2209` points the variable at a directory and runs `rg needle`
-with no widening flag,
+`tests/shim.rs:2192-2209` points the variable at a directory and runs `rg needle` with no widening flag,
 so it exits 0 whether the unknown case declines or reads no words.
 The unit test `policy_tests.rs:916-933` does hold the wide-walk half (`--hidden needle` with `Unknown` gives `None`).
 Nothing holds the `-r` or pipe half.
@@ -270,8 +254,7 @@ Where:
 `src/launch.rs:139` is the only caller.
 The previous release used `command.exec()` (`src/launch.rs:133` of alpha.3).
 Rust's start-up code sets `SIGPIPE` to `SIG_IGN` for every Rust binary (`library/std/src/sys/pal/unix/mod.rs`,
-`reset_sigpipe`
-with `sigpipe::DEFAULT`),
+`reset_sigpipe` with `sigpipe::DEFAULT`),
 and `Command`'s `do_exec` puts it back to `SIG_DFL` before `execvp` (`sys/process/unix/unix.rs`,
 "reset SIGPIPE to SIG_DFL for backward compatibility").
 `execve` called directly does neither,
@@ -286,8 +269,7 @@ That path is a terminal on standard output,
 and also every shadow reached through a script of the family.
 The second is the visible one:
 a capped `egrep PATTERN FILE | head -1` runs the system `egrep` script,
-which ends in
-`exec grep`,
+which ends in `exec grep`,
 which reaches this shadow with the marker,
 which `execve`s the real `grep` with `SIGPIPE` ignored
 (`shim.rs:397-404`).
@@ -300,10 +282,8 @@ and to anything a terminal-run `find -exec` or `rg --pre` starts that writes to 
 
 How a round shows it red:
 a stand-in real tool that prints the `SigIgn` line of `/proc/self/status`,
-run through the built
-shadow with a pseudo-terminal on standard output and run directly;
-the shadowed run shows bit 12 (`0x1000`) set and the
-direct one does not.
+run through the built shadow with a pseudo-terminal on standard output and run directly;
+the shadowed run shows bit 12 (`0x1000`) set and the direct one does not.
 Or `egrep x big-file | head -1` with standard error captured,
 expecting no "Broken pipe".
 
@@ -314,8 +294,7 @@ the effect is reasoned.
 
 Where:
 `src/output_cap/carrying_a_stop_signal.rs:139-169`:
-`sigaction(signal, &action, null_mut())` for each of
-`SIGINT`,
+`sigaction(signal, &action, null_mut())` for each of `SIGINT`,
 `SIGTERM`,
 `SIGHUP`,
 `SIGQUIT` with no read of the old disposition ("The old disposition is never restored").
@@ -324,18 +303,15 @@ and a signal that has a handler is reset to default at `execve`,
 while an ignored one would have stayed ignored.
 
 What a person sees:
-`nohup rg PATTERN tree > out.txt &` always takes the capped path (`nohup` never leaves a terminal on
-standard output),
+`nohup rg PATTERN tree > out.txt &` always takes the capped path (`nohup` never leaves a terminal on standard output),
 and `nohup` has set `SIGHUP` to ignored.
 The shadow overrides that,
 the closing terminal's `SIGHUP` is recorded and carried to a tool that has the default action,
 and the search dies with status 129 where it used to survive.
 The same holds for `SIGINT` and `SIGQUIT` on a command a non-interactive shell started with `&`,
-which the shell has set to
-ignored so that Ctrl-C does not reach it.
+which the shell has set to ignored so that Ctrl-C does not reach it.
 The README says "a signal a caller sends to the search ... [is] kept" (`README.md:25-26`),
-which is true of a sent signal and
-not of a standing disposition.
+which is true of a sent signal and not of a standing disposition.
 
 Why Medium and not High:
 the loss is a search that dies when its terminal closes,
@@ -347,11 +323,9 @@ A reader who counts a long `nohup` search lost as "lost work" may promote it.
 How a round shows it red:
 start the shadow with `SIGHUP` ignored (`nohup`,
 or a `pre_exec` that sets `SIG_IGN`),
-with a file
-on standard output and a stand-in that sleeps,
+with a file on standard output and a stand-in that sleeps,
 send `SIGHUP` to the group,
-and expect the stand-in to survive as it does when
-run directly.
+and expect the stand-in to survive as it does when run directly.
 
 ### M4: the shadow reports a stop as an exit code, which a shell script reads as "the program handled the signal"
 
@@ -365,8 +339,7 @@ Where:
 "the shadow reports the stop as a code").
 
 What a person sees:
-bash waits for a child and ends a script only when the child "exited with signal status"
-(`WIFSIGNALED`);
+bash waits for a child and ends a script only when the child "exited with signal status" (`WIFSIGNALED`);
 "If the child did a normal exit (even if it received SIGINT,
 but catches it),
 the script will continue",
@@ -385,8 +358,7 @@ and a `SIGINT` to the foreground group;
 expect no `AFTER`.
 Mend (a design choice for the owner):
 after the tool ends,
-reset the signal to default and `kill` the shadow's own process
-with it,
+reset the signal to default and `kill` the shadow's own process with it,
 as the page prescribes.
 
 ### M5: a caller that sends both streams to one file gets lines neither stream wrote, and the README does not say so
@@ -395,21 +367,17 @@ Read (the crate's own measurement) and reasoned for the rest.
 
 Where:
 `doc/both-streams-forwarded-what-a-merged-file-orders-and-what-it-costs/README.md`,
-the section "The shipped shape
-already differs,
+the section "The shipped shape already differs,
 and differs differently" (line 248 of that file,
 to its "The positive control" at line 310):
-with the cap's
-one pipe on standard output,
+with the cap's one pipe on standard output,
 `grep -rn` differed from the direct run in 10 of 10 rounds on both trees,
-with between 67 and 99 lines per run on the wide
-tree "lines neither stream wrote";
+with between 67 and 99 lines per run on the wide tree "lines neither stream wrote";
 `find -type f` the same with 44 to 90.
 The captured example is `/usr/bin/find: ./d12/one.txt`,
 an error message's first half glued to a path.
 The crate README says nothing about merged output;
-its only line on standard error is "reaches the caller unchanged"
-(`README.md:606-608`).
+its only line on standard error is "reaches the caller unchanged" (`README.md:606-608`).
 
 What a person sees:
 `rg ... > all.txt 2>&1`,
@@ -417,34 +385,27 @@ What a person sees:
 silently gives a file in which an error message is split by a result line,
 with no word from the shadow.
 The figures 67 to 99 and 44 to 90 are the throwaway forwarder's `--stdout-only` arm,
-which the document says has the shape of the
-shipped cap;
+which the document says has the shape of the shipped cap;
 the built shadow was replayed once over a small tree and gave 2 of 14 merged lines that neither stream wrote and
 2 more that lost the `rg: ` prefix (`doc/.../README.md`,
 "The same thing through the built shadow").
 My statement of the cause (GNU tools write an error message in several `write` calls,
-and the shadow's copy of standard output
-now runs concurrently with them) is an inference from the captured lines,
-not something the document states or I read in
-the tools' source.
+and the shadow's copy of standard output now runs concurrently with them) is an inference from the captured lines,
+not something the document states or I read in the tools' source.
 The document reports the measurement;
-it was written for the owner's question on bounding standard error and not as a
-warning to callers.
+it was written for the owner's question on bounding standard error and not as a warning to callers.
 
 Why Medium and not High:
 the corruption needs both streams in one file and an error message at the moment of a result,
-and the
-data lost is order and line integrity,
+and the data lost is order and line integrity,
 not results;
 but it is silent,
 which is the brief's High test,
-so a reader may promote
-it.
+so a reader may promote it.
 
 How a round shows it red:
 the document's own driver over a tree with unreadable directories,
-comparing the merged file of
-a direct run with the shadow's,
+comparing the merged file of a direct run with the shadow's,
 expecting the same bytes (it will fail today).
 Mend:
 say it in the README's "What the cap is not" list,
@@ -514,14 +475,12 @@ What a person sees:
   (`stopping_the_tool.rs:191`,
   `carrying_a_stop_signal.rs:262`).
 - `ncdu -o -`,
-  `ncdu -O -` and `ssh host ncdu -co- / | ncdu -f-` (the manual's own example) write the export to standard
-  output,
+  `ncdu -O -` and `ssh host ncdu -co- / | ncdu -f-` (the manual's own example) write the export to standard output,
   and the manual says the export is "a few tens of megabytes when dealing with millions of files".
   The cap cuts it at 8 MiB:
   the receiver gets a truncated,
   invalid export,
-  and the line on the sender's standard error says
-  the tool offers "nothing,
+  and the line on the sender's standard error says the tool offers "nothing,
   because `ncdu` is a full-screen browser".
   The document's sentence "it prints no answer for the cap to catch" holds only for the default mode it measured.
 - Standard output kept "exactly the first 8,388,608 bytes ... byte for byte" (`README.md:566`) means the last line can be a
@@ -539,8 +498,7 @@ and `ncdu -o -` over a tree whose export passes the cap.
 
 Why Medium and not High:
 the shadow does print a line and return 124,
-so the cut is not silent to a caller who reads standard
-error or the status;
+so the cut is not silent to a caller who reads standard error or the status;
 the unbounded cases are the pipelines that drop both.
 The `find -delete` half is "lost work" in the brief's terms for a caller who does not read the line,
 and a reader may promote it.
@@ -552,8 +510,7 @@ the run is reasoned.
 
 Where:
 the cap puts the tool on a pipe whenever the caller's standard output is not a terminal,
-including a file and
-`/dev/null` (`output_cap/what_the_cap_applies_to.rs:2-6` says so).
+including a file and `/dev/null` (`output_cap/what_the_cap_applies_to.rs:2-6` says so).
 GNU grep (`src/grep.c`) decides on `fstat(STDOUT_FILENO)`:
 a regular file that is also an input is skipped with "input file is also the output" (the source comment says the loop "would
 terminate only upon filling the output file system or reaching a quota"),
@@ -566,8 +523,7 @@ What a person sees:
   the direct run skips `results.txt` and finishes.
   Through the shadow `grep` sees a pipe,
   reads `results.txt` as the shadow writes it,
-  and can feed its own output back until the
-  cap fires with 124 and a file of 8 MiB of repeats.
+  and can feed its own output back until the cap fires with 124 and a file of 8 MiB of repeats.
   This is the failure class the cap was built against,
   made reachable by the cap.
 - `grep -r PATTERN dir > /dev/null; echo $?`:
@@ -575,8 +531,7 @@ What a person sees:
   each file stops at its first match and the status is 0.
   Through the shadow every file is read to its end,
   the shadow copies the matches into `/dev/null`,
-  and a match set past 8 MiB
-  ends 124 (a failure to a script that tests the status) for a search that matched.
+  and a match set past 8 MiB ends 124 (a failure to a script that tests the status) for a search that matched.
   It also reads more of the disk,
   which is what the shadow exists to reduce.
 
@@ -593,8 +548,7 @@ Where:
 `tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs:186-209`.
 `start_named` gives the shadow a piped standard output (`:161`),
 which is the capped path,
-so the process the test names by
-`child.id()` stays the shadow for the whole run.
+so the process the test names by `child.id()` stays the shadow for the whole run.
 `/proc/<shadow pid>/comm` is the last segment of the path the test started it by,
 `rg`,
 and its first argument is `arg0("rg")`,
@@ -604,8 +558,7 @@ so both assertions hold from the first poll whatever the tool's own name is
 What it leaves unheld:
 the start that replaces the process (`launch.rs:134`,
 `vetted.exec_target()`,
-every run with a terminal
-on standard output,
+every run with a terminal on standard output,
 the shape M1 of the earlier read described).
 The unit test `shadow_identity_tests.rs:447-501` covers `Vetted::command()` (the child start);
 nothing covers `exec_target()`.
@@ -619,8 +572,7 @@ the test was written in `8fc28fa670` (2026-11-30T19:17:54-05:00) on a branch tha
 contain the cap (`7dd8b96dd1`,
 19:11:08 on another branch;
 `git merge-base --is-ancestor` says no),
-where a piped standard
-output still meant a replaced process,
+where a piped standard output still meant a replaced process,
 so it was red-capable when written.
 The merge of the two branches (`3983d67b1d`) made every piped start a capped start,
 and the test was not moved to a terminal.
@@ -636,19 +588,16 @@ or change `exec_target()` and run the suite.
 
 Read.
 `a_signal_is_taken_exactly_once` (`:33-42`) only asserts `take_carried_signal() == None` on a fresh slot,
-so it holds with
-`take_carried_signal` returning `None` always,
+so it holds with `take_carried_signal` returning `None` always,
 and its name claims a signal recorded once is taken once.
 `a_child_that_has_already_ended_is_not_signalled` (`:47-79`) calls `carry_to_the_tool` with no signal recorded,
-so the
-function returns on its first line,
+so the function returns on its first line,
 and the test has no assertion;
 the `try_wait` guard it names can be deleted and it passes.
 Red form:
 install the handler,
 `libc::raise` one of the four signals,
-assert the first take answers it and the second answers
-`None`;
+assert the first take answers it and the second answers `None`;
 for the second test,
 do the same and assert that nothing reaches a child that was reaped first.
 
@@ -659,8 +608,7 @@ Read.
 the stand-in ends with `exec sleep 30`.
 With `carry_to_the_tool` taken out of the loop (`output_cap.rs:298`),
 the recorded signal stays,
-the shadow waits thirty
-seconds for the tool to end by itself,
+the shadow waits thirty seconds for the tool to end by itself,
 `Complete` then returns `128 + signal` from `take_carried_signal`,
 and `sleep` is gone,
 so both assertions hold (thirty seconds per signal).
@@ -678,31 +626,26 @@ so the terminal exception is then unheld;
 and the host has none
 (`README.md:198-201`,
 `doc/what-each-shadowed-tools-own-help-offers-to-print-less.md:29-36`),
-so the three `find` and `bfs`
-leading-flag lists are held against nothing on the host;
+so the three `find` and `bfs` leading-flag lists are held against nothing on the host;
 `tests/the_output_cap.rs:435` maps a status with no code to 0 on both sides of a comparison.
 `4eef5c6517` made the `rg` manual tests and the three root tests fail instead of pass for the same reason,
-so the rule is
-already the crate's;
+so the rule is already the crate's;
 the first two above (new in this range:
-`help_or_skip` and the `script` return are absent from the
-alpha.3 tree) are the new ones that miss it.
+`help_or_skip` and the `script` return are absent from the alpha.3 tree) are the new ones that miss it.
 (`shadow_identity_tests.rs:616-618` returns for root as well,
 but that test is in the alpha.3 tree,
 so it is not this release's.)
 Red form:
 make each skip a failure with a sentence naming the install,
 as `4eef5c6517` did,
-and run the suite on a host
-without `script` and without `bfs`.
+and run the suite on a host without `script` and without `bfs`.
 
 ### L4: words that no longer match the code
 
 Read.
 
 - `README.md:454-460` quotes the arrival line as one sentence ending "... handed the marker on."
-  under
-  `0.2.3-alpha.3`;
+  under `0.2.3-alpha.3`;
   the line this release prints (`arrival_stops.rs:398`) goes on with "This shadow is the program at ...",
   the programs of that name on `PATH`,
   "Put the real `grep` before the shadows on PATH ..." and "Exit status 2 means this stop",
@@ -729,27 +672,22 @@ Read.
   The test (`the_output_cap.rs:461-486`) uses a stand-in that has already exited,
   which is the one case where the sentence holds.
 - `README.md:580-583` says a reader that left leaves "the tool's own status";
-  when the tool is quiet and is killed at the
-  grace the run ends 1 (`output_cap.rs:403-406`).
+  when the tool is quiet and is killed at the grace the run ends 1 (`output_cap.rs:403-406`).
 - `src/output_cap/stopping_the_tool.rs` and `src/shadow_identity/start_name_directory.rs:208-215`:
-  the second says the folder
-  is removed "right after the child was created";
+  the second says the folder is removed "right after the child was created";
   in `run_capped` the `Vetted` lives to the end of the run
   (`output_cap.rs:170`),
   so the folder lives as long as the search,
-  and the sweep (`start_name_directory.rs:477-518`) will
-  remove it after a minute while the search runs.
+  and the sweep (`start_name_directory.rs:477-518`) will remove it after a minute while the search runs.
   Harmless,
   since only the start used the path,
-  but the comment and the "thousands of times longer than any live folder"
-  figure are wrong for a capped run.
+  but the comment and the "thousands of times longer than any live folder" figure are wrong for a capped run.
 
 Red form for this group:
 none applies to the wording;
 a check that greps each quoted line of the README against the built
 tool's output (the earlier round wrote one for L3) would fail on the first,
-and a test on `help_section("rg", ..)` against
-`policy.rs:831` on the second.
+and a test on `help_section("rg", ..)` against `policy.rs:831` on the second.
 
 ### L5: what a stop line remedy says against the help text the crate quotes
 
@@ -769,15 +707,13 @@ from `ways_to_read_less.rs` and `doc/what-each-shadowed-tools-own-help-offers-to
   (document lines 114-117),
   and the rows for `ag` and `ack` say "each file" while these do not.
 - `tokei -C/--compact` "prints one line per language" (`:149`);
-  the quoted help is "Do not print statistics about embedded
-  languages" (document line 288).
+  the quoted help is "Do not print statistics about embedded languages" (document line 288).
 - `cloc --quiet` "drops the progress lines" (`:156`);
   the quoted help also drops errors ("including errors").
 - `bfs -limit N` "quits after N paths are printed" (`:123`);
   the quoted help is "after this action is evaluated N times".
 - `find -name PATTERN` has no line of the quoted help behind it (document lines 150-163 quote the option block,
-  the heading of
-  the tests block and the actions,
+  the heading of the tests block and the actions,
   not `-name`).
 - `grep -m` "in each file" rests on the measurement,
   not on a help line (document lines 73-82),
@@ -790,8 +726,7 @@ Red form:
 a test that holds each `WAYS_TO_READ_LESS` row against the help quotation of the document it cites (the table's
 comments name the help lines,
 so the pairing is already written down),
-and a stop-line test with an argument holding `\n` and
-`\x1b[31m`.
+and a stop-line test with an argument holding `\n` and `\x1b[31m`.
 
 ### L6: signal handling races and a duplicate
 
@@ -808,16 +743,14 @@ unless it has already been reaped;
 a tool with a "press again to force quit" handler is quit by the second.
 (d) `SIGUSR1`,
 `SIGALRM` and other signals keep their default action on the shadow alone,
-and leave the tool until its next
-write (the README names only `SIGKILL`).
+and leave the tool until its next write (the README names only `SIGKILL`).
 Red form:
 (a) raise a carried signal from a `pre_exec` of a stand-in before it reads and assert the tool is signalled within a
 second;
 (b) a reader that never reads,
 then `SIGTERM` to the shadow,
 expecting the shadow gone;
-(c) a tool that counts its
-`SIGINT`s and prints the count;
+(c) a tool that counts its `SIGINT`s and prints the count;
 (d) `SIGUSR1` to the shadow with a quiet tool,
 expecting the tool gone with it.
 
@@ -826,17 +759,14 @@ expecting the tool gone with it.
 Reasoned.
 `pass_everything` runs until end of file on the tool's pipe (`passing_the_output_on.rs:369`).
 A tool that has ended while a descendant it started still holds the pipe's write end (`find -exec sh -c 'daemon &' \;`,
-a
-`rg --pre` helper that backgrounds itself) leaves the shadow,
+a `rg --pre` helper that backgrounds itself) leaves the shadow,
 and the caller waiting on it,
-blocked until that descendant
-ends,
+blocked until that descendant ends,
 where a direct run would have returned with the tool.
 Before the cap a file or `/dev/null` on standard output could not do this.
 Red form:
 a stand-in that backgrounds `sleep 30` with its inherited standard output and exits;
-assert the run ends with the
-stand-in,
+assert the run ends with the stand-in,
 not thirty seconds later (and decide whether the answer is to end at the tool's exit and drop what remains).
 
 ### L8: output separated by NUL is held back in the shadow
@@ -867,14 +797,12 @@ Each line says whether a measurement or decision is cited beside the value.
   owner veto stated open
   (`README.md:647-649`).
   The same measurement shows one of nine ordinary searches on this checkout (`rg -n 'TODO|FIXME' .`,
-  53,269,836 bytes) passing
-  the cap;
+  53,269,836 bytes) passing the cap;
   the README calls it "a listing rather than something to read",
   which is a judgement the owner has not been asked.
 - `STOP_GRACE = 5 s`,
   `STOP_POLL = 10 ms` (`stopping_the_tool.rs:67,81`):
-  measurement cited (45 of 45 closes under 2.30 ms) and the
-  Git wrapper's grace named.
+  measurement cited (45 of 45 closes under 2.30 ms) and the Git wrapper's grace named.
   The wait after the kill has no bound (H1).
 - `READ_CHUNK = 64 KiB` (`passing_the_output_on.rs:43`):
   cites the pipe's default size,
@@ -898,13 +826,11 @@ Each line says whether a measurement or decision is cited beside the value.
   `ABANDONED_AFTER = 60 s`,
   `ABANDONED_REMOVED_PER_START = 4`
   (`start_name_directory.rs:80,89,96`):
-  "24 microseconds" for a folder's life is stated in a comment with no reading kept in the
-  crate;
+  "24 microseconds" for a folder's life is stated in a comment with no reading kept in the crate;
   the other two cite nothing but reasoning,
   and the sweep reads the whole root folder and stats each `start-` entry
   until it has removed four (`:477-518`),
-  so with thousands of folders left by replacing starts inside one minute each start
-  does work proportional to them.
+  so with thousands of folders left by replacing starts inside one minute each start does work proportional to them.
   The cost was measured only with a small folder (`doc/start-names/start-cost-arms.txt`).
 - `MAX_ARRIVAL_HOPS = 8`,
   `MAX_LAUNCHER_HOPS = 8`:
@@ -925,8 +851,7 @@ folder (the ratio,
 not the time,
 per the repository's timing rule);
 for the typed kernel limits,
-a test that reads
-`PATH_MAX` from `libc` and compares;
+a test that reads `PATH_MAX` from `libc` and compares;
 for the missing citations,
 none applies beyond adding the reading.
 
@@ -939,8 +864,7 @@ no real tool looked for:
 ...",
 and returns 0.
 The README does not say `link` ends 0 here (its exit-code list is about the shadow mode),
-and the install step that runs
-`search-shadow link` would report success with no link made.
+and the install step that runs `search-shadow link` would report success with no link made.
 Red form:
 `env --ignore-environment search-shadow link DIR; echo $?`,
 expecting a non-zero status (or the README saying 0).
@@ -960,15 +884,13 @@ so nothing is false;
 the asymmetry is the owner's.
 Red form:
 none applies;
-it is a question for the owner (whether `rg --hidden PATTERN /` should be refused as `grep -r PATTERN /`
-is).
+it is a question for the owner (whether `rg --hidden PATTERN /` should be refused as `grep -r PATTERN /` is).
 
 ### L12: the round's own record of its earlier finding L4 was reversed by a later commit
 
 Read.
 `4a05dc88f1` added `a_marker_left_for_another_process_adds_nothing_to_the_count`;
-`be76d85275` then made the count continue
-whoever the marker was written for,
+`be76d85275` then made the count continue whoever the marker was written for,
 and the test was rewritten as `a_marker_left_for_another_process_passes_and_its_count_goes_on`
 (`tests/never_start_another_shadow/the_arrival_marker.rs:246-282`).
 `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` still has the first account under L4 and nothing says it was reversed.
@@ -1001,45 +923,37 @@ a cleaner of the runtime or temporary folder is the only cause.
 Red form:
 a `RootChoice` that names a folder,
 a `pre_exec` or a second thread that removes it after `vet`,
-and the line
-asserted not to say "Install or upgrade".
+and the line asserted not to say "Install or upgrade".
 
 ### L15: the README's account of a 0.2.2 copy beside a lone `--version` predates the fix that ends such a ring
 
 Reasoned from the code and the commit times;
 not rerun.
 `README.md:387-396` (and the matching paragraph of `doc/the-six-issues-of-0.2.3-alpha.3-run-against-the-built-tool.md`,
-"6782")
-says that with a 0.2.2 program on `PATH` a lone `rg --version` reads worse,
+"6782") says that with a 0.2.2 program on `PATH` a lone `rg --version` reads worse,
 "because the older copy writes no marker,
-so the
-count of starts never reaches the shadow it starts,
+so the count of starts never reaches the shadow it starts,
 and each of the two starts the other as a child until the system refuses
 another process" (the six-issues paragraph says the same of "the `0.2.2` release").
 The sentence was written in `8254930130` (2026-11-30T19:15:43-05:00);
-the commit that makes the count survive a hand-off
-through a program in between is `be76d85275` (21:22:10,
+the commit that makes the count survive a hand-off through a program in between is `be76d85275` (21:22:10,
 `launch.rs:175-193`,
 `arrival_marker.rs:599-605`,
 `shim.rs:228-234`).
 The 0.2.2 tag's announce start is `Command::new(real).args(arguments).status()` with no environment change
 (`monochromatic-search-shadow-v0.2.2:src/announce.rs`,
 line 350),
-so the marker the newer shadow wrote reaches the next newer
-shadow through the 0.2.2 program,
+so the marker the newer shadow wrote reaches the next newer shadow through the 0.2.2 program,
 the count continues,
-and the ring ends at the eighth start with status 2 and the "through
-another process" line.
+and the ring ends at the eighth start with status 2 and the "through another process" line.
 If so the paragraph describes a failure that no longer happens,
-and the "Resource temporarily unavailable" status 126 it quotes
-cannot be reproduced on this release;
+and the "Resource temporarily unavailable" status 126 it quotes cannot be reproduced on this release;
 if not,
 the ring is still open and this is a High.
 Red form:
 put the released 0.2.2 program under the name `rg` behind this release's link,
 run `rg --version`,
-and expect status 2
-within a second and not 126.
+and expect status 2 within a second and not 126.
 
 ## Cases the policy distinguishes at the newer tag
 
@@ -1122,8 +1036,7 @@ Line numbers are at the newer tag.
   `-version` that is not a value is never refused (`:362-369`).
   `find_max_depth` takes the smallest `-maxdepth` (`:317-337`);
   GNU `find` and `bfs` use the last one,
-  which this reading
-  did not verify,
+  which this reading did not verify,
   so `find / -maxdepth 2 -maxdepth 99` would be let through if the last wins.
 - Every other shadowed name,
   and `fd`:
@@ -1180,8 +1093,7 @@ Line numbers are at the newer tag.
   the tool inherits the caller's,
   never piped (`Command::stdout(Stdio::piped())` only,
   `output_cap.rs:213`),
-  so
-  its bytes are unbounded,
+  so its bytes are unbounded,
   reach the caller at the tool's own pace,
   and continue until the tool ends,
   which after the cap is its next write to standard output or the 5 s kill.
@@ -1205,22 +1117,19 @@ Line numbers are at the newer tag.
   held by `the_output_cap.rs:775-842`).
   Both README paragraphs match the code and the tests.
   The tests pin the leak as the expected result,
-  so a later mend (a die-with-parent mechanism) turns
-  `a_kill_of_the_search_alone_leaves_a_quiet_tool_running` red.
+  so a later mend (a die-with-parent mechanism) turns `a_kill_of_the_search_alone_leaves_a_quiet_tool_running` red.
 - What a person loses when it fires:
   bytes past 8 MiB,
   the tool's real status,
   the tool's work in progress (M6),
-  a clean last
-  line,
+  a clean last line,
   and in a merged capture the line order (M5).
   What they are told:
   the stop line on standard error (the cap,
   "named `limit=output-cap`",
   124,
   the real tool's path,
-  a
-  per-tool sentence on printing less,
+  a per-tool sentence on printing less,
   the count-first advice),
   which matches the code at `what_a_stopped_or_failed_run_prints.rs:118-122`.
   The README's sample (`README.md:546-548`) is the same text.
@@ -1281,15 +1190,13 @@ Findings of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` and what th
 
 - What this release changed there:
   `vetted_program.rs` (the start goes through a link named after the tool,
-  `start_name_directory.rs`
-  new,
+  `start_name_directory.rs` new,
   `arg0` is the typed name),
   `arrival_marker.rs` (fields found by name,
   the count carried whoever the marker names),
   `arrival_stops.rs` (new part:
   the stops and the line,
-  now naming the stopped program by its path and the programs of that name
-  on `PATH`).
+  now naming the stopped program by its path and the programs of that name on `PATH`).
   The failed start's cause and 126 are not in the folder:
   they are `refused_start.rs`,
   `exec_directly.rs` and `launch.rs`.
@@ -1307,14 +1214,12 @@ Findings of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` and what th
   `announce.rs:428`),
   and the arrival rule runs before any policy (`shim.rs:210-234`).
 - The one place the use is not right is M2:
-  `exec_directly.rs` replaced `Command::exec` and dropped what it did besides
-  `execvp`.
+  `exec_directly.rs` replaced `Command::exec` and dropped what it did besides `execvp`.
 - Two things the folder's own text overstates:
   the cap-on-hand-off assumption (`shim.rs:390-392`,
   "the outer cap already bounds
   those bytes") fails if the script a shadow started redirects the inner shadow's standard output,
-  which nothing in the
-  family does today;
+  which nothing in the family does today;
   and the stop line in the README is stale (L4).
 
 ## What was not verified
@@ -1344,8 +1249,7 @@ Findings of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` and what th
   `src/real_binary_tests.rs`,
   `src/refused_start_tests.rs` outside lines 270 to 310,
   `tests/announce.rs`,
-  `tests/never_start_another_shadow/*` outside the
-  marker file's function list,
+  `tests/never_start_another_shadow/*` outside the marker file's function list,
   `tests/shadow_identity_copies.rs`,
   the probes under `doc/`,
   the three container-check runs,
@@ -1356,8 +1260,7 @@ Findings of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` and what th
 - The claim that 631 pairs were measured on ripgrep 16.0.0,
   the 8 MiB workload figures,
   the 45 closes,
-  the start costs and
-  the merged-file readings are the crate's own records;
+  the start costs and the merged-file readings are the crate's own records;
   none was repeated.
 - Whether ripgrep has a check like GNU grep's "input file is also the output" was not read (M7).
 - Whether `find` and `bfs` take the last or the smallest `-maxdepth` was not read.
@@ -1373,32 +1276,27 @@ Findings of `doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md` and what th
   "What it does",
   "Which program runs",
   "Never starts a shadow" (the arrival bullet and its quote),
-  "The
-  output cap" and its three sub-sections,
+  "The output cap" and its three sub-sections,
   "When a start fails",
   "Version and help",
   "Exit codes",
-  the `link` paragraphs about
-  bytes and `PATH`.
+  the `link` paragraphs about bytes and `PATH`.
   Not compared line by line:
   "The name a started tool shows" and "When the name cannot be right" (only against
   `start_name_directory.rs` and `vetted_program.rs` as far as the findings go),
   "What a link names",
-  "After an install or an
-  upgrade",
+  "After an install or an upgrade",
   "Use",
   "Checks",
   "Owner answers of 2026-11-10",
-  and the `egrep` and `fgrep` section beyond the claim that the cap
-  runs once.
+  and the `egrep` and `fgrep` section beyond the claim that the cap runs once.
 - Commit attributions were taken by commit subject and by `git log -S` on a few sentences (`8254930130`,
   `198ae03689`,
   `be76d85275`,
   `1c96f2f810`,
   `8fc28fa670`);
   the others in "The earlier read,
-  finding by finding" are by subject only and no
-  diff of them was read.
+  finding by finding" are by subject only and no diff of them was read.
 - Side effects of reading,
   for the record:
   the web-fetch tool saved its response as

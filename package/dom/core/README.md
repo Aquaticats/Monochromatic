@@ -12,15 +12,13 @@ or an element handed in by the caller).
 Importing this package from a non-DOM runtime
 (Node without a `document` shim,
 a service worker,
-a Bun script with no JSDOM)
-compiles,
+a Bun script with no JSDOM) compiles,
 but every helper throws at call time.
 
 Public exports are source-only:
 `./ts` resolves to `./src/index.ts` (the barrel),
 `./ts/*` resolves to individual modules for consumers that only need one helper.
-A browser-target build under `dist/` is produced by
-`mise run //package/dom/core:build:js:browser` and is for the local
+A browser-target build under `dist/` is produced by `mise run //package/dom/core:build:js:browser` and is for the local
 Playwright e2e fixtures only;
 it is not part of the public surface.
 
@@ -50,8 +48,7 @@ if (newApiKey !== null)
 The dialog elements receive default class names
 (`prompt-polyfill-dialog`,
 `prompt-polyfill-cancel`,
-`prompt-polyfill-ok`)
-so a global stylesheet can theme them;
+`prompt-polyfill-ok`) so a global stylesheet can theme them;
 no styles are bundled.
 Pass `classes` to override any subset of those names per call,
 useful when two prompts on the same page need distinct styling:
@@ -64,8 +61,7 @@ await prompt({
 ```
 
 Unset entries fall back to the defaults,
-exported as `DEFAULT_PROMPT_CLASSES` for consumers that want to compose with them
-instead of duplicating the literals.
+exported as `DEFAULT_PROMPT_CLASSES` for consumers that want to compose with them instead of duplicating the literals.
 
 ### `replicateElementAsParentContent({ templateElement, targetCount })`
 
@@ -74,8 +70,7 @@ The original template element is itself removed
 (it is replaced along with its siblings);
 the parent is inferred from `templateElement.parentElement`,
 and the function throws when the template is detached.
-Use when the template element you already hold a reference to
-is the one whose container you want to fill.
+Use when the template element you already hold a reference to is the one whose container you want to fill.
 
 ```ts
 import {
@@ -111,8 +106,7 @@ and is not removed from wherever it currently sits.
 Use when the template lives in one tree
 (a `<template>` element,
 an off-DOM scratch element,
-a fixture in another container)
-and you need to fill a separate parent with copies.
+a fixture in another container) and you need to fill a separate parent with copies.
 
 ```ts
 import {
@@ -215,8 +209,7 @@ additional `a.redirectingTo` elements are ignored.
 
 ### `onLoadSetCssFromUrlParams(allowedProperties?)`
 
-Reads `location.search` and calls
-`document.documentElement.style.setProperty(key, value)`
+Reads `location.search` and calls `document.documentElement.style.setProperty(key, value)`
 verbatim for every query-string pair.
 When `allowedProperties` is supplied,
 only keys present in that iterable are applied;
@@ -226,15 +219,11 @@ Each key passes through unchanged.
 A `--`-prefixed key (`--brand`) sets a CSS custom property on `:root`,
 visible to every `var(--brand)` read on the page.
 A standard CSS property name (`color`,
-`background-image`) sets an inline style on
-`<html>` itself,
+`background-image`) sets an inline style on `<html>` itself,
 the same as writing it in a `<style>` block on the root element.
-A key that is neither a valid custom property nor a known CSS property is silently
-discarded by `setProperty`.
+A key that is neither a valid custom property nor a known CSS property is silently discarded by `setProperty`.
 
-The function is a thin bridge from
-"URL is the source of truth for theme"
-to
+The function is a thin bridge from "URL is the source of truth for theme" to
 "CSS state is the source of truth for styles",
 and is useful for shareable theme links,
 A/B-style configuration toggles,
@@ -265,35 +254,27 @@ onLoadSetCssFromUrlParams([
 ## Design decisions
 
 - **Source-only public exports.
-  **
-  Consumers import directly from `src/` via `./ts` and `./ts/*`.
-  A local browser-target build exists only to back the Playwright e2e
-  fixtures and is not part of the public surface.
+  ** Consumers import directly from `src/` via `./ts` and `./ts/*`.
+  A local browser-target build exists only to back the Playwright e2e fixtures and is not part of the public surface.
 - **Named-params API.
-  **
-  Every helper with more than one parameter takes a single destructured
-  object so call sites are self-describing and parameter additions stay
-  backwards-compatible (per the project-wide
+  ** Every helper with more than one parameter takes a single destructured
+  object so call sites are self-describing and parameter additions stay backwards-compatible (per the project-wide
   `no-restricted-syntax/require-destructured-params` rule).
 - **One file per concern.
-  **
-  `prompt.ts`,
+  ** `prompt.ts`,
    `redirectingTo.ts`,
    `duplicateElement.ts`,
    `set/cssFromParam.ts`;
   `index.ts` re-exports.
 - **`document` is the contract.
-  **
-  Every helper assumes a live document at call time.
+  ** Every helper assumes a live document at call time.
   Helpers do not feature-detect or fall back to a stub;
   calling them in a non-DOM runtime is a bug in the consumer,
   not a case the package handles.
 - **`onLoad*` naming.
-  **
-  Helpers that scan the document on call
+  ** Helpers that scan the document on call
   (`onLoadRedirectingTo`,
-   `onLoadSetCssFromUrlParams`)
-  are named for their intended call site:
+   `onLoadSetCssFromUrlParams`) are named for their intended call site:
   a script run after the document is parsed,
   typically at the end of `<body>` or inside a `DOMContentLoaded` listener.
   They do not attach their own listeners;

@@ -29,8 +29,7 @@ bash: command not found: }
 ```
 
 **Cause:
-**
-the sandbox appears to split `;`-separated segments and evaluate them independently.
+** the sandbox appears to split `;`-separated segments and evaluate them independently.
 `{` alone is not a valid command:
 it must be parsed as part of `{ ...; }` compound syntax,
 which requires the shell to see the entire construct as one unit.
@@ -56,15 +55,13 @@ when the sandbox evaluates `;`-separated segments in separate bash contexts,
 The variable `_bof` receives a non-numeric value from a different evaluation context,
 and `exit "$_bof"` fails.
 
-Removing the intermediate variable (`(exit $PIPESTATUS)` directly) has the same
-root cause:
+Removing the intermediate variable (`(exit $PIPESTATUS)` directly) has the same root cause:
 `$PIPESTATUS` is still evaluated across a `;` boundary.
 
 ### Constraint 3: `bash -c` adds a quoting layer that corrupts special characters
 
 Wrapping the command in `bash -o pipefail -c '...'` avoids `;` and `{ }`,
-but introduces a second shell parsing pass that transforms characters inside
-double-quoted strings.
+but introduces a second shell parsing pass that transforms characters inside double-quoted strings.
 
 **Wrapper:
 ** `bash -o pipefail -c 'node -e "if (!body) { ... }" 2>&1 | node filter'`
@@ -80,8 +77,7 @@ error: Unexpected escape sequence
 ```
 
 **Cause:
-**
-the `!` inside the double-quoted `node -e` argument gets escaped to `\!`
+** the `!` inside the double-quoted `node -e` argument gets escaped to `\!`
 somewhere in the eval chain between the sandbox and the inner `bash -c`.
 In standard non-interactive bash,
 `!` inside double quotes is literal,
@@ -91,8 +87,7 @@ for nested shell invocations.
 
 ### Constraint 4: `< /dev/null` append overwrites filter pipe stdin
 
-The sandbox's eval chain appends `< /dev/null` to the last simple command
-in the command string.
+The sandbox's eval chain appends `< /dev/null` to the last simple command in the command string.
 If the filter is the last command,
 `< /dev/null` overrides the pipe
 that feeds filtered output from the left side of the pipeline.
@@ -101,27 +96,21 @@ that feeds filtered output from the left side of the pipeline.
 ** `set -o pipefail && cmd 2>&1 | node filter`
 
 **Symptom:
-**
-commands exit 141 (128 + SIGPIPE signal 13) and produce no output.
+** commands exit 141 (128 + SIGPIPE signal 13) and produce no output.
 
 **Cause:
-**
-the sandbox transforms the wrapper into
-`set -o pipefail && cmd 2>&1 | node filter < /dev/null`.
+** the sandbox transforms the wrapper into `set -o pipefail && cmd 2>&1 | node filter < /dev/null`.
 Bash applies `< /dev/null` to the filter,
 replacing its pipe stdin with `/dev/null`.
 The filter reads nothing,
 outputs nothing,
-and the left side of the pipe
-receives SIGPIPE when it tries to write.
+and the left side of the pipe receives SIGPIPE when it tries to write.
 With `pipefail`,
-the pipeline surfaces the SIGPIPE exit code (141)
-instead of the filter's exit code (0).
+the pipeline surfaces the SIGPIPE exit code (141) instead of the filter's exit code (0).
 
 ### Constraint 5: `$?` expands to empty in suffix positions
 
-Shell variable `$?` expands to an empty string in certain positions in the
-command string,
+Shell variable `$?` expands to an empty string in certain positions in the command string,
 rather than to the expected numeric exit code.
 
 **Wrapper:
@@ -135,14 +124,12 @@ rather than to the expected numeric exit code.
 ```
 
 **Cause:
-**
-the sandbox's eval chain either strips `$?` during preprocessing
+** the sandbox's eval chain either strips `$?` during preprocessing
 or evaluates the `|| (exit $?)` suffix in a context where `$?` is unset.
 The empty expansion causes `exit ""` which is not a valid numeric argument.
 This affects `$?`,
 `$PIPESTATUS`,
-and likely all shell variable expansions
-in suffix positions after `||`.
+and likely all shell variable expansions in suffix positions after `||`.
 
 ## Working approach: `set -o pipefail && ... && true`
 
@@ -157,11 +144,9 @@ This avoids all five constraints:
    `&&` chains without segment boundaries
 - **No `bash -c`**:
    no extra quoting layer;
-   the original command runs in the same
-  shell context with identical quoting and expansion semantics
+   the original command runs in the same shell context with identical quoting and expansion semantics
 - **`< /dev/null` absorbed by `true`**:
-   bash parses
-  `cmd | filter && true < /dev/null` with the redirect on `true`,
+   bash parses `cmd | filter && true < /dev/null` with the redirect on `true`,
   not on `filter`,
    preserving the filter's pipe stdin
 - **No shell variables**:
@@ -170,8 +155,7 @@ This avoids all five constraints:
 
 ### Exit code propagation
 
-`set -o pipefail` makes the pipeline return the exit code of the first (leftmost)
-command that exits non-zero,
+`set -o pipefail` makes the pipeline return the exit code of the first (leftmost) command that exits non-zero,
 rather than the rightmost (the filter,
 which always exits 0).
 The `&&` operator ensures the pipeline only runs after `pipefail` is enabled,

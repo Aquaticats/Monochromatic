@@ -167,12 +167,10 @@ is `doc/runbook/lfs-r2-worker.md`.
 The `markdown/lfs-image-url` rule of `monochromatic-lint` (`package/linter/monochromatic-lint`)
 rewrites a Markdown image,
 or the `src` of an `<img>` and the `srcset` URL of an `<img>` or `<source>` written as HTML in Markdown,
-whose target is an LFS-tracked file to
-`https://monochromatic-lfs.aquaticat.workers.dev/<oid>/<repo-relative path>`.
+whose target is an LFS-tracked file to `https://monochromatic-lfs.aquaticat.workers.dev/<oid>/<repo-relative path>`.
 The `markdown/autofix` cli-git policy (native wrapper `package/git-policy/cli`,
 configured in the repository's settings file,
-`monochromatic-git-policy-cli.config.jsonc`)
-applies that rewrite inside every commit,
+`monochromatic-git-policy-cli.config.jsonc`) applies that rewrite inside every commit,
 so authors keep writing relative links and the landed commit carries absolute ones.
 `package/ssg/` is excluded because those MDX pages resolve images through the site build.
 
@@ -279,8 +277,7 @@ a keyring-backed helper is a drop-in replacement at the same setting.
 
 AKP:
 Git and `git-lfs` commands this package's scripts,
-runbooks or agents start that may reach a login set
-`GIT_ASKPASS` to the empty string and `GIT_TERMINAL_PROMPT=0`.
+runbooks or agents start that may reach a login set `GIT_ASKPASS` to the empty string and `GIT_TERMINAL_PROMPT=0`.
 
 Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one:
 Git 2.56.0 and git-lfs 3.8.1 try `GIT_ASKPASS`,
@@ -290,8 +287,7 @@ and only then read
 `GIT_TERMINAL_PROMPT` ([why](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md)).
 A probe or a test that uploads writes `GIT_ASKPASS= GIT_TERMINAL_PROMPT=0 git lfs push ...` in front of the command.
 The wrapper's own Git children get the pair from it when their process has no controlling terminal,
-so an agent session
-is covered without this rule;
+so an agent session is covered without this rule;
 a shell command typed by a person is not.
 
 With that set,

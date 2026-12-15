@@ -66,13 +66,10 @@ const text = tomlStringify({ edit, },);
 that it did (suppressible with `MONOCHROMATIC_WARN=false`),
 so editing,
 splicing,
-and emission
-only ever deal with single-byte `LF` newlines.
-A `CRLF` document therefore
-round-trips as `LF`,
+and emission only ever deal with single-byte `LF` newlines.
+A `CRLF` document therefore round-trips as `LF`,
 not byte-for-byte.
-A bare carriage return (a lone `CR` not
-part of `CRLF`) is invalid TOML and is rejected with `TomlEditError`.
+A bare carriage return (a lone `CR` not part of `CRLF`) is invalid TOML and is rejected with `TomlEditError`.
 
 Edit a key while preserving comments and original formatting:
 
@@ -193,8 +190,7 @@ so it is checked against its kind before any of it reaches the document.
 A payload the kind cannot represent
 (a string passed to `tomlInteger`,
 `Infinity` passed to `tomlFloat`,
-`2026-01-01 # x` passed to `tomlLocalDate`)
-throws `TomlTypeError` naming the kind and the payload
+`2026-01-01 # x` passed to `tomlLocalDate`) throws `TomlTypeError` naming the kind and the payload
 instead of being interpolated.
 An object counts as a wrapper only when it carries both `tomlKind` and `value`,
 so a table whose only key is named `tomlKind` still encodes as an inline table.
@@ -224,8 +220,7 @@ After `tomlSet({ edit, path, value: 'new' })` on an existing path:
 - `tomlGetNode({ edit, path })` throws `TomlPathNotFoundError`:
    the edited value is now synthetic and has no parse-time AST node.
    An unedited sibling path still returns its clean node.
-- `tomlGetRaw({ edit, path })` likewise throws for the edited path (no clean
-   source bytes back it),
+- `tomlGetRaw({ edit, path })` likewise throws for the edited path (no clean source bytes back it),
    and returns the original slice for unedited paths.
 
 For paths created by `tomlSet` that did not exist at parse time,
@@ -242,8 +237,7 @@ so the result is idempotent.
 Key-value keys and literal string values keep their quote style;
 only header key segments are spliced,
 which makes the rewrite a semantic no-op that removes quote-style drift.
-It reuses the parse path behind `parseTomlEdit` and throws `TomlEditError` on
-invalid input.
+It reuses the parse path behind `parseTomlEdit` and throws `TomlEditError` on invalid input.
 
 ## Unstable seam exports
 

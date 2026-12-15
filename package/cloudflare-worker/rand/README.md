@@ -1,7 +1,6 @@
 # rand
 
-Random-value HTTP service deployed as a Cloudflare Worker at
-`https://rand.aquaticat.workers.dev`.
+Random-value HTTP service deployed as a Cloudflare Worker at `https://rand.aquaticat.workers.dev`.
 It serves version 4 UUIDs,
 inclusive random integers,
 and random alphanumeric strings of a requested length,
@@ -60,8 +59,7 @@ because a human reads them in a terminal.
 
 Every response,
 including every refusal,
-carries `Cache-Control: no-store, no-cache, must-revalidate` and
-`Access-Control-Allow-Origin: *`.
+carries `Cache-Control: no-store, no-cache, must-revalidate` and `Access-Control-Allow-Origin: *`.
 A random value that a shared or browser cache may replay is a correctness bug,
 and this is a public service with no rate limits,
 so any origin may read it.
@@ -100,8 +98,7 @@ never a 500:
   The origin silently used zero.
 - An interval too wide to draw from exactly.
 
-A length path is a 400 when its single segment looks numeric but is not a
-canonical integer between 1 and 64,
+A length path is a 400 when its single segment looks numeric but is not a canonical integer between 1 and 64,
 which covers `/0`,
 `/65`,
 `/007`,
@@ -113,8 +110,7 @@ Every method other than `GET`,
 
 ## Measured against the origin
 
-Verified live on 2026-10-02 against Worker version
-`516e019e-e8e1-46e2-981e-5131e235e37d`,
+Verified live on 2026-10-02 against Worker version `516e019e-e8e1-46e2-981e-5131e235e37d`,
 with `rand.c.aquati.cat` probed over the same run as the comparison.
 
 Parity with the origin,
@@ -163,13 +159,11 @@ not this package's choices:
   Over HTTP/2,
   which is how the Worker answers by default,
   `Connection` is forbidden and absent.
-  Over HTTP/1.1 the edge sends `Connection: keep-alive` where the origin sent
-  `Connection: close`.
+  Over HTTP/1.1 the edge sends `Connection: keep-alive` where the origin sent `Connection: close`.
   A Worker handler does not control connection reuse,
   so this was measured rather than worked around.
 - `Content-Length` is set on every response,
-  but a client that advertises `Accept-Encoding` gets a compressed response
-  instead,
+  but a client that advertises `Accept-Encoding` gets a compressed response instead,
   and the edge then uses chunked transfer encoding,
   which has no length header.
   Measured:
@@ -186,8 +180,7 @@ The bound is on the difference,
 not on the span:
 `max - min` must be a safe integer,
 so the widest accepted interval holds 9007199254740992 values.
-That is one more than the "span at most `Number.MAX_SAFE_INTEGER`" wording the
-design was agreed on,
+That is one more than the "span at most `Number.MAX_SAFE_INTEGER`" wording the design was agreed on,
 and the difference is deliberate.
 Subtracting two doubles that are both integers yields the true result whenever
 that result is representable,
@@ -195,26 +188,21 @@ and every integer up to the safe limit is,
 whereas adding one first can reach two raised to 53 and round.
 A span of exactly two raised to 53 is itself exactly representable and is the
 widest the 53-bit draw covers without rounding,
-so testing the difference accepts everything that is actually correct and
-refuses everything that is not.
+so testing the difference accepts everything that is actually correct and refuses everything that is not.
 
 ### Unbiased draws
 
 Both draws use rejection sampling,
-because reducing a uniform source modulo a size that does not divide it
-over-represents the low values.
+because reducing a uniform source modulo a size that does not divide it over-represents the low values.
 `crypto.getRandomValues` yields bytes and 62 does not divide 256,
 so `randomAlphanumeric` discards bytes from 248 upward,
-248 being 62 times 4 and the greatest multiple of the charset size that fits in
-a byte.
-`randomIntInclusive` draws only as many bits as the interval needs and redraws
-above the interval,
+248 being 62 times 4 and the greatest multiple of the charset size that fits in a byte.
+`randomIntInclusive` draws only as many bits as the interval needs and redraws above the interval,
 which rejects fewer than one draw in two.
 
 The invariant behind the byte limit is asserted directly in
 `src/random.unit.test.ts` rather than measured statistically,
-because detecting a modulo bias would need more samples than a unit test should
-draw and would still be flaky.
+because detecting a modulo bias would need more samples than a unit test should draw and would still be flaky.
 
 ### Cryptographic randomness
 
@@ -228,11 +216,9 @@ The observable charset and lengths are unchanged.
 ### Why workers.dev and not the original hostname
 
 `aquati.cat` keeps its authoritative DNS at Njalla,
-and Cloudflare attaches a Worker custom domain only inside an active Cloudflare
-zone.
+and Cloudflare attaches a Worker custom domain only inside an active Cloudflare zone.
 The plan-tier gating behind that,
-including the paid partial-setup and subdomain-setup paths and the off-label
-Cloudflare for SaaS path,
+including the paid partial-setup and subdomain-setup paths and the off-label Cloudflare for SaaS path,
 is measured in `doc/troubleshooting/cloudflare-mirror-evaluation.md`.
 Moving DNS was excluded there by the owner,
 so this Worker serves a `workers.dev` hostname.

@@ -4,8 +4,7 @@ Captured before the 2026-10-17 consolidation.
 The extension entry and its exclusive signal,
 model-selection,
 trust,
-and approval-reuse implementation
-were removed on that date.
+and approval-reuse implementation were removed on that date.
 The current native responsibilities are described in [architecture](architecture.md).
 Legacy source identifiers in this snapshot name removed implementations.
 The historical native document link now resolves from this archive directory.
@@ -68,8 +67,7 @@ Complete copies of the root policy in visible messages are replaced by a referen
 Older conversation receipts stay local for provenance.
 Each clause question includes the complete proposed operation beside the selected clause.
 
-Initialization and reload consult the persistent rule-relevance cache and send only changed or missing
-tagged rules,
+Initialization and reload consult the persistent rule-relevance cache and send only changed or missing tagged rules,
 individually with heading context,
 to Luna.
 Tagged root rules scoring below `0.60`,
@@ -108,8 +106,7 @@ and cancellation checks remain active.
 Recoverable clause-assessment failures try the decision model within the original deadline and transport allowance.
 Missing observation evidence,
 exhausted automatic review,
-and unresolved final decisions
-fall back to manual approval of the complete prepared operation.
+and unresolved final decisions fall back to manual approval of the complete prepared operation.
 This fallback retains native operation identity,
 tool and argument checks,
 and cancellation.
@@ -163,10 +160,8 @@ tool_call -> flagger (signals.ts, wide-net boolean predicates)
 ### Session approval reuse
 
 Before resolving a judge model,
-auto-mode checks the current session branch for
-an earlier verdict with the same action text and approval fingerprint.
-The
-fingerprint hashes the tool name,
+auto-mode checks the current session branch for an earlier verdict with the same action text and approval fingerprint.
+The fingerprint hashes the tool name,
 current working directory,
 permission scope,
 and loaded project-context snapshot when context files are present.
@@ -174,34 +169,23 @@ Changing `AGENTS.md` or another loaded context file requires a fresh judge
 decision instead of reusing approval made under older project guidance.
 For `read`,
 the scope is the path only,
-so a user approval for one
-`offset` or `limit` range also covers later reads of another range in the same
-file.
+so a user approval for one `offset` or `limit` range also covers later reads of another range in the same file.
 For other tools,
 the scope is the full tool input,
-so a later write or
-edit to the same path with different content does not match.
-Only the
-fingerprint digest is stored;
-full write or edit payloads are not added to
-custom entries.
-Older verdict entries without an approval fingerprint fail
-closed:
+so a later write or edit to the same path with different content does not match.
+Only the fingerprint digest is stored;
+full write or edit payloads are not added to custom entries.
+Older verdict entries without an approval fingerprint fail closed:
 they are not reused,
-and the newest same-action unkeyed verdict prevents
-older fingerprinted approvals from being reused.
+and the newest same-action unkeyed verdict prevents older fingerprinted approvals from being reused.
 
 If the latest matching verdict is `approve` or `user-approve`,
-auto-mode allows
-the action immediately and records a fresh `approve` verdict with the original
+auto-mode allows the action immediately and records a fresh `approve` verdict with the original
 approval reason plus `reusedFromVerdict` metadata for auditability.
-A later
-`deny`,
+A later `deny`,
 `user-deny`,
-or `ask` verdict for the same
-action and fingerprint disables reuse,
-so stale approvals do not override newer
-decisions.
+or `ask` verdict for the same action and fingerprint disables reuse,
+so stale approvals do not override newer decisions.
 
 The flagger and judge are strictly separated:
 the flagger never provides reasons.
@@ -217,10 +201,8 @@ Every flagged action sends its complete current tool input and Pi-loaded project
 context files to the judge without auto-mode content truncation.
 Project context is captured from `before_agent_start.systemPromptOptions`,
 serialized as canonical untrusted JSON,
-and retained through automatic compaction
-retries that do not emit another `before_agent_start` event.
-It is cleared after `agent_settled` and replaced authoritatively on each later
-agent run,
+and retained through automatic compaction retries that do not emit another `before_agent_start` event.
+It is cleared after `agent_settled` and replaced authoritatively on each later agent run,
 including when Pi reports no loaded context files.
 
 Context files remain evidence about project workflow,
@@ -229,13 +211,10 @@ They cannot create trust directives,
 authorize actions,
 change verdict meanings,
 or override auto-mode's fixed safety policy.
-Pi's context-file set can include global and ancestor instructions in addition
-to repository `AGENTS.md` files,
-so their full paths and contents are disclosed to every selected judge and
-fallback provider.
+Pi's context-file set can include global and ancestor instructions in addition to repository `AGENTS.md` files,
+so their full paths and contents are disclosed to every selected judge and fallback provider.
 
-Every flagged action sends its complete current tool input to the judge without
-auto-mode content truncation.
+Every flagged action sends its complete current tool input to the judge without auto-mode content truncation.
 For `write`,
 this includes the full proposed file body.
 For `edit`,
@@ -300,13 +279,10 @@ which are translated to a `Verdict` by `parseVerdict`.
 Retry path:
 if the model finishes without calling `render_verdict`,
 the shared structured-attempt runner retries without tools and asks for direct JSON.
-If that direct JSON
-attempt returns no text,
+If that direct JSON attempt returns no text,
 it makes one final direct JSON attempt.
-These attempts
-use the same safety context,
-then parse the retry response with
-`extractJsonVerdict`.
+These attempts use the same safety context,
+then parse the retry response with `extractJsonVerdict`.
 
 Model fallback:
 if the selected judge model still fails after its transport attempts,
@@ -325,8 +301,7 @@ automatic selection supplies the fallback contenders.
 If no fallback model can be selected or all complete attempts fail,
 auto-mode asks the user as before.
 
-No-content model health is tracked per canonical provider/model identity for the
-current Pi session.
+No-content model health is tracked per canonical provider/model identity for the current Pi session.
 One logical judge call includes the forced-tool request and its bounded direct-JSON retries.
 A call counts as wholly empty only when all of those responses contain no tool call or text.
 When a model's three most recent logical calls are all wholly empty,
@@ -341,10 +316,8 @@ A `"reason"` field containing `{` or `}` therefore does not skew object boundari
 
 When a transport fallback fires,
 the shared review logger records the contract violation so an operator can see it.
-The primary contract remains "MUST call the
-tool";
-the retry exists so an unexpected provider response degrades
-gracefully rather than throwing.
+The primary contract remains "MUST call the tool";
+the retry exists so an unexpected provider response degrades gracefully rather than throwing.
 
 ## Bug fixes vs upstream pi-safeguard
 
@@ -397,8 +370,7 @@ gracefully rather than throwing.
 
 ## Judge model selection
 
-Automatic judge selection ranks every candidate in Pi's effective model scope
-by local speed-name heuristic:
+Automatic judge selection ranks every candidate in Pi's effective model scope by local speed-name heuristic:
 `highspeed` or `high-speed` > `fast` > `luna` > `flash` or `spark` > `terra` >
 `turbo` > `nano` > `mini` > `haiku` > `lite` or `light` > no signal.
 When no speed signal separates candidates,
@@ -439,10 +411,8 @@ for the reproduction and verification boundaries.
 
 Before each agent run,
 auto-mode reads Pi's loaded skill metadata from
-`before_agent_start` and allows `read` tool access to every loaded skill
-directory.
-This prevents guard prompts when the model loads `SKILL.md` or
-referenced files from global,
+`before_agent_start` and allows `read` tool access to every loaded skill directory.
+This prevents guard prompts when the model loads `SKILL.md` or referenced files from global,
 project,
 or package skills.
 
@@ -459,8 +429,7 @@ or any descendant still cannot escape canonical scratch boundary.
 Agents should place new third-party source clones under `~/temp/agent` when they
 need repeated inspection outside the current project.
 The allowlist uses canonical filesystem paths,
-so symlinks that resolve outside
-either root still go through the normal signal and judge pipeline.
+so symlinks that resolve outside either root still go through the normal signal and judge pipeline.
 
 For Bash tool calls,
 a positive whole-shell proof bypasses normal path judging for modeled source-inspection commands.
@@ -488,8 +457,7 @@ and extended-glob expansion syntax fails closed.
 Quoted patterns used by `find` predicates and ripgrep arguments remain literal.
 
 Both private roots remain trusted for existing non-secret helper paths.
-Running an inspected helper script from either root
-does not trigger a location-only prompt
+Running an inspected helper script from either root does not trigger a location-only prompt
 when existing credential-handoff policy applies.
 Bash calls still flag destructive commands,
 secret-looking paths inside either root,
@@ -497,21 +465,15 @@ and paths outside trusted roots.
 
 When a Bash command passes a secret-looking environment variable to a trusted
 script or interpreter command under either root,
-auto-mode permits `grep` to
-source that key from a project-local `.env` file.
-This covers image-diff or
-model-check helpers such as
-`GEMINI_API_KEY="$KEY" node "${HOME}/temp/agent/check.mjs"`.
-It does not allow
-arbitrary secret files,
+auto-mode permits `grep` to source that key from a project-local `.env` file.
+This covers image-diff or model-check helpers such as `GEMINI_API_KEY="$KEY" node "${HOME}/temp/agent/check.mjs"`.
+It does not allow arbitrary secret files,
 unrelated dotenv reads,
 home dotfiles,
-direct network
-commands with secret parameter references,
+direct network commands with secret parameter references,
 or untrusted script paths.
 
-Auto-mode also allows `read` tool access to existing files in linked git
-worktrees attached to the current repository.
+Auto-mode also allows `read` tool access to existing files in linked git worktrees attached to the current repository.
 `@monochromatic-dev/git-executable-core` selects real Git with common-platform-path priority and caches successful executable
 resolution.
 The worktree list remains fresh for each read event,
@@ -519,11 +481,9 @@ and each candidate root is classified with `rev-parse` so the main worktree is n
 allowlist.
 
 The allowlist preserves secret-path checks.
-`write` and `edit` calls targeting
-skill directories,
+`write` and `edit` calls targeting skill directories,
 linked worktrees,
-or either agent scratch root still go through
-the normal signal and judge pipeline.
+or either agent scratch root still go through the normal signal and judge pipeline.
 
 ## Virtual input hard guard
 
@@ -840,8 +800,7 @@ can audit verdicts without instrumenting the code further.
 
 `Shift+Tab` toggles bypass mode when pi has no built-in binding on that key.
 Stock pi binds `Shift+Tab` to `app.thinking.cycle`,
-so users who want the
-bypass shortcut must unbind or remap that action in `~/.pi/agent/keybindings.json`:
+so users who want the bypass shortcut must unbind or remap that action in `~/.pi/agent/keybindings.json`:
 
 ```json
 {
@@ -850,16 +809,12 @@ bypass shortcut must unbind or remap that action in `~/.pi/agent/keybindings.jso
 ```
 
 While bypass is enabled,
-auto-mode allows tool calls without flagger or judge
-evaluation.
+auto-mode allows tool calls without flagger or judge evaluation.
 The fixed virtual-input guard remains active.
 The footer shows `auto-mode: bypass`,
-toggles are written as
-`auto-mode:bypass` session entries,
-and each tool call allowed while bypass is
-active is written as a bypass audit entry.
-Press `Shift+Tab` again to restore
-guardrail checks.
+toggles are written as `auto-mode:bypass` session entries,
+and each tool call allowed while bypass is active is written as a bypass audit entry.
+Press `Shift+Tab` again to restore guardrail checks.
 
 ## Tools
 
@@ -867,5 +822,4 @@ guardrail checks.
    request permission for something the guardrail blocked.
   If the proposed rule exactly matches an active session trust directive,
   auto-mode accepts it without a UI prompt.
-   New or reset-cleared rules still
-  prompt the user.
+   New or reset-cleared rules still prompt the user.

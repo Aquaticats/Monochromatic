@@ -3,8 +3,7 @@
 Oxlint JS plugin implementing `no-restricted-syntax` rules
 that oxlint does not support natively.
 
-Oxlint lacks ESLint's `no-restricted-syntax` rule because it requires
-a full AST selector engine.
+Oxlint lacks ESLint's `no-restricted-syntax` rule because it requires a full AST selector engine.
 This plugin provides individual rules for each banned syntax pattern instead.
 
 ## Rules
@@ -66,8 +65,7 @@ This plugin provides individual rules for each banned syntax pattern instead.
    Ranked fixes are `foo?: T` for optional object properties or fields,
   local guard and early return,
    `nonNullishOrThrow`,
-   a domain-specific `unique symbol` sentinel for the exact
-  absence condition or distinct non-empty domain value,
+   a domain-specific `unique symbol` sentinel for the exact absence condition or distinct non-empty domain value,
    and a scoped disable for genuine external API mirrors.
 - **no-optional-escape**:
    bans every other statically-detectable type-level fake-optional encoding (`| void`,
@@ -160,8 +158,7 @@ Spreads of methods shared by arrays and other receivers
 `toSpliced`,
 `with`,
 `split`,
-and `reduce` with an array accumulator)
-use progressive enhancement:
+and `reduce` with an array accumulator) use progressive enhancement:
 
 - where the TypeScript 7 semantic bridge from `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`
   proves the value is an array,
@@ -234,8 +231,7 @@ Take the first branch that fits:
      This is the heaviest ordinary fix;
       reach for it last.
 5.   **Genuine external API mirror**:
-     use a scoped
-     `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
+     use a scoped `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
      comment whose reason names the external API and why the mirror is unavoidable.
 
 Never use `null`,
@@ -291,8 +287,7 @@ an `if`-guard so the value is always present where typed;
 throw via `nonNullishOrThrow` (`@monochromatic-dev/or-throw-core`);
 or a real sentinel (a unique `Symbol`,
 or a distinct non-empty domain value).
-A genuine external-boundary mirror uses a scoped
-`oxlint-disable-next-line no-restricted-syntax/no-optional-escape`
+A genuine external-boundary mirror uses a scoped `oxlint-disable-next-line no-restricted-syntax/no-optional-escape`
 with a justification.
 
 ### Banned (each its own diagnostic)
@@ -476,11 +471,8 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
-self-contained
-`dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/no-restricted-syntax:build`
-first).
-TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files)
-for development.
+self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/no-restricted-syntax:build` first).
+TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Tests
 
@@ -494,5 +486,4 @@ mise run buildAndTest -- package/oxlint-plugin/no-restricted-syntax/src/oxlint-n
 ```
 
 Test fixtures live in `package/test-fixture/oxlint-no-restricted-syntax/src/`.
-Symbol-description pass/fail/borderline rows live in
-`package/test-fixture/oxlint-no-restricted-syntax/data/`.
+Symbol-description pass/fail/borderline rows live in `package/test-fixture/oxlint-no-restricted-syntax/data/`.

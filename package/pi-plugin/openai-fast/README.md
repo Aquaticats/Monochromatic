@@ -14,8 +14,7 @@ Note 2026-11-10:
 build,
 type checking,
 lint,
-and the complete offline unit suite were re-verified against pi `1.5.1`
-on the workspace lockfile.
+and the complete offline unit suite were re-verified against pi `1.5.1` on the workspace lockfile.
 Pi stopped re-exporting TypeBox from `@earendil-works/pi-ai` at `1.5.0`,
 so the tool fixtures import `Type` from the host-provided `typebox` package.
 Extension-host verification was not re-run.

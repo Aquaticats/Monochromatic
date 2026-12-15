@@ -5,8 +5,7 @@ CSS,
 DOM,
 and XML generation.
 
-Each factory function builds strings (or DOM elements) from a named-parameter
-options object,
+Each factory function builds strings (or DOM elements) from a named-parameter options object,
 replacing manual template literals with composable,
 type-checked calls.
 
@@ -66,8 +65,7 @@ Both entry points expose the same named exports:
 All `css*` value constructors (`cssRem`,
 `cssVar`,
 `cssOklch`,
-etc.) are also
-top-level named exports.
+etc.) are also top-level named exports.
 
 ## Usage
 
@@ -181,16 +179,13 @@ preventing invalid units and disallowed color functions at the type level:
 
 ### No cross-dependencies
 
-Each factory module is fully self-contained with zero imports from sibling
-modules or external packages,
+Each factory module is fully self-contained with zero imports from sibling modules or external packages,
 except `csstype` for h-css type definitions.
 
 ### Split from module-es
 
-These factories were originally subpath exports of
-`@monochromatic-dev/module-es`.
-They were extracted because they have zero coupling to the type utilities and
-general-purpose helpers in that package.
+These factories were originally subpath exports of `@monochromatic-dev/module-es`.
+They were extracted because they have zero coupling to the type utilities and general-purpose helpers in that package.
 
 ### Named factory exports
 
@@ -198,22 +193,18 @@ Each module's `$` function is re-exported with a distinct name (`hCss`,
 `hDom`,
 `hHtml`,
 `hXml`) so all four coexist in a single namespace.
-Consumers typically
-alias on import:
+Consumers typically alias on import:
 `import { hHtml as h } from '...'`.
 
 ### Prior art
 
-Our `hHtml` crowds out
-[`create-html-element`](https://github.com/sindresorhus/create-html-element)
+Our `hHtml` crowds out [`create-html-element`](https://github.com/sindresorhus/create-html-element)
 as the HTML-string factory here.
-Thanks to
-[Sindre Sorhus](https://github.com/sindresorhus) for the prior art.
+Thanks to [Sindre Sorhus](https://github.com/sindresorhus) for the prior art.
 
 ### Children carry the output type, not the options type
 
-Each factory's `children` field accepts pre-built fragments of whatever the
-factory produces:
+Each factory's `children` field accepts pre-built fragments of whatever the factory produces:
 
 - `hHtml` returns `string`;
    `children` is `readonly string[]`
@@ -226,8 +217,7 @@ factory produces:
 
 Rationale,
 especially for `hCss`,
-where `children: readonly CssOptions[]` was
-considered and rejected:
+where `children: readonly CssOptions[]` was considered and rejected:
 
 #### Uniform output channel
 
@@ -236,45 +226,36 @@ such as a literal `$()` call,
 helper function,
 imported constant,
 output of an external tool,
-or hand-written
-block,
+or hand-written block,
 speaks the same type:
 `string`.
 Modules export `STYLES: string` and splice
-them into parent `children` arrays without commitment to "built" vs "unbuilt"
-form.
+them into parent `children` arrays without commitment to "built" vs "unbuilt" form.
 
 #### Late binding for non-factory sources
 
 Programmatically built children,
-such as a `for`-loop generating `@keyframes`
-stops,
+such as a `for`-loop generating `@keyframes` stops,
 and externally sourced CSS,
 such as minifier output or vendored snippets,
 flow through the same channel as factory output.
-Restricting `children` to
-options would force every non-factory source through a `{ raw: string }` wrapper,
+Restricting `children` to options would force every non-factory source through a `{ raw: string }` wrapper,
 duplicating the per-node `raw` escape hatch at the structural level.
 
 #### One-node-per-call mental model
 
-Each `$()` call serializes its own declarations and concatenates already-built
-child strings,
+Each `$()` call serializes its own declarations and concatenates already-built child strings,
 with no recursion into child option trees.
-The same shape applies
-to `hHtml`,
+The same shape applies to `hHtml`,
 `hXml`,
 and `hCss`,
-keeping the four factories structurally
-identical.
+keeping the four factories structurally identical.
 
 #### Local error sites
 
 Type errors fire on the leaf literal (`$({ rule: 'x', decls: { foo: 'bar' } })`),
 not on the outermost call after an entire nested tree fails to validate.
 
-`hDom` diverges to `Node | string` because `element.append(...children)` accepts
-live Node references and text;
+`hDom` diverges to `Node | string` because `element.append(...children)` accepts live Node references and text;
 string entries become text nodes.
-There is no
-analogous "string that gets parsed" path for the string-producing factories.
+There is no analogous "string that gets parsed" path for the string-producing factories.

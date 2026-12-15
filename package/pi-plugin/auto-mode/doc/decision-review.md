@@ -17,9 +17,7 @@ and code-owned acceptance callback.
 `src/instruction-resolution.ts`,
 `src/authorization-requirements.ts`,
 and `src/guard-outcome.ts` resolve established instruction effects and pending authorization.
-Provider mechanics live behind the
-[decision transport](decision-transport.md)
-interface.
+Provider mechanics live behind the [decision transport](decision-transport.md) interface.
 
 ## Why the responsibilities remain separate
 

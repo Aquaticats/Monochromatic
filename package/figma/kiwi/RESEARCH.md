@@ -81,8 +81,7 @@ Sources read for this finding:
 No source states what changed between versions.
 Treat the version as an opaque revision number.
 
-The zstd boundary is found by searching for the zstd frame magic bytes in the raw
-canvas.
+The zstd boundary is found by searching for the zstd frame magic bytes in the raw canvas.
 fig data.
 The 4 bytes immediately before the magic are the LE size prefix.
 
@@ -90,8 +89,7 @@ The 4 bytes immediately before the magic are the LE size prefix.
 
 Figma uses the stock Kiwi binary schema format from evanw/kiwi.
 There is NO custom header:
-the first bytes `AF 04` are simply the
-varuint encoding of the definition count (559).
+the first bytes `AF 04` are simply the varuint encoding of the definition count (559).
 
 ```text
 definitionCount (varuint) -- e.g. 0xAF 0x04 = 559
@@ -183,8 +181,7 @@ In stock Kiwi,
 enum fields have type=null which zigzag-encodes as varint(-1).
 In Figma's schema,
 enum fields have type=0 (varint 0).
-This is a minor
-difference (type is unused for enum fields anyway).
+This is a minor difference (type is unused for enum fields anyway).
 The rest matches exactly.
 
 ## Document data encoding (FULLY DECODED, VERIFIED)
@@ -219,8 +216,7 @@ The rest matches exactly.
    - Otherwise:
       4 bytes.
       Read as little-endian uint32,
-      then
-     `bits = (bits << 23) | (bits >>> 9)`.
+      then `bits = (bits << 23) | (bits >>> 9)`.
       Reinterpret as float32.
 9. **string**:
     Null-terminated UTF-8.
@@ -375,8 +371,7 @@ INTERACTIVE_SLIDE_ELEMENT=34,
 The main node change record containing all mutable node properties.
 Fields with "Tag" suffix (guidTag,
 phaseTag,
-etc.) store the original
-field tag from the CRDT operation log.
+etc.) store the original field tag from the CRDT operation log.
 
 ### Message struct (44 fields)
 

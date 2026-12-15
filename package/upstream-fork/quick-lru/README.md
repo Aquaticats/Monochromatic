@@ -8,15 +8,13 @@ and mutation-tested here instead of trusted from a third-party package.
 
 ### Attribution
 
-Derived from [`quick-lru`](https://github.com/sindresorhus/quick-lru) by
-[Sindre Sorhus](https://sindresorhus.com),
+Derived from [`quick-lru`](https://github.com/sindresorhus/quick-lru) by [Sindre Sorhus](https://sindresorhus.com),
 released upstream under the [MIT License](LICENSES/MIT.txt).
 Cache semantics,
 validation rules,
 coercion quirks,
 and error message texts come from `quick-lru` 7.3.0.
-Upstream's copyright and permission notice are preserved verbatim in
-`LICENSES/MIT.txt`;
+Upstream's copyright and permission notice are preserved verbatim in `LICENSES/MIT.txt`;
 this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
 
@@ -47,8 +45,7 @@ and an old map for everything else.
 When the recent map fills to `maxSize`,
 it becomes the old map and a fresh recent map starts,
 so writes never pay per-item deletes.
-The cache may hold between `maxSize` and `2 × maxSize` items for this
-performance,
+The cache may hold between `maxSize` and `2 × maxSize` items for this performance,
 while `size` reports at most `maxSize`.
 
 #### Recency
@@ -74,8 +71,7 @@ while `expiresIn` reports remaining time without removing anything.
 
 #### Evictions
 
-`onEviction` fires right before an item leaves through LRU rollover
-pressure,
+`onEviction` fires right before an item leaves through LRU rollover pressure,
 TTL expiry,
 or a manual `evict` call.
 It never fires for `delete` or `clear`.
@@ -114,19 +110,15 @@ It is not a `Map` instance;
 
 #### Call shape
 
-`set` takes a destructured options object (`set({ key, value, maxAge })`)
-instead of three positional parameters,
-and `forEach({ callback, thisArgument })` takes one destructured options
-object.
+`set` takes a destructured options object (`set({ key, value, maxAge })`) instead of three positional parameters,
+and `forEach({ callback, thisArgument })` takes one destructured options object.
 Repository lint bans multi-positional-parameter declarations outright.
 
 #### Error types
 
-Invalid configuration throws `InvalidMaxSizeError` or `InvalidMaxAgeError`
-instead of a bare `TypeError`.
+Invalid configuration throws `InvalidMaxSizeError` or `InvalidMaxAgeError` instead of a bare `TypeError`.
 Both extend `TypeError` and carry upstream's message text verbatim,
-so
-migrating callers see identical diagnostics and the fuzz sidecar's
+so migrating callers see identical diagnostics and the fuzz sidecar's
 differential oracle can compare both implementations directly.
 
 #### Absence stays undefined
@@ -134,34 +126,25 @@ differential oracle can compare both implementations directly.
 `get`,
 `peek`,
 and `expiresIn` return `T | undefined` exactly as upstream declares them,
-carved out of the repository's no-nullish-union ban as genuine external
-API mirror sites.
-Stored `undefined` values stay indistinguishable from absence through
-these members,
+carved out of the repository's no-nullish-union ban as genuine external API mirror sites.
+Stored `undefined` values stay indistinguishable from absence through these members,
 as upstream.
 
 ### Layout
 
 `quick-lru.ts` owns the cache factory and every member,
 `quick-lru-types.ts` the API surface types,
-`quick-lru-item.ts` the
-stored-item model and its expiry-stamp guard,
-`quick-lru-iteration.ts` the
-six dual-cache orderings,
-`quick-lru-members.ts` the descriptor-pinned
-member attachment,
-`quick-lru-options.ts` configuration validation and
-resolution,
+`quick-lru-item.ts` the stored-item model and its expiry-stamp guard,
+`quick-lru-iteration.ts` the six dual-cache orderings,
+`quick-lru-members.ts` the descriptor-pinned member attachment,
+`quick-lru-options.ts` configuration validation and resolution,
 and `errors.ts` the error classes.
-`test-support.ts` holds the
-test-only fake clock.
-Every runtime module has a stem-paired `<stem>.unit.test.ts`
-beside it,
+`test-support.ts` holds the test-only fake clock.
+Every runtime module has a stem-paired `<stem>.unit.test.ts` beside it,
 with `quick-lru.<feature>.unit.test.ts` sidecars for expiry,
 eviction,
 and resize,
-so mutation testing selects each module's tests
-automatically.
+so mutation testing selects each module's tests automatically.
 
 ### Testing
 

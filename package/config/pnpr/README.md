@@ -46,8 +46,7 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
    starts from the digest-pinned upstream `ghcr.io/pnpm/pnpr:0.1.0-alpha.17` image,
    bakes in `config.yaml`,
    and disables the install-accelerator surface.
-   Alpha.17 includes the GitHub Actions discovery fix that previously required
-   the `ghcr.io/aquaticat/pnpr` fork.
+   Alpha.17 includes the GitHub Actions discovery fix that previously required the `ghcr.io/aquaticat/pnpr` fork.
    The isolated GitHub workload check passed in run `41941248129`.
 - `compose.yaml`:
    the Coolify Docker Compose resource.
@@ -72,8 +71,7 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 ## Which packages publish
 
 `generatePnprConfig` (selection in `selectPnprPublishedNames`,
-`src/generated-config-selection.ts`)
-lists every workspace package that:
+`src/generated-config-selection.ts`) lists every workspace package that:
 
 - is outside `package/test-fixture/`,
 - still declares `exports`,
@@ -133,8 +131,7 @@ Neither mode publishes to production.
 
 ## Deploy and operate
 
-Deployment steps live in
-[`doc/runbook/deploy-pnpr-registry.md`](../../../doc/runbook/deploy-pnpr-registry.md).
+Deployment steps live in [`doc/runbook/deploy-pnpr-registry.md`](../../../doc/runbook/deploy-pnpr-registry.md).
 Coolify watches `config.yaml`,
 `Containerfile`,
 and `compose.yaml` under `package/config/pnpr/`.

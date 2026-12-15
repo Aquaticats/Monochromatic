@@ -4,8 +4,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 The `file-enforcer` binary over [`monochromatic-file-enforcer`](../core-rust/README.md).
 It generates and checks the files this repository derives from other files,
-as described in
-[`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
+as described in [`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
 
 ## Commands
 
@@ -23,12 +22,10 @@ file-enforcer user check
 ```
 
 - `--config <path>` names the repository config;
-  without it the nearest `file-enforcer.config.jsonc` above the current
-  directory is used,
+  without it the nearest `file-enforcer.config.jsonc` above the current directory is used,
   and its directory is the worktree root.
 - `--user-config <path>` names the per-user config;
-  the default is
-  `<config dir>/monochromatic-dev/file-enforcer/user.config.jsonc`.
+  the default is `<config dir>/monochromatic-dev/file-enforcer/user.config.jsonc`.
 - Unknown flags are rejected.
 
 ## Committed and local outputs
@@ -72,8 +69,7 @@ omit the option.
 - A tracked file that a `.gitignore` pattern matches counts as local,
   because the index is not read.
   A plain `check` after the local outputs exist still sees it.
-- A `.gitignore` line that cannot be compiled fails a scoped run with `gitignore-invalid` (exit 1)
-  naming the file;
+- A `.gitignore` line that cannot be compiled fails a scoped run with `gitignore-invalid` (exit 1) naming the file;
   an unscoped run never reads these files.
 - `.gitignore` files are read through the engine's view,
   so `write` revalidates them and `watch` watches them,
@@ -154,8 +150,7 @@ What a `check` run says about one manifest:
   a number or a boolean),
   naming the file and the value it holds.
   `write` then changes nothing in that manifest,
-  because appending a homepage beside a repository the rule never made current is exactly how the old owner
-  survived.
+  because appending a homepage beside a repository the rule never made current is exactly how the old owner survived.
 - `manifest-invalid`,
   `not-utf8` or `file-too-large` when the rule cannot read the manifest;
   the message says what the parser accepts and the other rules still run.
@@ -190,8 +185,7 @@ one per worktree (and one for the per-user config),
 and exits
 when idle.
 `FILE_ENFORCER_IDLE_SECONDS` sets the idle time of servers a command starts (default 120);
-containers and CI set it low for
-deterministic shutdown.
+containers and CI set it low for deterministic shutdown.
 A value that is not a whole number of seconds is a usage error (exit 2)
 whose diagnostic names the variable and the rejected value,
 never a silent fall back to the default.
@@ -208,8 +202,7 @@ mise run //package/file-enforcer/cli:test
 ```
 
 The tests run the built binary in scratch worktrees with their own runtime directories,
-and a guard stops any server a
-test leaves.
+and a guard stops any server a test leaves.
 
 ## Closure lint suppression
 
@@ -238,18 +231,15 @@ One module carries the rustc `expect` attribute the rule accepts:
 ## Owner answers of 2026-11-10
 
 - Asked whether the repository links in `package.json` (issue 1124) should be owned by a rule,
-  the owner answered
-  at 2026-11-10T08:19:14-05:00:
+  the owner answered at 2026-11-10T08:19:14-05:00:
   "A file-enforcer rule (Recommended)",
   for `repository` and `homepage`.
 - Asked whether the 30 packages with no `license` field (issue 2994) declare one,
-  the owner answered at
-  2026-11-10T08:19:14-05:00:
+  the owner answered at 2026-11-10T08:19:14-05:00:
   "LGPL-3.0-or-later (Recommended)",
   for the 27 that declared none.
 - Asked whether `file-enforcer` writes one MIT text per package,
-  the owner answered at
-  2026-11-10T05:40:16-05:00:
+  the owner answered at 2026-11-10T05:40:16-05:00:
   "One text per package (Recommended)".
   Agent `file-enforcer-mit-text-per-package` builds it,
   and `fix/file-enforcer-issue-1645` stays off main.

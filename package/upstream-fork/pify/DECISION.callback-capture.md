@@ -2,10 +2,8 @@
 
 ## Context
 
-`pify`'s `multiArgs` mode synthesizes a node-style callback that must capture
-a variadic result list:
-the wrapped function invokes the callback with a
-leading error argument plus any number of trailing result arguments
+`pify`'s `multiArgs` mode synthesizes a node-style callback that must capture a variadic result list:
+the wrapped function invokes the callback with a leading error argument plus any number of trailing result arguments
 (`callback(err, a, b, c, ...)`),
 and the promise resolves with that list.
 The wrapped functions are arbitrary node-style functions,
@@ -31,10 +29,8 @@ The repository's lint stack bans every obvious capture mechanism:
 
 ## Decision
 
-Capture the result list through the `arguments` object inside one named
-collector function,
-carrying a scoped
-`// oxlint-disable-next-line eslint/prefer-rest-params -- ...`
+Capture the result list through the `arguments` object inside one named collector function,
+carrying a scoped `// oxlint-disable-next-line eslint/prefer-rest-params -- ...`
 suppression that names the external-boundary mirror.
 
 ## Why the other paths lose
@@ -46,11 +42,9 @@ suppression that names the external-boundary mirror.
  getters to keep upstream's observable behavior.
 - A rest parameter plus a config override would follow
  `jestMatcherApiOverride`'s precedent for externally dictated signatures,
- but it loosens a repo-authored rule in shared configuration for one package's
- one function,
+ but it loosens a repo-authored rule in shared configuration for one package's one function,
  and `no-restricted-syntax/no-rest-params`'s text covers functions we control
- without the external-signature exemption its sibling
- `require-destructured-params` documents.
+ without the external-signature exemption its sibling `require-destructured-params` documents.
 - Inline disabling of the rest-parameter ban is impossible outright.
 
 ## Why the scoped suppression fits
@@ -58,8 +52,7 @@ suppression that names the external-boundary mirror.
 `eslint/prefer-rest-params` is a third-party heuristic whose own message
 ("use the rest parameters instead") is unsatisfiable here.
 Its suppression is not in the `no-disable-*` ban list,
-and the repository already keeps documented scoped suppressions at
-external-boundary mirrors
+and the repository already keeps documented scoped suppressions at external-boundary mirrors
 (for example `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts`
 mirrors Claude Code tool schemas under a named suppression).
 The suppression names the rule,

@@ -3455,8 +3455,7 @@ a register of mounts names the folder,
 a pass of this tool saw a file system mounted there,
 the folder holds nothing,
 and a mount table or a record this pass could not read.
-The third of those is what
-`src/lean_mounts/remembered_mount_points.rs` adds:
+The third of those is what `src/lean_mounts/remembered_mount_points.rs` adds:
 `lean-mount-points` in this tool's state directory holds every mount point a pass has seen a file system mounted at,
 one line each,
 and every pass adds the mount points of the table it reads and drops none.
@@ -3630,8 +3629,7 @@ with its own `HOME`,
 `RUSTUP_HOME`,
 `XDG_STATE_HOME` and `XDG_CACHE_HOME`,
 run first with the released `0.1.5-alpha.27` binary (sha256 `2854e82d826084f1d1881a5d9da7a2961a571638757930358783ddb1042c66e4`,
-the code `main` holds)
-and then with the release build of this round.
+the code `main` holds) and then with the release build of this round.
 A dry pass and a real pass ran in each,
 and the real pass of the release-shaped binary is the control that shows a fixture can remove or retire at all.
 
@@ -3712,8 +3710,7 @@ reddening that test and nothing else.
   not to delete what the line keeps,
   and says that the next pass then reads the file it held as absent.
   On this account 154 ledger workspaces under one empty test-scratch root
-  (`package/git-policy/cli/node_modules/.monochromatic/git-policy` of a worktree)
-  are the standing instance:
+  (`package/git-policy/cli/node_modules/.monochromatic/git-policy` of a worktree) are the standing instance:
   the folder is empty between test runs,
   no mount point of the machine is there,
   and the keep is right because it is the one shape a bare mount point has,
@@ -3733,8 +3730,7 @@ reddening that test and nothing else.
 
 - Low 3 (a mounted,
   empty folder reached through a symbolic link is kept,
-  with a line that calls it no mount point of a mounted file system)
-  is left:
+  with a line that calls it no mount point of a mounted file system) is left:
   matching a spelling needs `realpath` per answered path,
   and the direction is keep.
   This account's base path holds no symbolic link (`readlink -f` of the home folder,

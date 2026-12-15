@@ -5,8 +5,7 @@ by an agent,
 unapproved.**
 It records one round's runs of
 `compatibility_check::live_gate_tests::the_running_modules_declaration_answers_what_the_arm_expects`
-in an `mvm` guest of the step 23 CachyOS template and in a guest of `mvm`'s Ubuntu 24.04
-template.
+in an `mvm` guest of the step 23 CachyOS template and in a guest of `mvm`'s Ubuntu 24.04 template.
 The owner declares the work complete,
 and nothing here is approved.
 
@@ -18,8 +17,7 @@ the live suites of the binding").
 
 ## What the checker promises
 
-`src/compatibility_check/btf_header.rs` states the two header lengths the reader
-accepts,
+`src/compatibility_check/btf_header.rs` states the two header lengths the reader accepts,
 in its file doc:
 
 > Two header lengths exist:
@@ -40,8 +38,7 @@ and a check that answers `compatible` for either shape is right by its own state
 
 ## What the arm asserted
 
-Before this change the `compatible` branch asserted
-`compatible.module_header_bytes == 24`,
+Before this change the `compatible` branch asserted `compatible.module_header_bytes == 24`,
 with the message "a 6.8 guest's tools write the oldest header".
 That 24 was the length the Ubuntu 24.04 guest's `pahole` wrote,
 not a property of the check,
@@ -67,8 +64,7 @@ so two independent readings of one file are compared.
 It prints `MEASUREMENT gate-header declared=<n> reported=<n> oldest=24 layout=32`
 and asserts:
 
-- the length the module's own file states is `OLDEST_HEADER_BYTES` or
-  `LAYOUT_HEADER_BYTES`;
+- the length the module's own file states is `OLDEST_HEADER_BYTES` or `LAYOUT_HEADER_BYTES`;
 - the length the checker reports is that same value.
 
 No length is written into the test.
@@ -80,8 +76,7 @@ Commits `0bb2fc7fef` (the arm) and `7662012a15` (the arm's comment and the recip
 Both guests were made,
 used and destroyed through `mvm --backend libvirt`,
 one at a time,
-and both ran the crate built inside the guest with
-`cargo build --release --tests --locked`,
+and both ran the crate built inside the guest with `cargo build --release --tests --locked`,
 then the one arm through
 
 ```text
@@ -89,8 +84,7 @@ cargo nextest run --release --locked --run-ignored all --no-fail-fast --no-captu
   --filterset "test(live_gate_tests)"
 ```
 
-with `MONOCHROMATIC_ZFS_FIXTURE_GUEST` naming the guest and
-`MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=compatible`.
+with `MONOCHROMATIC_ZFS_FIXTURE_GUEST` naming the guest and `MONOCHROMATIC_ZFS_FIXTURE_GATE_EXPECT=compatible`.
 
 The CachyOS guest was made from the step 23 template
 (the `cachyos-7.3.5-1-zfs-2.4.4` image the qualification record describes),
@@ -154,8 +148,7 @@ The arm alone ran in each guest.
 The recipe's full root suite and account suite,
 the step 6 change arms that rebuild and reboot the guest,
 and the container gate did not run in this round,
-and the two builds above were driven by hand inside the guests rather than through
-the recipe's `run` step.
+and the two builds above were driven by hand inside the guests rather than through the recipe's `run` step.
 The crate's host checks ran once on this machine
 (`cargo fmt`,
 `cargo check --locked --offline --all-targets`,

@@ -3,8 +3,7 @@
 Standalone scripts that each trigger a specific runtime error category.
 Used for testing error handling,
 crash reporting,
-and observing
-how the Bun runtime surfaces different failure modes.
+and observing how the Bun runtime surfaces different failure modes.
 
 ## Scripts
 

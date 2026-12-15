@@ -23,14 +23,12 @@ Complete subtraction returns an empty string.
 
 Domains resolve through the operating system.
 ASN records come from IPinfo Lite and use per-ASN cache files.
-The default cache directory is
-`$WG_ALLOWEDIPS_CACHE_DIRECTORY`,
+The default cache directory is `$WG_ALLOWEDIPS_CACHE_DIRECTORY`,
 then `$XDG_CACHE_HOME/wg-allowedips/asn`,
 then `~/.cache/wg-allowedips/asn`.
 Set `IPINFO_TOKEN` when a missing or expired cache may need a refresh.
 
-Callers with another data owner can construct an ASN adapter with
-`createAsnLookup({ cacheDirectory, token })`.
+Callers with another data owner can construct an ASN adapter with `createAsnLookup({ cacheDirectory, token })`.
 The low-level `lookupAsnNetworks({ asn, cacheDirectory, token })` API never infers a workspace path.
 
 ## Source imports

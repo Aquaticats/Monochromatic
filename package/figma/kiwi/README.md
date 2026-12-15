@@ -8,10 +8,8 @@ deck,
 jam).
 
 These files use the Kiwi serialization format (github.
-com/evanw/kiwi)
-with a ZIP container.
-This package extracts and decodes the complete
-file contents including the scene graph,
+com/evanw/kiwi) with a ZIP container.
+This package extracts and decodes the complete file contents including the scene graph,
 metadata,
 and embedded images.
 
@@ -56,8 +54,7 @@ An unrecognized prelude throws an error that quotes it and lists the accepted on
 ## Decoded document structure
 
 The document is a `Message` struct containing `nodeChanges`:
-an array
-of `NodeChange` messages,
+an array of `NodeChange` messages,
 each representing a node in the scene graph.
 Each node has fields like:
 
@@ -87,8 +84,7 @@ Each node has fields like:
 
 ## Kiwi encoding details
 
-Figma uses the stock Kiwi binary format from evanw/kiwi with these
-encoding rules:
+Figma uses the stock Kiwi binary format from evanw/kiwi with these encoding rules:
 
 - **MESSAGE**:
    Tagged fields with `tag(varuint)` + value,

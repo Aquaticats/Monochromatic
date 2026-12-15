@@ -31,8 +31,7 @@ The shared check that tells a tool whether the repository link to the 860 drive 
 ## Answers
 
 Ready in phase `after` (a link to the recorded root on the recorded filesystem,
-with the recorded marker
-`.git/monochromatic-root-commit`) and in phase `before` (a real folder on the NVMe);
+with the recorded marker `.git/monochromatic-root-commit`) and in phase `before` (a real folder on the NVMe);
 the drive is not mounted;
 the drive is mounted but the folder is missing;
 a real folder replaced the link;

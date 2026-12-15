@@ -30,8 +30,7 @@ Pi documents the behaviour,
 not as a defect:
 "**During streaming**:
 If the agent is already streaming,
-you must specify `streamingBehavior` to queue the message"
-(`docs/rpc-commands.md` in the installed Pi).
+you must specify `streamingBehavior` to queue the message" (`docs/rpc-commands.md` in the installed Pi).
 
 ## Root cause
 
@@ -117,8 +116,7 @@ the same package the installed Pi depends on):
 
 Two limits of that loop matter to a caller:
 
-- a turn that ends with `stopReason` `"error"` or `"aborted"` returns at
-  `agent_end` before either queue is drained,
+- a turn that ends with `stopReason` `"error"` or `"aborted"` returns at `agent_end` before either queue is drained,
   so that run does not deliver the message;
   the message stays in the agent's queue until a later run drains it or the queue is cleared;
 - the `steer` and `follow_up` RPC commands enqueue without starting anything
@@ -138,8 +136,7 @@ Pi 1.5.2,
 the version this package's lockfile pins.
 
 The runnable harness is the package's own stand-in Pi,
-in its scenario
-`wakes-itself-when-the-work-ends` (`src/stand-in-pi-own-turn-plays-fixture.ts`):
+in its scenario `wakes-itself-when-the-work-ends` (`src/stand-in-pi-own-turn-plays-fixture.ts`):
 
 ```sh
 mise run //package/pi-shared/subagent-driver:build
@@ -182,8 +179,7 @@ the wake sent with `"streamingBehavior":"steer"`
 The summary said `"endReason":"idle"` and its last reply was that turn's.
 
 A second,
-source-level catalog is the unit test
-"keeps a run whose wake met a turn the agent had already started"
+source-level catalog is the unit test "keeps a run whose wake met a turn the agent had already started"
 in `src/watch-pi-run.unit.test.ts`:
 Pi answers the busy error anyway,
 the turn's reply and settle come a few looks later,
@@ -251,8 +247,7 @@ and "ends a run as one Pi refused when its retry prompt meets the agent library'
   it meets the same running turn and is refused again.
 - Sending the RPC `steer` command instead of a prompt while the agent may be resting:
   it enqueues (`_queueUserInput`,
-  `dist/core/agent-session.js:1836-1851`) and no loop drains the queue while
-  the agent rests (`agent-loop.js:90`),
+  `dist/core/agent-session.js:1836-1851`) and no loop drains the queue while the agent rests (`agent-loop.js:90`),
   so a resting agent reads it only once something else starts a run.
 - Ending the run on `success:false`:
   that is what cut off the turn on 2026-11-19.
@@ -272,29 +267,24 @@ in the code named.
   skipped it in later scans and never retried it.
   A resting agent ignores the field:
   `_preparePrompt` reads it only under `if (this.isStreaming)`,
-  and the
-  input handlers get `this.isStreaming ? options?.streamingBehavior : undefined`
+  and the input handlers get `this.isStreaming ? options?.streamingBehavior : undefined`
   (`dist/core/agent-session.js:1736`),
   so the message starts a turn as before.
   The busy answer is now read as the agent being busy,
   never as a refusal:
-  the message goes back to the inbox under its
-  own name,
+  the message goes back to the inbox under its own name,
   the next look sends it again,
   and a newer message of the same name keeps the name
   (`returnToInbox` in `an-inbox-message-pi-did-not-take.ts`).
   The claim each look makes replaces the one the look before it left
   (`dropEarlierClaimsOf` in that file),
-  so a busy answer on every look adds one entry per message rather than one per
-  look;
+  so a busy answer on every look adds one entry per message rather than one per look;
   a claim outlives the next look only where a newer message took the name,
-  so the older one stays readable
-  rather than being replaced or deleted.
+  so the older one stays readable rather than being replaced or deleted.
   A Pi that answers busy to every delivery has the message sent once per look until the run ends.
   The busy answer,
   and a claim kept because a newer message took the name after it,
-  are fallbacks for a Pi that
-  refused a delivery naming steering;
+  are fallbacks for a Pi that refused a delivery naming steering;
   Pi 1.5.2 does not answer busy to such a delivery,
   so neither is reached there.
   The compaction refusal named next is reachable on Pi 1.5.2.
@@ -303,15 +293,13 @@ in the code named.
   `Cannot submit a prompt while compaction is in progress. Wait for compaction to finish and retry.`
   (`dist/core/agent-session.js:1712-1714`,
   read before `_preparePrompt`,
-  so a named streaming behaviour does not queue
-  it either).
+  so a named streaming behaviour does not queue it either).
   That names the moment,
   not the message,
   so the inbox reads it as one more answer to send again later
   (`foundPiRefusedTheMoment` in `a-busy-answer-of-pi.ts`);
   the wake and the retry read only the busy answer,
-  because a
-  compaction starts no turn of Pi's own for them to wait for.
+  because a compaction starts no turn of Pi's own for them to wait for.
   Fixed on its own,
   after the wake.
 - The model-error retry (`answerWithAnotherAttempt` in `answer-a-model-error.ts`) sends only when its view of the
@@ -345,8 +333,7 @@ and nothing is worth filing.
     The defect was this package's reading of the answer.
 2.  Can upstream fix it?
     There is nothing to fix:
-    the answer is the intended one for a prompt that named no
-    behaviour,
+    the answer is the intended one for a prompt that named no behaviour,
     and the field that avoids it is documented.
 3.  Are they supporting this use case?
     Yes:

@@ -4,14 +4,11 @@ Tool-call guardrails for pi.
 
 The extension blocks misleading `bun test` Bash tool calls,
 refuses Bash tool calls that start an interactive editor whose call would never end,
-refuses Bash tool calls that run a mutating Git subcommand through a path to a
-real Git binary,
+refuses Bash tool calls that run a mutating Git subcommand through a path to a real Git binary,
 refuses Bash,
 `write`,
-`edit` and `codemode` calls that delete a path the shell
-computes instead of spelling it,
-and refuses `edit` or `write` calls for protected paths matched with
-`.gitignore` semantics.
+`edit` and `codemode` calls that delete a path the shell computes instead of spelling it,
+and refuses `edit` or `write` calls for protected paths matched with `.gitignore` semantics.
 
 ## Pi dependency trust
 
@@ -32,15 +29,13 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 }
 ```
 
-Keep project `.pi/settings.json` package-free unless the guardrail becomes
-shared project policy.
+Keep project `.pi/settings.json` package-free unless the guardrail becomes shared project policy.
 
 ## Built-in behavior
 
 ### `bun test` Bash blocking
 
-The guardrail blocks Bash tool calls that invoke `bun test` at a shell command
-segment boundary.
+The guardrail blocks Bash tool calls that invoke `bun test` at a shell command segment boundary.
 
 Use package mise tasks instead:
 
@@ -70,8 +65,7 @@ So does a command that takes the wrapper off the search path:
 `env -i git commit`,
 and `env -u PATH git commit`.
 
-The guardrail therefore blocks a Bash tool call that runs a mutating Git
-subcommand outside that wrapper.
+The guardrail therefore blocks a Bash tool call that runs a mutating Git subcommand outside that wrapper.
 The refusal names the subcommand to run instead:
 
 ```sh
@@ -97,8 +91,7 @@ because they change nothing:
 `cat-file`,
 `ls-files`,
 and `merge-base`.
-A subcommand whose effect the analyzer cannot prove read-only counts as
-mutating,
+A subcommand whose effect the analyzer cannot prove read-only counts as mutating,
 so only a proven read passes.
 
 The check parses shell grammar rather than matching text,
@@ -313,18 +306,14 @@ and what the rule covers is the owner's decision in
 `rm`,
 `rmdir`,
 `unlink`,
-`shred` and
-`find -delete`,
+`shred` and `find -delete`,
 plus targets that collapsed to a broader path,
 with globs and `~` left allowed.
 a path spelled through a variable,
 a substitution,
-or an arithmetic expression
-can widen when that value is unset or empty,
+or an arithmetic expression can widen when that value is unset or empty,
 while the command text still looks narrow.
-The shared
-`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
-package holds the reader,
+The shared `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` package holds the reader,
 and its README lists every form it reads and every form it does not.
 
 #### The Bash surface
@@ -385,13 +374,11 @@ for `rm`,
 `unlink`,
 `shred` and `find -delete` alike:
 
-- a template literal holding a `${` substitution whose literal text puts `rm` in
-  command position,
+- a template literal holding a `${` substitution whose literal text puts `rm` in command position,
 - a string holding an `rm` command joined with `+`,
 - a string that is exactly `rm`.
 
-The nested calls a script makes arrive as ordinary tool calls carrying their
-parent's id,
+The nested calls a script makes arrive as ordinary tool calls carrying their parent's id,
 so a script that reads its command from somewhere this extension cannot see still
 meets the Bash guard at the nested `bash` call,
 which is refused,
@@ -400,15 +387,13 @@ That was measured through a real Pi session on 2026-11-24:
 `src/pi-runtime-verifier-literal-rm.ts` records every dispatched call.
 
 What stays undetected on this surface:
-a command the script assembles from values no literal spells (a file's text through
-`tools.read`,
+a command the script assembles from values no literal spells (a file's text through `tools.read`,
 a stored value through `load`) is not read by the script guard,
 a literal that puts `sh` or another shell in command position
 (`` `sh -c \`rm -rf ${d}\`` ``) names no deletion program of its own,
 and a regular expression in the script is read as arithmetic rather than skipped,
 so a quote inside one can hide a literal after it.
-A collapsed target inside a fully literal command is refused by the nested `bash`
-call rather than here,
+A collapsed target inside a fully literal command is refused by the nested `bash` call rather than here,
 which is the same answer.
 
 #### Globs and the home-folder tilde stay allowed
@@ -434,8 +419,7 @@ The guardrail ships this protected-path rule:
 ```
 
 Because matching follows `.gitignore` semantics,
-`pnpm-lock.yaml` matches that
-basename anywhere under pi's current working directory.
+`pnpm-lock.yaml` matches that basename anywhere under pi's current working directory.
 
 ## Global config
 
@@ -466,8 +450,7 @@ Advanced form can also disable the `bun test` guard:
 ```
 
 Rules are appended after built-in defaults.
-Use `.gitignore` negation to unguard
-a built-in rule:
+Use `.gitignore` negation to unguard a built-in rule:
 
 ```json
 {
@@ -523,8 +506,7 @@ the absolute real-Git sequence below,
 a literal-`rm` sequence that refuses a computed deletion on `bash`,
 refuses a `write` of a violating script and lands a literal one,
 refuses a `codemode` script that builds its command,
-and shows a nested `bash` call refused inside a script that reads its command
-from a file,
+and shows a nested `bash` call refused inside a script that reads its command from a file,
 and an editor arm that asks the `bash` tool to start `vim` on one file.
 A recorder extension beside the guardrail logs every dispatched `tool_call`,
 and the run prints them,
@@ -535,8 +517,7 @@ the arm aborts its own prompt at a bound,
 because the state it tests is a call that never ends.
 
 Pi loads the built file its manifest names,
-so a change to this package's source reaches the next Pi run only after
-`mise run //package/pi-plugin/guardrail:build`.
+so a change to this package's source reaches the next Pi run only after `mise run //package/pi-plugin/guardrail:build`.
 
 
 The session asks its Bash tool to run `/usr/bin/git commit`,

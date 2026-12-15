@@ -10,8 +10,7 @@ Clone replaces snapshot needs.
 
 ## Backends
 
-mvm selects a backend per invocation with `--backend <kind>` (or the
-`MVM_BACKEND` env var),
+mvm selects a backend per invocation with `--backend <kind>` (or the `MVM_BACKEND` env var),
 and every command that needs a backend must name one.
 There is no default:
 a command that names neither is refused before any backend is asked anything,
@@ -51,8 +50,7 @@ and guest agent.
    Linux only.
 - **hetzner**:
    Hetzner Cloud servers provisioned over the HTTP API.
-   Runs on any
-  platform;
+   Runs on any platform;
    provisions real,
    billed servers.
 - **ovh**:
@@ -63,8 +61,7 @@ and guest agent.
    metered by the second.
 
 There is no record of which backend a VM lives on,
-so pass the same `--backend`
-to follow-up commands (`exec`,
+so pass the same `--backend` to follow-up commands (`exec`,
 `destroy`,
 etc.) that you used to create the VM.
 
@@ -295,8 +292,7 @@ The MCP tools do the same with their own names:
 `create_vm` offers `server_type`,
 and `run_in_vm` offers no size word at all.
 
-Which size a backend takes among the ones that meet both floors is that
-backend's own rule,
+Which size a backend takes among the ones that meet both floors is that backend's own rule,
 and each backend's subsection says what it takes:
 the libvirt backend gives exactly the numbers,
 the Hetzner backend takes the smallest server type that fits,
@@ -338,8 +334,7 @@ What each backend prints:
   and its own GB of local storage,
   excluding tax),
   each saying what it holds and whether it is a flexible twin,
-  with the one a create would take marked by a leading `*` and the words
-  `<- the one a create would take`.
+  with the one a create would take marked by a leading `*` and the words `<- the one a create would take`.
   With no numbers it prints the sizes the default floors of 4 vCPUs and 8 GiB select,
   cheapest first,
   and its header says the floors are the default's and not the caller's.
@@ -368,8 +363,7 @@ What each backend prints:
 
 Four rows is this build's own choice,
 recorded at `LISTED_SIZES` in `src/backend/sizes-listing.ts`:
-the project's worked example of the listing prints
-"the four cheapest of the sizes that fit"
+the project's worked example of the listing prints "the four cheapest of the sizes that fit"
 (`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
 Decision 3),
 a longer listing puts the marked row among rows a person cannot compare,
@@ -396,8 +390,7 @@ a size listed with 4 meets `--memory 4`.
 
 On OVHcloud the listed number counts thousands of mebibytes,
 not gibibytes.
-Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size
-`d2-4`.
+Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
 Inside the guest the firmware's memory device read `Size: 4000 MB`,
 the kernel's boot line read `Memory: 2901048K/4095460K available`,
 and the run's own total read `MemTotal:        3906276 kB`,
@@ -405,15 +398,13 @@ which is 3815 MiB.
 So a size listed with 4 holds 4000 MiB,
 which is 3.91 GiB,
 and neither 4 GiB nor 4 GB counted in thousands.
-OVHcloud's own guide to the OpenStack client prints the same `4000` in that
-size's RAM column.
+OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
 One size was measured that day,
 and the rule this section states is that measurement's.
 
 The line a create prints says both numbers.
 The figure OVHcloud lists stays,
-because it is the number the ask is compared
-with,
+because it is the number the ask is compared with,
 and what the size holds is printed beside it:
 
 ```text
@@ -425,14 +416,12 @@ because the guest kernel keeps part of it,
 and mvm cannot see that part:
 `d2-4` reported 3815 MiB,
 about 185 MiB below the 4000 MiB it holds,
-which leaves the guest 281 MiB short of the 4 GiB that was asked for and
-printed.
+which leaves the guest 281 MiB short of the 4 GiB that was asked for and printed.
 So the three numbers say this:
 `--memory 4` takes a size OVHcloud lists with 4,
 whose machine holds 4000 MiB,
 whose guest reports about 3815 MiB.
-A person budgeting memory for a command reads the `MiB (GiB)` figure in the
-line,
+A person budgeting memory for a command reads the `MiB (GiB)` figure in the line,
 and someone who needs a full 8 GiB of guest memory asks for 9.
 
 Hetzner's own API reference states a server type's memory in GB
@@ -466,15 +455,13 @@ not how much one domain may declare,
 and a guest seldom touches every page it was given.
 What the cap does is bind every guest together:
 once they touch more than those three quarters,
-the kernel's out-of-memory killer ends a process inside a guest
-instead of letting the host's own work be swapped out.
+the kernel's out-of-memory killer ends a process inside a guest instead of letting the host's own work be swapped out.
 mvm refuses only what it can prove wrong,
 and what a guest will touch later is not something it can prove.
 
 `mvm list` shows the numbers a guest was given,
 read from the metadata mvm wrote beside its disk.
-A guest made before mvm recorded them shows no size at all
-rather than a default it never had.
+A guest made before mvm recorded them shows no size at all rather than a default it never had.
 
 One round reads its own machines only,
 with `mvm list --prefix <yours>`.
@@ -497,15 +484,12 @@ from the fields Hetzner's own server type object carries:
 - a type is a candidate only when it is not deprecated,
   is offered in at least one of the requested locations,
   and is sold with **shared** virtual CPUs;
-  a plan sold with `dedicated` cores is a different product and is never picked
-  without being named
+  a plan sold with `dedicated` cores is a different product and is never picked without being named
   (Hetzner:
-  "Every dedicated resources instance has its own dedicated CPU
-  resources",
+  "Every dedicated resources instance has its own dedicated CPU resources",
   [server types][hetzner-server-types]);
 - of those,
-  only types whose `cores` and `memory` are both at least what was
-  asked;
+  only types whose `cores` and `memory` are both at least what was asked;
 - the smallest candidate wins:
   cores,
   then memory,
@@ -517,15 +501,13 @@ from the fields Hetzner's own server type object carries:
 mvm --backend hetzner create --vcpus 2 --memory 4 build-box
 ```
 
-Before it creates anything the command prints the type it picked with its
-numbers,
+Before it creates anything the command prints the type it picked with its numbers,
 in the shape `cx23 (2 cores, 4 GB of memory, 40 GB of disk)`.
 Which type that is,
 and what its numbers are,
 comes from the catalogue at call time:
 Hetzner publishes a table per plan,
-and
-[deprecated plans][hetzner-deprecated-plans] carries the table's shape
+and [deprecated plans][hetzner-deprecated-plans] carries the table's shape
 (`CX22` is 2 vCPUs,
 4 GB of RAM and 40 GB of SSD).
 A create never picks a deprecated plan,
@@ -535,16 +517,14 @@ so the type it prints is not one from that table.
 
 Every machine mvm picks for itself is OVHcloud's **flexible instance**.
 The owner typed "For OVH,
-'flexible instance' should always be checked" on
-2026-11-28,
+'flexible instance' should always be checked" on 2026-11-28,
 and answered the three things that sentence left open the same day
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "Every OVHcloud machine is a flexible instance"):
 
 - a size with no flexible twin,
   which is every `d2` size,
-  stays a candidate and
-  is made as it is,
+  stays a candidate and is made as it is,
   and the line a create prints says the size has no flexible option;
 - a size a person names outright is made exactly as typed,
   with the suffix or without it,
@@ -556,8 +536,7 @@ and answered the three things that sentence left open the same day
 A flexible twin is OVHcloud's own variation of a size:
 "Flexible instance (available for eligible models only):
 single 50 GB disk,
-allows resizing to higher or lower models"
-([create a Public Cloud instance][ovh-getting-started],
+allows resizing to higher or lower models" ([create a Public Cloud instance][ovh-getting-started],
 step 4.9).
 It gives up the disk a classic model of the same size carries:
 `b3-16` states 100 GB and `b3-16-flex` states 50.
@@ -586,8 +565,7 @@ so a clone that picks a size is given the same floors,
 in the source's region,
 and takes the smallest size that meets them there:
 the clone keeps the order it always had and reads no hourly price.
-A region with no such family in stock is refused rather than given a size of
-another family:
+A region with no such family in stock is refused rather than given a size of another family:
 the refusal says how many in-stock sizes the family rule left out,
 names the largest of them,
 and says that `--server-type` or `MVM_OVH_FLAVOR` names a size outright.
@@ -600,8 +578,7 @@ whose disk is the source's own.
 
 When a floor is asked for,
 among the flavors the region has in stock,
-the backend keeps only families OVHcloud sells as general-purpose Linux
-machines,
+the backend keeps only families OVHcloud sells as general-purpose Linux machines,
 keeps those whose vCPUs and memory are both at least what was asked,
 reads what an hour of each costs,
 and takes the cheapest.
@@ -622,25 +599,21 @@ The figures below are the `CA` answer's own,
 recorded as read on 2026-11-28.
 
 A size the catalogue publishes no hourly price for is never picked,
-so a flavor whose `planCodes.hourly` the answer does not price is not a candidate
-even when it would fit.
+so a flavor whose `planCodes.hourly` the answer does not price is not a candidate even when it would fit.
 No plan code in that answer carries `flex` at all,
 because a twin carries its plain size's hourly plan code;
 none of the 2679 `CA` addons of 2026-11-28 carries one,
 and neither does any of the 2683 `FR` or 626 `US` addons of that day:
-the project's own `BHS5` flavor list of 2026-11-28 answers
-`b3-16.consumption` for `b3-16-flex`,
+the project's own `BHS5` flavor list of 2026-11-28 answers `b3-16.consumption` for `b3-16-flex`,
 beside 50 GB of disk where `b3-16` states
 100.
 So a twin is priced through that code,
 and its hour counts its own 50 GB rather than the plain size's amount.
 
-A size whose twin OVHcloud lists and has none of in stock is refused rather than
-made without its twin:
+A size whose twin OVHcloud lists and has none of in stock is refused rather than made without its twin:
 the walk leaves that pair out and the refusal names the twin,
 so a machine mvm picks is never the plain size of a family that has a twin.
-A create that names no number and lands on such a size refuses and names the
-twin too.
+A create that names no number and lands on such a size refuses and names the twin too.
 
 The line a create prints names the twin and says which size it was flexed from
 (`, the flexible twin of b3-16`),
@@ -673,8 +646,7 @@ and the same answer prices all three:
 So the `CA` answer of 2026-11-28 gives `b3-16` CA$0.19135 an hour
 (its row CA$0.1637,
 the address CA$0.00432,
-and its 100 GB at CA$0.0002333)
-and `d2-8` CA$0.06392
+and its 100 GB at CA$0.0002333) and `d2-8` CA$0.06392
 (CA$0.0596,
 the address,
 and its 50 GB on the zero-priced line),
@@ -688,8 +660,7 @@ CA$0.179685,
 and that is the figure a create prints for it.
 OVHcloud bills the local disk the instance carries,
 so a twin's 50 GB is the whole local line its name states:
-"choose a flex instance that only includes 50 GB of local disk"
-([the end of all-inclusive pricing][ovh-pricing],
+"choose a flex instance that only includes 50 GB of local disk" ([the end of all-inclusive pricing][ovh-pricing],
 read on 2026-11-28).
 The project's usage read for a run is in
 [What a flexible instance's storage costs](#what-a-flexible-instances-storage-costs).
@@ -705,8 +676,7 @@ sum to the page's own whole-hour figure to the last digit.
 The figure leaves out the tax,
 which every price here excludes,
 and the lines a machine mvm makes does not carry:
-traffic (the answer's own `bandwidth_instance_in` and `bandwidth_instance_out`
-lines are priced 0 in the `CA` answer,
+traffic (the answer's own `bandwidth_instance_in` and `bandwidth_instance_out` lines are priced 0 in the `CA` answer,
 and mvm adds none of them),
 the Windows licence line only `win-*` flavors list,
 snapshots and volumes a create does not make,
@@ -719,8 +689,7 @@ and differently in the `US` one.
 A size whose storage line the answer does not price,
 or whose body states no storage amount,
 is left out entirely rather than priced as if that line were free.
-So a size that is cheaper by its row alone can lose to one whose whole hour is
-cheaper,
+So a size that is cheaper by its row alone can lose to one whose whole hour is cheaper,
 and the same sum decides what is printed and what is compared.
 
 When the price read cannot be had,
@@ -739,15 +708,12 @@ size at least 2 vCPUs fits d2-4 (2 vCPUs, 4000 MiB (3.91 GiB) of memory, which O
 
 That line is printed before anything is created.
 
-The American subsidiary's answer states its instance rows with no interval unit
-at all,
+The American subsidiary's answer states its instance rows with no interval unit at all,
 which this read does not take for an hour
 (measured 2026-11-28:
 192 metered instance entries there,
-none of them stating an
-hour),
-so no size reads as priced on that host and a sized create there refuses naming
-the catalogue.
+none of them stating an hour),
+so no size reads as priced on that host and a sized create there refuses naming the catalogue.
 The `CA` and `FR` answers state their instance rows by the hour and work.
 
 ```sh
@@ -759,8 +725,7 @@ Before it creates anything the command prints the size it picked,
 its numbers and its whole hourly price,
 which is the line quoted in the section above.
 That is what a live `BHS5` catalogue gives for those floors:
-`d2-4` and `c3-4`
-both have 2 vCPUs and 4 GiB,
+`d2-4` and `c3-4` both have 2 vCPUs and 4 GiB,
 and `d2-4` costs less.
 
 Families kept,
@@ -781,8 +746,7 @@ Families left out:
 - GPU and accelerator families,
   which OVHcloud's worker-node guide names as `GPU (T2-*, L4-*, L40S-*)`,
   and the `t1` family the catalogue files under `ovh.raid-nvme.t1`.
-  The region also carries one image whose `flavorType` restricts it to
-  `g1,g2,g3,t1,t2,i1,a100,l4,rtx5000,l40s`;
+  The region also carries one image whose `flavorType` restricts it to `g1,g2,g3,t1,t2,i1,a100,l4,rtx5000,l40s`;
 - the storage-shaped `i1` family,
   which OVHcloud calls **Storage Optimized**
   and sells for NVMe input and output rather than for memory;
@@ -791,8 +755,7 @@ Families left out:
 - anything whose flavor targets another operating system,
   which a `win-*` name and a `windows` `osType` mark;
 - any family this build does not know.
-  A family added to the catalogue after this code was written is therefore
-  refused rather than booted unseen,
+  A family added to the catalogue after this code was written is therefore refused rather than booted unseen,
   which is what keeps a GPU machine out even when it is the only in-stock size
   that would fit.
 
@@ -830,8 +793,7 @@ never one per instance.
 OVHcloud bills a machine's local disk as a line of its own,
 by the GB and by the hour,
 and the GB it bills is the disk the instance carries:
-a flex instance "only includes 50 GB of local disk"
-([the end of all-inclusive pricing][ovh-pricing],
+a flex instance "only includes 50 GB of local disk" ([the end of all-inclusive pricing][ovh-pricing],
 read on 2026-11-28),
 where a classic model of the same size may carry 100,
 200 or 400.
@@ -844,18 +806,15 @@ The project's own usage read agrees about the machines it had counted.
 a read that creates nothing,
 groups the local disk by the plan each machine runs,
 one line per plan and region,
-and each machine's own quantity on it is its flavor's GB multiplied by the hours
-it ran:
+and each machine's own quantity on it is its flavor's GB multiplied by the hours it ran:
 `b3-8.local-disk-gb` in `BHS5` held one line per `b3-8` machine,
 50 GiBh for one hour of its 50 GB disk,
 100 for two hours and 150 for three,
 and `d2-2.local-disk-gb` held 25 GiBh for an hour of a 25 GB disk.
 A machine mvm made shows the same.
 The round's own `b3-8`,
-made at 22:32 on 2026-11-28 and deleted two minutes
-later,
-was counted in the hour's tally at 23:00 that day with 50 GiBh on
-`b3-8.local-disk-gb`,
+made at 22:32 on 2026-11-28 and deleted two minutes later,
+was counted in the hour's tally at 23:00 that day with 50 GiBh on `b3-8.local-disk-gb`,
 which is its flavor's 50 GB for the hour,
 and one minute of instance time,
 which is the minimum OVHcloud bills.
@@ -866,8 +825,7 @@ The round's twin was counted the same way.
 made at 23:04 the same day and deleted two minutes later,
 was tallied in the next hour's read on `b3-16.local-disk-gb`
 (the reference names the plan a twin carries,
-not the twin)
-with 50 GiBh and CA$0.011665,
+not the twin) with 50 GiBh and CA$0.011665,
 where the `b3-16` machines beside it on that line carry 100,
 and its instance time was the one-minute minimum.
 
@@ -892,8 +850,7 @@ never a copy of the program:
 a `node_modules/.bin/mvm` shim written by an install older than this manifest names that path,
 so the build writes a file there that runs the source beside it.
 `pnpm install` in a checkout writes a shim naming the source directly,
-and `mise run //package/mvm/cli:build` refreshes the launcher in a worktree whose build is
-older than this change.
+and `mise run //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
 The ways weighed,
 their costs and the measurements:
 [`doc/what-the-mvm-command-runs.md`](doc/what-the-mvm-command-runs.md).
@@ -901,8 +858,7 @@ their costs and the measurements:
 ### Running `mvm` while this package builds
 
 The build never deletes the launcher in order to write it again.
-It writes the whole output into `dist/final/.node.building` and renames each file into
-`dist/final/node`,
+It writes the whole output into `dist/final/.node.building` and renames each file into `dist/final/node`,
 the launcher and the other entry chunks last
 (`@monochromatic-dev/config-rolldown`,
 `atomic-output-dir.ts`).
@@ -917,8 +873,7 @@ while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
   the launcher imports `src/cli.ts`,
   so it reads the source the same way `mise run //package/mvm/cli:run` does,
   and a build of the output folder does not touch that source.
-- A command that starts just as the launch file is replaced runs the previous build's
-  launcher or this build's,
+- A command that starts just as the launch file is replaced runs the previous build's launcher or this build's,
   never a missing or half-written file.
   The two are the same bytes unless the launcher's own text changed.
 - A build that fails before it renames anything leaves the previous build's output in place.
@@ -976,8 +931,7 @@ the second build rewrites the same artifact.
 
 ### Refreshing an older checkout's shim
 
-A shim written before this package's `bin` named the source still names
-`dist/final/node/cli.mjs`.
+A shim written before this package's `bin` named the source still names `dist/final/node/cli.mjs`.
 `pnpm install` in that checkout is what rewrites it,
 along with every shim under the workspace's `node_modules/.bin`,
 the links into each package's dependency folder,
@@ -1836,8 +1790,7 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   and the agent holds every started command's process ID and captured output in memory only,
   so every command started before the stop loses its result,
   and `guest-exec-status` answers that the process ID does not exist.
-  mvm's systemd Linux guests carry
-  `/etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf`,
+  mvm's systemd Linux guests carry `/etc/systemd/system/qemu-guest-agent.service.d/mvm-command-oom.conf`,
   which sets `OOMPolicy=continue`:
   the kernel's kill ends the one process and not the agent,
   the command keeps its own result,
@@ -1845,10 +1798,8 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
   until it is baked again with `mvm update`,
-  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2`
-  once no running guest's disk is backed by it.
-  `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root
-  holds the readings,
+  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2` once no running guest's disk is backed by it.
+  `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
   the source lines,
   and what the setting cannot do.
 - One result may hold about 3 MiB of standard output and standard error together,
@@ -2017,8 +1968,7 @@ and the file it names is in the cache folder now.
 ### Fedora guests and SELinux
 
 Fedora labels `/usr/bin/qemu-ga` `virt_qemu_ga_exec_t`,
-and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t`
-domain.
+and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t` domain.
 That domain may not read the virtiofs share,
 write the guest's own files,
 execute a file it wrote,
@@ -2042,8 +1992,7 @@ The next `mvm create --image fedora` bakes it again.
 Do not delete or replace that file while a Fedora guest created from it runs:
 those disks use it as their qcow2 backing file.
 A custom template of another SELinux distro needs the same drop-in by hand;
-see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the
-repository root.
+see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
 
 ## Hetzner Cloud backend
 
@@ -2102,10 +2051,8 @@ Notes:
    `fedora`,
    `rocky`,
   `centos`,
-   `alma`) to the newest non-deprecated Hetzner system image of that
-  flavor;
-   an unrecognised value is passed through as a literal Hetzner image
-  slug.
+   `alma`) to the newest non-deprecated Hetzner system image of that flavor;
+   an unrecognised value is passed through as a literal Hetzner image slug.
    `alpine` and `windows` are not offered by Hetzner.
 - **Server types**:
    without `--server-type`,
@@ -2122,41 +2069,32 @@ Notes:
   and the refusal names `MVM_HCLOUD_SERVER_TYPE`,
   the word that names a clone's type.
 - **Location fallback**:
-   `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered
-  list;
+   `--location` (or `MVM_HCLOUD_LOCATIONS`) is an ordered list;
    mvm advances to the next location when one is out of stock
   (HTTP 412 `resource_unavailable`).
 - **Cost**:
    every operation provisions or holds billed resources.
-   An ephemeral
-  `run`,
+   An ephemeral `run`,
    or a crash between create and destroy,
    can leave an orphan;
-   sweep with
-  `--backend hetzner destroy --all` (or `list` to inspect).
+   sweep with `--backend hetzner destroy --all` (or `list` to inspect).
    Tunables:
   `MVM_HCLOUD_SERVER_TYPE`,
    `MVM_HCLOUD_LOCATIONS`.
 - **Differences from libvirt**:
-   `exec`/`shell` run over SSH (not the guest
-  agent);
-   `push`/`pull` use SCP with a real absolute remote path (not a
-  virtiofs filename);
+   `exec`/`shell` run over SSH (not the guest agent);
+   `push`/`pull` use SCP with a real absolute remote path (not a virtiofs filename);
    `clone` snapshots the source live (it is not shut down),
   boots the cheapest type of the snapshot's architecture that meets the default floors of 4 vCPUs and 8 GiB,
   or the type `MVM_HCLOUD_SERVER_TYPE` names,
   and the intermediate snapshot is deleted once the destination boots;
-   host
-  keys are not persisted because Hetzner recycles public IPv4.
+   host keys are not persisted because Hetzner recycles public IPv4.
 - **No persistent backend record**:
-   pass the same `--backend hetzner` to
-  follow-up commands as you used to create the VM.
+   pass the same `--backend hetzner` to follow-up commands as you used to create the VM.
 
 A live,
-billed integration test lives at
-`src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from
-`test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
+billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set:
 
 ```sh
 mise run //package/mvm/cli:test:hetzner
@@ -2190,8 +2128,7 @@ shelves or resumes an instance,
 and it never asks for monthly billing,
 which bills each commenced month even if the instance is deleted first
 ([the same guide][billing]).
-The decision behind this backend is
-`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md` in the
+The decision behind this backend is `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md` in the
 repository root.
 
 ### Making the keys
@@ -2251,8 +2188,7 @@ Store the five names with `mise run --raw secrets:edit`:
   the Public Cloud project's identifier,
   the `serviceName` every API path carries
 
-Commands launched through the repository's mise tasks inherit the decrypted
-values.
+Commands launched through the repository's mise tasks inherit the decrypted values.
 `mvm --backend ovh list` with any of them missing names the first missing one
 and exits non-zero.
 
@@ -2260,10 +2196,8 @@ and exits non-zero.
 
 Use a Public Cloud project for nothing else.
 OVHcloud's schema gives an instance no label,
-so the backend recognises its own machines by the `mvm-` name prefix inside the
-one project,
-and `destroy --all` deletes every instance and every snapshot carrying that
-prefix.
+so the backend recognises its own machines by the `mvm-` name prefix inside the one project,
+and `destroy --all` deletes every instance and every snapshot carrying that prefix.
 A machine someone else made,
 and happened to name with the same prefix,
 would be swept with them;
@@ -2283,13 +2217,11 @@ shows why the flavor lookup can fail with `region bhs5 not found`.
 
 ### Keypair storage
 
-mvm keeps one ed25519 keypair for this backend under
-`~/.local/share/mvm/ovh/`,
+mvm keeps one ed25519 keypair for this backend under `~/.local/share/mvm/ovh/`,
 and `MVM_OVH_DATA_DIR` moves it,
 so two OVHcloud accounts never share a private key.
 The keypair is generated with the host's `ssh-keygen`,
-which on a host whose AppArmor profile confines `ssh-keygen` to `~/.ssh`
-cannot write there:
+which on a host whose AppArmor profile confines `ssh-keygen` to `~/.ssh` cannot write there:
 point `MVM_OVH_DATA_DIR` at a directory that program may write to,
 or widen the profile.
 
@@ -2405,12 +2337,10 @@ that record's section on the single resolving read
 and the one below on such a read record the change that came of it.
 
 `list`,
-`destroy --all` and every lookup by name leave out an instance the listing
-calls `DELETED`,
+`destroy --all` and every lookup by name leave out an instance the listing calls `DELETED`,
 because it runs nowhere and its name is free again.
 An instance the listing calls `DELETING` is still billed,
-so `list` shows it as `deleting` and it counts against any limit on how many
-machines run at once.
+so `list` shows it as `deleting` and it counts against any limit on how many machines run at once.
 `exec`,
 `push`,
 `pull` and `shell` match it and refuse at once,
@@ -2658,19 +2588,16 @@ and mvm names none.
    See [Regions and quota](#regions-and-quota).
 - **Flavors,
    not server types**:
-   `--server-type` takes an OVHcloud flavor name or identifier and
-  `MVM_OVH_FLAVOR` sets it for a run,
+   `--server-type` takes an OVHcloud flavor name or identifier and `MVM_OVH_FLAVOR` sets it for a run,
    and a size named that way is made exactly as typed,
    in the first region of the list that has it in stock and has room:
    a region that does not have it is skipped for the next one,
    and when no region has it one refusal names every region tried
    and the sizes each has in stock,
    by name;
-   without it and without a floor the smallest in-stock flavor of a kept family
-  is used,
+   without it and without a floor the smallest in-stock flavor of a kept family is used,
   by virtual CPUs and then memory,
-  and a region whose sizes all belong to other families is skipped for the next
-  one.
+  and a region whose sizes all belong to other families is skipped for the next one.
    `--vcpus` or `--memory` replaces that walk with the size rule,
   which keeps the same families;
   see [Choosing a machine's size](#on-the-ovh-backend).
@@ -2698,16 +2625,14 @@ and mvm names none.
    because its disk is the snapshot's;
    the refusal names `MVM_OVH_FLAVOR` as a clone's own size word.
    `destroy --all` sweeps snapshots carrying the prefix as a backstop.
-- **A create that cannot reach its instance deletes it** before reporting the
-  failure,
+- **A create that cannot reach its instance deletes it** before reporting the failure,
    so a failed create leaves nothing billed;
    when that delete also fails,
    the error says the instance keeps being billed and prints the one command
    that removes it,
    `mvm --backend ovh destroy <name>`.
 - **No label and no backend record**:
-   the schema has no label to scope by and nothing records which backend a VM
-  lives on,
+   the schema has no label to scope by and nothing records which backend a VM lives on,
    so pass the same `--backend ovh` to follow-up commands.
 - **No image cache**:
    OVHcloud manages images server-side,
@@ -2715,8 +2640,7 @@ and mvm names none.
 - **A shorthand stands for a plain image**:
    `--image ubuntu` takes the newest active Ubuntu image that carries no
   preinstalled software and is no variant of another image,
-   so it never takes a GPU driver image such as
-  "Ubuntu 26.04 - NVIDIA - v595" or a "- UEFI" variant,
+   so it never takes a GPU driver image such as "Ubuntu 26.04 - NVIDIA - v595" or a "- UEFI" variant,
    both of which OVHcloud's catalogue publishes after the plain release.
    An image that states a larger disk,
    more memory or another flavor family than the chosen flavor has is left out.
@@ -2724,10 +2648,8 @@ and mvm names none.
    pass its whole name to `--image`.
 
 A live,
-billed integration test lives at
-`src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from
-`test:unit` (the `.expensive.` marker) and only runs when all five names are set.
+billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,
@@ -2762,15 +2684,12 @@ A custom template is the local backend's own:
 a cloud backend boots an image from its catalogue instead.
 
 mvm uses the custom template as a qcow2 backing file directly,
-skipping the
-download-and-template-bake pipeline.
-The cloud-init seed defaults to `root`
-with a `/bin/sh` shell for custom images.
+skipping the download-and-template-bake pipeline.
+The cloud-init seed defaults to `root` with a `/bin/sh` shell for custom images.
 
 ## Free page reporting
 
-Every guest's domain carries a virtio memory balloon that reports the pages the
-guest has freed to the host:
+Every guest's domain carries a virtio memory balloon that reports the pages the guest has freed to the host:
 
 ```xml
 <!-- package/mvm/cli: the device every domain mvm writes carries -->
@@ -2796,10 +2715,8 @@ What it cannot return is a page the host has already swapped out,
 and a build's peak is unchanged because live pages have nothing to give back.
 The fault cost when a guest reuses a returned page is unmeasured.
 The project chose the device on 2026-11-25;
-`doc/decision/mvm-guests-report-free-pages.md` in the repository root records
-the readings and their limits,
-and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the
-measurement.
+`doc/decision/mvm-guests-report-free-pages.md` in the repository root records the readings and their limits,
+and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
 
 ## Architecture
 

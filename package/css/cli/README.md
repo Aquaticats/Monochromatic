@@ -18,15 +18,12 @@ No single CSS tool handles all three requirements at once:
      no process globals)
 
 Parsing sits on `@monochromatic-dev/css-core-edit`,
-the workspace's byte-preserving CSS CST over the `@csstools/css-tokenizer`
-spec tokenizer.
+the workspace's byte-preserving CSS CST over the `@csstools/css-tokenizer` spec tokenizer.
 Untouched CSS survives byte-exactly,
 comments and author formatting included.
 
-See [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md)
-for the full tooling chronicle,
-including the 2026-07 parser survey that led
-here from postcss.
+See [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md) for the full tooling chronicle,
+including the 2026-07 parser survey that led here from postcss.
 
 ## Usage
 
@@ -107,8 +104,7 @@ and further `@apply` references.
 
 Mixins can reference other mixins via `@apply`.
 Each mixin expands exactly once;
-circular references throw `CircularCssMixinError`
-naming the exact reference chain
+circular references throw `CircularCssMixinError` naming the exact reference chain
 (for example `--a -> --b -> --a`).
 
 ```css
@@ -134,8 +130,7 @@ and direct file paths:
 ```
 
 Specifiers are read from parsed tokens,
-so trailing conditions such as `layer(base)` or media queries
-never corrupt the target.
+so trailing conditions such as `layer(base)` or media queries never corrupt the target.
 Conditions the `@import` carries are preserved:
 the inlined rules are wrapped in the matching `@media`,
 `@layer`,
@@ -151,14 +146,12 @@ circular imports resolve to nothing on revisit.
     `@import` at-rules are resolved
     (relative paths,
      package.json `exports`,
-     bare `node_modules` specifiers)
-    and replaced by the parsed contents of their files,
+     bare `node_modules` specifiers) and replaced by the parsed contents of their files,
      recursively
 2.  **Collect mixins**:
     `@mixin` definitions move into a registry and leave the tree
 3.  **Expand mixin bodies**:
-    nested `@apply` between definitions resolve by memoized recursion
-    with an explicit trail (exact cycle reporting)
+    nested `@apply` between definitions resolve by memoized recursion with an explicit trail (exact cycle reporting)
 4.  **Inline `@apply`**:
     document references splice in registry bodies,
     shared by reference thanks to the immutable CST
@@ -205,8 +198,7 @@ circular imports resolve to nothing on revisit.
 mise run //package/css/cli:buildAndTest
 ```
 
-Integration tests exercise two CSS import resolution strategies using fixture
-packages:
+Integration tests exercise two CSS import resolution strategies using fixture packages:
 
 - **`exports` field**:
   `test-css-importing` imports from `test-css-imported`

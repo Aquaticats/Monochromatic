@@ -18,8 +18,7 @@ This page is the record of what that program costs.
 ## How it was taken
 
 Two measurements,
-both in one scope started with
-`systemd-run --user --scope --slice=agent-work.slice`,
+both in one scope started with `systemd-run --user --scope --slice=agent-work.slice`,
 `MemoryMax=2G`,
 `CPUQuota=200%`,
 `TasksMax=256`,

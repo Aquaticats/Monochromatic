@@ -2,10 +2,8 @@
 
 Figma export file to Penpot file format converter.
 
-Converts decoded Figma Kiwi documents (from `@monochromatic-dev/figma-kiwi`)
-into Penpot binfile-v3 format:
-a ZIP archive of JSON files following the
-`penpot/export-files` schema that can be imported directly into Penpot.
+Converts decoded Figma Kiwi documents (from `@monochromatic-dev/figma-kiwi`) into Penpot binfile-v3 format:
+a ZIP archive of JSON files following the `penpot/export-files` schema that can be imported directly into Penpot.
 
 ## Supported formats
 
@@ -117,8 +115,7 @@ VARIABLE_SET) are skipped.
 
 ## Verification
 
-The converter's output has been structurally verified against a
-reference Penpot file (Teto.
+The converter's output has been structurally verified against a reference Penpot file (Teto.
 penpot,
 1934 entries,
 Penpot 2.14.3 export).
@@ -177,8 +174,7 @@ not expected to block import):
   `shapeRef`,
    `touched`,
    `shadow`
-- Missing `components/` and `media/` directories (no component or
-  image support yet)
+- Missing `components/` and `media/` directories (no component or image support yet)
 - Extra fields not in reference:
    `showContent`,
    `proportion`,
@@ -187,10 +183,8 @@ not expected to block import):
 Browser import was not completed due to Penpot's lack of a direct file
 upload API accessible from automated tools (no CDP file input support,
 httpOnly session cookies prevent curl-based import,
-and the browser
-file dialog is not automatable from CDP).
-The structural verification
-above provides confidence the format is correct.
+and the browser file dialog is not automatable from CDP).
+The structural verification above provides confidence the format is correct.
 
 ## Limitations
 

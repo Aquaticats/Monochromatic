@@ -4,22 +4,19 @@
 unapproved,
 non-final.**
 Written by an agent on 2026-11-19,
-in the worktree
-`.claude/worktrees/pi-rate-limit-fallback-hybrid-prototype`,
+in the worktree `.claude/worktrees/pi-rate-limit-fallback-hybrid-prototype`,
 branch `feat/pi-plugin-rate-limit-fallback-hybrid-prototype-native-virtual-model-routes-to-the-pool`.
 The answers to the short review,
 and the new captures they cite,
 were written the same day in
-`.claude/worktrees/pi-qwen-review-rate-limit-fallback-hybrid-prototype-at-7328d0ca9d` on the same
-branch.
+`.claude/worktrees/pi-qwen-review-rate-limit-fallback-hybrid-prototype-at-7328d0ca9d` on the same branch.
 Nothing here is adopted:
 the owner decides whether a rebuild follows.
 
 This page answers one question from the owner's decision of 2026-11-19
 (`doc/handover/cli-git-rust-implementation.md`,
 entry "The morning question round of 2026-11-19",
-third answer
-to point 4,
+third answer to point 4,
 "Hybrid,
 prototype first"):
 does a native Pi virtual model whose router sends every request to this
@@ -30,13 +27,10 @@ Each item below names the session that showed it,
 the command that started it,
 the result,
 and the capture.
-Captures are folders under
-`${HOME}/temp/agent/rate-limit-fallback-hybrid-prototype-2026-11-19/scratch/`;
-each holds the Pi event
-stream verbatim (`records.jsonl`,
+Captures are folders under `${HOME}/temp/agent/rate-limit-fallback-hybrid-prototype-2026-11-19/scratch/`;
+each holds the Pi event stream verbatim (`records.jsonl`,
 or `turn-N.jsonl` for a multi-turn run),
-`stderr.log` with the
-prototype's evidence lines,
+`stderr.log` with the prototype's evidence lines,
 and this package's own log for the same session
 (`package-decision-log.jsonl`,
 or `package-decision-log-turn-N.jsonl` where one turn is one process).
@@ -49,11 +43,9 @@ The prototype is a Pi extension that registers,
 into the session that loads it:
 
 - `rate-limit-fallback/hybrid-writer`,
-  a native virtual model whose router resolves
-  `rate-limit-fallback/writer` from the catalog every request;
+  a native virtual model whose router resolves `rate-limit-fallback/writer` from the catalog every request;
 - `rate-limit-fallback/hybrid-probe`,
-  the same router over a probe pool whose members one session
-  chooses through `PI_HYBRID_PROBE_MEMBERS`;
+  the same router over a probe pool whose members one session chooses through `PI_HYBRID_PROBE_MEMBERS`;
 - `rate-limit-fallback/hybrid-native-probe`,
   a router straight to one stand-in member with no pool,
   the native-only control arm,
@@ -91,49 +83,36 @@ the paths below are the ones the prototype used):
   the stderr evidence line and the limit projection.
 
 The prototype touches shipped code in one place:
-`src/dispatch-request.ts` takes an optional `pools`
-table,
+`src/dispatch-request.ts` takes an optional `pools` table,
 defaulting to `POOLS`,
-so the prototype's probe pool can reuse the package's exact dispatch
-loop.
+so the prototype's probe pool can reuse the package's exact dispatch loop.
 Its pool id check is `Object.hasOwn(pools, id)`,
 so a key inherited from `Object.prototype`
 (`constructor`,
 `toString`,
-`__proto__`) is refused with `PoolDispatchError` instead of reaching the
-member loop.
+`__proto__`) is refused with `PoolDispatchError` instead of reaching the member loop.
 The rebuild removed that table:
-the shipped pool lookup reads the package's own pool
-definitions (`poolMembers`),
+the shipped pool lookup reads the package's own pool definitions (`poolMembers`),
 so an unknown id,
 an inherited key included,
-is refused by the same
-error without a parameter for a caller to supply.
+is refused by the same error without a parameter for a caller to supply.
 Beside that,
-two changes shipped for the
-package's own tests and its lint cap:
-the caller-options projection moved unchanged into
-`src/member-attempt-options.ts`,
-to keep `src/dispatch-request.ts` under the repository's 300-line
-cap (rule `MXL`),
+two changes shipped for the package's own tests and its lint cap:
+the caller-options projection moved unchanged into `src/member-attempt-options.ts`,
+to keep `src/dispatch-request.ts` under the repository's 300-line cap (rule `MXL`),
 and `src/index.ts` re-exported `dispatchRequest`,
 `PoolDispatchError`,
 `RoutingSession` and `Member` as `@internal` so a built-artifact test could reach the pool table.
 The rebuild dropped that re-export with the prototype test it existed for,
-leaving the entry
-module's virtual-model,
+leaving the entry module's virtual-model,
 timing and quota-interval exports.
 
 Sessions load the prototype by `--no-extensions --extension <path>`,
-which is the only per-session
-option Pi offers for this;
-the installed package in `~/.pi/agent/settings.json` stays untouched and
-unloaded.
+which is the only per-session option Pi offers for this;
+the installed package in `~/.pi/agent/settings.json` stays untouched and unloaded.
 `--no-extensions` also means Pi's other provider extensions do not load,
-so a session sees
-only builtin providers plus whatever else the command names explicitly.
-Item 1's second run names the
-NeuralWatt provider extension for that reason.
+so a session sees only builtin providers plus whatever else the command names explicitly.
+Item 1's second run names the NeuralWatt provider extension for that reason.
 
 ## Item 1: a router to the pool answers a real turn
 
@@ -151,8 +130,7 @@ pi --mode json --no-extensions --extension "${EXT}" --extension "${NW}" \
 
 Result:
 the selection stays `rate-limit-fallback/hybrid-writer`,
-and the assistant message records
-`provider: "neuralwatt", model: "deepseek-v4.1-flash"`,
+and the assistant message records `provider: "neuralwatt", model: "deepseek-v4.1-flash"`,
 `stopReason: "stop"`,
 content `ready`,
 usage `input: 131, output: 3, cacheRead: 512`.
@@ -182,23 +160,19 @@ passed.**
 ## Item 2: a forced overflow recovers under the hybrid, and the direct selection does not
 
 Forcing a real member's overflow was not affordable.
-The cheapest real member window in the pools is
-Synthetic's 524.3 thousand tokens,
-and Pi compacts before sending whenever the routed model's window is
-too small,
+The cheapest real member window in the pools is Synthetic's 524.3 thousand tokens,
+and Pi compacts before sending whenever the routed model's window is too small,
 so a real overflow costs hundreds of thousands of input tokens on a subscription plan.
 The probe therefore forces the overflow on a stand-in member whose declared window is the writer pool's
 `opencode-go/deepseek-v4.1-flash` member's (`contextWindow: 1000000` in the installed catalog,
 `@earendil-works/pi-ai` `dist/providers/data/opencode-go.json`) while its enforced window is smaller,
 the way a provider reserves output room.
-The overflow body is the one Pi's own detector documents for
-an OpenAI-compatible member (see "Fixture provenance").
+The overflow body is the one Pi's own detector documents for an OpenAI-compatible member (see "Fixture provenance").
 
 Three prompts,
 in one session per arm:
 two quiet padded turns,
-then a padded third turn that pushes the
-request past the stand-in's enforced window.
+then a padded third turn that pushes the request past the stand-in's enforced window.
 
 ```sh
 # package/pi-plugin/rate-limit-fallback/doc/hybrid-native-virtual-model-prototype.md
@@ -231,16 +205,14 @@ Pi omitting the failed attempt),
 then `compaction_start` with `reason: "overflow"`,
 `compaction_end` with `willRetry: true`,
 `tokensBefore: 36764` and `estimatedTokensAfter: 23281`,
-then a fresh run whose router evidence line
-reads `reason: "retry"`,
+then a fresh run whose router evidence line reads `reason: "retry"`,
 `failedModel: "hybrid-probe-member/small-window"`,
 `failedStopReason: "error"`.
 The compaction's own summary request is the `reason: "direct"` line
 before it,
 55405 characters.
 That retried request carries 93985 characters,
-under the stand-in's
-140000,
+under the stand-in's 140000,
 and the member answers `stop`.
 Four assistant messages:
 two answers,
@@ -266,20 +238,16 @@ Capture:
 The padding had to be shaped for Pi,
 not for the probe.
 Earlier two-turn attempts,
-kept as the first
-two sessions in `item2-hybrid-overflow/`,
+kept as the first two sessions in `item2-hybrid-overflow/`,
 overflowed and then compacted nothing:
-115663 then 180106
-characters,
+115663 then 180106 characters,
 and 86963 then 161345,
-each ending on the 400 with no summary request and no
-`reason: "retry"` route line.
+each ending on the 400 with no summary request and no `reason: "retry"` route line.
 When the first turn alone exceeds Pi's `keepRecentTokens` budget,
 `prepareCompaction` has nothing to summarize and returns nothing,
 so the failed turn cannot retry
 (`@earendil-works/pi-coding-agent` `dist/core/compaction/compaction.js:642-643`,
-with `findProjectedCutPoint` at line 628 placing the cut at the first user cut point of the oversized
-turn).
+with `findProjectedCutPoint` at line 628 placing the cut at the first user cut point of the oversized turn).
 Compaction runs in Pi before the pool is involved,
 so that is a transcript property,
 not a difference between the arms;
@@ -312,20 +280,16 @@ The first member's refusal is NeuralWatt's captured overage 429 (see "Fixture pr
 Pi's own classifier calls that text **non**-retryable,
 because the body names `billing`
 (`@earendil-works/pi-ai` `dist/utils/retry.js:18`;
-`isRetryableAssistantError` tests that list at
-line 212 before the retry patterns),
-so the stream's silence cannot show where the refusal was
-consumed.
+`isRetryableAssistantError` tests that list at line 212 before the retry patterns),
+so the stream's silence cannot show where the refusal was consumed.
 This package's own log does:
 it reads `dispatching to hybrid-probe-member/refuses-neuralwatt-429`,
 then `returned HTTP 429 before output`,
 then `dispatching to hybrid-probe-member/answers`,
-all inside the
-one `dispatchRequest`.
+all inside the one `dispatchRequest`.
 
 The session shows one request to each member,
-one assistant message from `hybrid-probe-member/answers`
-with `stopReason: "stop"`,
+one assistant message from `hybrid-probe-member/answers` with `stopReason: "stop"`,
 no `auto_retry_start`,
 no `compaction_start`,
 and one `agent_settled`.
@@ -336,19 +300,15 @@ Capture:
 `cli-item3-hybrid-member-refusal/`.
 
 The same shift is visible with the real pool in item 1's second run,
-but as admission rather than
-refusal:
+but as admission rather than refusal:
 the two NeuralWatt lanes were absent from the catalog and the pool moved to the third member
 before any request went out.
 
 **Verdict:
 passed on a stand-in member carrying a captured refusal.**
-Not shown with a real member's
-refusal:
-provoking one needs either a burst past NeuralWatt's concurrent budget or an exhausted
-subscription window,
-and this run kept real requests to the four sessions item 1 and the cost section
-name.
+Not shown with a real member's refusal:
+provoking one needs either a burst past NeuralWatt's concurrent budget or an exhausted subscription window,
+and this run kept real requests to the four sessions item 1 and the cost section name.
 
 ## Item 4: the limits Pi reports and enforces before and after the first reply
 
@@ -359,17 +319,14 @@ plus the request options the pool and the member received.
 Before the first reply,
 Pi reports the virtual model's declared pair for the selection,
 `contextWindow: 200000` and `maxTokens: 8192` (`get_state` reports the same pair),
-and enforces the
-declared window:
+and enforces the declared window:
 `_limitsModel` returns the virtual model until a reply names the member that answered
 (`@earendil-works/pi-coding-agent` `dist/core/agent-session.js:365-367`).
 
 After the first reply,
 the pair Pi applies changes to the member that answered.
-In the real run that
-is `contextWindow: 1048560` (NeuralWatt's reported window) with 646 tokens counted.
-In the probe run
-it is `contextWindow: 1000000`,
+In the real run that is `contextWindow: 1048560` (NeuralWatt's reported window) with 646 tokens counted.
+In the probe run it is `contextWindow: 1000000`,
 the stand-in's declared window.
 
 The request's own `maxTokens` does not come from the declared pair:
@@ -382,21 +339,18 @@ while the router had declared 8192.
 
 Capture:
 `cli-item1-hybrid-real-writer/stderr.log` (context-usage lines,
-`contextWindow: 200000` then
-`1048560`),
+`contextWindow: 200000` then `1048560`),
 `smoke-stand-in-json/stderr.log` (a one-turn probe with the whole pair sequence and the
 `maxTokens` the member received),
 `probe-settings/records.jsonl` (an RPC `get_state`,
-which reports the
-declared pair for the selection).
+which reports the declared pair for the selection).
 
 **Verdict:
 passed.**
 A rebuild should declare limits that make sense as a floor,
 not as a promise:
 Pi uses the answering member's window from the next request on,
-and the declared `maxTokens` never reaches
-a member.
+and the declared `maxTokens` never reaches a member.
 
 ## Item 5: a refusal Pi calls non-retryable
 
@@ -408,8 +362,7 @@ Quota exhaustion,
 the Synthetic subscription refusal (captured),
 which Pi's classifier calls
 non-retryable because the text carries `billing` (`@earendil-works/pi-ai` `dist/utils/retry.js:18`):
-under the hybrid the pool moves to the next member
-inside the same request and the turn completes,
+under the hybrid the pool moves to the next member inside the same request and the turn completes,
 with no `auto_retry_start` and no compaction.
 The command is item 3's with `id: "refuses-quota"` as the first member.
 Capture:
@@ -418,11 +371,9 @@ Capture:
 Native-only control,
 the same refusal returning from the member the virtual model routes straight to,
 with no pool in between:
-the turn ends on
-`429 "You've exceeded your subscription rate limits. …"`,
+the turn ends on `429 "You've exceeded your subscription rate limits. …"`,
 with no retry and no second member.
-This is
-the behaviour the hybrid is meant to keep away from.
+This is the behaviour the hybrid is meant to keep away from.
 Capture:
 `cli-item5-native-only-quota-refusal/`,
 started with `PI_HYBRID_NATIVE_TARGET=hybrid-probe-member/refuses-quota` and
@@ -432,14 +383,11 @@ Cloudflare 523,
 whose own page heads it "Error 523:
 origin is unreachable" and whose text matches none
 of Pi's retry patterns (`@earendil-works/pi-ai` `dist/utils/retry.js:29-112`):
-under the hybrid the
-pool does not move on,
-because the current code hands off only a
-429 before output or a provider-gated policy stop.
+under the hybrid the pool does not move on,
+because the current code hands off only a 429 before output or a provider-gated policy stop.
 The turn ends after one member request,
 with no `auto_retry_start`.
-That is the gap the owner's point 1 decision ("Move on" for 503 and Cloudflare 52x)
-closes after the rebuild,
+That is the gap the owner's point 1 decision ("Move on" for 503 and Cloudflare 52x) closes after the rebuild,
 not something this run built.
 Capture:
 `cli-item5-hybrid-523-refusal/`.
@@ -471,15 +419,12 @@ policy stop not shown.**
   "Error 522:
   connection timed out".
 - The overflow body is neither a capture nor a member's own documentation:
-  Pi's overflow detector lists
-  the OpenAI-compatible shape with example values in
+  Pi's overflow detector lists the OpenAI-compatible shape with example values in
   `@earendil-works/pi-ai` `dist/utils/overflow.js`.
-  The counts in the probe's body come from the request
-  the stand-in refused,
+  The counts in the probe's body come from the request the stand-in refused,
   and the wrapping is the installed Completions adapter's `<status>: <body>`
   (`dist/utils/error-body.js:139-145`).
-  A rebuild that wants a captured overflow needs one real
-  overflow,
+  A rebuild that wants a captured overflow needs one real overflow,
   at the cost named in item 2.
 - The probe's stand-in members answer a real OpenAI-shaped stream and refuse without any network,
   so this prototype adds no stand-in HTTP server and no invented wire bytes beyond the texts above.
@@ -489,21 +434,18 @@ policy stop not shown.**
 Four sessions reached a real member,
 one prompt each,
 all against the real writer pool:
-item 1's two
-cited runs (`neuralwatt/deepseek-v4.1-flash`,
+item 1's two cited runs (`neuralwatt/deepseek-v4.1-flash`,
 `input: 131, output: 3, cacheRead: 512`,
 0.00002913 US dollars by the catalog's rates;
 and `opencode-go/deepseek-v4.1-flash`,
 `input: 646, output: 3`,
 0.0000987 US dollars),
-plus the two runs an earlier driver started while the commands were being
-settled (`input: 629, output: 3` each,
+plus the two runs an earlier driver started while the commands were being settled (`input: 629, output: 3` each,
 0.00009615 US dollars).
 Both providers are subscription plans,
 so the real cost is quota,
 not the dollar figures.
-Every other session in this page reached no
-network:
+Every other session in this page reached no network:
 its members were stand-ins,
 so those arms cost nothing.
 
@@ -511,8 +453,7 @@ so those arms cost nothing.
 
 - A router per pool,
   or one router whose state picks the pool,
-  with declared `contextWindow` and
-  `maxTokens` that are a floor across members.
+  with declared `contextWindow` and `maxTokens` that are a floor across members.
   Item 4 shows Pi replaces them after the first answer.
 - The in-request fallback kept where it is:
   item 3 shows Pi never learns of a refusal the pool consumes
@@ -523,11 +464,9 @@ so those arms cost nothing.
 - A decision about the member catalog:
   `--no-extensions` sessions have no member providers,
   so a hybrid install must load the member extensions,
-  and the shipped settings package must not also
-  register the pool provider.
+  and the shipped settings package must not also register the pool provider.
 - One captured overflow,
-  if the rebuild's tests are to stand on a capture rather than on Pi's detector
-  source.
+  if the rebuild's tests are to stand on a capture rather than on Pi's detector source.
 
 ## Checks run
 
@@ -543,15 +482,12 @@ through `mise run //package/pi-plugin/rate-limit-fallback:<task>`.
 - `lint:oxlint`:
   passes,
   with no errors and no warnings.
-  The four `ModelRegistry.find` false positives
-  the first run reported are gone:
+  The four `ModelRegistry.find` false positives the first run reported are gone:
   both evidence call sites now bind the lookup before calling it,
   the shape `src/index.ts` already used,
-  so the array-callback rules no longer read the two strings as a
-  callback reference.
+  so the array-callback rules no longer read the two strings as a callback reference.
   The `eslint(max-lines)` error is gone too:
-  `src/dispatch-request.ts` moved the
-  caller-options projection into `src/member-attempt-options.ts`,
+  `src/dispatch-request.ts` moved the caller-options projection into `src/member-attempt-options.ts`,
   which is what rule `MXL` asks for.
 - `lint`:
   passes,
@@ -559,8 +495,7 @@ through `mise run //package/pi-plugin/rate-limit-fallback:<task>`.
 - `test:unit`:
   passes,
   including the new `dispatch request pool tables` suite,
-  which routes through a
-  caller-supplied table,
+  which routes through a caller-supplied table,
   refuses an id the table lacks,
   and refuses `constructor`,
   `toString` and `__proto__` with `PoolDispatchError` instead of reaching the member loop.
@@ -586,10 +521,8 @@ through `mise run //package/pi-plugin/rate-limit-fallback:<task>`.
   then `agent_settled`.
   Capture:
   `item5-hybrid-522-refusal-branch/`;
-  its `package-decision-log.jsonl`
-  records nine `dispatching to hybrid-probe-member/refuses-cloudflare-522` lines.
-  The earlier `item5-hybrid-522-refusal/` capture came from a local member definition that never landed on the
-  branch,
+  its `package-decision-log.jsonl` records nine `dispatching to hybrid-probe-member/refuses-cloudflare-522` lines.
+  The earlier `item5-hybrid-522-refusal/` capture came from a local member definition that never landed on the branch,
   and its body left out the page's own "Error 522:"
   prefix;
   this run uses the branch's member

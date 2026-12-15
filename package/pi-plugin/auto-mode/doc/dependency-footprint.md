@@ -34,8 +34,7 @@ The independent installed dependency scopes now report:
   Required host peers remain excluded from this last scope,
   so it is not runnable deployment evidence.
 
-The receipt owners in the current private scratch are
-`bounded-owned-package-footprint.json`,
+The receipt owners in the current private scratch are `bounded-owned-package-footprint.json`,
 `bounded-footprint-host-required.json`
 and the corresponding named scope receipts.
 Optional TypeScript peers and platform binaries still affect the broad installed scope.
@@ -62,8 +61,7 @@ Its scopes have deliberately different meanings:
 - `all-installed` counts installed production dependencies,
   peers and optional packages for every installed platform:
   96 directories and 252,839,286 unique regular-file bytes.
-- `host-required` excludes optional peers and native packages incompatible with the measured
-  Linux,
+- `host-required` excludes optional peers and native packages incompatible with the measured Linux,
   x64,
   glibc host:
   81 directories and 117,291,830 unique regular-file bytes.
@@ -164,8 +162,7 @@ The parsers have different callers and input grammars:
   Its host-compatible native binding contributes 692,567 regular-file bytes.
   [Build lifecycle](build-lifecycle.md) and [operation preparation](operation-preparation.md)
   identify the consumers and their execution invariants.
-- Unbash `5.1.0` supplies shell parsing through
-  `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`.
+- Unbash `5.1.0` supplies shell parsing through `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`.
   Its installed directory contributes 330,535 regular-file bytes.
   The shared analyzer owns that grammar;
   auto-mode retains the parsed operation projection used in actual provider requests.

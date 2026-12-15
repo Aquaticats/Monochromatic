@@ -1,12 +1,10 @@
 # pi-plugin-qwen-token-plan-individual
 
-Pi extension that registers the Qwen Token Plan Individual route as a
-first-class pi provider,
+Pi extension that registers the Qwen Token Plan Individual route as a first-class pi provider,
 replacing the builtin catalog while it is loaded.
 
 It serves the checked-in listing snapshot immediately,
-then refreshes the catalog from the bounded live listing fetch at session
-start,
+then refreshes the catalog from the bounded live listing fetch at session start,
 projecting each model through the shared listing core so pi sees the same ids,
 effort wire values,
 and limits the DSH plugin reports.
@@ -32,8 +30,7 @@ This package takes the rule as two Pi peers and no others:
 `@earendil-works/pi-ai` and `@earendil-works/pi-coding-agent`,
 both at `"*"`.
 Every other dependency is a workspace package,
-and the provider is hand-built from pi's `Provider` shape instead of pi's
-`createProvider`,
+and the provider is hand-built from pi's `Provider` shape instead of pi's `createProvider`,
 which would persist model metadata this plugin refuses to write.
 
 ## What it does
@@ -49,8 +46,7 @@ which would persist model metadata this plugin refuses to write.
 - On `session_shutdown`,
  aborts the in-flight refresh and keeps the served catalog.
 - Projects each mapped listing entry into pi's `Model`:
- the facts table's context and output limits (pi schema defaults where no
- family covers an id),
+ the facts table's context and output limits (pi schema defaults where no family covers an id),
  input modalities,
  the zero cost rates the builtin rows carry,
  reasoning as the three recorded states,
@@ -79,8 +75,7 @@ The credential resolves in this order:
  `--api-key`,
  or the `qwen-token-plan-individual` entry in pi's `auth.json`,
  which keeps resolving because the override keeps the provider id).
-2. `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` from the environment pi hands the auth
- context.
+2. `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` from the environment pi hands the auth context.
 3. `QWEN_TOKEN_PLAN_API_KEY` from the same environment,
  the builtin provider's own name kept as a fallback.
 4. Nothing:
@@ -221,10 +216,8 @@ offers `off` as `deepseek-v4.1-flash-1017` does.
 
 - Provider id `qwen-token-plan-individual`,
  model ids,
- and effort wire values stay byte-identical to the DSH plugin's and to the
- builtin rows',
- so `qwen-token-plan-individual/<model>` slugs keep working and a user sees one
- catalog spelling in both harnesses.
+ and effort wire values stay byte-identical to the DSH plugin's and to the builtin rows',
+ so `qwen-token-plan-individual/<model>` slugs keep working and a user sees one catalog spelling in both harnesses.
 - For every id the builtin catalog also serves,
  the projected row equals the builtin row value for value
  (id,
@@ -277,8 +270,7 @@ offers `off` as `deepseek-v4.1-flash-1017` does.
  or media-only refresh keeps the last served catalog;
  it never demotes the snapshot.
 - The `install:global` task is the only settings seam:
- it runs `pi install` and fails on any `~/.pi/agent/settings.json` change
- outside the `packages` array,
+ it runs `pi install` and fails on any `~/.pi/agent/settings.json` change outside the `packages` array,
  so nothing else the owner configured is touched.
 
 ## Installation
@@ -293,8 +285,7 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 }
 ```
 
-Then supply the credential through one of the homes in
-[credential homes](#credential-homes):
+Then supply the credential through one of the homes in [credential homes](#credential-homes):
 pi's `auth.json`,
 `--api-key`,
 `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY`,
@@ -319,13 +310,11 @@ refuses to touch unrelated settings or packages.
  and checks the expected registrations)
 - `verify:host`
  (gated by `QWEN_TOKEN_PLAN_INDIVIDUAL_VERIFY_HOST=1`,
- boots pi RPC and `pi --list-models` in throwaway homes and asserts the served
- set,
+ boots pi RPC and `pi --list-models` in throwaway homes and asserts the served set,
  the never-persist guard,
  and the projection facts)
 - `fixture:builtin-catalog`
- (regenerates `src/builtin-catalog.fixture.json` from the installed pi-ai
- catalog)
+ (regenerates `src/builtin-catalog.fixture.json` from the installed pi-ai catalog)
 - `install:global`
  (pi CLI install plus a settings guard)
 

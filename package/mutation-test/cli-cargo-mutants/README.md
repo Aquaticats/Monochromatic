@@ -55,8 +55,7 @@ so the same label would reuse the tags of the running units.
 A launch that is refused before any unit starts
 (a wrong option,
 a missing image tag,
-two files with one unit name)
-prints only the message of the `CargoMutantsToolingError` to standard error and exits 1.
+two files with one unit name) prints only the message of the `CargoMutantsToolingError` to standard error and exits 1.
 Any other error is a defect of the launcher or a failure of the host,
 and keeps its stack trace
 (`runLauncherMain` in `src/launcher-main.ts`).
@@ -115,8 +114,7 @@ only while the attempt's log contains the retry marker
 (`FAILED   Unmutated baseline`,
 with three spaces):
 the baseline run of the unmutated source failed,
-which a loaded host
-can cause.
+which a loaded host can cause.
 Any other outcome,
 including missed mutants,
 ends the unit after one run.
@@ -124,11 +122,9 @@ ends the unit after one run.
 A killed unit (`systemctl --user stop <unit>`),
 a reboot or an out-of-memory stop does not lose the campaign:
 start the same launcher command again and each unit resumes its campaign,
-scoring only the mutants that no earlier
-run scored (see "Resuming a campaign").
+scoring only the mutants that no earlier run scored (see "Resuming a campaign").
 A rerun with the same label appends to the same log files `<log prefix>-<label>-<stem>.log.<attempt>`,
-and a different
-label starts new ones;
+and a different label starts new ones;
 the resume does not depend on the label.
 
 ### Options
@@ -170,8 +166,7 @@ Run the script without arguments for the same list with defaults.
 - `--examine <regex>`,
   repeatable,
   is a mutant-name pattern forwarded to every unit's task,
-  so only the mutants whose
-  names match are tried in every listed file;
+  so only the mutants whose names match are tried in every listed file;
   the pattern may hold the plain characters the scoped task accepts
   (names,
   `|`,
@@ -206,8 +201,7 @@ Run the script without arguments for the same list with defaults.
   and `--pids-limit` (defaults `12G`,
   `500%` and 256 tasks).
   The task limit counts threads as well as processes and must be a whole number;
-  `defaultUnitTasksMax` in
-  `src/constants.ts` records the measurement it comes from,
+  `defaultUnitTasksMax` in `src/constants.ts` records the measurement it comes from,
   and a start that fails against it reports a bare `EAGAIN`,
   which is the sign to raise it.
   Every unit also gets `IOWeight=10`,
@@ -233,8 +227,7 @@ so spaces,
 quotes,
 `$`,
 `;`,
-backticks and newlines
-stay literal.
+backticks and newlines stay literal.
 Two files that collapse to one unit name make the launch fail before anything starts.
 
 ## Slot limiter
@@ -250,19 +243,16 @@ in the lock directory,
 made as `package/git-policy/cli/src/native/lock/single_owner_claim.rs` makes its claims (see "Single writer").
 A gate takes the lowest free slot at once,
 with one exclusive `link` of a new generation,
-and runs the command inside it at
-nice 19 with inherited stdio;
+and runs the command inside it at nice 19 with inherited stdio;
 the command's exit status becomes the limiter's.
 A slot is free when its newest generation is released,
 or names a process that no longer exists with that start time and boot,
 so a gate that was killed leaves nothing for a person to clean up.
 The gate waits only while all slots are held by live processes.
 It writes one notice to standard error naming the directory and each holder (`slot 2: process 41233`),
-waits for a change in
-the lock directory (a release renames a file there,
+waits for a change in the lock directory (a release renames a file there,
 so the gate wakes at once),
-and writes `still waiting` notices at the
-notice interval,
+and writes `still waiting` notices at the notice interval,
 10 seconds by default (`--notice-interval-ms`).
 A holder that dies makes no event,
 so the wait also ends after `--poll-interval-ms` (15 seconds by default) and looks again.
@@ -283,24 +273,20 @@ documented at `defaultSlotCount` in `src/constants.ts`.
 
 Until this release the limiter held `flock` locks on `slot-N.lock` files for as long as the command ran.
 A gate that started before the change may still run,
-and a gate that waits polls `flock --nonblock` on `slot-N.lock` every
-few seconds without ever looking at a claim file,
+and a gate that waits polls `flock --nonblock` on `slot-N.lock` every few seconds without ever looking at a claim file,
 as does any checkout that still has the earlier source.
 So a gate of this release holds that kernel lock too,
 for exactly as long as its claim (`src/legacy-flock.ts`):
-it asks
-`flock` once,
+it asks `flock` once,
 without waiting,
-for the lock on the slot's file (creating the file as a poll of the earlier release does) after
-it has taken the claim,
+for the lock on the slot's file (creating the file as a poll of the earlier release does) after it has taken the claim,
 keeps the file open while the command runs,
 and gives the lock back just before the claim.
 A waiting gate of the earlier release then finds the slot held and keeps waiting.
 Each time a gate looks at a slot it first asks,
 without waiting,
 whether the lock is held:
-a held lock with a live claim in the
-slot is named in the notice as that process,
+a held lock with a live claim in the slot is named in the notice as that process,
 and a held lock without one as a gate of the earlier release.
 The lock files are never removed:
 a probe that removes a file races with a gate of the earlier release that has just created
@@ -312,8 +298,7 @@ the gate gives its claim back and stops with an error naming the path (`src/lega
 and the person moves the path away,
 instead of the slot counting as held by an earlier release for good.
 A gate that reads the interim source (claims without the lock) holds only a claim,
-and an earlier-release gate can still take
-its slot;
+and an earlier-release gate can still take its slot;
 that source existed for hours,
 and the limit is whole again once no such gate runs.
 
@@ -327,13 +312,11 @@ to a subagent.
 The owner's reason,
 2026-11-01:
 "Because of how a few Claude Code quirks work together,
-long-running mutation runs when handed to subagents would burn
-abnormally amount of compute,
+long-running mutation runs when handed to subagents would burn abnormally amount of compute,
 so they'd have to be done by the main agent."
 And the mechanism:
 "subagent context would be auto dumped into main agent's context (expensive!)
-if the subagent doesn't have any
-foreground work.
+if the subagent doesn't have any foreground work.
 Foreground bash is limited to max 3 min by Claude Code and the tuner doesn't work."
 The record and the workaround are in
 [`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md`](../../../doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md).
@@ -354,16 +337,14 @@ Every campaign run through `runCampaign` is resumable.
 A kill,
 a reboot,
 an out-of-memory stop or a stopped unit loses no scored mutant,
-and running the same command again
-continues where the campaign stopped.
+and running the same command again continues where the campaign stopped.
 Nothing needs to be passed to resume:
 run the same task with the same options on the same tested image.
 
 ### Where the outcomes live
 
 The campaign's evidence directory is `<evidence root>/<prefix><key>`,
-for example
-`target/verification/native-mutation-<key>/`.
+for example `target/verification/native-mutation-<key>/`.
 The key is the first twelve hexadecimal digits of a SHA-256 over the tested image ID and the exact command,
 and over `CampaignDefinition.keyParts` when a product gives any,
 so the same campaign finds the same directory,
@@ -385,8 +366,7 @@ and its attempts carry no record and may have started a container without leavin
 for such an attempt a missing manifest is unknown,
 not harmless.
 Each run of the container is an attempt with its own `attempt-NNN/` directory inside it,
-bind-mounted at the
-container's report path.
+bind-mounted at the container's report path.
 cargo-mutants appends every scored mutant to `caught.txt`,
 `missed.txt`,
 `timeout.txt` or `unviable.txt` as it goes,
@@ -408,26 +388,21 @@ before it rotates `mutants.out` and leaves out every mutant named there.
 `--iterate` alone would not be enough:
 cargo-mutants 27.1.0 documents (`book/src/iterate.md`) and implements
 (`load_previously_caught` in `src/output.rs`) that it skips only mutants that were caught or unviable,
-so a missed or
-timed-out mutant would be scored again,
-and the single `mutants.out` it keeps is rotated to `mutants.out.old` and
-deleted by the next run,
+so a missed or timed-out mutant would be scored again,
+and the single `mutants.out` it keeps is rotated to `mutants.out.old` and deleted by the next run,
 so a second kill would lose the first attempt's missed list.
 Seeding the missed and timed-out names into the file `--iterate` already reads,
-and keeping one directory per
-attempt,
+and keeping one directory per attempt,
 gives "never rescore a scored mutant" with only what cargo-mutants supports.
 
 ### What a finished campaign leaves
 
 `<evidence>/mutants.out/` holds `caught.txt`,
 `missed.txt`,
-`timeout.txt` and `unviable.txt` as the union over all
-attempts,
+`timeout.txt` and `unviable.txt` as the union over all attempts,
 an `outcomes.json` whose counts come from those lists,
 and the `log`,
-`diff` and `mutants.json` copied from
-the attempts,
+`diff` and `mutants.json` copied from the attempts,
 as before.
 `exit.json` carries the status of the whole campaign (a timeout in an earlier attempt still ends the campaign with
 status 3 although the last attempt,
@@ -456,8 +431,7 @@ If `sync` has not finished after 60 seconds,
 the runner requests a stop and releases the wait.
 The newest generation is the claim,
 and it names its owner by process id,
-birth (start
-time from `/proc/<pid>/stat` field 22 plus the boot id) and PID namespace (`src/process-identity.ts`).
+birth (start time from `/proc/<pid>/stat` field 22 plus the boot id) and PID namespace (`src/process-identity.ts`).
 A second run of the same campaign is refused at once with the owner's process id and claim file named,
 and never waits.
 A run that ended normally rewrites its claim as released by renaming a synced private file over it,
@@ -468,25 +442,21 @@ that no longer exists with that birth,
 and the next run takes the next generation;
 there is nothing to clean up by hand.
 The newest generation file stays as a tombstone,
-so a run that listed the directory earlier cannot create a number that was
-used.
+so a run that listed the directory earlier cannot create a number that was used.
 An owner in another PID namespace is never judged by the age of its claim file,
 so a gate that runs for days keeps its slot.
 Its claim file names the id the owner has inside its own namespace;
-a process of a namespace nested in the reader's shows that
-id on the `NSpid` line of its `/proc/<pid>/status`,
+a process of a namespace nested in the reader's shows that id on the `NSpid` line of its `/proc/<pid>/status`,
 and with the start time in the claim it names the owner exactly
 (`src/foreign-process-scan.ts`).
 The owner is gone when it began in an earlier boot,
 when a process of its namespace has its id with another start time,
-or when
-its namespace is seen,
+or when its namespace is seen,
 every process could be read,
 and none has its id.
 A namespace this process cannot see into shows nothing,
 and nothing is not proof of death,
-so such an owner (and one whose
-record or reader names no namespace) counts as alive;
+so such an owner (and one whose record or reader names no namespace) counts as alive;
 a holder that crashed there is freed by removing the newest claim file of its slot in the lock directory the notice names
 (`<slot claim prefix>.<generation>`).
 The claim knows its owner only by process id,
@@ -509,11 +479,9 @@ because a run started by hand,
 or by another launcher under another label for the same file,
 names the same directory,
 and the runner removes an orphaned container of the campaign's name before it creates its own.
-A container left by a killed run keeps its name (`cargo-mutants-<key>`) and is removed before the next one is
-created.
+A container left by a killed run keeps its name (`cargo-mutants-<key>`) and is removed before the next one is created.
 On `SIGTERM`,
-`SIGINT` or `SIGHUP` the runner stops the container (the container is supervised outside the
-runner,
+`SIGINT` or `SIGHUP` the runner stops the container (the container is supervised outside the runner,
 so ending the runner need not end it),
 composes the partial report and fails;
 `systemctl --user stop <unit>` takes this path.
@@ -521,8 +489,7 @@ composes the partial report and fails;
 ### Planted controls
 
 A product's `beforeBuild` hook is always called and receives `scoredMutants`,
-the number of mutants earlier attempts
-scored.
+the number of mutants earlier attempts scored.
 The native wrapper does not take it as proof:
 mutants scored by an earlier attempt say nothing about a control added or a limit lowered since.
 A product can record a pass of its controls in the campaign's evidence and check it in the same hook.
@@ -540,8 +507,7 @@ A source change gives a new tested image ID and so a new directory without any d
 
 A mutant that was in flight when the container died is not in any list and is scored again.
 The baseline run of the unmutated source repeats on every attempt,
-because it also checks the environment after a
-reboot,
+because it also checks the environment after a reboot,
 unless the product proved that its gate passed on the same image (see "Skipping the baseline").
 Mutants match by file,
 line,
@@ -551,16 +517,13 @@ as in cargo-mutants' own `--iterate`.
 ## Skipping the baseline
 
 cargo-mutants runs the whole test suite on the unmutated tree before it tries a mutant (`--baseline run`),
-so that a
-failing suite is not mistaken for caught mutants.
+so that a failing suite is not mistaken for caught mutants.
 When a gate has already run that suite on the same image,
 the baseline repeats work:
-about 265 seconds of unit time
-per file for the native wrapper (`doc/planning/mutation-campaign-per-mutant-cost.md`).
+about 265 seconds of unit time per file for the native wrapper (`doc/planning/mutation-campaign-per-mutant-cost.md`).
 
 A product opts in by giving `CampaignDefinition.baselineProof`,
-a function from the full ID of the tested image to a
-short description of the proof,
+a function from the full ID of the tested image to a short description of the proof,
 as the only element of a list,
 or to an empty list when it has none.
 With a proof the container runs `cargo mutants --baseline skip`,
@@ -568,25 +531,21 @@ which is cargo-mutants' own switch (`--baseline`,
 values `run` and `skip`;
 with an explicit `--timeout` and `--build-timeout`,
 which every campaign passes,
-it has no
-fallback timeout).
+it has no fallback timeout).
 Without a proof the baseline runs as before.
 The proof must never be a guess,
 and it must cover the campaign's execution envelope:
 a product that cannot show that
 its gate ran with at least the campaign's memory and process limits answers with no proof.
 The baseline of 2026-11-01 failed under 128 processes where the gate's tests pass under more,
-so a campaign that runs
-with fewer processes than its gate would count the same fork failures as caught mutants.
+so a campaign that runs with fewer processes than its gate would count the same fork failures as caught mutants.
 `memoryBytes` compares memory sizes given in different units.
 
 The campaign key and `campaign.json` hash the command with `--baseline run`,
-so a campaign that gains the proof between
-two runs finds the same directory and resumes.
+so a campaign that gains the proof between two runs finds the same directory and resumes.
 `skipBaselineArguments` makes the container's command,
 the Containerfile and the created container carry the skip,
-and
-the manifest records the proof as `baselineProof`.
+and the manifest records the proof as `baselineProof`.
 The launcher's retry rule keys on the text a failed baseline prints,
 so it never fires for a skipped one.
 
@@ -594,8 +553,7 @@ The git-policy proof is a gate directory in the evidence root whose `manifest.js
 `passed.json` says the tests and Clippy passed;
 see `package/git-policy/cli/bin/native-gate-proof.ts`.
 (The `git-policy-baseline-skip` golden is a different thing:
-`NATIVE_MUTATION_BASELINE_SKIP` names one test to leave
-out of the baseline and of every mutant run.)
+`NATIVE_MUTATION_BASELINE_SKIP` names one test to leave out of the baseline and of every mutant run.)
 
 ## Two passes
 
@@ -605,14 +563,12 @@ A product opts in by giving `CampaignDefinition.passOne`,
 the campaign command with a nextest filterset added
 (`selectTestsArguments`),
 and selects the mode with `--passes 2` on its task,
-which `parseTimeoutAndExamine` reads for a
-product whose rules set `acceptPasses`.
+which `parseTimeoutAndExamine` reads for a product whose rules set `acceptPasses`.
 
 A two-pass campaign starts only with a baseline proof (see "Skipping the baseline").
 Pass 1 runs a filtered baseline at best,
 and a campaign whose pass 1 catches everything never starts pass 2,
-so without
-a proof nothing would run the whole suite on the unmutated tree.
+so without a proof nothing would run the whole suite on the unmutated tree.
 Without one `runCampaign` stops before it builds anything and names the product's `testImageHint` (for the native
 wrapper,
 the gate task).
@@ -620,32 +576,26 @@ the gate task).
 Pass 1 runs the filtered tests.
 Pass 2 runs the whole suite,
 but only on the mutants pass 1 missed or timed out:
-pass 1's caught and unviable mutants
-are written to pass 2's `mutants.out/previously_caught.txt`,
+pass 1's caught and unviable mutants are written to pass 2's `mutants.out/previously_caught.txt`,
 the file `--iterate` already reads,
-so cargo-mutants leaves
-them out.
+so cargo-mutants leaves them out.
 Nothing is scored twice and no kill is lost:
 a mutant any subset of the tests catches is caught,
-and a mutant the subset
-misses meets the whole suite.
+and a mutant the subset misses meets the whole suite.
 
 ### Where each pass lives
 
 The campaign's key hashes the tested image,
 `CampaignDefinition.command` and `CampaignDefinition.keyParts`,
-so it is the key of
-the one-pass campaign over the same files and conditions.
+so it is the key of the one-pass campaign over the same files and conditions.
 Pass 1 is an ordinary resumable campaign in the `pass-1` directory of the evidence directory
 (`<evidence>/pass-1/attempt-NNN/`,
 its own `manifest.json`,
 `mutants.out` and `exit.json`);
-pass 2 is the ordinary
-campaign of the evidence directory itself (`<evidence>/attempt-NNN/`).
+pass 2 is the ordinary campaign of the evidence directory itself (`<evidence>/attempt-NNN/`).
 The pass-1 test selection is deliberately not part of the key:
 it comes from the source tree on the host,
-which can
-change while the tested image stays,
+which can change while the tested image stays,
 and a mutant caught by any set of tests is caught.
 Containers are named `cargo-mutants-<key>-pass-1` and `cargo-mutants-<key>`.
 One claim (`campaign.owner.<generation>` in the evidence directory) covers both passes.
@@ -654,16 +604,12 @@ One claim (`campaign.owner.<generation>` in the evidence directory) covers both 
 
 `<evidence>/mutants.out` is the composed report.
 Its four lists are pass 1's with every mutant pass 2 scored taken from pass 2 (`overlayScoredNames`),
-its
-`outcomes.json`
-holds pass 1's entries for the mutants pass 2 did not score and pass 2's entries for the rest,
-and `log/` and `diff/`
-are pass 1's overwritten by pass 2's for the same mutant.
+its `outcomes.json` holds pass 1's entries for the mutants pass 2 did not score and pass 2's entries for the rest,
+and `log/` and `diff/` are pass 1's overwritten by pass 2's for the same mutant.
 `total_mutants` and the counts come from the lists,
 as for a one-pass campaign.
 A pass-2 container that has not finished leaves pass 1's missed and timed-out mutants in the lists,
-so a partial report
-still names every survivor.
+so a partial report still names every survivor.
 The exit status is cumulative as before (a timeout wins over missed mutants),
 and `exit.json` adds a `passes` record:
 whether pass 1 finished,
@@ -673,12 +619,10 @@ and whether pass 2 ran.
 ### Resuming
 
 - A kill in pass 1 resumes pass 1 as any campaign resumes:
-  the next run seeds the mutants it had scored and scores the
-  rest,
+  the next run seeds the mutants it had scored and scores the rest,
   then goes on to pass 2.
 - Pass 1 counts as finished when its last `pass-1/exit.json` records a finishing status (0,
-  2 or 3) and its attempts
-  scored every mutant the first attempt listed in `mutants.json`.
+  2 or 3) and its attempts scored every mutant the first attempt listed in `mutants.json`.
   A finished pass 1 starts no container on a later run.
   An exit that looks finished but scored fewer mutants than listed is recorded as status 1 and stops the campaign.
 - Pass 2 runs only when some mutant pass 1 missed or timed out is not yet in pass 2's lists.
@@ -687,8 +631,7 @@ and whether pass 2 ran.
 - Rerunning a finished campaign scores nothing and starts no container.
 - A campaign directory keeps its mode:
   `campaign.json` gains `"passes": 2` for a two-pass campaign,
-  and a run in the
-  other mode is refused before anything starts,
+  and a run in the other mode is refused before anything starts,
   with a message that says which mode the directory holds.
   The two modes share the evidence directory,
   and a one-pass run would score again what pass 1 caught,
@@ -698,15 +641,12 @@ and whether pass 2 ran.
 ### Pass 1 of the native wrapper
 
 The native wrapper selects pass 1 from its own sources (`package/git-policy/cli/bin/native-pass-one.ts`,
-which uses
-`testScope` and `scopeFilterset` from this package):
+which uses `testScope` and `scopeFilterset` from this package):
 
 - It reads `Cargo.toml` for the library and the declared `[[test]]` targets,
-  follows `mod` declarations and
-  `#[path]` attributes from each target's root into a module tree,
+  follows `mod` declarations and `#[path]` attributes from each target's root into a module tree,
   and scans every file's tokens (comments,
-  strings and
-  character literals are skipped) for paths that start with `crate::`,
+  strings and character literals are skipped) for paths that start with `crate::`,
   `super::` or the library's name.
 - A top-level module imports another when any file below it has such a path whose first segment is the other module's
   name,
@@ -715,14 +655,12 @@ which uses
   which only makes pass 1 larger.
 - Reaches without a path:
   a glob of the crate root (`use crate::*`,
-  or `use super::*` in a module directly below the
-  root) lists every identifier of the file;
+  or `use super::*` in a module directly below the root) lists every identifier of the file;
   an item the root re-exports with `use` counts as the module it comes from
   (and a glob re-export,
   as any of that module's items);
   `include!` counts as reaching every module,
-  because the
-  included file is not read.
+  because the included file is not read.
 - Declarations inside an inline module (`mod outer { mod inner; }`) are found below that module's directory and belong
   to the top-level module `outer`.
   A `#[cfg_attr(condition, path = "...")]` is followed to every file that exists,
@@ -736,22 +674,18 @@ which uses
   for `repo_read_query` the killing tests of three measured mutants
   (`candidate_known_content`,
   `commit_convergence`,
-  `config_snapshot`) sit in modules that import it only through
-  `repo_read_hook`.
+  `config_snapshot`) sit in modules that import it only through `repo_read_hook`.
   A test target such as `native_candidates` joins when any of its files refers to a module in scope;
-  `native_binary`
-  is excluded by name (`slowTestTargets`) because it is slow and exercises everything.
+  `native_binary` is excluded by name (`slowTestTargets`) because it is slow and exercises everything.
 - The filterset is `(kind(lib) & test(/^(?:a|b|c)::/)) | binary(=native_candidates)`:
-  an anchored regular expression
-  over the module path at the start of the test name,
+  an anchored regular expression over the module path at the start of the test name,
   which also selects the test files that hang under a module
   (`a::tests`,
   `a::worktree_tests`).
   It reaches nextest as one `--cargo-test-arg=--filterset=<expression>` argument,
   and `--cargo-test-arg=--no-tests=pass`
   keeps an empty selection from failing the pass (nextest 0.9.148 in the image has both;
-  checked against the nextest
-  documentation and a scratch crate with 0.9.150).
+  checked against the nextest documentation and a scratch crate with 0.9.150).
 - `--passes 2` refuses a glob `--file`,
   no `--file`,
   and a file the library does not declare.
@@ -763,8 +697,7 @@ pass 2 still runs those targets.
 The tests drive the whole flow with stand-in `podman` and cargo-mutants programs (`src/fake-programs.ts`,
 `src/fake-mutants-simulation.ts`):
 `src/campaign-resume.unit.test.ts` covers a fresh campaign,
-a campaign killed
-partway and run again,
+a campaign killed partway and run again,
 and a finished campaign run again.
 
 ## Campaign building blocks
@@ -777,18 +710,15 @@ limits defaults and manifest:
 
 - `excludedMutantKinds` and `exclusionArguments`:
   the two mutant kinds no campaign tries,
-  one repository-wide
-  constant;
+  one repository-wide constant;
   a product adds exclusions on top and never removes one.
 - `parseContainerLimitOptions` and the argument builders for `--memory`,
   `--cpus`,
-  `--pids-limit` and the lowest disk
-  weight (`lowestDiskWeight`,
+  `--pids-limit` and the lowest disk weight (`lowestDiskWeight`,
   `diskWeightArguments`,
   both from `@monochromatic-dev/container-limit-core`;
   `runLimitArguments` adds it to every started container,
-  and
-  `podman build` has no such option,
+  and `podman build` has no such option,
   so the build arguments carry none).
 - `parseTimeoutAndExamine`,
   `examinePatternOf`,
@@ -802,37 +732,31 @@ limits defaults and manifest:
   which hands it to cargo-mutants.
 - `campaignFailureMessage`:
   the failure text of a campaign container;
-  the timeout exit status names both timeout
-  options,
+  the timeout exit status names both timeout options,
   because cargo-mutants gives a build timeout and a test timeout the same status.
 - `campaignCommand`,
   `campaignContainerfile`,
   `evidenceJson` and `exitRecord`:
   the command,
-  the Containerfile that
-  layers cargo-mutants over a tested image,
+  the Containerfile that layers cargo-mutants over a tested image,
   and the evidence files.
 - `runCampaign`:
   the whole container flow (inspect the tested image,
-  find or open the campaign's evidence directory and
-  its attempt,
+  find or open the campaign's evidence directory and its attempt,
   build with `--iidfile`,
-  create from the image ID with the command given and the attempt's report
-  directory bind-mounted,
+  create from the image ID with the command given and the attempt's report directory bind-mounted,
   read the command back,
   start,
   compose the report of all attempts,
   write the evidence,
-  remove
-  the container);
+  remove the container);
   see "Resuming a campaign".
 - `campaignKey`,
   `prepareAttempt`,
   `readScoredNames`,
   `seedScoredNames`,
   `composeReport` and `cumulativeStatus`:
-  the
-  resume bookkeeping that `runCampaign` uses,
+  the resume bookkeeping that `runCampaign` uses,
   exported for adapters that report on a campaign's directory.
 - `skipBaselineArguments` and `CampaignDefinition.baselineProof`:
   the baseline skip (see "Skipping the baseline").
@@ -844,28 +768,24 @@ limits defaults and manifest:
   `mergeScoredNames`,
   `overlayScoredNames`,
   `plannedMutantCount` and `composeReport({ evidence, earlier })`:
-  the two
-  passes and their composition (see "Two passes").
+  the two passes and their composition (see "Two passes").
 - `testScope`,
   `scopeFilterset`,
   `parseCargoTargets`,
   `scanTargetModules`,
   `tokenizeRust`,
-  `moduleDeclarations` and
-  `referencedNames`:
+  `moduleDeclarations` and `referencedNames`:
   the Rust source scan that finds the tests reaching a mutated file,
   with no Cargo run.
 - `listMutants`,
   `checkScopeCoverage`,
   `takeShard` and `takeMutantRegex`:
-  the host-side listing and the proof that a
-  product's scopes hold every mutant.
+  the host-side listing and the proof that a product's scopes hold every mutant.
 
 The adapters are `package/git-policy/cli/bin/mutate-native-container.ts`,
 `package/linter/monochromatic-lint/bin/mutate-container.ts` and
 `package/linter/monochromatic-lint/bin/mutate-processors.ts`,
-and
-`package/forbidden-strings/core/bin/mutate-container.ts`.
+and `package/forbidden-strings/core/bin/mutate-container.ts`.
 The scanner keeps its own snapshot flow and uses the exclusion constant.
 
 Tests pin the adapters' outcomes against a stand-in `podman` and `cargo` (`src/golden`);
@@ -890,11 +810,9 @@ never by a test.
 - `src/legacy-flock.ts` probes,
   and while a claim is held keeps,
   the kernel locks the earlier release took;
-  it is the only
-  place that runs `flock`,
+  it is the only place that runs `flock`,
   and it can be deleted with its callers' calls once no gate or campaign of that release,
-  nor any
-  checkout of its source,
+  nor any checkout of its source,
   can still run.
 - `startUnit` (`src/start-units.ts`) starts one unit and reports it;
   a product launcher can use it,

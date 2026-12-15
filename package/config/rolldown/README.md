@@ -61,15 +61,12 @@ and this package as a devDependency.
 - Targets come from Browserslist through `browserslistTargets`,
   formatted as rolldown engine strings
   (rolldown rejects raw Browserslist queries).
-- A Node flavor build never deletes a file of its output directory before it has the file to
-  put there.
+- A Node flavor build never deletes a file of its output directory before it has the file to put there.
   `nodeConfig` hands the bundler a staging directory beside the output directory
-  (`<parent>/.<name>.building`) and `atomicOutputDirectoryPlugin` renames one staged file into
-  place per emitted name,
+  (`<parent>/.<name>.building`) and `atomicOutputDirectoryPlugin` renames one staged file into place per emitted name,
   shared chunks and assets first and entry chunks last,
   in the ordered `post` group of `writeBundle`.
-  So every path under the output directory resolves to one whole file at every instant of a
-  build:
+  So every path under the output directory resolves to one whole file at every instant of a build:
   the previous build's,
   or this one's.
   A build that dies before its write phase leaves the output directory untouched and its
@@ -80,8 +77,7 @@ and this package as a devDependency.
   Files this build did not emit are removed once the new ones are in place,
   which is the end state `output.cleanDir` produced;
   a consumer that sets `cleanDir: false` keeps that removal off,
-  which is how a second config writing into a shared output directory leaves its sibling's
-  files alone.
+  which is how a second config writing into a shared output directory leaves its sibling's files alone.
 - `perEntryNodeConfig` builds one config per entry.
   Every config of one output directory stages into a folder of its own,
   inside the shared staging directory (`<parent>/.node.building/<chunk name>`),
@@ -96,6 +92,5 @@ and this package as a devDependency.
   a config cleaning the shared output directory would delete its siblings' files.
   Nothing removes a file an earlier build emitted and this one does not,
   so a stale bundle stays until something deletes it.
-- The client and neutral flavors' default configs still set `output.cleanDir: true` and write
-  their files in place;
+- The client and neutral flavors' default configs still set `output.cleanDir: true` and write their files in place;
   no command the repository installs runs from `dist/client` or `dist/final/neutral`.

@@ -61,8 +61,7 @@ no hook run and no session of this host was touched.
 
 The plant:
 a stand-in session (a copy of `bash` named `claude`,
-so the kernel reports the name the watcher looks for)
-with one child started through `setsid` that sleeps.
+so the kernel reports the name the watcher looks for) with one child started through `setsid` that sleeps.
 That child leads a session of its own with no controlling terminal,
 the shape Claude Code gives a command hook,
 and it moves no byte and burns no processor time,

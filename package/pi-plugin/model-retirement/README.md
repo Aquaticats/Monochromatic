@@ -3,10 +3,8 @@
 Pi extension that retires superseded models from the live catalog.
 
 At every session start it reads pi's model registry,
-decides which entries a newer
-sibling in the same family supersedes,
-and re-registers the affected providers without
-those entries.
+decides which entries a newer sibling in the same family supersedes,
+and re-registers the affected providers without those entries.
 The model picker then stops offering them and `ModelRegistry.find` stops resolving them.
 
 Design,
@@ -23,20 +21,16 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## What it does
 
-- Reads chat models through `ModelRegistry.getAll()` and image and classifier models
-  through `getModelsOfType`,
+- Reads chat models through `ModelRegistry.getAll()` and image and classifier models through `getModelsOfType`,
   because `getAll()` reports chat models only.
 - Groups entries into families by provider,
   API,
   and name shape,
-  then keeps the newest
-  member of each family and retires the rest.
+  then keeps the newest member of each family and retires the rest.
 - Filters a provider only when it loses at least one model,
-  and picks a mechanism per
-  provider.
+  and picks a mechanism per provider.
 - Merges a configuration where pi exposes one,
-  carrying every kept model of all three
-  types plus all of its metadata:
+  carrying every kept model of all three types plus all of its metadata:
   `contextWindow`,
   `maxTokens`,
   `reasoning`,
@@ -45,48 +39,39 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
   `compat`,
   `samplingParams`,
   and `inputLimits`.
-  Pi
-  merges defined values over the previous registration,
+  Pi merges defined values over the previous registration,
   so that owner's `apiKey`,
   `oauth`,
   and `streamSimple` survive.
 - Wraps the composed provider object otherwise,
   replacing only its model listing.
-  That
-  needs no endpoint metadata,
+  That needs no endpoint metadata,
   loses no model field,
   keeps per-model `headers`,
-  and
-  filters live,
+  and filters live,
   so a catalog refresh mid-session is filtered on the next read.
 - Logs one summary line per session,
   one debug line per retirement,
-  and one warning per
-  provider it could not filter.
+  and one warning per provider it could not filter.
 - Warns when the session started on a model this pass retired,
   naming the successor.
 
 ## What it does not do
 
 - It does not touch pi settings.
-  Neither `enabledModels` nor `defaultModel` is read or
-  written.
+  Neither `enabledModels` nor `defaultModel` is read or written.
 - It does not switch the session's model.
-  A session that started on a retired model
-  keeps running on it,
+  A session that started on a retired model keeps running on it,
   and the warning is the only signal.
 - It does not change `pi --list-models`.
   That command fires no extension event,
-  so it
-  lists the unfiltered catalog.
+  so it lists the unfiltered catalog.
   The shrunk picker is the visible effect.
 - It offers no override.
   There is no allowlist,
   no environment variable,
-  and no runtime
-  escape hatch.
-  Restoring a retired model means editing this package or removing it from
-  your settings.
+  and no runtime escape hatch.
+  Restoring a retired model means editing this package or removing it from your settings.
 - It does not remove whole providers.
   `unregisterProvider` is never called.
 
@@ -96,46 +81,36 @@ An id is split into tokens on every character that is not a digit,
 a lower-case letter,
 or a dot.
 A token is version evidence only when its digits run to the end,
-optionally
-behind a `v` and optionally behind an alphabetic prefix:
+optionally behind a `v` and optionally behind an alphabetic prefix:
 
 - `5.2`,
   `v4`,
   and `0813` are version tokens.
 - `qwen3.8` splits into the word `qwen` and the version `3.8`,
-  so `qwen3.7-flash` and
-  `qwen3.8-flash` are one family and the older one retires.
+  so `qwen3.7-flash` and `qwen3.8-flash` are one family and the older one retires.
 - `70b`,
   `a12b`,
   `2.4t`,
   and `4o` stay single words,
-  so parameter sizes and glued names
-  never order two models against each other.
+  so parameter sizes and glued names never order two models against each other.
 
 Everything that is not a version token joins the family's name shape,
-which is why
-tiers stay separate:
+which is why tiers stay separate:
 `glm-5.3-flash` is never retired by `glm-5.3`.
 
 Inside a family,
 version vectors are compared component by component.
-Three extra rules
-handle the shapes that plain numeric comparison gets wrong:
+Three extra rules handle the shapes that plain numeric comparison gets wrong:
 
-1. Components whose raw digit lengths differ by two or more belong to different
-   numbering schemes,
+1. Components whose raw digit lengths differ by two or more belong to different numbering schemes,
    so the pair is left unordered.
-   That keeps `qwen3.5-plus-02-15`
-   alive beside `qwen3.5-plus-20260420`.
+   That keeps `qwen3.5-plus-02-15` alive beside `qwen3.5-plus-20260420`.
 2. When one vector continues the other,
    all-date extras mean a pinned snapshot,
-   which
-   loses to the rolling alias,
+   which loses to the rolling alias,
    and all-version extras mean a point release,
-   which beats
-   its own base version.
-   That retires `deepseek-v4-pro-0813` in favor of
-   `deepseek-v4-pro`,
+   which beats its own base version.
+   That retires `deepseek-v4-pro-0813` in favor of `deepseek-v4-pro`,
    and retires `claude-opus-5` in favor of `claude-opus-5-5`.
 3. A mix of date and version extras is left unordered.
 
@@ -148,11 +123,9 @@ and `syn:large:text`.
 Anything the rule cannot order,
 it leaves alone.
 Abstention is deliberate:
-with no
-runtime override,
+with no runtime override,
 a wrong retirement is only fixable by rebuilding,
-while a missed one
-costs a single row in the picker.
+while a missed one costs a single row in the picker.
 
 Every count below is a reading of one catalog,
 and a catalog bump moves it.
@@ -181,26 +154,19 @@ Pi offers two ways to change a provider's models,
 and the planner picks per provider.
 
 Where `getRegisteredProviderConfig` returns a configuration,
-the pass registers a
-configuration:
+the pass registers a configuration:
 pi merges defined values over the previous registration,
-so the owner's
-`apiKey`,
+so the owner's `apiKey`,
 `oauth`,
 and `streamSimple` survive,
-and the filtered list carries every kept
-model of all three types because `getAll()` reports chat models only.
+and the filtered list carries every kept model of all three types because `getAll()` reports chat models only.
 
-Everywhere else the pass wraps the composed provider from `getProvider` and registers the
-wrapper,
-which spreads the original object and replaces only `getModels` and
-`getAllModels`.
+Everywhere else the pass wraps the composed provider from `getProvider` and registers the wrapper,
+which spreads the original object and replaces only `getModels` and `getAllModels`.
 That covers providers another extension registered as native objects,
-whose
-configuration pi will not return,
+whose configuration pi will not return,
 and builtins whose models carry no `baseUrl`,
-which a
-configuration registration cannot re-declare because pi throws.
+which a configuration registration cannot re-declare because pi throws.
 
 A provider is skipped only when pi exposes neither a configuration nor a composed provider
 for it.
@@ -210,15 +176,11 @@ no provider is skipped,
 and all 39 were filtered.
 
 Per-model `headers` survive the wrapper path,
-which passes model objects through by
-reference.
+which passes model objects through by reference.
 The configuration path loses them,
-because pi's `extensionModelFromDefinition`
-sets `headers` to `undefined` for all three model types;
-in the bundled catalog only
-`github-copilot` (34 models) and `nvidia` (19) carry per-model headers,
-and neither is in
-the live set on this machine.
+because pi's `extensionModelFromDefinition` sets `headers` to `undefined` for all three model types;
+in the bundled catalog only `github-copilot` (34 models) and `nvidia` (19) carry per-model headers,
+and neither is in the live set on this machine.
 
 ## Logging
 
@@ -231,12 +193,10 @@ then re-tagged with the handler name.
   `retired 515 models across 33 providers; declined keeperAmbiguity=14 unorderedPair=15 versionlessProtected=6`.
 - `debug`:
   one line per retirement,
-  for example
-  `retired hyper/glm-5.2 in favor of glm-5.3`.
+  for example `retired hyper/glm-5.2 in favor of glm-5.3`.
 - `warn`:
   one line per skipped or refused provider,
-  and one line when the session is
-  running on a retired model.
+  and one line when the session is running on a retired model.
 
 There is no audit task.
 The session log and the unit suite's invariant assertions over the installed catalog are
@@ -246,26 +206,20 @@ and `read:installed-catalog` prints what the catalog yields under the rule right
 ## Installation
 
 Installed into global pi settings on 2026-10-02:
-the `packages` array went from 17 entries
-to 18,
+the `packages` array went from 17 entries to 18,
 the new entry was appended last,
 no existing entry was removed,
-and no other setting
-changed.
+and no other setting changed.
 
 One pass in the real host after installation:
 chat models 1677 to 1080,
-597 retirements
-across all 39 providers with retirements,
+597 retirements across all 39 providers with retirements,
 no provider skipped,
-image 57 and classifier 15
-unchanged,
+image 57 and classifier 15 unchanged,
 `azure-openai-responses` filtered through the wrapper path,
-`radius` keeping its
-`streamSimple` handler,
+`radius` keeping its `streamSimple` handler,
 `synthetic` keeping its credentials,
-and no `extension_error` record
-from pi.
+and no `extension_error` record from pi.
 
 Build the package,
 then install it by its repository path:
@@ -277,33 +231,25 @@ pi install /var/home/user/Monochromatic/package/pi-plugin/model-retirement
 
 Global settings only.
 Do not add it to a project `.pi/settings.json`,
-and do not pass
-`--local`.
+and do not pass `--local`.
 
 Pi records a local path relative to your home directory,
-so the stored entry reads
-`../../../../var/home/user/Monochromatic/package/pi-plugin/model-retirement`.
-That is
-normal and resolves correctly;
+so the stored entry reads `../../../../var/home/user/Monochromatic/package/pi-plugin/model-retirement`.
+That is normal and resolves correctly;
 `openai-fast` is stored the same way.
-Removal accepts the
-absolute path even though the stored entry is relative:
+Removal accepts the absolute path even though the stored entry is relative:
 
 ```bash
 pi remove /var/home/user/Monochromatic/package/pi-plugin/model-retirement
 ```
 
 Install it last in the `packages` array.
-By `session_start` every provider package has
-already registered,
-so ordering only matters against an extension that registers
-providers from a later event handler.
+By `session_start` every provider package has already registered,
+so ordering only matters against an extension that registers providers from a later event handler.
 
 If you script the install,
-snapshot `~/.pi/agent/settings.json` before and after and fail
-on any change outside the `packages` array,
-the way
-`package/pi-plugin/openai-fast/mise.toml` guards its `install:global` task.
+snapshot `~/.pi/agent/settings.json` before and after and fail on any change outside the `packages` array,
+the way `package/pi-plugin/openai-fast/mise.toml` guards its `install:global` task.
 
 ## Tasks
 
@@ -341,8 +287,7 @@ it is how a reader finds the figures the checks ran against.
 
 `verify:host` runs pi in RPC mode inside a throwaway home whose only content is a
 `models.json` carrying one context-window override,
-with no credentials and no other
-extension loaded.
+with no credentials and no other extension loaded.
 A probe extension loads before the built one,
 and reports the registry at `session_start`,
 before filtering,
@@ -379,8 +324,7 @@ The run's last line names the catalog stamp and counts it checked.
 
 The same probe,
 run against the real agent directory,
-is what reported the incumbent
-configuration key counts before and after filtering.
+is what reported the incumbent configuration key counts before and after filtering.
 
 `retirement-rule-over-installed-catalog.unit.test.ts` asserts what this package claims
 about its own rule over the catalog pi has installed:
@@ -395,19 +339,14 @@ a red run means the catalog moved in a way the rule no longer keeps its promise 
 ## Limits
 
 - Pi's extension API carries no stability guarantee,
-  and its changelog records 59
-  breaking changes.
+  and its changelog records 59 breaking changes.
   The unit suite's invariant assertions and both verification tasks exist to catch that early.
 - The wrapper path filters live,
-  so a catalog refresh mid-session is filtered on the next
-  read.
+  so a catalog refresh mid-session is filtered on the next read.
   The configuration path filters a snapshot,
-  so a refresh can reintroduce retired
-  models there until the next session start.
+  so a refresh can reintroduce retired models there until the next session start.
   Pi exposes no model-changed event either way.
 - Filtering happens after pi chooses the startup model,
-  so a session can begin on a
-  retired model.
+  so a session can begin on a retired model.
   Today's configured default survives the rule;
-  the exposure begins when
-  a default drifts onto a retired id.
+  the exposure begins when a default drifts onto a retired id.

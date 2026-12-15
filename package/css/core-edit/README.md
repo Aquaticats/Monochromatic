@@ -20,8 +20,7 @@ unchanged nodes shared by reference.
 
 The 2026-07 parser survey
 (recorded in [doc/troubleshooting/css-tooling.md](../../../doc/troubleshooting/css-tooling.md))
-found no established pure-JS CSS parser that is simultaneously
-lossless,
+found no established pure-JS CSS parser that is simultaneously lossless,
 nesting-correct,
 and maintained:
 css-tree corrupts relaxed nesting and drops comments,
@@ -44,13 +43,11 @@ the CSS Syntax Module Level 3 section 5 structure layer.
   (`&` and relaxed),
    and at-rules,
   so unknown at-rules like `@mixin` parse structurally.
-  Declaration-versus-rule classification follows the spec's
-  restart-as-rule step
+  Declaration-versus-rule classification follows the spec's restart-as-rule step
   (`span:hover { ... }` reclassifies;
    `--x: { ... };` stays a declaration).
 - **Strict**:
-  malformed input throws a positioned `CssParseError`
-  instead of producing recovery nodes;
+  malformed input throws a positioned `CssParseError` instead of producing recovery nodes;
    a build pipeline wants loud failures.
 - **Immutable transforms**:
   `transformNodes`/`transformStylesheet` rebuild bottom-up under a visitor;
@@ -113,8 +110,7 @@ stringifyCss({ state, },); // byte-identical to the input
 - [`css-edit.fuzz`](../core-edit.fuzz/README.md):
   fast-check properties (byte round-trip,
    totality,
-   structural sharing)
-  plus a postcss differential oracle
+   structural sharing) plus a postcss differential oracle
 - [`css-edit.bench`](../core-edit.bench/README.md):
   mitata benchmark against postcss and css-tree
 - [`css-edit.conformance`](../core-edit.conformance/README.md):

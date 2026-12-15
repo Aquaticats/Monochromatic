@@ -1,13 +1,10 @@
 # @monochromatic-dev/android-exempt-unused-cli
 
-Interactive CLI to exempt (and un-exempt) third-party Android apps from
-permission auto-revoke,
+Interactive CLI to exempt (and un-exempt) third-party Android apps from permission auto-revoke,
 over adb.
 
 Android revokes permissions from apps you have not used for a while.
-This tool
-sets each app's `AUTO_REVOKE_PERMISSIONS_IF_UNUSED` appops mode so chosen apps
-keep their permissions.
+This tool sets each app's `AUTO_REVOKE_PERMISSIONS_IF_UNUSED` appops mode so chosen apps keep their permissions.
 
 ## What it replaces
 
@@ -31,8 +28,7 @@ not a blank checklist:
    then confirm.
 - The tool diffs your selection against the device and applies both directions:
   newly checked apps are exempted (`ignore`);
-   unchecked apps that were exempted
-  are reverted to default (auto-revoke re-enabled).
+   unchecked apps that were exempted are reverted to default (auto-revoke re-enabled).
 
 There is no separate exempt-vs-revert mode:
 the checkbox state is the intent.
@@ -41,8 +37,7 @@ the checkbox state is the intent.
 
 - `adb` on `PATH` (Android platform-tools).
 - A device (or emulator) with USB debugging enabled and authorized;
-   confirm with
-  `adb devices`.
+   confirm with `adb devices`.
 
 When more than one device is connected,
 the CLI prompts you to pick one.
@@ -61,8 +56,6 @@ android-exempt-unused
 ## Notes
 
 - Reading current state uses `cmd appops query-op` when available,
-   falling back
-  to per-app `cmd appops get` on older Android versions.
+   falling back to per-app `cmd appops get` on older Android versions.
 - Applying changes mutates device state.
-   Exercise it against a throwaway
-  emulator or test device before a primary phone.
+   Exercise it against a throwaway emulator or test device before a primary phone.

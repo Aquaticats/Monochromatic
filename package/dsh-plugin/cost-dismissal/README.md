@@ -1,12 +1,10 @@
 # cost-dismissal (DeepSeek Harness)
 
-DeepSeek Harness plugin that shadow-records cost dismissals found in session
-thinking blocks,
+DeepSeek Harness plugin that shadow-records cost dismissals found in session thinking blocks,
 at `tools/pre-execute`,
 `tools/result`,
 and `agent/turn-stopping`.
-The Claude Code twin is the `cccd` hook of
-`package/claude-code-plugin/cost-dismissal`;
+The Claude Code twin is the `cccd` hook of `package/claude-code-plugin/cost-dismissal`;
 both write one shared log.
 
 ## Pi dependency trust
@@ -23,16 +21,13 @@ Each event sees a part of the turn the others miss:
 - `tools/pre-execute` names the action a dismissal led to before it runs.
 - `tools/result` proves the action ran,
   since a denial never produces one.
-- `agent/turn-stopping` is the only point that sees turn-ending thinking
-  with no tool call after it.
+- `agent/turn-stopping` is the only point that sees turn-ending thinking with no tool call after it.
 
 ## How it reads thinking
 
-A `ctx.sessionProjections` unit folds every committed `assistant/message`
-event,
+A `ctx.sessionProjections` unit folds every committed `assistant/message` event,
 one pass per event over its `reasoning` blocks.
-Detection flags the sentences that carry algorithmic cost and a dismissal
-together;
+Detection flags the sentences that carry algorithmic cost and a dismissal together;
 the record carries a block hash,
 a sentence index,
 a pattern id,
@@ -47,16 +42,13 @@ and never contacts a provider.
 
 ## Where records land
 
-One JSONL line per event at
-`~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
+One JSONL line per event at `~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
 overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG` for tests.
 
 ## Pattern
 
 `size-dismissal`,
-calibrated against the two known dismissal blocks of session `73f0639e` and
-an 11-transcript negative sample
+calibrated against the two known dismissal blocks of session `73f0639e` and an 11-transcript negative sample
 (2 of 2 positives caught,
 128 of 48,252 negative blocks flagged);
-see `doc/handover/superlinear-cost-dismissal-gate.md`
-under `Local calibration, 2026-10-29`.
+see `doc/handover/superlinear-cost-dismissal-gate.md` under `Local calibration, 2026-10-29`.

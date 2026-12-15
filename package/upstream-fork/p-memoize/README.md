@@ -8,8 +8,7 @@ and mutation-tested here instead of trusted from a third-party package.
 
 ### Attribution
 
-Derived from [`p-memoize`](https://github.com/sindresorhus/p-memoize) by
-[Sindre Sorhus](https://sindresorhus.com),
+Derived from [`p-memoize`](https://github.com/sindresorhus/p-memoize) by [Sindre Sorhus](https://sindresorhus.com),
 released upstream under the [MIT License](LICENSES/MIT.txt).
 Memoization semantics,
 validation rules,
@@ -19,8 +18,7 @@ which the fork was first derived from at 8.0.0.
 The function-identity copying in `src/mimic-function.ts` is inlined from
 [`mimic-function`](https://github.com/sindresorhus/mimic-function) 5.0.1,
 same author and license.
-Both upstreams' copyright and permission notice are preserved verbatim in
-`LICENSES/MIT.txt`;
+Both upstreams' copyright and permission notice are preserved verbatim in `LICENSES/MIT.txt`;
 this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
 
@@ -48,42 +46,34 @@ const results = await Promise.all([
 
 `pMemoize({ fn, options })` wraps one promise-returning function.
 Each call derives a cache key from its `args` tuple,
-answers hits from the
-cache,
+answers hits from the cache,
 and runs the wrapped function on misses.
 Only fulfilled values are cached;
-rejections are never written and the next call
-recomputes.
+rejections are never written and the next call recomputes.
 
 #### Cache keys
 
 `options.cacheKey(args)` derives the key and defaults to the first argument,
 so primitives and identity-comparable references work out of the box.
-A
-serializer like `JSON.stringify` keys by all arguments instead.
+A serializer like `JSON.stringify` keys by all arguments instead.
 
 #### Cache storage
 
-`options.cache` defaults to a fresh `Map` per memoized function and accepts
-any storage implementing `has`,
+`options.cache` defaults to a fresh `Map` per memoized function and accepts any storage implementing `has`,
 `get`,
 and `set`,
-with optional
-`delete` and `clear`.
+with optional `delete` and `clear`.
 All of `has`,
 `get`,
 and `set` may return promises,
-so asynchronous
-storages work.
+so asynchronous storages work.
 `false` disables caching entirely:
-only concurrent calls with
-one key share a result.
+only concurrent calls with one key share a result.
 
 #### In-flight promises
 
 Concurrent calls with one key share one promise object,
-so the wrapped
-function runs once per key until that promise settles.
+so the wrapped function runs once per key until that promise settles.
 When the call settles,
 fulfilled or rejected,
 its in-flight entry is dropped
@@ -92,12 +82,10 @@ a clear in the meantime has already dropped it (see "Tracking upstream 9.0.0").
 
 #### shouldCache
 
-`options.shouldCache(value, { key, argumentsList })` runs after the wrapped
-function fulfills and before `cache.set`.
+`options.shouldCache(value, { key, argumentsList })` runs after the wrapped function fulfills and before `cache.set`.
 Return `false` to skip the write
 while still clearing in-flight de-duplication,
-or throw to propagate the
-failure and skip caching.
+or throw to propagate the failure and skip caching.
 Reads are unaffected.
 
 #### pMemoizeClear
@@ -107,19 +95,16 @@ and the in-flight calls of that function (see "Tracking upstream 9.0.0").
 It throws `NotMemoizedError` for functions never memoized,
 `CacheDisabledError`
 for functions created with `cache: false`,
-and `UnclearableCacheError` for
-storages without `clear`.
+and `UnclearableCacheError` for storages without `clear`.
 
 #### pMemoizeDecorator
 
-`pMemoizeDecorator(options)` decorates class methods under the new
-ECMAScript decorators.
+`pMemoizeDecorator(options)` decorates class methods under the new ECMAScript decorators.
 Each instance gets its own memoized method as an own,
 non-enumerable,
 writable,
 configurable property,
-so `pMemoizeClear(instance.method)`
-clears one instance's cache.
+so `pMemoizeClear(instance.method)` clears one instance's cache.
 Private methods are not supported,
 and a subclass override is left alone.
 
@@ -129,22 +114,17 @@ and a subclass override is left alone.
 
 A memoized call passes an `args` tuple instead of a rest parameter
 (`memoized({ args })`).
-Repository lint bans rest parameters and
-multi-positional-parameter declarations outright.
-The wrapped function still
-receives the tuple spread as real arguments,
-and `this` forwards through
-unchanged,
+Repository lint bans rest parameters and multi-positional-parameter declarations outright.
+The wrapped function still receives the tuple spread as real arguments,
+and `this` forwards through unchanged,
 so prototype-method memoization behaves like upstream's.
 
 #### Type shape
 
 Options and results are typed on the argument tuple and result type
 (`MemoizeOptions<TArgs, TResult, CacheKeyType>`,
-`MemoizedFunction<TArgs, TResult>`)
-instead of upstream's function-type parameterization,
-matching this repo's
-`p-limit-fork` idiom.
+`MemoizedFunction<TArgs, TResult>`) instead of upstream's function-type parameterization,
+matching this repo's `p-limit-fork` idiom.
 Runtime behavior is unaffected.
 
 #### Error types
@@ -153,28 +133,21 @@ Failures throw `NotMemoizedError`,
 `CacheDisabledError`,
 `UnclearableCacheError`,
 `NonMethodDecorationError`,
-or `PrivateMethodDecorationError` instead of bare
-`TypeError` values.
-All extend `TypeError` and carry upstream's message text
-verbatim,
+or `PrivateMethodDecorationError` instead of bare `TypeError` values.
+All extend `TypeError` and carry upstream's message text verbatim,
 so migrating callers see identical diagnostics and the fuzz
 sidecar's differential oracle can compare both implementations directly.
 
 #### Internal dependencies
 
-Upstream `p-memoize` depends on `mimic-function` for function-identity
-copying and `type-fest` for types.
+Upstream `p-memoize` depends on `mimic-function` for function-identity copying and `type-fest` for types.
 Both are gone:
-`mimic-function` is inlined
-in `src/mimic-function.ts` (same MIT license,
-attribution above) and the
-awaited return type is derived inline,
-leaving the package with zero runtime
-dependencies and one less third-party trust surface on the memoization path.
+`mimic-function` is inlined in `src/mimic-function.ts` (same MIT license,
+attribution above) and the awaited return type is derived inline,
+leaving the package with zero runtime dependencies and one less third-party trust surface on the memoization path.
 The wrapper's `name` descriptor is derived from the wrapper itself instead
 of read from `Function.prototype.toString.name`;
-observably identical on
-any conforming runtime.
+observably identical on any conforming runtime.
 
 #### Cleanup structure
 
@@ -193,13 +166,11 @@ upstream release the catalog entry installs.
 
 #### Synchronous throw with caching disabled
 
-Upstream 8.0.0 registered a call's in-flight promise after the call body
-started.
+Upstream 8.0.0 registered a call's in-flight promise after the call body started.
 When the wrapped function threw synchronously with caching disabled
 (`cache: false`),
 the cleanup ran before the registration landed,
-so the rejected promise stayed in the in-flight map and later calls with the
-same key replayed that rejection.
+so the rejected promise stayed in the in-flight map and later calls with the same key replayed that rejection.
 Upstream 9.0.0 (commit `a8cec6126`,
 issues 55 and 62) yields one microtask
 before running the wrapped function when caching is disabled,
@@ -207,8 +178,7 @@ so registration comes first and a later call recomputes.
 
 #### Clearing and calls in flight
 
-`pMemoizeClear` bumps a generation counter shared by every memoized function
-over one cache,
+`pMemoizeClear` bumps a generation counter shared by every memoized function over one cache,
 so a call that was running at clear time does not write its result back and
 a `has` hit followed by a clear before `get` counts as a miss.
 The clear also drops the cleared function's own in-flight promises,
@@ -232,10 +202,8 @@ Only `cache: false` disables caching.
 #### Keys
 
 `cacheKey` receives a copy of the argument tuple,
-so a key built by sorting it in place cannot reorder what the wrapped
-function receives.
-A `cacheKey` that throws makes the call reject instead of throwing
-synchronously,
+so a key built by sorting it in place cannot reorder what the wrapped function receives.
+A `cacheKey` that throws makes the call reject instead of throwing synchronously,
 and a `cacheKey` typed to return a promise is rejected by the type.
 
 #### Re-entrant calls and failing storages
@@ -243,8 +211,7 @@ and a `cacheKey` typed to return a promise is rejected by the type.
 A call re-entered for the same key from `cache.has`,
 `cache.get`,
 or the wrapped function joins the running call instead of running again.
-A `cache.has` that throws synchronously rejects that call without leaving a
-stuck in-flight entry,
+A `cache.has` that throws synchronously rejects that call without leaving a stuck in-flight entry,
 so the next call retries.
 
 #### Function-identity copy
@@ -255,8 +222,7 @@ and source into the memoized function is cosmetic,
 and a function that makes it hard
 (a non-configurable own `toString`,
 a `toString` that throws,
-a proxy whose `ownKeys` throws)
-is still memoized with whatever the copy reached.
+a proxy whose `ownKeys` throws) is still memoized with whatever the copy reached.
 
 #### Decorator and subclasses
 
@@ -268,27 +234,21 @@ and stands down when that is not the decorated function
 (a subclass override,
 a method deleted from the chain,
 an accessor that replaced it).
-Defining the memoized copy on the instance would otherwise shadow the
-override.
+Defining the memoized copy on the instance would otherwise shadow the override.
 A `super.method()` call from an override reaches the original,
 unmemoized method.
 
 ### Layout
 
 `p-memoize.ts` owns memoization,
-`memoized-cache-store.ts` the memoized
-function registry,
+`memoized-cache-store.ts` the memoized function registry,
 `cache-storage.ts` the cache contracts,
-`mimic-function.ts`
-the inlined identity copy,
-`p-memoize-decorator.ts` the class-method
-decorator,
+`mimic-function.ts` the inlined identity copy,
+`p-memoize-decorator.ts` the class-method decorator,
 `p-memoize-clear.ts` cache clearing,
-and `errors.ts` the error
-classes.
+and `errors.ts` the error classes.
 Test files sit beside each module as `<stem>.unit.test.ts`,
-so
-mutation testing selects each module's tests automatically.
+so mutation testing selects each module's tests automatically.
 
 ### Testing
 

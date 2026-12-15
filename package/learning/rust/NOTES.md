@@ -90,8 +90,7 @@
    eye,
    and binocular controls.
 - The copy control copies the full source the widget holds,
-   including every line listed in
-  `hidden_lines`,
+   including every line listed in `hidden_lines`,
    not the displayed subset.
 - Binocular labels render without generic arguments:
   the `vec` field shows as `Vec`,

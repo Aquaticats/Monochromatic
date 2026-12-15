@@ -186,10 +186,8 @@ so messages summarized by the latest compaction are not resent.
 Pi-loaded project context files are captured separately from
 `before_agent_start.systemPromptOptions` and retained across automatic
 compact-and-continue runs that do not emit another prompt event.
-The snapshot is replaced authoritatively on each later agent run and cleared at
-the session boundary.
-Manual `/advisor` calls read current prompt options directly after pending work
-settles.
+The snapshot is replaced authoritatively on each later agent run and cleared at the session boundary.
+Manual `/advisor` calls read current prompt options directly after pending work settles.
 
 Project context is JSON-encoded and appended to the Advisor system prompt,
 so `AGENTS.md`,
@@ -317,8 +315,7 @@ with its remaining deadline.
 
 The ledger records one immutable entry per provider request.
 An attempt holds the requests it sent.
-A model asked again with shorter evidence after refusing a request for its size
-keeps both requests:
+A model asked again with shorter evidence after refusing a request for its size keeps both requests:
 the refused one with its own sizes,
 terminal state,
 diagnostic,
@@ -348,8 +345,7 @@ Advisor resolves scope in this order:
 3. Merged Pi `enabledModels` settings from global and project settings.
 4. `ctx.modelRegistry.getAvailable()` when no restricted scope exists.
 
-Advisor then keeps only entries whose endpoint advertises
-`model.maxTokens >= maxAdvisorOutputTokens`.
+Advisor then keeps only entries whose endpoint advertises `model.maxTokens >= maxAdvisorOutputTokens`.
 Provider-specific entries are evaluated independently,
 so one endpoint for a model can remain eligible while another endpoint for the same model is excluded.
 

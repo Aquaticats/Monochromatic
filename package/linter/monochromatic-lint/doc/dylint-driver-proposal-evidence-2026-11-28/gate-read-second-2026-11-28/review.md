@@ -102,12 +102,10 @@ and root `mise.toml` 52 to 64,
 The first read (`gate-read/review.md`) I opened after I had formed the findings below from the proposal,
 the logs and the records;
 two of the later checks (the pin-offline record's remainder,
-the cargo-shadow source)
-were prompted partly by what it listed.
+the cargo-shadow source) were prompted partly by what it listed.
 
 Upstream,
-I cloned `trailofbits/dylint` at tag `v6.4.0` (commit `703f588`)
-with `gh repo clone ... --depth 1 --branch v6.4.0`
+I cloned `trailofbits/dylint` at tag `v6.4.0` (commit `703f588`) with `gh repo clone ... --depth 1 --branch v6.4.0`
 into scratch,
 in a `systemd-run --user --scope --slice=agent-work.slice` unit with `MemoryMax`,
 `CPUQuota`,
@@ -120,8 +118,7 @@ I fetched four files at `v6.3.2` with `gh api` (read only):
 `internal/src/cargo.rs`,
 `dylint/src/driver_builder/mod.rs`.
 I fetched the rustup 1.28.0 announcement,
-the rustup overrides page and the cargo configuration reference with the web
-fetch tool.
+the rustup overrides page and the cargo configuration reference with the web fetch tool.
 I read `systemctl --user status toolchain-daily-update.timer` and `gh release list --repo trailofbits/dylint` (reads).
 I ran no container,
 no build,
@@ -146,14 +143,11 @@ the M3 recount),
 `probe-daily-update-timer-and-lock-state.txt`.
 
 The wrapper that stands in for `git` printed held-commit and backup-push notices (for commit `5f9618b97d` and for
-branch
-`docs/troubleshooting-claude-code-bash-tool-runs-bash-not-zsh`,
-commit `89b503af46`) into the output of some of my read-only
-`git show` calls.
+branch `docs/troubleshooting-claude-code-bash-tool-runs-bash-not-zsh`,
+commit `89b503af46`) into the output of some of my read-only `git show` calls.
 They are another session's pushes;
 I did not investigate them,
-and a few of them sit at the top of
-`probe-citation-spot-check-output.txt`.
+and a few of them sit at the top of `probe-citation-spot-check-output.txt`.
 
 ## Findings
 
@@ -163,8 +157,7 @@ and a few of them sit at the top of
 
 Passages:
 Option K (`:1058-1070`),
-the section "What each answer to the pin question makes the provider options do"
-(`:1137-1158`),
+the section "What each answer to the pin question makes the provider options do" (`:1137-1158`),
 the ranking line "K's cost is the pin the owner declined" (`:1600`),
 owner question 1 (`:1887-1895`).
 
@@ -175,8 +168,7 @@ First,
 "the pin the owner declined" and "the owner adopted,
 open to veto,
 'the floating nightly stays (no pin)'" are not what the record says.
-`doc/decision/rust-closure-lint-dylint.md:180-182` reads
-"Adopted as defaults without asking,
+`doc/decision/rust-closure-lint-dylint.md:180-182` reads "Adopted as defaults without asking,
 open to veto:
 the floating nightly stays (no pin),
 ..."
@@ -242,8 +234,7 @@ the generated-or-pinned split is my reading of `:1036` and of the package README
 What would settle it:
 rewrite question 1 to put three answers (generate from the lock,
 hand-pin a date,
-keep the floating channel and wait for Dylint)
-each with how it works,
+keep the floating channel and wait for Dylint) each with how it works,
 quote the owner's words,
 and drop "declined" and "the owner adopted".
 
@@ -258,8 +249,7 @@ Option I (`:1093-1107`),
 
 Evidence.
 `m5-in-container.sh` runs `rustup component add rustc-dev llvm-tools-preview rust-src --toolchain nightly` (script
-line 28)
-before the K run and exports no `RUSTUP_TOOLCHAIN` (m1,
+line 28) before the K run and exports no `RUSTUP_TOOLCHAIN` (m1,
 m2,
 m3 export it;
 m5 does not:
@@ -267,8 +257,7 @@ m5 does not:
 So the K run that printed six findings had the components on the floating channel as well,
 and the linter's own machine check could pass through them.
 That check is `rustc_dev_missing`,
-which runs `rustc --print sysroot` in the linter's own working directory and
-environment
+which runs `rustc --print sysroot` in the linter's own working directory and environment
 (`src/closure_cargo.rs:291-305`,
 `Command::new("rustc")` with no `current_dir`,
 and only when the `cargo` it was given is the bare name `cargo`).
@@ -280,14 +269,12 @@ and the run is skipped before any driver is looked for
 (`src/closure_step.rs:202-213`).
 So K with a minimal floating channel,
 the proxy first for `rustc`,
-and no exported `RUSTUP_TOOLCHAIN` is a skip by the
-linter's own probe,
+and no exported `RUSTUP_TOOLCHAIN` is a skip by the linter's own probe,
 whatever the library directory names.
 On this host as `type -a` and `readlink` show it today,
 the first `rustc` is `.cache/toolchain-bin/rustc`,
 a direct link into the dated toolchain (`machine/machine-state.txt`),
-so the probe reads the dated sysroot and passes
-whatever `RUSTUP_TOOLCHAIN` holds;
+so the probe reads the dated sysroot and passes whatever `RUSTUP_TOOLCHAIN` holds;
 K on today's `PATH` would pass it (the first read's F1 says the same).
 The failing state is the one question 2 would create:
 a proxy first for `rustc` as well as `cargo`
@@ -303,8 +290,7 @@ or a probe change).
 The ranking sentence "K delivers on any machine that has the dated toolchain installed,
 whatever the floating channel is" (`:1593-1595`) holds on today's `PATH` only because a link bypasses the proxy that
 question 2 would put first,
-and "none was measured" for K's disqualifying problem holds only because the unmeasured
-state is the one that fails.
+and "none was measured" for K's disqualifying problem holds only because the unmeasured state is the one that fails.
 
 Second,
 K generated from the lock moves with the lock.
@@ -376,8 +362,7 @@ Evidence.
 - F is called "a complement to B,
   Z,
   A or C,
-  not a provider" (`:1376-1379`)
-  and the heading of Decision 2 says "with G excluded and L a complement" (`:1016`),
+  not a provider" (`:1376-1379`) and the heading of Decision 2 says "with G excluded and L a complement" (`:1016`),
   yet F is ranked ("E over F",
   `:1633-1636`) and is absent from question 3.
   L is kept out of the ranking but is attached to question 3 ("and whether L ... comes with it"),
@@ -396,27 +381,23 @@ Evidence.
   in this order" is not reachable.
 - Question 2 (whether the whole `cargo` tree may use the proxy,
   "through the launcher or `mise` environment,
-  or through a linter change that puts the proxy first")
-  is a decision with no option set in the "decisions" section;
+  or through a linter change that puts the proxy first") is a decision with no option set in the "decisions" section;
   three mechanisms sit in one parenthesis (see Medium 3).
   Option M,
   which would remove the proxy requirement for the library build,
   is filed under Decision 1 (which toolchain builds) although it answers question 2.
 - Cross-set interactions the proposal does not name:
-  a yes to question 2 (proxy first for the whole tree) changes what
-  K needs,
+  a yes to question 2 (proxy first for the whole tree) changes what K needs,
   because the linter's `rustc-dev` probe then reads the floating channel (High 2),
   so questions 1 and 2 are not separable as asked.
 - Pairs from different sets that cannot be taken together are not said:
   M sets `RUSTUP_TOOLCHAIN` to a dated name in `[env]`,
   which contradicts I's premise (the floating channel is what builds);
   E's asset is built "on the locked nightly" (dated,
-  so a dated name)
-  and cannot serve I's floating directory name without a second rule.
+  so a dated name) and cannot serve I's floating directory name without a second rule.
 
 Why it matters:
-the first version's ranking was broken for the same reason (a provider and a skip return as
-alternatives);
+the first version's ranking was broken for the same reason (a provider and a skip return as alternatives);
 at least questions 2,
 3,
 4 and 6 of the seven still cannot be answered as the owner would want.
@@ -449,8 +430,7 @@ F's own "What it delivers" says "the first `cargo dylint` builds the driver",
 which is a provider by mechanism:
 the lint run builds the driver itself from the filled cache.
 The record the proposal leans on measured that exact arm:
-`cargo-dylint-driver-pin-offline-after-upgrade.md:280-284`
-"Arm E:
+`cargo-dylint-driver-pin-offline-after-upgrade.md:280-284` "Arm E:
 empty driver directory,
 the warmed registry copy from arm C,
 offline.
@@ -464,8 +444,7 @@ for the floating name.)
 Pre-filling caches in `fetch:rust-dependencies` is also the smallest extension of the owner's own words "Fetch then
 warn" (`mise.toml:1053-1056` says the fetch is the owner's decision of 2026-11-07).
 What F does depend on is Decision 1:
-for a dated name the driver build clones `rust-lang/rust-clippy` with `git` (3
-`git` executions,
+for a dated name the driver build clones `rust-lang/rust-clippy` with `git` (3 `git` executions,
 M5),
 which no cargo offline setting stops,
 so under K an "offline" lint run would need the network,
@@ -496,8 +475,7 @@ F9,
 second bullet)
 to reconcile the 2026-10-30 warm that succeeded "with the toolchain-exposed cargo (`.cache/toolchain-bin/cargo`)"
 (`cargo-dylint-driver-pin-offline-after-upgrade.md:350-352`)
-and the 516 findings of 2026-11-07 (`repository-linter-stays-at-zero.md:19`)
-with today's skip,
+and the 516 findings of 2026-11-07 (`repository-linter-stays-at-zero.md:19`) with today's skip,
 and to "say what the 2026-11-07 run used as a driver".
 The revision's answers (`:1780-1791`) say the ranking and the counts are "cited" and "beside it",
 but a search of the body (`probe-answers-in-words-only-grep.txt`)
@@ -505,17 +483,14 @@ finds neither `B > C > A > D` nor `516` outside the answer section.
 Nothing says what changed.
 The pin-offline record's harness (`:213-242`) put `~/.cargo/bin` first on `PATH`,
 where rustup proxies live,
-and its driver directory was the floating default
-`nightly-x86_64-unknown-linux-gnu` with working components:
+and its driver directory was the floating default `nightly-x86_64-unknown-linux-gnu` with working components:
 the arrangement option I names.
 The records name `/var/home/user`;
 the checkout is `/home/user`;
-the host has system rustup 1.29.3 (first read)
-and a floating default with no components.
+the host has system rustup 1.29.3 (first read) and a floating default with no components.
 Upstream's `dylint-link` requires `RUSTUP_TOOLCHAIN` at `v6.3.2` as well (`main.rs:65`;
 `probe-upstream-dylint-lines-at-v6.4.0.txt`),
-so the proxy requirement is not new in 6.4.0 and M1's mechanism would
-have applied in October.
+so the proxy requirement is not new in 6.4.0 and M1's mechanism would have applied in October.
 The likeliest reading is a different machine with a different provisioning,
 but the proposal does not say,
 and "who puts the driver on a machine" is the issue's question.
@@ -559,8 +534,7 @@ That does not hold for these.
   The section "What a skipped rule returns" says the same probes were taken "with no driver present and a cold
   registry" (`:316-323`),
   which a reader takes as the driver-gap skip the issue is about.
-- The two failures "both because `fontconfig` is not installed (`yeslogic-fontconfig-sys` panics in its build
-  script)":
+- The two failures "both because `fontconfig` is not installed (`yeslogic-fontconfig-sys` panics in its build script)":
   the word `fontconfig` appears in no file of the folder.
   Both `closure-failures.txt` files end at "The end of cargo's messages was:".
 - The two cache skips:
@@ -616,8 +590,7 @@ a direct link into the dated toolchain,
 and no shadow.
 Per `package/cargo-shadow/cli/README.md:578-585` the shadow starts the next non-shadow `cargo` on `PATH` "under its
 own name" with the environment as inherited,
-and the launcher passes the environment through unchanged (mpm-shadow
-`README.md:2133-2138`),
+and the launcher passes the environment through unchanged (mpm-shadow `README.md:2133-2138`),
 so M1's result probably carries over,
 but that is my reading and the proposal states it as the host's state.
 The repository's own tool sits first and already reads the lock's pin (`cargo-shadow` `src/toolchain.rs:106-142`,
@@ -687,8 +660,7 @@ Options that fail one or more:
   so "every local run after an install has a current driver" (`:1245-1247`) is not true of a run outside mise.
 - E:
   "a `github:` row installs it with a sha256":
-  not said where the installed file lands relative to
-  `<drivers>/<toolchain>/dylint-driver`,
+  not said where the installed file lands relative to `<drivers>/<toolchain>/dylint-driver`,
   which release holds it,
   or what a mismatch does.
   Upstream does something the proposal omits:
@@ -743,15 +715,12 @@ Options that fail one or more:
   where the contract does not cover it").
 
 Why it matters:
-a yes to a label undecided in this way decides nothing (the owner's yes covers only what the option's
-text stated).
+a yes to a label undecided in this way decides nothing (the owner's yes covers only what the option's text stated).
 How sure:
 high for the omissions;
-the upstream rebuild behaviour is quoted in
-`probe-upstream-dylint-lines-at-v6.4.0.txt`
+the upstream rebuild behaviour is quoted in `probe-upstream-dylint-lines-at-v6.4.0.txt`
 (and the pin-offline record the proposal leans on already says it at `:95-96`:
-"A failure to run the existing driver
-also counts as outdated").
+"A failure to run the existing driver also counts as outdated").
 What would settle it:
 add to each named option the program that runs,
 the file it writes,
@@ -775,13 +744,11 @@ a new code path or a state that changes are costs to state.
   The reason is a state that changes (the pause) and a build cost,
   while the sentence concedes A delivers more.
   "Z works today with the measured configuration" is also conditional:
-  Z fails today at the library link step (M1)
-  until Decision 1 and the proxy hold,
+  Z fails today at the library link step (M1) until Decision 1 and the proxy hold,
   as A does.
 - C over H:
   "C carries the linter in the image,
-  so it delivers a pull-request finding without opening the workflow's
-  closed tool list".
+  so it delivers a pull-request finding without opening the workflow's closed tool list".
   That is a statement about a workflow edit;
   C still needs a workflow job to run (the proposal says "a gate job is
   added (C)" in question 6) and no image was built.
@@ -823,8 +790,7 @@ a new code path or a state that changes are costs to state.
   "target workload" and the unrelated GitHub line-break rule).
   The weighting (edit loop first) is the author's choice and is presented as the rules'.
 - No pair cites a number:
-  no per-package run time with a driver present is given although `results.tsv` has one for
-  all thirty (Medium 8).
+  no per-package run time with a driver present is given although `results.tsv` has one for all thirty (Medium 8).
 
 The four pairs not discussed above,
 each tested the same way:
@@ -842,8 +808,7 @@ each tested the same way:
   "once" and the offline failure are undefined (Medium 4).
 - A over C:
   the reason (A gives every package a local run selects a driver;
-  C names four packages and nothing for an edit)
-  follows from the text,
+  C names four packages and nothing for an edit) follows from the text,
   but "every package" is not what M3 shows (eight of thirty are not checked with a driver),
   A's delivery is conditional on a paused installer and a per-worktree environment,
   and neither A nor C was measured.
@@ -888,8 +853,7 @@ state the pause and the build cost as costs.
 2.  Proxy for the whole `cargo` tree.
     A decision (an authorization to bypass the shadow) but not clear alone:
     "the launcher or `mise` environment,
-    or a linter change that puts the proxy first" are three mechanisms with no
-    description.
+    or a linter change that puts the proxy first" are three mechanisms with no description.
     A yes leaves undecided which mechanism,
     and what the shadow's policy checks lose in that tree.
 3.  Provider,
@@ -918,8 +882,7 @@ state the pause and the build cost as costs.
     the stream;
     "keep" leaves `--quiet` as it is.
     Not put to the owner so far:
-    `monochromatic-lint-skip-warning-and-fence-marker.md:30-32` says "A consequence the
-    owner has not been asked about:
+    `monochromatic-lint-skip-warning-and-fence-marker.md:30-32` says "A consequence the owner has not been asked about:
     `--quiet` and `--silent` now hide a skip with the other warnings".
     The proposal quotes the decision record's reading ("`--quiet` and `--silent` hide it")
     as the contract and does not say the owner never saw it.
@@ -927,8 +890,7 @@ state the pause and the build cost as costs.
     Only the owner can say what they meant,
     but the record settles more than the question lets on.
     The comment says the question asked was "whether to run it in the main checkout" (`toolchain:install`)
-    and the answer was "Because we need to make mpm-shadow prefer system package managers on non-atomic distros
-    first."
+    and the answer was "Because we need to make mpm-shadow prefer system package managers on non-atomic distros first."
     The proposal's Option A still says "which the owner has paused (issue 6316)" (`:1250`),
     and the question does not quote the comment,
     so the owner is asked to interpret a text they are not shown.
@@ -997,8 +959,7 @@ Beyond the owner words of High 1:
 
 Why it matters:
 the owner's own 2026-10-19 sentence and the "quiet was never asked" fact change how J,
-D1 and "keep"
-read,
+D1 and "keep" read,
 and the hosted-runners proposal prices the same CI surface H and C describe.
 How sure:
 high that they exist and are uncited (`probe-proposal-cited-doc-paths.txt`:
@@ -1027,8 +988,7 @@ From `results.tsv` and `closure-findings.txt` (recounted in `probe-measurement-c
   `git-policy` 142 s.
   The proposal says how long a whole run takes is "not known" (`:1955`).
   The ranking's first measure is the edit loop,
-  and no edit-loop cost of the rule with a driver (what B makes every
-  lint run pay) appears.
+  and no edit-loop cost of the rule with a driver (what B makes every lint run pay) appears.
   The records add disk cost (`doc/planning/lean-build-dirs.md:869`:
   `package/ide/app/target/dylint/debug` 2.09 GiB),
   which "what stays on the machine" for B,
@@ -1039,8 +999,7 @@ the owner weighs J,
 D1 and B on these costs and on whether a skip is the only red.
 How sure:
 high for the numbers (recounted);
-medium for the interpretation of what a cold container proves for a warm
-host.
+medium for the interpretation of what a cold container proves for a warm host.
 What would settle it:
 state the counts and the per-package seconds next to J,
 D1 and B,
@@ -1061,8 +1020,7 @@ The linter `README.md` lines the proposal cites (`:384`,
 `:529-546`,
 `:551-614`) match the proposal's own commit (`1c993789c5`:
 "A skip is reported as a finding" at 487,
-"which the owner runs once with network access" at 516)
-and are twelve lines off at `8638a53928` (475 and 504).
+"which the owner runs once with network access" at 516) and are twelve lines off at `8638a53928` (475 and 504).
 The mpm-shadow `README.md:797` is 817 at the merged commit.
 `probe-readme-line-drift.txt` has the greps.
 Citing the section heading ("Closure check",
@@ -1179,8 +1137,7 @@ the F9 answer maps them in words but the headings reuse the letters.
 Whether the lean cleaner (`cargo-shadow` `src/lean_rustup_toolchains.rs`,
 header) keeps a toolchain named only by a library `rust-toolchain.toml` is not said;
 its header lists "a `rust-toolchain` file",
-and `doc/planning/lean-build-dirs.md:889` states there are none in the
-repository.
+and `doc/planning/lean-build-dirs.md:889` states there are none in the repository.
 I did not check whether `rust-toolchain.toml` counts.
 Why it matters:
 letter reuse makes the F9 answer hard to follow,
@@ -1239,8 +1196,7 @@ the components added (`floating-components-after.txt`),
 E0603 at `dylint_linting-6.4.0/src/lib.rs:794` (`log/lib-proxy.err.e0603.txt`),
 the non-proxy `dylint-link` failure (three identical lines),
 a driver build with the proxy that finished in `2m 19s` (139 s;
-the text says 140 s)
-with three `git` executions (version,
+the text says 140 s) with three `git` executions (version,
 clone,
 checkout),
 and the non-proxy driver build failure with the same variable message from the `dylint_driver` build script.
@@ -1303,8 +1259,7 @@ the probe fetch (4 s;
 eight crates downloaded,
 the text names three),
 offline metadata exit 0 with an empty error file,
-and exit 2 with `no matching package named dylint_linting found` for
-both runs.
+and exit 2 with `no matching package named dylint_linting found` for both runs.
 That the probe answered `Ready` is inferred from the absence of a skip;
 the cause of the failure is a cold container registry (Low 4).
 

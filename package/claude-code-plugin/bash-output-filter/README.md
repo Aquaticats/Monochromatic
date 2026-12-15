@@ -36,8 +36,7 @@ set -o pipefail && original_command 2>&1 | node filter.mjs && true
 **Key design decisions:**
 
 - **Filter-by-default with denylist**:
-   all commands are filtered unless they match
-  a denylist (binary tools,
+   all commands are filtered unless they match a denylist (binary tools,
    file redirects,
    background processes,
    double-wrapping)
@@ -45,12 +44,10 @@ set -o pipefail && original_command 2>&1 | node filter.mjs && true
    the filter executes as the right side of a pipe,
   inheriting the sandbox's filesystem and network restrictions
 - **Preserves exit codes**:
-   `set -o pipefail` makes the pipeline report the original command's status
-  rather than the filter's,
+   `set -o pipefail` makes the pipeline report the original command's status rather than the filter's,
    so a failure still reaches Claude Code while the filter reads the stream
 - **Works with the pipe bug**:
-   the sandbox's `< /dev/null` redirect
-  lands on `true` (the last simple command),
+   the sandbox's `< /dev/null` redirect lands on `true` (the last simple command),
    not the filter
 
 The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
@@ -75,11 +72,9 @@ The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
    `Unpacking objects`,
     and their `remote:` prefixed variants
 3. **Long line truncation**:
-    lines over 500 characters are truncated with
-   `... [N chars]` marker
+    lines over 500 characters are truncated with `... [N chars]` marker
 4. **Consecutive duplicate collapsing**:
-    3+ identical consecutive lines become
-   `line (x6 repeated lines)` notation
+    3+ identical consecutive lines become `line (x6 repeated lines)` notation
 5. **Trailing whitespace**:
     spaces and tabs at end of lines are removed
 
@@ -138,8 +133,7 @@ not a workload measurement.
 
 Native delivery is not guaranteed at one second.
 Controlled headless and interactive probes on Claude Code 2.1.332 returned some commands around two seconds.
-Commands finishing between the nominal timeout and native handoff can return complete output
-with a background notice.
+Commands finishing between the nominal timeout and native handoff can return complete output with a background notice.
 The owner accepted that behavior.
 
 ### Eligibility and caller intent

@@ -171,8 +171,7 @@ Their glyph lives in a separate "unknown" cluster at the edge of the scene.
 Report controls,
 initial state,
 dropdown changes,
-and scene bounds share the
-linear reducer in `src/script/range-extent.ts`.
+and scene bounds share the linear reducer in `src/script/range-extent.ts`.
 It skips unknown dimension readings without spreading the catalog into function arguments
 or allocating an intermediate values array.
 Slider ranges retain their `[0, 0]` empty default;
@@ -186,8 +185,7 @@ singleton,
 unordered,
 and special numeric readings.
 The range suite imports the built `range-verification.mjs` entry,
-which keeps its browser helpers
-separate from the normal Node entry.
+which keeps its browser helpers separate from the normal Node entry.
 Run the package build before the unit suite because these tests and tooltip tests consume built exports:
 
 ```sh

@@ -3,8 +3,7 @@
 A Slint picker for links and local web pages on Linux.
 It opens one window per request.
 Click a browser or profile to open the target.
-Use the arrow keys and Enter to choose with the
-keyboard,
+Use the arrow keys and Enter to choose with the keyboard,
 or Escape to close.
 
 ## Install and set the defaults
@@ -41,18 +40,15 @@ or local path.
 ## Browser profiles
 
 Plain browser entries use the launchers registered with the desktop.
-Automatic profile discovery
-covers the native Firefox,
+Automatic profile discovery covers the native Firefox,
 Firefox ESR,
 Firefox Developer Edition,
 and Helium desktop launchers.
 Profile choices use standard native desktop commands with a single URL field.
-Firefox profiles come
-from `profiles.ini` and read-only SQLite group databases,
+Firefox profiles come from `profiles.ini` and read-only SQLite group databases,
 including groups outside the legacy index.
 When several Firefox channels are installed,
-a profile's compatibility metadata or its group's
-last-used installation determines which browser can open it.
+a profile's compatibility metadata or its group's last-used installation determines which browser can open it.
 Helium profiles come from `Local State`.
 For Helium wrappers,
 the picker keeps the launcher's fixed arguments before the profile flags and target.
@@ -74,18 +70,13 @@ From lines 41510 to 41515 of the old handover
 moved verbatim on 2026-11-23:
 
 - **Dependency bumps in `package/browser-selector/desktop-app`** on the owner's "Look into the alert",
-  "Bump windows
-  too",
+  "Bump windows too",
   "Bump rustix" and "Bump slint":
   `tar` 0.4.46 for Dependabot alert 85 (`d6809fccfa`),
-  `windows-sys` back to
-  0.61.2 for five dependents and to 0.59.0 for `rustix` 0.38 (`7f3248ebcd`),
-  `slint` and `slint-build` 1.19.0 with 45
-  packages (`7760586f8a`);
+  `windows-sys` back to 0.61.2 for five dependents and to 0.59.0 for `rustix` 0.38 (`7f3248ebcd`),
+  `slint` and `slint-build` 1.19.0 with 45 packages (`7760586f8a`);
   `rustix` is already at its newest (1.1.6;
-  0.38.44 is held by `winit` 0.30.13 under
-  `slint` 1.19,
+  0.38.44 is held by `winit` 0.30.13 under `slint` 1.19,
   and `winit` 0.31 is in beta).
   The package's `lint` task (clippy with `--deny warnings`,
-  then
-  `desktop-file-validate`) passes on `7760586f8a`.
+  then `desktop-file-validate`) passes on `7760586f8a`.

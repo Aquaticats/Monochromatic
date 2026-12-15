@@ -21,15 +21,13 @@ The build script reads the default SVG,
 removes its white background rect,
 and inlines everything (HTML via h-html,
 CSS via h-css,
-JavaScript) into a single
-`dist/final/index.html` file.
+JavaScript) into a single `dist/final/index.html` file.
 
 For SVG backgrounds,
 the SVG is rendered as a `pointer-events: none` overlay
 above the canvas so that SVG strokes visually sit on top of doodle strokes.
 For raster backgrounds,
-the image is set as a CSS background-image beneath
-the canvas.
+the image is set as a CSS background-image beneath the canvas.
 
 ## Build
 

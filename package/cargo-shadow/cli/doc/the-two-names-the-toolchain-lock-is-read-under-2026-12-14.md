@@ -32,8 +32,7 @@ The generated environment record inside a checkout's `.cache` folder is read und
 - `chromapm.env.json`;
 - `toolchain.env.json`.
 
-Both lists are the constants `TOOLCHAIN_LOCK_NAMES` and `TOOLCHAIN_ENVIRONMENT_NAMES`
-in `src/constants.rs`,
+Both lists are the constants `TOOLCHAIN_LOCK_NAMES` and `TOOLCHAIN_ENVIRONMENT_NAMES` in `src/constants.rs`,
 and every reader takes the order from the constant rather than spelling a name itself.
 
 Two readings use them:

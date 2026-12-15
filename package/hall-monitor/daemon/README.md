@@ -150,18 +150,15 @@ View logs with:
 journalctl -t hall-monitor -f
 ```
 
-`src/infra/syslog.ts` supplies that routing as a sink for the shared tagged
-logger,
+`src/infra/syslog.ts` supplies that routing as a sink for the shared tagged logger,
 so each event is filed once.
 Each record carries the daemon tag and then the tags of the module and function
 that filed it,
-so `journalctl -t hall-monitor` shows lines like
-`[hall-monitor] [cycle] Verdict: UNPRODUCTIVE (streak: 2/5)`,
+so `journalctl -t hall-monitor` shows lines like `[hall-monitor] [cycle] Verdict: UNPRODUCTIVE (streak: 2/5)`,
 and a filter can select one subsystem without parsing message text.
 When the journal utility is missing or refuses a message,
 the same line goes to stderr with the failure named,
-because a gap in a monitoring daemon's record is worse than a line routed
-elsewhere.
+because a gap in a monitoring daemon's record is worse than a line routed elsewhere.
 
 ## Architecture
 

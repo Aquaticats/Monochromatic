@@ -23,10 +23,8 @@ top-level fields like `categories`,
 and `plugins` are not inherited through `extends`.
 
 The package default export resolves to the prebuilt,
-self-contained
-`dist/final/node/index.mjs`,
-which bundles the config and references three
-co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
+self-contained `dist/final/node/index.mjs`,
+which bundles the config and references three co-located plugin sidecars (`plugin-*.mjs`) by relative `file://` URL.
 It is publishing output for consumers outside this repository.
 A repository root lints through the `/ts` source subpath instead,
 and `/ts/*` names individual files.
@@ -57,18 +55,14 @@ src/
 
 The built entry (`index.node.ts` -> `dist/final/node/index.mjs`) points `jsPlugins`
 at co-located sidecar `.mjs` files via relative `file://` URLs,
-so no plugin
-resolution happens at lint time (the optimization in issue #238).
+so no plugin resolution happens at lint time (the optimization in issue #238).
 
 The development entry (`index.ts`,
 the `./ts` export) instead resolves each plugin's
 `/ts` source subpath with `import.meta.resolve()` at config evaluation time,
-because
-oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
-js
-handles workspace resolution).
-This lets development linting track live plugin source
-without a rebuild.
+because oxlint's Rust resolver doesn't understand pnpm workspace package names (Node.
+js handles workspace resolution).
+This lets development linting track live plugin source without a rebuild.
 
 ## Type-aware options
 
@@ -107,10 +101,8 @@ the test-support package is dev-only.
 ## Owner answers of 2026-11-10
 
 - Asked what to do about the `main()` wrappers issue 1382 names,
-  the owner answered at
-  2026-11-10T09:48:06-05:00:
+  the owner answered at 2026-11-10T09:48:06-05:00:
   "Sweep and add a rule (Recommended)".
   So the wrapper is removed from the files
   that still end with `await main();`,
-  and `no-main-wrapper` joins the repository's own
-  `no-restricted-syntax` lint plugin.
+  and `no-main-wrapper` joins the repository's own `no-restricted-syntax` lint plugin.

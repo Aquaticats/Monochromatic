@@ -1,7 +1,6 @@
 # @monochromatic-dev/logger-core.fuzz
 
-Property-based verification campaign for
-[`@monochromatic-dev/logger-core`](../core/README.md).
+Property-based verification campaign for [`@monochromatic-dev/logger-core`](../core/README.md).
 
 Non-runtime sidecar,
 mirroring `jsonc-edit.fuzz` and `css-edit.fuzz`:
@@ -72,13 +71,11 @@ Plan and grill record:
    every one imports the built runtime artifact through the package name,
    never the runtime package's source.
    `dist` is not committed,
-   so a build older than the runtime source runs the reference model against
-   code the source no longer has,
+   so a build older than the runtime source runs the reference model against code the source no longer has,
    and both layers therefore build the runtime first.
 - `src/artifact-freshness.unit.test.ts`:
    the guard for that import,
-   failing with the build task to run when the artifact is older than any
-   runtime source file it was built from.
+   failing with the build task to run when the artifact is older than any runtime source file it was built from.
 
 ## Coverage baseline history
 

@@ -124,8 +124,7 @@ the second revision's report (whole,
 273 lines),
 and the first read (headings,
 its sixteen finding titles,
-"What the owner would need to know" and "What I did not
-check";
+"What the owner would need to know" and "What I did not check";
 I did not read its findings whole,
 because the brief asks for the second read's findings and the first read's own are
 answered in the proposal's last reads section).
@@ -136,8 +135,7 @@ once the High findings were first written:
 "Owner requirement of 2026-10-19" with its answers,
 "Known limits",
 "Amendment of 2026-11-07";
-lines 36 to 91 and 150 to 258)
-and the kept capture of issue 6643 (`issue/issue-6643.md`,
+lines 36 to 91 and 150 to 258) and the kept capture of issue 6643 (`issue/issue-6643.md`,
 whole).
 The decision record changed the wording of High 1 and High 3.
 
@@ -221,8 +219,7 @@ the reply to the second read's M4 (`:2196-2200`),
 "What changed since the rule last ran",
 item 3 (`:734-745`) and its reading (`:762-768`).
 
-The proposal says
-"the plan's `rust` row already carries that list,
+The proposal says "the plan's `rust` row already carries that list,
 so `toolchain:install` puts them back after an update",
 "What changes for good:
 nothing in the repository",
@@ -263,14 +260,12 @@ all read at `e63bf58c19`:
   `git grep` for `rustup update` outside `doc/` and Markdown finds no hit;
   the only installs of a floating `nightly` are workflow lines `rustup toolchain install nightly --profile minimal`
   (17 in `.github/workflows/cargo-publish.yml`,
-  one in `crate-release.yml`)
-  (`keep/probe-what-in-the-repository-moves-the-floating-nightly.txt`).
+  one in `crate-release.yml`) (`keep/probe-what-in-the-repository-moves-the-floating-nightly.txt`).
   The lean cleaner's header says "The repository installs a dated nightly per `toolchain:update` and rustup never
   removes one" and "Stable releases and the channel names are never touched."
 - The record the proposal reads as the earlier working arrangement was a frozen floating channel.
   `doc/troubleshooting/cargo-dylint-driver-pin-offline-after-upgrade.md` (Verification section,
-  and the passage on the default toolchain) says the driver directory was
-  `nightly-x86_64-unknown-linux-gnu`,
+  and the passage on the default toolchain) says the driver directory was `nightly-x86_64-unknown-linux-gnu`,
   "the rustup default,
   `rustc 1.101.0-nightly (19833af72 2026-10-20)`,
   not the locked `nightly-2026-10-30`".
@@ -328,8 +323,7 @@ the toolchain" criterion and order (`:1776-1810`),
 M8 (`:893-956`),
 "I over K1" (`:1793-1797`).
 
-The criterion is
-"findings the rule produces on a machine whose `cargo` and `rustc` are the rustup proxies,
+The criterion is "findings the rule produces on a machine whose `cargo` and `rustc` are the rustup proxies,
 with no exported variable and no hand step,
 which is the state a fresh machine and a runner have."
 The order is I > K1 > K2 because I "delivers 6 findings (M8 arm C)" and K1 only with the variable exported.
@@ -348,8 +342,7 @@ Evidence:
   is dated 2026-11-28 and holds `rustc 1.102.0-nightly (c82ce1563 2026-11-27)`.
   The manifest of 2026-11-17 holds `5df8c02af` (so M8's compiler is that nightly,
   as the proposal says);
-  the manifest of 2026-11-16 holds `5f4effd57` (the lock's)
-  (`keep/probe-nightly-manifests-what-rustup-resolves.txt`).
+  the manifest of 2026-11-16 holds `5f4effd57` (the lock's) (`keep/probe-nightly-manifests-what-rustup-resolves.txt`).
 - On `c82ce1563`,
   Answer I with components added to a real floating channel fails.
   M2b added the components (`m2-f2-proxy-cargo/log/component-add.txt`,
@@ -358,8 +351,7 @@ Evidence:
   (`log/lib-proxy.err.e0603.txt`);
   M5 shows the same in `dylint_driver-6.4.0`.
   M2b is therefore I's result in the state the criterion names,
-  and M8 is I's result in a state only a stale floating
-  channel can have.
+  and M8 is I's result in a state only a stale floating channel can have.
 - K1 delivers in the fresh-machine state today only with the variable:
   M7 arm D gave six findings while the floating channel in that container was untouched at `c82ce1563`
   (`m7/log/rustc-versions.txt`),
@@ -394,8 +386,7 @@ on the channel's current compiler:
   I still fails (the variable does not change the compiler);
   K1 delivers (M7 arm D).
 So on the criterion's own state neither delivers,
-  and I's one delivery (M8)
-needs a floating channel frozen at an older nightly.
+  and I's one delivery (M8) needs a floating channel frozen at an older nightly.
 
 The proposal knows part of this.
 It says the failure "is a feature of that nightly and not of I" (`:948-952`)
@@ -414,8 +405,7 @@ How sure:
 high for the facts (logs,
 manifests,
 crates.io);
-the conclusion about the order depends on which state the
-owner means by "a fresh machine",
+the conclusion about the order depends on which state the owner means by "a fresh machine",
 which the proposal should say.
 What would settle it:
 state M2b beside M8 as I's two results,
@@ -431,27 +421,23 @@ Passages:
 question 1 (`:1897-1907`);
 the report's section "What I chose that the brief did not decide".
 
-The proposal says
-"What this ranking does not weigh:
+The proposal says "What this ranking does not weigh:
 the owner's "always latest".
 On that recorded preference I is also the answer the owner's words point at,
 and the breakage policy for I is the recorded "Wait for Dylint"."
-It says of I's breakage
-"the answer to it is the owner's recorded one:
+It says of I's breakage "the answer to it is the owner's recorded one:
 wait,
 and do not pin".
 The revision's report says what decided the order:
 "Cost:
 the owner's "always latest" decides it,
-so a proposal ranked against a recorded preference would have needed a
-pin the owner never refused."
+so a proposal ranked against a recorded preference would have needed a pin the owner never refused."
 So the reason that moved I from last to first is stated in the report and disowned in the proposal.
 
 Evidence on the stretch:
 - The record's own "floating nightly" is the lock's.
   `doc/decision/rust-closure-lint-dylint.md`:
-  the 2026-10-18 answer added `rustc-dev` to "the shared floating
-  nightly",
+  the 2026-10-18 answer added `rustc-dev` to "the shared floating nightly",
   and refreshing the lock "moved the floating nightly from `nightly-2026-10-17` to `nightly-2026-10-18`";
   the 2026-10-19 defaults say "the floating nightly stays (no pin)".
   So "no pin" in the record means the lock keeps tracking,
@@ -473,8 +459,7 @@ Evidence on the stretch:
   is moved by nothing in the repository.
   The words "Rust nightly should always be latest" and "Make the plan file always track latest"
   (`doc/planning/toolchain-always-latest.md`,
-  "Owner's words") therefore describe K1's arrangement at least as well as
-  I's.
+  "Owner's words") therefore describe K1's arrangement at least as well as I's.
   The proposal's own sentence "If the owner prefers a compiler that moves only when the lock moves,
   K1 is the ranking's second" treats the lock as a stopped alternative,
   while the lock is what "always latest" moves.
@@ -491,15 +476,13 @@ Evidence on the stretch:
   and it was not given about the rule failing in every Rust package's lint run (Medium 1).
 
 Why it matters:
-the owner would read "I is what my words point at" and "the answer to a break is the one I recorded"
-and confirm both.
+the owner would read "I is what my words point at" and "the answer to a break is the one I recorded" and confirm both.
 The brief to briefers is to carry as requirements only what the owner decided,
 citing the record.
 How sure:
 high that the report and the proposal disagree on the reason,
 and that the record's options were the three named;
-medium on which arrangement "always latest" better describes (the
-plan's code is clear,
+medium on which arrangement "always latest" better describes (the plan's code is clear,
 the owner's intent is the owner's).
 What would settle it:
 say in the proposal that the order is a preference to confirm,
@@ -529,8 +512,7 @@ Evidence:
 - What the linter returns follows from the source:
   `check_package` (`src/closure_step_package.rs`)
   turns a failed `cargo dylint` run into a `core/processing-failure` finding on the package's `Cargo.toml` with the
-  words
-  "could not check this package:
+  words "could not check this package:
   `cargo dylint` exited with {}.
   The result is incomplete,
   so the run cannot be trusted."
@@ -543,8 +525,7 @@ Evidence:
   so this is source reading,
   not a measurement.
 - A second surface:
-  Dylint builds the linted package with the library's toolchain (Dylint's
-  `docs/how_dylint_works.md`,
+  Dylint builds the linted package with the library's toolchain (Dylint's `docs/how_dylint_works.md`,
   Limitations:
   "Dylint tries to build the package with the same toolchain used to build the library";
   the closure package's README,
@@ -558,15 +539,13 @@ Evidence:
 - Who notices is partly answered by a record the proposal does not use for this.
   `doc/planning/toolchain-always-latest.md` (lines 385 to 452,
   538 to 539,
-  1005 to 1009)
-  describes the daily update's before and after check of every package,
+  1005 to 1009) describes the daily update's before and after check of every package,
   an issue for each package a nightly newly breaks,
   "failed then failed is already red and is never reported again",
   and names the closure library as the known "Wait for Dylint" red (E0797 and E0277,
   Dylint 6.3.2).
   That check runs a package's own tasks,
-  so it covers the closure library's build and tests and not the rule's run
-  over other packages.
+  so it covers the closure library's build and tests and not the rule's run over other packages.
   The rule's break in other packages is noticed by whoever runs the root lint task.
 - The "wait" has a concrete state today:
   no release since 2026-11-10,
@@ -627,8 +606,7 @@ Each reason given for I over K1:
   `:1424-1444`) the task sets the variable for K1,
   so K1's extra part is the one T already adds;
   whether T sets it for I the text leaves open (`:1443`:
-  "whether `RUSTUP_TOOLCHAIN` is set (K1)
-  or the components make it unnecessary (I)"),
+  "whether `RUSTUP_TOOLCHAIN` is set (K1) or the components make it unnecessary (I)"),
   so I's advantage here depends on a choice not yet made.
   I needs something else the text does not name:
   a way to put components on the floating channel (High 1).
@@ -658,8 +636,7 @@ Each reason given for I over K1:
   It holds (source read of `pins_in`) and is also a cost-side reason.
 
 In delivered terms the measured results are:
-I fails on the channel's current compiler (M2b)
-and delivers on a stale one (M8);
+I fails on the channel's current compiler (M2b) and delivers on a stale one (M8);
 K1 delivers with the variable (M7);
 K2 equals K1.
 That gives no strict order between I and K1 without the preference of High 3.
@@ -718,8 +695,7 @@ Reasons in the list that do not hold when checked:
   the stated reason is that the library "would be built by the dated compiler" while the
   driver is filed under the floating name.
   The compiler is chosen by the proxy before `cargo` runs,
-  and the proposal itself says Dylint removes the variable
-  first (`:1974-1975`),
+  and the proposal itself says Dylint removes the variable first (`:1974-1975`),
   so the stated reason is unmeasured.
   The conflict that follows from the proposal's own premises is different:
   `dylint-link` reads `RUSTUP_TOOLCHAIN` itself (`:255-257`) and names the library copy from it,
@@ -733,8 +709,7 @@ Reasons in the list that do not hold when checked:
   at a download per grace period (and only while rustup auto-installs,
   Medium 4).
 - "A status keyed on any skip with a severity keyed by cause":
-  both can be built (an `error` finding for one cause and
-  a new status for any skip);
+  both can be built (an `error` finding for one cause and a new status for any skip);
   what conflicts is intent,
   not construction.
 
@@ -769,15 +744,13 @@ which "will no longer automatically install the active toolchain"".
 The report says that is wrong and cites M11.
 - The second read is wrong for the rustup in use.
   rustup's `CHANGELOG.md`:
-  1.28.0 (2025-03-04) "will no longer automatically install the active toolchain if it is not
-  installed";
+  1.28.0 (2025-03-04) "will no longer automatically install the active toolchain if it is not installed";
   1.28.1 (2025-03-05) "This is a patch release to restore the automatic install behavior by default",
   opt-out with `RUSTUP_AUTO_INSTALL` set to `0`.
   The read cited the 1.28.0 announcement,
   which the next day's release reversed.
   M11's log shows the result on 1.29.3:
-  "the missing active toolchain `nightly-2026-11-20-x86_64-unknown-linux-gnu`
-  has been auto-installed",
+  "the missing active toolchain `nightly-2026-11-20-x86_64-unknown-linux-gnu` has been auto-installed",
   "info:
   downloading 8 components".
 - The report is right for that case and says more than the log shows.
@@ -790,8 +763,7 @@ The report says that is wrong and cites M11.
   The `rustc --version` arm of M11 ran after `rustup show` had already installed the toolchain,
   so it cannot show whether `rustc` alone installs.
   No arm covers a present toolchain that lacks a listed component,
-  which is the case a K1 file meets when the dated
-  toolchain exists without `rustc-dev`.
+  which is the case a K1 file meets when the dated toolchain exists without `rustc-dev`.
 - The behaviour is deprecated and is going.
   The M11 log itself says "auto-installation is deprecated for most `rustup` commands" and points to rustup issue 4836
   (milestone 1.30.0,
@@ -812,8 +784,7 @@ The report says that is wrong and cites M11.
 - The second read's underlying question was what the linter reports when the toolchain is absent.
   The proposal does not answer it:
   with no auto-install,
-  `active_toolchain` fails and `driver_state` returns
-  `Unknown`,
+  `active_toolchain` fails and `driver_state` returns `Unknown`,
   which is shown only under `--debug` (`closure_driver.rs`,
   the `Err(reason)` arm),
   and the run then fails at `cargo dylint` (inference from source,
@@ -861,8 +832,7 @@ question 7 (`:1956-1960`).
   every provider assumes Decisions 1 and 2 first (`:1497`),
   so "Z delivers today" is not A's alone.
   And the host does not read as paused:
-  `.cache/toolchain-bin/cargo` and `rustc` were rewritten at 2026-11-28 07:22:34
-  -05:00,
+  `.cache/toolchain-bin/cargo` and `rustc` were rewritten at 2026-11-28 07:22:34 -05:00,
   under a minute after the lock's last commit (07:21:46)
   (`keep/probe-stat-of-toolchain-links-and-lock-in-the-main-checkout.txt`);
   the issue 6316 comment says "Only `mise run toolchain:install` creates that folder".
@@ -870,15 +840,13 @@ question 7 (`:1956-1960`).
   it is the likelier writer by that comment.
 - The quote's attribution.
   Decision 7 says "the coordinating session wrote:"
-  and quotes "Because we need to make mpm-shadow prefer system
-  package managers on non-atomic distros first."
+  and quotes "Because we need to make mpm-shadow prefer system package managers on non-atomic distros first."
   The comment says "Asked on 2026-11-23 whether to run it in the main checkout,
   the project answered:
   "...""
   (`keep/probe-gh-issue-6316-and-6643-read-only.txt`).
   The comment attributes the sentence to "the project",
-  and every comment on the issue is under the one account
-  `Aquaticat`,
+  and every comment on the issue is under the one account `Aquaticat`,
   so the account does not say who answered.
   The proposal can neither call it the owner's nor call it the session's.
 - Question 7 asks the owner what that text covers:
@@ -893,8 +861,7 @@ question 7 (`:1956-1960`).
   who answered,
   and what was asked.
   The coordinating session can answer that from the record;
-  the owner is asked to interpret a text they may not have
-  written.
+  the owner is asked to interpret a text they may not have written.
 
 How sure:
 high on the text and the attribution;
@@ -902,8 +869,7 @@ medium on the links' writer.
 What would settle it:
 give the pair a delivery reason or mark it as a state;
 quote the comment's own attribution;
-fold the question into what the installer does (which a read answers)
-and ask the owner only the part that is a choice.
+fold the question into what the installer does (which a read answers) and ask the owner only the part that is a choice.
 
 #### Medium 6: several things the proposal read and did not run are written as results
 
@@ -922,8 +888,7 @@ The brief asks whether anything "read and did not run" is stated elsewhere as a 
   and that the variable reaches the linter,
   is not.
   M8 also ran with the variable unset (`env -u RUSTUP_TOOLCHAIN`),
-  so it does not measure T with the variable set to
-  the floating name.
+  so it does not measure T with the variable set to the floating name.
 - Option F under I:
   "so a warm registry is all it needs and F makes the first run offline-sufficient" (`:1590-1593`).
   No kept run is an offline driver build with a pre-filled registry under I.
@@ -951,8 +916,7 @@ high (each is a quoted line and a named log).
 What would settle it:
 add the four to the "Inferred" list,
 and word T,
-F and C as designs with the nearest measurement
-named.
+F and C as designs with the nearest measurement named.
 
 #### Medium 7: the owner cannot decide from the first screen
 
@@ -983,8 +947,7 @@ What the first screen must hold:
   with the recommended answer and the one reason for it.
 - For each recommendation,
   whether it rests on a measurement (name it),
-  a line read (name the file and symbol)
-  or an inference (say so).
+  a line read (name the file and symbol) or an inference (say so).
 - What a yes leaves undecided,
   in one line each.
 - Which two or three facts would change the order (today's nightly breaks Dylint 6.4.0;
@@ -1129,8 +1092,7 @@ delete "and the two Android targets".
   and worth a sentence:
   it shows the variable does not name the driver directory.
 - `:390-395` and `:1729` say `--quiet` and `--silent` hide a skip;
-  M10 ran `--quiet` only (the `--silent` part is the
-  source and the README).
+  M10 ran `--quiet` only (the `--silent` part is the source and the README).
 Why it matters:
   the statuses are the facts the owner's skip decision (Decision 5) rests on,
 so each should trace to a run of a named binary and a named option.
@@ -1220,8 +1182,7 @@ How sure:
 M7's state depends on a library directory holding option K's file and on `monochromatic-lint-k.config.jsonc`;
 the folder keeps neither.
 The README says the host wrapper "is not kept",
-and `m5-option-k-end-to-end/library-rust-toolchain.toml` holds the
-same two lines the proposal gives (`:829-831`),
+and `m5-option-k-end-to-end/library-rust-toolchain.toml` holds the same two lines the proposal gives (`:829-831`),
 but M7's own folder shows only that a file exists (`log/k-active-without-env.txt`:
 "overridden by '/work/repo/lint-closure-k/rust-toolchain.toml'").
 Why it matters:
@@ -1329,8 +1290,7 @@ with the passage that decides:
   `:1093-1094`).
 - Low 5 (tool statements):
   closed in part.
-  The clone floor (`:273-280`) and M's `force` reason (`:1973-1975`)
-  are corrected;
+  The clone floor (`:273-280`) and M's `force` reason (`:1973-1975`) are corrected;
   the TMPDIR sentence is not (Low 5 of this read);
   the component-list point is the dispute in Medium 4.
 - Low 6 (letters,
@@ -1393,8 +1353,7 @@ line by line against `m8-option-i-on-the-host-like-floating-build/`:
   `cargo`,
   `rust-std`,
   `rustc`;
-  the library has no toolchain file and the active name is the
-  floating one;
+  the library has no toolchain file and the active name is the floating one;
   arm A the driver-gap skip for the floating directory,
   status 0;
   arm B status 0 after 91 s,
@@ -1415,8 +1374,7 @@ line by line against `m8-option-i-on-the-host-like-floating-build/`:
   status 1.
 - Was the state the one described?
   Yes as described:
-  the script deletes the floating folder and copies the dated
-  2026-11-17 install over it,
+  the script deletes the floating folder and copies the dated 2026-11-17 install over it,
   and rustup accepted it ("using existing install ... unchanged").
   What the description does not say is that rustup's `nightly` can no longer be that build (High 2):
   a real `nightly` install today is `c82ce1563`,
@@ -1479,8 +1437,7 @@ Medium 2).
 - "Needs neither file nor variable":
   not delivery,
   and false under T;
-  I needs a component step the plan row does not
-  provide (High 1).
+  I needs a component step the plan row does not provide (High 1).
 - "91 s against 123 s":
   one run each,
   different compilers,
@@ -1545,8 +1502,7 @@ CL or SH with K1,
 T with I against the lock's exported variable);
 M and E are undefined;
 two of the six "cannot be built" reasons are conflicts of intent or are contradicted by M11,
-and a third (M)
-rests on an unmeasured reason (Medium 3).
+and a third (M) rests on an unmeasured reason (Medium 3).
 
 ### 6. The rankings, pair by pair
 
@@ -1586,10 +1542,8 @@ rests on an unmeasured reason (Medium 3).
   as a preference and a pin authorization;
   not understandable as asked,
   because I's text carries a mechanism that is false (High 1),
-  and "what a yes leaves undecided" for I ("whether the
-  plan's row is the only installer") misdescribes it.
-  A measurement already answers part of it (I fails on today's
-  nightly).
+  and "what a yes leaves undecided" for I ("whether the plan's row is the only installer") misdescribes it.
+  A measurement already answers part of it (I fails on today's nightly).
 - Question 2 (how the variable reaches the tree):
   the owner's for the shadow bypass;
   the rest is design;
@@ -1612,8 +1566,7 @@ rests on an unmeasured reason (Medium 3).
   and not understandable alone (Medium 5).
 - Question 8 (where the counts live):
   a placement a record settles:
-  the repository's rules put package facts in the
-  package's docs and repo-wide facts in `doc/`;
+  the repository's rules put package facts in the package's docs and repo-wide facts in `doc/`;
   a session can adopt a placement and say so.
   The "whether the host run is repeated" half is a choice.
 
@@ -1678,8 +1631,7 @@ The fewest changes that would make it ready:
     and that the plan row does not (High 1).
    Put M2b beside M8 as I's two results and say which state each stands for (High 2).
 2.  Restate the Decision 1 ranking as what it is:
-    delivery results (I fails on the current nightly and delivers on a
-    stale one;
+    delivery results (I fails on the current nightly and delivers on a stale one;
     K1 skips without the variable and delivers with it;
     K2 equals K1) plus the owner's preference,
     asked as a preference,
@@ -1709,8 +1661,7 @@ With the first three done the owner can answer question 1 on what is true.
 ## What I did not review, and why
 
 - The measurements M1 to M6 and M3's recount:
-  the second read checked them against their logs and the revision changed
-  nothing in them;
+  the second read checked them against their logs and the revision changed nothing in them;
   I read the M2 and M5 logs that bear on I and read M2a's run,
   and did not recount `results.tsv`.
 - Dylint's source at the tag (the `extra_symbols.rs`,
@@ -1745,8 +1696,7 @@ With the first three done the owner can answer question 1 on what is true.
 - `doc/decision/rust-closure-lint-dylint.md`:
   read for the sections named in "What I read";
   lines 1 to 35 and 92 to 149 (the accepted decision,
-  suppression and the removal of the syntax-only rule)
-  I did not read.
+  suppression and the removal of the syntax-only rule) I did not read.
 - Issue 6643's comments:
   the issue has none (`comments` is 0 in `keep/probe-gh-issue-6316-and-6643-read-only.txt`);
   its body I read from the kept capture.
@@ -1758,8 +1708,7 @@ With the first three done the owner can answer question 1 on what is true.
   the first (`mkdir --parents`,
   `chmod`,
   and the `git show` redirect that copied the proposal into scratch,
-  in one call)
-  and the second (`git archive | tar --extract` of the evidence folder).
+  in one call) and the second (`git archive | tar --extract` of the evidence folder).
   Both wrote only inside my scratch folder,
   and nothing was heavy.
 - I used short options where long forms exist,

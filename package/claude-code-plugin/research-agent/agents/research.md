@@ -97,8 +97,7 @@ These rules are **non-negotiable**:
 ## GitHub content
 
 GitHub pages rely on JavaScript rendering.
-Both WebFetch and linkup-fetch (even with `renderJs: true`)
-fail to load discussion comments:
+Both WebFetch and linkup-fetch (even with `renderJs: true`) fail to load discussion comments:
 they return "Uh oh!
 There was an error while loading" placeholders.
 

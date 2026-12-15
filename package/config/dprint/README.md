@@ -47,45 +47,34 @@ See `example.dprint.json` for a working reference.
 
 ## Why `dprint` is not a package dependency
 
-The `dprint` binary is managed by [mise](https://mise.jdx.dev/) (pinned in the
-workspace's `mise.toml`),
+The `dprint` binary is managed by [mise](https://mise.jdx.dev/) (pinned in the workspace's `mise.toml`),
 not by pnpm.
-This package therefore does **not**
-declare `dprint` as a `peerDependency` or `dependency`,
-and the root
-`package.json` does not depend on it either.
+This package therefore does **not** declare `dprint` as a `peerDependency` or `dependency`,
+and the root `package.json` does not depend on it either.
 
 The reason:
-the npm distribution of `dprint` is a Node wrapper that re-execs
-the real native binary,
+the npm distribution of `dprint` is a Node wrapper that re-execs the real native binary,
 adding multi-second startup overhead per invocation
-even when the native binary itself returns in under 100ms. Running `dprint`
-through mise bypasses the wrapper.
+even when the native binary itself returns in under 100ms. Running `dprint` through mise bypasses the wrapper.
 See
 [`TROUBLESHOOTING.dprint.md`](../../../doc/troubleshooting/dprint.md#bug-1-dprint-installed-as-a-workspace-dev-dependency-causes-5-second-startup-overhead)
 for the full diagnosis and measurements.
 
 To enforce this decision,
-`pnpm-workspace.yaml` includes the override
-`'dprint': '-'`.
-Any attempt to add `dprint` as a direct or transitive
-dependency will be stripped at install time.
+`pnpm-workspace.yaml` includes the override `'dprint': '-'`.
+Any attempt to add `dprint` as a direct or transitive dependency will be stripped at install time.
 If you find yourself reaching for
 that addition,
 read the troubleshooting doc first;
-the workflow already covers
-the cases that motivate it.
+the workflow already covers the cases that motivate it.
 
 ## VSCode dprint extension setup
 
-The VSCode dprint extension resolves the `dprint` binary from `PATH` at
-extension activation.
+The VSCode dprint extension resolves the `dprint` binary from `PATH` at extension activation.
 Because the binary lives under `~/.local/share/mise/...`
 (not in the workspace's `node_modules/.bin/`),
-the extension cannot find it on
-some setups (notably WSL,
-where the extension server starts before login-shell
-rc files run).
+the extension cannot find it on some setups (notably WSL,
+where the extension server starts before login-shell rc files run).
 
 Point the extension at the mise-managed binary in `.vscode/settings.json`:
 
@@ -97,8 +86,7 @@ Point the extension at the mise-managed binary in `.vscode/settings.json`:
 
 Or,
 if you prefer a workspace-relative override,
-run `mise which dprint` and
-paste the absolute path.
+run `mise which dprint` and paste the absolute path.
 Reload the VSCode window after editing.
 
 See

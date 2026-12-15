@@ -51,8 +51,7 @@ A stop that a marker with no tool name caused still adds the sentence finding 4 
 `doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md` asked for.
 
 A later change of 2026-12-01 added three more things to this line,
-and the record for it is
-`doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`:
+and the record for it is `doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`:
 a stop at the cap names the tool the marker was written for,
 lists the programs of that name as well as of this shadow's own name,
 and says the count,

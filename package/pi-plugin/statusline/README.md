@@ -2,8 +2,7 @@
 
 Pi extension that adds one footer status for provider usage pressure.
 
-It uses the shared usage-projection formatter also used by
-`package/claude-code-plugin/statusline`:
+It uses the shared usage-projection formatter also used by `package/claude-code-plugin/statusline`:
 warnings render when remaining capacity is low or projected burn rate exceeds the window.
 
 ## Pi dependency trust
@@ -32,8 +31,7 @@ codex 5h 60% left →150% (4h)
 
 The `→150%` marker means current used percentage,
 elapsed window time,
-and reset time imply that
-continued burn rate will exceed available capacity before the limiter replenishes.
+and reset time imply that continued burn rate will exceed available capacity before the limiter replenishes.
 
 Multiple constrained windows are joined with a centered dot:
 

@@ -10,8 +10,7 @@ Hono,
 jose,
 CORS,
 rate limiting,
-SSE infrastructure)
-to support HTTP transport,
+SSE infrastructure) to support HTTP transport,
 OAuth,
 and session management.
 None of that applies to a local stdio server with a handful of tools.

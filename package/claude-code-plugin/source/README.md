@@ -11,8 +11,7 @@ The per-plugin packages
 `stop-reminders`,
 `session-start-housekeeping`,
 `prompt-time`,
-`correction-reminder`)
-are thin shims that import a handler trio from here and call the runtime;
+`correction-reminder`) are thin shims that import a handler trio from here and call the runtime;
 the cluster-level README documents that shim pattern and the migration history.
 
 ## Layout
@@ -33,16 +32,14 @@ It reads stdin to EOF,
 runs the parser,
 awaits the handler,
 and writes the writer's serialised result to stdout (no trailing newline).
-It also exports `parseHookJson` (the trusted-JSON cast used by every plugin parser)
-and the `HookHandler`,
+It also exports `parseHookJson` (the trusted-JSON cast used by every plugin parser) and the `HookHandler`,
 `Parser`,
 `Writer` types.
 
 ### handler/
 
 One handler module per plugin.
-Each module exports three named functions following the convention
-`{plugin}Handler`,
+Each module exports three named functions following the convention `{plugin}Handler`,
 `{plugin}Parser`,
 `{plugin}Writer`:
 
@@ -90,8 +87,7 @@ The standard tsdown build inlines the source-package contents into the shim
 via `alwaysBundle: [/^@monochromatic-dev\//]`,
 producing a self-contained `bundle/node/index.mjs`
 (committed;
-see `doc/decision/gitignore-negations.md`)
-that Claude Code's marketplace install can execute directly.
+see `doc/decision/gitignore-negations.md`) that Claude Code's marketplace install can execute directly.
 
 ## Running the CLI
 

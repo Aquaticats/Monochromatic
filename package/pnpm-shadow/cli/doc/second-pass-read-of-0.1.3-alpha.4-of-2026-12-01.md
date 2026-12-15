@@ -29,8 +29,7 @@ Each finding says whether I read it or reasoned it.
   `monochromatic-pnpm-shadow-v0.1.3-alpha.4` is `ae6123d6a8` (2026-12-01T09:34:46Z).
   Both existed locally.
   The working tree of `package/pnpm-shadow` is clean and `HEAD` is the newer tag,
-  so every `path:line` below is the
-  newer tag.
+  so every `path:line` below is the newer tag.
 - The diff of `package/pnpm-shadow/cli` between the tags:
   17 files,
   4461 insertions,
@@ -65,15 +64,13 @@ Each finding says whether I read it or reasoned it.
   `Cargo.toml`,
   and both files under the crate's `doc/`.
 - There is no `SPEC.md` in the crate at the newer tag (`git ls-tree` lists none),
-  so the README is the only written
-  contract.
+  so the README is the only written contract.
 - Cross-checks:
   the shared files (`src/shadow_identity.rs`,
   `src/shadow_identity/*`,
   `src/shadow_identity_tests.rs`,
   `tests/shadow_identity_copies.rs`) are byte-identical in all four crates at `HEAD` (`cmp`),
-  and at each crate's
-  newest tag the four object ids agree (folder `45d35ffaa9`,
+  and at each crate's newest tag the four object ids agree (folder `45d35ffaa9`,
   module `53b4661436`,
   tests `193c901f42`,
   copies check `4e7570d6cd`;
@@ -96,10 +93,8 @@ The new rules end the ring they were written for (I derived the count by hand ag
 the script starts eight times and the ninth shadow stops).
 The earlier read's four findings are all mended in this tag (section "The four findings of the alpha.3 read").
 The Medium findings are a root-only owner-check gap in the new start-name folder,
-a cap that is unmeasured for the
-quantity it now counts and whose stop gives a legitimate nested chain no way forward,
-and stop lines that name the wrong
-tool for a marker written for another tool.
+a cap that is unmeasured for the quantity it now counts and whose stop gives a legitimate nested chain no way forward,
+and stop lines that name the wrong tool for a marker written for another tool.
 
 ## Findings
 
@@ -113,14 +108,12 @@ Where:
 `:531-538`.
 
 What the code says it does:
-the TSDoc of `prepare_root` (`:381-386`) says a folder "that is not this account's own is
-skipped rather than trusted",
+the TSDoc of `prepare_root` (`:381-386`) says a folder "that is not this account's own is skipped rather than trusted",
 the TSDoc of `usable_root` (`:399-405`) says the folder "is checked rather than trusted",
 and the comment at `:429` says a folder another account may write in "is not this account's own".
 What it does:
 `usable_root` accepts any directory whose mode has no group or other bits (`:428`);
-it never compares the
-owner with the caller.
+it never compares the owner with the caller.
 `MetadataExt` is imported and `uid()` is read once,
 only to name the folder (`:364-365`).
 
@@ -139,11 +132,9 @@ or `CAP_DAC_OVERRIDE`):
   `:372`).
   Root accepts it,
   makes `start-<pid>-<n>` inside it (`:447-463`) and a link `pnpm` in that (`:167`),
-  then executes the
-  link (`src/shim.rs:388-391`).
+  then executes the link (`src/shim.rs:388-391`).
   The other account owns the parent folder,
-  so it can rename `start-<pid>-<n>` away and put its own folder and link in
-  its place between `mkdir` and `exec`.
+  so it can rename `start-<pid>-<n>` away and put its own folder and link in its place between `mkdir` and `exec`.
   That would run the other account's program as root where the person typed `pnpm`.
 - The sweep has a second window of the same kind:
   `sweep_abandoned` checks `symlink_metadata(entry.path())` (`:493`)
@@ -185,29 +176,25 @@ Where:
   stops at the cap (`arrival_stops.rs:299`).
   The count is therefore the depth of nested shadow starts along the process tree,
   across all four tools,
-  and the ninth
-  nested start is refused.
+  and the ninth nested start is refused.
 - The figure 8 rests on one run:
   `search-shadow` 0.2.3-alpha.2 run as `egrep`,
   which made two starts
   (`arrival_marker.rs:91-113`,
   `:121-138`;
   the record is the section "The longest honest chain,
-  two starts" in
-  `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
+  two starts" in `package/mpm-shadow/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`).
   The record itself says "the four is the delegated pick,
   not a second measurement".
   That run measures a rename chain between two tools of one family.
   It does not measure how deep real `pnpm` scripts nest (`pnpm run` calling `pnpm run`,
-  a `cargo` build script calling
-  `pnpm`,
+  a `cargo` build script calling `pnpm`,
   and so on),
   which is what the count has measured since this release.
   The repository's rule is that a shipped limit cites a workload measurement or an owner decision beside the value;
   the cost is written down in a record marked unapproved ("what is open is the deep legit chain the count now bounds",
   `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md:351`,
-  `:442-447`) and nowhere a person of this
-  tool meets it:
+  `:442-447`) and nowhere a person of this tool meets it:
   not the README,
   not the line.
 - The record the comment cites does not exist in this crate:
@@ -215,18 +202,15 @@ Where:
   neither is it,
   and the comment's own "this package's `doc/`" (`arrival_marker.rs:109-111`) resolves to `pnpm-shadow`.
 - What a legitimate chain meets:
-  exit status 2 and one line (the `TooManyHopsThroughAnotherProcess` line when a
-  program stands in between,
+  exit status 2 and one line (the `TooManyHopsThroughAnotherProcess` line when a program stands in between,
   as a script the real `pnpm` runs does;
   the `SameTool` or `TooManyHops` line when the
   marker is meant for the process) that ends with "Put the real `pnpm` before the shadows on PATH,
-  or remove the
-  program on PATH that leads back to a shadow."
+  or remove the program on PATH that leads back to a shadow."
   Neither remedy applies to a deep honest chain.
   The line does not say that a count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
   does not give the count or the cap,
-  and
-  does not say that starting the inner call with that variable unset,
+  and does not say that starting the inner call with that variable unset,
   or the real `pnpm` by its path,
   starts a fresh count.
   Unsetting the variable does work:
@@ -248,8 +232,7 @@ call sites `src/shim.rs:282`,
 
 `arrival_line` is given the tool this shadow runs as (`SHADOWED_NAME`,
 "pnpm"),
-and uses it in "as the real `pnpm`"
-and "for the real `pnpm`" and in the PATH list.
+and uses it in "as the real `pnpm`" and "for the real `pnpm`" and in the PATH list.
 It never reads `arrival.tool`.
 For the same-name stop that is right.
 For the two stops this release leans on it is not:
@@ -261,8 +244,7 @@ For the two stops this release leans on it is not:
   "as the real `pnpm`",
   while the marker says the starter looked up another tool.
 - `TooManyHopsThroughAnotherProcess` (new in this release):
-  the line says "the marker written by <starter> (process N)
-  for the real `pnpm`",
+  the line says "the marker written by <starter> (process N) for the real `pnpm`",
   while a marker written by `cargo-shadow` or `search-shadow` was written for `cargo` or `grep`.
   The list of programs is also only of `pnpm`,
   so for a ring through programs of another name (or through an in-between
@@ -278,8 +260,7 @@ and assert the line does not say "for the real `pnpm`".
 
 ### L1. A control that holds with the behaviour removed: the PATH list in the wrapper test (Low, read)
 
-`tests/never_start_another_shadow/the_arrival_stop_line.rs:158-161` asserts the line contains
-`<link folder>/pnpm`.
+`tests/never_start_another_shadow/the_arrival_stop_line.rs:158-161` asserts the line contains `<link folder>/pnpm`.
 The own-program sentence on the same line holds `<link folder>/pnpm-shadow`,
 whose first bytes are that text,
 so the assertion passes with `programs_on_path` removed.
@@ -298,15 +279,13 @@ it stays green.
   It asserts `chain_at_its_cap` on a bare `Arrival`,
   which has no notion of whom it was written for.
   With the "whoever" behaviour removed (`mark_start` back to the meant-only read,
-  or `arrival_handed_on_at_its_cap`
-  returning `None`) it stays green;
+  or `arrival_handed_on_at_its_cap` returning `None`) it stays green;
   the ring test (`the_arrival_marker.rs:440-500`) is what holds that.
 - `src/shadow_identity_tests.rs:546` ends the no-folder test with `assert!(program.is_file())` under a comment that
   says "the checked file is what ran".
   `is_file` on a path the test made cannot fail.
 - No test runs the built shadow's exec route against a compiled real program and reads the process name,
-  so the claim
-  of README lines 140-154 is held only by the unit test that calls `vet(...).command()` itself (`:447`).
+  so the claim of README lines 140-154 is held only by the unit test that calls `vet(...).command()` itself (`:447`).
   The ring and marker tests all use a shell script as the real `pnpm`,
   which keeps its path.
 - No test covers the sweep bound (`ABANDONED_REMOVED_PER_START`) or the attempt bound (`START_FOLDER_ATTEMPTS`).
@@ -317,18 +296,15 @@ it stays green.
 before this release made `vet` build a folder and a link for each compiled
 real program (`vetted_program.rs:222-225`) and run the sweep (`start_name_directory.rs:161`).
 The only measurement of that cost is `package/search-shadow/cli/doc/start-names/start-cost-arms.txt`:
-a copy of
-`/usr/bin/true` named `rg`,
+a copy of `/usr/bin/true` named `rg`,
 twenty starts per arm,
 five rounds,
 no run-to-run control,
 "inside the noise";
-none of it
-is `pnpm`,
+none of it is `pnpm`,
 and the sweep with a backlog is not measured.
 The sweep reads a directory until it has removed four folders,
-so with `n` young leftovers it stats up to `n` entries
-per start;
+so with `n` young leftovers it stats up to `n` entries per start;
 a `pnpm -r exec` over a large workspace leaves one folder per start (the exec route never returns) and
 scans a growing list.
 The comment at `start_name_directory.rs:94-95` says the cost of the sweep "is bounded and measured (see `README.md`)";
@@ -340,8 +316,7 @@ with a same-binary control arm.
 ### L4. README says every start goes through the link; the code does it for one kind of program (Low, read)
 
 `README.md:140-164` says the program is started "the way every shadow of this family starts one:
-through a symbolic
-link ... pointing at the open descriptor".
+through a symbolic link ... pointing at the open descriptor".
 The code does that only when `through_descriptor` holds:
 a readable ELF file,
 no launcher record beside it,
@@ -349,16 +324,14 @@ and a `/proc/self/fd` folder (`vetted_program.rs:215-225`),
 and a folder was made.
 A script,
 an execute-only program and a launcher keep their path (`vetted_program.rs:333-335`),
-and many `pnpm`
-installs are scripts.
+and many `pnpm` installs are scripts.
 `argv[0]` is also not "the name the caller used" (README line 153):
 it is the constant `pnpm` (`shim.rs:186`,
 `:379`),
 so a caller that typed `./node_modules/.bin/pnpm` gives the real program `pnpm`.
 It is a change for every start,
 scripts included (`vetted_program.rs:333-335`:
-`arg0` is set on the
-non-descriptor start too).
+`arg0` is set on the non-descriptor start too).
 I read `mpm-shadow`'s launcher entry (`src/main.rs:74-76`) and it finds its record through `current_exe`,
 so a launcher is not broken by it;
 I did not read what other real `pnpm` wrappers do with `argv[0]`.
@@ -381,8 +354,7 @@ In `$HOME/.cache` or a disk-backed `/tmp` an idle machine keeps the last leftove
 - `README.md:188-193` lists exit 2 for three reasons.
   There are four;
   the fourth (a marker handed on through a program in between,
-  at the cap) is only in the "Never
-  starts a shadow" prose (`:235-240`).
+  at the cap) is only in the "Never starts a shadow" prose (`:235-240`).
 - `arrival_stops.rs:358-360` says the chain "has changed names as many times as one chain of starts may".
   The count is of shadow starts;
   since this release it also counts starts that changed no name.
@@ -395,26 +367,22 @@ In `$HOME/.cache` or a disk-backed `/tmp` an idle machine keeps the last leftove
   which the line advises,
   would not help then.
 - The text quoted at `README.md:247-253` is the pre-change line (version alpha.3,
-  without the two PATH sentences) and is
-  read as the whole line unless the reader gets to `:262-263`.
+  without the two PATH sentences) and is read as the whole line unless the reader gets to `:262-263`.
 
 ### L7. Notes in the shared module are stale at this tag (Low, read)
 
 - `arrival_marker.rs:31-51` says the by-name reader is "this release (`cargo-shadow` `0.1.5-alpha.28`) and
   `mpm-shadow` `0.2.7-alpha.31`",
-  names `pnpm-shadow` 0.1.3-alpha.3 and `search-shadow` 0.2.3-alpha.3 as tail-cutting
-  readers,
+  names `pnpm-shadow` 0.1.3-alpha.3 and `search-shadow` 0.2.3-alpha.3 as tail-cutting readers,
   and promises "when `pnpm-shadow` and `search-shadow` release a by-name reader,
-  this passage names their first
-  such release too".
+  this passage names their first such release too".
   This tag is `pnpm-shadow`'s first by-name release and `search-shadow` alpha.4 is its;
   the passage names neither.
 - `doc/the-arrival-stop-line-names-the-program-and-the-programs-on-path.md:92` says `path_text` is in
   `src/shadow_identity/arrival_marker.rs`;
   commit `8b55d6861c` moved it to `arrival_stops.rs`.
   The alpha.3 read (`doc/second-pass-read-of-0.1.3-alpha.3-of-2026-11-30.md`,
-  around lines 946-1000) names
-  `arrival_marker.rs` for `arrival_line` without an in-place note of the move.
+  around lines 946-1000) names `arrival_marker.rs` for `arrival_line` without an in-place note of the move.
 - `start_name_directory.rs:77-78`,
   `:82`,
   `:202`,
@@ -435,13 +403,11 @@ I read the diff).
 
 What the code does at this tag:
 `path_text` is `format!("{path:?}")` (`arrival_stops.rs:426-428`),
-used for the own
-program and for every `PATH` entry.
+used for the own program and for every `PATH` entry.
 For a `Path` that is the standard library's `OsStr` debug text.
 I read the current library source (`library/core/src/str/lossy.rs`,
 `library/core/src/char/methods.rs:479-503`,
-fetched
-with `gh api`):
+fetched with `gh api`):
 it escapes `"`,
 `\`,
 newline,
@@ -458,8 +424,7 @@ So a newline,
 an escape sequence,
 a bidirectional override or isolate,
 a zero-width character,
-a combining mark or a
-Hangul filler cannot hide,
+a combining mark or a Hangul filler cannot hide,
 reorder or end the line,
 in a build with that library.
 What can still differ between the line and the disk,
@@ -494,8 +459,7 @@ or between two builds:
   (documented in the README and in the record).
 - The starter's text is printed raw (`arrival_stops.rs:336-343`:
   `starter = arrival.starter`,
-  from the environment
-  variable).
+  from the environment variable).
   Anything that can set the variable for a process it names can put a control sequence in it.
   Every other line of this crate that names a path (`refused_start.rs:44-47`,
   `shim.rs:258-264`,
@@ -507,11 +471,9 @@ or between two builds:
 `src/shim.rs:282`,
 `:288-295`.
 `eprintln!` panics when the write fails with anything but a bad descriptor,
-and `Cargo.toml:71-76` sets
-`panic = "abort"`.
+and `Cargo.toml:71-76` sets `panic = "abort"`.
 With standard error a closed pipe the stop ends by abort (status 134 under a shell) instead of status 2,
-though it still
-ends.
+though it still ends.
 The manifest warning avoids the same fault (`shim.rs:251-252`).
 This tag's README says "Exit status 2 means this stop".
 
@@ -521,8 +483,7 @@ This tag's README says "Exit status 2 means this stop".
 `:480-495`).
 The ordinary lookup stops at the first real `pnpm`;
 the stop path touches the entries after it as well,
-so a hung mount
-late in `PATH` can hold a stop that the lookup never reached.
+so a hung mount late in `PATH` can hold a stop that the lookup never reached.
 Nothing else this release adds waits without end (`Command::status` waiting for pnpm is the tool's job).
 
 ### L12. `START_FOLDER_ATTEMPTS` cites a rule, not a figure (Low, read)
@@ -549,19 +510,16 @@ this tag mends each.
   The README at this tag states the same-name,
   cap,
   older-release and handed-on stops,
-  and I checked each sentence
-  against `arrival_stops.rs` and `shim.rs`;
+  and I checked each sentence against `arrival_stops.rs` and `shim.rs`;
   the leftovers are L6.
 - Finding 2,
   a field appended after `tool=` made a newer marker fail open:
   mended by `31457ce0ef` (by-name reader,
   `arrival_marker.rs:317-451`),
-  with the control committed red first in `f9475228d9` and one more field case in
-  `2cdb04a5d0`.
+  with the control committed red first in `f9475228d9` and one more field case in `2cdb04a5d0`.
   End to end:
   `tests/never_start_another_shadow.rs:306-358` (a `tool=pnpm epoch=2` marker stops,
-  a `tool=mpm epoch=2`
-  marker runs and writes `hop=2`).
+  a `tool=mpm epoch=2` marker runs and writes `hop=2`).
   That control can fail:
   with the old tail-cutting reader the same-name arm would not fire and the shadow would run.
 - Finding 3,
@@ -576,12 +534,10 @@ this tag mends each.
   and `starts == MAX_ARRIVAL_HOPS` fails).
   The ring test was committed together with its fix (`be76d85275`),
   not red first;
-  its red is the measurement of 62 starts
-  in the troubleshooting record (`:358-376`).
+  its red is the measurement of 62 starts in the troubleshooting record (`:358-376`).
 - Finding 4,
   the older-release line's advice fitted only part of its cases:
-  mended by `629b665a30` (the sentence is
-  added for `NoToolName` only,
+  mended by `629b665a30` (the sentence is added for `NoToolName` only,
   `arrival_stops.rs:379-384`),
   with the unit test
   `the_older_release_reason_adds_the_repair...` (`src/shadow_identity_tests.rs`) and the end-to-end one
@@ -592,8 +548,7 @@ this tag mends each.
 ### 1. The rule against a shadow starting a shadow
 
 The reads are `src/shim.rs:279-284` (the marker meant for this process,
-decided by `arrival_stop`) and `:287-297` (a marker
-not meant for it,
+decided by `arrival_stop`) and `:287-297` (a marker not meant for it,
 decided by the count alone).
 Both stop before the guard,
 the warning scan and the lookup,
@@ -605,23 +560,19 @@ own identity,
 "stopped at once,
 before doing anything",
 the opening,
-"a
-shadow never starts a shadow",
+"a shadow never starts a shadow",
 the reason,
 the sentence naming the own program file,
-the sentence listing the programs
-of the tool's name on the `PATH` it was given,
+the sentence listing the programs of the tool's name on the `PATH` it was given,
 "Put the real `pnpm` before the shadows on PATH,
-or remove the program
-on PATH that leads back to a shadow.",
+or remove the program on PATH that leads back to a shadow.",
 the older-release sentence for one state only,
 and "Exit status 2 means this stop."
 
 - No marker,
   or one that does not parse (absent variable,
   a value that is not UTF-8,
-  a mode word other than `exec` or
-  `spawn`,
+  a mode word other than `exec` or `spawn`,
   a non-numeric process number,
   fewer than four space-separated pieces:
   `arrival_marker.rs:499-528`,
@@ -641,8 +592,7 @@ and "Exit status 2 means this stop."
   Status 2.
   Line:
   "... because it was started by <starter> (process N) as the real `pnpm`;
-  ... the program on PATH that runs it leads
-  back to this shadow under the same name."
+  ... the program on PATH that runs it leads back to this shadow under the same name."
   It wins over the cap and over everything but `NoToolName`.
   Names the own file and lists every `pnpm` on the `PATH` it was given;
   it does not say which entry leads back,
@@ -671,11 +621,9 @@ and "Exit status 2 means this stop."
   and the count restarts at one.
 - A marker a newer release wrote with one more field:
   read by name (`:317-451`);
-  the unknown field is ignored and the
-  plain words after a keyed field continue that field;
+  the unknown field is ignored and the plain words after a keyed field continue that field;
   the tool and the count are read wherever they sit,
-  so the state is
-  one of the above by its tool and count.
+  so the state is one of the above by its tool and count.
 - A count at its cap and the marker meant for this process:
   as above (same name,
   other name,
@@ -688,8 +636,7 @@ and "Exit status 2 means this stop."
   "... because a program in between handed it the marker written by <starter> (process N) for the real `pnpm`;
   ...
   this chain of starts has made as many shadow starts as one chain of starts may,
-  and a program between its shadows
-  handed the marker on."
+  and a program between its shadows handed the marker on."
   This is the stop this release adds.
   It gives the own file and the `pnpm` list;
   it does not name the in-between program (M3).
@@ -705,14 +652,12 @@ it is the ninth nested shadow start along the process tree;
 see M2.
 
 Whether the line names which file on `PATH` to act on:
-it names the stopped program's own file and every program of the
-tool's name on the shadow's `PATH`,
+it names the stopped program's own file and every program of the tool's name on the shadow's `PATH`,
 which is what the issue asked.
 It does not pick the entry (the remedy text says "the program on PATH that leads back to a shadow").
 For the ring through an in-between program of another name it names none of the cause.
 For a stop the shadow prints with an empty `PATH` or one with no `pnpm`,
-it says "No program called `pnpm` is on the PATH
-it was given."
+it says "No program called `pnpm` is on the PATH it was given."
 (`:534`).
 
 What a path with hidden or reordering characters does:
@@ -744,8 +689,7 @@ because both reads stop first.
 The README sentences of this release were each checked against the code at the tag.
 Matching:
 the four reasons and their counts (`:222-240` against `arrival_stops.rs`),
-"eighth start" and "no ninth
-shadow" (the ninth shadow stops),
+"eighth start" and "no ninth shadow" (the ninth shadow stops),
 the two sentences of the line,
 the older-release sentence and its place,
 the loop-guard passage,
@@ -768,8 +712,7 @@ by my reading:
 the stop-line tests (the own path,
 the escaping,
 the one-line assertions),
-the marker
-tests (each asserts the written marker's count and tool,
+the marker tests (each asserts the written marker's count and tool,
 or the status and a reason's own words),
 the ring test,
 the start-name tests (the process name,
@@ -780,8 +723,7 @@ the by-name control,
 and the compile-time assertion that the cap stays at least four times the measured chain
 (`src/shadow_identity_tests.rs:832-835`;
 it ties two constants typed by the same author,
-so it holds the relation and
-not the figure).
+so it holds the relation and not the figure).
 `the_sentence_beside_the_bounds_quotes_no_marker_the_recorded_run_could_not_have_printed`
 (`src/shadow_identity_tests.rs:923`) is a text scan of two files and can fail,
 but it is a test of a comment (and L8).
@@ -822,8 +764,7 @@ The marker lives in the environment of the child only.
   the next start takes the already-exists branch (`:413-415`) and checks its mode.
 - `start-<pid>-<n>`:
   a kill between its `mkdir` (`:451`) and the link (`:167`) leaves an empty folder;
-  a kill between
-  the link and the exec leaves a folder holding a link to an `fd` that is gone.
+  a kill between the link and the exec leaves a folder holding a link to an `fd` that is gone.
   The next compiled start sweeps any folder older than a minute:
   unlink each entry,
   then `rmdir` (`:477-518`,
@@ -831,12 +772,10 @@ The marker lives in the environment of the child only.
   with errors ignored.
   A kill during the sweep leaves a folder with fewer entries,
   finished by the next sweep;
-  two sweeps at once race
-  harmlessly.
+  two sweeps at once race harmlessly.
 - The exec route leaves its folder every time (L5).
   The spawn route's `Drop` (`:208-224`) is skipped on a kill and on a panic (`panic = "abort"`);
-  the child is not
-  affected because the link is read only at `exec`.
+  the child is not affected because the link is read only at `exec`.
 - A leftover `start-<pid>-0` younger than a minute makes a start with a reused process number use `-1`,
   up to a hundred,
   then go unnamed through the descriptor path (older behaviour).
@@ -844,11 +783,9 @@ The marker lives in the environment of the child only.
   so the leftovers of an earlier compiled one stay.
 - Tests:
   the ring fixture writes `starts.txt` and `starts.number` in a `scratch()` folder under the build output;
-  a
-  kill leaves that folder,
+  a kill leaves that folder,
   and the harness kills only the direct child at its bound,
-  so grandchildren of a ring that did not
-  end live until the fixture's own bound (twelve starts) stops them.
+  so grandchildren of a ring that did not end live until the fixture's own bound (twelve starts) stops them.
 
 ## What I did not verify
 
@@ -862,12 +799,10 @@ The marker lives in the environment of the child only.
   and the red of each control.
 - M1 is reasoned:
   I did not try the race,
-  did not check which `XDG_RUNTIME_DIR` and `HOME` a root shell has on a
-  host,
+  did not check which `XDG_RUNTIME_DIR` and `HOME` a root shell has on a host,
   and did not read how `sudo` rewrites them.
 - I did not check what version of the nightly library built the release binary,
-  so L9's statement that bidi and
-  zero-width characters are escaped is for the library I fetched,
+  so L9's statement that bidi and zero-width characters are escaped is for the library I fetched,
   not proven for the shipped binary.
 - I did not read `guard.rs`,
   `scan.rs`,
@@ -878,8 +813,7 @@ The marker lives in the environment of the child only.
   `cli.rs`,
   the crate's other unit tests,
   `tests/shim*`,
-  or the rest of `tests/shadow_identity_copies.rs` (unchanged in this
-  release,
+  or the rest of `tests/shadow_identity_copies.rs` (unchanged in this release,
   and identical in all four crates).
 - I did not read the other three crates' shims beyond confirming each calls `arrival_handed_on_at_its_cap`.
 - I did not verify the measurements the docs quote (`wc --bytes` lengths,

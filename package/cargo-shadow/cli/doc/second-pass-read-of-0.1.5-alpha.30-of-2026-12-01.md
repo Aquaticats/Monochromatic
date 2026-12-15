@@ -34,8 +34,7 @@ no post to GitHub.
 Every statement below about what code does is a reading of the source,
 read,
 not run.
-Its only writes are under the scratch folder
-`~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/`.
+Its only writes are under the scratch folder `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.30-2026-12-01/`.
 The side effects of the read are the last section.
 
 Tags read:
@@ -518,43 +517,36 @@ not this release's.
 
 ## The findings of the alpha.29 read, one by one
 
-- H-1 nightlies' grace on the raw wall clock
-  This release:
+- H-1 nightlies' grace on the raw wall clock This release:
   fixed
   Where in `new/`:
   `src/lean_run/toolchain_step.rs:207` reads `pass_now()`;
   compare `src/lean_rustup_toolchains.rs:375`;
   guard `src/lean_no_recursion_tests.rs:369`
 
-- H-2 link to a folder below a mount point read `Gone`
-  This release:
+- H-2 link to a folder below a mount point read `Gone` This release:
   fixed for links;
-  a bind mount spelled another way still open (finding H-2 here)
-  Where in `new/`:
+  a bind mount spelled another way still open (finding H-2 here) Where in `new/`:
   `src/lean_mounts/absence.rs:299-309`,
   `:344-354`,
   `:456-474`,
   `:539-547`;
   `one_folder_in_two_spellings.rs:479-511`
 
-- H-3 clock put back by less than the step forgets the step
-  This release:
+- H-3 clock put back by less than the step forgets the step This release:
   fixed
   Where in `new/`:
   `src/lean_clock.rs:279-318` (`max(0, skew + moved)` at `:292`)
 
-- H-4 unreadable clock record read as a first pass
-  This release:
+- H-4 unreadable clock record read as a first pass This release:
   fixed for an unreadable file;
-  a record cut inside its last number still parses (M-1 here)
-  Where in `new/`:
+  a record cut inside its last number still parses (M-1 here) Where in `new/`:
   `src/lean_clock.rs:472-503`,
   `:609-627`;
   gates `lean_run/mechanism_dispatch.rs:106`,
   `lean_command.rs:257`
 
-- M-1 the recovery's sentence says the journal stays open
-  This release:
+- M-1 the recovery's sentence says the journal stays open This release:
   fixed in words,
   code unchanged on purpose
   Where in `new/`:
@@ -564,8 +556,7 @@ not this release's.
   `journal_recover_one.rs:206`;
   control `journal_abandoned_scope_tests.rs:952`
 
-- M-2 three wires held by no control
-  This release:
+- M-2 three wires held by no control This release:
   fixed;
   the recovery's one deadline read in the control's body,
   the others by name
@@ -579,8 +570,7 @@ not this release's.
   `lean_run_records_tests.rs:551`;
   `tests/lean.rs:1712` (names only for these four)
 
-- M-3 ninth nested start stopped with a repair that does not apply
-  This release:
+- M-3 ninth nested start stopped with a repair that does not apply This release:
   part fixed:
   the line now names the count,
   the variable and two ways out;
@@ -590,8 +580,7 @@ not this release's.
   `arrival_marker.rs:128-150`
 
 - M-4 spelling match cost,
-  record never shrinks
-  This release:
+  record never shrinks This release:
   cost fixed (hashed lookups);
   growth left as a stated limit
   Where in `new/`:
@@ -600,14 +589,12 @@ not this release's.
   growth `remembered_mount_points.rs:20-33`,
   README 2394 to 2404
 
-- L-1 reboot read by a smaller uptime only
-  This release:
+- L-1 reboot read by a smaller uptime only This release:
   left
   Where in `new/`:
   `src/lean_clock.rs:232`
 
-- L-2 sweep budget line names a cause it does not know
-  This release:
+- L-2 sweep budget line names a cause it does not know This release:
   left
   Where in `new/`:
   `src/control_group_sweep.rs:488` (text unchanged but for the lead)
@@ -622,15 +609,13 @@ not this release's.
   `src/bounded_run_deadline_refusal.rs:151-225` (the number `244` is now only in a sentence,
   `:222-224`)
 
-- L-4 clock tolerance measurement does not reconcile
-  This release:
+- L-4 clock tolerance measurement does not reconcile This release:
   left
   Where in `new/`:
   `src/lean_policy.rs:52-64` (unchanged);
   `doc/how-a-pass-tells-its-own-clock.md` still cites a different span
 
-- L-5 README says an unreadable register keeps everything
-  This release:
+- L-5 README says an unreadable register keeps everything This release:
   left
   Where in `new/`:
   `absence.rs:363-367` and `:411-416` have arms for the table and the record only;
@@ -643,16 +628,13 @@ not this release's.
   `src/shadow_identity/start_name_directory.rs:469`,
   `:617` (`metadata.uid() != account`)
 
-- L-7 citation that points outside the crate
-  This release:
-  fixed in words (the path now names the sibling crate)
-  Where in `new/`:
+- L-7 citation that points outside the crate This release:
+  fixed in words (the path now names the sibling crate) Where in `new/`:
   `src/shadow_identity/arrival_marker.rs:104`,
   `:140`,
   `:160`
 
-- L-8 tests that reach `pass_now` write the real `lean-clock`
-  This release:
+- L-8 tests that reach `pass_now` write the real `lean-clock` This release:
   left for the old tests;
   the new ones install a judgement
   Where in `new/`:
@@ -665,14 +647,11 @@ not this release's.
   installed at `:350`,
   `:372`
 
-- L-9 a killed pass leaves `lean-clock.<pid>-<n>.new` for ever
-  This release:
-  left (and now with a sync)
-  Where in `new/`:
+- L-9 a killed pass leaves `lean-clock.<pid>-<n>.new` for ever This release:
+  left (and now with a sync) Where in `new/`:
   `src/lean_progress.rs:366-391`
 
-- L-10 two README sentences say more than the code
-  This release:
+- L-10 two README sentences say more than the code This release:
   left,
   both Where in `new/`:
   README 765 ("reaches no ninth shadow"),
@@ -680,14 +659,12 @@ not this release's.
 
 - L-11 the mount record read,
   extended,
-  written with no lock
-  This release:
+  written with no lock This release:
   left
   Where in `new/`:
   `src/lean_mounts/remembered_mount_points.rs:358-436`
 
-- L-12 README says nothing sees a clock step
-  This release:
+- L-12 README says nothing sees a clock step This release:
   fixed
   Where in `new/`:
   README 2252 to 2264

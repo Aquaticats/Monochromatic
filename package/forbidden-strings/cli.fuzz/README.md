@@ -11,8 +11,7 @@ the strict two-form rule loader,
 and the columnless `PATH:LINE rule=N` scan output.
 Engine-level fuzzing (the `RegexSet` compile,
 serialize,
-and `line_matches`
-paths) lives in the engine's own sidecar at
+and `line_matches` paths) lives in the engine's own sidecar at
 `package/forbidden-strings/core.fuzz` and is not duplicated here.
 CI integration is **deferred**;
 targets are exercised locally and on demand only.
@@ -22,19 +21,15 @@ The rationale and rejected alternatives are recorded in
 ## Prerequisites
 
 - Nightly Rust toolchain.
-   `cargo-fuzz` injects `-Cllvm-args=-sanitizer-coverage-*` flags that only work
-  on nightly,
+   `cargo-fuzz` injects `-Cllvm-args=-sanitizer-coverage-*` flags that only work on nightly,
    and its default AddressSanitizer path emits nightly-only `-Zsanitizer`
   (see [`doc/troubleshooting/cargo-fuzz-nightly-rust.md`](../../../doc/troubleshooting/cargo-fuzz-nightly-rust.md)).
-   The toolchain is managed repo-wide in the root
-  [`mise.toml`](../../../mise.toml) `[tools]` entry
+   The toolchain is managed repo-wide in the root [`mise.toml`](../../../mise.toml) `[tools]` entry
   (`rust = { version = "nightly", components = "rust-src,llvm-tools-preview" }`),
-   so `mise install` provisions nightly (with std sources and the llvm coverage
-  tools) for every crate,
+   so `mise install` provisions nightly (with std sources and the llvm coverage tools) for every crate,
    and tasks run here inherit it.
 - `cargo-fuzz`.
-   Installed automatically by `mise install` from the root
-  [`mise.toml`](../../../mise.toml) `[tools]` entry.
+   Installed automatically by `mise install` from the root [`mise.toml`](../../../mise.toml) `[tools]` entry.
 - A C++ toolchain (clang or gcc).
    `libfuzzer-sys` builds a small C++ runtime that the targets link against.
 - `podman` (or `docker`) for the bounded-container wrapper described below.
@@ -46,8 +41,7 @@ Failures are libFuzzer crashes with a redacted reproducer message
 (input length plus SHA-256,
 never raw bytes).
 
-The targets share a single tuned dictionary at
-`dictionary/forbidden-strings.dict` (one dictionary,
+The targets share a single tuned dictionary at `dictionary/forbidden-strings.dict` (one dictionary,
 not per-target).
 Each target has its own per-target seed corpus under `seed/<target>/`
 (tracked),
@@ -57,14 +51,11 @@ so new discoveries land only in scratch.
 
 ### `fuzz_literal_roundtrip`: syntax-boundary transformer
 
-Drives the real `escape_literal` over arbitrary strings and compiles its
-output as a single-pattern `RegexSet`:
+Drives the real `escape_literal` over arbitrary strings and compiles its output as a single-pattern `RegexSet`:
 the escaped pattern must compile,
 must match the literal itself,
-and must never match empty input (the comment-swallow / empty-matchable
-regression guard).
-A fixed adversarial battery runs once per process so the always-verbose
-boundary cases (spaces,
+and must never match empty input (the comment-swallow / empty-matchable regression guard).
+A fixed adversarial battery runs once per process so the always-verbose boundary cases (spaces,
 leading `#`,
 quotes,
 backslashes,
@@ -74,8 +65,7 @@ newlines) are always exercised.
 ### `fuzz_scan_format`: columnless output contract
 
 Loads a generated two-form ruleset and scans a generated multi-line buffer,
-asserting every finding is exactly `PATH:LINE rule=N` (or the fail-closed
-`PATH: engine error`),
+asserting every finding is exactly `PATH:LINE rule=N` (or the fail-closed `PATH: engine error`),
 the line index is 1-based and within the buffer,
 findings arrive line-ascending,
 and no content byte leaks into the finding (redaction is structural:
@@ -85,10 +75,8 @@ the formatter interpolates only the fixed path and two integers).
 Drives `load_from_text` and `scan_file` over a generated ruleset and buffer:
 a rejected flag fails the load closed,
 `m`/`x` are no-ops,
-a file with no rule line loads nothing (a fixed loader-contract battery pins
-the flag policy every process),
-and reversing the rule order renumbers ids but never changes which positions
-match (rule-order invariance).
+a file with no rule line loads nothing (a fixed loader-contract battery pins the flag policy every process),
+and reversing the rule order renumbers ids but never changes which positions match (rule-order invariance).
 ### `fuzz_embedding`: exact native snapshots
 
 Drives the public scanner over arbitrary Unix pathname bytes and content snapshots.
@@ -103,8 +91,7 @@ and place a literal across the cutoff.
 This target is Unix-only and deliberately does not exercise filesystem cache loading.
 ### `fuzz_cache_envelope`: hostile compiled-artifact framing
 
-Drives the scanner-owned runtime cache decoder with arbitrary artifact bytes and
-arbitrary authoritative source bytes.
+Drives the scanner-owned runtime cache decoder with arbitrary artifact bytes and arbitrary authoritative source bytes.
 Every malformed magic value,
 length,
 identity,
@@ -123,8 +110,7 @@ marker,
 and path tokens.
 The oracle in `src/rules_list.rs` compares every verdict (entries,
 optional flags,
-refusal kind and position)
-with an independently written reference parse,
+refusal kind and position) with an independently written reference parse,
 requires a successful parse to render back to the exact input,
 and pins the single-path case (no comma and no trailing `?`) to one required entry equal to the whole value.
 Committed seeds cover the shared plus optional local pair,
@@ -182,38 +168,32 @@ for exact campaign results and limitations.
 
 ## Corpus and artifact policy
 
-- `seed/<target>/seed-*` -- curated seed files committed to the repo (tracked
-  plainly;
+- `seed/<target>/seed-*` -- curated seed files committed to the repo (tracked plainly;
    no `.gitignore` re-include needed).
    Hand-curated:
    the `fuzz_literal_roundtrip` seeds are the adversarial escaping cases;
    the format-driven targets carry a few small two-form-shaped byte seeds the
   `Arbitrary` decoder expands into a starting corpus.
-   Seed contents must never contain a raw secret-shaped string (the tracked
-  files are scanned by the repo commit gate);
+   Seed contents must never contain a raw secret-shaped string (the tracked files are scanned by the repo commit gate);
    use the crate's byte-escape convention if a fixture ever needs one.
 - `corpus/<target>/` -- libFuzzer's corpus growth (scratch).
    Wholly ignored.
-   The smoke and run tasks pass `corpus/<target> seed/<target>` as explicit
-  corpus dirs;
+   The smoke and run tasks pass `corpus/<target> seed/<target>` as explicit corpus dirs;
    libFuzzer reads both and writes new discoveries only to the first.
 - `artifacts/` -- libFuzzer's crash reproducers.
    Always ignored.
    Open one with `cat artifacts/<target>/crash-*` ONLY in a private session;
-   the artifact bytes are the exact fuzzer-mutated input that triggered the
-  crash and may contain secret-shaped bytes.
+   the artifact bytes are the exact fuzzer-mutated input that triggered the crash and may contain secret-shaped bytes.
 - `coverage/` -- coverage data.
    Ignored.
 - `Cargo.lock`:
    Committed so the fuzz toolchain stays reproducible.
 
-The local deny-list (`../cli/forbidden-strings.local.txt`)
-and its append sibling must NEVER enter the corpus,
+The local deny-list (`../cli/forbidden-strings.local.txt`) and its append sibling must NEVER enter the corpus,
 dictionary,
 or reproducer text.
 There is no automated seeder;
-hand-curated corpus / dictionary / reproducer edits are entirely the
-contributor's responsibility.
+hand-curated corpus / dictionary / reproducer edits are entirely the contributor's responsibility.
 
 ## Crash reproduction and minimization
 
@@ -235,8 +215,7 @@ When a target reports a crash:
     when filing an issue or commit message about the crash,
     NEVER paste raw reproducer bytes.
     The panic message every target prints already includes the redacted
-   fingerprint (input length plus SHA-256) -- that is the reproducer shape to
-   share.
+   fingerprint (input length plus SHA-256) -- that is the reproducer shape to share.
 
 ## Fail-closed boundary
 
@@ -244,12 +223,8 @@ The scanner wraps every `RegexSet::line_matches` call in `std::panic::catch_unwi
 (`src/frx_scan.rs`);
 the engine's own `Cargo.toml` documents that it deliberately installs no
 internal panic guard and expects this caller to provide the boundary.
-A caught engine panic surfaces as the redacted synthetic finding
-`PATH: engine error`,
-which the format-driven targets accept as one of the two documented output
-shapes.
-A genuine panic in a target's own assertion code calls the default hook and
-`abort()`s,
+A caught engine panic surfaces as the redacted synthetic finding `PATH: engine error`,
+which the format-driven targets accept as one of the two documented output shapes.
+A genuine panic in a target's own assertion code calls the default hook and `abort()`s,
 so libFuzzer records a crash.
-`panic = "unwind"` is pinned in this crate's `Cargo.toml` so that boundary keeps
-working under the sanitizer build.
+`panic = "unwind"` is pinned in this crate's `Cargo.toml` so that boundary keeps working under the sanitizer build.

@@ -76,15 +76,13 @@ where npm hard-codes a constant.
 ### Node.js pre-releases
 
 Pre-release Node.js versions (any version with a semver pre-release part,
-such as `27.0.0-alpha.0.0.0`)
-are dropped from the node-releases data before `last 1 node major versions` is evaluated.
+such as `27.0.0-alpha.0.0.0`) are dropped from the node-releases data before `last 1 node major versions` is evaluated.
 npm browserslist with node-releases 2.0.62 resolves that query to only `node 27.0.0-alpha.0.0.0`,
 hiding every `26.x` release;
 this crate resolves it to the `26.x` list.
 The user chose this on 2026-10-30 ("filter pre-releases anyway").
 The source trace,
-the reproduction and the tradeoff are in
-`doc/troubleshooting/browserslist-node-major-prerelease.md`.
+the reproduction and the tradeoff are in `doc/troubleshooting/browserslist-node-major-prerelease.md`.
 A stable release is unaffected:
 only a dash in the version (after removing any `+build` suffix) marks a pre-release.
 
@@ -140,8 +138,7 @@ under the user cache directory.
 Every read re-verifies the bytes.
 A cache miss,
 or an entry that fails verification,
-fetches exactly the pinned tarball from
-`<registry>/<name>/-/<name>-<version>.tgz`,
+fetches exactly the pinned tarball from `<registry>/<name>/-/<name>-<version>.tgz`,
 verifies it,
 and writes it atomically.
 Redirects are not followed,
@@ -177,8 +174,7 @@ the Mise tasks pass `../../../browserslist-data.lock.json`),
 
 The parser for the packed `caniuse-lite` files (`data/agents.js`,
 `data/browsers.js`,
-`data/browserVersions.js`)
-is owned by this crate and accepts exactly the JavaScript literal subset those files use,
+`data/browserVersions.js`) is owned by this crate and accepts exactly the JavaScript literal subset those files use,
 in one linear pass with a bounded nesting depth.
 Anything outside the subset is an error naming the file and the byte offset.
 From `node-releases`,
@@ -194,8 +190,7 @@ in file order.
   orderings,
   comments,
   Node.js version variants,
-  and representative
-  refusals.
+  and representative refusals.
   The reference for the Firefox ESR entry is the locked Mozilla value,
   not npm's constant,
   and the reference for the Node.js entries is npm run on pre-release-free Node.js data.

@@ -14,8 +14,7 @@ sudo usermod -aG libvirt $USER   # re-login after this
 ```
 
 The scripts define the VM through `qemu:///session`;
-root privileges are still
-needed for copying the qcow2 into `/var/lib/libvirt/images/`.
+root privileges are still needed for copying the qcow2 into `/var/lib/libvirt/images/`.
 
 ## Usage
 
@@ -45,8 +44,7 @@ in disposable containers with networking disabled,
 2 GiB of memory,
 and the lowest disk weight (`--blkio-weight` and `--cgroup-conf io.weight=`,
 both from the `lowest_disk_weight` variable of `mise.toml`,
-which a test checks against the shared
-`@monochromatic-dev/container-limit-core` constant;
+which a test checks against the shared `@monochromatic-dev/container-limit-core` constant;
 these rootful containers sit outside the task's unit,
 so the launcher's `IOWeight` never reaches them).
 It prints the version,

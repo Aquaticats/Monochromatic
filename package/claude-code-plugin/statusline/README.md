@@ -48,8 +48,7 @@ The token counter is always 7 characters wide (`TTT,OOO` format) so the display 
 ## Activity word
 
 Replaces Claude Code's built-in spinner verbs,
-which pick random words from a flat list
-with no relation to what Claude is actually doing
+which pick random words from a flat list with no relation to what Claude is actually doing
 ([anthropics/claude-code#33057](https://github.com/anthropics/claude-code/issues/33057)).
 
 The statusline extracts a gerund from the newest assistant prose and thinking summaries
@@ -238,8 +237,7 @@ Rate limit warnings use a "remaining + time-to-reset" framing.
 Instead of "72% used,
 resets at 4pm,
 " the status line shows "28% left (1h23m).
-"
-This answers the natural question:
+" This answers the natural question:
 "How much can I do before it refills?
 "
 
@@ -264,12 +262,10 @@ burn rate is `used_percentage / elapsed`,
 and the projected end-of-window usage is `burn_rate * windowSize`.
 
 When projection exceeds 100%,
-the segment renders in red and appends a `→Z%` marker
-showing the extrapolated total (e.g.,
+the segment renders in red and appends a `→Z%` marker showing the extrapolated total (e.g.,
 `40% left →150% (3h)`).
 Projection is suppressed until usage reaches 5%,
-since extrapolating from a near-zero
-sample at the start of a window produces unstable estimates.
+since extrapolating from a near-zero sample at the start of a window produces unstable estimates.
 
 Two tiers are tracked from the statusline JSON payload:
 
@@ -339,17 +335,14 @@ a read that leaves the display incomplete is reported on stderr through the
 tagged logger in `src/diagnostic-logger.ts`.
 
 Those reports are `debug` records,
-which the logger emits only when `MONOCHROMATIC_VERBOSE=true` is set for the
-command,
+which the logger emits only when `MONOCHROMATIC_VERBOSE=true` is set for the command,
 so an ordinary render writes nothing to stderr.
 A degraded render reports the path it could not read and the caught value,
-which distinguishes a missing settings file from an unparsable one and names
-why an activity word is missing.
+which distinguishes a missing settings file from an unparsable one and names why an activity word is missing.
 
 The logger uses the console sink alone.
 A render is a fresh process,
-so the default file sink would create one log file per render for a cause that
-repeats on every render,
+so the default file sink would create one log file per render for a cause that repeats on every render,
 such as a home directory without a settings file.
 
 ## Installation

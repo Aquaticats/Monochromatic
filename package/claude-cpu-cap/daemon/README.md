@@ -6,10 +6,8 @@ records CPU temperature,
 power and fan samples on this host,
 and watches every Claude Code session's descendants and the host's memory.
 The operating notes (what the limits mean,
-how to tone the cap down or up) are in
-`doc/runbook/claude-cpu-cap.md`;
-the evidence behind the settings is in
-`doc/handover/claude-cpu-cap-and-thermal-watch.md`.
+how to tone the cap down or up) are in `doc/runbook/claude-cpu-cap.md`;
+the evidence behind the settings is in `doc/handover/claude-cpu-cap-and-thermal-watch.md`.
 
 ## What is in the package
 
@@ -78,8 +76,7 @@ the evidence behind the settings is in
   minima and maxima of every sample column between two UTC times.
 - `systemd/claude-cpu-watch.service`:
   the unit;
-  `ExecStart` runs `src/cpu-watch.ts` from this checkout
-  with the `node` on the user manager's `PATH`.
+  `ExecStart` runs `src/cpu-watch.ts` from this checkout with the `node` on the user manager's `PATH`.
 
 ## Overrides
 
@@ -504,25 +501,21 @@ so this package follows the file descriptions and the C sources.
 - Only one file exists (a kernel without BFQ cgroup support,
   or one without iocost):
   that file is written,
-  and the
-  absent one is skipped without a log line.
+  and the absent one is skipped without a log line.
 - The wanted weight is outside a file's range:
   it is moved to the nearest bound,
-  and `IO-WEIGHT-CLAMPED` is logged at
-  `warn` when the file is rewritten.
+  and `IO-WEIGHT-CLAMPED` is logged at `warn` when the file is rewritten.
   The clamped value counts as correct afterwards,
   so the line is not repeated while the file holds it.
 - The cgroup directory does not exist yet (Claude Code creates it in every boot):
   nothing happens (a `debug` line).
 - The cgroup directory exists but holds neither file (its io controller is off):
-  `IO-WEIGHT-UNAVAILABLE` is logged at
-  `warn`,
+  `IO-WEIGHT-UNAVAILABLE` is logged at `warn`,
   naming both paths and where to look.
 - A file cannot be read or written:
   the other file is still tried,
   and `IO-WEIGHT-FAILED` is logged at `error`,
-  naming
-  the file and the system error.
+  naming the file and the system error.
 - The two failure lines repeat on every pass (every 2 seconds) while the condition lasts,
   like `CAP-FILE-INVALID`.
   A weight failure never stops the CPU cap,
@@ -533,8 +526,7 @@ so this package follows the file descriptions and the C sources.
 - The watcher used to write only `io.weight`.
   The live cgroup then showed `io.weight` `default 10` and `io.bfq.weight` `default 100`.
 - `/var/home` is on LUKS over `nvme0n1p6`,
-  and `/sys/block/nvme0n1/queue/scheduler` reads
-  `none mq-deadline kyber [bfq]`,
+  and `/sys/block/nvme0n1/queue/scheduler` reads `none mq-deadline kyber [bfq]`,
   so the disk obeys `io.bfq.weight` only.
   `/sys/fs/cgroup/io.cost.qos` and `io.cost.model` are empty,
   so iocost is not configured.
@@ -580,11 +572,9 @@ where odytty's app ID had become `io.unfinished_works.odytty` and no drop-in mat
 
 `sda` uses `kyber` (`none mq-deadline [kyber] bfq`),
 which reads neither weight file,
-so with iocost off
-no cgroup weight limits I/O to that disk.
+so with iocost off no cgroup weight limits I/O to that disk.
 Two changes would make a weight work there:
-switching its scheduler to `bfq` (a udev rule like
-`/etc/udev/rules.d/61-nvme-bfq.rules`),
+switching its scheduler to `bfq` (a udev rule like `/etc/udev/rules.d/61-nvme-bfq.rules`),
 or enabling iocost for it with `enable=1` in `io.cost.qos`.
 Both need root,
 and both change how every cgroup shares the disk,

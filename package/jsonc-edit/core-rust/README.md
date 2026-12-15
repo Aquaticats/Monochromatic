@@ -5,8 +5,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 Comment-preserving JSONC parse,
 immutable edit and canonical emit for Rust.
 
-This crate is the native sibling of the TypeScript package
-`@monochromatic-dev/jsonc-edit-core-ts`.
+This crate is the native sibling of the TypeScript package `@monochromatic-dev/jsonc-edit-core-ts`.
 Both implement the same supported behavior:
 a JSONC document is an object or array root,
 `//` and `/* */` comments are data rather than discarded trivia,
@@ -70,10 +69,8 @@ The standard library is the only dependency,
 and the crate contains no `unsafe` block.
 `doc/decision/jsonc-edit-rust-foundation.md` records why the parser,
 emitter and exact-number identity are owned here rather than delegated to a published crate,
-and
-`doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
-`doc/audit/tech-jsonc-edit-rust-exact-number-foundation-vet-2026-09-24-e8e0034a.md`
-hold the selection evidence.
+and `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md` plus
+`doc/audit/tech-jsonc-edit-rust-exact-number-foundation-vet-2026-09-24-e8e0034a.md` hold the selection evidence.
 
 ## Status
 

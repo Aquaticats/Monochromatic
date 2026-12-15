@@ -12,8 +12,7 @@ Async iterable helpers.
 
 `mapIterableAsync` is an eager collect-to-array mapper,
 not a lazy async-iterator transform.
-It does not yield
-values one at a time;
+It does not yield values one at a time;
 it starts every `fn` call during iteration,
 then joins them with a single `Promise.all`.
 

@@ -18,8 +18,7 @@ The `openai-fast` extension of this workspace restores a provider model catalog 
 (`FileModelsStore`,
 `dist/core/models-store.js:30`),
 which is how one dead holder stopped every pi run on 2026-11-14,
-described in
-`doc/decision/proper-lockfile-removal.md`.
+described in `doc/decision/proper-lockfile-removal.md`.
 The release callback is synchronous from both entry points,
 so `await release()` in async callers resolves immediately because `await undefined` is non-blocking.
 
@@ -94,8 +93,7 @@ which is the recovery `doc/decision/proper-lockfile-removal.md` records for what
 The takeover record `.<basename>.lock.takeover` arbitrates between callers that find the same dead lock in the same
 instant:
 creating it is atomic,
-so exactly one caller replaces the dead lock and the others are refused with
-`ELOCKED`.
+so exactly one caller replaces the dead lock and the others are refused with `ELOCKED`.
 It is removed when the lock is settled,
 and a takeover record whose own process is proven gone is cleared by the caller
 that finds it.
@@ -107,44 +105,37 @@ When the record is another holding's,
 the lock belongs to someone else and is left alone;
 the caller's `onCompromised` callback is given an error with `code === 'ECOMPROMISED'`.
 Each holding carries a nonce of its own,
-so a release callback kept from an earlier holding of the same file by the same
-process removes nothing either.
+so a release callback kept from an earlier holding of the same file by the same process removes nothing either.
 While the lock is held,
 the same check runs every `stale / 2` milliseconds when the caller passed a callback,
 so a holder learns that its lock is no longer its own before it writes.
 A read that fails is not a lost lock:
 the watch says nothing,
-and the release rethrows the read's error and stays
-un-released,
+and the release rethrows the read's error and stays un-released,
 so a later call retries rather than a live holder being told its lock is gone.
 
 ## Simplifications versus upstream
 
 - **No realpath resolution.
-  **
-  The shim calls `path.resolve` on the target,
+  ** The shim calls `path.resolve` on the target,
    never `fs.realpath`.
   Both pi-coding-agent callsites pass `{ realpath: false }` (verified at `auth-storage.js:51`
    and `settings-manager.js:132`),
    so the shim's behavior matches the only contract exercised in this workspace.
 - **No freshness writes.
-  **
-  Upstream rewrites the lock's mtime on a `stale` interval and treats a lock older than `stale` as abandoned.
+  ** Upstream rewrites the lock's mtime on a `stale` interval and treats a lock older than `stale` as abandoned.
   The shim never writes while it holds,
   because its takeover decision does not depend on age at all:
    the record names the holder,
   and the kernel answers whether that holder exists.
   `stale` bounds the ownership check interval of a held lock and nothing else.
 - **No retry jitter.
-  **
-  Upstream's `retries.randomize` option is ignored;
+  ** Upstream's `retries.randomize` option is ignored;
    backoff is strictly exponential by `factor` from `minTimeout` to `maxTimeout`.
 - **No `lockfilePath` option.
-  **
-  The lock path is always the `.<basename>.lock` sibling.
+  ** The lock path is always the `.<basename>.lock` sibling.
   pi-coding-agent's trust store passes `lockfilePath`,
-  so its lock lands at the sibling of the trust directory
-   rather than at the path it names;
+  so its lock lands at the sibling of the trust directory rather than at the path it names;
   both pi runs of one workspace still share that one lock.
 
 `lockSync` throws `ELOCKED` on first conflict after taking over a dead holder's lock;

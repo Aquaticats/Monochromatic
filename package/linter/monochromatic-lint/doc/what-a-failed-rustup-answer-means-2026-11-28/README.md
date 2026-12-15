@@ -14,15 +14,13 @@ The round is the one that answered the second-pass read of `0.5.2-alpha.26` on 2
 whose Medium 1 was that every non-zero answer was called "not installed",
 skipped with exit `0`,
 and given an install command that fills none of the causes,
-and whose Medium 2 was that the probe could install the library's toolchain
-on a rustup whose auto-install is on.
+and whose Medium 2 was that the probe could install the library's toolchain on a rustup whose auto-install is on.
 
 ## The answers, measured
 
 Each was measured with a scratch `RUSTUP_HOME` and `CARGO_HOME` under the round's scratch folder,
 in `unshare --user --net` so the network was unreachable,
-under a `systemd-run --user --scope --slice=agent-work.slice` scope with
-`MemoryMax=2G`,
+under a `systemd-run --user --scope --slice=agent-work.slice` scope with `MemoryMax=2G`,
 `CPUQuota=100%`,
 `TasksMax=64`,
 `IOWeight=1`,
@@ -52,8 +50,7 @@ env RUSTUP_HOME=<scratch>/rustup CARGO_HOME=<scratch>/cargo RUSTUP_AUTO_INSTALL=
 - The same toolchain file with `RUSTUP_AUTO_INSTALL` unset,
   so rustup 1.29.3 may install:
   exit `1` here only because the network was unreachable,
-  standard error
-  `info: syncing channel updates for nightly-2026-11-21-x86_64-unknown-linux-gnu`
+  standard error `info: syncing channel updates for nightly-2026-11-21-x86_64-unknown-linux-gnu`
   and then
   `error: could not download file from 'https://static.rust-lang.org/dist/2026-11-21/channel-rust-nightly.toml.sha256': ...`
   Nothing was installed:
@@ -95,8 +92,7 @@ read with `gh api repos/rust-lang/rustup/contents/<path>?ref=1.29.3`:
   `custom toolchain '<name>' specified in override file '<path>' is not installed`,
   which names a toolchain that is linked rather than installed.
 - `src/errors.rs:121` is the `ToolchainNotInstalled` message,
-  `toolchain '<name>' is not installed{}` followed by a help line that names
-  ``rustup toolchain install``.
+  `toolchain '<name>' is not installed{}` followed by a help line that names ``rustup toolchain install``.
 - `src/bin/rustup-init.rs:58` is `std::process::exit(1)` for every error,
   which is why each failure above exits `1`.
 - `CHANGELOG.md` at 1.28.1:

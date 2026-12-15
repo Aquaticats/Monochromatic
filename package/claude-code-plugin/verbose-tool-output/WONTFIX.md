@@ -37,10 +37,8 @@ to the terminal so the user can see what Claude sees.
    producing corrupted text.
   Observed:
    `Readi5ilines1m 36s` instead of `Read 5 lines`:
-   the tty marker text
-  was spliced into the middle of ink's summary line.
-- OSC escape sequences (used by `terminal-title`) work because they modify the
-  terminal title bar,
+   the tty marker text was spliced into the middle of ink's summary line.
+- OSC escape sequences (used by `terminal-title`) work because they modify the terminal title bar,
    not the content area.
    Arbitrary visible text does not survive.
 
@@ -64,8 +62,7 @@ to the terminal so the user can see what Claude sees.
 
 - Injects text back into Claude's context budget.
 - Defeats the purpose:
-   the goal was to show content to the user
-  without polluting the model's context.
+   the goal was to show content to the user without polluting the model's context.
 
 ### Workarounds that would work but aren't worth a plugin
 
@@ -80,8 +77,7 @@ to the terminal so the user can see what Claude sees.
   Fragile and platform-specific.
 
 All of these shift the problem to "user must maintain a second terminal,
-"
-which is not meaningfully better than reading the conversation JSON logs.
+" which is not meaningfully better than reading the conversation JSON logs.
 
 ### Root cause
 
@@ -95,8 +91,7 @@ not a bug that can be worked around from a hook.
 
 ### What would actually fix this
 
-An upstream change to Claude Code's renderer that optionally displays
-tool output inline,
+An upstream change to Claude Code's renderer that optionally displays tool output inline,
 controlled by a setting or verbosity level.
 The data is already present in the conversation;
 only the renderer suppresses it.

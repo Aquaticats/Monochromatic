@@ -14,20 +14,16 @@ and literal-`rm`-path blocking.
 
 Claude sometimes polls background agents via `resume` calls instead of waiting
 for automatic completion notifications,
-which wastes context tokens on repeated
-error messages.
+which wastes context tokens on repeated error messages.
 Separately,
-`bun test` misreports under this repo's custom
-`@monochromatic-dev/test-harness-core` harness:
-the harness runs tests as a side
-effect of module import,
+`bun test` misreports under this repo's custom `@monochromatic-dev/test-harness-core` harness:
+the harness runs tests as a side effect of module import,
 so `bun test <file>` prints `PASS` lines and then
 reports `0 pass / 0 fail` (bun's runner finds no `bun:test` registrations),
 which looks like a broken run when every test passed.
 
 General-purpose Agent calls are no longer blocked here.
-The ban was lifted once
-the Claude Code UI let a human observe and message subagent sessions directly;
+The ban was lifted once the Claude Code UI let a human observe and message subagent sessions directly;
 see `doc/decision/general-purpose-subagent-ban.md`.
 
 A session that polls spends a full model turn on a question it already asked,
@@ -56,20 +52,17 @@ The handler implements denial responses for six cases:
 
 2. **Resume blocking**:
     when an Agent call includes a `resume` parameter,
-   it is denied with a message explaining that background agents notify
-   automatically.
+   it is denied with a message explaining that background agents notify automatically.
 
 3. **`bun test` blocking**:
     when a Bash call invokes `bun test`,
-    it is denied
-   with a message directing the caller to `mise run //package/<path>:test:unit`
+    it is denied with a message directing the caller to `mise run //package/<path>:test:unit`
    (or `node <file>` for ad-hoc single-file runs).
 
 4. **Process-name wait loop blocking**:
    when a Bash call runs `pgrep` or `pidof` inside a `while` or `until` loop,
    including inside a `bash -c` script string,
-   it is denied
-   with a message explaining the self-match and pointing at PID-based waits
+   it is denied with a message explaining the self-match and pointing at PID-based waits
    (`timeout 600 tail --pid=<pid> --follow /dev/null`,
    or `systemd-run --user --wait`).
    Straight-line `pgrep` calls and `kill -0 "$pid"` loops stay allowed.
@@ -82,8 +75,7 @@ The handler implements denial responses for six cases:
    `command -p git commit`,
    `env -i git commit`,
    or `env -u PATH git commit`),
-   it is denied
-   with a message naming `git -C <repository-root> <subcommand>` instead.
+   it is denied with a message naming `git -C <repository-root> <subcommand>` instead.
    The repository's `git` on PATH is a wrapper that applies commit-time policies
    and pushes after a commit;
    each of those forms starts the real binary and skips all of them.
@@ -93,15 +85,13 @@ The handler implements denial responses for six cases:
    a substitution,
    or an arithmetic expression,
    or whose target collapsed to a broader path,
-   it is denied
-   with a message naming the command,
+   it is denied with a message naming the command,
    the offending word,
    and the check that fired,
    and that says to write each path literally in a single deletion command.
    A `Write`,
    `Edit`,
-   or `MultiEdit` call is denied when the file it would leave on disk holds such
-   a deletion the file does not hold now.
+   or `MultiEdit` call is denied when the file it would leave on disk holds such a deletion the file does not hold now.
 
 ## Polls and the rows that belong to a call
 
@@ -372,17 +362,14 @@ The rule this enforces is the repository's:
 deletion commands as issued never contain environment variables (`$HOME`,
 `${DIR}`),
 because an unset or empty variable widens what gets deleted.
-What the rule covers is the owner's decision in
-[`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
+What the rule covers is the owner's decision in [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
 `rm`,
 `rmdir`,
 `unlink`,
-`shred` and
-`find -delete`,
+`shred` and `find -delete`,
 plus every target that collapsed to a broader path than it looks like,
 with globs and `~` left allowed.
-The check lives in
-`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
+The check lives in `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
 as `findLiteralRmPaths`,
 `findLiteralRmPathsInCommand`,
 and `literalRmPathFindingsAddedToScriptFile`,
@@ -394,8 +381,7 @@ and the shared package's README lists every form it reads and every form it does
 - **Bash**:
    a command that runs such a deletion with `rm`,
    `rmdir`,
-   `unlink` or
-   `shred`,
+   `unlink` or `shred`,
    including one behind a program wrapper (`sudo`,
    `env`,
    `timeout`,
@@ -438,8 +424,7 @@ and the shared package's README lists every form it reads and every form it does
    so an edit that repairs an old script is never blocked.
 - **Code mode**:
    covered by the three surfaces above rather than by a check of its own.
-   A code-mode script's nested calls arrive as ordinary tool calls with their own
-   `tool_name` and `tool_input`,
+   A code-mode script's nested calls arrive as ordinary tool calls with their own `tool_name` and `tool_input`,
    so a nested `Bash` or `Write` is refused exactly like one the model issued,
    and the script receives the rejection.
    The REPL call itself fires no PreToolUse event,
@@ -473,13 +458,10 @@ So `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
 
 ## Mutating real-Git paths
 
-The check lives in
-`@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
+The check lives in `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
 as `invokesMutatingGitThroughRealGitPath`,
 beside `invokesBunTest`,
-and it reads the executable name from
-`@monochromatic-dev/git-executable-core`
-rather than spelling a path.
+and it reads the executable name from `@monochromatic-dev/git-executable-core` rather than spelling a path.
 Covered spellings include a quoted path,
 `env X=1 /usr/bin/git commit`,
 `sudo /usr/bin/git reset`,
@@ -626,8 +608,7 @@ the workflows and the file-enforcer rules found no other),
 and CI runs it in `.github/workflows/advisory-core.yml`;
 Note 2026-12-06T15:40:00-05:00:
 that workflow was deleted this day,
-and the check is the `committed-file-drift` check of
-`.github/workflows/push-checks.yml`,
+and the check is the `committed-file-drift` check of `.github/workflows/push-checks.yml`,
 which renders the same outputs with the same command;
 its rule kinds (concat,
 mirror,
@@ -694,8 +675,7 @@ and it adds that build to the commit path.
 Ranking:
 A > B > C.
 A beats B because it needs no new rule kind and keeps bundling out of the file renderer.
-B beats C because it checks in CI and by one local command
-instead of adding a bundle build to the commit path.
+B beats C because it checks in CI and by one local command instead of adding a bundle build to the commit path.
 
 From lines 39162 to 39174 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

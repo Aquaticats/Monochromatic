@@ -38,8 +38,7 @@ It is private because the helpers support this monorepo's tests rather than a pu
 
 ## `runOxlintFixture`
 
-`runOxlintFixture` starts the `oxlint` executable on the `PATH`
-with `--format json`,
+`runOxlintFixture` starts the `oxlint` executable on the `PATH` with `--format json`,
 inside `OXLINT_PLUGIN_TEST_ROOT`,
 and parses the JSON it prints.
 It returns the diagnostics whose rule code starts with the requested prefix,

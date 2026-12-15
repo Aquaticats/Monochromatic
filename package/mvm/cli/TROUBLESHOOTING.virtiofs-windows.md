@@ -48,20 +48,17 @@ Despite being called the "all-in-one guest tools" installer:
 - It **does not** install WinFsp
 
 Read that again.
-The "all-in-one" MSI does not install two of the four things
-you need for virtiofs to work.
+The "all-in-one" MSI does not install two of the four things you need for virtiofs to work.
 The naming is a psychological attack.
 
 ## The autounattend FirstLogonCommands race condition
 
-Windows autounattend `<FirstLogonCommands>` execute as `<SynchronousCommand>` entries
-with `<Order>` numbers.
+Windows autounattend `<FirstLogonCommands>` execute as `<SynchronousCommand>` entries with `<Order>` numbers.
 They run sequentially.
 Sounds safe.
 
 The trap:
-mvm's template creation code calls `waitForGuestAgent()` which polls
-the QEMU guest agent channel.
+mvm's template creation code calls `waitForGuestAgent()` which polls the QEMU guest agent channel.
 The moment the guest agent service starts (Order 2 in our case),
 `waitForGuestAgent` returns and the template code **immediately shuts down the VM**
 to proceed with the VirtIO disk bus switchover.
@@ -71,8 +68,7 @@ They are registered,
 they appear in the setup log as "Set command",
 and they vanish into the ether when the VM powers off.
 
-This is why WinFsp and the real VirtioFsSvc setup are done via `guest-exec` after
-the agent is up.
+This is why WinFsp and the real VirtioFsSvc setup are done via `guest-exec` after the agent is up.
 Autounattend still contains a best-effort Order 3 service start,
 but template creation does not rely on that command completing.
 
@@ -80,8 +76,7 @@ but template creation does not rely on that command completing.
 
 Windows Installer (`msiexec`) enforces a global mutex.
 Only one MSI installation can run at a time.
-If you chain two `Start-Process msiexec ... -Wait` calls in the same PowerShell command
-inside a `<CommandLine>`,
+If you chain two `Start-Process msiexec ... -Wait` calls in the same PowerShell command inside a `<CommandLine>`,
 the second one may silently fail to start
 or produce no log file whatsoever.
 
@@ -94,8 +89,7 @@ Check whether another `msiexec` is still holding the mutex from a previous insta
 
 ## The CommandLine length bomb
 
-If you try to combine too many operations into a single `<CommandLine>` element
-in the autounattend XML,
+If you try to combine too many operations into a single `<CommandLine>` element in the autounattend XML,
 Windows Setup will fail with:
 
 > Windows could not complete the installation.
@@ -121,11 +115,9 @@ PowerShell hash literal syntax `@{ key = value }` works on a single line
 for simple cases:
 `@{ memory = "4G"; cpus = 4 }`.
 
-Multi-line hash literals with nested `@{}` blocks **require actual newlines**
-between entries.
+Multi-line hash literals with nested `@{}` blocks **require actual newlines** between entries.
 Semicolons are not equivalent.
-PowerShell will report
-`The hash literal was incomplete` and point to what looks like valid syntax.
+PowerShell will report `The hash literal was incomplete` and point to what looks like valid syntax.
 
 If you are constructing PowerShell commands by joining array elements with `'; '`,
 switch to `'\n'` when hash literals are involved.
@@ -145,12 +137,10 @@ The `exit $LASTEXITCODE` forwards the real exit code.
 
 ## mise.exe requires the Visual C++ runtime
 
-`mise.exe` (and probably many other Rust-compiled Windows binaries) requires
-`vcruntime140.dll`.
+`mise.exe` (and probably many other Rust-compiled Windows binaries) requires `vcruntime140.dll`.
 Windows Server Core does not include it.
 The error code is `0xC0000135` (`STATUS_DLL_NOT_FOUND`),
-which surfaces as exit code
-`-1073741515` with completely empty stdout and stderr.
+which surfaces as exit code `-1073741515` with completely empty stdout and stderr.
 
 Fix:
 install the VC++ redistributable before running mise:
@@ -212,8 +202,7 @@ Use the GitHub API to enumerate release assets and find the `.msi` that is not `
 
 ## The guest-file-write chunk size limit
 
-The QEMU guest agent `guest-file-write` command accepts base64-encoded data
-in the `buf-b64` field.
+The QEMU guest agent `guest-file-write` command accepts base64-encoded data in the `buf-b64` field.
 This data is passed via `virsh qemu-agent-command`
 which serialises the entire JSON payload as a command-line argument.
 

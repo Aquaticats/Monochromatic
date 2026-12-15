@@ -2,8 +2,7 @@
 
 `rust-toolchain.toml` is option K's file,
 copied from `../../m5-option-k-end-to-end/library-rust-toolchain.toml`,
-whose content is identical and whose folder
-kept it first.
+whose content is identical and whose folder kept it first.
 
 M7's linter configuration (`monochromatic-lint-k.config.jsonc`,
 which selected only the closure rule with the

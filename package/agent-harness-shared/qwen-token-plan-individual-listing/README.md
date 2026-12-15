@@ -1,19 +1,16 @@
 # @monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing
 
-Harness-neutral Qwen Token Plan individual listing core shared by the DSH and
-pi qwen-token-plan-individual plugins:
+Harness-neutral Qwen Token Plan individual listing core shared by the DSH and pi qwen-token-plan-individual plugins:
 the curated facts table,
 listing-to-models mapping with sibling-facts fallback,
 thinking-level expansion,
 the checked-in listing snapshot,
 and the bounded listing fetch.
-It lives under `package/agent-harness-shared/` because two agent harnesses
-consume it
+It lives under `package/agent-harness-shared/` because two agent harnesses consume it
 (the DSH plugin `package/dsh-plugin/qwen-token-plan-individual`
 and the pi plugin `package/pi-plugin/qwen-token-plan-individual`),
 and it carries no Pi types and no DSH types:
-each harness projects the same facts
-onto its own model profile shape.
+each harness projects the same facts onto its own model profile shape.
 The design record is
 [`doc/planning/qwen-token-plan-individual-provider.md`](../../doc/planning/qwen-token-plan-individual-provider.md),
 whose "Shared core export surface" pins the names below.
@@ -95,8 +92,7 @@ workspace consumers use `/ts` for their source
  and pi's schema defaults,
  in listing order.
 - `expandQwenTokenPlanThinkingLevelMap`:
- one efforts dict to the fully decided
-`QwenTokenPlanThinkingLevelMap`,
+ one efforts dict to the fully decided `QwenTokenPlanThinkingLevelMap`,
  declared levels carrying their wire spelling,
  declared `null` staying absent ("send nothing"),
  undeclared levels pinning `null`,
@@ -161,8 +157,7 @@ newer to older"):
 - An id with no row walks its older siblings
  (same family key,
  nearest older first,
- ordering by the listing's `created` when present
- else parsed versions),
+ ordering by the listing's `created` when present else parsed versions),
  and each empty field fills from the first sibling that has it:
  an understating floor.
  Media rows never join the walk.
@@ -182,24 +177,20 @@ newer to older"):
 ## Snapshot
 
 The snapshot is the listing membership fetched from
-`https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models`
-at 2026-11-11T05:00:34-05:00,
+`https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models` at 2026-11-11T05:00:34-05:00,
 keeping each id and its `created` stamp.
-The `refresh-snapshot` task re-fetches the live listing and the models.dev
-`alibaba-token-plan` slice,
+The `refresh-snapshot` task re-fetches the live listing and the models.dev `alibaba-token-plan` slice,
 rewrites `src/snapshot.ts`,
 and prints the drift it would change
 (new ids without facts rows,
 retired ids,
 facts the models.dev slice contradicts).
-It reads the API key from `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY`
-in the environment.
+It reads the API key from `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` in the environment.
 
 ## Test fixtures
 
 `src/test-fixtures/fixture.pi-ai-qwen-token-plan-individual-catalog.ts`
-holds the 10 builtin `qwen-token-plan-individual` rows copied verbatim from
-pi-ai 1.5.2
+holds the 10 builtin `qwen-token-plan-individual` rows copied verbatim from pi-ai 1.5.2
 `dist/providers/data/qwen-token-plan-individual.json`
 (extracted 2026-11-11),
 every field included
@@ -231,8 +222,7 @@ and the frozen record stays a record.
 
 [`mise.toml`](mise.toml) defines this package's tasks.
 Run one from this directory with `mise run <task>`,
-or from the repository root as
-`mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:<task>`.
+or from the repository root as `mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:<task>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build`

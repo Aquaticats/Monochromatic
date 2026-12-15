@@ -2,16 +2,14 @@
 
 Recorded 2026-11-27T03:17:19-05:00 by the round
 `issue-6550-non-utf8-directory-control-runs-on-a-utf8only-build-folder`,
-on branch
-`fix/cargo-shadow-cli-issue-6550-non-utf8-directory-control-runs-on-a-utf8only-build-folder`,
+on branch `fix/cargo-shadow-cli-issue-6550-non-utf8-directory-control-runs-on-a-utf8only-build-folder`,
 from `main` `2939b47565`.
 Not approved and not final.
 
 The paths this record quotes are the ones it was captured with.
 `refactor/cargo-shadow-cli-lib-rs-is-under-the-line-budget-with-room-for-the-modules-to-come` (2026-11-27)
 moved both controls from the crate root beside the modules they test,
-so the same tests are now
-`journal::journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly` and
+so the same tests are now `journal::journal_tests::a_manifest_path_that_is_not_utf8_is_recovered_exactly` and
 `journal_recover::journal_recover_tests::an_unready_journal_of_a_manifest_that_is_not_utf8_is_kept_when_that_manifest_cannot_be_made_durable`,
 and the captured lines below are kept as captured.
 
@@ -24,8 +22,7 @@ and the case's fixture lives in `test-scratch` beside the test executable
 three levels above the binary).
 Cargo here writes artifacts under `/home/user/.cargo/build/{workspace-path-hash}`
 (`/home/user/.cargo/config.toml`),
-so that fixture root is
-`/home/user/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch`
+so that fixture root is `/home/user/.cargo/build/d0/f9fc13fabb04d0/debug/build/monochromatic-cargo-shadow/test-scratch`
 for a debug build of this worktree,
 on the dataset `zpcachyos/nosnap/cargo-build`
 (`findmnt --target <that folder> --output TARGET,SOURCE,FSTYPE`),
@@ -68,8 +65,7 @@ the control runs as it always did,
 in the test's own process.
 Where it does not,
 the same test binary is started again for that one test
-(`--exact <the running thread's name>`)
-inside `unshare --user --map-root-user --mount --propagation private`,
+(`--exact <the running thread's name>`) inside `unshare --user --map-root-user --mount --propagation private`,
 and the inner half mounts a tmpfs at the fixture root
 after proving from `/proc/self/uid_map` that its id 0 stands for another id outside.
 The mount lives in that namespace alone:
@@ -81,8 +77,7 @@ This is the answer two sibling packages wrote for the same refusal:
 `package/forbidden-strings/cli/tests/support/fixture_root_taking_any_name.rs` (issue 6491).
 Both mount with `libc`;
 this crate has no `libc` and already depends on `rustix`,
-so the mount is `rustix::mount::mount` (the `mount` feature is on for that reason)
-and the refusal is `Errno::ILSEQ`.
+so the mount is `rustix::mount::mount` (the `mount` feature is on for that reason) and the refusal is `Errno::ILSEQ`.
 Unlike the wrapper's copy it sets no `SECURE_NOROOT`:
 the only program this control starts is its own test binary.
 
@@ -94,8 +89,7 @@ cargo-shadow tests: not run [<the test>]: the file system at <root> refuses a na
 ```
 
 The `test` task reads that line (`src/cgroup_test_support.rs` holds its prefix),
-so such a run reports the control as one that did not run instead of as a defect of the
-recovery,
+so such a run reports the control as one that did not run instead of as a defect of the recovery,
 and its degraded run leaves the control out of its totals.
 
 ## Green on this host
@@ -125,8 +119,7 @@ The same command for the new control below printed the same shape.
 
 ## The release code held the same assumption
 
-`journal_unready_verdict::unready_verdict` returned the live files to make durable as
-`Vec<String>`,
+`journal_unready_verdict::unready_verdict` returned the live files to make durable as `Vec<String>`,
 and `journal_unready::recover_unready` handed each one to `make_durable` through `Path::new`.
 A manifest whose name is not UTF-8 therefore reached the barrier as the text a lossy
 conversion spells (`odd-\u{FFFD}-dir`).
@@ -209,8 +202,7 @@ with the host's load average near 138 both times.
 
 `main` is `origin/main` `2eb4228f0f`,
 the split round for this package merged,
-extracted with `git archive` into the round's scratch folder so the repository's own files
-stand around the package,
+extracted with `git archive` into the round's scratch folder so the repository's own files stand around the package,
 and run with the task's own command (`cargo nextest run --release --no-fail-fast`):
 
 ```text
@@ -245,8 +237,7 @@ it fails in some runs and passes in others.
 
 Run on 2026-11-27 in `package/cargo-shadow/cli`,
 each once,
-each inside its own `systemd-run --user --scope --slice=agent-work.slice` with
-`MemoryMax`,
+each inside its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec`,
@@ -265,12 +256,10 @@ on a host whose load average was about 138:
 - `mise run //package/cargo-shadow/cli:test`:
   exit 100 on the summary line above,
   whose fourteen failures are all `main`'s and another issue's;
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli`
-  from the worktree root:
+- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli` from the worktree root:
   one warning,
   `rust/avoidable-closure`,
-  which says the Dylint driver for this toolchain is absent and that nothing in this package
-  was checked by that rule,
+  which says the Dylint driver for this toolchain is absent and that nothing in this package was checked by that rule,
   and no finding on any line of this change.
 
 What was not run,

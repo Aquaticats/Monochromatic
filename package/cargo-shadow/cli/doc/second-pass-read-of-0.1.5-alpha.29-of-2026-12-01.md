@@ -17,8 +17,7 @@ for the coordinating session that released `cargo-shadow` 0.1.5-alpha.29.
 The crate has no `SPEC.md` (its folder holds `README.md`,
 `doc/`,
 `src/` and `tests/`),
-so the README and `doc/` are its
-whole written contract.
+so the README and `doc/` are its whole written contract.
 Only the owner declares completion.
 This read changed no file of the repository and started nothing:
 no build,
@@ -74,8 +73,7 @@ and lines 1030 to 1390,
 1948 to 2330,
 and 2388 to 2990),
 `doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` (all headings,
-and the sections of the alpha.27 and
-alpha.28 reads),
+and the sections of the alpha.27 and alpha.28 reads),
 `src/lean_mounts.rs` (line 96 to the end),
 `src/lean_progress.rs` (the staged write),
 `src/lean_keyed_folder.rs` (the ledger writer,
@@ -134,8 +132,7 @@ seven are mended and held,
 one is mended in code with a false sentence beside it (L-3,
 see M-1 here),
 one stands as the limit it named (L-1),
-and one (M-3) is mended for four of its five states with the
-fifth the owner's question.
+and one (M-3) is mended for four of its five states with the fifth the owner's question.
 The table is in "The earlier read's findings,
 one by one".
 
@@ -170,8 +167,7 @@ one by one".
   not yet pinned) reads as `now - modified` older by the whole step,
   so a step longer than what is left of that nightly's seven days takes it out of its grace
   (one changed two days ago needs a step above five days;
-  one installed this hour needs a step above seven)
-  and the pass runs `rustup toolchain uninstall` on it.
+  one installed this hour needs a step above seven) and the pass runs `rustup toolchain uninstall` on it.
   A person sees "retired toolchain nightly-..." and the cost is one toolchain download.
 - Words it contradicts:
   README line 2764 ("A step forward is subtracted from every age the pass judges"),
@@ -219,8 +215,7 @@ one by one".
   and `tests/lean.rs:1071`,
   a link to `mnt`).
   The walk upward in `not_mounted_at_or_above` takes the ancestors of the path as it is spelled,
-  never the ancestors of the
-  folder it resolves to.
+  never the ancestors of the folder it resolves to.
   Take `/data` recorded as a mount point whose file system is away,
   a stray `/data/x/y` that holds an entry,
   a link `~/b` to `/data/x/y`,
@@ -246,43 +241,36 @@ one by one".
   the build base as the configuration spells it (`configured_base`,
   from `$CARGO_HOME/config.toml`),
   a prerequisite a dependency-information file lists (as the compiler wrote it;
-  whether cargo canonicalises those paths
-  was not checked here),
+  whether cargo canonicalises those paths was not checked here),
   and a registered checkout or worktree (`lean_checkouts.rs`).
   What a person sees is a tree whose lead is `~/b/...` going at the seven-day bar
   (`its prerequisite ... is gone`),
   or,
-  for a base `~/build` linked to a folder below the mount point whose recreated
-  `toolchain` folder holds an entry,
+  for a base `~/build` linked to a folder below the mount point whose recreated `toolchain` folder holds an entry,
   every ledger read as absent and the nightlies they pin retired
   (`pin_sources.rs:296` to `362`:
-  `absent_file_system_at(base)` and `absence_of(base/toolchain)` both compare spelled
-  ancestors only).
+  `absent_file_system_at(base)` and `absence_of(base/toolchain)` both compare spelled ancestors only).
   On this account the measured base holds no link
   (`second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
   "What the round left,
   and why":
-  `readlink -f` of the home
-  folder,
+  `readlink -f` of the home folder,
   `~/.cargo`,
   `~/.cargo/build` and `~/.cargo/build/toolchain` returned each of them),
   so the base shape does not apply here today.
 - Words it contradicts:
   README 2248 to 2251 ("a path reached through a symbolic link is matched with the record by the folder rather than by the
   bytes of its spelling"),
-  the alpha.28 section of `second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` (the
-  first state,
+  the alpha.28 section of `second-pass-reads-of-the-alpha-releases-what-each-confirmed.md` (the first state,
   "Closed ... following the links of the part of the path that is there"),
   and `doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md` ("What this does not cover",
   the link paragraph).
   The README names only the bind mount as unmatched.
 - How a round shows it red:
   `install(MountTable::from_parts(nothing(), nothing(), names(&[&mount_point])))`,
-  a stray folder with one file at
-  `mount_point/sub`,
+  a stray folder with one file at `mount_point/sub`,
   a link to `mount_point/sub`,
-  `absence_of(&link.join("ws"))` must be
-  `MaybeNotMounted { folder: mount_point, why: APassSawItMounted }`,
+  `absence_of(&link.join("ws"))` must be `MaybeNotMounted { folder: mount_point, why: APassSawItMounted }`,
   and today it is `Gone`.
   The mend is to walk the ancestors of `resolved(folder)` as well.
 - Read or reasoned:
@@ -335,12 +323,10 @@ one by one".
   the mount record's rule is that a record that cannot be read keeps every absence open (`absence.rs:386`).
   The clock record's rule is the opposite:
   a record that cannot be read (a mode that denies it,
-  `read_unlinked_small_text`
-  refusing a link or a pipe at the name,
+  `read_unlinked_small_text` refusing a link or a pipe at the name,
   an I/O error,
   a record cut short by a power loss,
-  `lean_progress.rs:432` to `442`
-  has no `fsync`) reads as a first pass,
+  `lean_progress.rs:432` to `442` has no `fsync`) reads as a first pass,
   trusts the wall clock,
   prints nothing,
   and rewrites the record with no step.
@@ -365,8 +351,7 @@ one by one".
 - How a round shows it red:
   a control with a step of 3 days in `lean-clock` and then the file made unreadable (a directory at the name),
   `lean run --dry-run --only trees` against a tree 3 days idle past its bar:
-  it must keep the tree and say the record could not
-  be read;
+  it must keep the tree and say the record could not be read;
   today it removes.
 - Read or reasoned:
   read.
@@ -377,8 +362,7 @@ one by one".
 
 - Where:
   `src/journal_abandoned_scope.rs:452` to `461` (the line,
-  which says "the journals holding them are left open for a later
-  run"),
+  which says "the journals holding them are left open for a later run"),
   the constant's doc at `:84` to `97` ("leaves the journal open ... the next run in the workspace asks about
   them again"),
   README 1162 to 1166 ("leaves the journal open and prints one line ... which a later run asks about again"),
@@ -434,8 +418,7 @@ one by one".
   the only control that makes a step reach a removal is `tests/lean.rs:1127`,
   for trees.
   Putting `now_seconds()` back at `lean_run_steps.rs:123`,
-  `:374` or `lean_run_records_glue.rs:58` leaves the whole suite
-  green (nothing sets a step for those mechanisms;
+  `:374` or `lean_run_records_glue.rs:58` leaves the whole suite green (nothing sets a step for those mechanisms;
   `lean_clock::install` has no caller).
   H-1 is what that hole let through for the toolchains.
 - The recovery's one budget:
@@ -462,8 +445,7 @@ one by one".
   no longer `arrival_at_this_process`).
   Every shadow start under a running cargo (a build script,
   `cargo xtask`,
-  a test that runs `cargo`) adds one to the count
-  its environment inherited,
+  a test that runs `cargo`) adds one to the count its environment inherited,
   so a process tree of nested cargo runs nine deep gets exit status 2.
   Before this release the count restarted at one for a process the marker was not meant for,
   so nesting was unbounded.
@@ -499,15 +481,13 @@ one by one".
 
 - Where:
   `src/lean_mounts/absence.rs:475` to `504` (`not_mounted_at_or_above`,
-  three `named_point` calls for every ancestor of every
-  path asked about,
+  three `named_point` calls for every ancestor of every path asked about,
   a path that is there included,
   `:283` to `290`),
   `:584` to `597` (`named_point`,
   a scan of every name of the reading),
   `src/lean_mounts/one_folder_in_two_spellings.rs:76` to `148` (two lookups of a thread-local map,
-  each cloning an
-  `Option<PathBuf>`,
+  each cloning an `Option<PathBuf>`,
   for every pair whose bytes differ),
   and `src/lean_mounts/remembered_mount_points.rs:161` to `195` (a pass adds every directory the mount table shows and drops
   none).
@@ -530,11 +510,9 @@ one by one".
   it lets the pass judge fewer trees before its own deadline (5 h).
 - How a round shows it red:
   a fixture with several thousand recorded mount points and a few thousand trees,
-  timed against the alpha.28 binary with a
-  same-binary control (`TVC`,
+  timed against the alpha.28 binary with a same-binary control (`TVC`,
   `QNB`);
-  a one-line mend is to look the resolved ancestors up in a set instead of resolving
-  every name against every ancestor.
+  a one-line mend is to look the resolved ancestors up in a set instead of resolving every name against every ancestor.
 - Read or reasoned:
   read the code;
   the size of this account's record and the cost were not measured.
@@ -547,8 +525,7 @@ one by one".
 If the last pass of the earlier boot began at uptime U1 and the first pass of the next boot begins at an uptime above U1
 (a long pass that began early and was cut by the reboot,
 a service that starts late),
-the move is
-`(time left in the old boot) + (time off) + U1`,
+the move is `(time left in the old boot) + (time off) + U1`,
 which reads as a step forward of that size.
 The direction is keep,
 so nothing is removed wrongly,
@@ -557,8 +534,7 @@ but one false line names a step that never happened and the step stays counted f
 Red:
 `judge(Some(&record at uptime 100), wall + 2 * DAY, Some(5_000))` must not read a step when the record's boot is not the
 current one,
-and the record should carry the boot's own identity (`/proc/sys/kernel/random/boot_id`) so a reboot is told
-by it,
+and the record should carry the boot's own identity (`/proc/sys/kernel/random/boot_id`) so a reboot is told by it,
 not by a smaller number.
 Reasoned,
 not run.
@@ -579,11 +555,9 @@ Harmless;
 words only.
 Red:
 a control with a stand-in manager that answers each stop in 600 ms and twenty leftovers,
-asserting the line does not say a
-stop "was not answered in time";
+asserting the line does not say a stop "was not answered in time";
 and one with a first scope left that the step skips,
-asserting the count names only scopes it
-would have asked about.
+asserting the count names only scopes it would have asked about.
 Read (the code at the lines named);
 not run.
 
@@ -631,8 +605,7 @@ not run.
   there is no control that runs a stand-in answering 243 through `detect_route`.
 - Red:
   a stand-in `systemctl` answering `Version=v255.1` (or one failing once,
-  then answering 262) driven through
-  `detect_route`:
+  then answering 262) driven through `detect_route`:
   today the first refuses the route with the answer quoted and the second takes the weaker path.
 - Read the code and the controls;
   the `v` spelling and a distribution's `Version=` were not checked,
@@ -699,8 +672,7 @@ as this package's record (`:112` and `:114` say "this package's `doc/`");
 it is in `package/mpm-shadow/cli/doc/` only (checked with `git cat-file` at the tag).
 The shared test `shadow_identity_tests.rs:936` reaches it with `include_str!("../../../mpm-shadow/cli/doc/...")`,
 so this crate's control reads a sibling crate's file,
-and the file the copies of the rule cite is not in three of the four
-crates that carry them.
+and the file the copies of the rule cite is not in three of the four crates that carry them.
 Red:
 `tests/shadow_identity_copies.rs` could check that every doc path a shared file cites exists in each crate that carries
 the file;
@@ -713,8 +685,7 @@ not run.
 `src/lean_age_pass_tests.rs:48`,
 `:185` and `:262` call `sweep_and_cap(.., state, ..)` in the test process;
 `sweep_and_cap` reads `crate::lean_clock::pass_now()` (`lean_run_steps.rs:123`),
-which reads and writes
-`state_directory()` from `XDG_STATE_HOME` or `HOME` (`lean_clock.rs:438` to `447`),
+which reads and writes `state_directory()` from `XDG_STATE_HOME` or `HOME` (`lean_clock.rs:438` to `447`),
 not the `state` handed in.
 No test sets either variable.
 `THR` says state-mutating verification uses disposable fixtures.
@@ -737,34 +708,28 @@ not run.
 See the section "What a killed process leaves".
 The one persistent leftover is `lean-clock.<pid>-<n>.new`,
 which nothing removes,
-plus the start-name folders that an exec
-start always leaves until another shadow starts.
+plus the start-name folders that an exec start always leaves until another shadow starts.
 Red:
 a control that kills a pass between the staging create and the rename (a failpoint,
-as the crate uses elsewhere) and
-asserts a later pass either removes the staging name or says it is there.
+as the crate uses elsewhere) and asserts a later pass either removes the staging name or says it is there.
 Read;
 not run.
 
 #### L-10: two README sentences that say a little more than the code
 
 - "a chain of programs that keep handing the call on ... reaches no ninth shadow" (README 744):
-  the count travels in the
-  environment,
+  the count travels in the environment,
   so a program in between that clears it (`env --ignore-environment`,
-  which this crate's own launcher uses
-  at README 1191 to 1192,
+  which this crate's own launcher uses at README 1191 to 1192,
   or a `sudo`) starts the count again.
   The same-name stop still ends a ring of one name.
 - README 2874 to 2878 says a record "older than a boot" trusts the clock "and says nothing";
   `lean_clock.rs:215` to `233` prints a line when a step was being counted.
 - Red:
   for the first,
-  the ring fixture with `env --ignore-environment` between two shadows must end at the cap if the sentence
-  is true;
+  the ring fixture with `env --ignore-environment` between two shadows must end at the cap if the sentence is true;
   for the second,
-  `a_machine_that_booted_since_the_last_pass_compares_nothing_and_forgets_the_step` already asserts
-  the line,
+  `a_machine_that_booted_since_the_last_pass_compares_nothing_and_forgets_the_step` already asserts the line,
   so the README is what is wrong.
 - Read;
   not run.
@@ -777,15 +742,13 @@ add,
 `save_staged`.
 Each write is an atomic rename (`NLK` is met for the file),
 but two passes that read the same record,
-each add a different
-mount point and write,
+each add a different mount point and write,
 leave the later writer's file,
 which lacks the earlier one's line.
 The doc says "nothing is ever dropped" (`:153` to `155`) and the README says a pass "drops none" (README 2861).
 `run_lean` is the only caller,
 and the service runs one pass at a time,
-so the race needs a person's `lean run` beside a
-service pass;
+so the race needs a person's `lean run` beside a service pass;
 the window is milliseconds.
 If the line lost is a file system seen once and then unmounted before another pass saw it,
 the next pass reads its absence
@@ -800,11 +763,9 @@ not run.
 #### L-12: README 2091 to 2096 still says nothing sees a clock step and that the answer is the owner's
 
 `README.md:2091` to `2096` ("Idleness is read from the file times and the pass's own clock,
-so a clock stepped weeks forward
-puts every tree past its bar at once.
+so a clock stepped weeks forward puts every tree past its bar at once.
 Nothing in the pass sees that,
-and a persisted reference that a step is measured against
-is the owner's decision and not this reader's,
+and a persisted reference that a step is measured against is the owner's decision and not this reader's,
 which is why it is stated here and not fixed").
 This release adds that persisted reference (`lean-clock`) and says so at README 2754 to 2766 and 2866 to 2880;
 the older paragraph was not changed and now contradicts them,
@@ -892,8 +853,7 @@ The earlier read is `doc/second-pass-read-of-0.1.5-alpha.28-of-2026-11-30.md`.
   I read the new recovery controls (launcher alive,
   launcher that cannot be told,
   unreadable `groups` file,
-  the order of the
-  gate) and the sweep's (refusal line,
+  the order of the gate) and the sweep's (refusal line,
   no peak,
   stamp the clock cannot place,
   last look,
@@ -907,11 +867,9 @@ The earlier read is `doc/second-pass-read-of-0.1.5-alpha.28-of-2026-11-30.md`.
   mended (`d0c380001f`):
   I checked `five seconds ... a scope` (README 1161),
   the ratio containment (1876 to 1880),
-  the
-  residual-risk paragraph against `scope.c` (verified above),
+  the residual-risk paragraph against `scope.c` (verified above),
   the launcher line in `control_group.rs`,
-  the stall ceiling in
-  `bound_and_error.rs`,
+  the stall ceiling in `bound_and_error.rs`,
   the 20.56 ms median in `SWEEP_GRACE`'s doc,
   and the peak-less unit (README 1780 to 1787).
   The citation of a non-existent test file is gone.
@@ -919,11 +877,9 @@ The earlier read is `doc/second-pass-read-of-0.1.5-alpha.28-of-2026-11-30.md`.
   the marker rule's text:
   mended (`5d01fd64c9`);
   the module doc of `arrival_marker.rs` now names the two kinds of reader,
-  and all three
-  tail-cutting releases it names (mpm-shadow alpha.30,
+  and all three tail-cutting releases it names (mpm-shadow alpha.30,
   pnpm-shadow alpha.3,
-  search-shadow alpha.3) are older than the by-name
-  releases that exist at the time of this read
+  search-shadow alpha.3) are older than the by-name releases that exist at the time of this read
   (`monochromatic-mpm-shadow-v0.2.7-alpha.32` 09:24:02Z,
   `search-shadow-v0.2.3-alpha.4` 09:29:35Z,
   `pnpm-shadow-v0.1.3-alpha.4` 09:34:46Z,
@@ -975,8 +931,7 @@ records and Podman passes (see "Not verified").
   which happens only for a relative path:
   `Gone` (`:312`).
 - A mount point named by a register or the record lies between the path and the nearest folder,
-  and nothing is mounted
-  there (`:325` to `337`):
+  and nothing is mounted there (`:325` to `337`):
   keeps.
 - The mount table cannot be read (`:346`):
   keeps.
@@ -1035,8 +990,7 @@ no arm (L-5).
   and the base is there:
   judged by its ledgers.
   A base reached through a link to a folder below a recorded mount point:
-  judged by its ledgers although its file system may be
-  away (H-2).
+  judged by its ledgers although its file system may be away (H-2).
 
 ### The clock (`src/lean_clock.rs:166` to `296`)
 
@@ -1049,8 +1003,7 @@ no arm (L-5).
   forgets any step,
   says so when there was one.
 - Wall moved forward by more than 60 s beyond the boot clock:
-  the step is added and subtracted from every age that reads
-  `pass_now()`:
+  the step is added and subtracted from every age that reads `pass_now()`:
   trees,
   units (age rule,
   older-compiler sweep,
@@ -1110,8 +1063,7 @@ A consumer given a `now` earlier than a file's own time keeps it:
   pins by the absence rule (H-2 for a link base).
 - Trash (`lean_removal/trash_sweep.rs:223`):
   no age;
-  deletes entries whose names are a claim's three-number shape and leaves
-  the rest.
+  deletes entries whose names are a claim's three-number shape and leaves the rest.
   No wrong removal found;
   unchanged by this release.
 
@@ -1157,8 +1109,7 @@ then each unit):
   after one more `populated` read (`:514` to `517`).
   This includes a run that has just ended (the line does not claim whose it was,
   `:319`),
-  and a unit of this name another tool
-  made;
+  and a unit of this name another tool made;
   both are named limits.
 - `peak` 0,
   the unit not `active` (starting,
@@ -1192,8 +1143,7 @@ then each unit):
 
 No state of the sweep stops a unit with a member,
 a unit of another account (the manager is `--user`),
-or a unit of another
-slice.
+or a unit of another slice.
 The states where a person may not expect a stop are the two named limits above.
 
 The recovery (`journal_abandoned_scope.rs:421` to `505`):
@@ -1201,8 +1151,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
 - Open journal with a launcher recorded gone,
   a scope directory present,
   `populated 0`,
-  a name of the shape
-  `cargo-shadow-<token>.scope`:
+  a name of the shape `cargo-shadow-<token>.scope`:
   one stop,
   bounded at 5 s or what the 10 s budget leaves (`:438` to `472`).
 - Launcher alive,
@@ -1211,8 +1160,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
   another view,
   another kind of unit,
   a member,
-  an unreadable `groups`
-  file:
+  an unreadable `groups` file:
   nothing asked (held by controls).
 - The budget gone:
   the rest are not asked and the journal goes anyway (M-1).
@@ -1225,8 +1173,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
   `total` in the production settings,
   `pass_now` for the units pass,
   records and Podman,
-  and the recovery's one
-  deadline.
+  and the recovery's one deadline.
 - `const _: () = assert!(MAX_ARRIVAL_HOPS >= THE_LONGEST_HONEST_CHAIN_MEASURED * 4)` (`shadow_identity_tests.rs:832`):
   two typed constants;
   no behaviour can turn it red.
@@ -1255,8 +1202,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
 ## Limits and waits
 
 - `SWEEP_TOTAL_BOUND` (10 s) and `ABANDONED_SCOPE_TOTAL_BOUND` (10 s):
-  each cites a measurement (the question 4.4 to 18.8
-  ms,
+  each cites a measurement (the question 4.4 to 18.8 ms,
   a removal 0.7 to 307 ms;
   a stop's 3.8 ms median) and the owner's 5 s;
   `LQM` is met.
@@ -1272,8 +1218,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
 - The spelling match (`one_folder_in_two_spellings.rs`):
   no limit,
   no measurement,
-  an unbounded per-process cache and a
-  per-question scan of a record that only grows (M-4).
+  an unbounded per-process cache and a per-question scan of a record that only grows (M-4).
 - `MAX_ARRIVAL_HOPS` (8):
   the figure rests on a run that is not this tool's shape (M-3).
 - `FIRST_MANAGER_VERSION_TAKING_A_SCOPE_DEADLINE` (244):
@@ -1287,8 +1232,7 @@ The recovery (`journal_abandoned_scope.rs:421` to `505`):
   each has a sentence;
   none a table.
   The sweep lists the whole root every start (`start_name_directory.rs:477`),
-  so its cost grows with the folders left by exec
-  starts in the last minute;
+  so its cost grows with the folders left by exec starts in the last minute;
   the README says "measured (see README)" and the measurement is in the search-shadow crate's doc,
   which I did not read.
 - No unbounded wait was added:
@@ -1302,8 +1246,7 @@ What the release does:
 the count of starts is read from the environment whoever the marker names (`arrival_in_this_environment`),
 so a program the starter ran that runs this shadow as a child of its own is stopped at the eighth start.
 The ring it was made for (62 starts until the scope refused a process,
-README 727 to 735) is held end to end by the ring
-fixture in `tests/never_start_another_shadow/the_arrival_marker.rs`.
+README 727 to 735) is held end to end by the ring fixture in `tests/never_start_another_shadow/the_arrival_marker.rs`.
 Other three shadows' latest tags (mpm alpha.32,
 pnpm alpha.4,
 search alpha.4) carry the same reader;
@@ -1330,8 +1273,7 @@ or that the chain is legitimate if nested.
   "neither opened nor removed");
   after the rename leaves the new one.
   The next pass reads the old record and compares against a moment further back,
-  which only makes `moved` larger when the
-  clocks agree (they do) and so is the same answer.
+  which only makes `moved` larger when the clocks agree (they do) and so is the same answer.
   There is no `fsync` before the rename:
   after a power loss the record may be empty,
   which reads as a first pass (H-4 direction).
@@ -1340,15 +1282,13 @@ or that the chain is legitimate if nested.
   a link to `/proc/self/fd/<n>`.
   A kill between the folder and the link leaves an empty folder;
   after the link and before the exec,
-  a folder and a dangling
-  link;
+  a folder and a dangling link;
   an `exec` start leaves its folder always (the process is replaced and cannot remove it).
   The next start's `sweep_abandoned` removes up to four folders whose own time is a minute older than the wall clock,
   so they stay until another shadow starts.
   The age is the wall clock's (`SystemTime::now`):
   a clock stepped forward makes every folder look abandoned,
-  including the
-  folder of a start between its link and its exec (a window of tens of microseconds),
+  including the folder of a start between its link and its exec (a window of tens of microseconds),
   whose exec would then fail.
   Reasoned;
   the window is narrow.
@@ -1360,8 +1300,7 @@ or that the chain is legitimate if nested.
 
 Checked and true at the tag:
 README 51 to 80 (the name a started program shows,
-against `vet` and `command` in `real_binary.rs` and
-`vetted_program.rs` and `start_name_directory.rs`;
+against `vet` and `command` in `real_binary.rs` and `vetted_program.rs` and `start_name_directory.rs`;
 the kernel's `comm` behaviour it cites was not re-checked),
 the four-state description of the arrival stop and the count that travels (against `arrival_stops.rs`),
 the version gate paragraph (against the sources fetched),
@@ -1417,8 +1356,7 @@ state by state:
   H-4 for the fourth).
 - A path reached through a link to a folder below a recorded mount point,
   file system away,
-  stray folder with entries at the
-  target:
+  stray folder with entries at the target:
   removes trees and retires nightlies (H-2).
 - A path reached through a bind mount spelled another way:
   removes when the folder holds entries (README 2243 to 2245).
@@ -1433,8 +1371,7 @@ state by state:
   `absence.rs:447`.
 - A file system seen mounted by one pass,
   whose line a concurrent pass's write dropped,
-  then unmounted before another pass saw
-  it:
+  then unmounted before another pass saw it:
   removes (L-11;
   narrow).
 
@@ -1442,12 +1379,10 @@ It keeps,
 in these states:
 a mounted file system that is mounted (removes rightly),
 a bare or stray-holding recorded mount point,
-a recorded mount point
-below an unlisted folder,
+a recorded mount point below an unlisted folder,
 a link to the recorded mount point itself,
 a link that leads nowhere,
-a build base whose own folder
-is absent,
+a build base whose own folder is absent,
 an unreadable table or record or `/proc/uptime`,
 and an empty unnamed folder.
 
@@ -1516,8 +1451,7 @@ so every effect below is reasoned from code I read:
   with no fixture built or red run seen.
 - Whether `lean-mount-points` on this account names the build dataset,
   how large it is,
-  and so what the owner's open state and
-  M-4 do on this machine.
+  and so what the owner's open state and M-4 do on this machine.
 - What a manager of 244 or later does with a property it refuses for another reason than its version (the gate does not cover
   it),
   and the format of `systemctl show --property=Version` on other distributions (L-3).
@@ -1529,8 +1463,7 @@ so every effect below is reasoned from code I read:
   `src/cargo_run.rs` builds the command from `Vetted::spelled` and sets `arg0` with the same trait.
 - `doc/decision/` and the handover files (the bar's words are quoted from the earlier read,
   not re-read),
-  and whether the owner
-  decided the persisted clock reference that README 2091 to 2096 says is the owner's.
+  and whether the owner decided the persisted clock reference that README 2091 to 2096 says is the owner's.
 - The kernel's naming of a process by the last segment of its start path (README 51 to 80),
   taken from the cited source.
 

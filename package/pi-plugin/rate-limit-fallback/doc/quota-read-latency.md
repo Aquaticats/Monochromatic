@@ -300,8 +300,7 @@ and its record is `doc/quota-read-latency-records/live-check-2026-11-26.jsonl`.
   a second check of the same day names its own file.
 - Members:
   every distinct member of both pools,
-  read from the package's own `POOL_DEFINITIONS`
-  in the order the pools ask them,
+  read from the package's own `POOL_DEFINITIONS` in the order the pools ask them,
   so a member added to a pool is read by the next check without an edit here.
   `qwen-token-plan-individual/deepseek-v4.1-flash-1017` and `opencode-go/deepseek-v4.1-flash`
   publish no quota endpoint,
@@ -362,8 +361,7 @@ one read carries a connection's start-up and the others do not.
   not that no read will ever exceed it.
   What keeps an overrun cheap is the failure mode,
   which the control arm exercised:
-  at the deadline the wait stops and routing continues on the evidence
-  already held,
+  at the deadline the wait stops and routing continues on the evidence already held,
   so an overrun costs the reading and never the request.
 - The reads were made beside a running desktop and other agent work,
   not on an idle host,

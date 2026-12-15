@@ -9,10 +9,8 @@ the inventory of every shell and Python script that stood under `package/linter`
 what this round did with each one,
 and what was checked before it did it.
 The round is the one that answered the second-pass read of `0.5.2-alpha.26` (2026-11-28);
-the read's own note said the 24 scripts
-"are kept evidence and ship in no archive,
-and no file deletion in them uses a variable
-...
+the read's own note said the 24 scripts "are kept evidence and ship in no archive,
+and no file deletion in them uses a variable ...
 Noted for the owner;
 no effect on the linter".
 
@@ -94,8 +92,7 @@ taken with `sha256sum`.
   which `git` still holds;
   the root is the one argument,
   the current directory when it is left out.
-  Its output is byte-identical to the kept
-  `probe-citation-spot-check-output.txt` (37 lines),
+  Its output is byte-identical to the kept `probe-citation-spot-check-output.txt` (37 lines),
   the same file the old script printed.
 
 ## The twenty-four removed
@@ -113,8 +110,7 @@ at the commit that added the script:
 git show <commit>:<path>
 ```
 
-The adding commit was read with
-`git log --diff-filter=A --format='%h' -1 -- <path>`.
+The adding commit was read with `git log --diff-filter=A --format='%h' -1 -- <path>`.
 One script was edited after it was added:
 the comment at `m16-in-container.sh`'s lines 5 and 6 changed at `5c4e04684d`,
 so the text the reviews cite there is readable at that commit,

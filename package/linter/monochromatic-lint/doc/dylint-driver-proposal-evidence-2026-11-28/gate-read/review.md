@@ -398,8 +398,7 @@ What I found.
   created 2026-11-01T04:40:30Z).
   Its job `advisory core` log,
   step "Static changed paths" (log lines 795 to 812 of `gh run view 41274002049 --log`),
-  printed
-  `.github/CODE_OF_CONDUCT.md`,
+  printed `.github/CODE_OF_CONDUCT.md`,
   then `task-run: line 1: monochromatic-lint: command not found`,
   then `Error: task-cli: step exited 127`.
   The step reports conclusion `success` only because of `continue-on-error: true` (`advisory-core.yml:190-192`);

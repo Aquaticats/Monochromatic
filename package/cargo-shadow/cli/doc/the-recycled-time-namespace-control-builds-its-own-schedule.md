@@ -4,8 +4,7 @@ Issue 6599,
 round of 2026-11-27,
 unapproved and non-final.
 
-The control is
-`round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`.
+The control is `round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`.
 It guards acceptance rows A1 and V2 of round 14 section 2 through round 15:
 a recorded number that names a later,
 different time namespace must not turn a live launcher's differing start time into "gone".

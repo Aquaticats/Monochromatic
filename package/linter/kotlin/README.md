@@ -52,8 +52,7 @@ which is what reaches local and nested declarations.
 ## How it runs monorepo-wide
 
 The root `lint:detekt` task (in `mise.toml`,
-part of the `lint` aggregate) invokes the detekt CLI over `package/`
-with this module's jar on `--plugins`.
+part of the `lint` aggregate) invokes the detekt CLI over `package/` with this module's jar on `--plugins`.
 Detekt's default config stays active,
 and this package adds `require-kdoc` on top:
 
@@ -82,12 +81,10 @@ Run one with `mise run //package/linter/kotlin:<task>`.
 
 ## Maven Central publication
 
-The published coordinates are
-`cat.aquati.monochromatic:detekt-rules:<version>`.
+The published coordinates are `cat.aquati.monochromatic:detekt-rules:<version>`.
 The release version is the `version` entry in `gradle.properties`.
 
-A push to `main` that changes that value runs
-`.github/workflows/kotlin-linter-publish.yml`.
+A push to `main` that changes that value runs `.github/workflows/kotlin-linter-publish.yml`.
 The workflow:
 
 - builds the compiled,
@@ -125,8 +122,7 @@ The repository's GitHub Actions secrets are:
 - `MAVEN_SIGNING_PASSWORD`:
   private-key passphrase.
 
-The matching public key has fingerprint
-`5BB5 727B E92B 6283 BBD7 DA85 5E8E 6D8D 791B 1B45`
+The matching public key has fingerprint `5BB5 727B E92B 6283 BBD7 DA85 5E8E 6D8D 791B 1B45`
 and is published on `keyserver.ubuntu.com`.
 It expires on `2028-08-15`.
 Extend or replace it before that date,

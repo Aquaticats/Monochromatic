@@ -8,29 +8,21 @@ and the owner alone decides that.
 
 It answers issue 6638:
 the guest recipe of this package
-(`e2e/run-fixture.ts`)
-could not run its `prepare` step in a guest the same recipe had prepared,
-because that step removed the two kernel modules with
-`modprobe --remove ... || true`
+(`e2e/run-fixture.ts`) could not run its `prepare` step in a guest the same recipe had prepared,
+because that step removed the two kernel modules with `modprobe --remove ... || true`
 and then inserted its own with `insmod`,
-so a module a mounted dataset held met an
-`insmod: ERROR: could not insert module ...: File exists`.
+so a module a mounted dataset held met an `insmod: ERROR: could not insert module ...: File exists`.
 
 The change is the step in `e2e/load-the-built-module-step.ts`,
-whose four callers are
-`prepare`,
-`STEP10_LOAD_THE_MODULE` (both step 10 steps)
-and the two module-changing gate arms
+whose four callers are `prepare`,
+`STEP10_LOAD_THE_MODULE` (both step 10 steps) and the two module-changing gate arms
 (`zfs-gate-version-arm` and `zfs-gate-change-arm`).
 Its host-side check is `e2e/load-the-built-module-step.check.ts`,
-run by
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling`,
+run by `mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling`,
 and both of this package's READMEs state what it does.
 
-The section
-"The template guest's prepare,
-issue 6644"
-below records the custom-template `prepare`,
+The section "The template guest's prepare,
+issue 6644" below records the custom-template `prepare`,
 which this round left as it was
 and issue 6644 changed:
 it loaded the template's module with a failure hidden.
@@ -48,8 +40,7 @@ no host command touched ZFS or opened `/dev/zfs`.
 The guest is `mvm`'s Ubuntu 24.04 image on the plan's kernel,
 `6.8.0-147-generic`,
 prepared by the recipe itself.
-Each host step ran as
-`systemd-run --user --scope --slice=agent-work.slice
+Each host step ran as `systemd-run --user --scope --slice=agent-work.slice
 mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- <step>`,
 and the task named `libvirt` for the run in its own command then;
 the `e2e` task names no backend since,
@@ -69,8 +60,7 @@ which is what the step reads:
   so the version of the file this recipe installed is readable without loading it;
 - `modinfo --field version zfs` reads `2.2.2-0ubuntu9.5`,
   the distribution's module,
-  because `modules.dep` holds
-  `kernel/zfs/zfs.ko.zst: kernel/zfs/spl.ko.zst` for those names,
+  because `modules.dep` holds `kernel/zfs/zfs.ko.zst: kernel/zfs/spl.ko.zst` for those names,
   and the recipe's files under `extra/` are not what `modprobe` resolves;
 - the image ships no `zfs-*` unit files,
   so a fresh guest boots with no module loaded;
@@ -85,8 +75,7 @@ which is what the step reads:
 
 So a mounted dataset is what holds the module,
 and an imported pool alone does not.
-That is why the refusal reads `/proc/self/mountinfo` as well as
-`/proc/spl/kstat/zfs`,
+That is why the refusal reads `/proc/self/mountinfo` as well as `/proc/spl/kstat/zfs`,
 and says which of the two it found.
 
 ## The fault, before the change
@@ -112,8 +101,7 @@ each through the recipe's step:
   ```
 
   which is the issue's own end,
-  and the recipe's process reported
-  `Error: mvm exec exited 1; see guest-build.log`;
+  and the recipe's process reported `Error: mvm exec exited 1; see guest-build.log`;
 - the run after it made the same end again,
   exit 1 and those three lines,
   so the end is not a one-off.
@@ -135,8 +123,7 @@ in the same guest while the module was held:
   with the installed file patched to `2.4.4-2` as that arm patches it,
   while `2.4.4-1` was loaded and held:
   exit 1,
-  and its log held the two FATAL lines and
-  `insmod: ERROR: could not insert module .../spl.ko: File exists`,
+  and its log held the two FATAL lines and `insmod: ERROR: could not insert module .../spl.ko: File exists`,
   because the `test ... = 2.4.4-2` that stopped it says nothing either;
 - `STEP10_LOAD_THE_MODULE`'s guard,
   in a guest running the patched `2.4.4-2` module held by the same mount:
@@ -168,8 +155,7 @@ Four states follow:
 
 - the built module is loaded:
   it says so and changes nothing,
-  so a repeat `prepare` removes and inserts nothing and the guest's pools and mounts
-  keep running;
+  so a repeat `prepare` removes and inserts nothing and the guest's pools and mounts keep running;
 - nothing is loaded:
   it inserts the built modules;
 - another module is loaded and can be removed:
@@ -193,8 +179,7 @@ Four states follow:
 
 Every removal's status is kept,
 and the module's directory is read again after it,
-so a removal that fails ends the step in those words and no `insmod` is reached with
-a module still there.
+so a removal that fails ends the step in those words and no `insmod` is reached with a module still there.
 Every insert is checked the same way,
 including that the loaded module reports the version its file states.
 
@@ -220,8 +205,7 @@ including that the loaded module reports the version its file states.
   prepare: the guest already runs the module this recipe built: zfs 2.4.4-1 against /lib/modules/6.8.0-147-generic/extra/zfs.ko stating 2.4.4-1, spl 2.4.4-1 against /lib/modules/6.8.0-147-generic/extra/spl.ko stating 2.4.4-1; nothing was removed and nothing was inserted
   ```
 
-- `prepare` with a 1 GiB file-backed pool `issue6638pool` imported and its dataset
-  `data` mounted,
+- `prepare` with a 1 GiB file-backed pool `issue6638pool` imported and its dataset `data` mounted,
   so `/sys/module/zfs/refcnt` read `1`:
   exit 0 with the same sentence as the run before,
   and afterwards `zpool list -H -o name` still printed `issue6638pool`,
@@ -237,8 +221,7 @@ including that the loaded module reports the version its file states.
 
 In the same guest,
 the recipe's module was taken out and `modprobe zfs` was asked for a module,
-which `modules.dep` answers with the distribution's
-`2.2.2-0ubuntu9.5`.
+which `modules.dep` answers with the distribution's `2.2.2-0ubuntu9.5`.
 The step,
 run as `prepare` runs it,
 exited 0:
@@ -335,12 +318,10 @@ with the kernel's type information for it.
 
 ## The check on the host
 
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling`
-runs `e2e/load-the-built-module-step.check.ts`,
+`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` runs `e2e/load-the-built-module-step.check.ts`,
 which runs the step's own shell in `sh` with `set -eu`,
 against stand-in `/sys`,
-`/proc` and module trees and stand-in
-`modinfo`,
+`/proc` and module trees and stand-in `modinfo`,
 `modprobe`,
 `insmod` and `uname`,
 once per state:
@@ -354,15 +335,13 @@ once per state:
 - a removal that exits 0 and leaves the module loaded,
   and one that fails silently;
 - a build that records no spl version,
-  both with a loaded spl that publishes none and
-  with one that publishes another version,
+  both with a loaded spl that publishes none and with one that publishes another version,
   which is replaced;
 - a guest holding spl alone,
   and one holding zfs alone;
 - a module file that is not there,
   one that states no version,
-  and one `modinfo`
-  cannot read;
+  and one `modinfo` cannot read;
 - an insert that fails,
   and one whose module comes up as another version;
 - zfs removed and spl held,
@@ -376,8 +355,7 @@ what they prove is the step's decision,
 not the kernel's answer,
 and the guest runs above are what show the kernel answering.
 
-`test:tooling` also runs
-`e2e/load-the-template-module-step.check.ts`,
+`test:tooling` also runs `e2e/load-the-template-module-step.check.ts`,
 issue 6644's step,
 the same way;
 its states and the guest runs are in the section after this one.
@@ -394,8 +372,7 @@ A custom template is what `--image` names,
 and the template here is the image plan step 23 built,
 `~/.local/share/mvm/images/cachyos-7.3.5-1-zfs-2.4.4.qcow2`,
 whose guest boots `7.3.5-1-cachyos`
-and carries OpenZFS `2.4.4-1`
-in both the module and the userspace
+and carries OpenZFS `2.4.4-1` in both the module and the userspace
 (`doc/planning/cli-git-zfs-step-23-host-kernel-qualification-run.md`).
 
 ### What the template holds
@@ -403,15 +380,13 @@ in both the module and the userspace
 Measured in the guests below,
 which are what the step reads:
 
-- `modinfo --field filename zfs` reads
-  `/lib/modules/7.3.5-1-cachyos/extramodules/zfs.ko.zst`,
+- `modinfo --field filename zfs` reads `/lib/modules/7.3.5-1-cachyos/extramodules/zfs.ko.zst`,
   and `modinfo --field version zfs` and `--field version spl` both read `2.4.4-1`;
 - the package's two module files sit in `extramodules/`,
   compressed with zstd,
   and `/lib` is a link to `usr/lib`;
 - `/etc/modules-load.d/zfs.conf` names `zfs`,
-  so a guest boots with `/sys/module/zfs/version` and
-  `/sys/module/spl/version` both reading `2.4.4-1`;
+  so a guest boots with `/sys/module/zfs/version` and `/sys/module/spl/version` both reading `2.4.4-1`;
 - `zfs-zed.service`,
   `zfs-mount.service`,
   `zfs-import-cache.service` and `zfs.target` are disabled,
@@ -456,8 +431,7 @@ and each is quoted from that step's log,
   `modprobe --quiet` had nothing to load and said nothing.
 
 - a guest where the load fails,
-  made to fail by taking the module file the package installed out of the kernel
-  tree and recording that with `depmod`:
+  made to fail by taking the module file the package installed out of the kernel tree and recording that with `depmod`:
 
   ```text
   modprobe --remove zfs
@@ -466,8 +440,7 @@ and each is quoted from that step's log,
   depmod --all
   ```
 
-  `modprobe zfs` then said
-  `modprobe: FATAL: Module zfs not found in directory /lib/modules/7.3.5-1-cachyos`,
+  `modprobe zfs` then said `modprobe: FATAL: Module zfs not found in directory /lib/modules/7.3.5-1-cachyos`,
   and the step exited 1 with
 
   ```text
@@ -484,8 +457,7 @@ and each is quoted from that step's log,
 
 ### The change
 
-The template's prepare calls the step in
-`e2e/load-the-template-module-step.ts`,
+The template's prepare calls the step in `e2e/load-the-template-module-step.ts`,
 a step of its own rather than the built module's step the other four places call,
 because the template holds none of what that step assumes:
 it builds no module,
@@ -507,8 +479,7 @@ the step:
   and the versions `modinfo --field version zfs` and `--field version spl` state;
 - refuses,
   before anything is loaded,
-  when nothing readable says which module
-  the template installs,
+  when nothing readable says which module the template installs,
   when zfs's file states a release other than the one this recipe pins,
   or when spl's file states one and it is not that release;
 - asks `modprobe zfs` with its output and status kept;
@@ -593,8 +564,7 @@ each quoted from that step's `guest-prepare-template.log`:
   is what a person would have had to guess without the file's own words here.
 
 - the installed file stating another release than this recipe pins:
-  the packaged module's release text was changed from `2.4.4-1` to `2.4.4-2`
-  in the decompressed file,
+  the packaged module's release text was changed from `2.4.4-1` to `2.4.4-2` in the decompressed file,
   the file recompressed and installed over the packaged one,
   and `depmod --all` run,
   with nothing loaded.
@@ -632,11 +602,9 @@ each quoted from that step's `guest-prepare-template.log`:
 
 - The refusal for a loaded module that is not the one the file states,
   in a guest.
-  Reaching that state needs a loaded module whose version differs from the
-  installed file's,
+  Reaching that state needs a loaded module whose version differs from the installed file's,
   and this template's kernel checks a module's signature:
-  a repacked module was refused with
-  `modprobe: ERROR: could not insert 'zfs': Key was rejected by service`,
+  a repacked module was refused with `modprobe: ERROR: could not insert 'zfs': Key was rejected by service`,
   measured while the states above were made.
   So a module of another version cannot be loaded here at all
   without one built for this kernel and signed with an enrolled key,
@@ -679,8 +647,7 @@ that `prepareFromTemplate` calls it,
 that no line of that function loads a module itself,
 and that `modprobe --quiet zfs` is gone from the recipe.
 The check was written and run red first:
-with the step file absent it ended
-`ERR_MODULE_NOT_FOUND: Cannot find module ... e2e/load-the-template-module-step.ts`.
+with the step file absent it ended `ERR_MODULE_NOT_FOUND: Cannot find module ... e2e/load-the-template-module-step.ts`.
 Two plants were then run against it,
 and each failed it:
 
@@ -703,8 +670,7 @@ and each failed it:
 
 Four guests,
 one at a time,
-each made from
-`cachyos-7.3.5-1-zfs-2.4.4` through the recipe's own `create` step with
+each made from `cachyos-7.3.5-1-zfs-2.4.4` through the recipe's own `create` step with
 `--image` and `--kernel-release 7.3.5-1-cachyos`,
 each renamed to its `mvm` name before any step,
 and each destroyed through the recipe's `destroy` step:

@@ -1,27 +1,20 @@
 # forbidden-regex
 
 A restricted regular-expression engine for byte-oriented,
-line-at-a-time secret
-scanning.
+line-at-a-time secret scanning.
 It parses a deliberately limited dialect,
-then chooses between counting
-NFAs for bounded repetition,
+then chooses between counting NFAs for bounded repetition,
 synchronized products for `&`/`~`,
-and capped
-derivative DFAs when a transition table is the fastest safe representation.
+and capped derivative DFAs when a transition table is the fastest safe representation.
 
 It exists to power the `forbidden-strings` secret scanner.
-A `RegexSet` builds one
-set-level gate over required literals,
-checks leading-literal rules anchored at the
-literal hit,
+A `RegexSet` builds one set-level gate over required literals,
+checks leading-literal rules anchored at the literal hit,
 checks `^` rules at line start,
-and keeps any truly literal-free rules in
-capped union DFAs.
+and keeps any truly literal-free rules in capped union DFAs.
 Clean lines avoid per-rule scans through the SIMD prefilter.
 Unlike classic NFA or backtracking engines,
-the derivative and product back-ends make
-intersection (`&`) and complement (`~(...)`) first-class operators.
+the derivative and product back-ends make intersection (`&`) and complement (`~(...)`) first-class operators.
 
 ## Match model
 
@@ -32,8 +25,7 @@ intersection (`&`) and complement (`~(...)`) first-class operators.
 - `^`,
    `$`,
    and `\b` anchor to line and word boundaries;
-   the word set is ASCII
-  `[A-Za-z0-9_]`.
+   the word set is ASCII `[A-Za-z0-9_]`.
 - `multiline` and verbose (`x`) mode are always on.
    There are no flags to pass.
 
@@ -42,16 +34,14 @@ intersection (`&`) and complement (`~(...)`) first-class operators.
 - Literals,
    and the escapes `\t`,
    `\b` (word boundary),
-   backslash-escaped
-  metacharacters,
+   backslash-escaped metacharacters,
    and backslash-escaped whitespace.
 - Character classes:
    `[abc]`,
    `[a-z]`,
    `[a-zA-Z]`,
    negated `[^...]`,
-   and the
-  shorthands `\d \w \s \D \W \S` (usable inside classes too).
+   and the shorthands `\d \w \s \D \W \S` (usable inside classes too).
 - `.` matches any byte except a newline.
 - Grouping and alternation:
    `(?:a|b)`.
@@ -72,59 +62,46 @@ Operators `&` and `|` take single-atom operands:
 a literal,
 a class,
 `.`,
-an
-anchor,
+an anchor,
 a `(?:...)` group,
 or a `~(...)`.
-A concatenation or a quantified atom
-must be wrapped in `(?:...)` to be an operand,
-so there is no operator precedence
-to remember and operators never mix with concatenation at one level.
-`~(...)` is
-always parenthesized.
+A concatenation or a quantified atom must be wrapped in `(?:...)` to be an operand,
+so there is no operator precedence to remember and operators never mix with concatenation at one level.
+`~(...)` is always parenthesized.
 
 ## Verbose mode
 
 Because verbose mode is always on,
-unescaped whitespace outside character classes
-is ignored,
+unescaped whitespace outside character classes is ignored,
 so a single rule may be written across many lines.
-To match a literal
-space use `\<space>`,
+To match a literal space use `\<space>`,
 `\t`,
 or `[ ]`.
-A line whose first character is `#` is a
-comment to end-of-line;
+A line whose first character is `#` is a comment to end-of-line;
 a `#` anywhere else is a literal.
-Whitespace and `#`
-inside `[...]` are literal.
+Whitespace and `#` inside `[...]` are literal.
 
 ## Rejected at compile time
 
-Everything outside the supported set is a hard `CompileError` with the offending
-position:
+Everything outside the supported set is a hard `CompileError` with the offending position:
 `*`,
 `+`,
 unbounded `{n,}`,
 `\xNN`,
 capturing `(`,
-lookaround and inline
-flags (`(?` not followed by `:`),
+lookaround and inline flags (`(?` not followed by `:`),
 backreferences,
 unknown escapes,
-unbalanced
-brackets,
+unbalanced brackets,
 stacked quantifiers,
 `{n,m}` with `n` greater than `m`,
 and repetition
 whose expansion exceeds the configured cap.
 
 A pattern that can match the empty string is also rejected,
-because under
-unanchored search it would match every input.
+because under unanchored search it would match every input.
 So `~(Y)` alone is rejected,
-while
-`(?:X) & ~(Y)` with a concrete `X` compiles.
+while `(?:X) & ~(Y)` with a concrete `X` compiles.
 
 ## Usage
 
@@ -180,8 +157,7 @@ and a failing `new` returns the lowest-index rule's error.
 ## Batch matching
 
 For scanning many lines at once,
-`is_match_batch(&[&[u8]]) -> Vec<bool>` on `Regex` and
-`RegexSet` returns one verdict per line,
+`is_match_batch(&[&[u8]]) -> Vec<bool>` on `Regex` and `RegexSet` returns one verdict per line,
 equal to calling `is_match` on each.
 
 ```rust
@@ -197,20 +173,15 @@ a table-backed pattern with no required literal and at most 64 states over a lar
 batch routes through the Sheng in-register transition kernel:
 one `vpermb`
 (AVX-512VBMI) or `vqtbl4q` (NEON) permute advances the DFA state,
-replacing
-the dependent transition load,
-and when acceptance is position-independent a composed
-table advances two bytes per permute.
-It is measured up to ~3.3x the per-line loop
-on x86 and ~2.2x on arm64,
+replacing the dependent transition load,
+and when acceptance is position-independent a composed table advances two bytes per permute.
+It is measured up to ~3.3x the per-line loop on x86 and ~2.2x on arm64,
 falls back to the per-line scan otherwise,
-and is
-runtime-detected (no nightly toolchain required).
+and is runtime-detected (no nightly toolchain required).
 
 `Regex::is_match_batch_bucketed(&[&[u8]]) -> Vec<bool>` is an opt-in path that groups lines
 by exact length and runs a branchless equal-length kernel;
-it helps over-64-state table
-patterns and is fastest when the caller already feeds length-sorted lines.
+it helps over-64-state table patterns and is fastest when the caller already feeds length-sorted lines.
 
 ## Tasks
 
@@ -240,7 +211,6 @@ Its results are in `target/verification/mutation-<key>/mutants.out/` (`caught.tx
 `unviable.txt`,
 `outcomes.json`),
 the union of every attempt,
-and its `exit.json` records the status of the whole
-campaign.
+and its `exit.json` records the status of the whole campaign.
 Delete that directory to score everything again.
 The mechanism and its limits are in `package/mutation-test/cli-cargo-mutants/README.md`.

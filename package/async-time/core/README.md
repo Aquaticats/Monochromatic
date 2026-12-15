@@ -58,14 +58,10 @@ const data = await withTimeout({
   Future additions (`debounce`,
    `throttle`,
    `retry-with-backoff`,
-   `cancelable-after`)
-  belong here as long as their core abstraction is "operate against a duration.
+   `cancelable-after`) belong here as long as their core abstraction is "operate against a duration.
   "
 - **Extracted from `module-es`.
-  ** Previously lived at
-  `t object/t promise/f/{t number/wait, t object/withTimeout}/r a/p p/index.ts`
+  ** Previously lived at `t object/t promise/f/{t number/wait, t object/withTimeout}/r a/p p/index.ts`
   and was exposed via the `./wait` and `./with-timeout` subpath exports.
-  Promoting to its own package makes the dep edge honest at the `package.json`
-  level:
-   consumers that only need an async timer no longer advertise a
-  `module-es` dependency.
+  Promoting to its own package makes the dep edge honest at the `package.json` level:
+   consumers that only need an async timer no longer advertise a `module-es` dependency.

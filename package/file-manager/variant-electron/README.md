@@ -4,8 +4,7 @@ Sticky-flow prototype of the Niri-like file manager.
 The GTK original (`package/file-manager/app`) positions panes on fixed canvases and
 re-implements scroll-following ("lanes"),
 clamping,
-and collision avoidance in a
-400-plus-line layout engine.
+and collision avoidance in a 400-plus-line layout engine.
 This prototype renders the same pane model as normal-flow HTML and lets two CSS declarations
 (`overflow: auto` on the strip,
 `position: sticky` on each pane) do all of that work.
@@ -24,14 +23,12 @@ The full derivation and the behavioral differences against the original are reco
   the same rectangle as the GTK original's green `Y6L` lane.
 - Each pane is `position: sticky; top: 0` inside its rail.
   The browser pins it to the scroller top while its rail passes,
-   and releases it when the
-  rail's end pushes it off.
+   and releases it when the rail's end pushes it off.
 - Non-overlap is structural:
    rails are normal-flow siblings,
    and the tidy tree layout
   (`src/strip.ts`,
-   a TypeScript port of the original's `model.rs`) guarantees the flow
-  margins between them are never negative.
+   a TypeScript port of the original's `model.rs`) guarantees the flow margins between them are never negative.
 
 ## Interaction model
 
@@ -43,8 +40,7 @@ The full derivation and the behavioral differences against the original are reco
    Ctrl+click forces a duplicate pane instead of dedup-and-focus.
 - Left/Right move focus to the top pane of the adjacent column.
 - Backspace (or the × control) closes the focused pane;
-   children of a closed pane become
-  roots,
+   children of a closed pane become roots,
    matching the original.
 
 ## Tasks
@@ -62,10 +58,8 @@ and the main-process listing confinement from `dist/main`.
 ## Pure Wayland verification
 
 The boundary test builds a throwaway fixture directory tree,
-launches the app through
-`/usr/bin/env --unset=DISPLAY` inside the nested compositor,
-drives it purely with
-compositor keyboard input,
+launches the app through `/usr/bin/env --unset=DISPLAY` inside the nested compositor,
+drives it purely with compositor keyboard input,
 and polls the state file the main process mirrors renderer
 state into (`MONOCHROMATIC_FILE_MANAGER_ELECTRON_STATE_PATH`),
 which the main process writes through the shared `writeJsonFileAtomically` of
@@ -83,9 +77,7 @@ is captured for visual comparison against the GTK original's `Y6L` lane overlays
    Listing requests are confined under it.
 - `MONOCHROMATIC_FILE_MANAGER_ELECTRON_STATE_PATH`:
    when set,
-   the main process mirrors
-  renderer state into this JSON file for boundary tests.
+   the main process mirrors renderer state into this JSON file for boundary tests.
 - `MONOCHROMATIC_FILE_MANAGER_ELECTRON_DEBUG_TINT`:
    when set,
-   rails render with the green
-  debug outline for screenshots.
+   rails render with the green debug outline for screenshots.
