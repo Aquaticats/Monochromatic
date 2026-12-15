@@ -1,7 +1,9 @@
 //! First-run screen copy,
 //!  ported from `FirstRunState.kt`.
 //!
-//! The three first-run screens explain an open source that cannot be read or has no audio.
+//! The first-run screens explain an open source that cannot be read or has no audio,
+//!  a start with no folder open,
+//! and a folder that is still being read.
 //!  Every string and action order lives in `first_run_copy`,
 //!  so the pane
 //! and the tests read the same source.
@@ -62,12 +64,12 @@ pub const ANALYSIS_EXPLANATION: &str = concat!(
 /// What:
 ///      `pub enum FirstRunState` declares the first-run screens.
 /// Why:
-///      Each screen explains an open source that cannot be read or has no audio,
+///      Each screen explains the state of the open source,
 ///  and the set is closed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstRunState = "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO";
+/// type FirstRunState = "DECLINED" | "SYSTEM_NO_AUDIO" | "FOLDER_NO_AUDIO" | "NO_FOLDER_OPEN" | "READING";
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FirstRunState {
@@ -96,7 +98,7 @@ impl FirstRunState {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const ALL: readonly FirstRunState[] = ["DECLINED", "SYSTEM_NO_AUDIO", "FOLDER_NO_AUDIO"];
+    /// const ALL: readonly FirstRunState[] = ["DECLINED", "SYSTEM_NO_AUDIO", "FOLDER_NO_AUDIO", "NO_FOLDER_OPEN", "READING"];
     /// ```
     pub const ALL: [FirstRunState; 5] = [
         FirstRunState::Declined,
@@ -253,17 +255,6 @@ fn reading_copy() -> FirstRunCopy {
     };
 }
 
-/// What:
-///      `folder_no_audio_copy` builds the folder no-audio copy,
-///  naming the chosen folder in the headline.
-/// Why:
-///      The headline must name the folder that was checked,
-///  so a usable name is required here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// case "FOLDER_NO_AUDIO": return { title: `No audio found in ${folderName}`, ... };
-/// ```
 /// What:
 ///      `fn no_folder_open_copy() -> FirstRunCopy`.
 ///  The desktop copy for a start with no folder open:

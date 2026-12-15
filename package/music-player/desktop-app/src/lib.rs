@@ -129,8 +129,8 @@ pub mod decode;
 pub mod opus;
 
 /// What:
-///      `#[cfg(target_os = "linux")]` is a CONDITIONAL-COMPILATION attribute:
-///           the item right below it is compiled into the program ONLY when the build target is Linux,
+///      `#[cfg(all(target_os = "linux", not(feature = "alsa-fallback")))]` is a CONDITIONAL-COMPILATION attribute:
+///           the item right below it is compiled into the program ONLY on a Linux build without the `alsa-fallback` feature,
 ///  and skipped entirely otherwise.
 ///           `#[path = "output_pipewire.rs"]` overrides the default filename,
 ///  so the module named `output` is read from `src/output_pipewire.rs` instead of `src/output.rs`.
@@ -143,7 +143,7 @@ pub mod opus;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as output from "./output_pipewire"; // only on Linux builds
+/// export * as output from "./output_pipewire"; // only on Linux builds without the alsa-fallback feature
 /// ```
 #[cfg(all(target_os = "linux", not(feature = "alsa-fallback")))]
 #[path = "output_pipewire.rs"]

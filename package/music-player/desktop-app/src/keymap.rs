@@ -255,7 +255,7 @@ pub struct ShortcutRequest {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function shortcutAction(request: ShortcutRequest): ShortcutAction {
-///   return composingOrPopupAction(request) ?? tableAction(request) ?? ownerAction(request);
+///   return composingOrPopupAction(request) ?? tableAction(request) ?? listLetterAction(request) ?? ownerAction(request);
 /// }
 /// ```
 pub fn shortcut_action(request: &ShortcutRequest) -> ShortcutAction {
@@ -311,7 +311,9 @@ fn composing_or_popup_action(request: &ShortcutRequest) -> Option<ShortcutAction
 /// ```ts
 /// function popupAction(request: ShortcutRequest): ShortcutAction {
 ///   if (request.key === "Escape") return "close-popup";
-///   return popupBinding(request)?.action ?? "owner";
+///   const binding = popupBinding(request);
+///   if (binding) return request.repeat && !binding.repeats ? "ignore-repeat" : binding.action;
+///   return menuAccessAction(request) ?? "owner";
 /// }
 /// ```
 fn popup_action(request: &ShortcutRequest) -> ShortcutAction {

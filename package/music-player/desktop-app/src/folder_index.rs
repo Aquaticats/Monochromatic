@@ -1,11 +1,15 @@
-//! Folder index for the folder picker and the In order playback walk.
+//! Folder index for the folder picker and the track list rows.
 //!
 //! Ported from `core/FolderIndex.kt`.
 //!  It groups the library by top-level folder,
 //!  then lays out each folder as one flat list:
 //!  the folder's own tracks first,
 //!  then each subfolder as a header row followed by its tracks.
-//!  Playback order follows the same list.
+//!  This list orders names by `collation_key`,
+//!  which is not number-aware;
+//!  playback does not follow it:
+//!  `InOrder` plays the page in the queue's load order,
+//! whose walk sorts sibling names with `natural_cmp`.
 
 /// Ordering result used when sorting folder and track names.
 use std::cmp::Ordering;
@@ -136,7 +140,8 @@ pub enum FolderListItem {
 ///  and the total number of tracks under it.
 /// Why:
 ///       The picker shows each folder's name and count,
-///  and playback walks `items` in order.
+///  and the track list draws `items` in this order;
+///  playback follows the queue's load order instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,7 +152,7 @@ pub struct FolderEntry {
     /// Top-level folder name,
     ///  or `UNFILED_FOLDER_NAME` for root-level tracks.
     pub name: String,
-    /// Flat list of track rows and subfolder headers in playback order.
+    /// Flat list of track rows and subfolder headers in the picker and track list order.
     pub items: Vec<FolderListItem>,
     /// Every track under this folder,
     ///  including tracks in deeper subfolders.
@@ -335,7 +340,7 @@ fn unfiled_entry(rows: Vec<FolderTrackRow>) -> FolderEntry {
 ///  listed last and only when such tracks exist.
 ///  An empty library gives an empty list.
 /// Why:
-///       The folder picker and In order playback both need the same flat list,
+///       The folder picker and the track list both need a flat list,
 ///  so it is built once here.
 ///
 /// In TS you'd write (pseudocode):

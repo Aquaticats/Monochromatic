@@ -284,22 +284,6 @@ use main_startup_helpers::{
 mod ui_font_scale;
 
 /// What:
-///      `#[cfg(test)] #[path = "ui_binding_tests.rs"] mod ui_binding_tests;` loads the headless UI regression tests,
-///  compiled ONLY under `cargo test` / `cargo nextest run`.
-///  `#[path]` names the sibling file explicitly because
-///           the module name differs from the default `ui_binding_tests/mod.rs` lookup.
-/// Why:
-///       They instantiate `AppWindow` (in scope here from `include_modules!`) and
-///           drive its Sliders via `i-slint-backend-testing`,
-///  so they belong beside `main.rs` in the binary crate,
-///  not in the reusable library crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // test-only import, tree-shaken from production builds
-/// import "./ui_binding_tests.test";
-/// ```
-/// What:
 ///      `use std::path::PathBuf;`.
 ///  The OWNED filesystem path type:
 ///  a heap- allocated,
@@ -889,19 +873,6 @@ fn main() -> Result<()> {
     // ```
     ui_font_scale::apply_os_font_scale(&app);
 
-    // What:     `ui_led_rows::apply(&app);` derives measured cap row membership.
-    // Why:      Full-width plate paint stays in Slint while Rust marks physical first and
-    //           last caps so exposed ends retain source corner geometry.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // applyLedRowGeometry(app);
-    // ```
-
-    // Derive every runtime LED pigment through OKLCH coordinates.
-
-    // Register settings persistence.
-
     // What:     `let launcher = Launcher::new();`. Construct the KDE taskbar-progress
     //           emitter (a cheap-to-clone session-bus handle, or a no-op without a
     //           bus).
@@ -1093,7 +1064,7 @@ fn main() -> Result<()> {
     // ```
     match cli.path {
         // What:     `Some(path) => { ... }`. A CLI path: a directory becomes the Source
-        //           Root with nothing selected; a file becomes its parent directory as the
+        //           Root with nothing selected; a file becomes its parent path as the
         //           root with that file preselected. `path.is_dir()` tests the filesystem.
         // Why:      Exactly one directory Source Root; a single file is cued inside its
         //           folder.
@@ -1101,7 +1072,7 @@ fn main() -> Result<()> {
         // In TS you'd write (pseudocode):
         // ```ts
         // if (isDir(path)) engine.send(OpenRoot({ root: path, select: null, play }));
-        // else engine.send(OpenRoot({ root: dirname(path), select: path, play }));
+        // else engine.send(OpenRoot({ root: path.parent() ?? ".", select: path, play }));
         // ```
         Some(path) => {
             if path.is_dir() {
@@ -1112,13 +1083,13 @@ fn main() -> Result<()> {
                 });
             } else {
                 // What:     `let root = match path.parent() { Some(parent) => parent.to_path_buf(), None =>
-                //           PathBuf::from(".") };` is the folder that holds the path, or `.` for a path with no
-                //           parent.
+                //           PathBuf::from(".") };` is `path.parent()`, or `.` only when `parent()` returns
+                //           `None`; a bare filename's parent is `Some("")`, so `root` is the empty path.
                 // Why:      The parent folder is the Source Root for a single-file launch.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const root = dirname(path) || ".";
+                // const root = path.parent() ?? ".";
                 // ```
                 let root = match path.parent() {
                     Some(parent) => parent.to_path_buf(),
