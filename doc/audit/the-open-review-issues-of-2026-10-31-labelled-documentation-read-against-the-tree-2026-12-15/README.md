@@ -147,10 +147,10 @@ and all three are right.
 Those three and the five that hold and lose nothing close after the 581,
 by a second run of the same script.
 
-## The repairs, as they stood at 2026-12-15T17:19:57-05:00
+## The repairs, as they stood at 2026-12-15T17:49:03-05:00
 
 Text that misleads is repaired by rounds of Pi writers,
-each owning whole packages,
+each owning whole packages or named documents,
 on branches named `docs/repairs-of-misleading-text-round-NN`.
 A round changes comments,
 documentation and names of tests,
@@ -159,47 +159,80 @@ The session reads each round's report and whole diff,
 runs a check that compares every changed source file with its comments taken out,
 and merges it.
 
-The 29 rounds were given 436 issues of 138 packages:
-301 that cost a reader a wrong result and 135 that cost time in the same packages.
+- The packages nobody else held:
+  all 29 rounds are merged,
+  with 436 issues,
+  419 of them closed.
+- The packages other sessions had held
+  (`package/music-player`,
+  `package/ssg`,
+  `package/upstream-fork` and a few more),
+  from the owner's word of 2026-12-15 that those sessions are dead:
+  all 17 rounds are merged,
+  with 232 issues,
+  229 of them closed.
+- The repository-wide documents people act on
+  (troubleshooting,
+  decisions,
+  runbooks,
+  philosophy,
+  agent pages and skills),
+  304 issues:
+  7 of 20 rounds are merged,
+  with 108 issues,
+  100 of them closed.
+  The other rounds run.
 
-- Eighteen rounds are merged.
-  They held 272 issues and 263 of them are closed.
-- Nine stay open because their remedy changes code and not text:
+### What stays open on purpose
+
+- Their remedy is code,
+  a test or a choice of behaviour:
   2081,
   2088,
+  2249,
+  2313,
   2727,
   2994,
+  3027,
+  3039,
   3628,
   3878,
   3881,
-  3885 and 5401.
-- Eleven rounds run,
-  with the other 164 issues.
+  3885,
+  3982,
+  4743,
+  5193,
+  5205,
+  5284,
+  5289 and 5401.
+- They name documents of several rounds,
+  so the last of those rounds closes them:
+  1930,
+  2366,
+  3608,
+  3752,
+  4052,
+  4414,
+  5914 and 5915.
 
-What the rounds found beside their issues and the session repaired:
-all nine plugins of `.claude-plugin/marketplace.json` named a folder renamed on 2026-07-15,
-so none could be installed,
-and a test of `package/config/tofu` had failed since the locks of 2026-11-16.
+### What a reader of these rounds should know
+
+- In a record of a past moment (a decision,
+  a diagnosis) the rounds kept the original words and added a dated note.
+- The session changed back or reworded what a round had got wrong before or right after its merge:
+  round 33 had called a rail line "chosen" that decision D34 of the music player rejects,
+  round 36 had dated a dependency's move by the day of its note,
+  round 48 had narrowed the rule against `CONTEXT.md` to the root folder,
+  round 44 had dropped the `eval` risk of `gray-matter` together with its wrong cause,
+  and round 54 had written reasons for an editor preference that no record gives.
+- Beside their issues the rounds found that no plugin of `.claude-plugin/marketplace.json` could be installed,
+  which is repaired,
+  and that the dependency report of issues 3111 and 6926 cannot run,
+  which a round of its own works on.
 
 ### What no round holds yet
 
-630 more issues cost a reader a wrong result:
-
-- about 425 lie in `doc/`:
-  157 in `doc/planning`,
-  100 in `doc/audit`,
-  99 in `doc/troubleshooting`,
-  65 in `doc/decision`
-  and a few in its other folders;
-- 131 lie in `package/music-player`,
-  which another session works in;
-- the rest are a few each in `package/ssg`,
-  `package/upstream-fork`,
-  the skills and root files.
-
-The troubleshooting,
-decision,
-runbook and skill files come next,
-because people and agents act on them today.
-Plans and audits record a past moment,
-so there a moved name gets a dated note in place and the text stays.
+- 241 issues lie in `doc/planning` and 127 in `doc/audit`.
+  Plans and audits record a past moment,
+  so there a moved name gets a dated note in place and the text stays.
+- 23 issues name no file the reading could find.
