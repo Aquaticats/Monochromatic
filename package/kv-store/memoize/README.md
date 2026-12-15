@@ -15,8 +15,8 @@ string key from the arguments.
 the caller owns key derivation.
 Each call also supplies a `salt`,
 appended to the key as `${argKey}:${salt}`,
-so the cache can be invalidated by
-changing the salt without recreating the function (for example `String(time % 3600000)` for hourly expiry).
+so the cache can be invalidated by changing the salt without recreating the function
+(for example `String(Math.floor(time / 3600000))` for hourly expiry).
 
 By default a fresh in-memory store is created with LRU eviction at `DEFAULT_MAX_CACHE_SIZE`
 (1024 entries).
@@ -25,8 +25,9 @@ change the eviction bound,
 or use a non-default backend.
 
 Only pure functions should be memoized.
-A stored value of `undefined` is indistinguishable from a cache miss,
-so functions returning (or resolving to) `undefined` recompute on every call.
+A stored value is cached like any other,
+including `undefined`,
+because only the store's `ABSENT` sentinel signals a miss.
 
 ## Sync
 
@@ -43,7 +44,7 @@ memoizedAdd({ args: [1, 2], salt: 'v1' }); // cached: 3
 
 memoizedAdd.size;            // number of cached entries
 memoizedAdd.store;           // underlying SyncStore
-memoizedAdd.delete('1:v1');  // drop one entry by full cache key
+memoizedAdd.delete('1:2:v1');  // drop one entry by full cache key
 memoizedAdd.clear();         // drop all entries
 ```
 

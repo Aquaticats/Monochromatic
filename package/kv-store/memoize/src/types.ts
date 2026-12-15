@@ -87,7 +87,8 @@ export type MemoizedCallOptions<
     readonly args: TArgs;
   /**
    Salt appended to cache key; change it to invalidate the cache
-   (e.g. `String(time % 3600000)` for hourly expiry) without recreating the memoized function.
+   (e.g. `String(Math.floor(time / 3600000))` for hourly expiry)
+   without recreating the memoized function.
    */
     readonly salt: string;
   };
