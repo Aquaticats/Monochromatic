@@ -577,11 +577,91 @@ over the whole tree:
 132,228 findings in 7,733 files,
 about 58 MiB of output,
 and 2.78 to 3.11 times the time of the same program with the class off.
-It attaches no fix yet.
+It attached no fix until 2026-12-15;
+"The whole tree of Markdown files, swept on 2026-12-15" says what the fix is.
 Open for the owner,
 in `doc/handover/questions-for-the-owner.md` once the evening's picks are moved there:
 whether that much output for a whole run is usable or a cap is wanted,
 and which round works the older rule's remaining queue.
+
+### The whole tree of Markdown files, swept on 2026-12-15
+
+Written 2026-12-15T09:54:44-05:00 by the session that ran it,
+on the owner's words of that day:
+
+```text
+There are many many md linting issues across the whole repo. Fix them.
+```
+
+This report cites no owner acceptance.
+It is the second and the third round of
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+"The rounds that build the class",
+and it leans on two picks of that page whose veto is open:
+the join keeps the host line's bound (decision 3),
+and the first repair covers the whole tree in one round (decision 8).
+
+At `0159b734a0` the installed `0.5.2-alpha.32` reported 121,386 findings in the tracked Markdown and MDX files:
+103,551 breaks at no boundary,
+17,779 of `markdown/semantic-line-breaks`
+(17,748 of them the one-space indent that rule reports since `0.5.2-alpha.32`),
+and 55 of `rust/require-rustdoc` in fenced Rust.
+One more finding carried a Unicode line separator in its message and was not split by rule.
+
+What cleared them:
+
+- Plain `--fix` over 1,260 files took the indent off and added the missing breaks.
+- `--fix-content`,
+  which joins a break at no boundary since this round,
+  over 3,138 files.
+- `monochromatic-lint-skip-rustdoc` on 27 fences of seven records that quote code out of its file.
+- The class reports nothing inside a fenced listing any more,
+  as `markdown/semantic-line-breaks` already did:
+  62 findings named a flag that joins nothing there.
+  That is this round's pick with the veto open.
+
+Every changed file was compared with its text before the pass,
+by its `pandoc --from=gfm --to=html5` rendering and by its word stream.
+The MDX files were compared by what the site's own `@mdx-js/mdx` compiles them to.
+The comparison was first shown to see a lost hard break,
+a flattened list,
+a line joined inside a fence and one changed word.
+One file differs,
+on purpose:
+`doc/decision/translation-repair-work-titles-established-vocabulary.md` held a break between two Chinese words,
+and the join writes no space there.
+A second run of either fixer changes nothing,
+and no joined line reaches 120 characters.
+
+What is left,
+and why:
+
+- Ten files with 332 findings of the first count,
+  because a branch younger than two weeks changes the same lines:
+  a test merge of the 45 such branches against the swept tree showed a new conflict in each of the ten,
+  and beside them only in `.changeset/fs-path-query-suffix-policy.md`,
+  which is swept because the one branch it conflicts with is the release branch a bot writes again.
+  Each of the ten is cleared by `monochromatic-lint --fix <file>` and then `--fix-content <file>` once its branch has landed.
+  - `doc/decision/ci-provider.md`
+  - `doc/decision/forbidden-strings-ci-scan-watermark.md`
+  - `package/chromapm/cli/doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`
+  - `doc/planning/browser-disk-responsiveness/chromium-metrics-build.md`
+  - `package/chromapm/cli/doc/release-pass-findings-2026-11-27.md`
+  - `package/chromapm/cli/doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`
+  - `package/chromapm/cli/doc/second-pass-read-of-0.2.7-alpha.35-of-2026-12-06.md`
+  - `package/chromapm/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`
+  - `package/chromapm/cli/doc/what-a-container-showed-the-marker-the-units-and-the-wheel-a-pass-can-take-2026-12-05.md`
+  - `package/crate-release/cli/README.md`
+- `doc/planning/agents-md-optimization.md`,
+  whose text holds retired rule codes the `security/forbidden-strings` policy refuses,
+  so no commit may touch that file as it stands.
+- 28,432 findings of the same two rules in the doc comments of 4,622 Rust files,
+  which are not Markdown files and were not touched.
+
+A citation of the form `file.md:LINE` into a swept file may now name another line,
+because the joins took out about a hundred thousand line endings.
+None was rewritten:
+a citation that also quotes its text still finds it.
 
 ## Options
 

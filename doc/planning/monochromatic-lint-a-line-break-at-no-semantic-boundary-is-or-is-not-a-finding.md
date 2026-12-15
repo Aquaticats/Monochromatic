@@ -14,9 +14,13 @@ with the record's own words quoted beside it.
 Five are answered by the owner,
 seven are taken as stated in a question's text,
 and two are picks with the veto open.
-Nothing here is built,
-the rule reports exactly what it reported before,
-and the owner declares completion.
+Since then the three rounds under "The rounds that build the class" have run:
+the class reports since `0.5.2-alpha.28`,
+its fix merged on 2026-12-15,
+and that day's sweep covered the tracked Markdown files and no Rust file
+(`doc/planning/repository-linter-stays-at-zero.md`,
+"The whole tree of Markdown files, swept on 2026-12-15").
+The owner declares completion.
 
 It has had five same-vendor gate reads,
 none of them an independent review.
