@@ -20,10 +20,6 @@
 //!   each cause's message form,
 //!   the record rule that follows,
 //!   and the sentence a person reads.
-//! - `path_git_resolves_an_operand_to.rs`:
-//!   the path Git's own reading resolves one command operand to,
-//!   following every symbolic link and allowing the last component to be
-//!   missing.
 //! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
 //!   whether another worktree this repository registers stands inside the one a removal names,
 //!   the reading that finds those registrations,
@@ -327,10 +323,6 @@ pub mod worktree_removal_hidden_edits;
 /// asked by every route at the moment it decides.
 pub mod worktree_removal_git_work_it_would_destroy;
 
-/// The path Git's own reading resolves one command operand to,
-/// following every symbolic link and allowing the last component to be missing.
-#[cfg(unix)]
-pub(crate) mod path_git_resolves_an_operand_to;
 
 /// The plan of a `git worktree remove` that names one directory and no option.
 #[cfg(unix)]
