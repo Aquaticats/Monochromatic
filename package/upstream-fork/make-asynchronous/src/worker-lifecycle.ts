@@ -22,7 +22,7 @@ import type { MakeAsynchronousOptions, } from './options.ts';
  
  Upstream reads `globalThis.process?.versions?.node`; the fork keeps the
  probe so browser bundles never touch `node:worker_threads`. The probe
- reads through `globalThis` so the `process` binding stays host-optional.
+ guards every `process` read with `typeof` so the binding stays host-optional.
  
  @returns True on Node.js, false on browsers.
  

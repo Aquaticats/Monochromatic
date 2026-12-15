@@ -194,20 +194,50 @@ Repository rules forbid silent catch blocks.
 
 #### Lint suppressions
 
-Four suppressions keep upstream's types and runner link as they are.
-`no-restricted-syntax/no-optional-escape` on `KeyedResult`:
-a key the mapper can skip
-or stop at is genuinely absent from the result object,
-which only an optional mapped property types,
-and `Partial` is banned by the same rule.
-`no-restricted-syntax/no-nullish-union` and `typescript/no-generated-empty-object-type` on `KeyedNewValue`:
-`unknown` would absorb the sentinel types.
-`typescript/no-explicit-any` on `KeyedMapper`:
-upstream's `any` default lets an unparameterized mapper type accept any input.
-`promise/prefer-await-to-then` on the runner link in `p-map.ts`:
-the link must be a promise reaction whose handler is the run promise's own resolve function,
-which V8 follows when it walks the async stack,
-and an `await` in a helper function ends the walk there.
+The source carries these lint-rule suppressions:
+
+- `no-restricted-syntax/no-optional-escape` on `KeyedResult`:
+  a key the mapper can skip or stop at is genuinely absent from the result object,
+  which only an optional mapped property types,
+  and `Partial` is banned by the same rule.
+- `no-restricted-syntax/no-nullish-union` and `typescript/no-generated-empty-object-type` on `KeyedNewValue`:
+  `unknown` would absorb the sentinel types.
+- `typescript/no-explicit-any` on `KeyedMapper`:
+  upstream's `any` default lets an unparameterized mapper type accept any input.
+- `no-restricted-syntax/no-nullish-union` on `MapOptions.signal`:
+  upstream's `Options.signal` accepts an explicit `undefined` as no signal.
+- `typescript/restrict-template-expressions` in `errors.ts`:
+  upstream's message construction throws for symbol-typed values,
+  and `String()` would silently render them instead.
+- `promise/prefer-await-to-then` on the runner link in `p-map.ts`:
+  the link must be a promise reaction whose handler is the run promise's own resolve function,
+  which V8 follows when it walks the async stack,
+  and an `await` in a helper function ends the walk there.
+- `eslint/require-await` on `mapConcurrently` in `p-map.ts`:
+  it stays `async` so a destructuring failure rejects the caller's promise like upstream,
+  and returning the deferred promise without awaiting it preserves upstream's promise-adoption tick.
+- `typescript/no-unsafe-type-assertion` in `p-map-keyed.ts`:
+  on the validated mapper and the object-or-`Map` builders,
+  the validated mapper is a function,
+  and the engine builds the object or `Map` whose shape the return type describes.
+- `typescript/no-unsafe-type-assertion` in `p-map.ts`:
+  every value reaching the resolver is a proven non-skip mapper result.
+- `typescript/no-unsafe-type-assertion` in `map-iterator.ts`:
+  the probe type models both slots as optional for `validateInput`,
+  while selection invokes them exactly as upstream's ternary does.
+- `typescript/no-unsafe-type-assertion` in `p-map-iterable.ts`:
+  the preceding skip check proved the value is not `pMapSkip`.
+- `unicorn/error-message` in `p-map.ts`:
+  upstream builds its `AggregateError` message-less,
+  and the differential oracle compares `.message` between both implementations.
+- `typescript/strict-boolean-expressions` in `p-map.ts` and `p-map-iterable.ts`:
+  upstream checks truthiness of `done`,
+  so a non-conforming source's truthy `done` must terminate the pull exactly like upstream.
+- `no-await-in-loop` in `p-map.ts`:
+  upstream awaits each runner spawn in sequence before starting the next one.
+- `no-await-in-loop` in `p-map-iterable.ts`:
+  the consumer collects pulls one at a time,
+  in yield order.
 
 #### Exports
 

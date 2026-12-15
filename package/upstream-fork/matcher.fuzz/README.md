@@ -19,8 +19,12 @@ the fork's greedy first-position scan must match the exhaustive search on every 
 
 #### Filter consistency
 
-`matcher` keeps exactly the inputs `isMatch` accepts one at a time,
-filtering stays idempotent,
+`matcher` keeps an input exactly when `isMatch` accepts that input alone;
+over a whole list,
+`isMatch` returns true exactly when `matcher` keeps any input,
+except under `allPatterns` with more than one negated pattern and no normal pattern,
+where `isMatch` requires every input to match and the list to be non-empty.
+Filtering stays idempotent,
 and kept inputs appear in input order as a subsequence of the original list with duplicates preserved.
 
 #### Empty patterns

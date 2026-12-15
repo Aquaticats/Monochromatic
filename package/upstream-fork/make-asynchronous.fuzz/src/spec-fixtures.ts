@@ -123,8 +123,8 @@ export function buildWrappedFunction(
   /**
    Outcome payload baked into the function source as JSON, so the
    serialized function never closes over the spec object. `undefined`
-   payloads are normalized through `null` exactly like the oracle's
-   comparison below.
+   payloads are normalized through `null` exactly like the spec
+   expectation in `fork.property.unit.test.ts`.
    */
   const payloadJson = JSON.stringify(spec.outcome
     .payload
