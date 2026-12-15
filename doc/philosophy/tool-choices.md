@@ -4,8 +4,8 @@
 
 All dependencies must resolve from the npm registry (`registry.npmjs.org`).
 No JSR (`npm.jsr.io`),
- no `github:` shorthand,
- no `git+ssh://` dependencies.
+no `github:` shorthand,
+no `git+ssh://` dependencies.
 
 ### Why not JSR
 
@@ -43,22 +43,22 @@ JSR packages that have npm equivalents are referenced by their npm versions:
 ### Why no GitHub deps
 
 `github:user/repo` dependencies use `git clone` under the hood.
- This fails in
+This fails in
 sandboxed environments without SSH key access and adds git as a runtime dependency
 for package installation.
- HTTPS fallback configuration varies across package managers.
+HTTPS fallback configuration varies across package managers.
 
 For CSS/font assets like TODS,
- vendor the file directly into the package source
+vendor the file directly into the package source
 with attribution comments.
 
 ## Framework: Astro > Nue
 
 Astro:
- most supported static site generator.
+most supported static site generator.
 
 NueJS:
- requires less common markdown format support.
+requires less common markdown format support.
 
 ## Editor: VSCode/VSCodium/Neovide > WebStorm
 
@@ -90,7 +90,7 @@ Rejected alternatives:
 ## Testing: Node + module-test + Playwright
 
 Unit tests run on Node through the in-house `@monochromatic-dev/test-harness-core` harness (Jest-style API on chai + sinon).
- Browser and end-to-end tests run on Playwright (in Podman for reproducibility).
+Browser and end-to-end tests run on Playwright (in Podman for reproducibility).
 
 Alternatives rejected:
 
@@ -113,8 +113,8 @@ Alternatives rejected:
 
 Semantic search (embedding-based vector search over codebases) consistently underperforms
 agentic search (grep,
- glob,
- and file reading driven by an LLM agent).
+glob,
+and file reading driven by an LLM agent).
 Agentic search adapts its strategy based on intermediate results,
 while semantic search returns a fixed set of "similar" results that often miss the actual target.
 This aligns with findings from the Claude Code team at Anthropic,
@@ -134,20 +134,20 @@ Vercel AI SDK forces React dependencies for non-React projects:
    Missing modular `@ai-sdk/core` without UI dependencies
 
 OpenAI SDK:
- direct API integration without unnecessary dependencies.
+direct API integration without unnecessary dependencies.
 
 ## Type checking: native tsc > classic tsc6
 
 The monorepo type-checks with the native (Go) TypeScript compiler via `mise run lint:types`.
 TypeScript 7 ships that compiler as the canonical `typescript` package
 (`typescript@7.0.1-rc`,
- binary `tsc`);
- it previously ran through the
+binary `tsc`);
+it previously ran through the
 `@typescript/native-preview` dev builds whose binary was `tsgo`.
 
 The classic JavaScript-based compiler survives only as `@typescript/typescript6`
 (binary `tsc6`),
- which re-exports the TypeScript 6 programmatic API that the native
+which re-exports the TypeScript 6 programmatic API that the native
 compiler will not provide until TypeScript 7.1.
 Only tooling that imports the `typescript` module needs it,
 e.g. `@stryker-mutator/typescript-checker` in the mutation-test package.
@@ -166,22 +166,22 @@ without the staleness and tool mismatch of the LSP plugin.
 ## HTTP framework: h3 v2 > Hono > Elysia
 
 h3 v2:
- minimal HTTP primitive (216-line core class) built on srvx (universal server) + rou3 (router).
+minimal HTTP primitive (216-line core class) built on srvx (universal server) + rou3 (router).
 Zero unnecessary abstractions.
- Utilities are standalone tree-shakeable functions,
- not framework methods.
+Utilities are standalone tree-shakeable functions,
+not framework methods.
 
 Production apps that only need routing use raw `Bun.serve()` directly.
 h3 is for packages that need cross-runtime support,
- middleware composition,
- or validation.
+middleware composition,
+or validation.
 
 ### Why not Elysia
 
 Elysia generates request handlers as JavaScript strings via `new Function()` at startup (`compose.ts`,
- 2,805 lines).
+2,805 lines).
 A separate system (`sucrose.ts`,
- 763 lines) parses handler source code via `Function.toString()` with regex
+763 lines) parses handler source code via `Function.toString()` with regex
 to infer which context properties each handler accesses,
 then the code generator omits unused parsing steps from the generated function.
 
@@ -234,11 +234,11 @@ Problems with this approach:
 ### Why not Hono
 
 Hono's core HTTP framework is clean:
- 74-line koa-style compose,
- 539-line base class,
+74-line koa-style compose,
+539-line base class,
 5 router implementations,
- zero runtime dependencies,
- no code generation.
+zero runtime dependencies,
+no code generation.
 
 Rejected for scope creep:
 
@@ -257,12 +257,12 @@ Rejected for scope creep:
 These are behind subpath exports and tree-shake away,
 but they signal a trajectory toward full-stack framework territory.
 Maintainer attention splits across HTTP routing,
- JSX reconciliation,
- and SSG:
+JSX reconciliation,
+and SSG:
 concerns that belong in separate packages.
 
 Hono's TypeScript inference also slows tsserver on large apps (issues #3945,
- #3869)
+#3869)
 and breaks with 3+ chained middlewares (#3587).
 
 ### Why h3 v2
@@ -300,17 +300,17 @@ and breaks with 3+ chained middlewares (#3587).
 
 h3 v2 is in RC (v2.0.1-rc.
 16 as of 2026-03-09).
- v1 still receives patches.
+v1 still receives patches.
 The RC label reflects API finalization,
- not instability;
+not instability;
 the core is functionally complete and the underlying srvx + rou3 are production-deployed at scale.
 Nitro v3 will require h3 v2,
- which sets a hard timeline for stabilization.
+which sets a hard timeline for stabilization.
 
 Accepted risk:
- API surface changes between RC and stable.
+API surface changes between RC and stable.
 Mitigation:
- Elysia usage in this repo is minimal (two experimental packages with basic routing).
+Elysia usage in this repo is minimal (two experimental packages with basic routing).
 Migration surface is small enough that any h3 v2 API changes are trivial to absorb.
 
 ## Bundler: raw rolldown (superseded tsdown on 2026-07-15)
@@ -321,17 +321,17 @@ Decision record and pilot evidence:
 `doc/planning/tsdown-removal.md`.
 
 Driver:
- layer reduction.
+layer reduction.
 tsdown's value to this repo compressed into small owned glue
 (externals from package.json,
- `.mjs` filename templates,
+`.mjs` filename templates,
 a shebang chmod plugin,
- task-level clean),
+task-level clean),
 while its unused subsystems,
 hidden timers,
 and lifecycle management caused unaccountable delays.
 The first revisit trigger below fired (rolldown 1.0.0 stable,
- 2026-05-07).
+2026-05-07).
 tsdown meanwhile moved into the rolldown org as the official library layer;
 we removed it anyway because official upstream ownership does not shrink
 the unused machinery it carries here.

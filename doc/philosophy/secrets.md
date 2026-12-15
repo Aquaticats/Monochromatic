@@ -2,13 +2,13 @@
 
 Local developer secrets (API keys and tokens consumed by tasks and packages)
 live in a gitignored,
- age-encrypted `.env.local.json` at the repo root.
+age-encrypted `.env.local.json` at the repo root.
 mise decrypts it transparently through its `[env]` `_.file` directive,
 and `@monochromatic-dev/env-local-json-core` reads the same file directly for
 consumers launched outside mise.
 CI secrets are separate and stay in the platform's own encrypted store
 (GitHub Actions secrets);
- this document is about the local developer set.
+this document is about the local developer set.
 
 ## Approach: mise-native encryption, not a dedicated secrets tool
 
@@ -32,16 +32,16 @@ machine-specific OpenTofu inputs remain in a gitignored `*.auto.tfvars.json` fil
 ### Why not fnox
 
 fnox is the obvious candidate (same author as mise,
- age-based,
- purpose-built),
+age-based,
+purpose-built),
 but its own documentation disavows the mise integration:
 the `mise-env-fnox` plugin is called "an incomplete experiment" that they
 "do not recommend".
 The maintained path is wrapping every command in `fnox exec -- <cmd>`.
 That trades away the transparent env injection the codebase already depends on,
 for a feature set (remote providers,
- profiles,
- TUI) this repo does not need.
+profiles,
+TUI) this repo does not need.
 
 The lesson generalizes:
 choose the tool that fits the architecture already in place,
@@ -73,15 +73,15 @@ but it is close to worthless for a solo developer on a public repo:
    distinct provider keys per machine anyway.
 
 So the store is gitignored,
- not committed.
+not committed.
 Encryption alone achieves the actual goal,
- keeping plaintext off disk,
+keeping plaintext off disk,
 without publishing anything.
 The loader is encrypted-only:
 no plaintext `.env` slot survives in `_.file`,
 and the direct reader rejects a store without sops metadata,
 so a secret can never regress into an unencrypted,
- backed-up file.
+backed-up file.
 
 ## The decryption identity must live outside the backup scope
 
@@ -90,12 +90,12 @@ is not captured by the same backup.
 The age identity lives at `~/.config/mise/age.txt`,
 outside every backup snapshot root,
 and private-key filename patterns (`id_ed25519`,
- `*.pem`,
- `age.txt`,
- and peers)
+`*.pem`,
+`age.txt`,
+and peers)
 are added to the backup tool's global ignore rules as defense in depth.
 Ciphertext and key are separated by where they live,
- not by hope.
+not by hope.
 
 The direct reader and the `secrets:edit` CLI resolve an identity from the same
 chain:
@@ -118,7 +118,7 @@ an identity file moved into a backed-up directory loses the separation.
 
 Every load-bearing claim here was established by running the real tools against
 throwaway fixtures,
- because the surface behavior is full of traps and the docs
+because the surface behavior is full of traps and the docs
 even contradict themselves (fnox's README says "encrypted by default"
 while its quick-start says "plain text defaults").
 
