@@ -64,8 +64,8 @@ not from the already corrected 0.2 family.
 
 ## Root cause
 
-The application lockfile selects the affected macro crate
-(`package/music-player/desktop-app/Cargo.lock:1023-1026`):
+The application lockfile selected the affected macro crate
+(`package/music-player/desktop-app/Cargo.lock:1023-1026` before remediation):
 
 ```toml
 [[package]]
@@ -74,6 +74,9 @@ version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724"
 ```
+
+Note 2026-12-15T17:47:38-05:00:
+the lockfile now selects `cfg_aliases` 0.2.2 at `package/music-player/desktop-app/Cargo.lock:949-953`.
 
 Each package named by Cargo invokes that macro from its build script.
 The source locations from the installed crates are:
@@ -302,8 +305,8 @@ Summary [3.024s] 94 tests run: 94 passed, 0 skipped
 Repository-wide remediation advanced every remaining 0.2.1 lock entry to 0.2.2.
 The terminal package pins the first post-release `portable-pty` revision with `nix` 0.29;
 its generated lockfile contains `nix` 0.29.0 and only `cfg_aliases` 0.2.2
-(`package/terminal/app/Cargo.lock:753-756`,
-`package/terminal/app/Cargo.lock:2939-2947`).
+(`package/terminal/app/Cargo.lock:2764-2768`,
+`package/terminal/app/Cargo.lock:678-682`).
 
 The terminal Clippy task changed from a notice naming six packages to no future-incompatibility notice.
 Its 16 tests pass,

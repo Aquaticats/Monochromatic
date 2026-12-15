@@ -129,11 +129,11 @@ Rust-side status checked on 2026-06-28:
    the sanitizer stabilization tracking issue,
    is still open.
 - `rust-lang/rust#149644` merged the `x86_64-unknown-linux-gnuasan` target,
-   whose rustc book page says its goal is
+   whose [rustc book page][gnuasan-book] says its goal is
   ASan-instrumented standard libraries through rustup without nightly `build-std`.
 - `rust-lang/rust#152757` merged `x86_64-unknown-linux-gnumsan` and `x86_64-unknown-linux-gnutsan` targets for MSan
   and TSan.
-- The 2026 Rust Project Goal for sanitizer support is accepted.
+- The [2026 Rust Project Goal for sanitizer support][sanitizers-goal] is accepted.
    It aims to stabilize MemorySanitizer and ThreadSanitizer over the year,
    and says AddressSanitizer and LeakSanitizer are close to stabilization rather than already stabilized.
 
@@ -355,3 +355,6 @@ Relevant source:
 Suggested fix: replace the placeholder with the stabilized Rust version or add target-aware behavior for stable
 sanitizer targets such as `x86_64-unknown-linux-gnuasan`.
 ~~~
+
+[gnuasan-book]: https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-linux-gnuasan.html#:~:text=The%20goal%20of%20this%20target%20is%20to%20allow%20shipping%20ASAN-instrumented%20standard
+[sanitizers-goal]: https://goals.rust-lang.org/2026/stabilization-of-sanitizer-support.html#:~:text=AddressSanitizer%20and%20LeakSanitizer

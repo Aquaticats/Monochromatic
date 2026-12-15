@@ -73,12 +73,18 @@ Upstream fix:
 `ReadableStream.cancel()` to `FetchTasklet.ignoreRemainingResponseBody()`.
 Not merged as of March 2026.
 
+Note 2026-12-15T17:47:38-05:00:
+[oven-sh/bun#27232](https://github.com/oven-sh/bun/pull/27232) was closed without merging on 2026-05-22,
+and [oven-sh/bun#17048](https://github.com/oven-sh/bun/issues/17048) was closed as completed on 2026-05-13
+after a maintainer wrote they could not reproduce it on Bun 1.3.13.
+Bun 1.4.5 is installed on this host.
+
 ## Verification
 
 Versions under test:
 
 - Bun:
-   all versions up to and including 1.3.10
+   all versions up to and including 1.3.10 (the range tested for this diagnosis)
 - OpenAI SDK v5+ (uses native fetch;
    v4 had a separate `agentkeepalive` hang bug)
 - OpenRouter SDK:
@@ -103,8 +109,8 @@ for await (const chunk of response.body!) {
 
 ### Watchdog with diagnostics
 
-The inference-canary uses an unref'd watchdog timer that dumps active async handles via `why-is-node-running` before
-force-exiting:
+The paused inference-canary (`package-paused/dev-script/inference-canary/src/canary.ts`)
+uses an unref'd watchdog timer that dumps active async handles via `why-is-node-running` before force-exiting:
 
 ```ts
 import whyIsNodeRunning from 'why-is-node-running';
@@ -199,8 +205,7 @@ not through OpenRouter.
    the fetch's poll_ref does not appear in active-handles output the way a libuv timer does;
    the diagnostic is unhelpful here.
 - Waiting for upstream PR #27232 to merge:
-   as of March 2026 it is still open;
-   no estimated merge date.
+   it closed without merging on 2026-05-22.
 
 ## Why we do not file this upstream (again)
 
@@ -217,15 +222,15 @@ Walking the 5 constraints for completeness:
     ** Yes;
      native fetch streaming is an explicit Bun feature.
 4.  **Will they likely fix it?
-    ** The PR exists but is not merged.
-    Adding a duplicate report would not advance the PR.
+    ** The PR closed without merging and issue #17048 was closed as not reproducible on Bun 1.3.13.
+    Adding a duplicate report would not advance either.
 5.  **Have we prototyped a minimal fix?
     ** Upstream has a fix prototype already;
      nothing for us to add.
 
 Decision:
 no new upstream report.
-Track #17048 and #27232.
+Both #17048 and #27232 are closed.
 
 ## Draft (kept as reference)
 

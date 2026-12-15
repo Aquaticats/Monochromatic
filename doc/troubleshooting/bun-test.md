@@ -120,10 +120,11 @@ rg -n "^[[:space:]]*describe\(" -t ts .
 ```
 
 Focus on files with multiple top-level `describe` entries sharing the same string title.
-Verify suspicious files by running them directly:
+Verify suspicious files by running them directly;
+this example runs an existing unit test file:
 
 ```bash
-mise run test -- package/module/es/src/function.tryCatch.unit.test.ts
+mise run test -- package/agent-harness-shared/advisor/src/config.unit.test.ts
 ```
 
 Use `test.only('case under investigation', () => { /* ... */ })` to isolate.
@@ -264,9 +265,10 @@ the "remove `expect.assertions(n)`" workaround is the working approach.
 
 ## Recommended commands (workspace-specific)
 
-- Run a single test file:
+- Run a single test file,
+  replacing the example path with the file:
   ```bash
-  mise run test -- package/module/es/src/function.tryCatch.unit.test.ts
+  mise run test -- package/agent-harness-shared/advisor/src/config.unit.test.ts
   ```
 - Build and test together to avoid stale artifacts:
   ```bash

@@ -4,6 +4,11 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
+> Version note:
+> `browserslist@4.28.4` was the package under test on 2026-06-26.
+> The lock now pins `browserslist@4.29.6`,
+> and the Historical root cause keeps the 4.28.4 source lines it was read from.
+
 ## Symptom
 
 Running the root file-enforcer config directly with Deno can eventually prompt for read access to `/`:
@@ -72,6 +77,21 @@ const EMPTY_BROWSERSLIST_STATS: browserslist.Stats = {};
 
 ## Historical root cause
 
+Note 2026-12-15T17:47:38-05:00:
+the lock now pins `browserslist@4.29.6`
+(`pnpm-lock.yaml:11807-11808`:
+integrity `sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==`,
+tarball `https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz`).
+The package is at `node_modules/browserslist`
+(a symlink into the shared pnpm virtual store);
+the `.pnpm/browserslist@4.28.4` paths and line numbers in this section count from the 2026-06-26 version under test.
+In 4.29.6 the quoted code is at `node_modules/browserslist/index.js:381-389` (`prepareOpts`),
+`:424-445` (`browserslist`),
+`node_modules/browserslist/node.js:316-330` (`getStat`),
+`:99-118` (`eachParent`),
+`:48-76` (`getPathType`),
+and `:128-135` (`pathInRoot`).
+
 Before the repo-side fix,
 `file-enforcer.config.ts` called Browserslist with no explicit query and with `path` set to the repo root:
 
@@ -82,8 +102,8 @@ const targets = resolveBrowserslist(
 );
 ```
 
-The installed package under test is `browserslist@4.28.4`.
-`pnpm-lock.yaml:4370-4371` pins the tarball and integrity:
+The package under test on 2026-06-26 was `browserslist@4.28.4`.
+`pnpm-lock.yaml:4370-4371` then pinned the tarball and integrity:
 
 - Integrity:
   `sha512-MTc8i/x9jBQd1iMw2CFGS+rwMa07eYjLR0CCTLDACl9xhxy+nIs3KeML/biicXtk9JrZ6dnnTatmc7ErPXIxqw==`.
@@ -239,7 +259,7 @@ Deno's permission layer sees that as `node:fs.existsSync('/')` and asks for read
 
 Version and source checks:
 
-- `deno --version`:
+- `deno --version` on 2026-06-26:
    `deno 2.8.3`,
    `typescript 6.0.3`.
 - Package version command:
@@ -247,14 +267,14 @@ Version and source checks:
   ```sh
   node <<'JS'
   const p = require(
-    './node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist/package.json',
+    './node_modules/browserslist/package.json',
   );
   console.log(p.version);
   JS
   ```
 
   Output:
-   `4.28.4`.
+   `4.29.6` (the 2026-06-26 run read `4.28.4`).
 - `test -e browserslist-stats.json && echo has-stats || echo no-stats`:
    `no-stats`.
 - Upstream source clone for comparison:
@@ -266,19 +286,24 @@ Failing catalog:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic,/var/home/user,/var/home,/var \
+  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store,/home/user,/home \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '/home/user/Monochromatic/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic' });
+browserslist(undefined, { path: '/home/user/Monochromatic' });
 TS
 ```
 
-Observed failure,
-with `/var/home/user/Monochromatic` abbreviated to `$REPO` in stack paths:
+Observed failure on 2026-06-26 on `4.28.4`,
+with `/var/home/user/Monochromatic` abbreviated to `$REPO` in stack paths
+(in `4.29.6` the same calls are at `node.js:51`,
+`:75`,
+`:110`,
+`:327`,
+and `index.js:445`):
 
 ```text
 error: Uncaught (in promise) NotCapable: Requires read access to "/", run again with the --allow-read flag
@@ -299,18 +324,20 @@ and `getStat` still searches ancestors:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic,/var/home/user,/var/home,/var \
+  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store,/home/user,/home \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '/home/user/Monochromatic/node_modules/browserslist',
 );
-browserslist(undefined, { config: '/var/home/user/Monochromatic/.browserslistrc' });
+browserslist(undefined, { config: '/home/user/Monochromatic/.browserslistrc' });
 TS
 ```
 
-Working catalog for the current repo config:
+Working catalog recorded on 2026-06-26 for the repo config then
+(the `file-enforcer.config.ts` it runs was deleted on 2026-10-31;
+see "Current repo status"):
 
 ```sh
 cd /tmp/agent/monochromatic-file-enforcer-browserslist-20260626
@@ -334,17 +361,17 @@ c41308d4c1442e25524d0d1732ea3472cf0ac8ddc82e72b3dbf9e6d76c4e79cc  .browserslistr
 Working catalog for the upstream-provided environment boundary:
 
 ```sh
-BROWSERSLIST_ROOT_PATH=/var/home/user/Monochromatic \
+BROWSERSLIST_ROOT_PATH=/home/user/Monochromatic \
   DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic \
+  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '/home/user/Monochromatic/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic' });
+browserslist(undefined, { path: '/home/user/Monochromatic' });
 TS
 ```
 
@@ -355,14 +382,14 @@ Passing empty stats also bypasses stats-file discovery:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic \
+  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '/home/user/Monochromatic/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic', stats: {} });
+browserslist(undefined, { path: '/home/user/Monochromatic', stats: {} });
 TS
 ```
 
@@ -405,7 +432,7 @@ It is safe only while this repo's `.browserslistrc` avoids `my stats` queries.
 
 ## What does not work
 
-Passing only `config: '/var/home/user/Monochromatic/.browserslistrc'` does not stop the prompt.
+Passing only `config: '/home/user/Monochromatic/.browserslistrc'` does not stop the prompt.
 Browserslist still calls `prepareOpts`,
 still defaults `opts.path`,
 and still calls `getStat`.
@@ -437,7 +464,10 @@ The fix already landed in [browserslist/browserslist#819](https://github.com/bro
 "feat:
 add BROWSERSLIST_ROOT_PATH".
 The maintainer comment says it was released in `4.23`,
-and this repo's installed `4.28.4` contains `pathInRoot` and `BROWSERSLIST_ROOT_PATH` support.
+the version under test,
+`4.28.4`,
+contains `pathInRoot` and `BROWSERSLIST_ROOT_PATH` support,
+and the currently pinned `4.29.6` does too (`node_modules/browserslist/node.js:128-135`).
 
 The filing constraints:
 

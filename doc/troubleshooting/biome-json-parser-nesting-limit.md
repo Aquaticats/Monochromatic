@@ -47,7 +47,9 @@ A search over the published parser's `src/` for a maximum nesting option or limi
 but no depth-setting branch.
 This is a **contract difference**,
 not evidence of a defect in Biome.
-The editor's existing structured parser uses a 512-depth boundary at `package/jsonc-edit/core-ts/src/parse.ts:21,54`.
+The editor's existing structured parser uses a 512-depth boundary:
+`MAX_DEPTH` in `package/jsonc-edit/core-ts/src/parse.ts` holds 512,
+and `parseValue` throws when `depth > MAX_DEPTH`.
 The upstream clone `~/temp/agent/biome-source-2026-09-24` at `2f629c5` still has the explicit-stack path in
 `crates/biome_json_parser/src/syntax.rs:159-238`;
 the published archive remains the authority for version 0.5.7.

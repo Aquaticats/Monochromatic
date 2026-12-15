@@ -29,10 +29,10 @@ commit `e73e9f9d5b02124d14ac17dac2c4801687d3e99a`.
 ### CAC omits MRI string metadata
 
 CAC constructs MRI configuration with aliases and boolean names only.
-It has no `string` member at `src/utils.ts:42-81`:
+It has no `string` member at [`src/utils.ts:44-84`][cac-utils-mri-options]:
 
 ```ts
-// cacjs/cac src/utils.ts:42-48
+// cacjs/cac src/utils.ts:44-49
 interface MriOptions {
   alias: {
     [k: string]: string[]
@@ -44,7 +44,7 @@ export function getMriOptions(options: Option[]): MriOptions {
   const result: MriOptions = { alias: {}, boolean: [] }
 ```
 
-`CAC.mri` passes this configuration to MRI at `src/cac.ts:263-282`:
+`CAC.mri` passes this configuration to MRI at [`src/cac.ts:263-282`][cac-cac-mri]:
 
 ```ts
 // cacjs/cac src/cac.ts:263-282
@@ -65,7 +65,7 @@ private mri(
 ### MRI converts untyped option values
 
 MRI 1.2.0 applies unary plus to any option value that is not listed as a string or boolean.
-The conversion is at `src/index.js:5-11`:
+The conversion in `lukeed/mri` is at [`src/index.js:5-11`][mri-index-toval]:
 
 ```js
 // lukeed/mri src/index.js:5-11
@@ -84,10 +84,10 @@ That conversion discards the original characters.
 ### CAC transforms after MRI
 
 CAC runs configured `type` transforms only after MRI returns.
-The call is at `src/cac.ts:323-331`:
+The call is at [`src/cac.ts:327-333`][cac-cac-transforms]:
 
 ```ts
-// cacjs/cac src/cac.ts:323-331
+// cacjs/cac src/cac.ts:327-333
 for (const key of Object.keys(parsed)) {
   if (key !== '_') {
     const keys = key.split('.')
@@ -97,10 +97,11 @@ for (const key of Object.keys(parsed)) {
 }
 ```
 
-`setByType` first wraps the already converted value in an array and then maps `String` at `src/utils.ts:128-142`:
+`setByType` first wraps the already converted value in an array,
+and then maps `String` at [`src/utils.ts:128-143`][cac-utils-set-by-type]:
 
 ```ts
-// cacjs/cac src/utils.ts:128-142
+// cacjs/cac src/utils.ts:128-143
 export function setByType(
   obj: { [k: string]: any },
   transforms: { [k: string]: any },
@@ -379,5 +380,10 @@ The same assertion harness failed before the source change and passed after it. 
 I can provide the two-hunk source-and-test patch if maintainers want to continue this direction. It changes historical inferred-number behavior, so it may need release-note treatment.
 ~~~
 
+[cac-utils-mri-options]: https://github.com/cacjs/cac/blob/77f602fcb2d1e75d24f5ecd94d5bf667acaa857a/src/utils.ts#L44-L84
+[cac-utils-set-by-type]: https://github.com/cacjs/cac/blob/77f602fcb2d1e75d24f5ecd94d5bf667acaa857a/src/utils.ts#L128-L143
+[cac-cac-mri]: https://github.com/cacjs/cac/blob/77f602fcb2d1e75d24f5ecd94d5bf667acaa857a/src/cac.ts#L263-L282
+[cac-cac-transforms]: https://github.com/cacjs/cac/blob/77f602fcb2d1e75d24f5ecd94d5bf667acaa857a/src/cac.ts#L327-L333
+[mri-index-toval]: https://github.com/lukeed/mri/blob/e73e9f9d5b02124d14ac17dac2c4801687d3e99a/src/index.js#L5-L11
 [issue-165]: https://github.com/cacjs/cac/issues/165
 [pr-163]: https://github.com/cacjs/cac/pull/163
