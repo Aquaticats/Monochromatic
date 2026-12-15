@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   readConfig,
+  validateName,
   vmDir,
   writeConfig,
 } from './config.ts';
@@ -70,6 +71,8 @@ export async function syncFromKvm(name: string,): Promise<void> {
     tag: syncFromKvm.name,
     l,
   },);
+
+  validateName(name,);
 
   /**
    VM directory containing all managed images.
@@ -259,6 +262,8 @@ export async function syncFromHyperv(name: string,): Promise<void> {
     l,
   },);
 
+  validateName(name,);
+
   /**
    VM directory.
    */
@@ -360,6 +365,8 @@ export async function syncVm(name: string,): Promise<void> {
     tag: syncVm.name,
     l,
   },);
+
+  validateName(name,);
 
   /**
    Current config to determine last boot hypervisor.

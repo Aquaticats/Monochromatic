@@ -25,6 +25,11 @@ vmsync list
 vmsync config alpine --memory 8G --cpus 8
 ```
 
+Every command that takes a machine name (`boot`, `sync`, `status`, `config`, and `import --name`)
+refuses a name that does not start with an ASCII letter or digit or that contains anything
+other than letters, digits, hyphens, or underscores, before it builds a path or a PowerShell script from it.
+The refusal names the bad value and says what a valid name looks like.
+
 ## How it works
 
 ### Import
