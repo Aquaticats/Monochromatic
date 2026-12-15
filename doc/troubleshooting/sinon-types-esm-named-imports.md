@@ -183,7 +183,15 @@ node <repo>/node_modules/typescript/bin/tsc --project .
 
 ## Verified workarounds
 
-### Restore named imports with a module declaration (applied in this repo)
+### Restore named imports with a module declaration (applied here until `@types/sinon` 22.0.2)
+
+Note 2026-12-15T17:55:47-05:00:
+`@types/sinon` 22.0.2 exports these names itself,
+the catalog in `pnpm-workspace.yaml` asks for at least that version,
+and the declaration file this section describes is removed.
+The type checks of `test-harness/core-sandbox`,
+`test-harness/core`,
+`test-harness/core-diagnostic` and `logger/core` pass without it.
 
 `package/test-harness/core-sandbox/src/sinon-named-exports.d.ts` declares the named
 surface the runtime actually exports,
