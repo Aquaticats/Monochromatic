@@ -2,11 +2,10 @@
 //!  The readiness directory and the results directory,
 //!  against root ownership and the modes the design fixes.
 //! Why:
-//!  A waiting caller reads a readiness record and a receipt through these
-//!  directories,
+//!  A waiting caller reads a readiness record and a receipt through these directories,
 //!  so a folder this account cannot traverse silently starves every waiter,
 //!  one another account can write lets that account answer for root,
-//!  and a missing folder sends a waiting caller nowhere.
+//!  and the first receipt creates its folder on demand.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,11 +35,9 @@ use super::handler_checks_paths_and_modes::{
 ///  The readiness directory and the results directory,
 ///  with the modes the design fixes.
 /// Why:
-///  The wrapper reads a readiness record and a receipt through these
-///  directories,
-///  so the directories must be traversable by the account and writable by
-///  root alone,
-///  and a missing one sends a waiting caller nowhere.
+///  The wrapper reads a readiness record and a receipt through these directories,
+///  so the directories must be traversable by the account and writable by root alone,
+///  and only the first receipt can create a missing results folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,6 +124,39 @@ pub fn check_handler_folders(facts: &FolderFacts) -> CheckOutcome {
         Err(outcome) => return outcome,
     };
     return pass(format!("{readiness}; {results}"));
+}
+
+/// What:
+///  Explain an absent results directory only after proving that the current boot needs no receipts.
+/// Why:
+///  The handler creates that directory on its first write.
+///  Readiness still needs its own trusted directory on every boot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!ready || !empty || results.present) return checkHandlerFolders(facts);
+/// return checkReadinessDirectory(facts.readiness);
+/// ```
+pub(super) fn check_folders_for_boot(
+    facts: &FolderFacts,
+    readiness: &CheckOutcome,
+    empty_inventory: bool,
+) -> CheckOutcome {
+    // Keep every existing path check when a response might be needed.
+    if !empty_inventory
+        || !matches!(readiness, CheckOutcome::Pass { .. })
+        || !matches!(facts.results.state, PathState::Absent)
+    {
+        return check_handler_folders(facts);
+    }
+    // A missing or unsafe readiness directory must still be reported.
+    return match folder_outcome(&facts.readiness, READINESS_DIRECTORY_MODE) {
+        Ok(detail) => pass(format!(
+            "{detail}. No clone needs a receipt. The handler creates {} when it writes the first receipt.",
+            facts.results.path.display()
+        )),
+        Err(outcome) => outcome,
+    };
 }
 
 //endregion

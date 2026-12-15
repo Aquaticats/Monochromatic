@@ -13,36 +13,29 @@
 //!  each clone's request and receipt,
 //!  the staging folder,
 //!  the staging binds,
-//!  and the repository's staging claims with the record beside each claim's
-//!  folder.
+//!  and the repository's staging claims with the record beside each claim's folder.
 //!  Each managed slot supplies the same binding,
 //!  registration and removal checks
 //!  as the report's single-clone controls.
 //! Why:
-//!  `route_checks` takes one `RouteFacts` value and answers every check from
-//!  it,
+//!  `route_checks` takes one `RouteFacts` value and answers every check from it,
 //!  so the facts are gathered once here and never re-read between two checks
 //!  (`crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks`;
 //!  plan step 18,
 //!  "What it builds").
 //!  A fact nobody could read does not stop the report:
 //!  the facts that were read still answer their checks,
-//!  and each check a failed read leaves unproved answers unknown in `unread`
-//!  with the read's own reason,
+//!  and each check a failed read leaves unproved answers unknown in `unread` with the read's own reason,
 //!  so one unreadable folder costs its own checks and no other.
 //!  The route's own layout is the exception:
-//!  without the checkout's path and the two datasets' names no route fact can
-//!  be named at all,
-//!  so the gather answers the refusal instead of a value whose names a check
-//!  would print as the machine's own.
+//!  without the checkout's path and the two datasets' names no route fact can be named at all,
+//!  so the gather answers the refusal instead of a value whose names a check would print as the machine's own.
 //!  Nothing here writes anything:
-//!  the two staging forms a killed writer left are plan step 18's removal and a
-//!  later round's call,
+//!  the two staging forms a killed writer left are plan step 18's removal and a later round's call,
 //!  and this report only names them.
 //!  The repository's common Git directory is the caller's,
 //!  which `doctor` already read from Git,
-//!  so the claims beside the copy journal are read at the place the repository
-//!  names and no path here is guessed.
+//!  so the claims beside the copy journal are read at the place the repository names and no path here is guessed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -136,11 +129,19 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Check,
     CheckReport,
 };
+/// One clone's request and the receipt that answers it.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::RequestFacts;
+/// One dataset's role and what its read answered.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::DatasetFacts;
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
-/// The per-slot observations the account can read.
-use super::the_managed_worktrees_read::the_worktrees_read;
+/// The per-slot observations the account can read,
+/// and what the listing they came from answered.
+use super::the_managed_worktrees_read::{
+    WorktreesRead,
+    the_worktrees_read,
+};
 /// The inputs of the report's route checks.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::RouteFacts;
 /// One live staging bind.
@@ -187,16 +188,44 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 use std::path::Path;
 
 /// What:
+///  Distinguish a complete empty inventory from lists that stayed empty after a failed read.
+/// Why:
+///  A clone can lack a binding and an unfinished add can lack a readable request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return complete && !bindings.length && !requests.length && !datasets.some(isClone);
+/// ```
+fn empty_clone_inventory(
+    datasets: &[DatasetFacts],
+    worktrees: &WorktreesRead,
+    requests: &[RequestFacts],
+    unread: &[CheckReport],
+) -> bool {
+    // Stop on the first reason a receipt could be needed.
+    return !worktrees.incomplete
+        && worktrees.clones.is_empty()
+        && requests.is_empty()
+        && !datasets
+            .iter()
+            .any(|dataset| return dataset.check() == Check::CloneProperties)
+        && !unread.iter().any(|report| {
+            return matches!(
+                report.check,
+                Check::CloneProperties | Check::UnresolvedRequests
+            );
+        });
+}
+
+/// What:
 ///  This machine's route facts,
 ///  including one group per binding,
 ///  and one unknown per check a failed read left unproved.
 /// Why:
 ///  The checks read the facts,
 ///  and a read the machine refused has no fact to read,
-///  so the unknowns travel beside the facts rather than as a value a check
-///  would print as a pass.
-///  A report prints each of these lines in place of the line `route_checks`
-///  answers for the same check.
+///  so the unknowns travel beside the facts rather than as a value a check would print as a pass.
+///  A report prints each of these lines in place of the line `route_checks` answers for the same check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,6 +238,10 @@ pub struct MachineRouteFacts {
     /// One unknown per check whose read this machine refused,
     /// in report order.
     pub unread: Vec<CheckReport>,
+    /// Whether every read that could find a clone that asks answered,
+    /// and none found one,
+    /// which is the state an absent results folder is explained in.
+    pub(crate) empty_inventory: bool,
     /// Sweep observations never change a check's verdict.
     pub(crate) sweep_progress: Vec<String>,
     /// Observations about the listing,
@@ -246,16 +279,12 @@ pub struct MachineFactsRefusal {
 ///  the readiness record's own reader and the receipts' folder.
 /// Why:
 ///  A store,
-///  a readiness record and a receipt each carry the owner term their folder
-///  must answer,
-///  so the caller opens them and this bundle keeps one place for the parts a
-///  control replaces:
+///  a readiness record and a receipt each carry the owner term their folder must answer,
+///  so the caller opens them and this bundle keeps one place for the parts a control replaces:
 ///  a fixture's folder,
 ///  a scripted pool and a table a control wrote in place of this machine's.
-///  The common directory is the caller's because `doctor` reads it from Git
-///  once,
-///  and the claims are the one staged form that hangs under the repository
-///  rather than under the account's cache.
+///  The common directory is the caller's because `doctor` reads it from Git once,
+///  and the claims are the one staged form that hangs under the repository rather than under the account's cache.
 ///  The layout's reader is one of those parts:
 ///  a file that names no dataset is read against it,
 ///  and a control that removes the file must not read this machine's mounts.
@@ -293,8 +322,7 @@ pub(crate) struct TheMachinesReads<'a> {
 ///  gathered once from the places and readers a caller hands in.
 /// Why:
 ///  One body reads every fact in the design's order,
-///  so a control drives the same code with a fixture's places and a scripted
-///  pool,
+///  so a control drives the same code with a fixture's places and a scripted pool,
 ///  and a check that reads one fact cannot see a second version of it.
 ///
 /// In TS you'd write (pseudocode):
@@ -366,10 +394,18 @@ pub(crate) fn the_machines_route_facts(
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
     let checkout_record: CheckoutRecordFacts =
         the_checkout_record(places, layout.checkout.as_path());
+    // Take this decision while the individual read errors are still available.
+    let empty_inventory = empty_clone_inventory(
+        datasets.as_slice(),
+        &worktrees,
+        requests.as_slice(),
+        unread.as_slice(),
+    );
     unread.sort_by_key(|report| return report.check);
     unread.dedup_by_key(|report| return report.check);
     let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
+        empty_inventory,
         sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
         clone_listing: worktrees.notes,
         route: RouteFacts {
@@ -453,8 +489,7 @@ fn the_protection_of_the_covered_entry(
 
 /// What:
 ///  Every live staging bind the caller's rows hold,
-///  or the unknown the staging bind's check answers when the account's cache
-///  cannot be named.
+///  or the unknown the staging bind's check answers when the account's cache cannot be named.
 /// Why:
 ///  A bind is found by the name of the folder it stands on,
 ///  and a machine whose cache has no name has no folder to look under,
@@ -481,8 +516,7 @@ fn the_binds(
 
 /// What:
 ///  This machine's route facts,
-///  gathered from the paths the release installs at and the pool this machine
-///  answers with.
+///  gathered from the paths the release installs at and the pool this machine answers with.
 /// Why:
 ///  This is the one entry a report calls:
 ///  it names the live places,

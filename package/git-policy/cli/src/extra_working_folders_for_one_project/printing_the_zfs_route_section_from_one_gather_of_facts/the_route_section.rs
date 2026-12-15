@@ -16,8 +16,7 @@
 //!  "### Doctor").
 //!  The section is built from the value the gather answered,
 //!  so a control hands it facts a fixture built and reads every line,
-//!  and `the_machines_route_section` is the one call the report makes on this
-//!  machine.
+//!  and `the_machines_route_section` is the one call the report makes on this machine.
 //!  A check whose read the machine refused prints the unknown the gather
 //!  recorded rather than the pass an empty list it left would earn,
 //!  and a command a check holds prints as that check worded it,
@@ -49,7 +48,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 /// Every check's answer from one set of facts,
 /// in the order the design prints them.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks_with_inventory;
 /// The removal of the two known staging forms,
 /// its request,
 /// its answer and its refusal.
@@ -68,8 +67,7 @@ use std::path::Path;
 ///  Check summaries start with `zfs:` and a repair may span several lines.
 /// Why:
 ///  This marker identifies the section on standard error.
-///  Read the following lines too so the report keeps the setting or
-///  command a finding asks the reader to use.
+///  Read the following lines too so the report keeps the setting or command a finding asks the reader to use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,13 +165,11 @@ pub(crate) fn the_route_section(facts: &MachineRouteFacts) -> String {
 ///  or the one line that says why no check could be answered at all.
 /// Why:
 ///  `doctor` calls this once per run,
-///  so every check of the section sees the same facts and no read is made
-///  twice,
+///  so every check of the section sees the same facts and no read is made twice,
 ///  and a machine whose route layout cannot be named reads which file that was
 ///  instead of a report about names nobody read.
 ///  The repository's common Git directory is the one `doctor` already read,
-///  so the claims beside the copy journal are read at the repository's own
-///  place.
+///  so the claims beside the copy journal are read at the repository's own place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,8 +218,7 @@ pub(crate) fn the_one_line_of_a_refused_gather(refusal: &MachineFactsRefusal) ->
 ///  The two known staging forms a killed writer left,
 ///  removed from the store folder the places name.
 /// Why:
-///  The project gave this removal to `doctor` while the store's sweep stays
-///  unlisted,
+///  The project gave this removal to `doctor` while the store's sweep stays unlisted,
 ///  and only the two forms this layout's writers make are removed,
 ///  so a stranger's dot entry and every record keep their bytes
 ///  (`doc/decision/cli-git-zfs-slot-identity-store-format.md`,
@@ -260,8 +255,7 @@ fn the_staging_forms_removed(
 ///  that there was none,
 ///  or why they could not be removed.
 /// Why:
-///  A removal nobody reports is a change to a person's store they never learn
-///  of,
+///  A removal nobody reports is a change to a person's store they never learn of,
 ///  and the decision gives `doctor` this one write,
 ///  so the line says which names went and,
 ///  when none could be removed,
@@ -311,8 +305,7 @@ pub(crate) fn the_staging_forms_line(
 /// Why:
 ///  A list a failed read left empty answers a pass without proving anything,
 ///  so the gather records the unknown beside the facts,
-///  and this puts that unknown in the line's own place rather than after
-///  every check,
+///  and this puts that unknown in the line's own place rather than after every check,
 ///  where a person would read a pass and a refusal about the same check.
 ///  A check the report prints no line for,
 ///  as a slot's identity is when no slot was listed,
@@ -326,7 +319,8 @@ pub(crate) fn the_staging_forms_line(
 fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
     // What:     `route_checks` answers every check from the gathered facts, in the design's order.
     // Why:      The section prints that list and decides no order of its own.
-    let mut lines: Vec<CheckReport> = route_checks(&facts.route);
+    let mut lines: Vec<CheckReport> =
+        route_checks_with_inventory(&facts.route, facts.empty_inventory);
     for unread in &facts.unread {
         // What:     `position` finds the first line of the check the failed read fed.
         // Why:      The unknown takes that line's place, so the two never stand for one check.

@@ -8,8 +8,7 @@
 //!  The gather is one body that reads every fact in the design's order,
 //!  so a control must show that every fact arrives,
 //!  that one failed read costs its own checks and no other,
-//!  and that a machine whose layout cannot be named answers the sentence
-//!  instead of a report about names nobody read.
+//!  and that a machine whose layout cannot be named answers the sentence instead of a report about names nobody read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,6 +40,7 @@ use super::{
     MachineFactsRefusal,
     MachineRouteFacts,
     TheMachinesReads,
+    empty_clone_inventory,
     the_machines_route_facts,
 };
 /// The gate's install path,
@@ -50,8 +50,24 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 /// and its report line.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
+    CheckOutcome,
     CheckReport,
 };
+/// One dataset's role,
+/// its name and what its read answered.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
+};
+/// What one dataset's read answered.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
+/// The healthy route's one managed clone,
+/// and its one request that asks.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::healthy_clone;
+/// A clone listing and what the reads behind it answered,
+/// which a control states rather than reads.
+use super::super::the_managed_worktrees_read::WorktreesRead;
 /// The checks over the facts this gather reads.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
@@ -154,8 +170,7 @@ fn gathered(
 ///  and only the checks a fixture cannot prove are reported as unknown.
 /// Why:
 ///  The report prints these facts under the checks' own names,
-///  so one fact left at a placeholder would answer a check nobody could
-///  explain.
+///  so one fact left at a placeholder would answer a check nobody could explain.
 ///  The slot's walk opens the store under root control,
 ///  which a fixture's folder cannot answer,
 ///  so that one check answers unknown here and the guest arm proves its pass.
@@ -286,8 +301,7 @@ fn one_failed_read_answers_its_own_checks_and_no_other() {
 ///  A layout the gather cannot name answers the refusal naming the file,
 ///  and no value at all.
 /// Why:
-///  Without the checkout's path and the two datasets no route fact can be
-///  named,
+///  Without the checkout's path and the two datasets no route fact can be named,
 ///  and a report over invented names would send a person to the wrong datasets.
 ///  The configuration file is the fixture's own read,
 ///  and the table a control hands names no dataset the design's leaf name matches,
@@ -624,8 +638,7 @@ fn taking_the_checkout_record_away_changes_exactly_its_own_line() {
 }
 
 /// What:
-///  A missing Sanoid file leaves its own name and the failed read in the
-///  report the caller receives.
+///  A missing Sanoid file leaves its own name and the failed read in the report the caller receives.
 /// Why:
 ///  An unconditional unknown also passes a count of unknown checks.
 ///  Only a reason from this fixture can prove the gather looked at its file.
@@ -671,13 +684,11 @@ const THE_CLAIM_S_NONCE: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
 ///  and the claim,
 ///  the folder and the record stand exactly as the fixture wrote them after it.
 /// Why:
-///  The design has `doctor` read the claims and the staged-folder records and
-///  settle none
+///  The design has `doctor` read the claims and the staged-folder records and settle none
 ///  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 ///  "The staging claim").
 ///  A row that only passed would prove no claim was read,
-///  and a control that read the files itself would prove nothing about the
-///  release's own reader,
+///  and a control that read the files itself would prove nothing about the release's own reader,
 ///  so this one writes a claim through the claim's own text,
 ///  gathers,
 ///  and finds the row that names it.
@@ -845,4 +856,116 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         std::fs::read(&claim_path).expect("the claim remains"),
         previous_claim.encode().as_bytes()
     );
+}
+
+/// What:
+///  One clone dataset row the pool lists and no read of which answered,
+///  which is what a clone without a binding leaves.
+/// Why:
+///  The row is the fact a control needs,
+///  and a read that found no dataset needs no object facts at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aCloneRow = (): DatasetFacts => ({ role: { kind: 'clone' }, name: CLONE_DATASET, reading: { kind: 'missing', why: 'the pool lists no such dataset' } });
+/// ```
+fn a_clone_row() -> DatasetFacts {
+    return DatasetFacts {
+        role: DatasetRole::Clone,
+        name: String::from(CLONE_DATASET),
+        reading: Reading::Missing {
+            why: String::from("the pool lists no such dataset"),
+        },
+    };
+}
+
+/// What:
+///  A clone listing the account read whole and found empty.
+/// Why:
+///  Every control below states this listing,
+///  so the two that refuse it name only that change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aCompleteEmptyListing = (): WorktreesRead => ({ clones: [], notes: [], incomplete: false });
+/// ```
+fn a_complete_empty_listing() -> WorktreesRead {
+    return WorktreesRead {
+        clones: Vec::new(),
+        notes: Vec::new(),
+        incomplete: false,
+    };
+}
+
+/// A route with no clone in any list proves nothing may ask for a receipt.
+#[test]
+fn a_route_with_no_clone_proves_nothing_may_ask() {
+    assert!(empty_clone_inventory(
+        &[],
+        &a_complete_empty_listing(),
+        &[],
+        &[]
+    ));
+}
+
+/// A clone dataset whose binding is missing is still a clone that may ask.
+#[test]
+fn a_clone_dataset_without_a_binding_is_a_clone() {
+    assert!(!empty_clone_inventory(
+        &[a_clone_row()],
+        &a_complete_empty_listing(),
+        &[],
+        &[]
+    ));
+}
+
+/// A managed clone is a clone that may ask later.
+#[test]
+fn a_managed_clone_is_a_clone() {
+    let listing: WorktreesRead = WorktreesRead {
+        clones: vec![healthy_clone()],
+        ..a_complete_empty_listing()
+    };
+    assert!(!empty_clone_inventory(&[], &listing, &[], &[]));
+}
+
+/// A refused binding read leaves a listing that proves nothing,
+/// so the empty clone set it left keeps the explanation out.
+#[test]
+fn a_refused_binding_read_keeps_the_explanation_out() {
+    let listing: WorktreesRead = WorktreesRead {
+        incomplete: true,
+        ..a_complete_empty_listing()
+    };
+    assert!(!empty_clone_inventory(&[], &listing, &[], &[]));
+}
+
+/// A gathered request that asks is what the handler files a receipt for.
+#[test]
+fn a_request_that_asks_is_a_clone_that_may_ask() {
+    let requests = healthy_route_facts().requests;
+    assert!(!empty_clone_inventory(
+        &[],
+        &a_complete_empty_listing(),
+        &requests,
+        &[]
+    ));
+}
+
+/// A clone or request read the machine refused proves nothing,
+/// so the empty list it left keeps the explanation out.
+#[test]
+fn a_refused_clone_read_keeps_the_explanation_out() {
+    for check in [Check::CloneProperties, Check::UnresolvedRequests] {
+        let refused: CheckReport = CheckReport::new(
+            check,
+            CheckOutcome::Unknown {
+                reason: String::from("the container's children could not be listed"),
+            },
+        );
+        assert!(
+            !empty_clone_inventory(&[], &a_complete_empty_listing(), &[], &[refused]),
+            "{check:?}"
+        );
+    }
 }

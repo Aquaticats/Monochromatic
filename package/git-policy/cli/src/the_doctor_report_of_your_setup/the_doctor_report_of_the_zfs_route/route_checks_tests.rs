@@ -19,8 +19,14 @@ use super::{
     RouteFacts,
     route_checks,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckReport;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
+    Check,
+    CheckReport,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_paths::path_facts;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::{
@@ -191,8 +197,7 @@ fn each_snapdir_line_follows_its_dataset() {
 }
 
 /// A checkout dataset that lost its `snapdir` moves exactly the snapdir line,
-/// so the setting this step adds is judged on its own and not folded into the
-/// dataset check.
+/// so the setting this step adds is judged on its own and not folded into the dataset check.
 #[test]
 fn a_container_that_can_show_its_snapshots_moves_one_answer() {
     let mut facts: RouteFacts = healthy_route_facts();
@@ -359,8 +364,7 @@ fn the_report_is_built_from_facts_alone() {
 }
 
 /// The Sanoid line is the coverage comparison's own answer,
-/// so a drift the comparison found is the line a person reads rather than an
-/// unknown standing in its place.
+/// so a drift the comparison found is the line a person reads rather than an unknown standing in its place.
 #[test]
 fn the_sanoid_line_is_the_coverage_answer() {
     let mut facts: RouteFacts = healthy_route_facts();
@@ -383,8 +387,7 @@ fn the_sanoid_line_is_the_coverage_answer() {
     assert_eq!(facts.sanoid.lines, vec![correction]);
 }
 
-/// A dataset under the checkout left `canmount`-mounted moves the boot
-/// setup's line and nothing else,
+/// A dataset under the checkout left `canmount`-mounted moves the boot setup's line and nothing else,
 /// so the property V4 decided is judged on its own.
 #[test]
 fn a_dataset_under_the_checkout_moves_one_answer() {
@@ -469,4 +472,59 @@ fn the_step_nineteen_and_twenty_checks_follow_the_clone_groups() {
         ],
         "{names:?}"
     );
+}
+
+/// What:
+///  The handler folders' one line from a report of the given facts.
+/// Why:
+///  Each control below judges that line alone,
+///  so a finding elsewhere in the report cannot decide the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theHandlerFoldersLine = (reports: CheckReport[]): CheckReport | undefined => reports.find((report) => report.check === 'handler-folders');
+/// ```
+fn the_handler_folders_line(reports: &[CheckReport]) -> &CheckReport {
+    return reports
+        .iter()
+        .find(|report| return report.check == Check::HandlerFolders)
+        .expect("the report holds the handler folders' line");
+}
+
+/// An absent results folder on a ready route with no clone and no request is
+/// the state the design's writer makes itself,
+/// so the folder check passes.
+#[test]
+fn an_absent_results_folder_on_a_ready_route_with_no_clone_passes() {
+    let mut facts: RouteFacts = healthy_route_facts();
+    facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    facts
+        .datasets
+        .retain(|row| return row.check() != Check::CloneProperties);
+    facts.clones = Vec::new();
+    facts.requests = Vec::new();
+    let reports: Vec<CheckReport> = super::route_checks_with_inventory(&facts, true);
+    let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
+    assert!(folder.passed(), "{}", folder.line());
+    assert!(
+        folder.line().contains("when it writes the first receipt"),
+        "{}",
+        folder.line()
+    );
+}
+
+/// Empty lists a read refused prove nothing,
+/// so the absent results folder keeps its finding even when nothing was listed.
+#[test]
+fn an_absent_results_folder_a_refused_clone_read_left_empty_is_a_finding() {
+    let mut facts: RouteFacts = healthy_route_facts();
+    facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    facts
+        .datasets
+        .retain(|row| return row.check() != Check::CloneProperties);
+    facts.clones = Vec::new();
+    facts.requests = Vec::new();
+    let reports: Vec<CheckReport> = route_checks(&facts);
+    let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
+    assert!(folder.found(), "{}", folder.line());
 }

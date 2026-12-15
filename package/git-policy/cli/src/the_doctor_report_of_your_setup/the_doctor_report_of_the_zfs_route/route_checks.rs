@@ -54,6 +54,7 @@ use super::boot_setup_facts::BootSetupFacts;
 use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
     Check,
+    CheckOutcome,
     CheckReport,
 };
 /// The checkout record the route's boot gate reads,
@@ -114,7 +115,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_folder_modes::{
     FolderFacts,
-    check_handler_folders,
+    check_folders_for_boot,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_installation::{
     HandlerInstallationFacts,
@@ -200,7 +201,7 @@ pub struct CloneFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RouteFacts = { device; abi; pool; datasets; mounts; parent; slots; store; delegation; installation; configuration; folders; wiring; readiness; liveBoot; requests; staging; stagingBinds; clones };
+/// type RouteFacts = { device; abi; pool; datasets; mounts; parent; slots; store; delegation; installation; configuration; folders; wiring; readiness; liveBoot; requests; noCloneMayAsk; staging; stagingBinds; clones };
 /// ```
 pub struct RouteFacts {
     /// `/dev/zfs` and this account's open of it.
@@ -277,6 +278,15 @@ pub struct RouteFacts {
 /// const reports = route_checks(facts); // [{ check, outcome }, ...]
 /// ```
 pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
+    // Raw facts do not say whether the machine could list every clone.
+    return route_checks_with_inventory(facts, false);
+}
+
+/// Only the live reader has evidence that the complete clone inventory is empty.
+pub(crate) fn route_checks_with_inventory(
+    facts: &RouteFacts,
+    empty_inventory: bool,
+) -> Vec<CheckReport> {
     let mut reports: Vec<CheckReport> = Vec::new();
     reports.push(CheckReport::new(Check::Device, check_device(&facts.device)));
     reports.push(CheckReport::new(Check::Abi, check_abi(&facts.abi)));
@@ -354,18 +364,18 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         Check::HandlerConfiguration,
         check_handler_configuration(&facts.configuration),
     ));
+    // Both checks use the same readiness decision for this boot.
+    let readiness_outcome: CheckOutcome =
+        check_readiness(&facts.readiness, facts.live_boot.as_str());
     reports.push(CheckReport::new(
         Check::HandlerFolders,
-        check_handler_folders(&facts.folders),
+        check_folders_for_boot(&facts.folders, &readiness_outcome, empty_inventory),
     ));
     reports.push(CheckReport::new(
         Check::ZedWiring,
         check_zed_wiring(&facts.wiring),
     ));
-    reports.push(CheckReport::new(
-        Check::Readiness,
-        check_readiness(&facts.readiness, facts.live_boot.as_str()),
-    ));
+    reports.push(CheckReport::new(Check::Readiness, readiness_outcome));
     reports.push(CheckReport::new(
         Check::UnresolvedRequests,
         check_unresolved_requests(&facts.requests, facts.live_boot.as_str()),
