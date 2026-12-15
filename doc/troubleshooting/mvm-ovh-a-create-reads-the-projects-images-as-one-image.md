@@ -131,17 +131,52 @@ and the read this backend makes of one instance cannot ask for it.
 It does not forbid an empty `imageId`,
 because `canBeNull` false forbids null and not the empty string.
 
-**What stayed unknown**:
-the reference never names the state in which an answer carries no `image` and an `imageId` that is `''`,
-and why OVHcloud answered that way for the instance of 2026-12-02 is still unknown,
-because that answer was not kept.
-The controls prove what this backend does with such an answer,
-never that the provider gives one.
-What a person can still check in one call is the body of `GET /v1/cloud/project/<project>/instance`
-for a machine the account holds.
+## The state that carries no image
+
+Unapproved and non-final:
+the owner declares completion.
+Read from OVHcloud's own API reference on 2026-12-15,
+with no request made to a project.
+
+OVHcloud's Public Cloud Compute Instances API reference
+([OVHcloud Public Cloud Compute Instances API reference][ovh-compute-instances-api],
+read on 2026-12-15)
+names the state:
+an instance booted from a bootable volume instead of an image has no image.
+It states that "An instance booted from a volume has `image` set to null and cannot be rebuilt"
+and describes the boot source as either `targetSpec.image` or one volume entry with `role: BOOT`.
+
+The legacy v1 schema at `https://eu.api.ovh.com/v1/cloud.json`
+(read on 2026-12-15)
+matches that for the path this backend reads:
+
+- `cloud.instance.Instance.image` is `"canBeNull": true`,
+  "Instance image",
+  typed `cloud.image.Image`.
+- `cloud.instance.Instance.imageId` is `"canBeNull": false`,
+  "Instance image id",
+  typed `string`.
+- `cloud.ProjectInstanceCreation` and `cloud.instance.CreateInput.BootFrom`
+  take either an `imageId` or a `volumeId`,
+  "Boot the instance from an image or a volume. Both cannot be null.",
+  where `volumeId` is "Specify a volume id to boot from it".
+- The region-scoped `cloud.instance.InstanceList` types both `image` and `imageId` nullable.
+
+So the state named by the reference is a boot-from-volume instance:
+its answer carries no `image`, and its identifier names no image.
+The legacy v1 `imageId` is declared a non-null string,
+so the no-image answer carries `''` there;
+the newer region-scoped `cloud.instance.InstanceList` model types `imageId` nullable.
+The path in the create failure of 2026-12-02 ended `/image/` and not `/image/undefined`,
+which is the empty-string form.
+Why OVHcloud answered that way for that one instance is still unknown,
+because its answer was not kept,
+and the state named by the reference does not prove what that machine was booted from.
+The controls prove what this backend does with such an answer;
+no kept answer of a real instance in this state exists yet.
 
 A create that meets the state now records it.
-The wait a create and a clone both take says one `info` line on the running answer it hands back,
+`waitUntilRunning` says one `info` line on the running answer it hands back,
 and `info` is what the create's own standard output carries,
 so the line lands in the `mvm-create.log` the ZFS guest recipe keeps:
 
@@ -158,10 +193,11 @@ It names the region and which of the two fields the answer lacked,
 and nothing else of the answer,
 because the machine stands while the wait runs.
 The line is not the answer:
-a person who finds one in a create's log has the shape and the region of a meeting,
-and the body itself still has to be kept by a read of the provider's API
-for a machine the account holds,
-which is what settles the first line of issue 6889.
+a person who finds one in a create's log has the shape and the region of a meeting.
 One answer read from a standing machine of this backend,
 and what it carried,
-is kept at `doc/troubleshooting/mvm-ovh-an-instance-answer-read-from-a-real-machine.md`.
+is kept at `doc/troubleshooting/mvm-ovh-an-instance-answer-read-from-a-real-machine.md`;
+that answer carried an image and a non-empty `imageId`,
+so it did not meet this state.
+
+[ovh-compute-instances-api]: https://developers.eu.ovhcloud.com/reference/public-cloud/compute/instances/#:~:text=An%20instance%20booted%20from%20a%20volume%20has%20image%20set%20to%20null
