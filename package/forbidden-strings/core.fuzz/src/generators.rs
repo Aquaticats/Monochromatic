@@ -174,8 +174,8 @@ impl Builder {
     }
 
     // What:  a complement `~(...)` over a sub-sequence.
-    // Why:   `~` must always be parenthesized; the engine rejects a bare `~(Y)`,
-    //        which exercises that rejection path.
+    // Why:   `~` must always be parenthesized; the engine rejects a bare `~`,
+    //        and the generator emits only the accepted parenthesized form.
     fn comp(
         &mut self,
         u: &mut Unstructured,

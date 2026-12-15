@@ -2,7 +2,8 @@
 
 libFuzzer (cargo-fuzz) harnesses for the `forbidden-regex` engine.
 Mirrors `package/forbidden-strings/cli.fuzz`.
-The Rust toolchain (nightly) comes from the repo-root mise tools;
+The Rust toolchain (nightly) is managed repo-wide in [`chromapm.plan.jsonc`](../../../chromapm.plan.jsonc)
+and pinned in [`chromapm.lock.json`](../../../chromapm.lock.json);
 no per-package `[tools]`.
 
 ## Targets

@@ -1,7 +1,7 @@
-# No [tools] here: the Rust toolchain (nightly + rust-src + llvm-tools-preview) is
-# managed repo-wide in the root mise.toml [tools], so every crate shares one
-# channel. mise still applies that toolchain to tasks run here; cargo-fuzz needs the
-# nightly it provides.
+# No [tools] here: the Rust toolchain (nightly + rust-src + llvm-tools) is
+# managed repo-wide in chromapm.plan.jsonc and locked in chromapm.lock.json, so
+# every crate shares one channel. chromapm install writes its RUSTUP_TOOLCHAIN for
+# tasks run here; cargo-fuzz needs the nightly it provides.
 
 [tasks.list]
 description = "List all fuzz targets"
@@ -24,8 +24,9 @@ description = "cargo nextest run --lib (unit tests for the generator and the Reg
 # Scoped to `--lib`: the library target hosts the unit tests (src/is_match_matches_tests.rs).
 # The fuzz_targets/* bins are libFuzzer harnesses that only link under cargo-fuzz's
 # injected sanitizer-coverage RUSTFLAGS, so a plain `cargo nextest run` over all targets
-# would fail to build them. nextest is inherited from the repo-root [tools]; the nightly
-# toolchain declared there applies, which nextest runs under without issue.
+# would fail to build them. nextest comes from chromapm.plan.jsonc and
+# chromapm.lock.json; the locked nightly toolchain applies, which nextest runs
+# under without issue.
 run = "cargo nextest run --lib --release"
 
 [tasks.build]
@@ -52,9 +53,11 @@ const targets = execFileSync('cargo', ['fuzz', 'list', '--fuzz-dir', '.'], { enc
 for (const target of targets) {
   console.log(`--- ${target} ---`)
   // Dual corpus: gitignored scratch first (libFuzzer writes new discoveries
-  // only to the first dir), committed seeds/<target> second. Explicit corpus
-  // positionals replace cargo-fuzz's default corpus/<target>, and cargo-fuzz
-  // only auto-creates the default, so both dirs are created here.
+  // only to the first dir), seeds/<target> second. This package tracks no seed
+  // files, so seeds/<target> starts empty; the cli.fuzz mirror commits its
+  // seeds under seed/<target>. Explicit corpus positionals replace cargo-fuzz's
+  // default corpus/<target>, and cargo-fuzz only auto-creates the default, so
+  // both dirs are created here.
   mkdirSync(`corpus/${target}`, { recursive: true })
   mkdirSync(`seeds/${target}`, { recursive: true })
   execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, `seeds/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048'], { stdio: 'inherit' })
@@ -71,8 +74,10 @@ arg "[args]" var=#true help="libFuzzer flags (-flag=v) and/or input paths to rep
 # corpus dirs) go BEFORE `--` (cargo-fuzz CORPUS slot, suppressing the default corpus);
 # libFuzzer flags go AFTER `--`. With no input the command fuzzes the dual corpus:
 # gitignored scratch corpus/<target> first (libFuzzer writes new discoveries only to
-# the first dir), committed seeds/<target> second. Both dirs are created up front
-# because cargo-fuzz only auto-creates its default corpus positional.
+# the first dir), seeds/<target> second (this package tracks no seed files, so it
+# starts empty; the cli.fuzz mirror commits its seeds under seed/<target>). Both
+# dirs are created up front because cargo-fuzz only auto-creates its default
+# corpus positional.
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
