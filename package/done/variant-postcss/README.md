@@ -27,7 +27,7 @@ It is not part of the shipped product and should not be extended with `done`-onl
 
 - `done` writes mixins as TypeScript functions returning `CssDeclarations` in `src/client/mixins.ts`,
    composed via object spread.
-  `done-postcss` writes them in `src/client/mixins.css` with `@define-mixin` / `@apply` syntax.
+  `done-postcss` writes them in `src/client/mixins.css` with `@mixin` / `@apply` syntax.
 - `done` builds global styles inside TypeScript (`styles.ts` plus per-layer modules).
   `done-postcss` writes them in `src/client/styles.css` and imports the compiled output with `with { type: 'text' }`.
 - Component-level Shadow DOM styles in `done` are `$({ rule, decls, children })` calls
@@ -42,7 +42,7 @@ It is not part of the shipped product and should not be extended with `done`-onl
    h-css emits CSS inside the TypeScript bundles at build time,
    or inline at SSR time.
 - `done-postcss` has a `mise run build:css` task that compiles `styles.css` into `dist/css/`,
-   and `src/server.ts` calls `buildCSS()` at startup to refresh the compiled output.
+   and `src/server.ts` calls `buildCss()` at startup to refresh the compiled output.
 
 ### Dependencies
 
