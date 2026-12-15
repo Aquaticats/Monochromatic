@@ -96,8 +96,7 @@ fn linux_x64_url(
 }
 
 /// What:
-/// Two prefixes of one repository whose highest versions sit on one short page
-/// take their own versions,
+/// Two prefixes of one repository whose highest versions sit on one short page take their own versions,
 /// and the run reads that page once.
 /// Why:
 /// A short page ends the search,

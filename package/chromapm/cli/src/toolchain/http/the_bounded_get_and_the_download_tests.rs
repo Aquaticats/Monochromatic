@@ -92,7 +92,8 @@ fn a_broken_successful_body_starts_a_fresh_get_once() {
     assert!(twice.message.contains("transfer interrupted"));
 }
 
-/// No retry follows an HTTP refusal, including a refusal with a broken body.
+/// No retry follows an HTTP refusal,
+/// including a refusal with a broken body.
 #[test]
 fn an_http_refusal_never_repeats_the_request() {
     for broken in [true, false] {

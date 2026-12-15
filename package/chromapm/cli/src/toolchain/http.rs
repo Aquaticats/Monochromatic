@@ -1,9 +1,7 @@
 //! What:
 //! The seam through which every command reaches the network:
-//! an `HttpGet` trait with two methods (a
-//!           size-bounded GET for registries and manifests,
-//! and a streamed download to a file that returns the file's
-//!           SHA-256),
+//! an `HttpGet` trait with two methods (a size-bounded GET for registries and manifests,
+//! and a streamed download to a file that returns the file's SHA-256),
 //! the `HttpResponse` and `HttpError` types those methods answer with,
 //! and the bounds every call respects.
 //! The client that does the work lives in the files beside this one,
@@ -16,11 +14,9 @@
 //! (`a_client_that_never_reaches_the_network`).
 //! Why:
 //! Registry lookups go to `registry.npmjs.org` and `pypi.org` directly over HTTPS,
-//! never through `curl` or
-//!           `chromapm outdated`.
+//! never through `curl` or `chromapm outdated`.
 //! The trait keeps the rest of the crate synchronous and lets tests use a local fake.
-//! Every
-//!           failure names the URL,
+//! Every failure names the URL,
 //! and every wait is bounded.
 //! This file keeps the seam and its vocabulary,
 //! so a caller imports `super::http::HttpGet` and never one of the parts.
@@ -257,8 +253,7 @@ pub trait HttpGet {
     /// GETs `url` (HTTPS only,
     /// redirects followed),
     /// refusing bodies over `max_bytes`;
-    /// `headers` are added to the
-    /// request.
+    /// `headers` are added to the request.
     /// A non-2xx status is returned,
     /// not an error,
     /// so callers can report the status with their own context.
@@ -272,8 +267,7 @@ pub trait HttpGet {
     /// Streams `url` (HTTPS only,
     /// redirects followed) into the file `target`,
     /// refusing more than `max_bytes`,
-    /// and
-    /// returns the SHA-256 of the written bytes as lowercase hex.
+    /// and returns the SHA-256 of the written bytes as lowercase hex.
     /// A non-2xx status is an error.
     fn download(
         &self,

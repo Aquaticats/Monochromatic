@@ -38,8 +38,7 @@ use super::super::http::{
 /// An `HttpGet` that answers from a table of URL to body and records every URL asked for.
 /// Why:
 /// Tests run the resolvers and the archive installer without a network;
-/// an URL missing from the table is a
-///           404 so a test notices an unexpected request.
+/// an URL missing from the table is a 404 so a test notices an unexpected request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,7 +49,8 @@ pub(crate) struct FakeHttp {
     /// Every URL requested,
     /// in order.
     requests: RefCell<Vec<String>>,
-    /// The URLs for which the caller requested gzip. Keep all other headers out of the log.
+    /// The URLs for which the caller requested gzip.
+    /// Keep all other headers out of the log.
     pub(crate) gzip_requests: RefCell<Vec<String>>,
     /// A reply consumed by the next request for this URL before the usual replies.
     once: RefCell<Vec<(String, Vec<u8>)>>,

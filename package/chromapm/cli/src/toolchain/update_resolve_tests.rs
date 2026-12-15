@@ -1531,8 +1531,7 @@ const RELEASES_WHOSE_ASSET_LIST_CANNOT_BE_READ: [&str; 3] = [
 
 /// What:
 /// A newest release object whose asset list this lookup cannot read is an invalid answer,
-/// not a release that
-/// explicitly lists no file:
+/// not a release that explicitly lists no file:
 /// the lookup fails naming the release and the field,
 /// and no older release is selected or locked.
 /// Why:
