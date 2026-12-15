@@ -529,10 +529,7 @@ fn reports_readings_over_the_aim_at_the_floor() {
     // One degree over the aim is all the steep law needs to cross the whole range.
     fixture.sample(AIM + MILLIDEGREES);
     let outcome = watcher.step();
-    let message = outcome
-        .error
-        .expect("report the unmet aim")
-        .to_string();
+    let message = outcome.error.expect("report the unmet aim").to_string();
     assert!(message.contains("at the CPUFreq floors"), "{message}");
     assert_eq!(fixture.ceiling("policy0"), FLOOR);
 }
@@ -603,8 +600,7 @@ fn logs_each_change_between_regulating_and_released() {
     fixture.request("80");
     let held = watcher.step();
     assert!(
-        held
-            .lines
+        held.lines
             .iter()
             .any(|line| return line.contains("holds the CPUFreq ceilings")),
         "{:?}",
@@ -635,13 +631,8 @@ fn logs_each_change_between_regulating_and_released() {
 /// The service ships the owner's period and a headroom that can be zero.
 #[test]
 fn ships_the_measured_defaults() {
-    let cli = Cli::try_parse_from([
-        "setMaxCpuTemp",
-        "watch",
-        "--sensors",
-        "chip:Sensor",
-    ])
-    .expect("parse the service's watch command");
+    let cli = Cli::try_parse_from(["setMaxCpuTemp", "watch", "--sensors", "chip:Sensor"])
+        .expect("parse the service's watch command");
     let Some(Service::Watch {
         poll_ms,
         margin,

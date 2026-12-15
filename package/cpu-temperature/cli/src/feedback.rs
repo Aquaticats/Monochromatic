@@ -159,9 +159,7 @@ impl Law {
             .saturating_mul(error)
             / (i128::from(MILLIDEGREES) * i128::from(MILLISECONDS_PER_SECOND));
         // Kilohertz for the change since the previous reading.
-        let rate_term = i128::from(self.rate_gain)
-            .saturating_mul(rise)
-            / i128::from(MILLIDEGREES);
+        let rate_term = i128::from(self.rate_gain).saturating_mul(rise) / i128::from(MILLIDEGREES);
         // What
         // A negative change is a cut: the ceiling must come down.
         // Why

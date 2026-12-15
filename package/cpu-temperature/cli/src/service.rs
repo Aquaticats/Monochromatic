@@ -305,12 +305,7 @@ impl Watcher {
             return Ok(());
         }
         // Preserve all policy-specific write failures for the service log.
-        limit_all(
-            &policies,
-            &self.paths.runtime,
-            ceiling,
-            &mut self.requested,
-        )?;
+        limit_all(&policies, &self.paths.runtime, ceiling, &mut self.requested)?;
         self.ceiling = Some(ceiling);
         self.previous_sample = Some(sample);
         self.record_mode(true, lines);
