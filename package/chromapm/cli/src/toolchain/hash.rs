@@ -57,17 +57,18 @@ const READ_CHUNK_BYTES: usize = 64 * 1024;
 /// Buffer.from(bytes).toString('hex')
 /// ```
 pub fn hex_of_digest(bytes: &[u8]) -> String {
-    let mut text: String = String::new();
+    /// Write both digits directly into the final string for each byte.
+    use std::fmt::Write as _;
+    let mut text = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
-        text.push_str(&format!("{byte:02x}"));
+        write!(&mut text, "{byte:02x}").expect("format a digest into a string");
     }
     return text;
 }
 
 /// SHA-256 of `bytes` as 64 lowercase hex characters.
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    return hex_of_digest(digest.as_slice());
+    return hex_of_digest(Sha256::digest(bytes).as_slice());
 }
 
 /// What:
@@ -163,6 +164,5 @@ fn hash_stream(
         }
         hasher.update(&buffer[..read]);
     }
-    let digest = hasher.finalize();
-    return Ok(hex_of_digest(digest.as_slice()));
+    return Ok(hex_of_digest(hasher.finalize().as_slice()));
 }
