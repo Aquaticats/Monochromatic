@@ -22,7 +22,7 @@ GitHub Actions runner (standard, no GPU)
   |
   podman run
     |
-    Container (Fedora)
+    Container (CachyOS)
       |
       sway (headless, software-rendered)
         |
@@ -82,7 +82,9 @@ which Claude Code reads on startup.
 ### Container image (`e2e.Containerfile`)
 
 Base:
-`fedora:latest`
+`ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest`,
+then `FROM ${CACHYOS_IMAGE}`.
+See `doc/decision/container-base-distro.md`.
 
 Packages:
 
@@ -202,8 +204,9 @@ Steps:
    the test container needs network access to `github.com` and `raw.githubusercontent.com`
 - If the marketplace caches plugin versions,
    a recently pushed commit might not be immediately available
-- The marketplace install downloads and builds the plugin;
-  `node` must be available in the container for the `#!/usr/bin/env node` shebang in the built hook handler
+- The marketplace install copies the plugin as-is with no build step;
+  `node` must be available in the container for the `#!/usr/bin/env node` shebang
+  in the committed hook bundle (`bundle/node/index.mjs`)
 
 **Claude Code TUI:
 **

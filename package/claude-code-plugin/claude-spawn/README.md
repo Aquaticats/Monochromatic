@@ -62,13 +62,14 @@ claude plugin install claude-spawn@Monochromatic
 
 ## Building
 
-The hooks require a build step before first use:
+The hooks run from the committed bundle (`bundle/node/index.mjs`) with no build step;
+rebuild only after editing sources:
 
 ```bash
 mise run //package/claude-code-plugin/claude-spawn:build:js:node
 ```
 
-The CLI (`src/cli.ts`) runs from raw TypeScript source via Bun and does not need building.
+The CLI (`src/cli.ts`) runs from raw TypeScript source via Node and does not need building.
 
 ## Usage
 
@@ -124,7 +125,7 @@ claude plugin install claude-spawn@Monochromatic
 ### To npm
 
 1. Remove `"private": true` from `package.json` (or publish under a scope).
-2. Ensure `dist/` is built:
+2. Ensure `bundle/node/` is built:
     `mise run //package/claude-code-plugin/claude-spawn:build:js:node`
 3. Publish:
     `npm publish`
