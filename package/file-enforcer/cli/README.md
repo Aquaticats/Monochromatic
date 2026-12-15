@@ -175,7 +175,9 @@ and optionally `hint`,
 and `rule`.
 Exit codes:
 0 clean,
-1 drift (within the selected `--outputs` side) or rule failure,
+1 drift (within the selected `--outputs` side),
+rule failure,
+or a server that could not be started or reached,
 2 bad command line or config.
 
 ## The server
