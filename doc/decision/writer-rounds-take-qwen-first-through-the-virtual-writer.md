@@ -464,7 +464,8 @@ The owner wrote,
 in a Claude Code session before 2026-12-15T08:20:26-05:00:
 
 > Change Synthetic's deepseek to point to the 1214 checkpoint.
-> Change Neuralwatt's flex to flex 10, closing the standard Neuralwatt pool.
+> Change Neuralwatt's flex to flex 10,
+> closing the standard Neuralwatt pool.
 
 What this changes:
 
@@ -484,9 +485,10 @@ before anything was changed:
 - Synthetic's listing (`GET https://api.synthetic.new/openai/v1/models`) holds both checkpoints,
   each with a window of 524,288 tokens and an output limit of 65,536.
   With both listed,
-  Pi's `model-retirement` plugin retires the 1017 one,
-  so a session no longer resolves it
-  and the router skips a member that names it.
+  the rule of Pi's `model-retirement` plugin retires the 1017 one
+  (its `decideRetirements` was run over the two ids),
+  and a retired id is one a session no longer resolves,
+  so the router would skip a member that names it.
 - This account is enrolled in Neuralwatt's preview of named flex tiers:
   a request for `deepseek-v4.1-flash-flex-10` answered 200 with `X-NW-Flex-Tier: flex-10`.
   An account that is not enrolled is served plain flex instead,
@@ -552,7 +554,9 @@ Read that day:
 The owner added,
 in the same session:
 
-> Make sure we only record the model/pool list in one place for driver, virtual model, and whatever.
+> Make sure we only record the model/pool list in one place for driver,
+> virtual model,
+> and whatever.
 
 That place is `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`,
 a package with no dependency.

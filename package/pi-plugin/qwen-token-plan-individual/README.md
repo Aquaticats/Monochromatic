@@ -199,7 +199,7 @@ That is what makes a row pi-ai adds still fail here.
 Recorded 2026-12-15.
 The daily dependency update of 2026-12-13 installed `@earendil-works/pi-ai` 1.10.0,
 and this package's tripwire failed on its Qwen catalog.
-The owner was told of the two differences and answered "Accept 1.10".
+The owner's answer that day was "Accept 1.10".
 No row was added or dropped.
 
 - `thinkingLevelMap.off`:

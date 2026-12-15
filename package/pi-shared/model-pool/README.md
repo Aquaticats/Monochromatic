@@ -53,8 +53,8 @@ so the router and the driver ask about the lane under its plain id.
 ## Pi dependency trust
 
 PMQ:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 This package has no dependency at all.

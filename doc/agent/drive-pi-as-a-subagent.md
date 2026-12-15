@@ -15,8 +15,13 @@ The dsh equivalent is `doc/agent/drive-dsh-as-a-subagent.md`.
 
 ```sh
 # run from the directory that becomes the working folder
-pi --mode rpc --provider synthetic --model 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017'
+pi --mode rpc --provider <provider> --model '<model id>'
 ```
+
+The models this repository's runs use,
+and the words for both options,
+are in `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`.
+The runs of 2026-11-07 recorded here used `synthetic` with `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`.
 
 None of `--no-session`,
 `--thinking`,
@@ -381,8 +386,9 @@ Six rows matched `deepseek-v4.1-flash`:
 - `openrouter` / `deepseek/deepseek-v4.1-flash-1017`.
 - `synthetic` / `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`.
 
-The owner prefers the `-1017` variants,
+The owner preferred the `-1017` variants then,
 and the run used the `synthetic` one.
+Since 2026-12-15 the pools run the 1214 checkpoint where a provider names one.
 Its `get_state` showed a context window of 524288,
 an output limit of 65536,
 and listed cost fields of 0.6 for input,

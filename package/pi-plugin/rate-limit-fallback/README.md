@@ -1479,7 +1479,6 @@ a member's own non-size error still ends the turn at that member either way.
 
 [openai-limits]: https://developers.openai.com/api/docs/guides/rate-limits
 [handover]: ../../../doc/handover/cli-git-rust-implementation.md
-[writers]: ../../../.agents/skills/pi-as-subagent/SKILL.md
 [openai-admin]: https://developers.openai.com/api/reference/resources/admin/subresources/organization
 [openai-codex]: https://developers.openai.com/codex/app-server
 [qwen]: https://www.alibabacloud.com/help/en/model-studio/token-plan-faq
