@@ -17,6 +17,17 @@ the Steps have not been run,
 so mounting pCloud and the first snapshot upload are not verified here;
 each measurement in this runbook names what read it on 2026-12-15.
 
+Corrected at 2026-12-15T14:34:20-05:00 by the Claude Code session that briefed the agent,
+which read the Setup,
+Steps,
+What to check and Restore sections whole and ran none of them.
+The first revision told the owner to run `systemctl --user daemon-reload` in the Steps and in Restore,
+and to enable and disable the timer in the form that reloads the user manager.
+A reload of this workstation's user manager once ended the graphical session
+([the record](../troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)),
+so every one of those commands is gone or carries `--no-reload` now,
+and the Steps count ten where they counted eleven.
+
 ## What this proves
 
 Running the Steps restores the previous design for the off-machine Kopia backup under this operating system:
@@ -37,9 +48,8 @@ The What to check section gives the read-only checks to run after the Steps.
 2.  Link `~/.pcloud` to the preserved state directory and create the `/mnt/pcloud` mountpoint.
     Expected:
     `readlink --canonicalize ~/.pcloud` prints `/mnt/encrypted/pcloud`.
-3.  Save `~/.config/systemd/user/pcloud.service`,
-    reload,
-    and start it.
+3.  Save `~/.config/systemd/user/pcloud.service` and start it,
+    with no reload of the user service manager.
     Expected:
     `systemctl --user is-active pcloud.service` prints `active` and
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
@@ -386,34 +396,41 @@ TODO | DONE
     The `finalize` command is listed in the upstream pCloud Console Client README's Usage section
     as stopping the running daemon.
 
-7.  Reload the user manager configuration:
+7.  Start the pCloud service,
+    with no reload of the user service manager before it:
 
     ```sh
-    # reload the new user unit
-    systemctl --user daemon-reload
-    ```
-
-    Expected:
-    no output.
-    `systemctl --user show pcloud.service --property=LoadState --value` prints `loaded`.
-
-8.  Start the pCloud service:
-
-    ```sh
-    # start the pCloud FUSE mount
+    # start the pCloud FUSE mount; the manager reads the new unit file at this first load
     systemctl --user start pcloud.service
     ```
 
+    Never run `systemctl --user daemon-reload` for this runbook.
+    A reload of this workstation's user manager once took 139770 ms,
+    timed out inside the manager,
+    and ended the graphical session with every application in it
+    ([the record](../troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
+    No reload is needed:
+    the manager reads a unit file when it first loads that unit
+    ([measured on this systemd version](../troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md)),
+    and it holds no `pcloud.service`;
+    `systemctl --user show pcloud.service --property=LoadState --value` printed `not-found`
+    at 2026-12-15T14:34:20-05:00.
+
     Expected:
-    no output.
     `systemctl --user is-active pcloud.service` prints `active`.
+    `systemctl --user show pcloud.service --property=LoadState --value` prints `loaded`.
+    When the start prints
+    `Warning: The unit file, source configuration file or drop-ins of pcloud.service changed on disk. Run 'systemctl --user daemon-reload' to reload units.`,
+    the start still ran;
+    do not run the command that line names
+    ([why the line appears](../troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md)).
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is a mountpoint`.
     `findmnt --noheadings --output FSTYPE /mnt/pcloud` prints `fuse`.
     If it does not become active,
     `/tmp/psync_err.log` holds the client's debug output
     and `journalctl --user --unit=pcloud.service --lines=100 --no-pager` shows the service's output.
 
-9.  Check that Kopia reads the repository and list the existing snapshots:
+8.  Check that Kopia reads the repository and list the existing snapshots:
 
     ```sh
     # Read-only checks against the restored repository
@@ -428,7 +445,7 @@ TODO | DONE
     with the newest timestamp per source readable in each block.
     The checkout's newest record remains 2026-11-09T05:04:08Z because of its exclusion policy.
 
-10. Run one snapshot now and wait for it to finish:
+9.  Run one snapshot now and wait for it to finish:
 
     ```sh
     # one snapshot run through the installed service
@@ -453,15 +470,20 @@ TODO | DONE
     the journal names the failing source;
     do not enable the timer until the run succeeds.
 
-11. Enable the hourly timer:
+10. Enable the hourly timer and start it,
+    with no reload of the user service manager:
 
     ```sh
-    # enable and start the Kopia timer
-    systemctl --user enable --now kopia-snapshot-all.timer
+    # enable and start the Kopia timer; a plain enable reloads the manager, and --no-reload stops that
+    systemctl --user enable --no-reload --now kopia-snapshot-all.timer
     ```
 
     Expected:
     `systemctl --user is-enabled kopia-snapshot-all.timer` prints `enabled`.
+    When this or a later `systemctl --user start` prints a `Warning:` line that ends
+    `Run 'systemctl --user daemon-reload' to reload units.`,
+    the command still ran;
+    do not run the command that line names.
     `systemctl --user is-active kopia-snapshot-all.timer` prints `active`.
     `systemctl --user list-timers kopia-snapshot-all.timer --no-pager`
     shows a row for `kopia-snapshot-all.timer` with a `NEXT` timestamp within one minute,
@@ -514,11 +536,12 @@ the Kopia configuration,
 the Kopia unit files,
 or the snapshots already in the repository.
 
-1.  Disable and stop the Kopia timer:
+1.  Disable and stop the Kopia timer,
+    with no reload of the user service manager:
 
     ```sh
-    # disable the hourly snapshot timer
-    systemctl --user disable --now kopia-snapshot-all.timer
+    # disable the hourly snapshot timer; a plain disable reloads the manager, and --no-reload stops that
+    systemctl --user disable --no-reload --now kopia-snapshot-all.timer
     ```
 
     Expected:
@@ -539,7 +562,7 @@ or the snapshots already in the repository.
     `mountpoint /mnt/pcloud` prints `/mnt/pcloud is not a mountpoint` and exits with status 32.
     The unit's `ExecStop` and `ExecStopPost` run `finalize` and `fusermount -u /mnt/pcloud`.
     If `pcloud.service` was enabled,
-    also run `systemctl --user disable pcloud.service`
+    also run `systemctl --user disable --no-reload pcloud.service`
     and expect `systemctl --user is-enabled pcloud.service` to print `disabled`.
 
 3.  Remove the unit file:
@@ -551,19 +574,11 @@ or the snapshots already in the repository.
 
     Expected:
     no output and the file no longer exists.
+    Run no `systemctl --user daemon-reload` after it:
+    the manager lets go of a stopped unit without one,
+    and a reload is what the Steps avoid.
 
-4.  Reload the user manager configuration:
-
-    ```sh
-    # unload the removed unit
-    systemctl --user daemon-reload
-    ```
-
-    Expected:
-    no output.
-    `systemctl --user show pcloud.service --property=LoadState --value` prints `not-found`.
-
-5.  Remove the `~/.pcloud` symlink:
+4.  Remove the `~/.pcloud` symlink:
 
     ```sh
     # ~/.pcloud
@@ -574,7 +589,7 @@ or the snapshots already in the repository.
     no output.
     `/mnt/encrypted/pcloud/data.db` still exists.
 
-6.  Remove the empty mountpoint:
+5.  Remove the empty mountpoint:
 
     ```sh
     # /mnt/pcloud
@@ -584,7 +599,7 @@ or the snapshots already in the repository.
     Expected:
     no output and the directory no longer exists.
 
-7.  Remove the dynamic linker configuration:
+6.  Remove the dynamic linker configuration:
 
     ```sh
     # /etc/ld.so.conf.d/pcloudcc.conf
@@ -594,7 +609,7 @@ or the snapshots already in the repository.
     Expected:
     no output and the file no longer exists.
 
-8.  Rebuild the dynamic linker cache:
+7.  Rebuild the dynamic linker cache:
 
     ```sh
     # refresh the library cache after removing the config
@@ -605,7 +620,7 @@ or the snapshots already in the repository.
     no output.
     `ldconfig --print-cache | grep --fixed-strings libpcloudcc_lib.so` prints nothing.
 
-9.  Remove the installed client files:
+8.  Remove the installed client files:
 
     ```sh
     # /usr/local/bin/pcloudcc and /usr/local/lib/libpcloudcc_lib.so
