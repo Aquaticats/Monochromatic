@@ -10,11 +10,6 @@ Shared [dprint](https://dprint.dev/) configuration for Monochromatic repositorie
    90 characters,
    LF line endings,
    2-space indentation
-- **TypeScript**:
-   semicolons,
-   single quotes,
-   trailing commas,
-   hanging parameters
 - **CSS** (Malva):
    single quotes,
    short hex colors,
