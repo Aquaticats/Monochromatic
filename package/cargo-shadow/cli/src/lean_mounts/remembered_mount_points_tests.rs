@@ -1664,7 +1664,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
         target.display()
     ));
     let checkout_only = mount_table_lines(&root_line);
-    let unique = |path: &Path| if path == target { Some(902) } else { Some(901) };
+    let unique = |path: &Path| return if path == target { Some(902) } else { Some(901) };
     let live = Observations {
         boot,
         lines: &lines,
@@ -1673,10 +1673,14 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
         dry_run: false,
     };
     let run = |facts: &Observations<'_>| {
-        let mounted: Vec<_> = facts.lines.iter().map(|line| line.point.clone()).collect();
+        let mounted: Vec<_> = facts
+            .lines
+            .iter()
+            .map(|line| return line.point.clone())
+            .collect();
         return remember_in(Some(state.path()), &mounted, Some(facts));
     };
-    let protects = || read_apart(Some(state.path())).points.contains(&target);
+    let protects = || return read_apart(Some(state.path())).points.contains(&target);
     assert!(run(&live).is_empty());
     let observed = fs::read_to_string(the_record(state.path())).expect("record");
     assert!(observed.contains(&format!("# {expected}")), "{observed}");
@@ -1714,7 +1718,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             ..gone
         },
         Observations {
-            unique: &|_| Some(911),
+            unique: &|_| return Some(911),
             ..gone
         },
     ] {
@@ -1730,7 +1734,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     assert!(
         report
             .iter()
-            .any(|line| line.contains("retired") && line.contains("one"))
+            .any(|line| return line.contains("retired") && line.contains("one"))
     );
     assert!(read_apart(Some(state.path())).points.contains(&previous));
 

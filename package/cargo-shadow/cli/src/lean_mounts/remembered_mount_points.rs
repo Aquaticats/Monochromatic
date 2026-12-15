@@ -727,7 +727,7 @@ fn remember_in(
     let mut observations = record.observations;
     let previous = observations.len();
     let retired = facts
-        .map(|found| found.reconcile(&mut observations, &mut points))
+        .map(|found| return found.reconcile(&mut observations, &mut points))
         .unwrap_or_default();
     changed |= observations.len() != previous;
     let mut added: usize = 0;
@@ -776,7 +776,7 @@ fn remember_in(
         // ```
         let is_new: bool = points.insert(point.clone());
         if is_new {
-            if let Some(observation) = facts.and_then(|found| found.observe(point)) {
+            if let Some(observation) = facts.and_then(|found| return found.observe(point)) {
                 observations.insert(point.clone(), observation);
             }
             added += 1;

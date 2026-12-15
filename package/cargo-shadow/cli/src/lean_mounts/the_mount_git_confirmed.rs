@@ -129,7 +129,7 @@ fn digest_is_valid(text: &str) -> bool {
     return text.len() == DIGITS
         && text
             .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+            .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
 }
 
 /// Only a genuine absence counts.
@@ -146,7 +146,7 @@ impl Observations<'_> {
         &self,
         point: &Path,
     ) -> Option<u64> {
-        let mut here = self.lines.iter().filter(|line| line.point == point);
+        let mut here = self.lines.iter().filter(|line| return line.point == point);
         let one = here.next()?;
         if here.next().is_some() || one.file_system != "zfs" || one.root != Path::new("/") {
             return None;
@@ -238,10 +238,10 @@ impl Observations<'_> {
         else {
             return false;
         };
-        let Some((number, rest)) = rest.split_once(' ') else {
+        let Some((number, digest_and_path)) = rest.split_once(' ') else {
             return false;
         };
-        let Some((digest, path)) = rest.split_once(' ') else {
+        let Some((digest, path)) = digest_and_path.split_once(' ') else {
             return false;
         };
         let common = root.join(".git");
@@ -251,12 +251,18 @@ impl Observations<'_> {
         return matches!(number.parse::<u64>(), Ok(mount) if mount != checkout && mount != 0)
             && digest_is_valid(digest)
             && point.to_str() == Some(path)
-            && !self.declared.iter().any(|named| named.starts_with(point))
-            && !self.lines.iter().any(|line| line.point.starts_with(point))
-            && std::fs::canonicalize(&home).is_ok_and(|found| found == home)
+            && !self
+                .declared
+                .iter()
+                .any(|named| return named.starts_with(point))
+            && !self
+                .lines
+                .iter()
+                .any(|line| return line.point.starts_with(point))
+            && std::fs::canonicalize(&home).is_ok_and(|found| return found == home)
             && (self.unique)(&home) == Some(checkout)
             && read_unlinked_small_text(&receipt, expected.len())
-                .is_ok_and(|text| text == expected)
+                .is_ok_and(|text| return text == expected)
             && absent(&common.join("worktrees").join(slot))
             && absent(&home.join(format!("{slot}.binding")))
             && absent(point)
@@ -283,7 +289,7 @@ impl Observations<'_> {
     ) -> Vec<PathBuf> {
         let mut retired = Vec::new();
         observations.retain(|point, observation| {
-            if self.lines.iter().any(|line| line.point == *point) {
+            if self.lines.iter().any(|line| return line.point == *point) {
                 return self.observe(point).as_ref() == Some(observation);
             }
             if std::fs::symlink_metadata(point).is_ok() {
