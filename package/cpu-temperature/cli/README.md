@@ -91,7 +91,11 @@ The nextest suite exercises target changes,
 sensor loss and recovery,
 policy discovery,
 and release against disposable sysfs fixtures.
-Workstation measurements and live kernel write verification are open.
+Workstation measurements of 2026-12-15 found that the kernel honours the ceilings.
+They also found that under sustained load these thresholds settle `Tctl` about six degrees under the target,
+while chiplet readings briefly pass it.
+[Measurements](../../../doc/research/linux-cpu-temperature-target.md) ·
+[Proposed control law](../../../doc/planning/cpu-temperature-service-control-law-that-settles-on-its-target.md)
 
 ```bash
 # Monochromatic/
