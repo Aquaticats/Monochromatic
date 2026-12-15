@@ -83,10 +83,35 @@ use std::sync::OnceLock;
 /// const done = completeTheRemoval(input);
 /// ```
 pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
+    return complete_after_check(input, &|| return Ok(()));
+}
+
+/// What:
+///  Check the service's permission after claiming this slot and before the first removal step.
+/// Why:
+///  Checking before the claim leaves time for a second command to replace the clone.
+///  A refusal returns through the same claim cleanup as any other stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using claim = takeClaim(slot)
+/// check()
+/// return orderedRemoval(input, claim)
+/// ```
+pub(crate) fn complete_after_check(
+    input: &RemovalCompletion<'_>,
+    check: &dyn Fn() -> Result<(), String>,
+) -> Result<TheRemovalDone, RemovalStop> {
     // Step 1: the claim before any read, so an add or a second removal of this slot meets it here rather than
     // interleaving with this run's records.
     let mut claim: RemovalClaim =
         take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
+    check().map_err(|reason| {
+        return RemovalStop::DoesNotAnswer {
+            object: String::from("the queued worktree removal"),
+            reason,
+        };
+    })?;
     // What: nothing here reads the person's lock.
     // Why:  every act of force travels out of the step that made it, so a stop names the lock where the entry had
     //  already deleted it, and a stop before that unlink says nothing about a lock that still stands (the alpha.56

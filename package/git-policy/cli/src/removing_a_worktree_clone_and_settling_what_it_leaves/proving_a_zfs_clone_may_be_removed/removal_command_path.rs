@@ -60,7 +60,7 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
@@ -168,6 +168,29 @@ pub fn complete_the_bound_clones_removal(
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
 ) -> TheRemovalAnswer {
+    return remove_after_check(common_dir, slot, cancelling, force, forced_arm, &|| {
+        return Ok(());
+    });
+}
+
+/// What:
+///  Share the live unmount, destruction and settlement path with the commit service.
+/// Why:
+///  The service has one additional condition under the claim and cannot authorize force.
+///  The live devices and the ordering of the removal stay the same on both paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return removeAfterCheck(common, slot, cancelling, force, forcedArm, check)
+/// ```
+pub(crate) fn remove_after_check(
+    common_dir: &Path,
+    slot: &str,
+    cancelling: &dyn TheRemovalCancelling,
+    force: RemovalForce,
+    forced_arm: &dyn TheHoldersAForceEnds,
+    before_removal: &dyn Fn() -> Result<(), String>,
+) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
         slot,
@@ -227,7 +250,7 @@ pub fn complete_the_bound_clones_removal(
         force,
         forced_arm,
     };
-    let mut answer = match complete_the_removal(&input) {
+    let mut answer = match complete_after_check(&input, before_removal) {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
             code: REMOVED_EXIT_CODE,
