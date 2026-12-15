@@ -428,3 +428,18 @@ so it starts when the drive appears,
 at every boot,
 with nothing for the owner to do.
 That has not been seen across a boot yet.
+
+### "\"creating several worktrees at once fails (issue 6969)\" - we should fix that asap."
+
+Typed while the session worked,
+after its clock reading of 2026-12-15T16:27:29-05:00,
+about a sentence of the session's own report on what holds parallel rounds back:
+
+> "creating several worktrees at once fails (issue 6969)" - we should fix that asap.
+
+So the session took the fix itself,
+though the Git wrapper is another session's lane:
+no commit to the package's behaviour had been made since that morning,
+and nobody had taken the issue.
+The cause and the repair are in
+[the record](../troubleshooting/openzfs-snapshot-request-succeeds-and-still-lists-the-eagain-of-its-first-run.md).
