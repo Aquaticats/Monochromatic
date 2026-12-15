@@ -156,6 +156,7 @@ function createStopRemindersHandler(
       worked,
       tasks,
       notificationQueued,
+      livePeerEvidence,
       questionOpen,
       questionClosedUnanswered,
       previousReminders,
@@ -340,6 +341,7 @@ function createStopRemindersHandler(
         verdict,
         backgroundTasks: event.background_tasks ?? [],
         questionAlreadyAsked,
+        livePeerEvidence,
       },);
       // Debug, not info: console.info writes to stdout, which a hook reserves for its JSON output.
       l.debug(`Jev verdict ${verdict.situation} at ${String(verdict.probability,)}: ${action.kind} (${action.why})`,);

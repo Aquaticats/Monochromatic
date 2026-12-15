@@ -2,9 +2,10 @@
  Maps Jev's reading of a final message to a stop decision.
 
  The situation selects the usual action for this host. A question belongs in
- the host's question tool. A wait releases when a job is running or the host
- supplies no task registry. Corroborating answers can distinguish a quoted
- wait from an actual dependency and identify independently actionable work.
+ the host's question tool. A wait releases when a job is running, the current
+ turn's transcript proves a live peer session, or the host supplies no task
+ registry. Corroborating answers can distinguish a quoted wait from an actual
+ dependency and identify independently actionable work.
 
  A wait on the user is released, and leaves the split-verdict mass, when the question tool already asked:
  a Code Mode script still shows a question tool call (`open-question.ts`), or the limit of the script that asked
@@ -109,9 +110,9 @@ function blockReason({
  */
 const NOTHING_RUNNING_REASON: readonly string[] = [
   LEAD,
-  'Your final message says you are waiting for background work, but no background task is running,',
-  'so nothing will resume this turn.',
-  'Perform the pending work now, or start the wait with a single command that ends at the result',
+  'Your final message says you are waiting for background work, but no background task is running.',
+  'If you are waiting on another session, list the peer sessions with ListAgents and check that it is busy.',
+  'Otherwise perform the pending work now, or start the wait with a single command that ends at the result',
   'and keep the turn open until it returns.',
 ];
 
@@ -133,6 +134,11 @@ type SituationState = {
    script's limit closed it unanswered or the user declined it since the user last typed a turn (`question-closed-unanswered.ts`).
    */
   readonly questionAlreadyAsked: boolean;
+
+  /**
+   Whether the current turn's transcript holds host evidence of a live peer session.
+   */
+  readonly livePeerEvidence?: boolean;
 };
 
 /**
@@ -180,6 +186,7 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
   waits_on_background_work: function waitsOnBackground(
     {
       backgroundTasks,
+      livePeerEvidence = false,
       host,
     },
   ): SituationAction {
@@ -189,10 +196,16 @@ const ACTIONS: Readonly<Record<Situation, (state: SituationState,) => SituationA
         why: 'waits on background work and the host does not report running tasks',
       };
     }
-    return hasRunningBackgroundTask(backgroundTasks,)
-      ? {
+    if (hasRunningBackgroundTask(backgroundTasks,)) {
+      return {
         kind: 'release',
         why: 'waits on background work and a background task is running',
+      };
+    }
+    return livePeerEvidence
+      ? {
+        kind: 'release',
+        why: 'waits on background work and the transcript proves a live peer session',
       }
       : {
         kind: 'block',
@@ -366,6 +379,8 @@ function withWorkWording({
 
  @param questionAlreadyAsked - whether the question tool already asked: its call is open, or the script limit just closed it
 
+ @param livePeerEvidence - whether the current turn's transcript proves a live peer session
+
  @returns action with a reason that names why, for the verdict log
 
  @example
@@ -379,11 +394,13 @@ function primaryAction(
     host = 'Claude Code',
     backgroundTasks,
     questionAlreadyAsked = false,
+    livePeerEvidence = false,
   }: {
     readonly verdict: SituationVerdict;
     readonly host?: StopHost;
     readonly backgroundTasks: readonly BackgroundTask[];
     readonly questionAlreadyAsked?: boolean;
+    readonly livePeerEvidence?: boolean;
   },
 ): SituationAction {
   if (verdict.probability < ACT_PROBABILITY) {
@@ -438,6 +455,7 @@ function primaryAction(
       host,
       backgroundTasks,
       questionAlreadyAsked,
+      livePeerEvidence,
     },),
   },);
 }

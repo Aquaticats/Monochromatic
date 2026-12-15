@@ -717,7 +717,8 @@ or is closed),
  Two properties keep it from being a pure wording gate:
  the state-based releases (depth limit,
 no tool call since the last block) still read no text,
- and a background wait is blocked only when no background task is running,
+ and a background wait is blocked only when no background task is running and the turn's transcript lacks host
+ evidence of a live peer session,
  which is state the agent cannot rewrite.
  Every other detector conditions on wording,
  which is exactly why naming them would let an agent rewrite around them.

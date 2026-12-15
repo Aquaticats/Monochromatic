@@ -351,6 +351,93 @@ function questionFeedback(sentence: string,): string {
 const OPEN = [HUMAN, TOOL,] as const;
 
 /**
+ Virtual assistant record carrying one `ListAgents` call, shaped as Claude Code 2.1.347 writes
+ it in Code Mode (captured in the 2026-12-15 owner-answer record).
+ */
+function listAgentsCall(id: string,): string {
+  return JSON.stringify({
+    type: 'assistant',
+    isVirtual: true,
+    uuid: '6f9e8d7c-5b4a-4321-9876-543210fedcba',
+    timestamp: '2026-12-15T13:46:28.369Z',
+    sessionId: 'eb5a95f3-566d-4cae-a2a8-de00837b7ad4',
+    cwd: SCRATCH,
+    message: {
+      role: 'assistant',
+      content: [{
+        type: 'tool_use',
+        id,
+        name: 'ListAgents',
+        input: {},
+      },],
+    },
+  },);
+}
+
+/**
+ Virtual user record answering a `ListAgents` call with one peer row of the given status.
+ */
+function listAgentsResult({
+  id,
+  status,
+}: {
+  readonly id: string;
+  readonly status: string;
+}): string {
+  return JSON.stringify({
+    type: 'user',
+    isVirtual: true,
+    uuid: '7f9e8d7c-5b4a-4321-9876-543210fedcba',
+    timestamp: '2026-12-15T13:46:28.370Z',
+    sessionId: 'eb5a95f3-566d-4cae-a2a8-de00837b7ad4',
+    cwd: SCRATCH,
+    message: {
+      content: [{
+        type: 'tool_result',
+        tool_use_id: id,
+        content: '',
+        is_error: false,
+      },],
+    },
+    toolUseResult: {
+      listing: `Peer sessions (1):\n  Synthetic DeepSeek 1214, Neuralwatt flex 10 [5c01a0]  ·  interactive  ·  ${status}\n`,
+      sections: [{
+        kind: 'sessions',
+        total: 1,
+        rows: [{
+          name: 'Synthetic DeepSeek 1214, Neuralwatt flex 10',
+          ref: '5c01a0',
+          type: 'interactive',
+          status,
+        },],
+      },],
+      notes: [],
+    },
+  },);
+}
+
+/**
+ Current-turn busy peer listing lines.
+ */
+const BUSY_PEER_LISTING = [
+  listAgentsCall('repl_peer_busy',),
+  listAgentsResult({ id: 'repl_peer_busy', status: 'busy', },),
+] as const;
+
+/**
+ Transcript line queuing a message received from a peer, captured from Claude Code 2.1.347.
+ */
+const PEER_MESSAGE = JSON.stringify({
+  type: 'queue-operation',
+  operation: 'enqueue',
+  timestamp: '2026-12-15T13:50:25.499Z',
+  sessionId: 'eb5a95f3-566d-4cae-a2a8-de00837b7ad4',
+  uuid: '8f9e8d7c-5b4a-4321-9876-543210fedcba',
+  cwd: SCRATCH,
+  content: '<cross-session-message from="uds:/run/user/1000/cc-socks/819141.sock" from-name="Synthetic DeepSeek 1214, Neuralwatt flex 10" from-mode="bypass">\nThe Pi model pool changes are finished and pushed to main.\n</cross-session-message>',
+},);
+
+/**
  Eval number of the Code Mode script that asks a question in the open-question cases.
  */
 const QUESTION_EVAL = 7;
@@ -492,7 +579,7 @@ await describe({
           },
         },),
         it({
-          name: 'blocks a background wait when no background task is running',
+          name: 'blocks a background wait when no background task is running and lists the peer route',
           fn: async () => {
             const h = await harness({ lines: OPEN, reply: verdictReply('waits_on_background_work',), },);
 
@@ -500,6 +587,115 @@ await describe({
 
             expect(output.decision,).toBe('block',);
             expect(output.reason,).toContain('no background task is running',);
+            expect(output.reason,).toContain('list the peer sessions',);
+            expect(output.reason,).not.toContain('nothing will resume this turn',);
+          },
+        },),
+        it({
+          name: 'releases a background wait when this turn lists a busy peer session',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, ...BUSY_PEER_LISTING,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            const output = await h.run({ background_tasks: [], },);
+
+            expect(output.decision,).toBeUndefined();
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+            expect(String(record?.detail,),).toContain('transcript proves a live peer session',);
+          },
+        },),
+        it({
+          name: 'blocks a background wait when the listing shows only an idle peer',
+          fn: async () => {
+            const h = await harness({
+              lines: [
+                ...OPEN,
+                listAgentsCall('repl_peer_idle',),
+                listAgentsResult({ id: 'repl_peer_idle', status: 'idle', },),
+              ],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            const output = await h.run({ background_tasks: [], },);
+
+            expect(output.decision,).toBe('block',);
+            expect(output.reason,).toContain('list the peer sessions',);
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('block',);
+          },
+        },),
+        it({
+          name: 'does not count a busy peer listing from before the last human turn',
+          fn: async () => {
+            const h = await harness({
+              lines: [...BUSY_PEER_LISTING, HUMAN, TOOL,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            expect((await h.run({ background_tasks: [], },)).decision,).toBe('block',);
+          },
+        },),
+        it({
+          name: 'releases a background wait when a peer message is queued in this turn',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, PEER_MESSAGE,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            const output = await h.run({ background_tasks: [], },);
+
+            expect(output.decision,).toBeUndefined();
+            const [record,] = await records(h.logPath,);
+            expect(record?.action,).toBe('release',);
+            expect(String(record?.detail,),).toContain('transcript proves a live peer session',);
+          },
+        },),
+        it({
+          name: 'does not count a peer message queued before the last human turn',
+          fn: async () => {
+            const h = await harness({
+              lines: [PEER_MESSAGE, HUMAN, TOOL,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            expect((await h.run({ background_tasks: [], },)).decision,).toBe('block',);
+          },
+        },),
+        it({
+          name: 'does not count assistant prose quoting either evidence shape',
+          fn: async () => {
+            const quoted = JSON.stringify({
+              type: 'assistant',
+              message: {
+                content: [{
+                  type: 'text',
+                  text: `${listAgentsResult({ id: 'repl_quoted', status: 'busy', },)}\n`
+                    + '<cross-session-message from="a">\nfinished\n</cross-session-message>',
+                },],
+              },
+            },);
+            const h = await harness({
+              lines: [...OPEN, quoted,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            expect((await h.run({ background_tasks: [], },)).decision,).toBe('block',);
+          },
+        },),
+        it({
+          name: 'keeps a busy peer listing across read boundaries',
+          fn: async () => {
+            const displacement = JSON.stringify({ type: 'snapshot', text: 'a'.repeat(TAIL_BYTES,), },);
+            const h = await harness({
+              lines: [...OPEN, ...BUSY_PEER_LISTING, displacement,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            expect((await h.run({ background_tasks: [], },)).decision,).toBeUndefined();
           },
         },),
         it({
