@@ -803,8 +803,7 @@ mod the_parser_of_0_1_5_alpha_30 {
     /// and nothing when the line carries no second.
     /// Why:
     /// That shape wrote one line as `mount <ten digits> <path>`,
-    /// and a line of the record's own shape is
-    /// `mount <path>`.
+    /// and a line of the record's own shape is `mount <path>`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1608,5 +1607,208 @@ fn a_folder_whose_name_is_not_text_is_a_reason_of_its_own() {
         super::why_not_one_line(&invalid),
         Some("is not valid UTF-8, so no line of text can hold it"),
         "a name that is not text is a reason of its own, and not a silent leaving-out"
+    );
+}
+
+/// What:
+///  One checkout,
+///  one newly observed mount and an unrelated entry already protected by Cargo.
+/// Why:
+///  A successful removal authorizes only the one observation Git confirmed.
+///  The normal mount line must also remain readable to older Cargo shadows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// observeMountedClone()
+/// expect(retireAfterMatchingReceipt()).toEqual([olderMount])
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
+    use super::{
+        confirmed::Observations,
+        remember_in,
+    };
+    use crate::lean_mounts::where_a_bind_mount_leads::mount_table_lines;
+    let state = scratch();
+    let checkout = state.path().join("project");
+    let target = checkout.join(".claude/worktrees/one");
+    let common = checkout.join(".git");
+    let home = common.join("monochromatic-git-policy-cli/worktree-clones/v1");
+    let admin = common.join("worktrees/one");
+    let marker = admin.join("monochromatic-git-policy-cli-worktree-added");
+    let binding = home.join("one.binding");
+    let receipt = home.join("one.retired");
+    let previous = state.path().join("offline");
+    for dir in [&home, &admin, &target] {
+        fs::create_dir_all(dir).expect("directory");
+    }
+    fs::write(
+        the_record(state.path()),
+        format!(
+            "{}\nmount {}\n{}\n",
+            the_header(),
+            previous.display(),
+            the_mark()
+        ),
+    )
+    .expect("earlier protection");
+    let digest = "5c18e4c28e3647cbee5582170a8f2c913b2d105cdef99d5c3cb4f9d08056eb20";
+    let boot = "7509e576-ac6a-46c0-9bf6-ca8e5ab6a8b7";
+    let expected = format!("git-zfs-v1 {boot} 901 902 {digest} {}\n", target.display());
+    fs::write(&marker, format!("zfs-clone-v1 {digest}\n")).expect("marker");
+    fs::write(&binding, "binding").expect("binding");
+    let root_line = format!("9 1 0:1 / {} rw - zfs tank/repo rw\n", checkout.display());
+    let lines = mount_table_lines(&format!(
+        "{root_line}10 9 0:2 / {} rw - zfs tank/one rw\n",
+        target.display()
+    ));
+    let checkout_only = mount_table_lines(&root_line);
+    let unique = |path: &Path| return if path == target { Some(902) } else { Some(901) };
+    let live = Observations {
+        boot,
+        lines: &lines,
+        declared: &[],
+        unique: &unique,
+        dry_run: false,
+    };
+    let run = |facts: &Observations<'_>| {
+        let mounted: Vec<_> = facts
+            .lines
+            .iter()
+            .map(|line| return line.point.clone())
+            .collect();
+        return remember_in(Some(state.path()), &mounted, Some(facts));
+    };
+    let protects = || return read_apart(Some(state.path())).points.contains(&target);
+    assert!(run(&live).is_empty());
+    let observed = fs::read_to_string(the_record(state.path())).expect("record");
+    assert!(observed.contains(&format!("# {expected}")), "{observed}");
+    assert!(the_parser_of_0_1_5_alpha_29::mount_points_named(&observed).contains(&target));
+
+    fs::remove_dir(&target).expect("gone");
+    fs::remove_file(&marker).expect("marker gone");
+    fs::remove_dir(&admin).expect("registration gone");
+    fs::remove_file(&binding).expect("binding gone");
+    let gone = Observations {
+        lines: &checkout_only,
+        ..live
+    };
+    run(&gone);
+    assert!(protects(), "no receipt");
+    fs::write(&receipt, expected.replace(" 902 ", " 903 ")).expect("a different mount");
+    run(&gone);
+    assert!(protects(), "a stale receipt");
+    fs::write(&receipt, &expected).expect("completion");
+    for guarded in [
+        Observations {
+            dry_run: true,
+            ..gone
+        },
+        Observations {
+            lines: &[],
+            ..gone
+        },
+        Observations {
+            boot: "different-boot",
+            ..gone
+        },
+        Observations {
+            declared: std::slice::from_ref(&target),
+            ..gone
+        },
+        Observations {
+            unique: &|_| return Some(911),
+            ..gone
+        },
+    ] {
+        run(&guarded);
+        assert!(protects());
+    }
+    fs::write(&binding, "still settling").expect("standing binding");
+    run(&gone);
+    assert!(protects());
+    fs::remove_file(&binding).expect("finished");
+    let report = run(&gone);
+    assert!(!protects(), "{report:?}");
+    assert!(
+        report
+            .iter()
+            .any(|line| return line.contains("retired") && line.contains("one"))
+    );
+    assert!(read_apart(Some(state.path())).points.contains(&previous));
+
+    // What: go back to the saved live observation and let another filesystem occupy that pathname.
+    // Why: a stale success must never remove the replacement's protection on a later pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // replaceMountThenDisconnect()
+    // expect(readRecord()).toContain(target)
+    // ```
+    fs::write(the_record(state.path()), observed).expect("restore this fixture's observation");
+    fs::create_dir(&target).expect("replacement");
+    let another = mount_table_lines(&format!(
+        "{root_line}15 9 0:9 / {} rw - ext4 /dev/other rw\n",
+        target.display()
+    ));
+    run(&Observations {
+        lines: &another,
+        ..live
+    });
+    fs::remove_dir(&target).expect("replacement offline");
+    run(&gone);
+    assert!(protects());
+    let now = fs::read_to_string(the_record(state.path())).expect("protection");
+    assert!(!now.contains(digest), "{now}");
+}
+
+/// What:
+///  Let another writer hold the one mount-record claim during a real update attempt.
+/// Why:
+///  A process that read an older copy cannot overwrite a newer protection or confirmation.
+///  A released file descriptor must leave the claim available without a PID check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withMountRecordLock(() => expect(writeAgain()).toReportBusy())
+/// expect(writeAgain()).toKeepBothPoints()
+/// ```
+#[test]
+fn a_contending_mount_writer_keeps_the_previous_file_and_reports_the_skipped_update() {
+    let state = scratch();
+    let first = state.path().join("seen earlier");
+    let next = state.path().join("mounted now");
+    fs::create_dir(&first).expect("first");
+    fs::create_dir(&next).expect("second");
+    let update = |point: &PathBuf| {
+        return super::remember_for_run(state.path(), std::slice::from_ref(point), "", false);
+    };
+    assert!(update(&first).is_empty());
+    let original = fs::read(the_record(state.path())).expect("mount history");
+    let guard = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(state.path().join("lean-mount-points.lock"))
+        .expect("writer");
+    guard.try_lock().expect("claim");
+    let notes = update(&next);
+    assert!(
+        notes
+            .iter()
+            .any(|line| return line.contains("another pass")),
+        "{notes:?}"
+    );
+    assert_eq!(
+        fs::read(the_record(state.path())).expect("unchanged"),
+        original
+    );
+    drop(guard);
+    assert!(update(&next).is_empty());
+    assert_eq!(
+        read_apart(Some(state.path())).points,
+        BTreeSet::from([first, next])
     );
 }

@@ -11,8 +11,7 @@
 //!  so both are hexadecimal;
 //!  a ZFS name holds neither,
 //!  so it is written verbatim (`F9` of the design's facts).
-//!  A folder identity drops the device number because the kernel's
-//!  device is anonymous and per mount (`F16`),
+//!  A folder identity drops the device number because the kernel's device is anonymous and per mount (`F16`),
 //!  so a record that lives across a boot cannot hold one.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,11 +40,7 @@ pub fn path_as_hexadecimal(path: &Path) -> String {
 /// Bytes as lowercase hexadecimal,
 /// two digits a byte.
 pub fn bytes_as_hexadecimal(bytes: &[u8]) -> String {
-    let mut digits: String = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        digits.push_str(format!("{byte:02x}").as_str());
-    }
-    return digits;
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

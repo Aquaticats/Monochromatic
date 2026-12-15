@@ -74,6 +74,7 @@ fn why_the_worktree_stays(
         look,
         worktree,
         admin,
+        &super::Creation::Ordinary,
         &mut Vec::new(),
     );
 }
@@ -370,6 +371,7 @@ fn a_hidden_process_whose_name_is_on_the_list_does_not_stop_the_second_look() {
         &look,
         fixture.worktree.as_path(),
         fixture.admin().as_path(),
+        &super::Creation::Ordinary,
         &mut past,
     );
     assert!(
@@ -968,8 +970,7 @@ fn a_worktree_with_no_compared_worktree_stays_on_the_second_look() {
 ///  Git's own removal answers 0 and takes the commit,
 ///  and one collection then removes it for good.
 ///  The first arm is the state the question is about,
-///  and the second is what a removal that asks nothing does with
-///  it,
+///  and the second is what a removal that asks nothing does with it,
 ///  so the control says both what is kept and what the loss is.
 #[test]
 fn a_commit_only_its_detached_head_names_keeps_the_worktree() {

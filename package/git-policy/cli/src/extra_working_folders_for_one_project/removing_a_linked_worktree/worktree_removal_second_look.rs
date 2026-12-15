@@ -42,6 +42,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::nested_worktree_reason_of_every_registration;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::snapshot_one;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -115,12 +116,13 @@ pub(crate) struct SecondLook<'a> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const past: string[] = [];
-/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, past);
+/// const why = whyTheWorktreeStaysAndTheProgramsItWentPast(look, worktree, admin, creation, past);
 /// ```
 pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
     look: &SecondLook<'_>,
     worktree: &Path,
     admin: &Path,
+    creation: &Creation,
     past: &mut Vec<String>,
 ) -> Option<String> {
     // A worktree a command added inside this one is in the registrations only once that command has finished, so the
@@ -146,10 +148,63 @@ pub(crate) fn why_the_worktree_stays_and_the_programs_it_went_past(
             named.as_slice(),
         ));
     }
-    if admin.join("locked").exists() {
-        return Some(String::from(
-            "it is locked, and a lock is a promise to keep it",
-        ));
+    match creation {
+        Creation::Ordinary => {
+            // What: a clone binding requires the managed removal even if its lock disappeared.
+            // Why: the merge and its service both reach this check before ordinary Git can remove a worktree.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (cloneBindingMayExist(commonDir, worktree)) return "use the managed clone removal"
+            // ```
+            #[cfg(target_os = "linux")]
+    if let Ok(slot) = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(worktree) {
+        use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+            registration_home::home_folder,
+            slot_state_readings::{BindingReading, read_binding_reading},
+        };
+        if !matches!(
+            read_binding_reading(&home_folder(look.common_dir), &slot),
+            BindingReading::Absent
+        ) {
+            return Some(String::from(
+                "a ZFS clone record requires the managed removal checks. Ordinary Git cannot remove this worktree automatically",
+            ));
+        }
+    }
+            if admin.join("locked").exists() {
+                return Some(String::from(
+                    "it is locked, and a lock is a promise to keep it",
+                ));
+            }
+        }
+        #[cfg(target_os = "linux")]
+        Creation::Clone(binding) => {
+            use crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at;
+            use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_classification::SlotRouteState;
+
+            // What: permit only the exact lock checked by the fresh creation reader.
+            // Why: an offline slot, an incomplete removal and a pointer that needs repair all need a person.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (slot.state !== 'mounted' || slot.linkNeedsRepair) return keep
+            // ```
+            let Some(slot) = binding.slot_name() else {
+                return Some(String::from("the completed ZFS add names no slot"));
+            };
+            let at = the_slot_at(look.common_dir, &slot, worktree);
+            if at.link.is_some()
+                || !matches!(
+                    at.state,
+                    SlotRouteState::MountedManagedClone { clone_dataset } if clone_dataset == binding.clone_dataset
+                )
+            {
+                return Some(String::from(
+                    "the ZFS clone is not proved mounted with its own registration and pointer",
+                ));
+            }
+        }
     }
     for marker in IN_PROGRESS_MARKERS {
         if admin.join(marker).exists() {

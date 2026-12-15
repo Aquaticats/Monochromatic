@@ -12,14 +12,12 @@
 //!  the settle and the finish pass,
 //!  and no command reached any of them:
 //!  `SPEC.md` said the switch "waits on two things besides this build",
-//!  `cancel-worktree-removal` and a release whose printed sentences name only
-//!  what it has,
+//!  `cancel-worktree-removal` and a release whose printed sentences name only what it has,
 //!  and both are here
 //!  (`package/git-policy/cli/SPEC.md`,
 //!  "Removal of a ZFS worktree clone").
 //!  The seams are the live ones release code already carries,
-//!  so this file only chooses them and turns the order's two answers into a
-//!  line and a status:
+//!  so this file only chooses them and turns the order's two answers into a line and a status:
 //!  a finished removal prints its report and exits `0`,
 //!  and every stop prints its own sentence and exits `1`,
 //!  whether it is a refusal,
@@ -40,8 +38,7 @@
 //!  twice,
 //!  and both calls are in `removal_completion.rs`:
 //!  before the entry asks the handler for the unmount,
-//!  which is where the refusals a read can make
-//!  are made,
+//!  which is where the refusals a read can make are made,
 //!  and again after the plan and before the first destroy.
 //!  This file may not name the forced folder either:
 //!  that folder already uses this one for its plan's shapes,
@@ -60,7 +57,7 @@ use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::ZfsDatasetReader;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::TheLiveHolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::TheLiveClock;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_the_removal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::complete_after_check;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
@@ -86,8 +83,7 @@ pub const REMOVED_EXIT_CODE: i32 = 0;
 ///  the lines the person reads and the status the command ends in.
 /// Why:
 ///  A finished removal is no failure and no refusal,
-///  and the forwarded command path has one shape for "this step answered and
-///  Git does not run",
+///  and the forwarded command path has one shape for "this step answered and Git does not run",
 ///  so the status travels with the lines rather than the shape deciding it.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +111,7 @@ impl TheRemovalAnswer {
 
 /// What:
 ///  The one moment this command's own records carry,
-///  which is the moment the plan's `started=` field and the origin cleanup
-///  record's `startedAt` field both name.
+///  which is the moment the plan's `started=` field and the origin cleanup record's `startedAt` field both name.
 /// Why:
 ///  The origin cleanup record's reader accepts one spelling of a moment,
 ///  the design's own whole second with the machine's offset
@@ -167,6 +162,30 @@ pub fn complete_the_bound_clones_removal(
     cancelling: &dyn TheRemovalCancelling,
     force: RemovalForce,
     forced_arm: &dyn TheHoldersAForceEnds,
+) -> TheRemovalAnswer {
+    return remove_after_check(common_dir, slot, cancelling, force, forced_arm, &|| {
+        return Ok(());
+    });
+}
+
+/// What:
+///  Share the live unmount,
+///  destruction and settlement path with the commit service.
+/// Why:
+///  The service has one additional condition under the claim and cannot authorize force.
+///  The live devices and the ordering of the removal stay the same on both paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return removeAfterCheck(common, slot, cancelling, force, forcedArm, check)
+/// ```
+pub(crate) fn remove_after_check(
+    common_dir: &Path,
+    slot: &str,
+    cancelling: &dyn TheRemovalCancelling,
+    force: RemovalForce,
+    forced_arm: &dyn TheHoldersAForceEnds,
+    before_removal: &dyn Fn() -> Result<(), String>,
 ) -> TheRemovalAnswer {
     let entry: RemovalEntry<'_> = RemovalEntry {
         common_dir,
@@ -227,7 +246,7 @@ pub fn complete_the_bound_clones_removal(
         force,
         forced_arm,
     };
-    let mut answer = match complete_the_removal(&input) {
+    let mut answer = match complete_after_check(&input, before_removal) {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
             code: REMOVED_EXIT_CODE,
@@ -245,8 +264,7 @@ pub fn complete_the_bound_clones_removal(
 ///  A stop's status is what a person's script reads,
 ///  and one stop is not the ordinary refusal:
 ///  a forced act that went on in a child of the command's own session left the removal unfinished,
-///  so its status is the one every unfinished removal answers with and not
-///  `REMOVED_EXIT_CODE`,
+///  so its status is the one every unfinished removal answers with and not `REMOVED_EXIT_CODE`,
 ///  which says the worktree is gone
 ///  (the alpha.58 read's finding 5).
 ///  The mapping lives here rather than inline,

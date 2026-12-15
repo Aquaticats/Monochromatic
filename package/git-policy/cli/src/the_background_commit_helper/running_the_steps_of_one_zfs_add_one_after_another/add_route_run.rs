@@ -265,6 +265,7 @@ fn run_the_route(
     // Git fallbacks have already returned with the user's options intact.
     require_the_managed_lock(arguments)?;
     let generation = the_claims_generation(home_path.as_path(), route.slot.as_str())?;
+    let fresh = existing.is_none();
     let mut record: BindingRecord = match existing {
         Some(found) => resume_the_record(route, plan, arguments, found, generation)?,
         None => fresh_the_record(route, plan, arguments, &preflight, &home, generation)?,
@@ -363,6 +364,16 @@ fn run_the_route(
         begin_step("zfsFinish"),
         finish_the_add(&steps, trash, &mut record),
     )?;
+    // What: authorize only a new, finished add before releasing its claim.
+    // Why: a resumed add could have started under rules that never allowed automatic removal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fresh) recordClone(common, destination, binding)
+    // ```
+    if fresh && let Err(reason) = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record_clone(&route.common_dir, &route.destination, &record) {
+        steps.out.borrow_mut().push(format!("monochromatic-git-policy-cli: this clone will need manual removal because its creation record could not be saved ({reason})\n"));
+    }
     claim.release().map_err(|error| return StepRefusal::refused(format!("the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on", route.slot)))?;
     let mut lines: Vec<String> = steps.out.borrow().clone();
     // What: the line about a handed-on removal of this slot,

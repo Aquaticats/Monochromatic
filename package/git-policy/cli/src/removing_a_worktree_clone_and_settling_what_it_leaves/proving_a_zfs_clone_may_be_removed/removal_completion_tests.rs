@@ -166,6 +166,30 @@ fn a_healthy_removal_destroys_the_snapshots_the_head_and_the_origin_and_frees_th
         "the plan said `requested` before the request"
     );
     assert_eq!(done.head, HeadWord::Gone);
+    // What: test the same completion predicate a mount receipt uses.
+    // Why: Git can report a destroyed head while a registration, lock or removal plan still survives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(canRetire({ ...done, removedUnderlay: false })).toBe(false)
+    // ```
+    use super::retired_clone_mount::fully_settled;
+    assert!(fully_settled(&done), "{done:?}");
+    let mut incomplete = done.clone();
+    incomplete.records.plan_removed = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.removed_the_registration = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.removed_the_underlay = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.released_the_lock = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.head = HeadWord::Requested;
+    assert!(!fully_settled(&incomplete));
     assert_eq!(
         done.destroyed.len(),
         2,
@@ -1647,3 +1671,86 @@ fn a_stop_before_the_lock_is_deleted_does_not_say_the_lock_went() {
 }
 
 //endregion
+
+/// What:
+///  Withdraw permission for a queued removal while the service holds the slot.
+/// Why:
+///  The worktree can change after a merge.
+///  A refusal has to precede unmounting and destroying it,
+///  and the next command must be able to claim the same slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(completeWithCheck(input, () => refuse('new edit'))).toHaveSentNothing()
+/// ```
+#[test]
+fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
+    let fixture: RemovalFixture = a_fixture("completion-hold-before-unmount");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    // What: a folder where the lock file belongs, standing beside the words no ordinary file can hold.
+    // Why:  an unlink of a folder is the one failure the lock's removal has, and a folder's own name is
+    //  what the person reads in the stop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(`${registration}/locked`);
+    // ```
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let recorded = fixture.recorded();
+    let at: RemovalEntry<'_> = RemovalEntry {
+        common_dir: fixture.common(),
+        slot: recorded.slot.as_str(),
+    };
+    let unmount: ADoneUnmount = ADoneUnmount {
+        clone_guid: recorded.clone_guid,
+    };
+    let staging: AStagingFolderAControlAnswers = AStagingFolderAControlAnswers::making_nothing();
+    let input: RemovalCompletion<'_> = RemovalCompletion {
+        entry: &at,
+        reads: &pool,
+        unmount: &unmount,
+        staging: &staging,
+        clock: &ScriptedClock,
+        check: &probe,
+        probe: &probe,
+        snapshots: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+        now: NOW,
+        force: RemovalForce::of_count(0),
+        forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+    };
+
+    let checked = Cell::new(false);
+    let refuse = || {
+        checked.set(true);
+        assert!(matches!(
+            super::take_the_removals_claim(at.common_dir, at.slot),
+            Err(RemovalStop::TheSlotIsClaimed { .. })
+        ));
+        return Err(String::from("an ignored file appeared"));
+    };
+    let stop = super::complete_after_check(&input, &refuse).expect_err("the edit keeps the clone");
+    assert!(checked.get());
+    assert_eq!(stop.message(), "an ignored file appeared");
+    let _next = super::take_the_removals_claim(at.common_dir, at.slot)
+        .expect("the next command can own the slot after a refusal");
+    assert!(fixture.registration.is_dir());
+    assert!(device.sent.borrow().is_empty() && head.sent.borrow().is_empty());
+}

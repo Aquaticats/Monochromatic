@@ -196,6 +196,24 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
         line.contains("git worktree remove -- '/a worktree/with a space'"),
         "{line}"
     );
+    // What: a clone removal carries the add's SHA-256 digest.
+    // Why: the merge must tell the owner that this operation includes the clone's own snapshots.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(noticeForClone).toContain('the clone and its snapshots')
+    // ```
+    let mut managed = sweep;
+    managed.handed_over[0].record.oid = "a".repeat(64);
+    let notices = landed_sweep_lines(&managed);
+    let clone_line = &notices[0];
+    assert!(clone_line.contains("ZFS"), "{clone_line}");
+    assert!(
+        clone_line.contains("the clone and its snapshots"),
+        "{clone_line}"
+    );
+    assert!(clone_line.contains("The branch stays"), "{clone_line}");
+    assert!(!clone_line.contains("Git's own reading"), "{clone_line}");
 }
 
 #[test]

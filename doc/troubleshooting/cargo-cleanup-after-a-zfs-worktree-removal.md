@@ -14,6 +14,78 @@ A completed removal can leave the protected identity record in place.
 Cargo's `lean-mount-points` remembers mounts after their directories disappear.
 One removed worktree can therefore account for many unreadable pin checks.
 
+## What a confirmed removal changes
+
+Start with the report from `cargo-shadow lean run --only toolchains --dry-run`.
+The count measures pin checks.
+Several checks can come from one mount.
+A dry run may remember a new mount but cannot retire one.
+
+Cargo can recognize a new managed clone when it first sees the mount.
+It writes the usual `mount <path>` line in `${XDG_STATE_HOME:-$HOME/.local/state}/cargo-shadow/lean-mount-points`.
+An optional `# git-zfs-v1` comment on the next line records the boot,
+the unique Linux mount numbers for the checkout and clone,
+the creation digest and the exact pathname.
+The older readers keep the ordinary line.
+
+A fresh add records its completed binding beside the Git registration.
+The Git wrapper publishes `<slot>.retired` in
+`.git/monochromatic-git-policy-cli/worktree-clones/v1/` only after unforced destruction and settlement.
+The same rule applies to a completed automatic removal and a normal `git worktree remove`.
+The mount point,
+its binding and the registration must all be gone.
+A failure to publish the receipt leaves the mount protected.
+Never recreate a missing receipt by hand.
+
+A real Cargo pass compares the receipt with its own observation.
+It requires the same boot and mounted checkout.
+If the path is active again,
+a declaration still names it,
+or the checks are uncertain,
+the pass keeps protection.
+A replacement seen at that path invalidates the former observation.
+A path remembered before these records were available stays protected.
+An older Cargo writer can discard the optional comment when it rewrites the file.
+Keep the ordinary line in those cases and follow the manual checks below.
+
+A successful update prints `mount record: retired` and the path.
+The next pin check can then consider that workspace gone.
+The normal pin,
+age and current-use rules still apply.
+If another pass is updating the record,
+let it finish and run the check again while any new mount is still online.
+The kernel releases the mount-record lock even after a process dies.
+Do not unlink the lock file to clear a wait.
+
+### Local OpenZFS rehearsal on December 15, 2026
+
+Codex ran the two clients against OpenZFS 2.4.4 in an isolated local guest.
+The previous Git service kept a new clone.
+With the matching service a merge preserved the branch and removed the clone,
+its snapshot and the checkout's origin snapshot.
+The tests kept an older clone,
+a changed creation record,
+a personal lock,
+a short lock,
+a missing lock,
+a shell inside the clone,
+an ignored file,
+a tracked edit and an untracked file.
+A second ignored file written after the merge queued removal also survived.
+
+Cargo's observation matched the receipt byte for byte.
+The dry run preserved the file.
+A real pass removed just that mount and its comment and left all 40 earlier entries unchanged.
+A second pass left the same bytes.
+Another test put a different filesystem at the old pathname and then took it offline.
+The path stayed protected even with the earlier receipt present.
+
+A fixture build ledger below one removed worktree blocked three pin checks.
+After confirmation a dry run found one old test compiler eligible.
+Adding `rust-toolchain.toml` to the checkout reduced the eligible count to zero.
+These compiler checks ran on a fixture and removed no installed compiler.
+The [owner's decision](../decision/managed-zfs-removal-after-merge-and-cargo-mount-retirement.md) defines the scope.
+
 ## Verify any candidate separately
 
 1.  Confirm the expected pool,
@@ -22,8 +94,7 @@ One removed worktree can therefore account for many unreadable pin checks.
     Confirm the checkout mount and inspect the full directory path.
 2.  Compare `git worktree list --porcelain`,
     live mounts,
-    child datasets and
-    `git monochromatic-git-policy-cli doctor`.
+    child datasets and `git monochromatic-git-policy-cli doctor`.
     Require evidence of the exact completed removal.
     An absent folder alone proves nothing.
     Keep all Git root records,

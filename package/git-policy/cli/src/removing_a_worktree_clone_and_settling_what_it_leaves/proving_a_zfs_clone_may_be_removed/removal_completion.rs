@@ -13,8 +13,7 @@
 //!  and its first and last are the claim:
 //!  taken before anything reads a record,
 //!  and released after the plan is proved gone,
-//!  so an add or a second removal of the same slot meets it rather than interleaving
-//!  with this one's writes
+//!  so an add or a second removal of the same slot meets it rather than interleaving with this one's writes
 //!  (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
 //!  "The removal's one order of writes and removals").
 //!  Every refusal before a destroy leaves the clone unmounted with its records kept
@@ -30,6 +29,10 @@
 //! const done = completeTheRemoval({ entry, reads, unmount, clock, check, probe, ... });
 //! console.log(done.lines().join('\n'));
 //! ```
+
+/// Proof for Cargo that an observed clone mount has been retired.
+#[path = "retired_clone_mount.rs"]
+mod retired_clone_mount;
 
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheAct,
@@ -83,10 +86,37 @@ use std::sync::OnceLock;
 /// const done = completeTheRemoval(input);
 /// ```
 pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalDone, RemovalStop> {
+    return complete_after_check(input, &|| return Ok(()));
+}
+
+/// What:
+///  Check the service's permission after claiming this slot and before the first removal step.
+/// Why:
+///  Checking before the claim leaves time for a second command to replace the clone.
+///  A refusal returns through the same claim cleanup as any other stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using claim = takeClaim(slot)
+/// check()
+/// return orderedRemoval(input, claim)
+/// ```
+pub(crate) fn complete_after_check(
+    input: &RemovalCompletion<'_>,
+    check: &dyn Fn() -> Result<(), String>,
+) -> Result<TheRemovalDone, RemovalStop> {
     // Step 1: the claim before any read, so an add or a second removal of this slot meets it here rather than
     // interleaving with this run's records.
     let mut claim: RemovalClaim =
         take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
+    check().map_err(|reason| {
+        return RemovalStop::WorktreeKept(reason);
+    })?;
+    let mounted = if input.force.is_given() {
+        None
+    } else {
+        retired_clone_mount::MountedClone::observe(input.entry)
+    };
     // What: nothing here reads the person's lock.
     // Why:  every act of force travels out of the step that made it, so a stop names the lock where the entry had
     //  already deleted it, and a stop before that unlink says nothing about a lock that still stands (the alpha.56
@@ -122,6 +152,9 @@ pub fn complete_the_removal(input: &RemovalCompletion<'_>) -> Result<TheRemovalD
         }
         Err(stop) => return Err(stop),
     };
+    if let Some(found) = mounted {
+        found.publish(input.entry, &done);
+    }
     // Step 14: the release is last, after the plan is proved gone, so no command sees a free slot whose removal's
     // last witness still stands. Every way out before this line gives the claim back through its own drop.
     done.claim = release_at_the_last_step(&mut claim);

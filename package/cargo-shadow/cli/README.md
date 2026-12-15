@@ -7,8 +7,7 @@ modeled on `pnpm-shadow`,
 that keeps every `Cargo.lock` satisfying its manifests under the trust policy in `rust-catalog.toml`.
 It also holds the repository's Rust catalog tools (`install`,
 `update`),
-which used to be the TypeScript package
-`package/dependency-catalog/cli-rust-update`.
+which used to be the TypeScript package `package/dependency-catalog/cli-rust-update`.
 Design and decisions:
 [`doc/decision/rust-dependency-catalog.md`](../../../doc/decision/rust-dependency-catalog.md),
 [`doc/planning/cargo-shadow-update.md`](../../../doc/planning/cargo-shadow-update.md).
@@ -38,8 +37,7 @@ A lockfile its own manifest refuses is rewritten by the next plain cargo run,
 through cargo's own resolver,
 past the release-age and trust policy.
 pnpm solves the same problem with `verifyDepsBeforeRun: install` (its default):
-"Automatically runs install if `node_modules` is not up to date"
-([pnpm settings][pnpm-build],
+"Automatically runs install if `node_modules` is not up to date" ([pnpm settings][pnpm-build],
 read 2026-11-03),
 and with `frozenLockfile`,
 which defaults to true in CI when a lockfile is present
@@ -196,8 +194,7 @@ The install step:
   `--frozen`,
   or `CARGO_NET_OFFLINE=true`).
 - A command that asked cargo to stay offline (any of those three,
-  read before any `--`)
-  keeps the wrapper's own cargo calls offline in CI too,
+  read before any `--`) keeps the wrapper's own cargo calls offline in CI too,
   and its policy lookups read only the local history cache under `.cache/cargo-shadow/crates-io/`.
   A crate whose history the cache does not list is a registry lookup failure,
   which the operational-failure rule below warns about and answers with `--locked`;
@@ -607,8 +604,7 @@ Each flag maps to the nearest pnpm behavior:
    (`pnpm11/installing/deps-resolver/src/index.ts:280-322`,
   `getUpdatedCatalogs`;
   `wantedDepShouldUpdateCatalog.ts:3-5`,
-  false under `--no-save`)
-   and writes it to the catalog entry in `pnpm-workspace.yaml`,
+  false under `--no-save`) and writes it to the catalog entry in `pnpm-workspace.yaml`,
   leaving `catalog:` in `package.json`.
   Here every default-catalog `>=` floor in `rust-catalog.toml` whose crate's highest locked version rose is raised to that version,
    and `file-enforcer write` (the `sync:files` task) renders the manifests.
@@ -795,8 +791,7 @@ so rustup's `+toolchain`,
 `RUSTUP_TOOLCHAIN` and `rust-toolchain` files select the toolchain as before.
 The search skips every candidate that resolves to the shadow,
 and every candidate that is a toolchain launcher whose record (`<launcher>.launch`,
-its `real` binary)
-names the shadow,
+its `real` binary) names the shadow,
 directly or through further launchers,
 before it is run:
 the shadow does not start itself a second time.
@@ -1302,8 +1297,7 @@ which named the path twice
   the acceptance list and the coverage map).
   A killed wrapper's cargo is found another way,
   by the delegated scope it ran in (round 8;
-  round 7 used a group the wrapper entered
-  around each spawn,
+  round 7 used a group the wrapper entered around each spawn,
   and rounds 5 and 6 a process group and a subreaper,
   which failed to show that every process had stopped):
   the program is started as
@@ -1311,21 +1305,18 @@ which named the path twice
   so the user manager,
   not a thread of this program,
   moves it into a scope of its own before it runs,
-  and the wrapper never changes
-  its own group.
+  and the wrapper never changes its own group.
   The deadline is the manager's own end for that scope
   (guarantee A5 of `doc/planning/cargo-shadow-guarantees.md`):
   the call's bound plus the waits the end of that call spends (`Bound::scope_runtime_max`),
   which no run has to ask the manager about and which no other run's scope is touched by.
   The name carries a 128-bit random token and the manager is asked where its slice is (`systemctl --user show app.slice`),
-  once per
-  process.
+  once per process.
   Before the program starts the wrapper writes the scope's path,
   its cgroup namespace and the mount id and inode of the directory that
   holds it to the journal's `groups` file and syncs it (a program whose record cannot be written is not started).
   A recovery or a new transaction stops while any journal of the workspace names a scope with a thread left (`populated 1`),
-  or a
-  record it cannot read or understand,
+  or a record it cannot read or understand,
   or a journal that lost its record while other files remain,
   or a journal or a scope seen
   with another mount id or inode or in another cgroup namespace than the record was made in (assumption c);
@@ -1336,21 +1327,18 @@ which named the path twice
   The end is a `settled <scope path>` line that the run appends to the journal after it reaped the launcher and showed the scope
   empty.
   Until then neither an absent scope nor an empty one counts:
-  the manager creates a scope's control group and attaches the launcher in
-  two steps,
+  the manager creates a scope's control group and attaches the launcher in two steps,
   and a look that finds the scope absent or empty says nothing about a launcher that has not finished entering it.
   Right after the wrapper spawns the launcher (which becomes the program) it appends
   `launcher <pid> <start time> <pid namespace> <scope path>` to the journal,
-  without a sync (a lost or torn line is only a missing
-  proof).
+  without a sync (a lost or torn line is only a missing proof).
   The question is answered through one procfs descriptor that is opened once and checked (a procfs root that numbers this process
   as its own namespace does),
   a pidfd and the `Pid:` line of its `fdinfo`,
   which show that the procfs numbers the launcher's process
   as the launcher's id,
   and an `openat2` lookup beneath that descriptor that crosses no mount and follows no link;
-  a procfs of another
-  namespace,
+  a procfs of another namespace,
   a lookup that cannot be made (a kernel before 5.6) and any number other than the `-1` of an ended process give
   "unknown",
   never "gone".
@@ -1359,8 +1347,7 @@ which named the path twice
   like a same-user process that writes `Cargo.lock` directly.
   A recovery asks about that process before it reads the scope:
   a launcher that no longer exists (no process has its id,
-  in the
-  recorded process id namespace) can never join the scope,
+  in the recorded process id namespace) can never join the scope,
   so an absent or empty scope is final and the journal recovers by itself;
   a launcher classified alive (the id with the recorded start time) blocks,
   and no acknowledgement overrides that.
@@ -1368,22 +1355,18 @@ which named the path twice
   not gone:
   the start time in the stat file is relative to the reader's time namespace,
   and nothing recorded can show that the reader is in the writer's (namespace numbers are eligible for recycling after the namespace's last reference is released),
-  so a reused id whose start
-  time differs from the record waits for the acknowledgement like the cases below.
+  so a reused id whose start time differs from the record waits for the acknowledgement like the cases below.
   What the line cannot prove waits for `cargo-shadow acknowledge <journal directory>` (a person's assertion that every process of
   that run has stopped):
   another process id namespace,
   a journal with no launcher line (an older version,
   a failed append,
-  a wrapper
-  killed between the spawn and the append),
+  a wrapper killed between the spawn and the append),
   a line for a scope the journal does not list,
   a torn line,
-  a launcher that cannot be
-  inspected (including a procfs of another namespace),
+  a launcher that cannot be inspected (including a procfs of another namespace),
   a recovery in another process id namespace than the line,
-  and an id that a
-  process has with another start time.
+  and an id that a process has with another start time.
   A scope that has a member blocks even then.
   Nothing waits in-process.
   A record that cannot be written leaves the journal unsettled,
@@ -1393,21 +1376,17 @@ which named the path twice
   written before any record of a scope or a process group.
   Both ids must have their format (the boot id a lowercase UUID,
   the machine id 32 lowercase hexadecimal digits),
-  a record with a
-  repeated field or an unknown line has no identity,
+  a record with a repeated field or an unknown line has no identity,
   and the boot id file must be the kernel's own:
   opened without following a link,
-  served by procfs and not the root
-  of a mount of its own (checked and read on one descriptor),
+  served by procfs and not the root of a mount of its own (checked and read on one descriptor),
   because a bind mount can put another file over it without a reboot (`systemd-nspawn` does it on purpose).
   An identity that fails any of this is no identity and keeps the refusal.
   A recovery on the same machine id with a different boot id treats the run's process liveness as discharged,
-  because a reboot
-  ended every process of the run (assumption e:
+  because a reboot ended every process of the run (assumption e:
   one machine at a time,
   no checkpoint and restore);
-  it then does not compare the
-  mount and cgroup views,
+  it then does not compare the mount and cgroup views,
   which belong to the boot that ended,
   and it asks for no acknowledgement for the containment.
   Journal enumeration,
@@ -1424,13 +1403,10 @@ which named the path twice
   The scope is stopped by killing the direct child,
   reaping it,
   and writing `cgroup.kill`,
-  and then each listed process gets
-  `SIGKILL` through a pidfd,
-  because `cgroup.kill` alone left a thread group alive whose leader had already exited (measured on
-  Linux 7.2.15);
+  and then each listed process gets `SIGKILL` through a pidfd,
+  because `cgroup.kill` alone left a thread group alive whose leader had already exited (measured on Linux 7.2.15);
   the stop ends only when the kernel says `populated 0` or the absence of the scope is verified,
-  and every failure on
-  this path after the program started is "not quiescent".
+  and every failure on this path after the program started is "not quiescent".
   The warning about signalling members individually appears only when the stop reaches that step
   after a failed write.
   A write returning `ENODEV` can race the removal of a group.
@@ -1630,8 +1606,7 @@ which named the path twice
   and the call cannot be told from alpha.11's release binary:
   its ratio to alpha.11 (0.874,
   0.518 to 2.115) and the control's (0.993,
-  0.916 to 1.271)
-  in the table of the troubleshooting file overlap,
+  0.916 to 1.271) in the table of the troubleshooting file overlap,
   with the control's whole range inside the arm's,
   so the gap between those two medians (0.119) is smaller than the control's own range,
   0.355 wide.
@@ -1705,8 +1680,7 @@ which named the path twice
   `systemd-run` reads the command it starts as a unit's command line (it turns two dollar signs into one and replaces a braced
   variable name),
   so every argument is encoded for that before it is handed over,
-  and a command with a cleared environment runs
-  through `env --ignore-environment`.
+  and a command with a cleared environment runs through `env --ignore-environment`.
   The scope keeps the resource limits of the control group that started the run.
   The manager makes the scope under its own slice,
   not under the caller's group,
@@ -1715,8 +1689,7 @@ which named the path twice
   repository rule:
   every command that is not trivial runs under CPU,
   memory,
-  process-count and
-  disk-weight limits,
+  process-count and disk-weight limits,
   in every agent).
   Once per process,
   the discovery reads `MemoryMax`,
@@ -1726,8 +1699,7 @@ which named the path twice
   `pids.max`
   and the `default` line of `io.weight`) on the caller's own group and on each ancestor up to,
   and not including,
-  the deepest ancestor
-  it shares with the slice,
+  the deepest ancestor it shares with the slice,
   whose limits reach the scope through ancestry anyway.
   The launcher passes the tightest finite value of each as `--property=` arguments.
   A limit nobody sets stays absent,
@@ -1740,8 +1712,7 @@ which named the path twice
   A limit file that cannot be read refuses the route:
   the run takes the weaker path below,
   which stays in the caller's own group,
-  so
-  its limits still apply,
+  so its limits still apply,
   and the one-line notice names the limits.
   The precedent is `package/wg/cli-quicker-exempt/src/inherited_limits.rs`;
   `src/inherited_limits.rs` is a port of its four limits,
@@ -1750,8 +1721,7 @@ which named the path twice
   and it leaves out `memory.high`,
   `memory.swap.max` and the per-device `io.max` limits.
   Assumption a of the contract:
-  the run's processes do not leave the scope and do not arrange workspace writes through a service outside
-  it;
+  the run's processes do not leave the scope and do not arrange workspace writes through a service outside it;
   a same-user process that does is outside what any wrapper can stop.
   The scope also carries a deadline of its own,
   which the manager enforces rather than this program
@@ -1800,20 +1770,17 @@ which named the path twice
   the refusal is read from the launcher's own answer
   (`src/bounded_run_deadline_refusal.rs`),
   and it is one of two sentences.
-  A newer `systemd-run` prints the manager's sentence after
-  `Failed to start transient scope unit: `
+  A newer `systemd-run` prints the manager's sentence after `Failed to start transient scope unit: `
   (`src/run/run.c` at v243,
   line 1409).
   A `systemd-run` of the same vintage as an old manager refuses the assignment itself,
   before it asks anything,
-  with
-  `Unknown assignment: RuntimeMaxSec=<the deadline>`
+  with `Unknown assignment: RuntimeMaxSec=<the deadline>`
   (`src/shared/bus-unit-util.c` at v243,
   line 1853),
   because a scope of v243 knows no `RuntimeMaxSec=` at all
   (`src/shared/bus-unit-util.c`,
-  lines 1797 to 1810)
-  while a service does
+  lines 1797 to 1810) while a service does
   (`src/core/dbus-service.c`,
   lines 104 and 308).
   Neither sentence decides anything by itself,
@@ -1965,8 +1932,7 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   A program that carries a `setsid` of its own leaves the group;
   what a process group holds is what the kill reaches.
   Its journal holds `pgroup starting` before the child starts and the process group after,
-  and every recovery and every new
-  transaction refuses such a journal,
+  and every recovery and every new transaction refuses such a journal,
   naming it,
   until a person runs `cargo-shadow acknowledge <journal directory>`,
   which asserts
@@ -1976,27 +1942,22 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   (a weaker-path record,
   a record that is damaged or missing,
   a view that differs),
-  never a recorded group that is observed to have a
-  member,
+  never a recorded group that is observed to have a member,
   and the recovery's other checks still run.
   It is the file `acknowledged` in the journal,
   published whole by an atomic rename (a header line,
-  the process id and the time of
-  the acknowledging command,
+  the process id and the time of the acknowledging command,
   each ended by a line feed) with its directory synced;
-  a reader counts it only as that whole record and
-  only after making the file and its directory entry durable itself,
+  a reader counts it only as that whole record and only after making the file and its directory entry durable itself,
   so a partial file,
   or one the reader cannot make durable,
   does not count.
   The command tries the workspace lock and never waits for it,
   and an unfinished publication leaves the journal unacknowledged.
   The discovery of the manager's slice is bounded (the answer of `systemctl` is read under a deadline,
-  a descendant that holds
-  its pipes does not extend it,
+  a descendant that holds its pipes does not extend it,
   and the killed program is reaped within what is left of that same deadline),
-  the route cache and the registry of
-  unsynchronized directories are consulted without blocking,
+  the route cache and the registry of unsynchronized directories are consulted without blocking,
   and the answer when either is busy is the conservative one.
   When a crate root or the central folder of kept files cannot be listed,
   the run prints that the number of kept files is unknown
@@ -2006,12 +1967,10 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   which asks the manager every time (18.4 minimum,
   33.5 maximum,
   30 runs),
-  and
-  6.3 ms in the weaker path;
+  and 6.3 ms in the weaker path;
   the production build asks once per process,
   so its figure is lower by the cost of the question,
-  which was
-  not measured separately.
+  which was not measured separately.
   Every run keeps a journal under `.cache/cargo-shadow/journal/<unique name>/`,
   created exclusively (a journal is never reused or truncated),
   with the snapshots synced and a `ready` record written last that lists every file with its length;
@@ -2055,17 +2014,14 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   A replacement temporary left by a killed run is reported and never deleted.
   Finishing a run has three phases that fail differently (round 7):
   the outputs are forced to disk (the owner's "Force at leaving";
-  each lockfile and journaled manifest and its directory are
-  synced);
+  each lockfile and journaled manifest and its directory are synced);
   the completion marker is published (the journal is renamed to `.done` and the parent is synced);
-  the journal is
-  removed.
+  the journal is removed.
   A failure of the first two stops the command and is never hidden behind another error (an operational error of the install
   step,
   which would let the shim run the command again with `--locked`,
   is joined with it);
-  only the removal of a journal that
-  is already marked done is a warning.
+  only the removal of a journal that is already marked done is a warning.
   "Force at leaving,
   else background" has no background carrier in a command that exits,
   so cargo-shadow forces what must be
@@ -2090,14 +2046,11 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   the contract),
   every time a file is linked into it
   (the directory that holds the replaced file is not an anchor just because the file is there,
-  since its own entry in its parent may
-  not be durable;
+  since its own entry in its parent may not be durable;
   the path is resolved first,
-  so a symbolic link and a relative path name the directories that really hold the
-  entries;
+  so a symbolic link and a relative path name the directories that really hold the entries;
   a pre-existing directory and its path are assumed durable,
-  except one this process knows it left unsynchronized after a
-  failed sync,
+  except one this process knows it left unsynchronized after a failed sync,
   which the walk goes through;
   nothing above the anchor is opened).
   Power-loss behavior depends on the filesystem honoring `fsync` and is not tested by fault injection.
@@ -2122,8 +2075,7 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   never waited for.
   Every child process runs in a delegated scope of its own under a bound (above,
   "A killed wrapper's cargo";
-  the weaker path is a
-  process group).
+  the weaker path is a process group).
   Every wait this program controls has a deadline:
   the question to the manager,
   the lifetime of a command,
@@ -2136,16 +2088,14 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   `write`,
   `fsync`,
   `rename`) has no deadline of its own;
-  the contract
-  assumes such calls make progress,
+  the contract assumes such calls make progress,
   as the owner's "Assume the final disk save would never be cut short."
   does for the disk.
   At the bound the group and every process in it are killed and the run waits for `populated 0`;
   the error names the call and the command the user ran (quoted so it can be copied);
   after a normal exit any process left is killed too.
   A process that cannot be killed (an uninterruptible wait) is "not quiescent":
-  install and update then stop with the lockfiles
-  neither rolled back nor accepted and the journal kept,
+  install and update then stop with the lockfiles neither rolled back nor accepted and the journal kept,
   and the command is not run.
   Past that bound the stop keeps waiting while every member it lists has the stop pending and is in an
   uninterruptible disk wait,
@@ -2215,16 +2165,14 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   `cgroup.procs`,
   a group's directory,
   `/proc/<pid>/task`
-  and one thread's `stat`
-  are blocking calls of the operating system with no bound of their own,
+  and one thread's `stat` are blocking calls of the operating system with no bound of their own,
   and the kept measurement beside the constant
   (`control_group_stop::measure_tests::the_listing_of_a_scope_with_this_many_threads_takes`)
   times a whole walk of such reads,
   never one of them.
   A listing that hit its bound,
   one that could not be read at all,
-  and one that stopped at a group below the scope it could not read
-  are said to have done so,
+  and one that stopped at a group below the scope it could not read are said to have done so,
   and the members read before that are still named,
   rather than read as a scope whose members can write nothing.
   The listing reads the cgroup file system and enters a folder mounted below one of the scope's groups as it enters
@@ -2269,8 +2217,7 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   `CI`,
   or `install --frozen-lockfile`),
   a run whose lockfile and remembered policy pass are already fresh (the fast path),
-  and a run outside the catalog repository
-  never read that journal,
+  and a run outside the catalog repository never read that journal,
   so they leave it for one of those runs and print nothing about it
   (`a_pass_through_after_a_refusal_leaves_the_kept_journal_and_says_nothing`,
   `a_frozen_run_after_a_refusal_leaves_the_kept_journal_and_says_nothing`,
@@ -3063,33 +3010,32 @@ Six mechanisms
   and `Present` there would be the copy the outage made and not the file system:
   that is why the folder the ledgers live in is not read as present in a base a pass saw mounted
   (Medium 1 of the second-pass read of `0.1.5-alpha.27`).
-  Every pass adds the mount points of the table it reads to that record,
-  so a mount point that goes stays known and the pass that runs while it is away keeps what lies under it.
-  The record only grows:
-  a pass of this tool adds the mount points it saw and removes no line,
-  however long a file system is away and whether or not the mount point's own folder is still there,
-  because a folder that will never hold a file system again keeps every absence below it open
-  until a person removes its line,
-  and a pass in that state keeps more than it removes.
-  What that does not cover is two passes at once on one state directory:
-  a pass reads the record,
-  adds what it saw,
-  and renames the whole file over it,
-  with no lock between the three,
-  so two passes that each read the record before either writes it leave the later writer's file and the earlier
-  one's line lost.
-  Two copies in two containers that share one state directory reach that state,
-  and one copy starts no second pass on its own.
-  That is a stated limit,
-  and the ways to close it and what each gives up are in
-  [doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md)
-  (L-11 of the second-pass read of `0.1.5-alpha.29`,
-  and the carry-over of issue 6881).
-  That is the stated limit,
-  and it is a person's decision about a file system the tool cannot see
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`):
-  a person removes a line when nothing will be mounted there again,
-  and mounting the folder and running a pass adds it again.
+  A missing path or a long absence never expires a mount line.
+  A real pass can retire one newly observed ZFS clone when the Git wrapper confirms that it destroyed that exact clone.
+  The ordinary line remains readable by older versions.
+  The following `# git-zfs-v1` comment ties the observation to a boot,
+  the unique checkout and clone mount numbers,
+  the creation digest and the pathname.
+  Losing that comment leaves the ordinary protection in place.
+  A dry run can record a new observation and cannot retire a mount.
+
+  Cargo needs the same live checkout and a matching private Git receipt.
+  An offline checkout,
+  a different boot,
+  a surviving registration,
+  a configured mount or a path that is back keeps protection.
+  Once a pass sees a different occupant it drops the old evidence and keeps the mount line.
+  A plain line that already existed stays plain.
+  Follow the [worktree removal guide][retired-mount] for older or ambiguous entries.
+
+  Updated writers coordinate through `lean-mount-points.lock` beside the record.
+  One writer holds the kernel lock from the read through the atomic rename.
+  The kernel releases it when the descriptor closes.
+  A competing pass reports the skipped update.
+  Run another pass while any new mount is still online.
+  Leave the lock file in place.
+  [Older writers](doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md) ignore the lock,
+  so avoid simultaneous updates with an older binary.
   A record a build that bounded the record wrote is read:
   a line `mount <ten digits> <path>` names the folder after its second,
   and the pass writes the file again as one line a folder,
@@ -3215,14 +3161,12 @@ Six mechanisms
   H-2 of that read is answered by the mount rule above,
   where a link to a folder below the mount point asks about both spellings.
   That record's section "The cleanup timer's bar" says every finding gets a fix round.
-  A folder that will never hold a file system again keeps every absence below it open until a person removes its line,
-  because a pass of this tool adds a line and drops none and a person removes one when nothing will be mounted there again
-  (Low 4 of the second-pass read of `0.1.5-alpha.27`;
-  the one state in which a line is lost is two passes at once on one state directory,
-  which the passage on the record states),
-  and a pass whose record or table cannot be read keeps everything and says which file it was,
-  where a register it cannot read keeps nothing:
-  one line names the register,
+  An absent filesystem keeps its recorded mount protection until a person reconciles it or
+  [Git confirms destruction of a specific managed clone][retired-mount].
+  If the mount record or table cannot be read,
+  the pass keeps the affected data and names the file.
+  A register it cannot read supplies no additional protection.
+  One line names the register,
   and a folder that holds entries and that only the register's row would have named then reads as a folder a workspace was deleted from.
   [doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md](doc/how-a-pass-tells-a-file-system-that-is-not-mounted.md)
   says what each way of asking a host about its mounts costs and what each one reads wrongly.
@@ -3263,8 +3207,7 @@ Six mechanisms
   the unit this tool writes names no mount).
 
   "Other tree" means every tree of the base,
-  including the ones a pass that continues after a recorded position
-  does not judge again.
+  including the ones a pass that continues after a recorded position does not judge again.
   A tree is also kept while the workspace its own ledger names lies inside another tree of the base and still exists,
   even when its toolchain is retired:
   that ledger is the only thing that keeps the other tree from being removed,
@@ -3348,8 +3291,7 @@ Six mechanisms
   The owner,
   2026-11-11:
   "Make the cleanups a systemd service that runs continuously."
-  `cargo-shadow lean service-install` writes `cargo-shadow-lean.service` into
-  `~/.config/systemd/user` and enables it,
+  `cargo-shadow lean service-install` writes `cargo-shadow-lean.service` into `~/.config/systemd/user` and enables it,
   and each pass of `lean run` ends on its own deadline while the next starts a minute after it,
   for as long as the user's manager runs.
   It replaces the once-a-day timer of the first install:
@@ -3693,8 +3635,7 @@ Removal by age is behaviour now,
 in the units pass of the shared build folder only,
 and its rule and evidence are in
 [doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md);
-the page that proposed it is
-`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
+the page that proposed it is `doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
 and its text predates the two owner answers that shaped this build.
 Since 2026-12-03T22:17:06-05:00 the user service `cargo-shadow-lean.service` is enabled and running on the owner's workstation,
 by the owner's answer of that evening
@@ -4024,8 +3965,7 @@ and each of the two long passes continues where it stopped:
   and `lean run --dry-run` never moves it.
 - Neither name of the record is ever followed through a link or waited on as a pipe.
   The record is written into a staging name this run makes for itself
-  (`lean-progress.<process>-<count>.new`)
-  and creates in one open that cannot open a name that is already there,
+  (`lean-progress.<process>-<count>.new`) and creates in one open that cannot open a name that is already there,
   so no link and no second name of a file is written through,
   and no open waits for the other end of a pipe.
   A file a killed run of another version left at `lean-progress.new` is neither opened nor removed.
@@ -4261,11 +4201,9 @@ and each of the two long passes continues where it stopped:
 The bound is set from what each mechanism costs,
 measured 2026-11-10 on this machine:
 
-- The idle-trees pass judged 14,850 of 33,804 trees in 10,475 s of the run that ended
-  2026-11-10T07:37:24-05:00,
+- The idle-trees pass judged 14,850 of 33,804 trees in 10,475 s of the run that ended 2026-11-10T07:37:24-05:00,
   0.71 s per tree including the removal of 511.49 GiB,
-  so a pass over every
-  tree costs about 6.6 h at today's size.
+  so a pass over every tree costs about 6.6 h at today's size.
   That build read every tree's recorded workspace before it judged any of them,
   and under the load of that day
   (a load average of 70 to 148,
@@ -4275,8 +4213,7 @@ measured 2026-11-10 on this machine:
 - The units pass judged 1,782 of 68,755 profile directories in the 921 s a planning pass had left after
   listing them (0.52 s each,
   `lean run --dry-run --only units --deadline-minutes 30`),
-  so a pass over
-  every profile directory costs about 9.9 h,
+  so a pass over every profile directory costs about 9.9 h,
   and listing them costs 880 s before the first one is judged.
 - Run records,
   toolchains and Podman took 24 s,
@@ -4307,8 +4244,7 @@ the unit holds `IOWeight=5` against the default 100 on a disk whose scheduler is
 and `IOSchedulingClass=idle` with `Nice=15`,
 and under a load average near 100,
 with the trees pass reading the same btrfs volume,
-a commit of fourteen
-files in this repository took 2.69 s.
+a commit of fourteen files in this repository took 2.69 s.
 `lean run --deadline-minutes <n>` overrides the bound for one run;
 the tree deletion itself has no deadline of its own,
 so a run can pass its bound while it finishes one large tree,
@@ -4569,8 +4505,7 @@ and it is not the only writer in a build folder:
   Measured 2026-11-11 in a throwaway workspace:
   `nextest run` over thirty generated tests,
   with one shadowed `cargo build --tests` of the same workspace during it,
-  26 passed and four failed with
-  `error: [double-spawn] failed to exec ... No such file or directory`.
+  26 passed and four failed with `error: [double-spawn] failed to exec ... No such file or directory`.
 - A cargo run of the same workspace relinks in place.
   Cargo replaces `deps/<unit>-<hash>` and `build/<package>/<hash>/out/...` by rename when a source,
   a flag or the compiler behind a toolchain name changed,
@@ -4646,8 +4581,7 @@ So `src/lib.rs` lists subjects,
 not controls,
 and a module that brings its own tests costs it one line rather than three.
 A test file that belongs to no single module (a round's suite,
-the fixtures several test files share)
-is declared in `src/lib.rs`.
+the fixtures several test files share) is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
@@ -4741,8 +4675,7 @@ none of which changed.
 The containment tests (`bounded_run_tests`) measure how long stopping a contained payload takes and require it inside
 its bound plus twice `QUIESCE_BOUND` (5 s).
 A stop that has to refuse then lists the members it found,
-inside the listing's own bound (`LISTING_BOUND` in
-`src/control_group_stop.rs`),
+inside the listing's own bound (`LISTING_BOUND` in `src/control_group_stop.rs`),
 so the window those tests allow a refusal is its bound plus twice `QUIESCE_BOUND` and that listing bound,
 and a read that blocks pushes a refusal past it.
 The end of a run adds the retirement's own bound only where the scope is the leftover of issue 6578:
@@ -4835,8 +4768,7 @@ the asking again rode through it.
 The 11 calls that exited 1 met the window after the discovery had answered
 (7 of `0.1.5-alpha.16`'s 12 and 4 of `0.1.5-alpha.17`'s 12,
 every one on the delegated route),
-with the scope launcher's
-`Failed to connect to user scope bus via local transport: Connection refused`
+with the scope launcher's `Failed to connect to user scope bus via local transport: Connection refused`
 and `cargo update --workspace --offline failed` in the output of the calls whose standard error that read kept.
 The two releases differ only in where the reexec fell inside each call,
 and the code that makes the scopes is the same,
@@ -4938,8 +4870,7 @@ and a scope made in the slice then is refused (`Transaction for cargo-shadow-...
 job queued, but 'start' is included in transaction).`,
 measured 2026-11-27 in a container),
 so the discovery starts the slice,
-which returned 0 after 3.68 s to 3.78 s behind a planted four-second stop and left
-nothing queued on the slice.
+which returned 0 after 3.68 s to 3.78 s behind a planted four-second stop and left nothing queued on the slice.
 The slice is active afterwards:
 the start's job replaces the person's stop (`replace` is the job mode `systemctl start` uses),
 so a person who stopped the slice for a configuration change finds it running again.
@@ -4957,16 +4888,12 @@ and the released `0.1.5-alpha.17` and its byte-identical copy exited 1 in the fo
 each taking one ask and under 0.2 s,
 with the manager's words above under "Cargo output".
 What a start behind a queued stop does is in systemd's own source at v262 and v255,
-and the document below
-reads it there (`src/core/job.c`,
+and the document below reads it there (`src/core/job.c`,
 `src/core/transaction.c`,
-`src/run/run.c` and `src/systemctl/systemctl.h` at both
-versions):
+`src/run/run.c` and `src/systemctl/systemctl.h` at both versions):
 a start and a stop of one unit cannot merge,
-a transaction is refused as destructive only in `fail` or
-`lenient` mode or against a job marked irreversible,
-and `systemd-run` puts a scope's transaction in `fail` while
-`systemctl start` puts its own in `replace`.
+a transaction is refused as destructive only in `fail` or `lenient` mode or against a job marked irreversible,
+and `systemd-run` puts a scope's transaction in `fail` while `systemctl start` puts its own in `replace`.
 Where no user manager can be reached at all,
 the question is asked once:
 the discovery reads in its own process that nothing on this host could carry an ask
@@ -5045,8 +4972,7 @@ The record is `doc/the-journal-control-that-makes-a-name-which-is-not-utf8.md` (
 
 The recycled time-namespace control (`round_fourteen_tests::a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`)
 needs a namespace number the kernel hands back:
-the writer's time namespace must be destroyed and the recovery's must be handed
-the number it had.
+the writer's time namespace must be destroyed and the recovery's must be handed the number it had.
 It used to free that number and only then plant its journal and start its reader,
 which is the window in which another session on this host takes it (issue 6599).
 An armed reader now holds the writer's namespace by an open descriptor while the test ends its processes,
@@ -5054,8 +4980,7 @@ and then gives the number back and takes the numbers the kernel hands it,
 holding each,
 until the writer's number is the one it is handed.
 `CARGO_SHADOW_ROUND_FOURTEEN_PLANT_FOREIGN_NAMESPACE=1` plants the allocation that other session makes,
-and the control must pass
-with it.
+and the control must pass with it.
 The record is `doc/the-recycled-time-namespace-control-builds-its-own-schedule.md`.
 
 The tests run where this account has a user manager on a cgroup v2 mount:

@@ -61,6 +61,10 @@ pub mod exposure;
 /// SHA-256 helpers.
 pub mod hash;
 
+/// The digest bytes used by download and cache verification.
+#[cfg(test)]
+mod hash_tests;
+
 /// The network seam:
 /// the trait and its bounds,
 /// the real client over `hyper`,

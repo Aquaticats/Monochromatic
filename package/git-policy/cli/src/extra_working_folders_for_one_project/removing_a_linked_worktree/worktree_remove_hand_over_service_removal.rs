@@ -30,7 +30,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
-use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{UNVERIFIED_CREATION, added_by_the_wrapper};
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{Creation, UNVERIFIED_CREATION, creation_for_removal};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
@@ -70,6 +70,10 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     Registration,
     registered_worktree,
 };
+/// A managed clone must never reach the ordinary Git or subvolume removal paths.
+#[cfg(target_os = "linux")]
+#[path = "worktree_remove_hand_over_managed_clone.rs"]
+mod managed_clone;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -239,7 +243,7 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
-    if !added_by_the_wrapper(registration.admin.as_path(), target.as_path()) {
+    let Some(creation) = creation_for_removal(&item.git_dir, &registration.admin, &target) else {
         return keep_the_worktree(
             item,
             target.as_path(),
@@ -247,6 +251,11 @@ pub(crate) fn remove_the_worktree_of(
             UNVERIFIED_CREATION,
             kept.said.as_slice(),
         );
+    };
+    if !creation.matches_request(&item.oid) {
+        return Verdict::Skipped(String::from(
+            "the queued removal belongs to a different worktree creation, so this registration stays",
+        ));
     }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
     let look: SecondLook<'_> = SecondLook {
@@ -255,6 +264,21 @@ pub(crate) fn remove_the_worktree_of(
         proc_root,
         source: source.as_deref(),
     };
+    #[cfg(target_os = "linux")]
+    if matches!(&creation, Creation::Clone(_)) {
+        return match managed_clone::remove_the_queued_clone(
+            &look,
+            item,
+            &target,
+            &registration.admin,
+            &creation,
+        ) {
+            Ok(()) => finished_removing(item, pool),
+            Err(why) => {
+                keep_the_worktree(item, &target, Some(&registration.admin), &why, &kept.said)
+            }
+        };
+    }
     // A listed program whose working folder the kernel hides is gone past here as it is by the merge's own reading,
     // because this proof is what decides the removal the merge handed over: without it a locked screen would keep every
     // worktree a merge handed to this service (issue 6321).
@@ -263,6 +287,7 @@ pub(crate) fn remove_the_worktree_of(
         &look,
         target.as_path(),
         registration.admin.as_path(),
+        &creation,
         &mut past,
     ) {
         return keep_the_worktree(
@@ -392,6 +417,14 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
+    return finished_removing(item, pool);
+}
+
+/// Finish the work item only after its own removal path reports success.
+fn finished_removing(
+    item: &WorkItem,
+    pool: Option<(PathBuf, PathBuf)>,
+) -> Verdict {
     forget_begun(item.git_dir.as_path(), item.id().as_str());
     // A pool names the worktree it serves in every member's config and sits in the common Git directory, which Git's removal
     //  leaves alone, so the removal that just proved the worktree is gone takes it (`worktree_removal_clears_the_pool.rs`).

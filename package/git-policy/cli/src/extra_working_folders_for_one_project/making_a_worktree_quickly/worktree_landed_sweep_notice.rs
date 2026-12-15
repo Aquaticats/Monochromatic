@@ -212,11 +212,15 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
             unfinished.past_programs.as_slice(),
         ));
     }
-    // A removal that is Git's own reading of every file there is recorded for the commit service before this line is printed:
-    //  the merge waits for none of it, so the person reads where its outcome is and what stands until then.
+    // The service request is already recorded. Explain the operation that can follow this merge.
     for handed in &sweep.handed_over {
+        let action = if handed.record.oid.len() == crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA256_HEX_LENGTH {
+            "The service will check the ZFS worktree again. If it is safe to remove, the service will destroy the clone and its snapshots."
+        } else {
+            "The service will ask Git to check tracked files and remove the worktree after the merge."
+        };
         lines.push(format!(
-            "{PREFIX}handed the removal of the worktree {} to the commit service, though its branch {} is now on {}: removing it is Git's own reading of every tracked file there, and no merge waits for that. The branch stays. What became of it is the record {}: `done` under it means the worktree is gone, and `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `{}` removes it.",
+            "{PREFIX}handed the removal of the worktree {} to the commit service. Its branch {} is now on {}. {action} The branch stays. What became of it is the record {}: `done` under it means the worktree is gone, and `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `{}` removes it.",
             handed.worktree.display(),
             handed.branch,
             sweep.landed_branch,

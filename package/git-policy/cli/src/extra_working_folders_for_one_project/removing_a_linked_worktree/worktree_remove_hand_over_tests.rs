@@ -111,8 +111,7 @@ fn a_handed_over_subvolume_takes_a_name_built_from_its_id() {
 /// Why:
 ///  The person's command must not wait for the delete,
 /// and the record is the only thing that outlives it:
-/// a
-///  record written before the rename and a directory renamed after it are both safe orders.
+/// a record written before the rename and a directory renamed after it are both safe orders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -478,8 +477,7 @@ fn a_claimed_record_whose_consumer_found_no_directory_is_deleted_here() {
 ///  so the removal deletes it here.
 /// Why:
 ///  The record is written before the rename so that a kill leaves one of two safe states,
-/// and a service that claims it in the window between
-///  the two finds the hidden path absent and settles it,
+/// and a service that claims it in the window between the two finds the hidden path absent and settles it,
 /// which would leave the worktree's files under a name no record names.
 ///  The state after that service ran is a record in `done`,
 /// which is what this control builds before the hand-over.
@@ -551,8 +549,7 @@ fn a_renamed_subvolume_whose_record_was_already_settled_is_deleted_here() {
 ///  (`worktree_remove_hand_over.rs`,
 /// `record_the_removal`),
 /// and a record that names another path can never find the directory it renamed.
-/// The removal then
-///  destroys the subvolume where it stands,
+/// The removal then destroys the subvolume where it stands,
 /// as it did before the hand-over existed,
 /// and the command still finishes.
 ///
@@ -1004,8 +1001,7 @@ fn the_status_change_stamp_moved(
 ///  and this is only the end of that loop:
 ///  a probe of 200 writes on another machine's filesystem (this workstation's ZFS,
 /// kernel 7.3.6,
-/// and not the rented guest
-///  the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
+/// and not the rented guest the two reds ran on) left the stamp still in 187 of 200 writes with no pause,
 ///  in 73 of 200 with a 0.5 ms pause,
 ///  and in none of 200 from 1 ms on,
 ///  so one second holds between a hundred and a thousand of the guest's one-millisecond tick in hand,
@@ -3004,4 +3000,84 @@ fn a_pointer_names_the_git_directory_git_reads_from_it() {
         "the space at the end of the registration's name is part of the path Git names"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A queued removal carries the ordinary path marker but a clone binding stands at the same slot.
+/// Why:
+///  The missing managed lock cannot let Git erase a mounted clone through its ordinary removal.
+///  Use a real Git registration and the binding writer without a ZFS device.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_service_never_gives_a_bound_slot_to_ordinary_git_even_when_its_managed_lock_is_missing() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        binding_encoding::FolderIdentity,
+        binding_words::Phase,
+        fixture_zfs_binding_record::{publish_under, record_naming},
+        registration_home::home_folder,
+        slot_state_readings::{BindingReading, read_binding_reading},
+    };
+
+    let linked: Linked = a_repository_with_a_linked_worktree("keep-bound-after-handover");
+    let admin: PathBuf = linked.common.join("worktrees/topic");
+    let pointer: Vec<u8> = std::fs::read(linked.worktree.join(".git")).expect("a real Git pointer");
+
+    // What: write the binding separately from the registration's ordinary creation marker.
+    // Why: a second creation record must never let the service discard a clone by ordinary Git.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publishBinding(common, 'topic', filledBinding(worktree, admin, pointer))
+    // ```
+    let mut binding = record_naming(Phase::Filled, &linked.worktree, &admin, Some(pointer));
+    binding.repository = linked.common.as_os_str().as_encoded_bytes().to_vec();
+    binding.repository_identity =
+        FolderIdentity::of_folder(&linked.common).expect("repository identity");
+    binding.registration_identity =
+        Some(FolderIdentity::of_folder(&admin).expect("registration identity"));
+    binding.clone_dataset = String::from("tank/monochromatic-git-worktree-clone-datasets/topic");
+    publish_under(&linked.common, &binding, "topic");
+    assert!(matches!(
+        read_binding_reading(&home_folder(&linked.common), "topic"),
+        BindingReading::Record(_)
+    ));
+
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("ZFS clone")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.join("tracked.txt").exists());
+    assert!(admin.join("gitdir").is_file());
+    let notices: Vec<String> = kept_notice_texts(&linked.common);
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("ZFS clone"), "{notices:?}");
+    remove(&linked.root);
+}
+
+/// What:
+///  Give the service a clone's long queue key and an ordinary registration at the same path.
+/// Why:
+///  Even a newly written removal identity beside a replacement must never redirect a clone request to Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(service({ ...job, oid: sha256OfEarlierBinding })).toKeep(replacement)
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn the_service_never_spends_a_clone_request_on_an_ordinary_replacement() {
+    let linked = a_repository_with_a_linked_worktree("keep-the-replacement");
+    let mut item = handed_over(&linked, Some(linked.repo_root().as_path()));
+    item.oid = String::from("5c18e4c28e3647cbee5582170a8f2c913b2d105cdef99d5c3cb4f9d08056eb20");
+    let table = an_empty_process_table(&linked.root);
+    let verdict = delete_subvolume_of_with(Some(&git_context()), &item, &table);
+    assert!(
+        matches!(&verdict, Verdict::Skipped(why) if why.contains("creation")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.join("tracked.txt").is_file());
+    assert!(linked.common.join("worktrees/topic/gitdir").is_file());
 }

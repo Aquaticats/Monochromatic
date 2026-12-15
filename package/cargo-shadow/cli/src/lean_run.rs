@@ -244,7 +244,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
             )],
         ),
     }
-    // What: `remember_what_is_mounted(state.as_deref())` adds the mount points this pass sees to the record of the ones a pass
+    // What: `remember_for_pass(state.as_deref(), options.dry_run)` adds the mount points this pass sees to the record of the ones a pass
     // has seen, and `reading_notes()` says which of the three files the rule reads could not be read.
     // Why: the record is the only witness a file system that no register names leaves, so the pass keeps it before any mechanism
     // decides anything, and a file it could not read is a silence a reader must not take for a finding
@@ -256,7 +256,7 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     // ```
     say(
         &mut summary,
-        crate::lean_mounts::remember_what_is_mounted(state.as_deref()),
+        crate::lean_mounts::remember_for_pass(state.as_deref(), options.dry_run),
     );
     say(&mut summary, crate::lean_mounts::reading_notes());
     // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a

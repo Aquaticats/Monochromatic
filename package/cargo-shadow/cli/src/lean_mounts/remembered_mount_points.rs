@@ -17,11 +17,10 @@
 //! an automount that fired,
 //! a bind mount,
 //! or a network file system.
-//! It is a record rather than a second reading of a file,
-//! so it never forgets a mount point:
-//! a line stays after the file system goes,
-//! which is what keeps the next pass from reading its absence as a deletion,
-//! and a person removes a line when nothing will be mounted there again.
+//! A missing folder keeps its mount line.
+//! Only Git's confirmation of the exact mounted clone Cargo observed can retire a line automatically.
+//! Other entries need manual reconciliation.
+//! A pass takes a nonblocking kernel lock on a stable sibling while updating the record.
 //! A bound on the record was built and withdrawn before any release carried it
 //! (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 //! "The mount record's seven-day drop in `cargo-shadow`:
@@ -66,7 +65,7 @@
 //! because a folder that held a line feed would be written as two lines and read as another folder and a lost one
 //! (L-2 of the second-pass read of `0.1.5-alpha.30`).
 //! The record is not a privilege and not a mount:
-//! writing it reads the mount table and writes one file of this tool's own.
+//! the pass writes its own mount history and coordinates writers through a sibling file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,17 +75,16 @@
 //! export const remember = (state: string | undefined, mounted: string[]): string[]
 //! ```
 
-/// What:
-/// `use std::collections::BTreeSet;` imports the sorted set the mount points are kept in.
-/// Why:
-/// One mount point is one line,
-/// and a sorted file is one a person can read and diff.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type BTreeSet<T> = Set<T>
-/// ```
-use std::collections::BTreeSet;
+/// Keep mount points and their optional creation evidence ordered by path.
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
+
+/// Only a complete proof from the Git wrapper can retire one observed mount.
+#[path = "the_mount_git_confirmed.rs"]
+mod confirmed;
+
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types a mount point is.
 /// Why:
@@ -176,10 +174,12 @@ pub(super) enum Wholeness {
 /// ```ts
 /// type Record = { points: Set<string>; stamped: boolean; unmarked: boolean; unread: string | undefined }
 /// ```
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(super) struct Record {
     /// Every mount point the record names.
     pub(super) points: BTreeSet<PathBuf>,
+    /// Optional comments attached to the normal mount lines for new managed clones.
+    observations: BTreeMap<PathBuf, String>,
     /// Whether a line carried a second in front of its folder,
     /// which no release with this record's shape writes.
     pub(super) stamped: bool,
@@ -563,22 +563,17 @@ fn why_a_regular_file_could_not_be_read(
 /// The three answers,
 /// and what the first pass after an upgrade does with one:
 /// read the lines and leave the file as it is (nothing is asked of a person,
-/// and a cut record's lost lines leave the rule
-/// at once and for good);
+/// and a cut record's lost lines leave the rule at once and for good);
 /// read nothing,
 /// write nothing,
-/// keep every absence open on the record's account and say why (no wrong removal is
-/// possible,
-/// and every account that ran an older release must add one line by hand before the mount rule weighs
-/// anything);
+/// keep every absence open on the record's account and say why (no wrong removal is possible,
+/// and every account that ran an older release must add one line by hand before the mount rule weighs anything);
 /// read the lines and write the file again with the mark (nothing is asked of a person,
-/// and a cut record loses the same
-/// lines the first answer loses,
+/// and a cut record loses the same lines the first answer loses,
 /// with the file saying it is whole from then on).
 /// The answer taken is the third:
 /// the second closes more,
-/// and it is the answer to take in the round that makes the crate's own tests stop resting on
-/// this account's record,
+/// and it is the answer to take in the round that makes the crate's own tests stop resting on this account's record,
 /// because with the second a run at the crate's suite measured 1377 tests run,
 /// 1329 passed and 48 failed:
 /// 47 of them judge a fixture's absence against this account's own record of the mount points a pass saw,
@@ -618,130 +613,78 @@ pub(super) fn a_record_that_carries_no_mark_is_read_as_whole() -> bool {
 /// ```
 pub(super) fn read_apart(state: Option<&Path>) -> Record {
     let Some(directory) = state else {
-        return Record {
-            points: BTreeSet::new(),
-            stamped: false,
-            unmarked: false,
-            unread: None,
-        };
+        return Record::default();
     };
-    // What: `file` is the record's own path inside the state directory.
-    // Why: the answer says which file a person has to look at when it could not be read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const file = join(directory, MOUNT_RECORD_FILE_NAME)
-    // ```
-    let file: PathBuf = directory.join(MOUNT_RECORD_FILE_NAME);
-    // What: `read_unlinked_regular_file` is the small read of this tool's own records, which refuses a link, a pipe or a folder at
-    // the name, and its answer is the text or the error the operating system gave.
-    // Why: the three records beside this one are read that way,
-    // and a link at the name is not the file this tool wrote:
-    // following it would name folders no pass saw a file system mounted at,
-    // and the next write would replace the link with a file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return match (readUnlinkedRegularFile(file)) {
-    // ```
-    return match crate::lean_text::read_unlinked_regular_file(&file) {
-        // What: `not_whole(&text)` answers which way the text is no whole record, and nothing when it is one.
-        // Why: a write a power loss stopped leaves text no pass wrote, and the repair differs by the line it stopped at.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = notWhole(text)
-        // ```
-        Ok(text) => match not_whole(&text) {
-            // What: `None` is a whole record, so its lines are this pass's reading.
-            // Why: the mark is the last line a pass wrote, and nothing above it was cut off.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const [points, stamped] = mountPointsNamed(text)
-            // ```
-            None => {
-                let (points, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&text);
-                Record {
-                    points,
-                    stamped,
-                    unmarked: false,
-                    unread: None,
-                }
-            }
-            // What: a text with no mark is a record this pass may read, which is the answer the one choice gives.
-            // Why: that answer reads the lines and owes the file its mark, so the next pass can call it whole.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // found === 'unmarked' && aRecordThatCarriesNoMarkIsReadAsWhole()
-            // ```
-            Some(Wholeness::Unmarked) if a_record_that_carries_no_mark_is_read_as_whole() => {
-                let (points, stamped): (BTreeSet<PathBuf>, bool) = mount_points_named(&text);
-                Record {
-                    points,
-                    stamped,
-                    unmarked: true,
-                    unread: None,
-                }
-            }
-            // What: every other text is no record this pass reads, so it names nothing and says why.
-            // Why: a folder read out of a text a write cut is a folder no pass saw, and its absence would be weighed as one.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // found !== undefined => { points: new Set(), stamped: false, unmarked: false, unread: whyNotWhole(file, found) }
-            // ```
-            Some(found) => Record {
-                points: BTreeSet::new(),
-                stamped: false,
-                unmarked: false,
+    let file = directory.join(MOUNT_RECORD_FILE_NAME);
+    let text = match crate::lean_text::read_unlinked_regular_file(&file) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Record::default(),
+        Err(error) => {
+            return Record {
+                unread: Some(why_the_record_could_not_be_read(&file, &error)),
+                ..Record::default()
+            };
+        }
+    };
+    let unmarked = match not_whole(&text) {
+        None => false,
+        Some(Wholeness::Unmarked) if a_record_that_carries_no_mark_is_read_as_whole() => true,
+        Some(found) => {
+            return Record {
                 unread: Some(why_not_whole(&file, found)),
-            },
-        },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Record {
-            points: BTreeSet::new(),
-            stamped: false,
-            unmarked: false,
-            unread: None,
-        },
-        Err(error) => Record {
-            points: BTreeSet::new(),
-            stamped: false,
-            unmarked: false,
-            unread: Some(why_the_record_could_not_be_read(&file, &error)),
-        },
+                ..Record::default()
+            };
+        }
+    };
+    // What: an earlier format still protects mount points but cannot authorize retirement.
+    // Why: an interrupted write could leave a comment beside the wrong line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observations = legacy ? new Map() : readObservations(text)
+    // ```
+    let (points, stamped) = mount_points_named(&text);
+    let observations = if stamped || unmarked {
+        BTreeMap::new()
+    } else {
+        confirmed::recorded(&text)
+    };
+    return Record {
+        points,
+        observations,
+        stamped,
+        unmarked,
+        unread: None,
     };
 }
 
-/// What:
-/// `pub(super) fn remember(state: Option<&Path>, mounted: &[PathBuf]) -> Vec<String>` adds every mount point of the
-/// mount table read now to the record,
-/// and answers the lines a person needs when the record could not be kept.
-/// Why:
-/// Every pass adds what it saw,
-/// so a file system that is unmounted after one pass ran while it was mounted is a folder this tool knows,
-/// and a pass that runs during the outage keeps what lies under it.
-/// A record that is there and cannot be read is not overwritten:
-/// overwriting it would drop exactly the evidence the pass could not read,
-/// so the pass says so and goes on keeping.
-/// A pass with no state directory cannot keep a record at all,
-/// and says what that costs the rule rather than going silent.
-/// Nothing is ever dropped from the record,
-/// because a mount point that goes is the one fact the next pass needs;
-/// a person removes a line when nothing will be mounted there again.
-/// What this write does not close is a race with another pass:
-/// two passes on one state directory that each read the record before either writes it leave the later writer's
-/// file and the earlier one's line lost,
-/// which `doc/the-record-of-mount-points-written-with-no-lock-2026-12-02.md` states and weighs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const remember = (state: string | undefined, mounted: string[]): string[] => { if (state === undefined) return ['mount record: neither XDG_STATE_HOME nor HOME names a state directory ...']; const record = readApart(state); if (record.unread !== undefined) return [`mount record: ${record.unread} ...`]; let changed = record.stamped; for (const point of mounted) { if (isDirectory(point) && !record.points.has(point)) { record.points.add(point); changed = true; } } if (!changed) return []; try { saveStaged(state, MOUNT_RECORD_FILE_NAME, recordText(record.points)); } catch (error) { return [`mount record: ${error} ...`]; } return []; };
-/// ```
+/// Exercise the ordinary mount record without any Git evidence.
+#[cfg(test)]
 pub(super) fn remember(
     state: Option<&Path>,
     mounted: &[PathBuf],
+) -> Vec<String> {
+    return remember_in(state, mounted, None);
+}
+
+/// Collect live observations while preserving the mount writer's single entry point.
+pub(super) use confirmed::remember_for_run;
+
+/// What:
+///  Keep each mount and any exact confirmation together in one staged write.
+/// Why:
+///  Only a newly added mount can gain evidence.
+///  An old line might protect a different filesystem.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const retired = reconcile(record, live)
+/// if (changed) saveTogether(record)
+/// ```
+fn remember_in(
+    state: Option<&Path>,
+    mounted: &[PathBuf],
+    facts: Option<&confirmed::Observations<'_>>,
 ) -> Vec<String> {
     let Some(directory) = state else {
         return vec![String::from(
@@ -780,6 +723,12 @@ pub(super) fn remember(
     // const points = record.points; let added = 0
     // ```
     let mut points: BTreeSet<PathBuf> = record.points;
+    let mut observations = record.observations;
+    let previous = observations.len();
+    let retired = facts
+        .map(|found| return found.reconcile(&mut observations, &mut points))
+        .unwrap_or_default();
+    changed |= observations.len() != previous;
     let mut added: usize = 0;
     // What: `left_out` is one line per folder this pass saw a file system mounted at that no line of the record may hold.
     // Why: a folder the record cannot name is a folder the rule will not know, and a silence would read as though it were named.
@@ -826,6 +775,9 @@ pub(super) fn remember(
         // ```
         let is_new: bool = points.insert(point.clone());
         if is_new {
+            if let Some(observation) = facts.and_then(|found| return found.observe(point)) {
+                observations.insert(point.clone(), observation);
+            }
             added += 1;
         }
     }
@@ -851,7 +803,7 @@ pub(super) fn remember(
     return match crate::lean_progress::save_staged(
         directory,
         MOUNT_RECORD_FILE_NAME,
-        &record_text(&points),
+        &record_text(&points, &observations),
     ) {
         // What: `Ok(())` is the success variant of `Result`, holding the unit value.
         // Why: the record was written, so a person needs no line about it.
@@ -860,7 +812,12 @@ pub(super) fn remember(
         // ```ts
         // return []
         // ```
-        Ok(()) => left_out,
+        Ok(()) => {
+            for point in retired {
+                left_out.push(format!("mount record: retired {:?} after Git confirmed destruction of this exact clone", point));
+            }
+            left_out
+        }
         // What: `Err(why)` is the failure variant, holding the reason the staging file could not be written.
         // Why: a record that could not be kept is a file system the next pass will not know, and silence would read as
         // though it had been kept.
@@ -953,7 +910,10 @@ fn why_not_one_line(point: &Path) -> Option<&'static str> {
 /// ```ts
 /// const recordText = (points: Set<string>): string => [HEADER, ...[...points].sort().filter((p) => isWellFormed(p)).map((p) => `${MOUNT_LINE_PREFIX}${p}`), RECORD_END, ''].join('\n');
 /// ```
-fn record_text(points: &BTreeSet<PathBuf>) -> String {
+fn record_text(
+    points: &BTreeSet<PathBuf>,
+    observations: &BTreeMap<PathBuf, String>,
+) -> String {
     // What: `text` is the file's text, opened with the header line.
     // Why: a person who opens the file reads what it is before the mount points.
     //
@@ -975,6 +935,9 @@ fn record_text(points: &BTreeSet<PathBuf>) -> String {
         }
         if let Some(named) = point.to_str() {
             text.push_str(&format!("{MOUNT_LINE_PREFIX}{named}\n"));
+            if let Some(observation) = observations.get(point) {
+                text.push_str(&format!("# {observation}\n"));
+            }
         }
     }
     // What: `RECORD_END` is the line a reader of this version requires at the end of the file.
