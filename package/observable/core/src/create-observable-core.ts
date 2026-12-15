@@ -10,7 +10,7 @@
  */
 
 /**
- Container over one value whose setter reports each change through a notification strategy.
+ Container over one value whose setter reports every `setValue` call through a notification strategy.
 
  `TSetResult` is what the notification returns, so a synchronous strategy yields a `void` setter
  and an awaiting strategy yields a promise-returning one.
@@ -30,11 +30,11 @@ export type ObservableContainer<T, TSetResult,> = {
 };
 
 /**
- Creates a container over `initialValue` that reports each change through `notify`.
+ Creates a container over `initialValue` that reports every `setValue` call through `notify`.
 
  @param initialValue - Value `getValue` reports until the first `setValue`
 
- @param notify - Change handler called after the container holds the new value, with the new value then the one it replaced
+ @param notify - Change handler called on every `setValue` after the container holds the new value, with the new value then the one it replaced
 
  @returns {@link ObservableContainer} whose `setValue` returns whatever `notify` returns
 

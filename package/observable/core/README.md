@@ -21,7 +21,8 @@ Both variants expose the same two methods:
 
 - `getValue()` returns the current value synchronously.
 - `setValue(newValue)` stores `newValue`,
-   then invokes the change handler with the new value followed by the previous value.
+   then invokes the change handler with the new value followed by the previous value,
+   even when `newValue` equals the value already stored.
 
 ## State updates before the handler runs
 
@@ -43,6 +44,9 @@ const count = createObservable({
 
 count.setValue(1,); // logs "0 -> 1, current 1"
 ```
+
+The handler runs for every `setValue` call,
+including one that stores a value equal to the current one.
 
 ## Sync versus async
 
@@ -75,6 +79,10 @@ Asynchronous,
    a rejected handler rejects the `setValue` promise.
   This differs from a fire-and-forget design:
    callers can `await setValue(...)` and catch the rejection.
+
+Overlapping `setValue` calls are not serialized:
+each call stores its value and starts `onChange` before an earlier call's handler finishes,
+so an earlier handler can read a newer value through `getValue()`.
 
 ## Usage
 

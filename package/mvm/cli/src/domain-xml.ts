@@ -57,8 +57,6 @@ export type CdromSpec = {
  {@link ideCdromDevices} for installation media (Windows ISO, autounattend,
  virtio-win ISO).
  
-   OS family, boot device, and additional CDROMs
- 
  @param bootDev - Boot device: `hd` or `cdrom`
  
  @param cdroms - Additional IDE CDROMs
@@ -66,6 +64,8 @@ export type CdromSpec = {
  @param diskBus - Bus type for the primary disk (`virtio` or `sata`)
  
  @param diskPath - Absolute path to the VM disk image
+ 
+ @param memoryMiB - Memory the guest gets, in mebibytes
  
  @param name - VM name without the mvm- prefix
  
@@ -76,6 +76,10 @@ export type CdromSpec = {
  @param osFamily - Guest OS family
  
  @param seedIsoPath - Absolute path to the cloud-init seed ISO
+ 
+ @param sharedDir - Absolute path to a host directory shared via virtiofs
+ 
+ @param vcpus - Virtual CPUs the guest gets
  
  @returns Complete libvirt domain XML string
  

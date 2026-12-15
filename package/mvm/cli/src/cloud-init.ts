@@ -170,10 +170,8 @@ ${templateRuncmd({
  Configures auto-login on the serial console (ttyS0) so `virsh console`
  drops directly into a shell without SSH or passwords.
  
- Windows guests return `undefined` because they do not use cloud-init.
+ Windows guests return {@link NO_SEED_ISO} because they do not use cloud-init.
  Hostname is set via the QEMU guest agent after boot instead.
- 
-   guest config for distro-specific cloud-init, and whether this is for template creation
  
  @param guest - Guest config for distro-specific cloud-init settings
  
@@ -185,7 +183,7 @@ ${templateRuncmd({
  
  @param vmDir - Directory to write the seed ISO into
  
- @returns Absolute path to the generated seed ISO, or `undefined` for Windows guests
+ @returns Absolute path to the generated seed ISO, or {@link NO_SEED_ISO} for Windows guests
  
  @example
  ```ts

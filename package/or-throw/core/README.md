@@ -357,9 +357,9 @@ Callers that need a NaN-narrowed type must use `Number.isNaN` separately.
 
 ## Design decisions
 
-- **Source-only.
-  ** The package has no build step;
-   consumers import directly from `src/index.ts`.
+- **Built root export and source subpaths.
+  ** The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - **Direct named exports.
   ** No `$` aliasing.
    Consumers write `import { nonNullishOrThrow }` and call the function by its real name.

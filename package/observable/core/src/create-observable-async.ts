@@ -47,11 +47,13 @@ export type MaybePromise<T,> = T | Promise<T>;
  
  Construction is synchronous; the async wrapper lets callers `await` it in top-level module code.
  State updates before `onChange` runs, so a handler that reads `getValue()` sees the new value.
+ `onChange` runs on every `setValue` call, including one that stores a value equal to the current value.
+ `setValue` calls are not serialized: an overlapping call stores its value and starts `onChange` before an earlier call's handler finishes, so an earlier handler can read a newer value through `getValue()`.
  `setValue` awaits `onChange`, so a rejected handler rejects the `setValue` promise the caller awaits.
  
  @param initialValue - Starting value, returned by `getValue` until the first `setValue`
  
- @param onChange - Callback invoked after each value change with new then previous value; may be async
+ @param onChange - Callback invoked by every `setValue` call, including one whose value equals the current value, with new then previous value; may be async
  
  @returns {@link ObservableAsync} container whose `setValue` awaits onChange before resolving
  
