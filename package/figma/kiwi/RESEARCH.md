@@ -430,6 +430,11 @@ All three file types decoded 100%:
 
 ## Research files
 
+The `/tmp` scratch files these measurements came from no longer exist
+(checked 2026-12-15T16:52:03-05:00);
+re-extract them from the sample exports under "Verification results",
+and clone [evanw/kiwi](https://github.com/evanw/kiwi) for the source copy.
+
 - `/tmp/figma-research/fig-extract/canvas.decompressed`:
    63746-byte decompressed schema
 - `/tmp/figma-research/zstd_decompressed.bin`:

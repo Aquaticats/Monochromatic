@@ -3,7 +3,7 @@
  
  @example
  ```ts
- await extractZipEntries(new Uint8Array());
+ const entries = await extractZipEntries(await readFile('design.fig'));
  ```
  */
 
@@ -146,7 +146,7 @@ type ParsedZipEntry = {
  
  @example
  ```ts
- await extractZipEntries(new Uint8Array());
+ const entries = await extractZipEntries(await readFile('design.fig'));
  ```
  */
 export async function extractZipEntries(buffer: Uint8Array,): Promise<Map<string, Uint8Array>> {
