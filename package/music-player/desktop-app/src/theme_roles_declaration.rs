@@ -304,7 +304,8 @@ pub(super) const LIGHT_SPEC: SchemeSpec = SchemeSpec {
     outline: neutral(0.5706, 0.0140, 7.3),
     outline_variant: neutral(0.8288, 0.0139, 12.9),
     primary: accent(0.4545, 0.0753, 0.0),
-    // Pure white, not tinted: its chroma is 0, so the accent leaves it white.
+    // Pure white, not tinted: the accent floor raises its chroma for every non-neutral root,
+    // but at lightness 1.0 gamut mapping returns chroma 0.
     on_primary: accent(1.0, 0.0, 0.0),
     secondary_container: accent(0.9159, 0.0317, 7.4),
     on_secondary_container: accent(0.2260, 0.0341, 2.4),

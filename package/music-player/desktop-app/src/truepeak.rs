@@ -16,7 +16,7 @@
 //!  and two openers that hand that adapter to the shared resolvers.
 //!  Foreground playback resolves a probe-or-full decision quickly ([`resolve_current`]);
 //!  background warming upgrades to an exact full scan ([`resolve_full`]).
-//!  See ../../../doc/handover/music-player-truepeak-core-integration.md.
+//!  See ../../../../doc/handover/music-player-truepeak-core-integration.md.
 
 /// What:
 ///      `use std::path::Path;`.
@@ -52,20 +52,23 @@ use crate::decode;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
-///           default_policy, resolve_decision, resolve_full_scan};`.
+///           default_policy, probe_inputs_from_file, resolve_decision_for, resolve_full_scan};`.
 ///  The shared source contract and its descriptor,
 ///  the decision type,
 ///  the crate error,
 ///  the shipped policy,
+///  the file probe for bucket inputs,
 ///  and the two resolvers.
 /// Why:
 ///       The adapter implements `TruePeakSource` (returning an `AudioSpec`,
 ///  mapping decode errors into `TruePeakError`);
-///  the openers call the resolvers under `default_policy` and return a `Decision`.
+///  the openers call the resolvers under `default_policy`,
+///  with the probed bucket inputs for the current track,
+///  and return a `Decision`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioSpec, Decision, TruePeakError, TruePeakSource, defaultPolicy, resolveDecision, resolveFullScan } from "truepeak-core";
+/// import { AudioSpec, Decision, TruePeakError, TruePeakSource, defaultPolicy, probeInputsFromFile, resolveDecisionFor, resolveFullScan } from "truepeak-core";
 /// ```
 use truepeak_core::{
     AudioSpec,
@@ -318,7 +321,7 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveCurrent(path: string): Decision { return resolveDecision(defaultPolicy(), openAdapter(path)); }
+/// function resolveCurrent(path: string): Decision { const policy = defaultPolicy(); const [provenance, bones] = probeInputsFromFile(path, policy); return resolveDecisionFor(policy, openAdapter(path), provenance, bones); }
 /// ```
 pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     // What:     `let policy = default_policy();` then `let (provenance, bones) =

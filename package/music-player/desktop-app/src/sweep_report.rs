@@ -2,8 +2,8 @@
 //! and the job that starts one.
 //!
 //! What:
-//! `SweepReport` carries measures and progress tagged with the generation of the queue load
-//! that started them,
+//! `SweepReport` carries measures, progress, unreadable files and refresh completion tagged with the
+//! generation of the queue load that started them,
 //! and `SweepJob` describes one sweep over a queue.
 //! Why:
 //! sweeps are never cancelled,
@@ -27,16 +27,18 @@ use crate::sweep_gate::SweepGate;
 use crate::track_measure::TrackMeasure;
 
 /// What:
-///      `pub enum SweepReport { Measures { .. }, Progress { .. } }`.
+///      `pub enum SweepReport { Measures { .. }, Progress { .. }, Unreadable { .. }, RefreshDone { .. } }`.
 ///  One report from a sweep or a re-analysis to the engine.
 /// Why:
 ///       Measures update the rows,
-/// and progress updates the scan bar;
-/// both carry the generation.
+/// progress updates the scan bar,
+/// unreadable lists the files a sweep could not decode,
+/// and refresh done ends a refresh sweep;
+/// all carry the generation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepReport = { kind: "measures"; generation: number; measures: [string, TrackMeasure][] } | { kind: "progress"; generation: number; done: number; total: number };
+/// type SweepReport = { kind: "measures"; generation: number; measures: [string, TrackMeasure][] } | { kind: "progress"; generation: number; done: number; total: number } | { kind: "unreadable"; generation: number; files: string[] } | { kind: "refreshDone"; generation: number; id: number };
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub enum SweepReport {
@@ -134,7 +136,7 @@ pub fn noop_sink() -> SweepSink {
 }
 
 /// What:
-///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet }`.
+///      `pub(crate) struct SweepJob { tracks, current, cache, sink, generation, gate, claims, quiet, listed, announce, refresh_id }`.
 ///  Everything one sweep needs to start.
 /// Why:
 ///       One value keeps the spawn call small,
@@ -142,7 +144,7 @@ pub fn noop_sink() -> SweepSink {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; claims: Set<bigint>; quiet: boolean };
+/// type SweepJob = { tracks: string[]; current: string | null; cache: CacheHandle; sink: SweepSink; generation: number; gate: SweepGate; claims: Set<bigint>; quiet: boolean; listed: boolean; announce: string[]; refreshId: number | null };
 /// ```
 pub(crate) struct SweepJob {
     /// Every track of the queue in queue order,

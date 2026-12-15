@@ -32,7 +32,8 @@ fn restore_capability_matches_the_trash_crate_platforms() {
 }
 
 /// What:
-/// `scratch_dir` makes an empty disposable folder under the system temp directory.
+/// `scratch_dir` makes an empty disposable folder under the test-scratch folder in the build directory
+/// (`test_scratch.rs` says why it is not the system temporary directory).
 /// Why:
 /// the symlink tests need real folders,
 /// and must never touch the user's files or trash (THR).

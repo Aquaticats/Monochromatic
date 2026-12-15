@@ -26,7 +26,7 @@ pub const MIN_TEXT_SIZE_PX: u16 = 10;
 /// `MAX_TEXT_SIZE_PX` is the largest size a stepper reaches.
 /// Why:
 /// at 32 px a track title still fits the 72 px row pitch with its caption (see the layout checks in
-/// `ui_text_size_tests.rs`).
+/// `ui_text_size_window_tests.rs`).
 pub const MAX_TEXT_SIZE_PX: u16 = 32;
 
 /// The four texts that have a size of their own,

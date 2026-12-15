@@ -177,7 +177,7 @@ pub fn measure_from_decision(decision: &Decision) -> TrackMeasure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const measureFromDuration = (secs: number | null): TrackMeasure => ({ durationSecs: secs, peakDbtp: null, peakExact: false });
+/// const measureFromDuration = (secs: number | null): TrackMeasure => ({ durationSecs: secs === null ? null : validDuration(secs), peakDbtp: null, peakExact: false });
 /// ```
 pub fn measure_from_duration(duration_secs: Option<f64>) -> TrackMeasure {
     return TrackMeasure {

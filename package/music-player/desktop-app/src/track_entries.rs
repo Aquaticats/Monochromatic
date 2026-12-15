@@ -255,8 +255,8 @@ fn track_fields_for(display_path: &str) -> TrackFields {
 }
 
 /// What:
-///      `fn supporting_line_for(display_path, supporting_line) -> Option<String>`.
-///  Runs the caller's function on the track's fields,
+///      `fn supporting_line_for(display_path, measures, supporting_line) -> Option<String>`.
+///  Runs the caller's function on the track's fields with its measure,
 ///  then trims the text and drops it when blank.
 /// Why:
 ///       A blank template result must never draw an empty line,
@@ -264,6 +264,7 @@ fn track_fields_for(display_path: &str) -> TrackFields {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// const fields = fieldsWithMeasure(trackFieldsFor(displayPath), measures.get(displayPath));
 /// const text = supportingLine(fields)?.trim();
 /// return text ? text : null;
 /// ```
@@ -287,14 +288,14 @@ fn supporting_line_for(
 }
 
 /// What:
-///      `fn row_for(row, current_index, supporting_line) -> TrackRowModel`.
+///      `fn row_for(row, current_index, measures, supporting_line) -> TrackRowModel`.
 ///  Builds one track row.
 /// Why:
 ///       The row's current flag is true only when its library index equals the playing index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rowFor = (row, current) => ({ indexInLibrary: row.indexInLibrary, title: trackTitleFor(row.track.displayPath), supportingLine, isCurrent: row.indexInLibrary === current });
+/// const rowFor = (row, current, measures, supportingLine) => ({ indexInLibrary: row.indexInLibrary, title: trackTitleFor(row.track.displayPath), supportingLine: supportingLineFor(row.track.displayPath, measures, supportingLine), isCurrent: row.indexInLibrary === current });
 /// ```
 fn row_for(
     row: &FolderTrackRow,
@@ -312,7 +313,7 @@ fn row_for(
 }
 
 /// What:
-///      `fn entry_for(item, current_index, supporting_line) -> TrackListEntry`.
+///      `fn entry_for(item, current_index, measures, supporting_line) -> TrackListEntry`.
 ///  Maps one folder item to its row or header entry.
 /// Why:
 ///       Track items become rows,
@@ -320,7 +321,7 @@ fn row_for(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// item.kind === "track" ? { kind: "row", row: rowFor(item.row) } : { kind: "header", name: item.name, trackCount: item.trackCount };
+/// item.kind === "track" ? { kind: "row", row: rowFor(item.row, current, measures, supportingLine) } : { kind: "header", name: item.name, trackCount: item.trackCount };
 /// ```
 fn entry_for(
     item: &FolderListItem,
@@ -343,7 +344,7 @@ fn entry_for(
 }
 
 /// What:
-///      `pub fn track_list_entries(folder, current_index_in_library, supporting_line) -> Vec<TrackListEntry>`.
+///      `pub fn track_list_entries(folder, current_index_in_library, measures, supporting_line) -> Vec<TrackListEntry>`.
 ///  Maps a folder's flat list to the picker entries,
 ///  in the same order.
 /// Why:
@@ -351,8 +352,8 @@ fn entry_for(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function trackListEntries(folder: FolderEntry, current: number | null, supportingLine: (f: TrackFields) => string | null): TrackListEntry[] {
-///   return folder.items.map((item) => entryFor(item, current, supportingLine));
+/// export function trackListEntries(folder: FolderEntry, current: number | null, measures: Record<string, TrackMeasure>, supportingLine: (f: TrackFields) => string | null): TrackListEntry[] {
+///   return folder.items.map((item) => entryFor(item, current, measures, supportingLine));
 /// }
 /// ```
 pub fn track_list_entries(
