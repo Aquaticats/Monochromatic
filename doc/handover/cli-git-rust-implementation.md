@@ -48,7 +48,10 @@ The account reports 59.
 All 160 launcher checks across 32 checkouts resolved to the signed binaries and their own lockfiles.
 The main checkout uses the [published pins][milestone-pins].
 
-- [Git wrapper][git-live] `0.6.1-alpha.106`.
+- [Git wrapper][git-live] `0.6.1-alpha.107`,
+  published 2026-12-15T22:13:34Z,
+  in the main checkout and the account.
+  The root handler stays on `0.6.1-alpha.106`.
   Older checkouts pin `0.6.1-alpha.103`.
 - [Chromapm][manager-live] `0.3.0-alpha.5`.
   Older checkouts pin `0.3.0-alpha.2`.
@@ -86,7 +89,7 @@ The timer still runs `chromapm:update:daily`.
 [milestone-pins]: https://github.com/Aquaticats/Monochromatic/commit/93ea3a3a96132d1cbcf27c6e5d883e5ed197edfd
 [install-contract]: ../../package/chromapm/cli/README.md#adding-a-tool-with-install
 [daily-release-pins]: https://github.com/Aquaticats/Monochromatic/commit/74d42b4b36ded8af72c7940593b3db925e87f3da
-[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.106
+[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.107
 [manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.5
 [cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.54
 [pnpm-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.12
@@ -322,7 +325,9 @@ For rollback [withdraw the verified drop-in first][cancel-stop] while the mount 
 
 ### Installed Git release and automatic cleanup
 
-The [published Git clients and handler][deployed-git] match the signed x86-64 GNU build of `0.6.1-alpha.106`.
+The [root handler][deployed-git] matches the signed x86-64 GNU build of `0.6.1-alpha.106`,
+and so did the Git clients until `0.6.1-alpha.107` replaced them on 2026-12-15
+([what that release fixed](../troubleshooting/openzfs-snapshot-request-succeeds-and-still-lists-the-eagain-of-its-first-run.md)).
 The executable is 35,437,928 bytes.
 The preceding root handler is beside it at `.provider-before-0.6.1-alpha.106`.
 ZED kept its process and enforcing profile.
@@ -536,7 +541,13 @@ and each stays in force until the owner changes it.
   The [compute and release decisions][compute] distinguish today's policy from previous providers.
 - For new managed ZFS worktrees use fresh slot names.
   Follow the [verified workstation procedure][deployed-git].
-  Keep the existing worktree registrations and their local changes intact.
+  Settle the worktrees earlier sessions left one by one:
+  keep whatever content stands nowhere else,
+  and remove the others with the plain `git worktree remove`,
+  never with force.
+  This line asked to keep every registration until 2026-12-15.
+  No message of the owner in the December Codex transcripts asks for that,
+  and the owner's standing word is that finished worktrees are removed.
 
 - Preserve what `main` does well.
   Use [judgment on a rare regression][judgment] when the measured performance gain warrants it.
