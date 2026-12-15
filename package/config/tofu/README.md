@@ -14,8 +14,7 @@ with support for:
    GitHub,
    YouTube,
    etc.)
-- ASN-based IP lookups via ipinfo.
-  io
+- ASN-based IP lookups via ipinfo.io
 - CIDR block summarization to reduce rule counts
 - Home ISP ranges for ssh/ping access (supplied locally,
    never committed)
@@ -154,6 +153,9 @@ without adding another helper script to the OpenTofu plan path.
    from home ISP IPs
 - Syncthing (21027/22000/22067/22070):
    from all
+- RustDesk (21115-21119 TCP,
+   21116 UDP):
+   from all
 
 ### Outbound
 
@@ -161,11 +163,8 @@ without adding another helper script to the OpenTofu plan path.
 - DNS to Hetzner (53)
 - HTTPS TCP/UDP to CDN IPs (chunked to respect rule limits)
 - HTTP TCP to package repository ranges for Ubuntu APT,
-   archive.
-  ubuntu.
-  com,
-   and nginx.
-  org
+   archive.ubuntu.com,
+   and nginx.org
 - HTTPS TCP (443) to top Tor guards by consensus weight,
    filtered to ORPort 443 (for the v3 onion service)
 - SMB/CIFS TCP (445) to configured Hetzner Storage Box hostnames or CIDRs
@@ -179,11 +178,8 @@ The configuration aggregates IPs from:
 - Fastly (via API)
 - GitHub (via meta API)
 - Ubuntu (ASN AS41231)
-- archive.
-  ubuntu.
-  com DNS edge IPs for HTTP APT bootstrap
-- nginx.
-  org DNS edge IPs for HTTP and HTTPS package access
+- archive.ubuntu.com DNS edge IPs for HTTP APT bootstrap
+- nginx.org DNS edge IPs for HTTP and HTTPS package access
 - YouTube (via GitHub repo)
 - Coolify (via API)
 - Tor guards advertising ORPort 443 (via Onionoo,
