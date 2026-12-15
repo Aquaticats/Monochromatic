@@ -5004,6 +5004,43 @@ fn the_class_at_no_boundary_reaches_a_rust_doc_comment() {
     assert_eq!(doc.status, 0);
 }
 
+/// Plain `--fix`,
+///  which the format task runs,
+///  leaves a break at no boundary as it found it,
+///  and `--fix-content` joins it,
+///  in a Markdown file and behind a Rust doc comment's marker alike.
+/// A second run then changes nothing and reports nothing.
+#[test]
+fn only_the_content_flag_joins_a_break_at_no_boundary() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        CONFIG,
+        r#"[{ "files": ["**/*.md"], "rules": { "markdown/semantic-line-breaks-at-no-boundary": { "severity": "warn" } } },
+{ "files": ["**/*.rs"], "rules": { "rust/max-lines": { "severity": "error", "max": 300 } } }]"#,
+    );
+    let prose: &str = "The runner keeps its record in the folder\n`keep/` holds it.\n";
+    let doc: &str = "/// the longest\n///  self-released wait with a margin of five,\npub const WAIT_CEILING: u8 = 0;\n";
+    fixture.write("prose.md", prose);
+    fixture.write("doc.rs", doc);
+    let plain: Run = run(&fixture.path, &["prose.md", "doc.rs", "--fix"], b"");
+    assert_eq!(plain.status, 0);
+    assert_eq!(located(plain.stdout.as_str()).len(), 2);
+    assert_eq!(fixture.read("prose.md"), prose);
+    assert_eq!(fixture.read("doc.rs"), doc);
+    for _ in 0..2 {
+        let content: Run = run(&fixture.path, &["prose.md", "doc.rs", "--fix-content"], b"");
+        assert_eq!((content.status, content.stdout.as_str()), (0, ""));
+        assert_eq!(
+            fixture.read("prose.md"),
+            "The runner keeps its record in the folder `keep/` holds it.\n"
+        );
+        assert_eq!(
+            fixture.read("doc.rs"),
+            "/// the longest self-released wait with a margin of five,\npub const WAIT_CEILING: u8 = 0;\n"
+        );
+    }
+}
+
 /// The unit-test scratch root,
 /// shared with the library test build and placed in the build directory.
 #[path = "test_scratch.rs"]

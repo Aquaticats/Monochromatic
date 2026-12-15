@@ -25,6 +25,13 @@ use crate::diagnostic::{
     Diagnostic,
     Severity,
 };
+/// Import the grouped edit application the fix loop uses,
+///  and the class that keeps a join out of plain `--fix`.
+use crate::edits::{
+    Fix,
+    FixClass,
+    apply_fixes,
+};
 /// Import the join's own limit,
 ///  which a fixture is measured against so a control says why it is refused.
 use crate::markdown_fragment_joins::JOINED_LINE_LIMIT;
@@ -32,8 +39,8 @@ use crate::markdown_fragment_joins::JOINED_LINE_LIMIT;
 use crate::markdown_source::MarkdownSource;
 
 /// The sentence the message ends with,
-///  which says what a join leaves standing and that no fix ships yet.
-const MESSAGE_TAIL: &str = ". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. This rule has no fix yet.";
+///  which says what a join leaves standing and which flag joins the lines.
+const MESSAGE_TAIL: &str = ". A dash at the break stays in the joined line, and joining these two lines can leave a later break of the paragraph too long to join. `--fix-content` joins them, and plain `--fix` does not.";
 
 /// What:
 ///  Run the rule over one Markdown fixture the way a document reaches it.
@@ -71,7 +78,7 @@ fn quoted_lines(finding: &Diagnostic) -> (String, String) {
         )
         .expect("the message opens with the break")
         .strip_suffix(MESSAGE_TAIL)
-        .expect("the message ends with the missing fix")
+        .expect("the message ends with the flag that joins the lines")
         .strip_suffix('"')
         .expect("the second line is quoted");
     let (previous, next) = quoted
@@ -315,10 +322,10 @@ fn the_host_line_s_bound_decides_a_rust_doc_comment_s_break() {
 
 /// The message names the break,
 ///  the two lines a join would put on one line,
-///  and that the rule has no fix yet.
-/// The finding itself carries no fix.
+///  and which flag joins them.
+/// The finding itself carries that join.
 #[test]
-fn the_message_names_the_break_its_two_lines_and_the_missing_fix() {
+fn the_message_names_the_break_its_two_lines_and_the_flag_that_joins_them() {
     let source: &str = "The runner keeps its record in the folder\n`keep/` holds it.\n";
     let reported: Vec<Diagnostic> = findings(source);
     assert_eq!(reported.len(), 1);
@@ -328,7 +335,7 @@ fn the_message_names_the_break_its_two_lines_and_the_missing_fix() {
             "A line break stands at no semantic boundary, and joining the two lines repairs this break: \"The runner keeps its record in the folder\" and \"`keep/` holds it.\"{MESSAGE_TAIL}"
         )
     );
-    assert!(reported[0].fix.is_none());
+    assert!(reported[0].fix.is_some());
     assert_eq!(reported[0].labels.len(), 1);
     // The break itself is the position: the end of the line that ends at no boundary.
     assert_eq!(reported[0].labels[0].span.line, 1);
@@ -537,4 +544,104 @@ fn words_inside_a_closed_element_are_words_of_the_line() {
         findings("Done.<sup>see the note</sup>\nnext line continues the clause.\n").len(),
         1
     );
+}
+
+/// The fixes of one pass over a fixture,
+///  applied as the fix loop applies them.
+fn one_pass(source: &str) -> String {
+    let mut fixes: Vec<Fix> = Vec::<Fix>::new();
+    for finding in findings(source) {
+        fixes.extend(finding.fix);
+    }
+    return apply_fixes(source, fixes.as_slice())
+        .expect("the joins of one pass do not overlap")
+        .source;
+}
+
+/// A clause piece of this many characters that holds no break point and opens no listed word.
+fn piece(
+    letter: &str,
+    width: usize,
+) -> String {
+    return letter.repeat(width);
+}
+
+/// A reported break carries the join of its two lines,
+///  and the join is a content-class fix,
+///  so the format task's plain `--fix` never applies it (decision 7).
+#[test]
+fn a_reported_break_carries_the_join_as_a_content_fix() {
+    let source: &str = "The runner keeps its record in the folder\n  `keep/` holds it.\n";
+    let reported: Vec<Diagnostic> = findings(source);
+    assert_eq!(reported.len(), 1);
+    let fix: &Fix = reported[0].fix.as_ref().expect("the finding carries a join");
+    assert_eq!(fix.class, FixClass::Content);
+    assert_eq!(
+        one_pass(source),
+        "The runner keeps its record in the folder `keep/` holds it.\n"
+    );
+}
+
+/// Two breaks whose own pairs fit the bound can overrun it together,
+///  so one pass counts the line the joins before it have already lengthened.
+/// Without that count this fixture becomes one line over the bound.
+#[test]
+fn the_joins_of_one_pass_never_write_a_line_at_the_bound() {
+    let half: usize = JOINED_LINE_LIMIT / 2;
+    let first: String = piece("a", half);
+    let second: String = piece("b", half - 2);
+    let third: String = piece("c", half - 2);
+    let source: String = format!("{first}\n{second}\n{third}\n");
+    assert_eq!(findings(source.as_str()).len(), 2);
+    let joined: String = one_pass(source.as_str());
+    assert_eq!(joined, format!("{first} {second}\n{third}\n"));
+    // The break that stays is one no join may repair, so the next pass reports nothing.
+    assert_eq!(findings(joined.as_str()), Vec::<Diagnostic>::new());
+}
+
+/// A break the bound keeps starts a new line,
+///  and the next break is measured from that line and not from the one before it.
+#[test]
+fn a_break_the_bound_keeps_starts_the_next_line_s_own_count() {
+    let half: usize = JOINED_LINE_LIMIT / 2;
+    let first: String = piece("a", half);
+    let second: String = piece("b", half - 2);
+    let third: String = piece("c", half - 2);
+    let fourth: String = piece("d", half - 2);
+    let source: String = format!("{first}\n{second}\n{third}\n{fourth}\n");
+    assert_eq!(
+        one_pass(source.as_str()),
+        format!("{first} {second}\n{third} {fourth}\n")
+    );
+}
+
+/// A break no join may touch ends the count too:
+///  the line after a boundary is measured by itself.
+#[test]
+fn a_boundary_between_two_joins_ends_the_count() {
+    let half: usize = JOINED_LINE_LIMIT / 2;
+    let first: String = piece("a", half);
+    let second: String = piece("b", half - 3);
+    let third: String = piece("c", half);
+    let fourth: String = piece("d", half - 2);
+    let source: String = format!("{first}\n{second},\n{third}\n{fourth}\n");
+    assert_eq!(
+        one_pass(source.as_str()),
+        format!("{first} {second},\n{third} {fourth}\n")
+    );
+}
+
+/// Chinese and Japanese text writes no space between its characters,
+///  so a join between two of them writes none,
+///  and a join with a Latin word on either side writes the one space every other join writes.
+/// The quoted title is the one such break the tree held,
+/// in `doc/decision/translation-repair-work-titles-established-vocabulary.md`.
+#[test]
+fn a_join_between_two_ideographs_writes_no_space() {
+    assert_eq!(
+        one_pass("这里标题\n对应的英文词是 dysphoria\n"),
+        "这里标题对应的英文词是 dysphoria\n"
+    );
+    assert_eq!(one_pass("这里标题\ndysphoria\n"), "这里标题 dysphoria\n");
+    assert_eq!(one_pass("dysphoria\n这里标题\n"), "dysphoria 这里标题\n");
 }
