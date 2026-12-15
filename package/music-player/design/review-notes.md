@@ -133,9 +133,10 @@ Neither was read closely enough.
 The 1k rule means the picker must **cope** with 1,000 folders,
 not **list** them.
 A folder surface never shows more than about one screen of names:
-filter to a letter (and to a 2-letter bucket when a letter has more than ~24 names),
-then lay the names out as wrapped,
-content-width chips.
+filter to a letter (no sub-letter segmentation),
+then lay the names out as plain text at their natural width,
+several per line,
+with no chip styling (D17 and D31).
 Scrolling a thousand rows is the failure,
 not the demonstration.
 unf-f is the first candidate to get this right.

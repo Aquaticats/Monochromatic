@@ -82,7 +82,7 @@ TODO
     and a steady 440 Hz tone plays from the speakers
    (the 0.3s fixture loops,
     so it repeats).
-    The window **title bar** shows the track path while playing.
+    The window **title bar** shows the track's cleaned title while playing.
 2. For a longer,
     clearer listen,
     instead run `./target/debug/music-player ~/Music` (or any folder of audio files).
@@ -96,9 +96,10 @@ TODO
     Expected:
     audio resumes from
    where it paused.
-5. Drag the **volume** slider down and up.
+5. Change the system output volume down and up.
     Expected:
-    loudness follows immediately.
+    loudness follows immediately;
+    the window has no in-app volume control (D43).
 6. Click **next** then **prev** (the transport buttons).
     Expected:
     playback moves to the adjacent track in the list and the highlighted row follows.

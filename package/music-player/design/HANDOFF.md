@@ -824,7 +824,7 @@ Read in this order:
     Read this before you build anything.
     **Everything in it is binding,
     not advisory**,
-   standing standard 6:
+   standing standard 8:
     rules here are recorded absolutely and are never to be softened,
     hedged,
     or narrowed to the one candidate that prompted them (5f).
@@ -887,16 +887,16 @@ and where the two platforms disagree the Android constraint wins (for example,
 
 - Not a streaming client.
 - Not a library manager.
-   **There is no database and no tag reading.**
+   **Tags are not read,
+    and the only database is the true-peak cache (D113).**
    The filesystem is the library:
    directories are the organising structure,
    filenames are the titles.
 - No playlists.
    No queue.
    No "up next" list.
-   No search field yet,
-  Ctrl+F is **reserved** for one (D25),
-   and a command bar with a configurable global hotkey is settled but undesigned (D21).
+   Search answers from folder and track names;
+   Ctrl+F opens it (D103 closed its design).
 - **No album art,
    ever** (D19,
   settled,
@@ -1140,7 +1140,7 @@ Terms used throughout these docs and in the candidate filenames:
 
 ---
 
-## 4. Current status (updated 2026-09-04, resumed session 5)
+## 4. Previous status (updated 2026-09-04, resumed session 5)
 
 **Continuation log.**
 The supplied archive now lives as the active `package/music-player/design` workspace package.
@@ -1151,7 +1151,7 @@ The self-contained-form requirement remains standing standard 9 in `review-notes
 the general window-opening obligation was withdrawn in the presentation policy correction.
 The user also required this handover to be updated as work proceeds;
 that is standing standard 10.
-The immediate next action is to build,
+The immediate next action was to build,
 verify and provide the self-contained light-theme questionnaire.
 Imported screenshots and uploads were inspected for visible account,
 path and status-bar identifiers;
