@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/search-fetch-dsh-plugin",
-  "description": "DSH bundle connecting the shared search and fetch MCP server so dsh agents get Exa-first web_search and blocklist-enforced web_fetch",
+  "description": "DSH bundle connecting the shared search and fetch MCP server so dsh agents get DeepSeek-first web_search and blocklist-enforced web_fetch",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -23,6 +23,7 @@
   "keywords": [
     "dsh-bundle",
     "mcp",
+    "deepseek",
     "exa",
     "search",
     "fetch"
