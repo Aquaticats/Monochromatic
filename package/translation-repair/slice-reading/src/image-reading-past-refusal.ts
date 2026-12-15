@@ -49,9 +49,9 @@ import type {
 //
 // WHAT THE LIMIT ACTUALLY BUYS, therefore, is small and worth having: 20 extra
 // calls over a whole corpus pass, against 119 first asks, to recover the roll
-// case whenever it occurs. An earlier version of this comment projected "four
-// asks retain four readings in five" from six asks on one picture. That
-// projection is refuted here and must not be quoted.
+// case whenever it occurs. An earlier version of this comment projected a
+// retention rate from six asks on one picture. That projection is refuted
+// here and is not a justification for the limit.
 //
 // THE LIMIT STAYS AT FOUR rather than dropping to three, even though the single
 // recovery arrived on the third ask. Fitting the bound to one observation is the
@@ -103,8 +103,8 @@ const REFUSAL_CLAUSE = 'reads-as-refusal';
  note: over one pass the limit bought 20 extra calls against 119 first asks
  and recovered the one roll case, on the third ask. The bound is not fitted
  to that single observation, which is why it is not three; and the projection
- an earlier version quoted here ("four readings in five") is the refuted one
- the module note names, never to be reinstated as a justification.
+ an earlier version quoted here is refuted in the module note, never to be
+ reinstated as a justification.
  */
 export const REFUSAL_ASK_LIMIT = 4;
 
