@@ -10,18 +10,21 @@ so that comparison is deferred.
 
 ## What it measures
 
-Both engines compile the same secret-detection pattern set (chosen from the dialect overlap,
-so no intersection or complement).
+Both engines compile the shipped secret-detection ruleset,
+filtered to the rules `regex` accepts.
+For set-algebra rules `forbidden-regex` gets the `&`/`~` form and `regex` gets the complement-stripped positive operand,
+so on those rules the engines race different predicates.
 `forbidden-regex` is serialized and reloaded first,
 so the timed form is the one a caller would load from disk.
-The benchmark then verifies both engines agree on how many corpus lines match,
-and times `is_match` over a mostly-non-matching,
+The benchmark then checks parity on the first `PARITY_SAMPLE` corpus lines,
+prints both engines' match counts,
+warns when they disagree and still times `is_match` over a mostly-non-matching,
 code-like corpus (the secret scanner's common case:
 scan a whole line,
 find nothing).
 
 The thesis:
-even though `regex` is handicapped out of `&`/`~`,
+even though `regex` cannot express `&`/`~`,
 the restricted dialect lets `forbidden-regex` win on raw scanning throughput.
 
 ## Run

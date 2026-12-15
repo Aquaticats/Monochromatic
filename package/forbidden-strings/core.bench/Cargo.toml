@@ -37,8 +37,9 @@ regex = { workspace = true }
 forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.6.2" }
 
 # The same gitignore-aware walker the real forbidden-strings scanner uses, so the
-# corpus is the exact file set that scanner would process (honors `.gitignore`,
-# `.git/info/exclude`, skips `.git`/`.jj`).
+# corpus is the file set that walker processes (honors `.gitignore`,
+# `.git/info/exclude`, skips `.git`/`.jj`); unlike the scanner it does not union
+# paths from `.git/index`, so tracked-but-ignored files are omitted.
 ignore = { workspace = true }
 
 # The logging facade and its subscriber. The bench's [phase]/[diag]/[oracle] progress and
