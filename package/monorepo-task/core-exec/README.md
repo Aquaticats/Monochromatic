@@ -136,7 +136,8 @@ Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
 (`Infinity`,
 `-Infinity`,
 unix epoch,
-or a date `Date.parse` accepts, including ISO 8601 and legacy forms such as `March 1, 2024`).
+or a date `Date.parse` accepts,
+including ISO 8601 and legacy forms such as `March 1, 2024`).
 Non-zero exit codes are errors,
 not silent staleness signals.
 
@@ -708,8 +709,11 @@ captures stdout and stderr,
 and removes the cyclic workspace dependencies warning only when every package
 it names belongs to the allowlist in `src/pnpm-output-filter.ts`.
 The allowlist holds the intentional cycle packages
-(`package/config/tsdown`, `package/async-time/core`, `package/numeric-format/core`,
-`package/or-throw/core`, and `package/test-harness/core`).
+(`package/config/tsdown`,
+`package/async-time/core`,
+`package/numeric-format/core`,
+`package/or-throw/core`,
+and `package/test-harness/core`).
 A cycle warning naming any other package passes through,
 and all other output and the command's exit status are unchanged.
 
@@ -771,7 +775,8 @@ which means empty sources never trigger and empty outputs always trigger.
 - `Infinity` or `-Infinity` (gate pattern:
    exists/missing)
 - Unix epoch seconds or milliseconds
-- A date string `Date.parse` accepts, including ISO 8601 and legacy forms such as `March 1, 2024`
+- A date string `Date.parse` accepts,
+  including ISO 8601 and legacy forms such as `March 1, 2024`
 
 Non-zero exit codes throw an error.
 To handle command failures gracefully,
