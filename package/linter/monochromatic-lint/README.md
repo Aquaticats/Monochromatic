@@ -35,7 +35,8 @@ With no path the working directory is walked,
 honoring `.gitignore`.
 Files ending in `.rs`,
 `.md`,
-and `.mdx` are linted;
+and `.mdx` are linted,
+along with the GitHub Actions workflow and action files listed in "Workflow shell rules";
 other files are skipped.
 `mise run //package/linter/monochromatic-lint:run -- <arguments>` builds and runs the executable from source.
 
