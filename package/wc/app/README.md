@@ -264,7 +264,7 @@ so any of these works:
 xdg-open package/wc/app/dist/final/index.html
 
 # agent-browser (for AI agents or headless inspection)
-agent-browser open file://$PWD/packages/webapp-productivity/wc/dist/final/index.html
+agent-browser open file://$PWD/package/wc/app/dist/final/index.html
 ```
 
 You can also paste a `file://` URL directly into any browser's address bar.

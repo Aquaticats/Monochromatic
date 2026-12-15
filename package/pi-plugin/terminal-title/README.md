@@ -17,21 +17,21 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 ### Global (recommended)
 
 ```sh
-pi install ./packages/pi-plugin/terminal-title
+pi install ./package/pi-plugin/terminal-title
 ```
 
 Or add to `~/.pi/agent/settings.json`:
 
 ```json
 {
-  "packages": ["./packages/pi-plugin/terminal-title"]
+  "packages": ["./package/pi-plugin/terminal-title"]
 }
 ```
 
 ### Quick test
 
 ```sh
-pi -e ./packages/pi-plugin/terminal-title/src/index.ts
+pi -e ./package/pi-plugin/terminal-title/src/index.ts
 ```
 
 ## How it works
