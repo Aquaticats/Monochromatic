@@ -119,3 +119,30 @@ This page first meant the 84 to go back to the owner as a set.
 The owner then asked to be brought only what really needs them,
 so the session closes them on the hand check,
 and each comment says to reopen the issue if its reading is wrong.
+
+## Round 66, landed last
+
+Round 66 ended at 2026-12-15T16:38:22-05:00 and its file is here,
+so all 98 rounds are,
+with 1956 entries:
+
+- 918 hold,
+  met by no run,
+  and cost a reader a wrong result.
+- 502 hold,
+  met by no run,
+  and lose nothing a user meets.
+- 429 hold,
+  met by no run,
+  and cost a reader time.
+- 87 no longer hold.
+- 17 hold and were met by a run.
+- 2 could not be told,
+  and 1 that no run met could cost work.
+
+The session checked the round's three verdicts of `no longer holds` by hand,
+4702,
+4704 and 4706,
+and all three are right.
+Those three and the five that hold and lose nothing close after the 581,
+by a second run of the same script.
