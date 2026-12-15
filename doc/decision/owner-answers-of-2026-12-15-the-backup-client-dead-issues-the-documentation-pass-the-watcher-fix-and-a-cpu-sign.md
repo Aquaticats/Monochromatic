@@ -252,7 +252,8 @@ each heading names the group it answers.
 
 ### Group 1, the upstream `oxlint` issue: "Keep holding"
 
-Answered between 2026-12-15T15:34:00-05:00 and 2026-12-15T15:39:08-05:00,
+Answered between 2026-12-15T15:30:37-05:00 and 2026-12-15T15:38:38-05:00,
+the session's clock readings on either side of the dialog,
 with the two parts after it.
 Asked whether the session may file the drafted `oxlint` issue and its prototyped fix from the owner's account,
 the issue alone,
