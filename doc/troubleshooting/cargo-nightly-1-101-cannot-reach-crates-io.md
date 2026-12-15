@@ -78,7 +78,7 @@ is a socket destroyed from outside the process.
 ### Which component destroys the socket
 
 Linux sets `ECONNABORTED` when a socket is destroyed through the `SOCK_DESTROY` command of the `inet_diag` netlink API
-(`net/ipv4/tcp_diag.c:653` in `torvalds/linux` master,
+([`net/ipv4/tcp_diag.c:653`][linux-tcp-diag] in `torvalds/linux` at commit `c698f5cc940de5871ea3c65c94f5fd7fbc6844e3`,
 read on 2026-10-18;
 the host runs kernel 7.2.9,
 not compared line by line):
@@ -90,7 +90,7 @@ err = sock_diag_destroy(sk, ECONNABORTED);
 OpenSnitch 1.8.0 (`rpm`:
 `opensnitch-1.8.0-1`,
 daemon `opensnitchd 1.8.0`) issues that command for every connection
-whose effective rule has the `reject` action (`daemon/main.go:549-550` at tag `v1.8.0` of `evilsocket/opensnitch`):
+whose effective rule has the `reject` action ([`daemon/main.go:549-550`][opensnitch-main-reject] at tag `v1.8.0` of `evilsocket/opensnitch`):
 
 ```go
 		if r.Action == rule.Reject {
@@ -100,7 +100,7 @@ whose effective rule has the `reject` action (`daemon/main.go:549-550` at tag `v
 ```
 
 `KillSocket` ends in `SocketKill`,
-which sends `SOCK_DESTROY` (`daemon/netlink/socket_linux.go:18` and `:189`).
+which sends `SOCK_DESTROY` ([`daemon/netlink/socket_linux.go:18`][opensnitch-socket-destroy] and [`daemon/netlink/socket_linux.go:189`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/netlink/socket_linux.go#L189)).
 A plain `deny` rule only drops packets and would show as a timeout,
 not an immediate abort.
 
@@ -160,7 +160,13 @@ disable_popups=false
 ```
 
 In the installed user interface (`/usr/lib/python3/dist-packages/opensnitch`,
-package `opensnitch-ui-1.8.0-1`):
+package `opensnitch-ui-1.8.0-1`;
+the matching upstream files at tag `v1.8.0` are
+[`ui/opensnitch/config.py`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ui/opensnitch/config.py#L44-L46),
+[`ui/opensnitch/dialogs/prompt/__init__.py`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ui/opensnitch/dialogs/prompt/__init__.py#L344-L346) and
+[`:626-627`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ui/opensnitch/dialogs/prompt/__init__.py#L626-L627),
+[`ui/opensnitch/dialogs/prompt/_utils.py`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ui/opensnitch/dialogs/prompt/_utils.py#L125-L143),
+and [`ui/opensnitch/res/prompt.ui`][opensnitch-prompt-ui]):
 
 ```python
 # config.py:44-46
@@ -177,7 +183,7 @@ package `opensnitch-ui-1.8.0-1`):
 ```
 
 `default_action=2` is reject.
-`default_duration=8` is the ninth entry of the duration combo in `res/prompt.ui` (once,
+`default_duration=8` is the ninth entry of the duration combo in [`res/prompt.ui`][opensnitch-prompt-ui] (once,
 30s,
 5m,
 15m,
@@ -320,7 +326,7 @@ or remove the files as `root`:
 
 Removal alone is enough to restore access.
 It is only hygiene once the allow rule below exists.
-The OpenSnitch wiki (`Rules.md`,
+The OpenSnitch wiki ([`Rules.md`][opensnitch-rules],
 "Rule precedence") says the daemon walks rules in name order and selects the first matching `reject` or `deny` rule,
 or a matching rule with `precedence` set,
 and otherwise the last matching `allow`;
@@ -328,7 +334,7 @@ so a `000-` rule with `precedence` is selected before the later `reject-*` files
 
 Then add one rule so that future toolchains stop repeating this.
 The first draft of the rule,
-`000-allow-rustup-toolchain-cargo.json` (rule syntax from the wiki's `Rules.md` and `Rules-examples.md`);
+`000-allow-rustup-toolchain-cargo.json` (rule syntax from the wiki's [`Rules.md`][opensnitch-rules] and [`Rules-examples.md`][opensnitch-rules-examples]);
 the rule that was installed is the one named above,
 with the wider path pattern:
 
@@ -426,12 +432,36 @@ and the Linux kernel:
 they behave correctly.
 For OpenSnitch the daemon and user interface act as configured (a reject rule destroys the socket;
 an unanswered pop-up applies the configured default).
+Constraint 2 (upstream can fix it):
+not applicable;
+no upstream defect was found in any of those components.
+Constraint 3 (supported use case):
+not applicable;
+this is the host's configured security policy.
+Constraint 4 (contribution welcome):
+not evaluated,
+because nothing is drafted and no upstream defect is proposed.
+Constraint 5 (likely to fix):
+not applicable;
+there is no defect to fix.
+Constraint 6 (prototyped minimal fix):
+not applicable;
+the fix is the host rule above.
 No upstream issue is drafted.
 The consumer-side fix is the host rule above.
 
 Sources read on 2026-10-18:
 the installed `opensnitch-ui` 1.8.0 files named above;
-`evilsocket/opensnitch` at tag `v1.8.0` (`daemon/main.go`,
-`daemon/netlink/socket_linux.go`) and the wiki clone
-(`Rules.md`);
-`torvalds/linux` `net/ipv4/tcp_diag.c`.
+`evilsocket/opensnitch` at tag `v1.8.0` ([`daemon/main.go`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/main.go#L549-L550),
+[`daemon/netlink/socket_linux.go`](https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/netlink/socket_linux.go#L18)) and the wiki
+([`Rules.md`][opensnitch-rules],
+[`Rules-examples.md`][opensnitch-rules-examples]);
+`torvalds/linux` [`net/ipv4/tcp_diag.c`][linux-tcp-diag].
+
+
+[linux-tcp-diag]: https://github.com/torvalds/linux/blob/c698f5cc940de5871ea3c65c94f5fd7fbc6844e3/net/ipv4/tcp_diag.c#L653
+[opensnitch-main-reject]: https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/main.go#L549-L550
+[opensnitch-prompt-ui]: https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/ui/opensnitch/res/prompt.ui#L91-L143
+[opensnitch-rules]: https://github.com/evilsocket/opensnitch/wiki/Rules
+[opensnitch-rules-examples]: https://github.com/evilsocket/opensnitch/wiki/Rules-examples
+[opensnitch-socket-destroy]: https://github.com/evilsocket/opensnitch/blob/b404c4c6316760fa7bc415509d3f8d747f7dc9cc/daemon/netlink/socket_linux.go#L18

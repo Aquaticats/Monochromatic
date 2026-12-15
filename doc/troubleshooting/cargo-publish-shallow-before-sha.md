@@ -345,9 +345,17 @@ Unlike the publishing check,
 this task explicitly verifies ancestry before comparing immutable inputs.
 The corrected environment-only run is `tg907s5kfs`;
 it completed successfully.
-The preparation record at `2026-10-16T02:26:38.274Z` reports matching hashes for all four immutable inputs,
+The preparation record at `2026-10-16T02:26:38.274Z`,
+from preparation attempt `5947wjvb9c` in Depot run `tg907s5kfs`
+(recorded under `developmentObservations.preparation` in
+[`doc/audit/depot-complete-ci-accounting-2026-10-16.evidence.json`](../audit/depot-complete-ci-accounting-2026-10-16.evidence.json)),
+reports matching hashes for all four immutable inputs,
 `elapsedMs: 22986`,
 and `checksExecuted: false`.
+Note (2026-12-15T17:49:48-05:00):
+that attempt's `metricsPath` is `metrics-5947wjvb9c.json` and its `logPath` is `logs-5947wjvb9c.jsonl` in that audit evidence file;
+neither file is tracked in this repository,
+so `elapsedMs: 22986` and `checksExecuted: false` appear nowhere else in the tree.
 The repository tracking issue is [1057](https://github.com/Aquaticats/Monochromatic/issues/1057).
 The original failed run executed no quality,
 build,

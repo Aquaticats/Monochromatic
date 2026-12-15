@@ -38,7 +38,7 @@ That statement covers request acceptance but does not establish server-side sche
 The page lists common fields without documenting `response_format` behavior.
 
 Repository transport investigation had already measured decisive gateway behavior.
-`package/translation-repair/shared-contract/src/hyper-catalog.ts:21-25` records:
+`package/translation-repair/shared-contract/src/hyper-catalog.ts:25-29` records:
 
 ```ts
 // SCHEMA'D OUTPUT ONLY WORKS OVER ANTHROPIC MESSAGES HERE. The OpenAI Chat
@@ -48,7 +48,7 @@ Repository transport investigation had already measured decisive gateway behavio
 // invented keys. Nothing in this file supports that endpoint.
 ```
 
-`package/translation-repair/shared-contract/src/hyper-catalog.ts:35-42` binds structured output to Anthropic route:
+`package/translation-repair/shared-contract/src/hyper-catalog.ts:40-47` binds structured output to Anthropic route:
 
 ```ts
 /**
@@ -95,8 +95,14 @@ and repository transport measurements are available boundary evidence.
   exactly three,
   one per model,
   with no retry.
+Note (2026-12-15T17:49:48-05:00):
+both scratch files named above had expired by this date;
+the same script and summary digests are recorded in
+[`doc/audit/tech-candidate-i-kimi-verifier-model-and-route-vet-2026-08-31.md`](../audit/tech-candidate-i-kimi-verifier-model-and-route-vet-2026-08-31.md).
 
-Run from worktree carrying Hyper credential injection:
+The recorded invocation,
+which can no longer be re-run from the expired scratch runner,
+was:
 
 ```bash
 cd -- ~/temp/agent/translation-repair-finite-prototypes
@@ -110,7 +116,7 @@ do not replay spent prompt and model pairs.
 ### Clean patterns
 
 Hyper Anthropic Messages with forced tool choice is repository's supported structured-output route.
-`package/translation-repair/shared-contract/src/hyper-catalog.ts:138-148` records twenty schema-conformant forced-tool
+`package/translation-repair/shared-contract/src/hyper-catalog.ts:136-138` records twenty schema-conformant forced-tool
 attempts for each then-current allowlisted model.
 Caller validation remains mandatory.
 
