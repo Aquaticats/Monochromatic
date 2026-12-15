@@ -21,8 +21,7 @@ its file of outcome rules and stage records (18),
 the consistency pass file of the design commitments (5),
 two files of this record's prevention rules (5 and 3),
 the seats and calibration page (1),
-the OpenRouter pass log's file of 2026-10-18 (4)
-and the package split plan (3).
+the OpenRouter pass log's file of 2026-10-18 (4) and the package split plan (3).
 D27 had fixed every one of these docs with `--fix`.
 The text added since was written in long lines,
 and nothing failed.
@@ -78,8 +77,7 @@ Not covered:
 the archives D27 keeps byte for byte
 (the dated snapshots,
 the history,
-run-continuity and interface-candidate files)
-are not read,
+run-continuity and interface-candidate files) are not read,
 and the 2026-08-29 snapshot still carries its one finding.
 
 The older repository-level docs
@@ -127,8 +125,7 @@ What was done:
 - The 34 docs went through `--fix`:
   1 audit doc (164 findings),
   6 decision records (115),
-  8 handover files (1,953) and
-  19 planning docs (3,279).
+  8 handover files (1,953) and 19 planning docs (3,279).
   The linter now reports nothing on all 36.
   None holds a character outside the Basic Multilingual Plane,
   so `--fix` was safe (D27).
@@ -141,8 +138,7 @@ What was done:
   inline code and HTML compared exactly;
   its controls show a split heading,
   a loosened list,
-  a break inside a code span and
-  a break after an ordered-list marker each read as different).
+  a break inside a code span and a break after an ordered-list marker each read as different).
 
 The rewrap then took `doc/planning/wire-the-heading-aligner.md` to 2,256 lines
 (found when gate g151 ran this branch's head):
@@ -189,9 +185,7 @@ so each now names the file it means by a relative link:
 "The ranking above" in the prototype attempts links the options file;
 "withdrawn earlier in this document" in the attempt six file links the unpaired headings file;
 "attempt TWO from earlier in this document",
-"the correction above" and "recorded earlier in this document"
-in the attempt seven file
-link the prototype attempts,
+"the correction above" and "recorded earlier in this document" in the attempt seven file link the prototype attempts,
 the attempt six file and the options file;
 "the earlier 60 of 172" in the landing file links the derivability file;
 and "the verdict at the top of this document" in the unpaired headings file links the index.
@@ -200,8 +194,7 @@ Two more files past the bound
 (found when gate g153 ran the head `506cdf4315`,
 2026-10-22 (UTC)):
 `doc-line-limit.unit.test.ts` failed its case "Markdown docs past the line limit"
-on the NeuralWatt handover file (1017 lines)
-and on the audit ledger's file of provider streams,
+on the NeuralWatt handover file (1017 lines) and on the audit ledger's file of provider streams,
 usage counts and retries (1010 lines,
 after B807 moved in).
 The handover failure was on `main` too:
@@ -224,8 +217,7 @@ stays with the streams.
 The streams file is 646 lines.
 The entries by id,
 the contents and the one line pointer to B719 in the `zheermao22` run record follow the move.
-This file took D35 from the file of doc conventions (D12 to D33)
-so that the next entry here has room:
+This file took D35 from the file of doc conventions (D12 to D33) so that the next entry here has room:
 that file held 961 lines before the move and holds 754 now,
 and this one 214 before this paragraph.
 
@@ -282,8 +274,7 @@ and the owner can veto the decision.
 - The rewrap went through `--fix` (`3d73cb074d` and `12c735b08d`).
   None of the 26 docs holds a character outside the Basic Multilingual Plane.
   Each has the same whitespace-normalised words
-  (the `>` of a rewrapped quote left out)
-  and the same parsed tree as before,
+  (the `>` of a rewrapped quote left out) and the same parsed tree as before,
   by the D35 comparison against `HEAD`,
   whose controls read a split heading,
   a code span break,

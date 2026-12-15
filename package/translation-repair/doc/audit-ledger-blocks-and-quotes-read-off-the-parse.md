@@ -82,8 +82,7 @@ Cases:
 `quote-preservation.unit.test.ts` for the counter and the sentence,
 `translate-slice-guards.unit.test.ts` for a floor-valid winner dropping a quote from inside a container tag
 (refused,
-the counts stored)
-and one keeping its quote on the line after a paragraph's
+the counts stored) and one keeping its quote on the line after a paragraph's
 (shipped),
 and `slice-cache-store.unit.test.ts` for the stored counts.
 The translate records change,
@@ -142,8 +141,7 @@ which is the roster's carried and partly-carried verdicts' business.
 Counting by blank-line split again failed the three list and fence cases and nothing else.
 The census after the fix (`census-VmhQQH`,
 1,467 passes,
-taken clean)
-reads against `census-o4RZ7w`:
+taken clean) reads against `census-o4RZ7w`:
 ran 0,
 still cold 1,164,
 cold since then 0,
@@ -155,8 +153,7 @@ Closed in B100:
 this entry left three readers open
 (`displacement-ratio.ts` `contentBlockCount`,
 `line-structure.ts` `isLineStructured`,
-`translate-address-drop.ts` `blocksOf`)
-and the target-only run;
+`translate-address-drop.ts` `blocksOf`) and the target-only run;
 a census found two more in the page passes,
 and the fix found the suicide floor reading the same split.
 
@@ -268,8 +265,7 @@ The Han residue floor reads every original,
 page and candidate through `protectedRanges`,
 which the old backtick scan let read any text;
 on a page of 16,000 nested quotation markers
-(`translate-floor-ground.unit.test.ts`)
-plain markdown exhausted its stack inside `proseBodyTree`,
+(`translate-floor-ground.unit.test.ts`) plain markdown exhausted its stack inside `proseBodyTree`,
 and the `RangeError` left the floor.
 `parseMarkdownBody`'s TSDoc called plain markdown total;
 it now names the overflow,

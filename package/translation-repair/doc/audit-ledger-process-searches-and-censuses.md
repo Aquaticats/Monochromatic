@@ -100,8 +100,7 @@ Status:
 happened 2026-09-28 during H9;
 nothing was written to a file or a commit.
 Looking for which entry an H9 observation came from,
-an `rg --only-matching` over the session transcript
-took up to 120 characters after a corpus term,
+an `rg --only-matching` over the session transcript took up to 120 characters after a corpus term,
 and printed lines of the poem around it,
 against the rule that probes print ids,
 indices,
@@ -169,8 +168,7 @@ Afterwards a search for tests joining the version and a separator returned one o
 while a search for every test hashing with `createHash('sha256'` found all four hashing tests:
 the M33 lesson again.
 The message of `b84c2384c` then carried a garbled phrase,
-and the first correction comment on it
-carried a placeholder where a hash belonged;
+and the first correction comment on it carried a placeholder where a hash belonged;
 the comment was edited to the resolved hash.
 Prevention:
 census a key by the material it hashes (`createHash`,
@@ -198,8 +196,7 @@ never noise.
 A scan for control bytes other than tab,
 newline and carriage return
 (`rg --text --files-with-matches '[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]'`,
-positive-controlled on a scratch file)
-found no other file in the package outside `node_modules`,
+positive-controlled on a scratch file) found no other file in the package outside `node_modules`,
 `dist` and `.cache` after the fix,
 and belongs in the pre-launch checklist.
 
@@ -341,8 +338,7 @@ list every way the language reaches the behaviour
 (a call,
 a construction,
 a value handed on,
-a coercion)
-and every function with the same behaviour on another type;
+a coercion) and every function with the same behaviour on another type;
 the guard then says which it reads and which it leaves out of reach.
 
 ## M98: a source scan written without listing the forms of what it scans for
@@ -375,8 +371,7 @@ a cast,
 a `satisfies`,
 an alias,
 a parameter named,
-destructured or defaulted)
-and say for each whether it gives the shape;
+destructured or defaulted) and say for each whether it gives the shape;
 the fixture holds one of each,
 and a count that moves when code moves without changing what it does is read as a gap in the scan.
 

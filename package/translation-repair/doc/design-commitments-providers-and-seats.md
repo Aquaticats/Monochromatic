@@ -49,8 +49,7 @@ which lists every file of these commitments.
   `consolidation`),
   and the checker bench is the first three of `RUN_CHECKER_ORDER`
   (`package/translation-repair/run/src/corpus-run/run-config.ts`,
-  ranked by the checker benchmark of 2026-09-27)
-  that a wet provider serves,
+  ranked by the checker benchmark of 2026-09-27) that a wet provider serves,
   padded with ranked seats no provider serves only while fewer than three are served,
   so the bench keeps the floor the checker contract holds;
   both checker assertions run on the derived roster before each phase.
@@ -87,8 +86,7 @@ which lists every file of these commitments.
   2026-09-28,
   under the owner's standing directive that the quality of the end result decides:
   the re-ask's nudge is worded apart from the stage recovery round's,
-  since the round re-asks every seat still unreadable and a shared wording would make its prompt
-  this re-ask's digest,
+  since the round re-asks every seat still unreadable and a shared wording would make its prompt this re-ask's digest,
   answered from the claims with the reply that already failed;
   and a refusal-shaped reply is re-asked elsewhere too,
   with a nudge neutral on why the reply could not be used.
@@ -112,9 +110,7 @@ which lists every file of these commitments.
   the dash between them left out here):
   "NeuralWatt is a special case of all the providers:
   It implements what it documents correctly,
-  almost always"
-  and
-  "I'm lifting the ban on passing params,
+  almost always" and "I'm lifting the ban on passing params,
   but only for NeuralWatt."
   The owner's instruction of 2026-08-25 (no thinking,
   budget or effort key in any body) holds for every other provider.
@@ -153,5 +149,4 @@ which lists every file of these commitments.
   so no seat's voice can be heard",
   which holds for run-wide dryness only.
   The code still raises the refusal per model until D4 lands.
-  The full record is in
-  [the rulings of 2026-10-22](design-commitments-rulings-of-2026-10-22.md) (ledger B822).
+  The full record is in [the rulings of 2026-10-22](design-commitments-rulings-of-2026-10-22.md) (ledger B822).

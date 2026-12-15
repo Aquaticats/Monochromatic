@@ -21,8 +21,7 @@ fix `39863c9691`.
 The three branches of the ceiling that had no case
 (a bench the return adds no seat to,
 the digits of the translators clause,
-and a direct call of `ceilingWordsOf`)
-have their cases in `cc3b7dd3e7`,
+and a direct call of `ceilingWordsOf`) have their cases in `cc3b7dd3e7`,
 each shown to fail by a scratch mutation of the code.
 
 What the re-check found:
@@ -84,11 +83,9 @@ fix `91c00da3d8`.
 The readers of the meter states,
 counted in the code:
 - `readMeterStates` in `run-seats-states.ts`,
-  reached from `readJudgeSeats` (the `JUDGE SEATS` line) and from
-  `readMeterDry` in `run-seats-short-bench.ts`.
+  reached from `readJudgeSeats` (the `JUDGE SEATS` line) and from `readMeterDry` in `run-seats-short-bench.ts`.
   The line prints the routed bit before the meter state,
-  so a payment-refused provider printed `dry` before and
-  prints `dry` now.
+  so a payment-refused provider printed `dry` before and prints `dry` now.
   `readMeterDry` feeds `meterDryOf`,
   and through it `returningProvidersOf`,
   `holdsThatCureShortBenches`,
@@ -171,8 +168,7 @@ and left the timer holding the process.
 The suites finished in milliseconds and each file's process stayed alive for five seconds after them.
 The process wall of the whole `mise run` command of each file,
 three runs each,
-had a median of 6.12 s for the cure file (5.95 to 7.27 s)
-and 5.94 s for the ceiling file (5.93 to 5.95 s),
+had a median of 6.12 s for the cure file (5.95 to 7.27 s) and 5.94 s for the ceiling file (5.93 to 5.95 s),
 each run printing one `FakeTimers` line,
 while the suites themselves took 70 to 155 ms and 77 to 101 ms in the same runs.
 The fixture now passes `shouldClearNativeTimers: true`,
@@ -513,8 +509,7 @@ Counted on the log,
 keyless,
 by `d2b-savings.ts` outside the repository,
 the unfilled slices that read a select reach under 2 across both attempts are 48,
-and they cost
-249 NeuralWatt calls,
+and they cost 249 NeuralWatt calls,
 87.020 Wh,
 10 DeepSeek API spends
 and 76.6 summed slice-minutes.
@@ -547,8 +542,7 @@ The buy callback in `translate-slice-settle.ts` returns the unfilled `no-candida
 the slice would have ended with
 (`skippedBelowFloor` in `translate-lane/src/translate-floor-limited.ts`),
 logs one warning per slice,
-and reports the finding
-`stage-bench-below-floor (translate-select reachable 1 of 7, floor 2, no call made)`.
+and reports the finding `stage-bench-below-floor (translate-select reachable 1 of 7, floor 2, no call made)`.
 A slice the archive translates ends as a settled slice whatever its bench,
 so it is bought as before.
 

@@ -58,15 +58,13 @@ the encoder then closed each hole.
   where it is defined,
   so the reference still resolves.
 - The encoder asks whether a text is nested past the bound of the plain reading
-  (`firstNestingExcess` of `translation-repair-markup`)
-  and no longer catches the parse error for it,
+  (`firstNestingExcess` of `translation-repair-markup`) and no longer catches the parse error for it,
   so no caught value goes unused.
 
 The reader of the source text in the cases
 (`page-check/src/corpus-run/source-reader-text.test-fixture.ts`,
 now `source-reading-account.ts` in the same directory,
-moved on 2026-10-25)
-reads the source in the flavour the package parses pages in,
+moved on 2026-10-25) reads the source in the flavour the package parses pages in,
 CommonMark with GFM and the site's math,
 no MDX
 (`document-structure/src/gfm-math-reading.test-fixture.ts`,
@@ -249,8 +247,7 @@ and two different imports take no step.
 
 The search of this round (the pool extended by every shape of this follow-up,
 two seeds,
-forty thousand pairs each)
-found texts that reached step 3 for five more reasons.
+forty thousand pairs each) found texts that reached step 3 for five more reasons.
 Each became red cases and a fix,
 and each is beyond the limits the ruling named.
 
@@ -376,14 +373,12 @@ The merge of `origin/main` at `d8ac654323` (`a997614532`) had no conflict.
 - Minor 4,
   the label of the GFM and math reading:
   it is "the flavour the package parses pages in (CommonMark with GFM and the site's math,
-  no MDX)"
-  in `gfm-math-reading.test-fixture.ts`
+  no MDX)" in `gfm-math-reading.test-fixture.ts`
   (now `gfm-math-body.ts`,
   moved on 2026-10-25),
   in `source-reader-text.test-fixture.ts`
   (now `source-reading-account.ts`,
-  moved on 2026-10-25)
-  and in the follow-up named "Follow-up:
+  moved on 2026-10-25) and in the follow-up named "Follow-up:
   the holes between the plain parse and the strict grammar".
   Whether the site's own compiler,
   which has no GFM,
@@ -747,8 +742,7 @@ the driver finds the text of each slice the composition wrote as literal text in
 and counts a construct that starts inside it.
 
 At the head before this round it found 5 of the 11398 texts of the sets with a live construct
-(all 5 the tag-alone class)
-and 4 and 1 pairs of the step search (seeds 31415926 and 27182818).
+(all 5 the tag-alone class) and 4 and 1 pairs of the step search (seeds 31415926 and 27182818).
 At the final head it finds none in either:
 11398 texts with no live construct,
 and 40000 pairs per seed with 31534 and 31396 encoded pages and no violation.

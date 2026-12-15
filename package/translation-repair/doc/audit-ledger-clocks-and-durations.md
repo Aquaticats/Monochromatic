@@ -174,8 +174,7 @@ each restored with `git diff` printing nothing after:
 The full suite on `3a6f92f13`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,500 PASS lines and no FAIL line.
+with the worktree clean) printed 1,500 PASS lines and no FAIL line.
 
 Out of the scan's reach,
 and named in its module note:
@@ -243,8 +242,7 @@ Recurrence:
 
 Fixed in `5086b6c6f`.
 
-Found on 2026-10-06 (UTC)
-when the gate on `9b028204d` failed one case of the whole suite.
+Found on 2026-10-06 (UTC) when the gate on `9b028204d` failed one case of the whole suite.
 `consolidate-driver.unit.test.ts` bounded each call,
 and every drive passing no signal of its own,
 by `CALL_TIMEOUT_MS`,
@@ -255,8 +253,7 @@ after a serial positive control ..."
 buys calls through `recordingClient`,
 and failed with a `TimeoutError` its name never states:
 in that run (6.0 s,
-the logger's own 5 s sink check timing out just before)
-and in another agent's suite run (13.9 s).
+the logger's own 5 s sink check timing out just before) and in another agent's suite run (13.9 s).
 The twin memo logged a buy abandoned,
 "refused by TimeoutError".
 The case passed in every other gate.
@@ -655,10 +652,8 @@ since the lead's brief named it with no source text (M142).
 `runFidelityProbe` read the start it records in its plan after it had read every reference,
 so the time those reads took was left out of the run the plan and the kept run date.
 By the agent's run against the base build,
-the case
-"READS THE START OF THE RUN BEFORE IT READS ANY REFERENCE and the finish after the last row,
-so the plan and the kept run date the whole run and not the end of the corpus read"
-fails;
+the case "READS THE START OF THE RUN BEFORE IT READS ANY REFERENCE and the finish after the last row,
+so the plan and the kept run date the whole run and not the end of the corpus read" fails;
 it counts the reference reads made by each clock reading,
 and expects `[0, 1]`.
 
@@ -699,8 +694,7 @@ and stay out of the keys,
 as the TSDoc of `BOUND_KEYS` says.
 The red is the scan's own fixture case:
 by the agent's control,
-a fixture text with two new `grace` literals fails
-"FINDS a bare or local bound ..."
+a fixture text with two new `grace` literals fails "FINDS a bare or local bound ..."
 with 12 findings against the 14 it expects until both keys are added.
 With both keys added,
 the package-wide case lists 30 values not listed:
@@ -886,8 +880,7 @@ and it passed alone.
 
 The cause:
 the scripted review client (`archive/src/scripted-review-client.test-fixture.ts`)
-held the straggler for `HELD_REPLY_MS` = 25 ms
-counted from the straggler's own request.
+held the straggler for `HELD_REPLY_MS` = 25 ms counted from the straggler's own request.
 The stage's own work between the three peers' answers and the quorum tally is real time,
 and under the sweep's load it took longer than 25 ms.
 The held seat therefore landed before quorum,

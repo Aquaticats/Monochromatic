@@ -107,8 +107,7 @@ What each kind means for the count:
 
 - A link to nothing holds no log.
   A directory it stood for would be there to list and a file it stood for to read,
-  so under a name the census would never take (anything not ending `.log`)
-  it cannot change the result.
+  so under a name the census would never take (anything not ending `.log`) it cannot change the result.
 - A link to nothing named like a log may stand for a log,
   so it is still named and counted as unreadable.
 - A directory the walk cannot list may hold a run log,

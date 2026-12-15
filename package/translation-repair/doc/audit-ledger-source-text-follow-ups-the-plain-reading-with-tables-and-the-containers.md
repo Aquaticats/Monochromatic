@@ -22,10 +22,8 @@ Part of [Audit ledger](audit-ledger.md),
 which lists every file of this record.
 The answer to the third re-check,
 whose residual classes this file closes,
-is in
-[the file on tables, emphasis and raw HTML after a paragraph][tables-file],
-and the files on the same record are
-[the block comparison and the openers in code][blocks-file]
+is in [the file on tables, emphasis and raw HTML after a paragraph][tables-file],
+and the files on the same record are [the block comparison and the openers in code][blocks-file]
 and [the reading comparison and the real corpus][reading-file].
 
 ## B832 follow-ups, the plain reading with tables and the containers
@@ -82,8 +80,7 @@ What each finding came to:
   so no direct dependency was added and no lockfile moved.
   A differential of 4000 texts each,
   against CommonMark with the site's math and against full GFM,
-  stands in its unit
-  test.
+  stands in its unit test.
   The brace and tag joins in a table row,
   the shapes of R5 and the 324 table shapes of the re-check all read the same now
   (the table grid of 87360 texts has no text that differs or throws).
@@ -388,8 +385,7 @@ the three mutants of R3 die:
   The smallest configuration is the one of the case named for taking the cheapest of the places:
   four source blocks (the first showing nothing,
   then `calico`,
-  `tabby` and `tabby`)
-  and the page `calico calico tabby`,
+  `tabby` and `tabby`) and the page `calico calico tabby`,
   where the code leaves one block undecided,
   which the case pins.
 - The footnote requirement of `openersInFootnoteFlowsOf`:
@@ -634,11 +630,9 @@ but the regression is real in kind.
 Two of its minimal texts:
 ```` >[^1]:<!-- r\n>     ```\n ````
 (a footnote whose label line holds a comment opener that never closes,
-then a fence mark indented four columns in a
-quote:
+then a fence mark indented four columns in a quote:
 the encoder now copies the mark where it wrote it with backslashes,
-and the page shows an empty fence)
-and `a||\n-|-\n[^1]:\n    $$\n`
+and the page shows an empty fence) and `a||\n-|-\n[^1]:\n    $$\n`
 (a footnote label line right after a table row:
 the plain parse reads a table there and the page does not).
 The classes are stated limits in the section "Stated limits after the re-check" of this file,
@@ -785,8 +779,7 @@ The re-check's direction for a linear or n log n method is to stop rebuilding a 
 row k is the smaller of the prefix minimum of row k-1 plus the blocks held,
 and row k-1 shifted by the words held,
 so the rows can be one persistent structure
-(a prefix minimum and sparse exact chains with a lazy offset)
-and not one map per anchor.
+(a prefix minimum and sparse exact chains with a lazy offset) and not one map per anchor.
 It was not built or proved,
 and this branch does not do it.
 
@@ -823,11 +816,9 @@ and the footnote with a tag alone written with its fence marks as text,
 which extends `source-ships-footnote-html.ts`.
 For a fence mark indented four columns after a line of text
 (```` [b]:x\n    ```\na```\n ````,
-whose source account is `a`)
-the re-check found no page that reads the same,
+whose source account is `a`) the re-check found no page that reads the same,
 so that class is neither shown fixable nor shown impossible.
-The fix of the image class moves the known-differs examples of
-`source-reading-difference.unit.test.ts`,
+The fix of the image class moves the known-differs examples of `source-reading-difference.unit.test.ts`,
 `source-reading-defect.unit.test.ts`,
 `source-ships-differences.unit.test.ts`,
 the pin of the current escape in `source-ships-encoding.unit.test.ts`
@@ -906,8 +897,7 @@ one task per call:
   which the brief names as the step before the Markdown commit;
   the fixes are in `99c8c6d9abe6132df6abf05d9589fcd629518e1b`.
 - `translation-repair-page-check:test:live-full`,
-  on the code of `99c8c6d9ab` with the merge of `e51dd0ef41`
-  in the tree,
+  on the code of `99c8c6d9ab` with the merge of `e51dd0ef41` in the tree,
   in a unit capped at 8 GiB and 800 percent of a CPU,
   with `--wait`:
   exit 0 after 686.6 seconds for the case (the unit ran 11 minutes 28 seconds,
@@ -949,8 +939,7 @@ No version is bumped.
 - I ran the source scans only at the end of the round,
   so 13 failing scans surfaced together.
 - Several calls printed large outputs (a search over test logs,
-  a search of a whole error file that held every
-  finding of a run),
+  a search of a whole error file that held every finding of a run),
   and one call capped a result with `head` where the rule asks for the whole.
 - I made edits with `node --eval` where the edit tool serves,
   several times,

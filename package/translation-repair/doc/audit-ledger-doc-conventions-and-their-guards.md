@@ -39,8 +39,7 @@ Every entry in that window,
 where the local (EDT) day is the day before,
 was matched to the docs that date it:
 by quotation where a doc quotes the owner
-(323 dated sites carry a quotation)
-and by topic where it does not.
+(323 dated sites carry a quotation) and by topic where it does not.
 Corrected in `d01d359d1`:
 
 -   The voting rulings of 2026-08-15,
@@ -57,8 +56,7 @@ Corrected in `d01d359d1`:
     straggler-grace and ineligible-standing records,
     a planning doc,
     the README,
-    `doc/slice-context.md` (moved on 2026-10-18 to `package/translation-repair/doc/slice-context.md`)
-    and this ledger.
+    `doc/slice-context.md` (moved on 2026-10-18 to `package/translation-repair/doc/slice-context.md`) and this ledger.
 -   The answers of 2026-09-27 01:59 UTC,
     dated 2026-09-26 in 6 places the first fix missed because it touched only package files:
     two answer lines and two addendum headings in the ineligible-standing record
@@ -136,8 +134,7 @@ with the number dropped.
 
 What was done:
 
--   The 21 in Markdown (`3f75cd9e6`)
-    became a landing commit,
+-   The 21 in Markdown (`3f75cd9e6`) became a landing commit,
     a date,
     or nothing where the sentence already named the thing.
 -   Every one in source and tests went in three batches
@@ -150,8 +147,7 @@ What was done:
     the rest were rewritten one by one from each sentence,
     after reading the task record the number named
     (stored task lists,
-    per session)
-    to find what it meant.
+    per session) to find what it meant.
     Where one work item was cited many times it became one name:
     the relocation finding,
     the window trial,
@@ -192,8 +188,7 @@ What was done:
     so it stays deferred.
 
 Guard:
-`src/task-list-numbers.unit.test.ts` (`1f11f17b8`)
-reads the package's source,
+`src/task-list-numbers.unit.test.ts` (`1f11f17b8`) reads the package's source,
 tests,
 docs,
 README and `mise.toml`
@@ -218,8 +213,7 @@ That package was replaced by `monochromatic-lint` (task `lint:monochromatic-lint
 Over the package's 11 Markdown files it reported 3,344 findings:
 3,343 `semantic-line-breaks`
 (a line break belongs after a prose break point,
-so each clause stands on its own line)
-and one `MD034`
+so each clause stands on its own line) and one `MD034`
 (a bare URL,
 in this ledger's MQM citation).
 Every finding was fixable,
@@ -241,23 +235,19 @@ by hand and with no guard.
 A scan of the living docs
 (package source,
 docs and README,
-the decision records and the current handovers)
-for a clock time no zone follows
-finds 198,
+the decision records and the current handovers) for a clock time no zone follows finds 198,
 some of them ranges that state the zone once
 ("02:35 and 02:45 UTC").
 Most are the cache-version histories written for M28 on 2026-09-28,
 which give commit times as `git log` prints them
 (`66703994a` was written as 22:56 EDT on 2026-09-27,
-which is 02:56 UTC on 2026-09-28)
-and slice-cache file times as `find` prints them,
+which is 02:56 UTC on 2026-09-28) and slice-cache file times as `find` prints them,
 both in local time.
 Fix:
 resolve each time from its source
 (the commit,
 the file,
-the log line)
-to UTC with its zone,
+the log line) to UTC with its zone,
 and guard every living doc against a zone-less clock time.
 
 What was done:
@@ -272,8 +262,7 @@ What was done:
     times read from run logs,
     meters and owner messages were already UTC
     (checked against the hakureico,
-    settle-default and TianqiChen66621 logs and the transcripts)
-    and now say so.
+    settle-default and TianqiChen66621 logs and the transcripts) and now say so.
 -   The guard found 14 more,
     all times with seconds that the first scan's pattern skipped,
     and `dd519a3b8` gave them their zone in 7 edits:
@@ -292,8 +281,7 @@ What was done:
     and the guard accepts that stated phrase and nothing looser.
 
 Guard:
-`src/clock-time-zones.unit.test.ts` (`dd519a3b8`)
-reads the package's source comments
+`src/clock-time-zones.unit.test.ts` (`dd519a3b8`) reads the package's source comments
 (parsed,
 so string literals and fenced examples are skipped),
 docs and README,
@@ -380,8 +368,7 @@ Guard:
 `e6051a966` extends `src/task-list-numbers.unit.test.ts` to the living set,
 allowing the listed owner quotations verbatim
 (one occurrence each,
-so the same number cited again beside a quotation is still found)
-and issue 556,
+so the same number cited again beside a quotation is still found) and issue 556,
 and asserting both lists still occur.
 The clock guard reads its repository docs through the same fixture
 (the planning docs join it with D29).
@@ -446,8 +433,7 @@ What was done:
     (history segments,
     dated snapshots,
     run-continuity parts,
-    interface-candidate files)
-    carry one finding,
+    interface-candidate files) carry one finding,
     at line 382 of the 2026-08-29 snapshot,
     and keep it:
     their split audits pin their bytes,
@@ -612,8 +598,7 @@ and five mutants of its own checks
 fragments into its own doc,
 the repeated-heading suffix,
 images,
-and absolute URLs)
-were each caught.
+and absolute URLs) were each caught.
 The full suite passed with it
 (0 FAIL,
 1,310 PASS lines,
@@ -685,8 +670,7 @@ or what follows compares ("below which",
 "below quorum"),
 names ("above `limit`",
 "below {@link ...}",
-a quoted heading)
-or forms a compound ("a below-threshold vote",
+a quoted heading) or forms a compound ("a below-threshold vote",
 while "the above-mentioned" still points).
 A naming character counts only after a space,
 so the backtick closing a printed template (`` the credits above` ``) names nothing,

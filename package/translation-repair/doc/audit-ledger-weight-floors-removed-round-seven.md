@@ -21,8 +21,7 @@ so this round continues at B933.
 Round 8 answers the seventh independent re-check
 (0 major findings,
 one minor finding,
-and five nits)
-in this same file,
+and five nits) in this same file,
 at the next free ids B937 to B943,
 under the heading "Round 8 at a glance".
 
@@ -139,8 +138,7 @@ Each run is read by its failure lines and by the count its suite reports.
   the same two,
   so the level case still passes.
 - The committed seat-keyed case
-  (the test file as at `534ac1533e`)
-  with the same edit:
+  (the test file as at `534ac1533e`) with the same edit:
   3 children failed,
   the third being the seat-keyed case itself,
   which expected `retained: true` and got `retained: false`,
@@ -158,8 +156,7 @@ a rollback written as `.tally.worse > 0` failed it,
 and the repository's rotation sweep
 (`source-scan/src/rotation-sweep/rotation-salt-hooks.test-fixture.ts`,
 salts 0 to 4,
-which cover the five seats)
-passed the case at every salt,
+which cover the five seats) passed the case at every salt,
 where the seat-keyed case failed at two of them.
 
 Known limit.
@@ -230,8 +227,7 @@ both challenges add a part naming the rounds that leave no candidate behind
 ("the whole slate tied,
 every judge declining,
 a leader alone in drawing a ballot,
-or a slate of only two")
-as asking no such question,
+or a slate of only two") as asking no such question,
 and the first ask carries the qualifier on both halves and says it is otherwise asked over the whole slate.
 The outcomes still open on "when no such question is left",
 which is true at once in those shapes.
@@ -258,8 +254,7 @@ four of `translate-decline-sentence-per-round.unit.test.ts`,
 all twelve cases of the new file as first committed
 (one per shape and kind of caller,
 each on its first sentence assertion,
-so the candidate counts pass on that tree)
-and two of `slate-decline-two-judges-name-it.unit.test.ts`.
+so the candidate counts pass on that tree) and two of `slate-decline-two-judges-name-it.unit.test.ts`.
 The source scans then required cases with a static name,
 so the gate fix made the twelve six cases that each read both kinds of caller.
 The hand-built reader cases pass on both commits as controls.
@@ -355,8 +350,7 @@ each in its own commit with its reason in the key's TSDoc:
   `8e331290a0` (B934).
 
 The pinned keys moved with them:
-`508eb67b3f` (translate slice without a window)
-and `52b4539249` (consolidate).
+`508eb67b3f` (translate slice without a window) and `52b4539249` (consolidate).
 `git log --extended-regexp -G '_CACHE_VERSION = [0-9]+'` over `534ac1533e..HEAD` lists exactly those two commits,
 and the control over `c934acc979..534ac1533e` lists the two of round 6 (`642f42f156` and `aba1f71544`),
 so the query reads the declarations.
@@ -484,8 +478,7 @@ It was not an exemption and not a file the scan skips:
 the file is among the 3925 texts the guard reads,
 and the scan found nothing in it.
 It was a gap in the word list.
-`COMPARED_OBJECTS` in `source-scan/src/position-references-vocabulary.test-fixture.ts`
-holds the words that,
+`COMPARED_OBJECTS` in `source-scan/src/position-references-vocabulary.test-fixture.ts` holds the words that,
 after a position,
 make it a comparison
 ("a rate above one",
@@ -497,8 +490,7 @@ The positive control:
 the scan finds the same positional phrase before any other verb,
 and the existing case finds the fixture sentence about a count in a doc.
 A probe over the texts the guard reads showed the gap
-(the sentence put in a doc was not found either)
-and,
+(the sentence put in a doc was not found either) and,
 after the fix,
 showed no unexempted finding.
 
@@ -563,8 +555,7 @@ corrected on 2026-10-25 (UTC),
 in place in B935 and in a note in B930.
 
 Nit 3 of the seventh re-check.
-The last paragraph of B935 said the known limit of B930
-was "closed by those two checks and these three".
+The last paragraph of B935 said the known limit of B930 was "closed by those two checks and these three".
 Only the apparatus-kinds plant fires from a fault in the sentences.
 The reader-protection scope scan fires only when the scope phrase is lost elsewhere
 (from the house policy,
@@ -575,8 +566,7 @@ its closing paragraph did not.
 The paragraph now names the three scans that are closed
 (Canadian spelling,
 translators' notes,
-apparatus kinds)
-and the two that are not,
+apparatus kinds) and the two that are not,
 and the sentence of B930 that listed the plants carries a note.
 
 The message of the docs commit `128ad40f71b091845004f2aef0455b0305af8797` says
@@ -596,13 +586,11 @@ no code change and no red commit.
 
 Nit 4 of the seventh re-check.
 `artifact/src/house-policy-wording.unit.test.ts`,
-the case "TELLS THE MEASURING SHEETS reader protection covers
-attempts and a place that was the means",
+the case "TELLS THE MEASURING SHEETS reader protection covers attempts and a place that was the means",
 read the `resolution` sheet only,
 while `naturalness review`,
 `rendering audit`,
-`restoration judge` and `introduced defect`
-carry the same reader-protection sentence.
+`restoration judge` and `introduced defect` carry the same reader-protection sentence.
 Each of the five splices `MEASUREMENT_POLICY_BLOCK` in its own file
 (`archive/src/absolute-naturalness-review-wire.ts`,
 `rendering-audit/src/rendering-audit-prompt.ts`,
@@ -626,8 +614,7 @@ with the case run from the copy's `artifact/src`):
 - The control with no plant passes.
 - A fault planted at each sheet's own splice
   (the splice becomes the block with "where it happened when the place was the means,
-  " removed)
-  fails the case for each of the five,
+  " removed) fails the case for each of the five,
   and the failure names that sheet alone as lacking the sentence,
   with the unlisted and missing lists empty.
 - The case as it stood before the commit,
@@ -686,8 +673,7 @@ and each after a red commit that expects the new number:
   fix `6c81859c79` (B937).
 
 The pinned keys moved with them:
-`5925d39143` (translate slice without a window)
-and `20703993fb` (consolidate).
+`5925d39143` (translate slice without a window) and `20703993fb` (consolidate).
 The sentences reach a stored decision only through `declineConsequenceFor`,
 whose callers are the translate lane and consolidation,
 as in B936.
@@ -747,8 +733,7 @@ no code change and no red commit.
 
 Finding of the rotation sweep of round 8.
 The case "KEEPS THE READERS' WINDOW IN THE SELECTION ROUND (ledger B713)"
-of `archive/src/archive-block-review-windows.unit.test.ts`
-failed under salts 1,
+of `archive/src/archive-block-review-windows.unit.test.ts` failed under salts 1,
 3,
 5,
 7 and 9.
@@ -844,8 +829,7 @@ no code change and no red commit.
 
 Finding of the rotation sweep of round 8.
 The case "SENDS the fallback repair on when most judges decline and one names a candidate"
-of `repair/src/chunk-decline-consequence.unit.test.ts`
-failed under salts 2 and 6.
+of `repair/src/chunk-decline-consequence.unit.test.ts` failed under salts 2 and 6.
 The one judge that named candidate 1 was the fourth of four.
 Where the window of three left it out,
 every judge asked declined,
@@ -947,8 +931,7 @@ so the query reads the declarations.
 The lesson is in `mistake-prevention-tests-clocks-and-arrival-order.md`,
 in "Orders and seats that a prompt hash decides":
 a change to the rule that sizes a window moves which benches get one,
-and the cases on a bench that was always asked whole become rotation-dependent
-without any sheet text changing.
+and the cases on a bench that was always asked whole become rotation-dependent without any sheet text changing.
 `1dee3ca797` and `d42e79be74` ran no rotation sweep,
 and the next sweep found four cases.
 
@@ -965,8 +948,7 @@ The full rotation sweep ran once after this text was committed.
 This entry had named the hand-back of the round as the place of its result;
 round 10
 (re-check 9,
-nit 5)
-puts the lines of the log here,
+nit 5) puts the lines of the log here,
 with the first line wrapped at its semicolon:
 
 ```text

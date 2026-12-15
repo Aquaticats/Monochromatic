@@ -42,8 +42,7 @@ and the census refused any bundle without a map,
 without naming it.
 `6e631988b` reads a map only where the census places code in a bundle
 (`coverage-bundle-maps.ts`,
-with its refusals named and tested)
-and moves the tally's placement out of the entry at its line budget
+with its refusals named and tested) and moves the tally's placement out of the entry at its line budget
 (`coverage-census-place.ts`),
 which this census lists among the library sources only unloaded bundles carry,
 so a test of it is part of the library batches.
@@ -98,8 +97,7 @@ the coverage build cleans its directory before it writes.
 The triage of the queue
 (`t8-triage.mjs` in the audit's scratch folder,
 reading `census-wNMuym`'s library stretches against the source at `76a9e39ca`,
-where only the census files moved lines since the baseline)
-classes each stretch by the first construct its lines hold,
+where only the census files moved lines since the baseline) classes each stretch by the first construct its lines hold,
 in the order throw,
 catch,
 nullish fallback,
@@ -121,8 +119,7 @@ Of the 1,104 stretches in 423 files,
 43 a branch,
 and 41 none of these.
 The largest clusters by file stem are the corpus-run artifact files (78 stretches in 27 files),
-translate (70 in 28)
-and repair (46 in 17).
+translate (70 in 28) and repair (46 in 17).
 Each fallback and throw is read for reachability before a case is written:
 an unreachable one is removed and recorded under B21's silent fallbacks,
 a reachable one gets a case.
@@ -153,8 +150,7 @@ all reachable,
 and tightened that test's refusals the same way.
 Each batch's census of its own test file
 (`census-0C66lF`,
-`census-e9z8Pk`)
-read every claimed stretch as run
+`census-e9z8Pk`) read every claimed stretch as run
 and left no stretch in its readers,
 and the whole suite at `a564eccc7` printed 1,389 PASS lines and no FAIL line.
 Many older tests check a refusal by its class or by throwing at all,
@@ -199,8 +195,7 @@ two ternaries and a fallback),
 the wording coherence rule
 (two refusals no case in that run reached),
 row equality
-(`decisionsEqual`'s last return)
-and the preparation identity's framing,
+(`decisionsEqual`'s last return) and the preparation identity's framing,
 which the next batch reads against a whole-suite census.
 Its baseline reading printed "ran 13" over those sources,
 and some of the 13 had only moved:
@@ -293,8 +288,7 @@ and each takes one cluster of the triage at a time.
 
 That census at `a46136f5d` (`census-VdHVJb`,
 1,395 PASS lines,
-taken from a tree with nothing uncommitted under the package)
-is the sixth batch's baseline.
+taken from a tree with nothing uncommitted under the package) is the sixth batch's baseline.
 Its suite log matches the FAIL pattern once,
 in the census test's own fixture command,
 as `census-oRsK9f`'s log did.
@@ -310,8 +304,7 @@ and 125 others.
 The largest clusters are the translate modules
 (70 stretches),
 repair (46),
-the corpus-run pass (31)
-and the corpus-run artifact readers (26);
+the corpus-run pass (31) and the corpus-run artifact readers (26);
 the sixth batch takes the translate modules.
 
 Every census through `census-VdHVJb` measured a compressed build (M79).
@@ -323,8 +316,7 @@ whose untaken side has no V8 range.
 A whole-suite census of the same commit on a build with `minify: false`
 (`census-gMPS3j`,
 1,395 passes,
-taken with only the coverage config edited)
-lists 1,184 library stretches over 2,481 lines in 418 files,
+taken with only the coverage config edited) lists 1,184 library stretches over 2,481 lines in 418 files,
 against 1,039 over 2,541 in 400;
 `census-compare.mjs` in the audit's scratch folder reads 289 lines in 133 sources only it calls cold
 and 370 lines in 108 sources only the compressed build does.
@@ -332,8 +324,7 @@ Both guards that started this appear only in the unminified census
 (`translate-skeleton.ts` 273,
 `inspect-paragraph.ts` 303),
 beside nine guard returns of `isAbsoluteNaturalnessReviewWire`
-(lines 165 to 196)
-that compression had folded into logical expressions.
+(lines 165 to 196) that compression had folded into logical expressions.
 Every row read on the other side is a line that ran:
 a condition line beside its cold return
 (`prompt-payload-store.ts` 191 and 207,
@@ -435,8 +426,7 @@ which is B42.
 The whole-suite census at `0fcb75c7b`
 (`census-6nasbO`,
 1,410 passes,
-taken clean)
-read against `census-xBFoZt`:
+taken clean) read against `census-xBFoZt`:
 ran 16,
 still cold 0,
 not loaded 0,
@@ -446,8 +436,7 @@ and each edited source "loaded it and left 0 cold stretches".
 The batch's control copy,
 the slice guards' test (`translate-slice-guards.unit.test.ts`,
 committed as `translate-slice-settle.unit.test.ts`,
-a name `translate-slice-settle.ts` already meant)
-with its shipped-quote case expecting a refusal,
+a name `translate-slice-settle.ts` already meant) with its shipped-quote case expecting a refusal,
 failed on that case alone.
 The defects the batch found are B35 to B42;
 B43 was open at its close.
@@ -498,13 +487,11 @@ read file by file from the coverage build
 `da99d5b69` removed the per-run adjudication override,
 whose conditional spreads were 7 of the rows,
 together with its hops outside the cluster
-(`document-lanes.ts` and `panel-stage.ts`)
-(7);
+(`document-lanes.ts` and `panel-stage.ts`) (7);
 `40b9eb0b4` made the deadline required in the repair entry,
 the driver and the benchmark,
 since every production caller states one (2);
-`9fbc8c19d` handed the chunk proof the window the stages saw
-instead of rebuilding it from two optional texts (2);
+`9fbc8c19d` handed the chunk proof the window the stages saw instead of rebuilding it from two optional texts (2);
 `b91a05e1b` reached the stretches of the grade reader,
 the scorecard,
 the benchmark,
@@ -559,21 +546,18 @@ failed on that case alone.
 The whole-suite census at `26ad14044`
 (`census-zCwMAm`,
 1,421 passes,
-taken clean)
-read against `census-v7Dz0r`:
+taken clean) read against `census-v7Dz0r`:
 ran 9,
 still cold 1,395,
 not loaded 6,
 claimed sources with no stretch there 0,
 sources edited since then 15,
-and each edited repair source "loaded it and left 0 cold stretches"
-but `repair-worse-strip.ts`,
+and each edited repair source "loaded it and left 0 cold stretches" but `repair-worse-strip.ts`,
 which left the lookup `06f231981` then removed.
 The census at `06f231981`
 (`census-dUOMFS`,
 1,421 passes,
-taken clean)
-reads the same counts against `census-v7Dz0r`,
+taken clean) reads the same counts against `census-v7Dz0r`,
 with every edited repair source at 0.
 The 9 rows that ran are the rows of the four cluster files the batch reached without editing
 (`repair-sheet.ts` 5,
@@ -613,23 +597,20 @@ The consolidation modules are now the largest cluster,
 name one feature),
 and the eighth batch takes them.
 
-The eighth batch took the consolidation modules against `census-dUOMFS`
-in fourteen code commits,
+The eighth batch took the consolidation modules against `census-dUOMFS` in fourteen code commits,
 `62a745069` to `0fba3dea4`,
 and entries B46 to B52.
 Its census at `0fba3dea4`
 (`census-SfAXnI`,
 1,429 passes,
-taken clean)
-reads against `census-dUOMFS`:
+taken clean) reads against `census-dUOMFS`:
 ran 5,
 still cold 1,327,
 not loaded 6,
 claimed sources with no stretch there 0,
 sources edited since then 18.
 Every edited consolidation source "loaded it and left 0 cold stretches";
-the two edited sources outside the cluster that kept any are `lane-contest-key.ts` (1)
-and `refine-stage.ts` (2,
+the two edited sources outside the cluster that kept any are `lane-contest-key.ts` (1) and `refine-stage.ts` (2,
 its baseline rows 302 and 352).
 The 5 rows that ran are the cluster files the batch reached without editing
 (`consolidate-lane-offer.ts`,
@@ -670,15 +651,13 @@ The largest cluster is the corpus-run passes,
 (the triage's `corpus-run/pass` prefix),
 and the ninth batch takes them.
 
-The ninth batch took the corpus-run passes against `census-SfAXnI`
-in fifteen code commits,
+The ninth batch took the corpus-run passes against `census-SfAXnI` in fifteen code commits,
 `b7cab3bbb` to `51b888ac2`,
 and entries B53 to B55.
 Its census at `51b888ac2`
 (`census-VW2tHL`,
 1,437 passes,
-taken clean)
-reads against `census-SfAXnI`:
+taken clean) reads against `census-SfAXnI`:
 ran 18,
 still cold 1,291,
 not loaded 6,
@@ -719,8 +698,7 @@ whose refiners are required,
 and dropped the pass's polish-disabled and missing-map arms (4 rows);
 `cc59c4803` narrowed three refusal catches through one helper each
 and cased the decline's removal failure (4);
-`1556de391` refused a non-artifact apart in the schema guard (B53)
-and cased the guards' counted wording (7);
+`1556de391` refused a non-artifact apart in the schema guard (B53) and cased the guards' counted wording (7);
 `8f3eee26d` cased the footnote relabel's disagreeing evidence and interleaved definitions (4);
 `1a6e0db7c` handed the archive-note reader the entry's logger
 and cased both its readings and the whole-page decline through `settleEntry` (2);
@@ -753,21 +731,18 @@ Three clusters tie at 26 stretches:
 `align` (5 files,
 39 lines),
 `corpus-run/artifact` (8 files,
-35 lines)
-and `corpus-run/title` (4 files,
+35 lines) and `corpus-run/title` (4 files,
 41 lines).
 The tie goes to the most cold lines,
 so the tenth batch takes `corpus-run/title`.
 
-The tenth batch took the corpus-run title modules against `census-VW2tHL`
-in nine code commits,
+The tenth batch took the corpus-run title modules against `census-VW2tHL` in nine code commits,
 `7e3772ba8` to `95ca288cd`,
 and entries B57 to B60.
 Its census at `95ca288cd`
 (`census-BF4g7o`,
 1,445 passes,
-taken clean)
-reads against `census-VW2tHL`:
+taken clean) reads against `census-VW2tHL`:
 ran 3,
 still cold 1,220,
 not loaded 6,
@@ -815,8 +790,7 @@ by commit:
 `7e3772ba8` replaced the unreachable fallbacks with narrowings that throw
 (`unify` 176,
 189 and 444-445,
-`scope` 359)
-and read the marked spans as first and rest,
+`scope` 359) and read the marked spans as first and rest,
 with a case for two spans both carrying the heading (`marks` 235);
 `fdceec645` (B57) cased a page carrying the destination with no `[` before it (`locate` 196);
 `ae29c52fa` (B58) cased a glossed run longer than the heading (`unify` 342 and 477-480);
@@ -836,8 +810,7 @@ and a run reaching the page's start (`locate` 249,
 the five scope arms (`scope` 130,
 166,
 210,
-358 and 438)
-and a quoted span's trailing period (`unify` 314).
+358 and 438) and a quoted span's trailing period (`unify` 314).
 B57 to B60 came from reading those arms against the pass's own rules.
 The batch's control copy,
 the marks test with the trailing-period case expecting the span unrewritten,

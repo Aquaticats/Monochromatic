@@ -372,8 +372,7 @@ and by the cited reference and work title lookups
 (their catches then,
 their returned outcomes since B414).
 Two sites wrote none:
-`readImagePair` (B404)
-and the reference read (B405).
+`readImagePair` (B404) and the reference read (B405).
 The settled buy passes a signal that never aborts.
 `attemptStageCall` has two production callers,
 `stage-round.ts` and `translate-repair.ts`,
@@ -411,8 +410,7 @@ and refused the arm as `meter unavailable`.
 By the red case,
 with the stop landing while two meter reads ran,
 it wrote "synthetic meter could not be read:
-refused by Error"
-and threw `RequiredProviderError` naming synthetic.
+refused by Error" and threw `RequiredProviderError` naming synthetic.
 Only the exported API reaches it:
 the pass's own call passes a signal that never aborts.
 `meterRecordOf` (`provider-meters.ts`) wrote the failure's class alone,

@@ -44,8 +44,7 @@ which n144 fixed apart from four two-edit pages that are the oracle's error (B54
 
 The rounds before this one are filed in
 [Audit ledger: the consistency pass, parse boundaries, the letter test and the proof's page](audit-ledger-consistency-pass-parse-boundaries-letter-test-and-proof-page.md)
-and
-[Audit ledger: the consistency pass, the ninth review](audit-ledger-consistency-pass-ninth-review.md).
+and [Audit ledger: the consistency pass, the ninth review](audit-ledger-consistency-pass-ninth-review.md).
 The accepted limits of n133,
 one of which D3 reversed,
 are filed in
@@ -53,8 +52,7 @@ are filed in
 The residue that n143's notes handed to n144 is filed in
 [Audit ledger: the consistency pass, the fixes of the eighth review and the oracle residue](audit-ledger-consistency-pass-fixes-of-the-eighth-review-and-the-oracle-residue.md),
 and the tenth review and the re-review that followed in
-[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md)
-and
+[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md) and
 [Audit ledger: the consistency pass, the re-review and the refusal run](audit-ledger-consistency-pass-re-review-and-the-refusal-run.md).
 
 Written on 2026-10-14 (UTC) from the hand-backs of n142 (`s205/handback-n142.md`) and n143 (`s206/handback-n143.md`),
@@ -96,8 +94,7 @@ decision D1).
 What a reader of the page would have seen:
 a doubled mark.
 `He said ’猫 now.` became `He said ’'cats now.`,
-and `She, (猫’”.` became `She, (cats’’”.`
-n140 had reported J1 closed (its grid read no new shape),
+and `She, (猫’”.` became `She, (cats’’”.` n140 had reported J1 closed (its grid read no new shape),
 and this was J1 stated in the rule text:
 a gained mark arrives beside a mark that the receiving place keeps.
 

@@ -6,16 +6,12 @@ which holds B900 to B906:
 the owner's answers of 2026-10-25 ("Allow two checkers",
 "Keep waiting for half",
 "Two judges must name it",
-"Ship the slate's wording" and
-"Ship the slate's pick (Recommended)"),
+"Ship the slate's wording" and "Ship the slate's pick (Recommended)"),
 the lead's rulings on the findings of the independent re-checks,
 the cache versions and the replays of `XingZ6021`.
-Round 4 (B917 to B919) is in
-[the weight floors removed, round 4](audit-ledger-weight-floors-removed-round-four.md).
-The rulings are quoted in
-[votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md)
-and referenced from
-[shipping and the archive](design-commitments-shipping-and-the-archive.md).
+Round 4 (B917 to B919) is in [the weight floors removed, round 4](audit-ledger-weight-floors-removed-round-four.md).
+The rulings are quoted in [votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md)
+and referenced from [shipping and the archive](design-commitments-shipping-and-the-archive.md).
 
 Part of [Audit ledger](audit-ledger.md),
 which lists every file of this record.
@@ -53,8 +49,7 @@ The owner's answer of 2026-10-25,
 to the preference that B903 and B906 left open.
 Before:
 a challenge round that declined with nothing to ship past (a withheld standing,
-no run-off left)
-shipped a candidate by a fixed order,
+no run-off left) shipped a candidate by a fixed order,
 repair lane,
 then translate lane,
 then slate order,
@@ -79,8 +74,7 @@ When none qualifies,
 the wording in place stays,
 with the finding `translate-slate-declined-archive-kept` and a warning in the log,
 and where no wording exists the source text ships under the note
-`This passage has not been translated yet. The original text follows.`
-by the existing path.
+`This passage has not been translated yet. The original text follows.` by the existing path.
 The sheet text the judges read (`SHIPS_WHAT_TWO_JUDGES_NAMED` in `adjudication/src/select-decline-consequence.ts`,
 formerly `SHIPS_BY_PREFERENCE`) says so.
 The qualifier branch is nearly unreachable from a real tally
@@ -135,8 +129,7 @@ the five slices of `XingZ6021` (13,
 14,
 33,
 44 and 84) did not have a slate pick chosen by two ballots.
-Each slate round heard one judge of seven and recorded
-`winner was named by 1 ballot against a floor of 2`,
+Each slate round heard one judge of seven and recorded `winner was named by 1 ballot against a floor of 2`,
 then the preference shipped a candidate the lone judge had not even named in slice 13.
 Under both of the owner's answers a pick that one judge alone chose cannot ship,
 so these slices keep the archive text (`no-valid-wording`) as in round 1.
@@ -364,8 +357,7 @@ The gate replay changed in what it reads and not in what it settles:
   so the replay can show a ship when the slate's pick is two-ballot.
 - The five translate-stage preferences that shipped a declined slate in the whole run
   (`rg` for `challenge round declined .* shipping candidate` finds five lines,
-  all in the five slices named in B908)
-  ship nothing now,
+  all in the five slices named in B908) ship nothing now,
   because each pick was named by one ballot.
   The archive text stays in those five slices,
   as it did after the gate in round 1,
@@ -431,8 +423,7 @@ settled by the owner's "Two judges must name it".
 The tie of a challenge round across every offered candidate
 (`breakRunoffTie` in `translate-stage/src/translate-runoff-tie.ts`,
 class 174,
-TianqiChen6669 slice 4)
-shipped one by the fixed preference of repair lane,
+TianqiChen6669 slice 4) shipped one by the fixed preference of repair lane,
 then translate lane,
 then slate order,
 whatever any judge named.

@@ -47,8 +47,7 @@ n156 and n159
 (`s224/review.md`,
 `s227/review.md` and `s231/review.md`),
 the hand-backs of n156 (`s225/handback-n156.md`),
-n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`)
-and the lead's notes of that day.
+n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`) and the lead's notes of that day.
 The labels W1 and X2 to X11 are the reviews' own and are no ledger ids.
 The labels of probe scenarios and the names of probes and logs are the sources' own too.
 A path that starts with `src/` is under `package/module/translation-repair/` (moved on 2026-10-18 to the packages under
@@ -71,13 +70,11 @@ types and constants named in the landing text of B609 to B615
 `labelIsAddress`,
 `noteRefusedMask`,
 `textNamed`,
-`guillemetFindings` and `restoreTypography`)
-were found declared in non-test source of the tree `w153` at `277145a862`.
+`guillemetFindings` and `restoreTypography`) were found declared in non-test source of the tree `w153` at `277145a862`.
 The names that only a review or a hand-back gives
 (test names,
 guard names,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 No line numbers are cited,
 since the tree is still changing.
 
@@ -356,8 +353,7 @@ Only a definition inside the slice makes the label an unread unit.
 It has the same root as B615:
 a slice parsed alone cannot resolve a label whose definition lives elsewhere.
 `src/refine-envelope.ts` states the same limit
-("a paragraph parsed alone cannot resolve a reference")
-and collects the page's definitions for its gate,
+("a paragraph parsed alone cannot resolve a reference") and collects the page's definitions for its gate,
 which is the precedent for the fix.
 The finding predates n156;
 it is the doubled mark that still ships of the fifth item of the review of n154,
@@ -366,8 +362,7 @@ in the area that B589 touched.
 The lead ruled:
 every reader that parses a slice
 (the paragraphs and units of the run,
-the prose mask)
-parses it with the page's definitions,
+the prose mask) parses it with the page's definitions,
 as `src/refine-envelope.ts` collects them,
 through one shared reader of the page's definitions.
 
@@ -459,8 +454,7 @@ when the region cuts an inline element.
 `It's here</Note>`,
 `It's {here`,
 `It's a<b and 'x'`,
-`It's <3 and 'x'` or `<A><B>It's</B>`
-gets an all-false mask and ships unchanged,
+`It's <3 and 'x'` or `<A><B>It's</B>` gets an all-false mask and ships unchanged,
 where the old scanner curled the prose marks (`<b>It’s here`).
 The other direction has the same cause:
 a fragment that parses alone but begins inside markup is read as prose,
@@ -733,11 +727,9 @@ and another slice,
 in the usual layout with the definitions at the end,
 holds `[b's]: https://x.example/b`.
 The same holds for `See [dogs' bowl] and it's.` with `[dogs' bowl]: https://x.example/d`,
-and for `See the note[^o'k] and it's.` with `[^o'k]: A note.`
-The slice parsed alone has no definition,
+and for `See the note[^o'k] and it's.` with `[^o'k]: A note.` The slice parsed alone has no definition,
 so `[b's]` is plain text and the mask says prose:
-the output is `See [the dogs][b’s] and it’s.`
-The slice that holds the definition parses alone as a definition,
+the output is `See [the dogs][b’s] and it’s.` The slice that holds the definition parses alone as a definition,
 whose label is no prose,
 and keeps `[b's]:` straight.
 Parsed together,
@@ -866,8 +858,7 @@ and stopped with exit status 6:
 `CONSOLIDATE_CACHE_VERSION = 23` was in no commit,
 and the audit reads committed history.
 After the landing the lead ran it again,
-and by the lead's notes of that run
-`CONSOLIDATE` 23,
+and by the lead's notes of that run `CONSOLIDATE` 23,
 `LANE_CONTEST` 8,
 `PAGE_TITLE` 2,
 `REFINE` 7,

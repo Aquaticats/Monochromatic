@@ -121,8 +121,7 @@ and the readers over it
 (`gatherAttributionEntries`,
 `gatherProbeReadings`,
 `collectShippedRegions`,
-`readDrawPool` and the five procedures)
-take the policy too.
+`readDrawPool` and the five procedures) take the policy too.
 The five pooling entries read it from `process.env` and hand it down.
 By the agent's census after the fix,
 82 direct reads stand:
@@ -150,8 +149,7 @@ fixed in `9d558da592162f9765fb03a2280af9477ada147d`.
 Found on 2026-10-10 (UTC) by the agent working the runner leftovers,
 in its census of readers that reach the environment through a function.
 `readArtifactRecords` (`corpus-run/probe-relabel-artifact.ts`),
-`writeWidthReport` (`corpus-run/editor-width-report.ts`)
-and `writeBenchReport` (`corpus-run/bench-report.ts`)
+`writeWidthReport` (`corpus-run/editor-width-report.ts`) and `writeBenchReport` (`corpus-run/bench-report.ts`)
 each called `resolveRunsDir()`,
 which reads `TRANSLATION_REPAIR_RUNS_DIR`.
 `runProbeRelabel` and `runProbeVerify` are handed a runs directory,
@@ -267,8 +265,7 @@ from the veto on the artifact pool case in the T8 passage "The runner and git cl
 `resolveCommit` and `tipContains` (`corpus-run/artifact-generation.ts`)
 defaulted `repository` to the directory of the built bundle,
 and `resolvePool` (`corpus-run/artifact-pool.ts`) handed them none,
-so the case
-"RESOLVES A REQUIRED COMMIT NAMED BY A REVISION ..."
+so the case "RESOLVES A REQUIRED COMMIT NAMED BY A REVISION ..."
 read this checkout's `HEAD` and `HEAD~1`
 and failed on a checkout of one commit,
 and no caller of `resolvePool` could ask another repository.
@@ -374,8 +371,7 @@ at the callback's start by the agent's account,
 except `corpus-pass`,
 where it follows the cap,
 the ceiling,
-both windows and the overlap (B400)
-and comes before the runs directory and the lock.
+both windows and the overlap (B400) and comes before the runs directory and the lock.
 The library takes the pin as a required value:
 `settleEntry`,
 `runEntryPipeline`,
@@ -454,10 +450,8 @@ Found by the move B394 records.
 `loadEntry` (`corpus-run/draw-entry-load.ts`) read each entry's zh source at `RUN_CORPUS_PIN`,
 whatever pin `drawGradingSample` was handed,
 so the bands a draw built and the commit its sheets record could come from two pins.
-The case is
-"READS THE ENTRY'S SOURCE AT THE PIN IT IS HANDED,
-never at one of its own"
-(`draw-entry-load.unit.test.ts`).
+The case is "READS THE ENTRY'S SOURCE AT THE PIN IT IS HANDED,
+never at one of its own" (`draw-entry-load.unit.test.ts`).
 
 The fix:
 `loadEntry` takes `pin`,
@@ -477,10 +471,8 @@ Found by the move B394 records.
 folded `RUN_CORPUS_PIN` into the digest the trial ledger resumes on,
 whatever pin `runWindowTrial` was handed,
 so a trial at another pin pooled rows bought at the first.
-The case is
-"CHANGES WITH THE CORPUS COMMIT IT IS HANDED,
-so rows bought at another pin are never pooled"
-(`window-trial-protocol.unit.test.ts`).
+The case is "CHANGES WITH THE CORPUS COMMIT IT IS HANDED,
+so rows bought at another pin are never pooled" (`window-trial-protocol.unit.test.ts`).
 
 The fix:
 `protocolDigest({ headSha, pin })` folds in the pin it is handed,
@@ -504,14 +496,10 @@ Found by the move B394 records.
 `settledEntryArtifact` (`corpus-run/pass-entry-artifact.ts`) and `recordEntryDecline` (`corpus-run/pass-decline.ts`)
 named `RUN_CORPUS_PIN.commitSha` on the artifact and on the decline record,
 whatever pin the pass read the entry at.
-The cases are
-"NAMES THE CORPUS COMMIT IT IS HANDED on the record,
-never one of its own"
-(`pass-decline.unit.test.ts`)
-and
+The cases are "NAMES THE CORPUS COMMIT IT IS HANDED on the record,
+never one of its own" (`pass-decline.unit.test.ts`) and
 "NAMES THE COMMIT OF THE PIN IT IS HANDED on the artifact it writes and on a decline record,
-never one of its own"
-(`pass-entry.unit.test.ts`).
+never one of its own" (`pass-entry.unit.test.ts`).
 
 The fix:
 both take `corpusSha`,
@@ -532,8 +520,7 @@ the alternatives B381 left open.
 `resolveStragglerGraceMs` (`grace-override.ts`) read `TRANSLATION_REPAIR_STRAGGLER_GRACE_MS`
 in the `graceMs` default of `runGatherRound` (`stage-round.ts`),
 at every round;
-and `writerRoundGraceMs()` (`writer-grace-override.ts`) read both window dials
-inside the four writer stages
+and `writerRoundGraceMs()` (`writer-grace-override.ts`) read both window dials inside the four writer stages
 (consolidate-produce,
 translate-produce,
 refine and repair-editor).
@@ -544,8 +531,7 @@ not at its launch.
 By the agent's run against the base build,
 a judges-only selection with the round dial at `300s` refused
 although the case handed in its windows (`candidate-select.unit.test.ts`);
-a refine stage with only the writer dial at `300s` refused with
-"TRANSLATION_REPAIR_WRITER_GRACE_MS must be ...";
+a refine stage with only the writer dial at `300s` refused with "TRANSLATION_REPAIR_WRITER_GRACE_MS must be ...";
 and eight `readWriterGrace` cases fail,
 since it ignored the `env` it is handed.
 The red commit's message counts 12 of its 156 named test files failing at run time

@@ -191,8 +191,7 @@ and each task sets it to its own name.
   reads a published tree back and checks it against the artifacts that produced it:
   every settled entry has a page,
   and every page carries the wording its artifact says would ship.
-  A page shipped without the original of some slices because no writing of them parses
-  gets one line naming the entry,
+  A page shipped without the original of some slices because no writing of them parses gets one line naming the entry,
   `page-source-unparseable` and the slices.
   The comparison of a page with its source reports `source-reads-differently`,
   `source-reading-undecided` and `source-reading-not-compared` when the page is published,
@@ -258,8 +257,7 @@ Build before testing:
 `mise run //package/translation-repair/run:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/run:test:unit`,

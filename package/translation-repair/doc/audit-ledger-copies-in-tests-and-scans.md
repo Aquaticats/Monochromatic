@@ -81,8 +81,7 @@ The agent's patch needed more,
 none of it found by the tests it changed.
 Lint found seven files keeping an empty `import {} from 'node:fs/promises'` its import cleanup left,
 one case destructuring the old `publishDir` field
-(the type check's TS2339)
-and `capturingLoggerPair`'s return type on one line.
+(the type check's TS2339) and `capturingLoggerPair`'s return type on one line.
 The full suite's unused-imports scan found 21 imports only the deleted helpers had read
 (14 `Logger`,
 6 `join`
@@ -101,8 +100,7 @@ each queued:
 
 - `corpus-run/pass-entry.unit.test.ts`'s `pickCandidate` matches any of several needles;
 - `consolidate-driver.unit.test.ts`'s own `candidateCarrying`
-  and the `numberedOn` inside a case in `consolidate-settle.unit.test.ts`
-  read a serialized request body,
+  and the `numberedOn` inside a case in `consolidate-settle.unit.test.ts` read a serialized request body,
   where a line break is the two characters `\n`,
   and are the same code as each other;
 - `repair-assemble-withdrawal.unit.test.ts` and `stage-call.unit.test.ts`
@@ -120,8 +118,7 @@ It now names the scan.
 
 Recurrence:
 `mistake-prevention.md`,
-"Copies of shared code"
-and "Current-state docs".
+"Copies of shared code" and "Current-state docs".
 
 ## B111: test files kept 90 groups of copied helper bodies
 
@@ -183,8 +180,7 @@ Both copies stand beside their sequenced suites again.
 Open:
 the 58 remaining groups,
 among them five capturing `console.log` that the case's own sandbox
-(`ctx.sinon.stub(console, 'log')`)
-could replace in one fixture,
+(`ctx.sinon.stub(console, 'log')`) could replace in one fixture,
 and eight glossary cases whose bodies match because each reads its own file's term list.
 The duplicate-body scan widens to test files once each is hoisted or listed.
 Its grouping strips whitespace inside string literals as well,
@@ -193,8 +189,7 @@ the widened scan has to compare literals as written.
 
 Recurrence:
 `mistake-prevention.md`,
-"Copies of shared code"
-and "Globals a case replaces".
+"Copies of shared code" and "Globals a case replaces".
 
 ## B114: test files kept helper bodies twice within one file
 
@@ -223,8 +218,7 @@ inside string literals too,
 and `trim` reads U+FEFF as space,
 so a cut leaving one space against one leaving two (`fidelity-splice`),
 a line of U+FEFF alone against one mixing it with spaces (`mask-invisible-lines`)
-and an empty override against one of three spaces (`grace-override`)
-group as one body.
+and an empty override against one of three spaces (`grace-override`) group as one body.
 
 The grouping over the tree with this change finds 48 groups and 115 copies over 967 files.
 The duplicate-body scan's widening to tests has to compare literals as written

@@ -211,8 +211,7 @@ so both stand as before the cluster.
 The agent had turned six `FootnoteRewriteError({ kind: 'position' })` refusals into `unreachable:` errors:
 `runLeaves` twice (242 and 245),
 `runEdges` three times (665,
-673 and 688)
-and `footnoteProtectedRanges` once (75).
+673 and 688) and `footnoteProtectedRanges` once (75).
 The only production catch of `FootnoteRewriteError` is `relabelArchiveFootnotes`
 (`corpus-run/pass-footnote-relabel.ts`),
 through `requireFootnoteRewriteRefusal` (`footnote-rewrite-error.ts`),
@@ -280,8 +279,7 @@ The cluster held 26 stretches in 14 files,
 `corpus-git-context.ts`,
 `corpus-commit-probe.ts`,
 `corpus-run/runs-lock.ts`,
-`credential-search.ts` and `corpus-run/judge-fidelity-probe-run.ts`)
-and 5 entry files
+`credential-search.ts` and `corpus-run/judge-fidelity-probe-run.ts`) and 5 entry files
 (`corpus-run/editor-standing-read.ts`,
 `corpus-run/damage-sample.ts`,
 `corpus-run/model-health.ts`,

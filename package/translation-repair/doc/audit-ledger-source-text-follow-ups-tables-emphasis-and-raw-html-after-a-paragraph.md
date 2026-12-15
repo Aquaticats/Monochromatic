@@ -20,8 +20,7 @@ and the reading comparison and the real corpus are in
 [theirs](audit-ledger-source-text-follow-ups-the-reading-comparison-and-the-real-corpus.md).
 The answer to the fourth re-check,
 which closes the residual classes this file lists,
-is in
-[the file on the plain reading with tables and the containers][plain-file].
+is in [the file on the plain reading with tables and the containers][plain-file].
 
 ## B832 follow-ups, tables, emphasis and raw HTML after a paragraph
 
@@ -374,15 +373,13 @@ The re-check's containers family
 none,
 a block quote,
 a list item,
-an ordered list item and nested ones)
-found 52 texts that read the same at `04237d882e` and differ now,
+an ordered list item and nested ones) found 52 texts that read the same at `04237d882e` and differ now,
 and 108 that read the same there and are undecided now.
 The pool of the search holds 0 of them and the real corpus holds 0 files with any trigger of them.
 Two of its minimal texts:
 ```` >[^1]:<!-- r\n>     ```\n ````
 and ```` <!r\n[^1]:\n    ```\n    <!--\n ````.
-The details and the stated limits are in
-[the file on the plain reading with tables and the containers][plain-file].
+The details and the stated limits are in [the file on the plain reading with tables and the containers][plain-file].
 
 ### The real corpus
 
@@ -455,8 +452,7 @@ the composition ships the step `encoded-failing-runs` with the one defect `sourc
 at the level of `differenceDefectsOf` and of the composition).
 The branch is therefore kept.
 The commit message of the block comparison work and its ledger named such a page
-while the one test drove a page that does not
-parse (300 nested quotes);
+while the one test drove a page that does not parse (300 nested quotes);
 this round supplies the page.
 The targets are dropped before any comparison (`withoutLinkTargets`),
 so a tolerant decode would make the branch unreachable again without changing a single answer;
@@ -539,15 +535,13 @@ The classes that [the file on the plain reading with tables and the containers][
   The second was said here to be text to both readers.
   That was wrong:
   a line that starts so is the start of a block of raw HTML to a reader of the source,
-  which cuts the paragraph it
-  follows and ends it,
+  which cuts the paragraph it follows and ends it,
   so a code span,
   a list marker or a heading mark that follows it reads differently on the page.
   Closed for the shapes named here:
   the openers of a comment that never closes at the start of a line in a quote or a list item,
   and the fence,
-  the display math and the openers under a footnote in a
-  container (`6d041dc1b1eb8ee49d3611cfc4d14541bcd36451`,
+  the display math and the openers under a footnote in a container (`6d041dc1b1eb8ee49d3611cfc4d14541bcd36451`,
   `5fe683e2f2335374a8dcb5c61e531291d8351fa9` and the fixes that follow it).
   Correction of 2026-10-25,
   after the re-check of the seventh round:

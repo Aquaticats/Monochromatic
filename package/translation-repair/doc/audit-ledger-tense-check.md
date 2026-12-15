@@ -45,8 +45,7 @@ A `died` of a kind that is neither text nor a finite number
 (a truth value,
 a list,
 a record,
-a number that is not finite)
-switched the feature off without a word;
+a number that is not finite) switched the feature off without a word;
 it is now logged once per entry.
 The contest and gate sheets chose the tense block's fence without the block's own lines,
 which can hold a longer run of `=` than any text they came from.
@@ -349,8 +348,7 @@ The review read it so and asked no model,
 so the effect on a judge was not verified.
 The sheet lines "one tense through each sentence" and "never let one sentence start in one tense and finish in another"
 (the consistency choice sheet,
-the translate wire and the consolidate wire)
-are each followed in their sheet by the rule or the reminder;
+the translate wire and the consolidate wire) are each followed in their sheet by the rule or the reminder;
 a sentence such as `She wrote: "I feel..."` begins in the past and ends in the present,
 and the reminder is what says that is no defect.
 

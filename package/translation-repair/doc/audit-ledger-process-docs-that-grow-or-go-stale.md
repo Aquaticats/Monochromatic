@@ -15,8 +15,7 @@ corrected in `e52de1f23` (four references,
 one more than first counted).
 `pass-entry.ts` was split at its line budget and the write order moved to `pass-entry-persist.ts`,
 yet `published-page-check.ts`,
-`verify-published.ts` and a `publish-fixed.unit.test.ts` case name still
-credit `pass-entry.ts` with it.
+`verify-published.ts` and a `publish-fixed.unit.test.ts` case name still credit `pass-entry.ts` with it.
 A reader sent there finds no write at all.
 Prevention:
 every split runs `rg` for the backticked old filename across `src`,

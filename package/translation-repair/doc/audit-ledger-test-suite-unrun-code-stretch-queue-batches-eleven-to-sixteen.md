@@ -24,21 +24,18 @@ the queue is 348 returns,
 and 102 others.
 Two clusters tie at 26 stretches:
 `align` (5 files,
-39 lines)
-and `corpus-run/artifact` (8 files,
+39 lines) and `corpus-run/artifact` (8 files,
 35 lines).
 The tie goes to the most cold lines,
 so the eleventh batch takes `align`.
 
-The eleventh batch took the alignment modules against `census-BF4g7o`
-in three code commits,
+The eleventh batch took the alignment modules against `census-BF4g7o` in three code commits,
 `c5fd0b03e` to `791bc45fe`,
 and no entry of its own.
 Its census at `791bc45fe`
 (`census-5PAw2O`,
 1,446 passes,
-taken clean)
-reads against `census-BF4g7o`:
+taken clean) reads against `census-BF4g7o`:
 ran 0,
 still cold 1,227,
 not loaded 6,
@@ -89,8 +86,7 @@ found with B62).
 How the rows closed,
 by commit:
 `c5fd0b03e` replaced the unreachable fallbacks with narrowings that throw,
-most through a new `tableCell` read (`table-cell.ts`)
-(`grid` 210,
+most through a new `tableCell` read (`table-cell.ts`) (`grid` 210,
 247 and 249,
 `optimal` 111,
 219,
@@ -142,8 +138,7 @@ so the batch reads against a census taken after them:
 the whole suite at `4304d167d`
 (`census-7D4Vp9`,
 1,447 passes,
-taken clean)
-reads against `census-5PAw2O`:
+taken clean) reads against `census-5PAw2O`:
 ran 0,
 still cold 1,228,
 cold since then 0,
@@ -159,16 +154,14 @@ The reading's unmapped fix (`5af5eeec8` and `ce32e438d`) came after this census
 and changes nothing it read,
 since both censuses carry the unmapped chunk under the same bundle name.
 
-The twelfth batch took the artifact modules of `corpus-run` against `census-7D4Vp9`
-in ten code commits,
+The twelfth batch took the artifact modules of `corpus-run` against `census-7D4Vp9` in ten code commits,
 `21d3654d5` to `99eed862e`,
 and two entries of its own,
 B63 and B64.
 Its census at `99eed862e`
 (`census-aoSuO0`,
 1,458 passes,
-taken clean)
-reads against `census-7D4Vp9`:
+taken clean) reads against `census-7D4Vp9`:
 ran 2,
 still cold 1,164,
 cold since then 0,
@@ -238,8 +231,7 @@ each generation is paired with its count once),
 `provenance` 103 and 309 (the pool records tip and digest together,
 so `assertArtifactProvenance` takes one `expected` record or none,
 and the test for a tip checked alone went with the state it described),
-`rebuild-rows` 101-102 and 116 (rows and slices read as pairs)
-and `verify` 135-137.
+`rebuild-rows` 101-102 and 116 (rows and slices read as pairs) and `verify` 135-137.
 `99eed862e` cased the reachable ones:
 `eligible` 520-521 (a generation the required commit excludes),
 `generation` 211-212 (a file named `.json` alone),
@@ -248,8 +240,7 @@ and `verify` 135-137.
 an array,
 an object),
 `project` 80-82 and 90-91 (a member that is not an object,
-one with no kind)
-and `rebuild-rows` 46,
+one with no kind) and `rebuild-rows` 46,
 50 and 89,
 through the first direct test of `carveDivergence`,
 which now takes the rows and slices it reads rather than the whole artifact and preparation.
@@ -273,8 +264,7 @@ the queue is 339 returns,
 and 99 others.
 Two clusters tie at 21 stretches:
 `lane` (7 files,
-59 lines)
-and `corpus-run/insertion` (7 files,
+59 lines) and `corpus-run/insertion` (7 files,
 50 lines).
 The tie goes to the most cold lines,
 so the thirteenth batch takes `lane`.
@@ -285,8 +275,7 @@ so the batch reads against a census taken after it:
 the whole suite at `6583c32c4`
 (`census-EiesJ9`,
 1,464 passes,
-taken clean)
-reads against `census-aoSuO0`:
+taken clean) reads against `census-aoSuO0`:
 ran 0,
 still cold 1,194,
 cold since then 0,
@@ -311,16 +300,14 @@ and 99 others,
 and `lane` still ties `corpus-run/insertion` at 21 stretches with the most cold lines (59 against 50),
 so the thirteenth batch takes `lane` against `census-EiesJ9`.
 
-The thirteenth batch took the lane modules against `census-EiesJ9`
-in four code commits,
+The thirteenth batch took the lane modules against `census-EiesJ9` in four code commits,
 `da74173a1` to `de9ced3f0`,
 and one entry of its own,
 B66.
 Its census at `de9ced3f0`
 (`census-lPGpK8`,
 1,465 passes,
-taken clean)
-reads against `census-EiesJ9`:
+taken clean) reads against `census-EiesJ9`:
 ran 4,
 still cold 1,180,
 cold since then 0,
@@ -353,8 +340,7 @@ How the rows closed,
 by commit:
 `da74173a1` and `65deb5167` (B66) cased the driver's rows for the claims and the note the judges are shown
 (`driver` 426-429,
-435-436 and 446-447)
-and the repeat faults
+435-436 and 446-447) and the repeat faults
 (`slice-text` 334-340 and 342-348,
 `coverage-error` 249 and 251).
 `67225cfb4` replaced the fallbacks no input reaches with code that has no such branch:
@@ -364,8 +350,7 @@ and its `compareLanes` builds the comparison from the repair ledger row by row),
 `stage` 270 and 313 (a `SeatedBallot` type for the ballots the stage builds,
 each from one seat's reply),
 `slice-text` 220-225 with `coverage-error` 245 (a decision carries its wording as a string,
-so the `typeof` check and its fault kind went)
-and `slice-sets` 265,
+so the `typeof` check and its fault kind went) and `slice-sets` 265,
 286,
 291 and 314 (each list paired with its indices once,
 rather than looked up by position).
@@ -373,8 +358,7 @@ rather than looked up by position).
 `key` 296-300 (a dispute note keys apart from none,
 and from another note),
 `eligibility` 182 (a ballot choosing neither lane under eligibility),
-367-371 (an original no grammar reads)
-and 469-470 (front matter with no fence),
+367-371 (an original no grammar reads) and 469-470 (front matter with no fence),
 and `stage` 463-468 (a short bench).
 By reading `settleVotes`,
 which counts only the two lanes' votes,
@@ -408,16 +392,14 @@ and 98 others.
 ahead of `prompt` at 20),
 so the fourteenth batch takes it.
 
-The fourteenth batch took the insertion modules of `corpus-run` against `census-lPGpK8`
-in four code commits,
+The fourteenth batch took the insertion modules of `corpus-run` against `census-lPGpK8` in four code commits,
 `1af921d31` to `bc15e9a28`,
 and one entry of its own,
 B67.
 Its census at `bc15e9a28`
 (`census-o4RZ7w`,
 1,466 passes,
-taken clean)
-reads against `census-lPGpK8`:
+taken clean) reads against `census-lPGpK8`:
 ran 0,
 still cold 1,155,
 cold since then 5,
@@ -492,8 +474,7 @@ both folding on the first pass,
 the order the case's name already claimed),
 `shift` 121 (a new mirrored shape where the carrier follows the passage)
 and 124 (no paired slice on the carrier's far side),
-`deficit` 172 (an archive half not writing the tag)
-and 434-439 (two absent rows out of document order),
+`deficit` 172 (an archive half not writing the tag) and 434-439 (two absent rows out of document order),
 and `halves` 99-104 (admitted positions out of order),
 through the halves admission's first direct test.
 The batch's control copy,
@@ -531,16 +512,14 @@ and 96 others.
 ahead of `pair` at 19),
 so the fifteenth batch takes it.
 
-The fifteenth batch took the prompt modules against `census-VmhQQH`
-in five code commits,
+The fifteenth batch took the prompt modules against `census-VmhQQH` in five code commits,
 `2d3b02c45` to `f7838ffb3`,
 and one entry of its own,
 B69.
 Its census at `f7838ffb3`
 (`census-OGAQiJ`,
 1,468 passes,
-taken clean)
-reads against `census-VmhQQH`:
+taken clean) reads against `census-VmhQQH`:
 ran 0,
 still cold 1,144,
 cold since then 0,
@@ -576,8 +555,7 @@ each field of the stored reply (177 to 199,
 221 and 223),
 the envelope and the format version (277 and 279),
 text that is not JSON (287-293,
-now a narrow `try` of its own)
-and a write the filesystem refuses (316-323).
+now a narrow `try` of its own) and a write the filesystem refuses (316-323).
 The arm after the read for a symbol other than the absence sentinel went,
 since `readPayloadText` returns no other (`store` 268-270).
 `2d6237b3e` typed the prompt digest's input:
@@ -592,8 +570,7 @@ Its keys now sort by UTF-16 code unit rather than `localeCompare`,
 which follows the host's locale;
 a scratch copy of both serializers over six requests
 (text and vision content,
-keys written in both orders)
-printed "samples 6,
+keys written in both orders) printed "samples 6,
 differing 0",
 and its control showed the two orders disagree on `a` and `B`,
 so digests the payload store already holds still name their records.
@@ -645,15 +622,13 @@ ahead of `slice`,
 `archive` and `corpus-run/run` at 18),
 so the sixteenth batch takes it.
 
-The sixteenth batch took the pairing modules against `census-OGAQiJ`
-in two code commits,
+The sixteenth batch took the pairing modules against `census-OGAQiJ` in two code commits,
 `b0924bd4d` and `c2974bea9`,
 and no entry of its own.
 Its census at `c2974bea9`
 (`census-PgyHZ8`,
 1,470 passes,
-taken clean)
-reads against `census-OGAQiJ`:
+taken clean) reads against `census-OGAQiJ`:
 ran 1,
 still cold 1,125,
 cold since then 0,
@@ -723,9 +698,7 @@ lazily continued,
 of two paragraphs and adjacent read a label too,
 and a definition block whose text was shifted by one character read as unlabelled,
 so the count could show one.
-The media-adjacency reads of a pair's blocks (`media` 153)
-and of a run's ends (205)
-are range-checked upstream
+The media-adjacency reads of a pair's blocks (`media` 153) and of a run's ends (205) are range-checked upstream
 (`readBlockPairing`,
 or cached reads keyed by these blocks' text;
 `unclaimedRuns` over `targetBlocks.length`),
@@ -808,8 +781,7 @@ Three clusters tie at 18 stretches:
 `slice` (7 files,
 112 lines),
 `archive` (9 files,
-36 lines)
-and `corpus-run/run` (2 files,
+36 lines) and `corpus-run/run` (2 files,
 18 lines).
 The tie goes to the most cold lines,
 so the seventeenth batch takes `slice`.

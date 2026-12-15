@@ -15,8 +15,7 @@ and the ledger entry named in it is updated.
 
 Ruled by the lead on 2026-10-22 (UTC),
 open to the owner's veto.
-This extends "A run always ships" in
-[shipping and the archive](design-commitments-shipping-and-the-archive.md)
+This extends "A run always ships" in [shipping and the archive](design-commitments-shipping-and-the-archive.md)
 and rests on the owner's ruling that the router's every-provider-dry refusal ends the run.
 The question was whether "no matter what,
 we must ship" covers the entry that is in flight when the run stops.
@@ -30,8 +29,7 @@ so the run ships what it settled.
 
 Filing the interrupted entry on the path of 2026-09-27 ("Keep archive,
 ship":
-a slice with no valid wording keeps the
-archive's and the page ships) would mark it settled.
+a slice with no valid wording keeps the archive's and the page ships) would mark it settled.
 A settled entry discards its slice cache and nothing revisits it,
 and an interrupted entry has slices no repair has reached,
 not slices with no valid wording,

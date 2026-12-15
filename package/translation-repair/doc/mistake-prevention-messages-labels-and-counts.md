@@ -135,8 +135,7 @@ on an unmarked class writing its own sentence without a withheld reason,
 and on any construction of a marked class whose arguments turn a caught error into text
 (a template holding the binding,
 `String` or `caughtValueText` of it,
-or its `message` or `stack`)
-at a site `FORWARDING_SITES` does not list,
+or its `message` or `stack`) at a site `FORWARDING_SITES` does not list,
 or lists as forwarding from a catch narrowed to anything but marked classes.
 It reads a narrowing by its presence in the catch,
 not as proof that it guards the throw,
@@ -267,8 +266,7 @@ the translate lane's carry them and nothing reads them.
 
 The rule:
 where one field holds text of two kinds,
-every reader that passes it to a model or a person
-names the kind it accepts and filters by the source,
+every reader that passes it to a model or a person names the kind it accepts and filters by the source,
 here `isDecisionSeat` on the ballot's model,
 not by parsing the text's own label,
 which a judge's words could happen to begin with.
@@ -276,10 +274,8 @@ Where a reader is safe only because a seating keeps one kind away,
 a case pins that seating too.
 
 What enforces it:
-`slate-decline-ships-by-preference.unit.test.ts` holds
-"RECORDS NO OBJECTION from a decision seat's decline",
-and `run-seats.unit.test.ts` holds
-"SEATS NO DECISION SEAT ON THE CONSOLIDATION SLATE under any reading".
+`slate-decline-ships-by-preference.unit.test.ts` holds "RECORDS NO OBJECTION from a decision seat's decline",
+and `run-seats.unit.test.ts` holds "SEATS NO DECISION SEAT ON THE CONSOLIDATION SLATE under any reading".
 
 ## Counts in printed text
 
@@ -333,8 +329,7 @@ by a noun the package counts with `wordForCount` elsewhere,
 outside the sites it names with why.
 A verb or pronoun agreeing with a count,
 a noun after more than two modifiers,
-and a noun no `wordForCount` call counts yet ("frames" until B109)
-are reviewed by hand:
+and a noun no `wordForCount` call counts yet ("frames" until B109) are reviewed by hand:
 read the whole printed sentence at a count of one.
 
 ## What a catch charges
@@ -355,8 +350,7 @@ and rethrows a refusal that would be every unit's.
 
 The rule:
 a try holds only the call whose failure its catch describes,
-and the catch narrows to the class that call raises
-through the shared narrowing
+and the catch narrows to the class that call raises through the shared narrowing
 (`requireMdxRefusal`,
 `requireFrontMatterRefusal`),
 whose own case reaches the rethrow of anything else.
@@ -377,8 +371,7 @@ For a group of a settled run the bench was asked and nothing changed,
 and the line read `verdict=asked placed=4 unplaced=0 replaced=0` and a row of zeros.
 Three of the nine outcomes had no column,
 and no reason was printed,
-so no reader could tell a group with no alternative to choose from
-from one whose choice was refused
+so no reader could tell a group with no alternative to choose from from one whose choice was refused
 or one whose places a gain rule kept (ledger B628).
 The review of n162 then found that the reason itself could name the wrong decision:
 a place kept by the bench's own choice of the current text read as refused at an edge,
@@ -432,8 +425,7 @@ A bench's NEXT advice names the input that actually limited the result (ledger B
 `reader-measure` told runs whose 3 trusted records matched 3 of 291 pictures to ask again with a larger `--sample`,
 which could add no picture because every picture had been tried,
 so the advice is chosen by reading which input ran out (the records,
-the sample or the candidate's answers)
-and `renderMeasureReport` cases pin each of the three.
+the sample or the candidate's answers) and `renderMeasureReport` cases pin each of the three.
 
 ## Counts that include calls never made
 
@@ -569,8 +561,7 @@ The lines the pass prints for itself
 (`START`,
 `DONE`,
 the stop notes,
-the page-absent `INCOMPLETE`)
-carried no time either,
+the page-absent `INCOMPLETE`) carried no time either,
 and the logger's own lines for an entry carried a time and no attempt
 (ledger B961 to B964 closed them).
 
@@ -584,8 +575,7 @@ The fields are `at=<ISO 8601 UTC with milliseconds>`
 and,
 for an attempt,
 `attempt=<n>`,
-written by `lifecycleStamp` (both)
-or `lifecycleClockStamp` (the time alone) in one place.
+written by `lifecycleStamp` (both) or `lifecycleClockStamp` (the time alone) in one place.
 A line of an attempt carries them straight after its opening words (the keyword,
 the entry,
 and the status or `queued` where the line has one),

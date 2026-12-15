@@ -17,8 +17,7 @@ and two heading readers disagreed about HTML headings (M44,
 X20).
 
 Audit area six then found the family package-wide (ledger B1 to B15):
-31 groups of function bodies kept in two to
-six files,
+31 groups of function bodies kept in two to six files,
 among them two readings of one event stream,
 five span-rewrite appliers under three contracts,
 and a benchmark grader whose re-carved slices ran one behind the run's (B10).
@@ -274,8 +273,7 @@ What enforces it:
 (a spread into a list,
 a copying method,
 a `Map` or `Set` built from it,
-or `+` where the fold starts from text)
-and on a loop that reassigns a list or text as a copy of itself
+or `+` where the fold starts from text) and on a loop that reassigns a list or text as a copy of itself
 or sets a map entry to a copy of what the map's `get` read there,
 unless the fold is named with why its copies are bounded or are its meaning,
 and on a named fold that no longer copies;
@@ -363,8 +361,7 @@ so an exported table looked up by text is a map.
 A lookup that takes the first element matching a key
 (`find`,
 `indexOf`,
-or a map built from pairs where a later pair replaces an earlier one)
-names what makes the key unique:
+or a map built from pairs where a later pair replaces an earlier one) names what makes the key unique:
 the function that builds the collection,
 or the check upstream that refuses a repeat.
 Where neither does,
@@ -374,8 +371,7 @@ or a caller the signature lets build anything,
 the lookup gathers every match and says what two mean,
 in the refusal form its module already uses.
 A cut at a delimiter is such a lookup too,
-and a census of them reads maps built from typed pairs and maps filled by `set` in a loop
-beside the calls.
+and a census of them reads maps built from typed pairs and maps filled by `set` in a loop beside the calls.
 
 What enforces it:
 `text-keyed-tables.unit.test.ts`,
@@ -385,8 +381,7 @@ fails on a declaration typed with string keys
 that inside `Readonly`,
 a string index signature,
 or a package alias of one,
-by annotation or by a cast)
-whose value is an object literal at a module's top or `{}` anywhere,
+by annotation or by a cast) whose value is an object literal at a module's top or `{}` anywhere,
 or that is written through a computed key;
 the red cases in each site's test file hold the inherited names.
 `validate-issue.unit.test.ts` and `critic-wire.unit.test.ts` hold a document repeating an id,

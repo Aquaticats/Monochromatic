@@ -99,8 +99,7 @@ with its positive control,
 before the question is asked;
 and the ledger is searched for the state (`rg` over `doc/audit-ledger.md` (moved on 2026-10-18 to
 `package/translation-repair/doc/audit-ledger.md`) and `doc/status.md` (moved on 2026-10-18 to
-`package/translation-repair/doc/status.md`))
-before any claim that it has never occurred.
+`package/translation-repair/doc/status.md`)) before any claim that it has never occurred.
 
 ## M30: quality calls put to the owner as design questions
 
@@ -135,8 +134,7 @@ happened on 2026-10-10 (UTC),
 by the lead's notes for docs batch thirteen;
 caught by the advisor before the page was handed to the owner.
 The closing notes docs batch twelve added
-(each beginning "Closed on 2026-10-10 (UTC)")
-were not read by the page of veto choices for the owner,
+(each beginning "Closed on 2026-10-10 (UTC)") were not read by the page of veto choices for the owner,
 which collects paragraphs by a marker phrase,
 so the old veto paragraphs of B379,
 B381 and the artifact pool case in the T8 passage "The runner and git cluster of the final census"
@@ -222,8 +220,7 @@ the lead reads what it acts on and runs its dry mode.
 Status:
 happened on 2026-10-12 (UTC) in the read of TianqiChen66623.
 The lead listed renewing the Bedrock Gemma seats' expired credential as the owner's action before the next launch,
-though the owner does not top up Bedrock (2026-09-07)
-and the run withholds both seats after their first failed calls,
+though the owner does not top up Bedrock (2026-09-07) and the run withholds both seats after their first failed calls,
 so nothing waited on them.
 The pass log,
 the handover and `status.md` were corrected the same day.

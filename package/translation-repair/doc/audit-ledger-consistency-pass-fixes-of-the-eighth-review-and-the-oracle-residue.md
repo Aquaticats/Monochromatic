@@ -34,8 +34,7 @@ The defects that the later rounds found are filed in
 [Audit ledger: the consistency pass, parse boundaries, the letter test and the proof's page](audit-ledger-consistency-pass-parse-boundaries-letter-test-and-proof-page.md),
 [Audit ledger: the consistency pass, the ninth review](audit-ledger-consistency-pass-ninth-review.md),
 [Audit ledger: the consistency pass, the independent oracle and the rules for marks](audit-ledger-consistency-pass-independent-oracle-and-mark-rules.md),
-[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md)
-and
+[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md) and
 [Audit ledger: the consistency pass, the re-review and the refusal run](audit-ledger-consistency-pass-re-review-and-the-refusal-run.md).
 
 Written on 2026-10-14 (UTC) from the eighth review (`s188/review.md`),
@@ -94,8 +93,7 @@ and nothing asked again once other drops and refusals had changed the page.
 
 Fixed.
 `readmittedSlicesOf` in `src/corpus-run/pass-consistency-apply-readmit.ts`
-runs passes of screens (`screenSide`) and trials (`trialOf`)
-in page order until a pass admits none,
+runs passes of screens (`screenSide`) and trials (`trialOf`) in page order until a pass admits none,
 and `settledSlicesOf` calls it after the floors loop.
 An admitted splice is never dropped again and the admitted set only grows,
 so there are at most D+1 passes for D dropped splices.
@@ -130,8 +128,7 @@ one by one:
 the guards G3 (the count test),
 G4 (the quote taken out),
 G5 (the touching replacement),
-G6 (`!stays`) and G7 (the letter beside the mark)
-each fail a named screen test,
+G6 (`!stays`) and G7 (the letter beside the mark) each fail a named screen test,
 G1b fails the loose-mark test,
 G7b (any letter) fails only the new Greek-letter test,
 and two conditions whose removal failed no test (G1 and G2) were deleted as redundant.
@@ -422,8 +419,7 @@ The corpus:
 `𝓠𝓾𝓪𝓷’s` of mikaela_khara at offset 4703 reads attached again,
 and the proven marks are 27 trailing and 1 leading.
 A census of the 92 pages finds only `𝓠 𝓾 𝓪 𝓷` (7 each) and `₂` (2,
-in the front matter `name` of Aniloviraw)
-among the characters that the widened test admits and the old one did not.
+in the front matter `name` of Aniloviraw) among the characters that the widened test admits and the old one did not.
 
 Red evidence:
 n136's `s194/red-item1.log` holds 13 failing lines and 18 passing lines over four test files
@@ -449,8 +445,7 @@ pending.
 
 Found on 2026-10-14 by n133 (reported under "Requirements not met").
 `readProof` and `isPartOfAWord` in `consistency-fold-apostrophes.ts`
-and `bringsAtEdge` in `consistency-splice-readings.ts`
-are private helpers that the exported callers reach
+and `bringsAtEdge` in `consistency-splice-readings.ts` are private helpers that the exported callers reach
 (`proofViewOf`,
 `markReadingsInEnglish`,
 `bringsEdgeApostrophe` and `gainsBesideKeptMark`),
@@ -746,8 +741,7 @@ Reds against the unchanged build:
 `red/rendering-red.log` and `red/splice-red.log`.
 The guards G4 (`singleMarkAt`),
 G4c (`requireSingleMark`),
-G5 (`holdsTwoMarksAtEdge`) and G9 (`edgeMarksContradictedBySpan` widened) are each red in
-`guards/C-test-loose.log`,
+G5 (`holdsTwoMarksAtEdge`) and G9 (`edgeMarksContradictedBySpan` widened) are each red in `guards/C-test-loose.log`,
 `guards/C-test-rendering.log`,
 `guards/C-test-readings.log` and `guards/C-test-span.log`,
 restored by `guards/C-restore.log`.
@@ -863,8 +857,7 @@ The lead decided that the tie choice need not be the earliest set,
 that a maximum set chosen deterministically is accepted,
 and that no header may claim "earliest".
 The tenth review confirmed the choice deterministic
-(its tie probe run twice is byte for byte equal)
-and found one header that still claimed it (B558).
+(its tie probe run twice is byte for byte equal) and found one header that still claimed it (B558).
 
 ## B555: the corpus count in the header of `consistency-proven-apostrophes.ts` disagrees with n143's count
 

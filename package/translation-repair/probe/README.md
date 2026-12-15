@@ -264,8 +264,7 @@ and each task sets it to its own name.
   because its fix is a sentence the editor must write),
   `--candidates` with seatable Claude card ids,
   `--candidates-alone` (required),
-  `--max-usd n` (default 2)
-  and `--bench-spent-usd n`
+  `--max-usd n` (default 2) and `--bench-spent-usd n`
   (required,
   with no default:
   what the arms run before this one measured,
@@ -316,8 +315,7 @@ and each task sets it to its own name.
   reviewed ones counted;
   default 150,
   which the rule's limits stop short of),
-  `--out` (the directory the files go to)
-  and `--check`
+  `--out` (the directory the files go to) and `--check`
   (compares the files in `--out` with a fresh draw,
   then reads every committed reference through the hash-verifying reader and runs the scoreability check on its trials).
   Reads the corpus clone,
@@ -344,8 +342,7 @@ and each task sets it to its own name.
   then for each of the high and the low effort a `PAIRED` line
   (the paired difference against medium,
   its 95 percent interval from a seeded bootstrap over entries,
-  the exact p-value and whether the effort is shown better)
-  and a `KINDS` line
+  the exact p-value and whether the effort is shown better) and a `KINDS` line
   (the paired estimate for each kind of defect,
   secondary and vetoing nothing),
   and last the `VERDICT` of the decision rule.
@@ -494,8 +491,7 @@ measured in round 10 by one simulation run of the committed fixture
 4000 replicates a cell):
 
 - The repeat warning is a one-sided Fisher exact test of the default effort's count of trials
-  whose passes all read alike
-  against the count of the other arm with the highest share,
+  whose passes all read alike against the count of the other arm with the highest share,
   at 0.05 divided by the number of other arms,
   with no floor on the trials asked again.
   On three alike arms it fired on 0.0000 to 0.0270 of the benches at 100 shared units (12 trials asked again),
@@ -552,8 +548,7 @@ mkdir --parents "$BENCH"
 
 #### Dry runs before the first arm
 
-A dry run of each arm with `--cap 0` and no environment at all but `PATH` and `HOME`
-prints the manifest,
+A dry run of each arm with `--cap 0` and no environment at all but `PATH` and `HOME` prints the manifest,
 pool,
 planned,
 ceiling,
@@ -651,15 +646,13 @@ echo $? > "$BENCH/$ARM.exit"
 
 Read n,
 the number of units the high arm completed with a call,
-from the `TRIALS completed n of p units` line of `$BENCH/high.log`
-less the rows a reply of the reuse layer answered,
+from the `TRIALS completed n of p units` line of `$BENCH/high.log` less the rows a reply of the reuse layer answered,
 which a `PROMPT-REUSE` line stands for each.
 A unit that made no call is no trial:
 the build of this round writes no such row,
 and the billed high log of `dd4b15b75c` says 150 where 88 made a call.
 The command prints the number alone.
-For the log of a dry run (no `TRIALS` line) it prints nothing and exits 1
-with a message on standard error;
+For the log of a dry run (no `TRIALS` line) it prints nothing and exits 1 with a message on standard error;
 the launch block,
 the stop rule and the pre-launch block do the same,
 so no arm gets `--trials 0`.
@@ -845,8 +838,7 @@ and a verdict of high or low printed under that warning is less sure than the le
 On `WARN repeat agreement`,
 the lead keeps the arms as evidence
 (the line is a caveat and not a failed check,
-and the exit status does not change)
-and reports a verdict of high or low as shown better under the caveat
+and the exit status does not change) and reports a verdict of high or low as shown better under the caveat
 that the chance of a false pick may be above 0.05
 (0.107 at a true fix rate of 0.9 by the committed fixture,
 higher above it),
@@ -904,11 +896,9 @@ and a verdict against an effort whose arm lost them
 (medium kept while high or low lost units,
 or high or low picked while medium lost units)
 is reported as owed in part to the lost units and not wholly to worse edits.
-Across the arms the checks are
-three or four distinct logs at the cards high,
+Across the arms the checks are three or four distinct logs at the cards high,
 medium,
-(a second medium if run)
-and low in the order run,
+(a second medium if run) and low in the order run,
 each arm's stated `--bench-spent-usd` at least the `GUARD total=` of the arms before it,
 each later arm having walked the first arm's units in the first arm's order,
 the same manifest digest in every one,
@@ -975,8 +965,7 @@ Build before testing:
 `mise run //package/translation-repair/probe:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/probe:test:unit`,

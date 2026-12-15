@@ -21,8 +21,7 @@ Every run still held the expired Bedrock key,
 asked once,
 was refused (HTTP 401,
 `SEAT CREDENTIAL REFUSED google.gemma-4-e2b on bedrock`,
-CuspariaKLSY22 log lines 214 and 215)
-and only then held the provider out.
+CuspariaKLSY22 log lines 214 and 215) and only then held the provider out.
 The brief for the fix said an existing mechanism turned a provider off.
 Read in the source,
 none did:
@@ -45,8 +44,7 @@ What changed in the run:
 no Bedrock exchange is made even when the key is set;
 `google.gemma-4-e2b`,
 which only Bedrock serves,
-is refused as unreachable (`NoProviderForModelError`)
-and is named unserved from the first `JUDGE SEATS` line,
+is refused as unreachable (`NoProviderForModelError`) and is named unserved from the first `JUDGE SEATS` line,
 where CuspariaKLSY22 read Bedrock wet once.
 
 Red cases:
@@ -90,8 +88,7 @@ Red `2f0116657a` (stage and provider-stream),
 fixed in `5473f03750`.
 
 What the logs hold:
-B687 counted a call that the round cut after quorum (`runGatherRound` aborts the straggler's signal)
-under `abandoned`,
+B687 counted a call that the round cut after quorum (`runGatherRound` aborts the straggler's signal) under `abandoned`,
 which adds to neither `asked` nor `threw`,
 so a seat could never be withheld for slow calls.
 That protection is right for a reasoning model caught mid-thought,
@@ -155,8 +152,7 @@ and the refusal of a withheld seat says `after all N asks failed (X threw, Y end
 
 Red cases:
 `seat-tally-silent.unit.test.ts` (tally,
-wrapped client and a `runGatherRound` reason case)
-and `abandon-silence.unit.test.ts`,
+wrapped client and a `runGatherRound` reason case) and `abandon-silence.unit.test.ts`,
 both failing on the missing export and on the old count.
 
 Not recovered:
@@ -354,8 +350,7 @@ That is not a defect:
 the owner ruled on 2026-10-22 that launches need not be aligned to NeuralWatt's day.
 The editors were `hf:zai-org/GLM-5.3-Flash` (served by NeuralWatt only),
 `glm-5.3` (Hyper,
-whose balance was empty)
-and `deepseek-v4.1-flash` (called directly,
+whose balance was empty) and `deepseek-v4.1-flash` (called directly,
 wet),
 so one editor was reachable.
 `xiaomi/mimo-v2.6-flash` is a checker only (measured) and was never reached.
@@ -421,10 +416,8 @@ and two holds that each cure a bench alone.
 Cache versions:
 none moved.
 `git log --extended-regexp -G '_CACHE_VERSION = [0-9]+'` over `495341919a^..263312b539`
-(the D4 and E2 commits)
-and over `263312b539..581597e62d`
-(the fix rounds and the main they merged)
-lists no commit,
+(the D4 and E2 commits) and over `263312b539..581597e62d`
+(the fix rounds and the main they merged) lists no commit,
 and the same search over `c265e8df95~1..c265e8df95` lists that commit
 (it set `SLICE_CACHE_VERSION = 44`),
 so the search can find a bump.
@@ -715,8 +708,7 @@ or says the providers left meet every floor without the provider.
 An info line says a set-aside give-up is back in force.
 
 What the corrected rule costs,
-measured on the roster of 2026-10-25
-by a scratch script over `unmetBenchFloors`
+measured on the roster of 2026-10-25 by a scratch script over `unmetBenchFloors`
 that counted,
 for each given-up provider and each set of the other providers (Bedrock off),
 the sets that meet every floor without it,
@@ -775,8 +767,7 @@ For the waits,
 each of the 58 distinct minutes between 00:34 UTC and 06:05 UTC on 2026-10-23 is matched to the last reading at or before its end:
 all 58 are held.
 The corrected rule takes the one wait that comes before the give-up
-(a give-up needs a refusal after a waited-out cooldown)
-and none after it:
+(a give-up needs a refusal after a waited-out cooldown) and none after it:
 1 wait against the 58 measured.
 The pass is one entry,
 so the count is for one entry.
@@ -843,8 +834,7 @@ a provider that served after its cooldown is waited for each time,
 a refusal that states its return is waited for each time,
 and a second entry waits once),
 `670d3cf8cd` (the logic moved to `provider-budget-refusal-holds.ts`
-to keep `provider-budget.ts` under its 300 code lines)
-and `d64365b29f` (the source-scan findings).
+to keep `provider-budget.ts` under its 300 code lines) and `d64365b29f` (the source-scan findings).
 Round 2:
 `cd0e879442` (the Synthetic-alone case as its own pinned case
 and the wet-alternative case beside it over NeuralWatt,
@@ -863,22 +853,19 @@ and NeuralWatt beside it read `expected 1 to equal 3` waits),
 `c15b734fb5` (the floor source and its tests),
 `844cf137f8` (the router's roster case),
 `b12fbab84e`,
-`2d50a30231` (a merge of `origin/main`)
-and `3a706a1b7b`.
+`2d50a30231` (a merge of `origin/main`) and `3a706a1b7b`.
 Round 4:
 `7fa07e4943` (the red;
 the state of XingZ6020 reads `expected 3 to equal 1` waits on the parent,
 the DeepSeek and NeuralWatt cases that round 3 pinned at three waits now state one and fail the same way,
-and the budgets case with floors that stay unmet beside Synthetic reads
-`expected 300000 to equal 0` for the cooldown),
+and the budgets case with floors that stay unmet beside Synthetic reads `expected 300000 to equal 0` for the cooldown),
 `1a5ab1bd0c` (the fix,
 with the pins that pass on the parent:
 Hyper refusing beside NeuralWatt keeps waiting every time,
 Synthetic refusing beside a wet Xiaomi that writes nothing is not ended),
 `e22924fc78` (a duplicate-body finding),
 `0cb74dd0fb` (two cases of the decision's own unit test,
-for the mutants that survived the other cases)
-and the merge of `origin/main`.
+for the mutants that survived the other cases) and the merge of `origin/main`.
 Two slips of round 2 stay on record:
 the red `92088c6a8e` failed `lint:types` as well as its assertions
 (its Xiaomi case passed `writing` to a function that did not take it yet),
@@ -922,8 +909,7 @@ the Xiaomi case of the run client and the roster case of `run-providers-writing.
 M16 (b) dropped (the decision's unit file,
 the set-aside file,
 the Hyper case of the run client and the floors case of `run-providers-writing.unit.test.ts`),
-M17 (b) read as "the return lifts any unmet floor"
-(first only the run client cases;
+M17 (b) read as "the return lifts any unmet floor" (first only the run client cases;
 the unit case of one floor lifted and one left unmet was added in `0cb74dd0fb` and now fails for it too),
 M18 the floors read with the provider absent in both views (the decision's unit file,
 the set-aside file,
@@ -972,8 +958,7 @@ no ledger file is read).
 The other cases of the round that move a fake clock
 (`run-seats-cooldown-repeat.unit.test.ts`,
 the set-aside file,
-`run-providers-writing.unit.test.ts`)
-refuse and tick one step after another over stub meters,
+`run-providers-writing.unit.test.ts`) refuse and tick one step after another over stub meters,
 so no real read lies between a refusal and its hold;
 each ran singly with a 30 ms delay on every file read and passed.
 Three real-clock waits stayed in tests at `c6185d4086`:

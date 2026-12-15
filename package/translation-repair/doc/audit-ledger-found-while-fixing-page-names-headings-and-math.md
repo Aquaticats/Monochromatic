@@ -21,8 +21,7 @@ Measured over the newest settled artifact of 39 entries (`~/temp/agent/audit-glo
 of 279 Latin tokens the originals write that ship,
 16 ship in two casings away from a sentence start,
 and reading where each minority form stands (the character before it,
-never the token) shows
-most sit inside a URL or path,
+never the token) shows most sit inside a URL or path,
 or open a quoted line after `>` (XingZ60's `Z60` among them);
 the mid-sentence ones are ordinary English words,
 where casing follows grammar and titles.
@@ -71,8 +70,7 @@ caught both.
 Found as:
 Reading the glossary's heading reader beside the page title spans' while fixing H16.
 `headingsOf` (`page-name-glossary.ts`) read ATX headings only,
-so an archive's rendering of an HTML heading
-never reached the sheets as a page name.
+so an archive's rendering of an HTML heading never reached the sheets as a page name.
 Measured at the pin (`~/temp/agent/audit-glossary-fix/x20-html-headings.mjs`):
 3 of 92 pairs carry HTML headings with Han in the original,
 13 headings;
@@ -99,8 +97,7 @@ six source pages at the pin carry one.
 No pass that rewrites prose
 (the typography restore,
 the Canadian forms passes,
-the prose masks)
-has been checked inside a formula,
+the prose masks) has been checked inside a formula,
 so a prime curled or a word respelled inside one would ship unseen.
 Fix:
 census every math pair in the sources,
@@ -118,8 +115,7 @@ What the census found:
     (`@mdx-js/mdx` 3.1.1 with `remark-math` 6.0.0,
     the versions its lockfile resolves,
     installed in `~/temp/agent/x21-math/` and run after the site's own rewrite of HTML comments into JSX comments,
-    `census.mjs`)
-    finds no math node in any of the 92 sources or archive translations at the pin,
+    `census.mjs`) finds no math node in any of the 92 sources or archive translations at the pin,
     nor in any of the 273 settled pages under the agent runs
     (the package's own runs roots hold artifacts but no written pages).
     A planted file holding a formula,

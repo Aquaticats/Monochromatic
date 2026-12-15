@@ -15,8 +15,7 @@ which lists every file of this record.
 Red in `8f0d7dd6f`,
 fixed in `2e02fbd4e`.
 
-Found on 2026-10-05 (UTC)
-by the second review of the trial's added cases (its finding 3).
+Found on 2026-10-05 (UTC) by the second review of the trial's added cases (its finding 3).
 `assertFinalNaturalnessComplete` (`corpus-run/final-naturalness-completeness.ts`)
 opened with a branch for a consolidation that never ran:
 it returned without a word where the contest had not run either,
@@ -240,8 +239,7 @@ Recurrence:
 Red in `81ad0add4`,
 fixed in `0b687fbdf`.
 
-Found on 2026-10-05 (UTC)
-by the first review of the trial's added cases (its finding 4),
+Found on 2026-10-05 (UTC) by the first review of the trial's added cases (its finding 4),
 behind a case pinning the answer.
 `seatThatWon` (`corpus-run/editor-width-contest.ts`) reads which seat won
 from the shipped producer and the shipped text,
@@ -260,8 +258,7 @@ The fix:
 the branch is `throw new Error('unreachable: …')`,
 naming the composite whose text is neither seat's and why the slate cannot hold one,
 with a `@throws` line.
-The case that pinned `none` is replaced by
-"REFUSES A COMPOSITE WHOSE SHIPPED TEXT IS NEITHER SEAT'S,
+The case that pinned `none` is replaced by "REFUSES A COMPOSITE WHOSE SHIPPED TEXT IS NEITHER SEAT'S,
 since the two seats are the only composites on the slate and a winner ships one of their patches",
 which asserts the class and the whole message
 and failed on the lead's red tree.
@@ -281,8 +278,7 @@ Fixed in `0b687fbdf`,
 with no red case,
 since the state cannot be built without a cast.
 
-Found on 2026-10-05 (UTC)
-by the first review of the trial's added cases (its finding 3),
+Found on 2026-10-05 (UTC) by the first review of the trial's added cases (its finding 3),
 behind a case that reached the arm through an `as unknown as` cast.
 `judgeParagraph` (`refine-eligibility.ts`) skipped a paragraph standing outside the body zone,
 with the reason `not-body-zone`.
@@ -313,8 +309,7 @@ no verdict is kept for a fixture production cannot build.
 Changed in `94de8258e`,
 a refactor with no red case.
 
-Found on 2026-10-06 (UTC)
-in the whole-suite coverage census taken at `65bd3a645` (`census-5RzoUC`).
+Found on 2026-10-06 (UTC) in the whole-suite coverage census taken at `65bd3a645` (`census-5RzoUC`).
 B227 closed fourteen branch chains over a union with a call to a helper,
 `refuseUnhandledMember`,
 which threw a plain `Error`.
@@ -433,8 +428,7 @@ Rows E,
 F and H of the probe
 (unlocated only,
 kept-floor only,
-untouched under a winner)
-print no `because=` clause,
+untouched under a winner) print no `because=` clause,
 as the header says,
 and the counts are then the only account.
 

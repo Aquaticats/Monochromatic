@@ -55,8 +55,7 @@ an HTML comment inside a paragraph is no wording,
 and lengths count code points where the first draft counted UTF-16 units.
 
 The `repeat-census` task (read-only,
-spends no quota) reruns the design's line reading
-beside the package's detection over the 92 pinned entries.
+spends no quota) reruns the design's line reading beside the package's detection over the 92 pinned entries.
 At `7bd373eb3f` the line reading finds 76 groups on 48 pages
 (68 maximal,
 8 refrain);
@@ -136,8 +135,7 @@ A place the majority keeps for its context,
 a tie,
 no majority,
 a gather below quorum
-and an unlocated quote
-leave the page as it stands,
+and an unlocated quote leave the page as it stands,
 recorded.
 Each changed slice passes every floor with its current wording as incumbent,
 a slice where the archive stands included,
@@ -184,8 +182,7 @@ fixed in `36ada23b21`.
 
 Periodic text,
 a repeat nested in a longer one that fewer places share,
-and a refrain frame over clauses a maximal repeat covers
-each yielded groups whose occurrences overlap,
+and a refrain frame over clauses a maximal repeat covers each yielded groups whose occurrences overlap,
 so the consistency pass would have spliced two renderings into one span.
 `disjointRepeatsOf` (`repeat-groups-overlap.ts`) keeps the group covering the most wording code points,
 drops any group whose occurrence shares a character with a kept one,

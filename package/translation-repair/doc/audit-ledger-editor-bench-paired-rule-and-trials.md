@@ -83,8 +83,7 @@ and the simulation stays under it.
 The smallest difference chosen with chance 0.8,
 at 88 trials and a correlation of 0.5,
 is 25.0 points when medium fixes half (23.4 with a share of one half),
-20.5 points at seven in ten (19.6)
-and 13.7 points at eighty-five in a hundred (13.5).
+20.5 points at seven in ten (19.6) and 13.7 points at eighty-five in a hundred (13.5).
 A smaller difference cannot be told apart by this bench.
 The fewest shared trials the read step accepts,
 `MIN_SHARED_TRIALS`,
@@ -343,8 +342,7 @@ a bound of 0.05 for the pair):
 The simulation (`editor-fidelity-paired-null.test-fixture.ts` and its two sibling fixtures)
 gives each trial of a unit an entry anchor with chance the square root of the correlation,
 a draw shared by the arms with chance 0 or one half,
-and for a trial asked again
-the arm's first answer with chance `agreement` and a fresh draw otherwise.
+and for a trial asked again the arm's first answer with chance `agreement` and a fresh draw otherwise.
 The agreement of a Sonnet card with itself on one trial is not measured,
 so every figure is given for 0,
 one half,

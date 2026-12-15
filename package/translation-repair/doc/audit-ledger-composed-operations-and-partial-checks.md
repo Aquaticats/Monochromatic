@@ -124,8 +124,7 @@ and nothing under `src` keys an archive review reply.
 The other callers of `introducedFootnoteFindings`
 (`assembly-integrity.ts`,
 `assembly-structural-withdrawal.ts`,
-`corpus-run/page-footnote-integrity.ts`)
-each read a whole spliced page,
+`corpus-run/page-footnote-integrity.ts`) each read a whole spliced page,
 so the archive review was the one reading a part.
 
 A correction on the way.
@@ -146,8 +145,7 @@ and `git diff` printed nothing after the restore.
 The full suite on `5695cd5be`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,506 PASS lines and no FAIL line.
+with the worktree clean) printed 1,506 PASS lines and no FAIL line.
 
 Calls made here are open to veto:
 
@@ -253,8 +251,7 @@ and the reader's continuation off failed the continuation cases in the reader's 
 The full suite on `3788e8223`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,508 PASS lines and no FAIL line.
+with the worktree clean) printed 1,508 PASS lines and no FAIL line.
 
 Calls made here are open to veto:
 
@@ -278,8 +275,7 @@ fixed in the commit adding this entry.
 `verdictOf` (`reference-attest-verdict.ts`) looked for an item's reference quote in the whole reference line,
 so a quote of the page's address,
 of the head's own "reference 1",
-or of the lookup's note on a page it could not fetch or read
-verified as if the page had stated it.
+or of the lookup's note on a page it could not fetch or read verified as if the page had stated it.
 B25 left this open because a title may hold any separator,
 so the body cannot be cut from the line;
 B28's `referencePageTexts` had since read a page's statement as everything after the address,
@@ -391,10 +387,8 @@ Each has its red case in `image-ocr.unit.test.ts`.
 
 Recurrence:
 `mistake-prevention.md`,
-"File names derived from an input"
-for the extension,
-and "Refusals inside a composed operation"
-for the missing transcript.
+"File names derived from an input" for the extension,
+and "Refusals inside a composed operation" for the missing transcript.
 
 ## B162: a rewrite the atom gate refused left no finding
 
@@ -439,8 +433,7 @@ worded without the values it compared.
 Red in `7f99edb6a`,
 fixed in `17646f215`.
 
-Found on 2026-10-05 (UTC)
-by the agent that fixed B148,
+Found on 2026-10-05 (UTC) by the agent that fixed B148,
 reading the reading pair's contract.
 `readImagePair` (`image-reading-pair.ts`) says every reader failure but an abort is contained,
 and awaited `readOcr` with no `try`;
@@ -500,8 +493,7 @@ Recurrence:
 Red in `1e444543d`,
 fixed in `2b0bfad75`.
 
-Found on 2026-10-05 (UTC)
-by the refine-lane review,
+Found on 2026-10-05 (UTC) by the refine-lane review,
 and left by the fix of B162.
 `runRefineStage` (`refine-stage.ts`) applied each rewriter's operations and read only the ones the patch applied.
 A rewrite that came out as the paragraph it replaces was refused by the patch as `unchanged-region` and dropped,
@@ -663,8 +655,7 @@ and the combined text showing a reader nothing.
 `CompositeContribution.changed` now numbers the composite's lines,
 which the judges' sheet reads as `coversLines`,
 and the note on that sheet (`COMPOSITE_ASSESSMENTS_NOTE`,
-`archive-block-selection-evidence.ts`) and the TSDoc of
-`coversLines` now say what a removal is credited with.
+`archive-block-selection-evidence.ts`) and the TSDoc of `coversLines` now say what a removal is credited with.
 The red commit's case for a hunk that removes a line and adds one before the last line expected the log to say
 "before line 4",
 and the fix commit corrects it to "after line 3",

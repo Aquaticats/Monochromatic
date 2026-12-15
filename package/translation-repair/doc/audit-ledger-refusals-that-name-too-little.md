@@ -23,8 +23,7 @@ so that message is all a `TALLY` line prints (`refusalText`),
 and the cause it carried for a filesystem or parse failure was never shown.
 An operator could not tell a corrupted record from a format change from a full disk,
 and the one refusal case
-(reply text 7)
-asserted the class alone,
+(reply text 7) asserted the class alone,
 so it passed whichever check fired.
 
 Fixed (`2d3b02c45` red,
@@ -653,8 +652,7 @@ With the throw and without the load-time start 13 failed,
 and none fail after the change.
 Three of the 13 had passed on the base only because the degraded report happened to match what they expected:
 "reports ambiguous spreads without a fix when no type is available",
-"reports no-useless-spread when violated" and
-"reports prefer-spread when violated".
+"reports no-useless-spread when violated" and "reports prefer-spread when violated".
 
 Recurrence:
 `mistake-prevention-guards-searches-and-claims.md`,
@@ -718,8 +716,7 @@ It carried no provider.
 `zheermao14` logged three Bedrock seats as
 `SEAT CREDENTIAL REFUSED google.gemma-4-31b: refused by SyntheticHttpError with HTTP 401 (the provider said: "...The security token included in the request has expired...")`,
 which reads as a Synthetic refusal,
-and the line's remedy was only
-"Renew the credential for this seat's provider before the next run",
+and the line's remedy was only "Renew the credential for this seat's provider before the next run",
 naming neither the provider nor the other valid course,
 which the owner had already chosen for Bedrock:
 not renewing,
@@ -733,11 +730,9 @@ the shared helpers that build it
 `failureForReply`,
 `requireNoStreamError`,
 `requireWholeAnthropicMessage`,
-`extractAnthropicCompletion`)
-take the provider as a parameter with no default.
+`extractAnthropicCompletion`) take the provider as a parameter with no default.
 `exchangeFailureText` renders `refused by ProviderHttpError from <provider> with HTTP <status>`,
-and the seat line reads
-`SEAT CREDENTIAL REFUSED <model> on <provider>: ...`,
+and the seat line reads `SEAT CREDENTIAL REFUSED <model> on <provider>: ...`,
 ending with both courses:
 renew that provider's credential before the next run,
 or leave it,
@@ -803,8 +798,7 @@ fixed on 2026-10-19 (UTC),
 a rename with no change in behaviour.
 It closes the second item B692 left open.
 
-The type `SyntheticClient` in `provider/src/chat-contract.ts`
-was the client surface every driver consumes,
+The type `SyntheticClient` in `provider/src/chat-contract.ts` was the client surface every driver consumes,
 and the routed client that spans every provider was typed with it
 (`run/src/corpus-run/run-config.ts`),
 so a reader of a driver's signature took the routed client for Synthetic's.

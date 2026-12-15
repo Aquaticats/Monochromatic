@@ -10,8 +10,7 @@ paired marks,
 the parse,
 lists of shapes where the parser decides
 and quotes.
-Pairing and offsets by position are in
-[their own file](mistake-prevention-pairing-and-offsets-by-position.md).
+Pairing and offsets by position are in [their own file](mistake-prevention-pairing-and-offsets-by-position.md).
 
 Part of [Preventing this package's mistakes](mistake-prevention.md),
 which lists every file of this record.
@@ -71,8 +70,7 @@ is named in the scan's exemptions with why.
 A test whose domain reaches past the first plane
 (Han beyond the unified block,
 `\p{L}` or any general category,
-case)
-takes a whole character:
+case) takes a whole character:
 `for...of` over the text,
 or `codePointAt` and `codePointBefore` from `code-points.ts` where the scan keeps UTF-16 offsets,
 stepping by the character's length.
@@ -219,8 +217,7 @@ because each site asked whether it changed anything by bytes,
 or by bytes and one rewrap of the base (ledger B26).
 A reviewer's sentence-long quote of a screenshot transcript was dropped as unanchored,
 because the transcript keeps the picture's line breaks
-(the readers are told to preserve them)
-and the quote,
+(the readers are told to preserve them) and the quote,
 written as the sentence,
 had none (ledger B715).
 
@@ -321,8 +318,7 @@ The rule:
 a change made to a model's answer before it ships is made where the lane first holds the answer,
 before any check reads it,
 so every check reads the bytes that ship.
-A step that must change the text after the checks (a wrap)
-is held by a test to layout alone,
+A step that must change the text after the checks (a wrap) is held by a test to layout alone,
 or the checks run again after it.
 A module that says where it is applied names each call site,
 and a lane that starts reading a wire adds itself there.
@@ -377,8 +373,7 @@ one character's class.
 Text read off the assembled page is a lane's wording wherever a lane replaced the slice,
 and is asked the same question.
 A test of such a check carries an invisible character `trim()` keeps
-(`U+200B`)
-and one no fold removes
+(`U+200B`) and one no fold removes
 (`U+3164`),
 spelled as escapes.
 
@@ -606,8 +601,7 @@ and two readers of one construct share one predicate that a test checks against 
 The nesting measure skipped fenced stretches the parser reads no fence for,
 and took a line mixing stars and hyphens for a thematic break (ledger B321,
 B322);
-an editor's edit and the join of two slices that each read alone
-nested past the bound where no gate read them,
+an editor's edit and the join of two slices that each read alone nested past the bound where no gate read them,
 and each ended a chunk or a document (ledger B320,
 B323).
 A page opening with a byte order mark read its front matter as body (ledger B324),
@@ -636,8 +630,7 @@ The rule:
 a question about what a passage's blocks are
 (how many quotes,
 which kind a block is,
-what a container holds)
-is asked of the parse the floor reads
+what a container holds) is asked of the parse the floor reads
 (`readPageSkeleton` or `readSliceSkeleton`),
 never of a blank-line split or a first character.
 A reader in a page pass reads the page grammar (`proseBodyTree`);
@@ -680,8 +673,7 @@ so that no offset moves and no comment's words are read.
 The same holds on a provider's wire:
 which frame a payload is
 (the terminator,
-an error event)
-is read off the parsed frame's `type`,
+an error event) is read off the parsed frame's `type`,
 never found as a word in the payload's text,
 and a reader is checked against every frame kind its protocol's current documentation lists.
 A text is parsed in its own grammar:
@@ -852,8 +844,7 @@ and a mark one markup character past the words was recorded by none of them (led
 Widening the shared letter test for the pass reached the glossary,
 quote locating,
 alignment and the other callers of the package (ledger B523),
-and an oracle written from the rule text then found the pass reading a mark as an apostrophe
-beside another script,
+and an oracle written from the rule text then found the pass reading a mark as an apostrophe beside another script,
 a symbol or a pictograph,
 past a `)` or a `"`,
 and past a lone `_` that the parse does not make emphasis (ledger B536 to B538).
@@ -874,8 +865,7 @@ B564 to B567,
 B574,
 M208).
 A leading straight mark before a word of a closed list of elisions was curled to `’` whether or not it was paired,
-and a quotation that begins with such a word shipped `’Tis the season,'`
-with its closing mark straight (ledger B563,
+and a quotation that begins with such a word shipped `’Tis the season,'` with its closing mark straight (ledger B563,
 B568,
 M207).
 Then the word test at a span edge and the pairing context of typography read the written text
@@ -928,8 +918,7 @@ escapes (a backslash and the character it escapes show as that character),
 character references (one that decodes to a quotation mark makes the page unavailable for every gain),
 every white space that the proof's own test holds,
 line breaks inside a paragraph (a single one shows as a space),
-and container markers at the start of a line (they show as nothing)
-(ledger B557,
+and container markers at the start of a line (they show as nothing) (ledger B557,
 B564 to B567,
 B574,
 M208).

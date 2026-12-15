@@ -74,11 +74,9 @@ the italic pass keeps a nested span only where it opens first
 and names only the spans it writes;
 and the URL trim steps back to its cut and slices once.
 The whole unit suite at `66b77b040` prints 1,472 PASS lines and no FAIL line.
-With the old copying fold put back in `respaceList`
-the guard's package case failed
+With the old copying fold put back in `respaceList` the guard's package case failed
 ("expected [ …(9) ] to deeply equal [ …(8) ]"),
-and with the helper's refusal disabled
-its two refusal cases failed and nothing else;
+and with the helper's refusal disabled its two refusal cases failed and nothing else;
 both were restored.
 The first whole-suite run of the splice change failed the message inventory alone,
 since the new error class was unlisted;

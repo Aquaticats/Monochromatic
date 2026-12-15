@@ -11,18 +11,14 @@ the owner's answers of the same day
 ("Allow two checkers",
 "Keep waiting for half",
 "Two judges must name it",
-"Ship the slate's wording" and
-"Ship the slate's pick (Recommended)"),
+"Ship the slate's wording" and "Ship the slate's pick (Recommended)"),
 the lead's rulings on the findings of the independent re-checks,
 the tie of a challenge round across every offered candidate,
 and the page title.
 Notes for round 3 also stand in B902 and B906 of this file.
-Round 4 (B917 to B919) is in
-[the weight floors removed, round 4](audit-ledger-weight-floors-removed-round-four.md).
-The rulings are quoted in
-[votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md)
-and referenced from
-[shipping and the archive](design-commitments-shipping-and-the-archive.md).
+Round 4 (B917 to B919) is in [the weight floors removed, round 4](audit-ledger-weight-floors-removed-round-four.md).
+The rulings are quoted in [votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md)
+and referenced from [shipping and the archive](design-commitments-shipping-and-the-archive.md).
 
 Part of [Audit ledger](audit-ledger.md),
 which lists every file of this record.
@@ -159,8 +155,7 @@ and the document-level dominance block is report-only
 not blocking" and adds a finding),
 so no block discards a translation.
 The wording of the TSDoc in `archive/src/non-translation-evidence.ts` before commit `1439ea1e5a`,
-that a false block
-"still discards a faithful translation whole",
+that a false block "still discards a faithful translation whole",
 overstated this and was corrected in that commit series
 (finding F1 of the first independent re-check).
 What was measured at two votes:
@@ -172,8 +167,7 @@ Two facts that sentence leaves out (finding F7 of re-check 2):
   (the run directories `translation-repair-runs`,
   `translation-repair-runs-pass13`,
   `translation-repair-runs-pass14`,
-  `round-one-archive` and `round-two-archive` of the scratch copies)
-  holds statuses `repaired`,
+  `round-one-archive` and `round-two-archive` of the scratch copies) holds statuses `repaired`,
   `accepted`,
   `rejected` and `needs-human` and no block,
   and no artifact stores the wire-level critic votes,
@@ -204,9 +198,7 @@ five consolidations (slices 13,
 14,
 33,
 44 and 84,
-log lines 17855 to 20299) shipped after
-`consolidate gate: 1/7 usable, settled on neither, ships standing`
-followed by
+log lines 17855 to 20299) shipped after `consolidate gate: 1/7 usable, settled on neither, ships standing` followed by
 `settled on neither over an ineligible standing, so the proposal the slate chose ships (1 usable ballot)`.
 The gate itself could not ship `consolidated` on one ballot,
 because `settleGateBallots` needs `CONSOLIDATE_GATE_QUORUM` (2) ballots for a rendering.
@@ -221,8 +213,7 @@ that could not settle,
 for cost,
 and kept the four slices of `XingZ6020` (13,
 44,
-67 and 69) that read a slate reach of 1 with a withheld ineligible
-standing "as they were,
+67 and 69) that read a slate reach of 1 with a withheld ineligible standing "as they were,
 because skipping would change the text that ships".
 That fix addressed the purchase of rounds and not the shipping rule,
 so it did not reach this path:
@@ -395,8 +386,7 @@ with the accepted issues of the new tally fed to the code of this tree:
 - The non-translation standing:
   slices 68 and 69 (two votes each,
   both critics heard,
-  not contradicted)
-  stand at two and did not at three.
+  not contradicted) stand at two and did not at three.
   The document dominance stays unblocked:
   835 of 32,887 target characters stand (2 slices),
   and 73 slices anchor translated content.
@@ -474,8 +464,7 @@ with the reading kept:
 - The assumption in the window trial (B901).
 - The tie of a challenge round across every offered candidate
   (`breakRunoffTie` in `translate-stage/src/translate-runoff-tie.ts`,
-  the tenth addendum of
-  `doc/decision/translation-repair-ineligible-standing.md`) shipped one by the fixed preference
+  the tenth addendum of `doc/decision/translation-repair-ineligible-standing.md`) shipped one by the fixed preference
   when this entry was written.
   It is the same class of path as the declined round,
   a choice on which no judge decided,

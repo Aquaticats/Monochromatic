@@ -52,8 +52,7 @@ and the failing lines of every red commit were kept as files apart from the comm
 - `e4871f05840ce82edef1eb2d4c6f6e1e64883cb1`,
   red:
   the regression (2 failing leaf cases);
-  its three cases asked for reader equality that no encoding gives for
-  a footnote in a container,
+  its three cases asked for reader equality that no encoding gives for a footnote in a container,
   which `83a717b45dca19419e4ce70e104cf1468682807a` corrects.
 - `83a717b45dca19419e4ce70e104cf1468682807a`,
   red:
@@ -174,8 +173,7 @@ and a source copy and a built copy of the module find the same hook.
 The 14-site test of `translation-repair-artifact` passes with it.
 Other parse sites (`parse-markdown-math.ts`,
 `gfm-block-ranges.ts`,
-`module-line-starts.ts`)
-do not call the hook,
+`module-line-starts.ts`) do not call the hook,
 so the fixture never arms a tree they build and answers every read of it.
 
 ### Limits named
@@ -537,8 +535,7 @@ For each text in scope the search encodes the text,
 reads the page with the strict grammar,
 and compares the reader of the page with the reader of the source (`readerOfPage` and `readerOfSource`,
 link targets aside).
-It then asks the page check (`readText` of `source-live-pairs.test-fixture.ts`)
-whether it finds a live construct,
+It then asks the page check (`readText` of `source-live-pairs.test-fixture.ts`) whether it finds a live construct,
 a refusal or a drop.
 It also takes a control for each different text:
 the same text with every `[^` written `[`,

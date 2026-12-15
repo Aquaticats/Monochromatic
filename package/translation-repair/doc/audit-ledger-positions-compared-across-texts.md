@@ -13,8 +13,7 @@ Found by T8's twentieth batch,
 red in `66927af39`,
 fixed in `339ce9118`.
 `restoreCollidingHeadings` (`corpus-run/heading-collision-restore.ts`,
-class forty-five)
-paired the page's headings with the original's and the archive's by position across the whole page,
+class forty-five) paired the page's headings with the original's and the archive's by position across the whole page,
 and checked only that the three totals agreed.
 A replaced slice that drops its heading and another that gains one leave the totals equal,
 while every heading between them sits one position off.
@@ -26,8 +25,7 @@ so the page would have carried that section as nothing,
 with a finding claiming a restoration.
 The probe through `guardPageAssembly`
 (`b20-shift-probe.mjs` in the audit's scratch folder,
-cat-themed)
-printed the empty row before the fix and none after.
+cat-themed) printed the empty row before the fix and none after.
 
 The restore now pairs by position only where every slice carries as many headings as its archive text;
 anywhere else the page is left for the publish guard.
@@ -43,8 +41,7 @@ and adds `pageTextOf`,
 one reader of a slice's page text that refuses a slice the map was not built from
 (`SliceNotOnPageError`,
 `4c0039a57`,
-naming the slice)
-in place of eight reads in six modules,
+naming the slice) in place of eight reads in six modules,
 six of which took a missing slice for empty text
 and two of which already threw without naming the slice;
 `70c8c8918` moves the last pass onto it.
@@ -69,16 +66,14 @@ Red in `26e24853e` and `3c35e130b`,
 fixed in `57920abed` and `5f059feff`.
 
 - `unifyHeadingSeries` (`corpus-run/heading-series-unify.ts`,
-  class sixty-eight)
-  numbered a slice's page headings from the original's numbered headings by position.
+  class sixty-eight) numbered a slice's page headings from the original's numbered headings by position.
   A page slice that dropped its first heading gave the third section the second's number:
   `### Part Three: Snowy` shipped as `### Part Two: Snowy`.
   Reading the archive's style the same way,
   an archive slice that opens with an interlude heading of its own had that heading read as the series' third,
   so the archive seemed to use two styles and its own "Part" style was lost.
 - `restoreContributorNames` (`corpus-run/contributor-name-restore.ts`,
-  class sixty-seven)
-  paired a slice's page headings with the original's titles by position,
+  class sixty-seven) paired a slice's page headings with the original's titles by position,
   though it already refused to pair signatures where the counts differed.
   A page slice that dropped its first heading had the signer's name written over the next section's title:
   `### Four: Doggo` shipped as `### Four: Maomao`.
@@ -134,8 +129,7 @@ red in `9c007f857`,
 fixed in `a70c074a3`.
 `advancingStructuralWithdrawal`
 (class fifty-eight,
-reached when no single withdrawal repairs the page)
-read where the strict grammar first stops on the page as assembled,
+reached when no single withdrawal repairs the page) read where the strict grammar first stops on the page as assembled,
 then where it stops on the page with one replacement withdrawn,
 and called the withdrawal advancing when the second offset was the larger.
 The two offsets index two texts:
@@ -160,8 +154,7 @@ and one inside the slice's own archive text stands where the slice begins.
 A withdrawal after which the grammar accepts the page is marked `cleared`
 and outranks any that only moves the refusal,
 since a grammar that stops at a page's very end
-(an expression left open)
-leaves the moved offset no later than the page's length.
+(an expression left open) leaves the moved offset no later than the page's length.
 The guard's finding names such a step as clearing the refusal.
 The arms the mapping added are cased in `c17feba5b` and `9244d67d3`.
 
@@ -474,8 +467,7 @@ Status:
 fixed on 2026-10-20 (UTC),
 red `074fd701f1`,
 fix `a9ed3d4ec3` (document-structure),
-`fe8c5c15a7` (typography)
-and `768b081ee5` (the callers),
+`fe8c5c15a7` (typography) and `768b081ee5` (the callers),
 pins `0d4a78bca0`,
 cache accounts `64d40cb4ff` and `bb7052ce9d`,
 source scan fix `53f8f409cf`,
@@ -484,8 +476,7 @@ gated as g128
 (145 steps exited 0,
 2608 `[PASS]` lines,
 no `[FAIL]` line,
-49 source scans pass)
-and landed with this entry.
+49 source scans pass) and landed with this entry.
 
 The cut of B708 shows each judge,
 critic and auditor the English with the notes between translators taken out,

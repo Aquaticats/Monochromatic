@@ -44,8 +44,7 @@ E1 to E4b,
 F0 to F4b,
 G6,
 K1 to K4,
-ZE to ZS)
-and the guard labels of the hand-backs are the sources' own too.
+ZE to ZS) and the guard labels of the hand-backs are the sources' own too.
 A path that starts with `src/` is under `package/module/translation-repair/` (moved on 2026-10-18 to the packages under
 `package/translation-repair`).
 Every function,
@@ -56,8 +55,7 @@ The names that only a review or a hand-back gives
 (test names,
 guard names,
 the helpers of test fixtures,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 No line numbers are cited,
 since the tree is still changing.
 
@@ -163,8 +161,7 @@ With the zero-width character directly after the word the pass refused for anoth
 
 The cause:
 `isRunUnit` in `src/consistency-closing-marks.ts` stepped over `HORIZONTAL_SPACE`
-(`src/consistency-markup-runs.ts`)
-and over nothing else that is invisible,
+(`src/consistency-markup-runs.ts`) and over nothing else that is invisible,
 so the run ended at the zero-width character.
 The header said that the run ends there,
 so the code did what its text said;
@@ -543,8 +540,7 @@ With a real grammar refusal in the first English
 a tag with a character that no name holds,
 an unclosed tag,
 a closing tag that closes nothing;
-`a < b` is no refusal)
-the pass keeps the receiving words of that English whatever stands beside them,
+`a < b` is no refusal) the pass keeps the receiving words of that English whatever stands beside them,
 even where no mark does,
 and the same English parsed carries the words.
 So the pass never carries a mark there,
@@ -757,8 +753,7 @@ Three shipped pages pin it:
 W8a (a chosen place that ends in the reference:
 every place `kept-current`),
 W8b (a far reference:
-every place `kept-current`)
-and W8c (the `&amp;` control:
+every place `kept-current`) and W8c (the `&amp;` control:
 every place carried).
 They pass on the unchanged code,
 as they must.
@@ -789,8 +784,7 @@ U+00A0,
 U+2060,
 U+180E,
 U+202F,
-U+2007 or U+200C
-the raw page parse holds one paragraph,
+U+2007 or U+200C the raw page parse holds one paragraph,
 the parse after `maskInvisibleLines` holds two,
 and the run returned no mark.
 The header of `src/mask-invisible-lines.ts` says that CommonMark merges these lines,
@@ -809,8 +803,7 @@ the run reads a line made only of invisible or non-ASCII space characters as ins
 and refuses the gain.
 
 Fixed.
-`textBlocksOf` in `src/consistency-paragraphs.ts` calls `parseSliceBody`
-with `invisibleLines: 'text'`
+`textBlocksOf` in `src/consistency-paragraphs.ts` calls `parseSliceBody` with `invisibleLines: 'text'`
 (the new type `InvisibleLinesReading` and the parameter of `src/parse-slice-body.ts`,
 default `'blank'`),
 so the paragraph goes on through such a line as CommonMark and the renderer read it.

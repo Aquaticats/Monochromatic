@@ -26,8 +26,7 @@ two short-prompt samples for each model and no spread measured:
 a fifth under the slowest measured call.
 It is a floor to size a deadline by and not a prediction.
 
-The longest pause between stream events (`maxGap` in `reportStreamProgress`) over the six calls was
-40,
+The longest pause between stream events (`maxGap` in `reportStreamProgress`) over the six calls was 40,
 112,
 1,990,
 3,429,

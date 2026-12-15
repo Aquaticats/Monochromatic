@@ -26,8 +26,7 @@ and `extractAnthropicCompletion` then refused it as a frame that is not JSON,
 after the ladder,
 so the call was lost with retries left.
 A frame holding that word as a value
-(a tool's name)
-passed too,
+(a tool's name) passed too,
 and on a stream cut before its end handed the fold half an answer.
 The stream's error event,
 which the documentation shows in place of the rest of a failing message,
@@ -53,8 +52,7 @@ since the error class promises to quote nothing from the body.
 
 The B23 census of fixed-word searches listed this site
 (`b23-needle-census.txt`,
-`anthropic-completion.ts:428`)
-and recorded no class for it.
+`anthropic-completion.ts:428`) and recorded no class for it.
 Its quotes bound the word,
 so as a word search it read as bounded;
 the defect was of another kind,
@@ -131,8 +129,7 @@ a provider's field is read as its documentation defines it;
 
 Found in T8's twenty-second batch,
 reading the stretch census-lxT62v lists cold at `anthropic-completion.ts:242`
-(a `content_block_delta` frame with no delta returned nothing)
-against the streaming documentation,
+(a `content_block_delta` frame with no delta returned nothing) against the streaming documentation,
 red in `7b5a9d2ac`,
 fixed in the commit adding this entry.
 The documentation gives every `content_block_delta` frame a `delta`,
@@ -215,8 +212,7 @@ and calls no completion reader
 `hyper-client.ts` reads the body with `extractAnthropicCompletion` after the retry ladder returns,
 so a body the reader then refused was logged with no unreadable frame.
 Now `readDelta` counts both,
-reading the routed field's raw value with a type check
-in place of `stringField`,
+reading the routed field's raw value with a type check in place of `stringField`,
 which cannot tell an absent field from an empty one.
 The count follows what the scanner reads,
 not what the reader refuses:
@@ -226,8 +222,7 @@ although the reader passes thinking over.
 A block start is read for its declaration alone,
 so one naming no index,
 carrying no block,
-or whose block names no type string
-yielded nothing it was read for and is counted too;
+or whose block names no type string yielded nothing it was read for and is counted too;
 the reader folding no block start has no bearing on this tally.
 The same red cases found that such a start at an index already declared
 kept the earlier declaration when it carried no block,
@@ -257,12 +252,9 @@ red in `4e82b6d7a`,
 fixed in the commit adding this entry.
 `usageOf` reported usage once any count series held a report,
 and `latestOf` read a series never reported as 0,
-so a stream that sent its completion count alone
-came back with a prompt count of 0 that nobody measured,
-and one that sent its prompt count alone
-came back with a completion count of 0.
-The same file's case for a stream reporting no count at all
-says why that matters:
+so a stream that sent its completion count alone came back with a prompt count of 0 that nobody measured,
+and one that sent its prompt count alone came back with a completion count of 0.
+The same file's case for a stream reporting no count at all says why that matters:
 a reader must tell a call that cost nothing from one whose cost went unreported.
 `readUsage` in `completion-shape.ts`,
 the OpenAI-compatible reader,
@@ -278,8 +270,7 @@ so a stream reporting one count alone now prints both as unreported
 where it printed the one count and a 0.
 The two captured streams the unit suite reads
 (Charm Hyper on 2026-08-24,
-OpenRouter's Messages endpoint on 2026-09-03)
-report both counts,
+OpenRouter's Messages endpoint on 2026-09-03) report both counts,
 and their cases pass unchanged.
 
 Calls made here are open to veto:
@@ -321,8 +312,7 @@ Measured:
 a probe on the built package
 (the real `createProviderBudgets` and `createRoutingClient`,
 stub meters with Synthetic wet and the others empty,
-a Synthetic caller refusing one call with a 429)
-asked Synthetic once and threw,
+a Synthetic caller refusing one call with a 429) asked Synthetic once and threw,
 holds all 0 ms,
 for a four-provider seat and a Synthetic-only one
 (`t8-par/b124/wet-refuser.mjs` in the audit scratch).
@@ -382,8 +372,7 @@ by the provider's errors page as the fixing agent read it:
 `authentication_error` (401),
 `billing_error` (402),
 `permission_error` (403),
-`not_found_error` (404)
-and `request_too_large` (413).
+`not_found_error` (404) and `request_too_large` (413).
 A `billing_error` so carries 402,
 which the provider-budget branches read as they read the plain one.
 Retried as before:
@@ -546,8 +535,7 @@ Older tail evidence now cut:
 a `hf:zai-org/GLM-5.2` first byte of 183755 ms,
 a pass-7 completion at 347099 ms and a mid-stream gap of 124992 ms
 (`doc/audit/stream-guards-first-production-traffic.md`,
-`doc/handover/translation-repair-history.md`)
-are longer than the new windows.
+`doc/handover/translation-repair-history.md`) are longer than the new windows.
 The first of them is only 3755 ms over the first-content window,
 so the widening does not clear it,
 and it is not meant to.
@@ -657,8 +645,7 @@ count correction `6eb6109ed7`,
 cache versions none.
 Found in the read of the corpus pass `XingZ6017`
 (23:05 UTC on 2026-10-21 to 03:34 UTC on 2026-10-22,
-build `2a336603bf`)
-and fixed in `w271`.
+build `2a336603bf`) and fixed in `w271`.
 The per-card window of this entry is open to the owner's veto.
 
 What the run showed:
@@ -779,8 +766,7 @@ The other six OpenRouter models in the logs
 `google/gemma-4-26b-a4b-it`,
 `minimax/minimax-m3`,
 `xiaomi/mimo-v2.6-flash`
-and `z-ai/glm-5.3-flash`)
-show no stream silent for 60 s or more,
+and `z-ai/glm-5.3-flash`) show no stream silent for 60 s or more,
 so none has the evidence and none gets a window.
 With the card window each of the 26 rounds ends its bad stream at 90 s and the retry answers in about 6 s,
 about 96 s per round instead of about 306 s;
@@ -849,8 +835,7 @@ so the grace can cut the last of them,
 and the bench of 7 with 3 seats unreachable of this entry needs 3 of its 4 live seats.
 The text of this entry stands as the record of 2026-10-22 before the answer.
 The change,
-the shape it does not reach (a bench of 3 with 1 unreachable)
-and the cache versions it moved are in B816
+the shape it does not reach (a bench of 3 with 1 unreachable) and the cache versions it moved are in B816
 (`audit-ledger-short-benches-and-the-last-live-seat.md`).
 
 ## B810: a seat abandoned again and again is asked every round; the evidence rejects a hold
@@ -865,8 +850,7 @@ What the run showed:
 98 `abandoned 120000ms after quorum` lines:
 `inception/mercury-2.5` 52,
 `hf:Qwen/Qwen3.8-27B` 43,
-`deepseek-v4.1-flash` 2 and
-`minimax-m3` 1.
+`deepseek-v4.1-flash` 2 and `minimax-m3` 1.
 The tally counts an abandoned call as `abandoned` and in neither `asked` nor `threw` (B421,
 revised 2026-10-19),
 so no seat is withheld for it.

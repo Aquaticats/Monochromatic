@@ -34,8 +34,7 @@ fixed,
 2026-09-28.
 A census of every top-level function in the package's non-test source
 (`.cache/dead-functions.mjs` in the package,
-rolldown's parser)
-found one private function its file never names beyond its declaration
+rolldown's parser) found one private function its file never names beyond its declaration
 and one export no other file names;
 a control copy of the source with one planted function of each kind reported both.
 - `cb30e516e`:
@@ -104,8 +103,7 @@ by what they are:
   `stripStubMarkers`,
   `comparisonRowsEqual`,
   `laneContestChoiceMayShip`,
-  `groupNodesAligned` (production passes seals)
-  and `corroboratedCount` (replaced by the prober count,
+  `groupNodesAligned` (production passes seals) and `corroboratedCount` (replaced by the prober count,
   `83f913a65`).
   Two comments still name the generation wrapper as what runs at pass startup
   (`corpus-pass.ts`,
@@ -228,8 +226,7 @@ and the guard that went in red found `GAP_PENALTY` and `OPENROUTER_DECISION_IDS`
   it stood over a hand-listed roster type (`cc7ccfc00`),
   and since that type became an `Extract` over the served ids
   (`ea0024e3c`,
-  2026-09-16)
-  the conditional can never reach `never`;
+  2026-09-16) the conditional can never reach `never`;
   its runtime case asserts a literal `true`.
 - `SEATED_BEDROCK_JUDGES` and `SEATED_OPENROUTER_JUDGES`,
   read only by the seat tests,
@@ -414,8 +411,7 @@ Found by the eighth coverage batch (census-dUOMFS),
 behind B50:
 the settlement's exit for an absence the slate judging raised over a withheld standing
 (`consolidate-settle-judge.ts` returning it,
-`consolidate-settle.ts` keeping the archive on it)
-was cold,
+`consolidate-settle.ts` keeping the archive on it) was cold,
 and no input reaches it.
 The judging raises over a withheld standing only on a slate with no candidate and nobody heard;
 with a candidate it ships its preference past every decline,
@@ -457,8 +453,7 @@ Found by the eighth coverage batch (census-dUOMFS),
 at the driver's raise of `NaturalnessCompletenessError` for a polish of kind `unsettled`.
 No production code builds that kind:
 `rg` over `src` without tests finds only its definition and its readers,
-and `git show` of `consolidation-polish.ts` just before `0f1898942`
-shows the one construction that commit removed,
+and `git show` of `consolidation-polish.ts` just before `0f1898942` shows the one construction that commit removed,
 "remove the naturalness correction loop" of 2026-09-01.
 Its TSDoc kept it "for old records and defensive guards",
 but no record can carry it:
@@ -504,8 +499,7 @@ the repository's lint leaves `no-unused-vars` off
 and its TypeScript configuration leaves `noUnusedLocals` false.
 Four declarations were read nowhere:
 `SUPPORTING_READERS` and `NAME_QUOTE` (`archive-naming.test-fixture.ts`),
-`sliceCarrying` (`fidelity-damage.unit.test.ts`)
-and `withoutBreaks` (`semantic-wrap.unit.test.ts`),
+`sliceCarrying` (`fidelity-damage.unit.test.ts`) and `withoutBreaks` (`semantic-wrap.unit.test.ts`),
 the last two named only inside their own `@example`.
 Twenty-four fixture exports no other file imported,
 each read only inside its own fixture,

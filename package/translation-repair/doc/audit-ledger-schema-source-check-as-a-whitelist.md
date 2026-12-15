@@ -173,8 +173,7 @@ and a path that reaches a builder through a bound name makes that name a carrier
 The claim about G-C07a is wrong,
 and the entry titled "B866:
 the mutant G-C07a was called equivalent by an argument,
-and it is not"
-holds the correction:
+and it is not" holds the correction:
 the survivors this entry could call equivalent are five.
 The first run left 34 alive:
 the cases that the survivors called for are `7bb024afce`,
@@ -197,8 +196,7 @@ and B869 measures the file again.
 
 Prevention rule
 (replacing the one of B864):
-a check that backs a header over the real sources is a whitelist
-anchored at a boundary the language fixes
+a check that backs a header over the real sources is a whitelist anchored at a boundary the language fixes
 (a module load:
 the strings that name a module,
 and the chains of names that start at one),
@@ -276,15 +274,12 @@ which removes the `isFree &&` guard of the chain walk):
   The bodies of `dfa39ec39274531438ffcb7fabc74b8c520a33b0` and `edf6323eb3f9be2c197c33cfde140a2e527a7189`
   are not amended,
   and `git show --no-patch --format=%B` prints them.
-  The first says the mutant
-  "walks on from a name that stands for neither a builder nor a carrier and is bound,
+  The first says the mutant "walks on from a name that stands for neither a builder nor a carrier and is bound,
   which can reach no builder".
-  The second says a probe fixture of
-  "a nested object path,
+  The second says a probe fixture of "a nested object path,
   a static class member,
   a namespace of a module that carries no builder
-  and a member of a declared function"
-  gives "byte for byte the same places with and without the mutant".
+  and a member of a declared function" gives "byte for byte the same places with and without the mutant".
   What both leave out is the input that mattered:
   a member of a namespace whose module is outside the sources,
   stored in an object,
@@ -309,8 +304,7 @@ X3,
 X3b,
 X4,
 X7
-and X11)
-and 66 for the branches the round added.
+and X11) and 66 for the branches the round added.
 No row failed to apply,
 and none failed without naming a case.
 The first full run,
@@ -320,8 +314,7 @@ Their dispositions:
 
 - 14 got cases that pass against that code and fail under the mutant
   (`c0ab8ffe573abbbb7a21be8d6f667758b51ce0d2`);
-  among them are
-  a name bound by a `switch` case,
+  among them are a name bound by a `switch` case,
   a class expression and a parameter property;
   a `var` of a nested function and a `let` of a block,
   which do not bind the sender's name;
@@ -468,8 +461,7 @@ and `bd53c8d8fe3e9ea62cc7362d124c7263f1caa280`):
   (parentheses,
   assertions,
   a non-null mark,
-  an optional chain)
-  are read through.
+  an optional chain) are read through.
   Every other destination is `builder-result-outside-a-destination`,
   with the kind of node and the field.
 - A sender is a function of a module and one parameter of it,
@@ -609,8 +601,7 @@ Follow-up of fix round 18
   The listing adds files that pass a schema's arguments on and write none,
   the over-listing that was predicted and the ruling accepts.
 - A forwarder written as an arrow,
-  a function expression or a class method
-  is reported where it is written as `forwarder-in-undeclared-function`,
+  a function expression or a class method is reported where it is written as `forwarder-in-undeclared-function`,
   since no declaration names it for a caller to be listed by
   (red `eb67d3c766a6a82cc1801ae90fdf60dcb5651e66`,
   fix `781fab9e753ae3243a0cf8016da0a8a1a0f95cae`).
@@ -712,8 +703,7 @@ Follow-up of fix round 19
   Two flows are not followed,
   each with the reason the source shows.
   A name that reaches the builder through a field of `this`
-  (`this.args = args` read as `this.args`)
-  is a read of `this` whose value the walk does not model,
+  (`this.args = args` read as `this.args`) is a read of `this` whose value the walk does not model,
   and the check cannot tell it from any other field.
   A value thrown by a function that the `try` block calls is thrown where the walk reads no function body.
   Both are limits.
@@ -742,8 +732,7 @@ Follow-up of fix round 19
   `import B = A` was reported already.
 - A function written as an argument of a method that is none of the eight is reported
   (red `c1f5aeca8da411c03883fd08a2dbc85da6925389`,
-  fix `fe3967005565e46731910dc3b29236d8aafc6e73`)
-  as a callback that cannot be read:
+  fix `fe3967005565e46731910dc3b29236d8aafc6e73`) as a callback that cannot be read:
   `sort`,
   `findLast`,
   `findIndex`,

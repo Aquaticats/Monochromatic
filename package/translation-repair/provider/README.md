@@ -99,8 +99,7 @@ The groups that follow name the main ones.
   meter the 550 Wh a day the owner's NeuralWatt account covers on DeepSeek V4.1 Flash and GLM-5.3-Flash,
   because nothing reports what is left and overage is the owner's plan
   (`doc/decision/translation-repair-neuralwatt-provider.md`).
-  A durable ledger by NeuralWatt day (the 24 hours from the UTC time of day of the quota's
-  `current_period_start`,
+  A durable ledger by NeuralWatt day (the 24 hours from the UTC time of day of the quota's `current_period_start`,
   or of `TRANSLATION_REPAIR_NEURALWATT_DAY_START`),
   floored by the account's covered energy from `GET /v1/usage/by-model`
   (tracking aliases such as `nw-flash` included,
@@ -315,8 +314,7 @@ Build before testing:
 `mise run //package/translation-repair/provider:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/provider:test:unit`,

@@ -81,8 +81,7 @@ The corpus's own site and people's profiles
 (a GitHub user,
 a twitter handle,
 a bilibili space,
-a zhihu person)
-are never fetched:
+a zhihu person) are never fetched:
 they came back as repository names and page chrome.
 A page that could not be read is named on the sheet as such.
 The log prints `REFERENCE N <url>: success|error, <chars> chars, cached|bought`
@@ -102,12 +101,10 @@ Both quotes are checked as substrings with whitespace removed and quotation mark
 the archive quote in the archive
 and the reference quote in one reference line at a time
 (B25):
-an item naming a reference that does not state its quote
-is kept under the first one that does,
+an item naming a reference that does not state its quote is kept under the first one that does,
 and an item with a quote found nowhere is dropped.
 Items from distinct voices whose archive quotes overlap merge into one detail,
-and every verified detail then goes back to the same bench as a numbered yes-or-no candidate
-carrying both quotes
+and every verified detail then goes back to the same bench as a numbered yes-or-no candidate carrying both quotes
 (class forty-three,
 2026-09-17:
 on Mio26 four of five voices answered the open question with an empty list without reading,
@@ -176,8 +173,7 @@ since English verse legitimately expands.
 Since class forty-seven (2026-09-17) a line carrying nothing but quote markers is not content,
 and a Han line adjacent to an English line of the original
 (Latin letters,
-no ideograph)
-is owed no line of its own,
+no ideograph) is owed no line of its own,
 because that English line is its rendering:
 shi_Yumiaoya's farewell quotes a film line in Chinese with its English beside it,
 the archive carries the English once,
@@ -225,8 +221,7 @@ and partly inside the later one's
 (the HRT sentences in slice 10's paragraph,
 the "originally just" clause on slice 12's own line).
 The fold (`corpus-run/insertion-carried-anchor.ts`,
-`corpus-run/insertion-carried-decide.ts`)
-places each quoted region block by block:
+`corpus-run/insertion-carried-decide.ts`) places each quoted region block by block:
 every block must sit in a paired slice next to the carried one,
 the carrier is the neighbour holding the larger share of the quoted text (the earlier on a tie),
 and the sources must abut.
@@ -380,8 +375,7 @@ since an archive that merged two originals into one paragraph carries the second
 ## Explicit breaks under a substitute page block
 
 The deterministic rule owes a candidate the original's explicit line breaks
-(Markdown hard breaks or `<br/>`)
-where no archive rendering exists to choose otherwise,
+(Markdown hard breaks or `<br/>`) where no archive rendering exists to choose otherwise,
 since soft newlines render as spaces and a verse without its breaks reads as one paragraph.
 Until class forty-two (2026-09-17) that floor keyed on the whole slice's page text,
 and a page whose farewell paragraph stands where the original's poem quote stands has text,
@@ -442,8 +436,7 @@ so a lane can translate the heading word for word
 (XingZ616,
 2026-09-19:
 `Painted Capital`,
-`Impermanence`)
-while the archive signs the same person `HiYku` and `Ann`,
+`Impermanence`) while the archive signs the same person `HiYku` and `Ann`,
 or respell the archive's handle in the signature itself
 (`Huidu`).
 Since class sixty-seven the page assembly guard reads every heading and signature the page would carry
@@ -547,8 +540,7 @@ the original's blank-line separated blocks are counted against the archive's
 When the original writes more,
 at least that many of its blocks have no rendering of their own,
 and a source-only slice inside the roster found absent is admitted on that deficit,
-recorded as `insertion-container-deficit-admitted`
-with the slice,
+recorded as `insertion-container-deficit-admitted` with the slice,
 the container and the slices it spans,
 and both block counts
 (`package/translation-repair/insertion/src/corpus-run/insertion-container-deficit.ts`),

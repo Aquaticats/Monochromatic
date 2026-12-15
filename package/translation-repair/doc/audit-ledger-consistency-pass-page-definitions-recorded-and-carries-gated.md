@@ -17,8 +17,7 @@ The test commit is `f5dc1482dc` and the fix commit `7410c9948f`.
 
 The generation that followed,
 19,
-gates the stricter recount of containment and inline code that the sol review
-made necessary (B682).
+gates the stricter recount of containment and inline code that the sol review made necessary (B682).
 It was written on 2026-10-19 (UTC) from the notes of the port (`s245/w187-notes.md`).
 
 ## B665: generation 18 records the page definitions that move a slot
@@ -40,8 +39,7 @@ chosen by `definitionsMovingSlotOf` (`consistency-slot-definitions.ts`).
 `recordedRendering` in `pass-consistency-apply-record.ts` writes the field,
 `parseConsistencyRendering` reads it from generation 18 and refuses it before,
 and the recount (`expectedSlotOf` in `artifact-two-lane-read-consistency-span-slot.ts`,
-split out of the span reader to keep it under the line limit)
-reads the slot with the recorded definitions.
+split out of the span reader to keep it under the line limit) reads the slot with the recorded definitions.
 The predicate is `artifactGenerationRecordsDefinitions`.
 
 Field shape:
@@ -62,8 +60,7 @@ It records nothing where the span's slot is the same with no definitions at all,
 which is nearly every place,
 so a page's footnotes are not copied into each place.
 A whole footnote of several paragraphs is one entry.
-If the reduced set does not read back as itself through `pageDefinitionsOf`
-the whole set is recorded in its place.
+If the reduced set does not read back as itself through `pageDefinitionsOf` the whole set is recorded in its place.
 In the faithfulness check,
 `locateWords` and `slotInSpan` with `apostrophes: 'outside'` use the page only through `pageDefinitionsOf(page.text)`,
 so passing that string is exactly what passing the page was.
@@ -124,8 +121,7 @@ What changed:
 `assertCarriesRecount` takes the generation.
 A carry whose first count reached its quorum,
 gave no candidate a strict majority
-and names finalists under `runOffChoiceFinalistsOf`
-must record its `runOff` from generation 18,
+and names finalists under `runOffChoiceFinalistsOf` must record its `runOff` from generation 18,
 and is refused at `...carries[i].runOff` without it.
 Generation 17 and earlier read such a carry as it was written,
 since the runs of those generations asked the split and went no further.

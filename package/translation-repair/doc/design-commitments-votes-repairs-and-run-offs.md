@@ -20,8 +20,7 @@ which lists every file of these commitments.
   or with asked seats able to meet the bench quorum,
   nothing changes;
   in XingZ624's shape (5 of 8 asked,
-  2 refused) the confirmation decides on 2 of its 3 reachable voices
-  rather than closing `quorum-not-met` (ledger E3).
+  2 refused) the confirmation decides on 2 of its 3 reachable voices rather than closing `quorum-not-met` (ledger E3).
 - **A panel verdict gives its reason before its vote.**
   Owner,
   2026-09-27,
@@ -105,8 +104,7 @@ which lists every file of these commitments.
   Footnote references,
   link destinations,
   MDX expressions,
-  inline code and tags survive every edit
-  except a removal an addition issue names;
+  inline code and tags survive every edit except a removal an addition issue names;
   prose damage inside the quote stays with the checkers (ledger L4).
   Refined for quality,
   2026-09-28,
@@ -117,11 +115,9 @@ which lists every file of these commitments.
   an atom one edit drops and another edit of the same patch writes has survived;
   an MDX expression,
   inline code or tag the translation authored may be re-marked (same kind,
-  or into markup the source carries)
-  but never dropped;
+  or into markup the source carries) but never dropped;
   a footnote reference or link destination has no such excuse,
-  since a label or address is an identifier
-  no checker judges.
+  since a label or address is an identifier no checker judges.
   The addition removal stays the one licensed loss.
 - **A claim the panel settles at neutral asks for no edit;
   the sheets define every severity.**
@@ -138,8 +134,7 @@ which lists every file of these commitments.
   the panel votes down a claim naming nothing wrong and lifts a real defect filed neutral to minor.
   This refines the 2026-09-27 ruling "Major+ accuracy" without contradicting it:
   that ruling concerned accuracy claims other than additions,
-  and kept additions disputing "at any severity"
-  as the option's wording said;
+  and kept additions disputing "at any severity" as the option's wording said;
   an accepted addition can no longer settle at neutral,
   so in effect an addition disputes the archive from minor up,
   and one no supporter finds a defect in disputes nothing.
@@ -172,8 +167,7 @@ which lists every file of these commitments.
   for the run-off only;
   the forfeit of an undecided gate
   (2026-09-27,
-  "Slate's choice")
-  moves to majority too
+  "Slate's choice") moves to majority too
   (owner,
   2026-10-11:
   "Majority,
@@ -188,8 +182,7 @@ which lists every file of these commitments.
 - **A polish gate that ties ships the polished text.**
   Owner,
   2026-10-21:
-  "Polished text wins ties"
-  (full record in [the rulings of 2026-10-21](design-commitments-rulings-of-2026-10-21.md)).
+  "Polished text wins ties" (full record in [the rulings of 2026-10-21](design-commitments-rulings-of-2026-10-21.md)).
 - **Two answering judges decide;
   no weight floor stands in their way;
   one judge alone never decides.**
@@ -246,8 +239,7 @@ which lists every file of these commitments.
   The lead ruled that a page title settles only on a rendering two or more voices gave
   (a title one voice alone rendered,
   or a tie of one voice apiece,
-  stays unsettled)
-  and that a consistency round decides on two or more answering ballots,
+  stays unsettled) and that a consistency round decides on two or more answering ballots,
   and that the derivability probe and the restoration judge,
   which feed the benchmark scorecard only,
   stay as they are.

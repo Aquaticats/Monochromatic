@@ -84,8 +84,7 @@ and then searched the slice for that text:
 `lastIndexOf` in the closing half.
 A whole element of the same name in the same half slice
 (a closed `<details>` pair before the container's opener,
-or after its closer)
-holds the same text,
+or after its closer) holds the same text,
 so the search found it instead and counted its blocks as the container's.
 Where the original's and the archive's copies of that element differ in blocks,
 the difference moves this container's deficit:
@@ -123,8 +122,7 @@ and `Number` reads an empty text as 0,
 and a leading sign,
 so a `chunk=`,
 `sourceChars=` or `ms=` field that `armSliceCost` never wrote
-(it writes `String` of an integer)
-became a count in a row.
+(it writes `String` of an integer) became a count in a row.
 A digit run past the largest integer a double holds exactly read as a neighbouring number.
 
 Measured over every stored `SLICE-COST` line under `node_modules/.monochromatic` and the audit's scratch folder
@@ -150,8 +148,7 @@ each field is read once into its value or a named refusal
 `countField`),
 and the row is built from those readings;
 a count is read only when its text is ASCII digits
-(`isAsciiDigits`)
-that `Number` reads as a safe integer,
+(`isAsciiDigits`) that `Number` reads as a safe integer,
 and an empty field is named `empty` in the reason.
 With the digit check put back to `Number` alone,
 the red case failed and nothing else;
@@ -186,16 +183,14 @@ or one past the largest double as `Infinity`.
 `Date.parse` reads a date-time without its zone as local time,
 a date alone as midnight UTC,
 and spellings outside the ISO format by a fallback each engine defines.
-Each reader here that took text through one of them
-took spellings its writer never writes.
+Each reader here that took text through one of them took spellings its writer never writes.
 
 What the red commits (`51dc87e82`,
 `81f96f2a2`,
 `977724373`,
 `26d5849db`,
 `ee2d57372`,
-`a381f9da1`)
-show each reader doing:
+`a381f9da1`) show each reader doing:
 
 - the stage roster counted `(/2 heard`,
   `(-1/2`,
@@ -309,8 +304,7 @@ so the card asks for the field rather than printing a number nobody listed.
 Call timing gains an `unstamped` kind,
 counted as `callsWithoutStamp` and printed by `run-timing-report`;
 `readCapLog`
-(once `capSamplesOf`)
-returns its samples with `unstampedLines`,
+(once `capSamplesOf`) returns its samples with `unstampedLines`,
 which `cap-census` prints;
 and the meter reader skips the line as it skipped an unreadable stamp before.
 `admitWithinShortfall` named each passage by its position written as text,
@@ -365,15 +359,13 @@ or why it reads no text.
 Two kinds read outside the shared rules are named there with why:
 hexadecimal prefixes of the package's own digests
 (`translate-slate.ts`,
-`corpus-run/window-trial-order.ts`)
-and the digits opening an engine message (`run-json-read.ts`).
+`corpus-run/window-trial-order.ts`) and the digits opening an engine message (`run-json-read.ts`).
 Out of its reach:
 a reader reached through `globalThis` or a renamed binding,
 and arithmetic on text.
 Its first count
 (`number-reads-probe.mjs`,
-35 keys)
-missed the readers handed on as values and `Date.parse`;
+35 keys) missed the readers handed on as values and `Date.parse`;
 widened before it became the guard,
 the scan found the six more that `f3c4a1c59` and `93a0d06b1` fixed (ledger M90).
 
@@ -414,8 +406,7 @@ Recurrence:
 a reader of a number in text takes only the spelling its writer writes,
 through a shared rule
 (`whole-number-text.ts`,
-`iso-stamp-text.ts`)
-or a round trip through the writer,
+`iso-stamp-text.ts`) or a round trip through the writer,
 and an operator's text through the same rules,
 saying what leaving the value off does;
 `number-reads.unit.test.ts` fails on a new read until it names its rule.
@@ -554,8 +545,7 @@ and the scan's package case listed every site before the fix
 The full suite on `d2af668bd`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,493 PASS lines and no FAIL line.
+with the worktree clean) printed 1,493 PASS lines and no FAIL line.
 
 What the scan cannot see was read by a typed census of the fixed tree
 (`~/temp/agent/audit-glossary-fix/b486-prototype-census.mjs`,
@@ -604,8 +594,7 @@ and `run-timing-report` prints what they read.
   its total time
   and its voices never heard.
   `readRoundTiming` now reads both shapes into a `quorum` that either `stood`
-  (time to quorum and time in grace)
-  or was `never` reached
+  (time to quorum and time in grace) or was `never` reached
   (the count needed),
   and refuses a no-quorum field whose heard count is not the ratio's.
   `summariseRounds` folds every round into the report's figures
@@ -617,8 +606,7 @@ and `run-timing-report` prints what they read.
   `reportStreamProgress` always writes `stream <label>: <outcome>`,
   so such a line is now refused as an unreadable completion line.
 - `measureInFlight` divided by a zero span as if it held calls:
-  timed calls that all took no time at one instant
-  reported every call in flight on average
+  timed calls that all took no time at one instant reported every call in flight on average
   while the sweep,
   which takes an end ahead of a start at one instant,
   counted a peak of none.
@@ -636,8 +624,7 @@ since both its sentences are fixed;
 because it quotes the whole line it could not read.
 
 Running the built report on a throwaway log
-(both round shapes and two calls of no duration at one instant)
-printed the no-quorum round in every figure
+(both round shapes and two calls of no duration at one instant) printed the no-quorum round in every figure
 and found one more defect:
 the in-flight refusal followed its heading after a period,
 so the refusal's lower-case sentence read as a broken one.
@@ -677,8 +664,7 @@ The one line still typed by hand is the pre-timing completion shape,
 which `reportStreamProgress` can no longer produce.
 
 Recurrence:
-a reader of a log line the package itself writes
-reads every shape that writer writes,
+a reader of a log line the package itself writes reads every shape that writer writes,
 and is tested against lines built the way the writer builds them;
 `mistake-prevention.md`,
 "Readers of the package's own log lines".

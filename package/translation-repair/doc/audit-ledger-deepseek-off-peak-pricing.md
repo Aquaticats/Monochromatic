@@ -30,8 +30,7 @@ The XingZ6021 run went from Saturday 22:49 UTC to Sunday 00:55 UTC,
 off peak throughout,
 and booked 0.147093 USD on 15 DeepSeek lines while the balance fell 0.07.
 The page (`https://api-docs.deepseek.com/quick_start/pricing`,
-read 2026-10-25 by the lead and by the reviewer)
-says peak hours are 01:00 to 04:00 UTC and 06:00 to 10:00 UTC,
+read 2026-10-25 by the lead and by the reviewer) says peak hours are 01:00 to 04:00 UTC and 06:00 to 10:00 UTC,
 Monday through Friday,
 excluding Chinese public holidays,
 that off-peak rates are half of the peak rates,
@@ -55,8 +54,7 @@ and hand it to the route as `startedAt`.
 The red commit is `1ebf4ca7e0` (seven cases fail),
 fixed by `57c772b8ab`.
 
-The re-check of the first round
-found the rule and the recomputation correct,
+The re-check of the first round found the rule and the recomputation correct,
 and eight findings.
 The ones that changed code or tests:
 the case that pinned the clock read to the start of the call passed when the read moved after the reply;
@@ -160,10 +158,8 @@ and over-read off-peak calls by up to twice.
 The readers of the booked cost:
 the run spend meter,
 the per-run spend ceiling,
-the spend report and the SPEND lines
-add up the figure as written and assumed no peak pricing.
-The dry floor of the DeepSeek meter and the decision record
-reason from peak as the worst case,
+the spend report and the SPEND lines add up the figure as written and assumed no peak pricing.
+The dry floor of the DeepSeek meter and the decision record reason from peak as the worst case,
 which stays true.
 An off-peak night now reaches the 20 USD ceiling later in real time at the same real dollars.
 
@@ -195,8 +191,7 @@ the region heading in `provider/src/direct-cost.ts`,
 the TSDoc and a comment in `provider/src/deepseek-client.ts`,
 the TSDoc of `spendFieldsOf` in `provider/src/direct-client.ts`,
 the first sentence of the Prices section of `doc/decision/translation-repair-direct-providers.md`
-(which the re-check did not list and the repair found)
-and the index line of this file in `audit-ledger.md`.
+(which the re-check did not list and the repair found) and the index line of this file in `audit-ledger.md`.
 The phrase says every hour of the call counts,
 so a reader would book a call from 00:30 UTC to 04:30 UTC on a weekday at peak,
 and the code books it at half,
@@ -216,8 +211,7 @@ without the call that spans a whole window,
 which books half and is under-read if DeepSeek bills by an instant between the two;
 it now says so,
 as `shared-contract/src/direct-card-sides.ts` and the decision record already did.
-The suite "DeepSeek rate of a call that crosses a window edge" in `direct-cost.unit.test.ts`
-is now named
+The suite "DeepSeek rate of a call that crosses a window edge" in `direct-cost.unit.test.ts` is now named
 "DeepSeek rate of a call by where its start and its completion fall against the windows",
 because its cases include a spanning call and weekend calls that cross no peak edge;
 the case names and bodies are unchanged.

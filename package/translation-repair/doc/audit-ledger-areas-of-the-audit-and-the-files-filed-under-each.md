@@ -146,8 +146,7 @@ Filed in:
 
 Audit area six:
 code kept in more than one place,
-which can drift until two parts of the pipeline
-read one page two ways.
+which can drift until two parts of the pipeline read one page two ways.
 `~/temp/agent/audit-glossary-fix/duplicate-bodies.mjs` parses every non-test source file with rolldown's parser
 and groups function bodies with comments and whitespace removed;
 on 2026-09-28 it found 31 groups of 80 normalized characters or more spanning two or more files.

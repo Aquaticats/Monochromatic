@@ -151,8 +151,7 @@ The reason is documented in `src/corpus-run/artifact-two-lane-read-consistency-s
 Tests:
 the page tests in `src/corpus-run/pass-consistency-shipped-marks.unit.test.ts`
 for the references (E1 to E8 at four positions),
-for the page-wide rule (P1 to P4)
-and for plain references (`&amp;` and `&nbsp;` do not refuse),
+for the page-wide rule (P1 to P4) and for plain references (`&amp;` and `&nbsp;` do not refuse),
 the planner test in `src/consistency-splice.unit.test.ts`,
 the tests of `src/corpus-run/pass-consistency-edge-refusal.unit.test.ts`,
 and the new `src/consistency-quote-references.unit.test.ts`.
@@ -682,8 +681,7 @@ a zero-width space before the marker,
 a blank quotation line,
 a blank line and an indented paragraph,
 a thematic break,
-a footnote definition line)
-ship a separate block.
+a footnote definition line) ship a separate block.
 Six pages differ from what the reviewer first wrote and are right:
 `2.` does not interrupt a paragraph and its digits stand between the marks,
 a table row `| ’ |` has `|` between the marks,

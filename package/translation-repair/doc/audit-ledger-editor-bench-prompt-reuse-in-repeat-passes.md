@@ -192,8 +192,7 @@ The class was added to the marked classes of `source-scan/src/message-names-only
 5. The counts and the wording "rounds 8 and 9" of the round 10 file.
 6. The README gives the correlation 0.5 figures
    (3,
-   0 and 0 of 6000 at 150 units)
-   and says that the 11 benches are 11 of 80000,
+   0 and 0 of 6000 at 150 units) and says that the 11 benches are 11 of 80000,
    four of them at the true rate 0.90.
 
 ### The 0.0553 reading corrected
@@ -214,8 +213,7 @@ agreement 0,
 correlation 0),
 0.0430 (fix rate 0.7,
 agreement 0,
-correlation 1)
-and 0.0379 (fix rate 0.9,
+correlation 1) and 0.0379 (fix rate 0.9,
 agreement 0.5,
 correlation 1).
 The README and `probe/doc/editor-fidelity-decision-rule-simulations.md` say so,
@@ -355,8 +353,7 @@ and the TSDoc of `spendGuardedClient` and the comment at the branch say so.
 
 ### Prevention of round 12
 
-[Preventing mistakes: spend guards and the attempts a client makes][prevention]
-holds the rule:
+[Preventing mistakes: spend guards and the attempts a client makes][prevention] holds the rule:
 a repeat measurement proves that each repeat made its own call.
 
 ## Round 13: the findings of re-check 9
@@ -479,12 +476,10 @@ oldest first:
 Four commits change Markdown only:
 
 - `88b731cd2a5f321014c12f921fd894596d7816d3`:
-  joined short lists onto fewer lines
-  to keep the README at its bound,
+  joined short lists onto fewer lines to keep the README at its bound,
   and the Markdown lint scan of the source scans fails on a line that holds a comma before its end.
 - `1ae50a58edbaf09c2d4e73a40d9878c53a0a9f15`:
-  puts those lists back and moves the paragraph on the power of one pass against three
-  to the simulations doc.
+  puts those lists back and moves the paragraph on the power of one pass against three to the simulations doc.
 - `e71f5eb30bc8bcb50fa135bd8650a49aa43e8112`:
   ends the simulations doc with exactly one line feed.
 - `eae31928ff0aff8b0d25c19b21505edfef47d7c2`:
@@ -505,8 +500,7 @@ Four commits change Markdown only:
   since `88b731cd2a5f321014c12f921fd894596d7816d3`,
   `1ae50a58edbaf09c2d4e73a40d9878c53a0a9f15`,
   `e71f5eb30bc8bcb50fa135bd8650a49aa43e8112`
-  and `eae31928ff0aff8b0d25c19b21505edfef47d7c2`
-  change Markdown only).
+  and `eae31928ff0aff8b0d25c19b21505edfef47d7c2` change Markdown only).
   The import closure of the built entry `editor-fidelity-probe.mjs` is nine files in each,
   with the same names,
   and all nine are byte for byte the same.

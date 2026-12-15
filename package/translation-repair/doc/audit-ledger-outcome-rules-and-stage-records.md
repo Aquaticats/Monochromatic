@@ -15,8 +15,7 @@ fixed 2026-09-30 (UTC) with the sixth T8 batch,
 found reading `translate-slice-attempt.ts` 189,
 the rethrow of an absence refusal on a slice the archive translates,
 which its comment called a backstop no input reaches.
-A slice whose archive wording the deterministic floor refuses
-reaches the translate stage as an absent incumbent,
+A slice whose archive wording the deterministic floor refuses reaches the translate stage as an absent incumbent,
 withheld rather than missing (`translate-stage.ts`).
 The owner's rule keeps the archive at a slice no wording passed and ships
 (2026-09-27,
@@ -67,8 +66,7 @@ a slice filled at depth two recorded no decline at all
 and one left unfilled recorded a single round,
 where the judges' retry beside it carries every ask it made
 ("so the record shows each ask rather than only the one that answered",
-`translate-retry.ts`)
-and a stage case pins that a settled absence carries the evidence of the work that led to it.
+`translate-retry.ts`) and a stage case pins that a settled absence carries the evidence of the work that led to it.
 Measured on the build from before the fix:
 the depth-two absence in `translate-stage.unit.test.ts` carried the 7 findings of one round,
 where the two rounds make 15.
@@ -103,8 +101,7 @@ while the author repair lets a candidate stand unvalidated (`translate-repair.ts
 and every later reader takes `unknown` as no pass:
 the consolidation's standing check (`readStandingVerdict`),
 the lane offer (`consolidate-lane-offer.ts`),
-the contest's eligibility (`lane-contest-eligibility.ts`)
-and the polish round (`consolidation-polish-round.ts`).
+the contest's eligibility (`lane-contest-eligibility.ts`) and the polish round (`consolidation-polish-round.ts`).
 Reach at the pin:
 0 of 1,351 slices over the 92 entries have an original the strict grammar cannot read
 (`~/temp/agent/audit-glossary-fix/t8b6-unreadable-originals.mjs`,
@@ -248,8 +245,7 @@ whose rethrow its case reaches.
 Status:
 fixed 2026-09-30 (UTC),
 found that day measuring B43.
-A scratch copy of `consolidate-driver.unit.test.ts`'s case
-"SHIPS THE ARCHIVE where the floor can compare nothing",
+A scratch copy of `consolidate-driver.unit.test.ts`'s case "SHIPS THE ARCHIVE where the floor can compare nothing",
 counting the producer requests its scripted client served,
 found 3 for each lane the contest backed,
 and the slice still ends `incumbent-only` on the archive:
@@ -315,8 +311,7 @@ taken clean) read against `census-qTbkjB`:
 sources edited since then 1,
 that file,
 with 2 cold stretches left,
-lines 203 to 213 (the exit with no standing text)
-and 315 (the standing's `?? true` default),
+lines 203 to 213 (the exit with no standing text) and 315 (the standing's `?? true` default),
 both cold in `census-6nasbO` as well;
 the census holds 1,452 stretches,
 2 fewer than `census-qTbkjB`.
@@ -600,8 +595,7 @@ then put to the owner as a veto-open adoption:
 a self-vote counts toward the floor of two ballots,
 as it already counts in `runoffDecides`.
 The owner confirmed it on 2026-10-20 (UTC) through the question tool,
-choosing "Count self-votes (Recommended)"
-and rejecting "Exclude self-votes".
+choosing "Count self-votes (Recommended)" and rejecting "Exclude self-votes".
 
 Recurrence:
 none of an earlier entry.
@@ -734,8 +728,7 @@ not that Qwen was cut twice or that the review lost a writer.
 It is the third dropped stage record after B142 and B162.
 
 The fix:
-each block whose stage reported findings contributes a header
-`archive block review findings (N): <identity>`,
+each block whose stage reported findings contributes a header `archive block review findings (N): <identity>`,
 the N findings exactly as the stage worded them (so a count by their wording,
 `stage-voice-lost`,
 still counts voices),
@@ -762,8 +755,7 @@ not a key.
 
 Cache account,
 measured:
-`mise run //package/translation-repair/slice-cache:cache-account-audit` on the tree at `46f2959d96`
-read eight versions
+`mise run //package/translation-repair/slice-cache:cache-account-audit` on the tree at `46f2959d96` read eight versions
 (`CONSISTENCY_CACHE_VERSION` 6,
 `TRANSLATE_SLICE_CACHE_VERSION` 22,
 `REFINE_CACHE_VERSION` 11,
@@ -793,8 +785,7 @@ fix `45657407a6`,
 cache versions `4b9fc9e645`,
 source scans `2e5c2f82c1`.
 Owner ruling of 2026-10-21,
-"Polished text wins ties"
-(`design-commitments-rulings-of-2026-10-21.md`).
+"Polished text wins ties" (`design-commitments-rulings-of-2026-10-21.md`).
 Found in the read of `CuspariaKLSY21` (finding 1,
 class C).
 

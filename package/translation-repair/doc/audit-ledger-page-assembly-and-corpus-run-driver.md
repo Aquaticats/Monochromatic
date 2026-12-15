@@ -104,8 +104,7 @@ a seat no wet provider serves stays on the judge benches,
 so the quorum and the `stage-short-bench` findings mark a page decided on a thin bench.
 Withholding it would hide exactly that.
 Its costs were the round-0 place a refusal spent (P3,
-fixed)
-and the checker bench it left short (L1,
+fixed) and the checker bench it left short (L1,
 fixed);
 what remains is the log volume of one refusal line per ask.
 
@@ -235,8 +234,7 @@ guard `27e9ec7ea`).
 mikaela15 records 34 slices and rebuilds to 32 with nothing named.
 Attributed:
 mikaela15 settled at `caac222a6`,
-before `a43c5d88d` (class one hundred twelve) read an interior gap
-unplaced on both sides as one merge;
+before `a43c5d88d` (class one hundred twelve) read an interior gap unplaced on both sides as one merge;
 its section 2 leaves original blocks 3 to 7 unpaired,
 which the run carved as source-only slices and today's slicer merges.
 The artifact also records the carve after the carried-insertion fold,
@@ -398,8 +396,7 @@ The `DECLINED AND PUBLISHED ANYWAY` line promises that the next pass removes the
 and a declined entry is never visited again,
 so the pass's republish step now removes every page standing for a declined entry (`6898f1768`).
 The runbook's expected lines had drifted from the real output (`declined=<n>`,
-the closing line's wording)
-and now match it;
+the closing line's wording) and now match it;
 the three `pass-entry.ts` references (M17) and a fourth,
 `artifact-two-lane-project.unit.test.ts` naming it as the artifact builder's only caller,
 now name `pass-entry-persist.ts` and `pass-entry-artifact.ts`.
@@ -423,8 +420,7 @@ a disagreement is today's reading of an older settlement and must say so.
 
 Status:
 fixed in `3872729e1` (guard `498ddff1b`,
-shared fixture `ae21bcbf8`)
-and,
+shared fixture `ae21bcbf8`) and,
 for the decline,
 `f98b2d87f` (prep `791e23e17`,
 red guard `2224ea2d7`).
@@ -507,8 +503,7 @@ after this entry was filed) already refused Han in prose,
 but excused Han the archive also carries,
 and asked for no meaning.
 Measured over 262 stored artifacts:
-45 of the 51 page signers the archive never rendered in Latin
-shipped with no meaning anywhere,
+45 of the 51 page signers the archive never rendered in Latin shipped with no meaning anywhere,
 shihai4h's runs of 2026-09-26 among them.
 Replayed over 671 signature rows the floor refuses 0 of 480 archives,
 48 of 670 translate-lane texts,
@@ -669,8 +664,7 @@ though no reader sees them,
 because other passes read them and a note can steer the next pass
 (the `hakureico` note seals a span).
 The owner confirmed it on 2026-10-20 (UTC) through the question tool,
-choosing "Keep the notes (Recommended)"
-and rejecting "Drop the notes".
+choosing "Keep the notes (Recommended)" and rejecting "Drop the notes".
 
 Recurrence:
 none of an earlier entry.
@@ -759,8 +753,7 @@ red `a6a7707956`,
 fix `259fc4200a`,
 gated with the fixes of B704 and B705 as g125
 (2565 `[PASS]` lines,
-no `[FAIL]` line)
-and landed in `eaa250287d`.
+no `[FAIL]` line) and landed in `eaa250287d`.
 No cache version moved:
 the notes are put back after the judging.
 
@@ -808,8 +801,7 @@ and that nothing marks the gap on the page.
 
 The owner ruled on 2026-10-23,
 asked what a shipped page carries for such a slice:
-"Source text + note"
-(the full ruling is in `design-commitments-shipping-and-the-archive.md`).
+"Source text + note" (the full ruling is in `design-commitments-shipping-and-the-archive.md`).
 The would-ship reading gained a kind named by its role,
 `source-ships`,
 derived from the artifact's own record of the original (`lanes.translate.delivery[].sourceText`),
@@ -821,10 +813,8 @@ because each reads or edits English;
 the guard test failed with `includeSource: true` on a definitions-only slice and passes without it.
 `pageAgreement`,
 `verify-published` (`source-shipped=`),
-the rendering audit (`source-ships` counts as nothing-would-ship there)
-and the `TALLY` line (`pageSourceShipped=`,
-counted beside `pageSilent` and not inside it)
-all read the new kind.
+the rendering audit (`source-ships` counts as nothing-would-ship there) and the `TALLY` line (`pageSourceShipped=`,
+counted beside `pageSilent` and not inside it) all read the new kind.
 Fenced callers that build a `WouldShipSource` literal without `lanes` still read the slice as silent;
 the consistency pass is among them and composes the English alone.
 

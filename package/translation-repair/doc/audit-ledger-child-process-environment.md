@@ -14,8 +14,7 @@ Scan red in `a67f453cb`,
 fixed in `cebfcc122`.
 
 Found on 2026-10-06 (UTC),
-after a fixture merged with a coverage cluster was found to start a child
-with the parent's environment whole (M121).
+after a fixture merged with a coverage cluster was found to start a child with the parent's environment whole (M121).
 The owner's rule is that keys come from the task runner and no child of a test inherits them.
 Nothing held it:
 each test file that started a child built the child's environment itself,
@@ -140,8 +139,7 @@ of the artifact generation checks,
 of the cache account,
 of the run configuration and of the coverage census,
 the census's suite child,
-and the picture program
-were started with the run's whole environment,
+and the picture program were started with the run's whole environment,
 or with nothing said about it.
 A key could leave through a child's own log,
 a crash dump,

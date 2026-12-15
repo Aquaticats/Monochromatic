@@ -20,8 +20,7 @@ and its callers use it inside functions that are not asynchronous:
 `wordingKey` (`package/translation-repair/translate-floor/src/wording-key.ts`) builds a comparison key from it,
 `wrapTranslateRecords`,
 `wrapRepairOutcomes`,
-`wrapConsolidation` and `wrapConsolidationProposals`
-map it over records inside callbacks,
+`wrapConsolidation` and `wrapConsolidationProposals` map it over records inside callbacks,
 and the unit tests that pin the wrap assert on its return value directly.
 There are seven call sites in six source files,
 and the functions around them are called from many more.

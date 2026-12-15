@@ -377,8 +377,7 @@ each account paragraph that n161 wrote for a cache version said "no record has b
 and 17 in `src/translate-document-contract.ts`),
 while the paragraph of n159 beside it said that the check that would show it
 (no slice-cache record written after the change,
-beside a control that finds records)
-"was not made,
+beside a control that finds records) "was not made,
 since no runs directory is read in this round".
 The claim holds only if no run launched at those versions after n159 set them,
 and nothing in the round showed that.

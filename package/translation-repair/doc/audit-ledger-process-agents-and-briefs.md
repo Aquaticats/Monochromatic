@@ -17,8 +17,7 @@ which lists every file of this record.
 Status:
 happened 2026-10-05 (UTC);
 nothing was run on the agent's behalf.
-An agent fixing three first-match sites was to count over the pinned corpus
-how many slices link one title twice
+An agent fixing three first-match sites was to count over the pinned corpus how many slices link one title twice
 and how often a pair's wording stands on more than one line of a slice.
 Its first command that touched the corpus clone was refused by the permission classifier inside the agent,
 with no reason given.
@@ -240,8 +239,7 @@ Agents' final reports arrived as messages in the lead's session,
 and the lead read them there without writing them to files.
 Four were needed later,
 for merges and for this batch,
-and were extracted from the session's transcript
-by the hand-back extraction script into the hand-back folder.
+and were extracted from the session's transcript by the hand-back extraction script into the hand-back folder.
 Prevention:
 a hand-back is written to a file under the hand-back folder when it arrives,
 before it is acted on.
@@ -305,8 +303,7 @@ The lead's brief for the runner leftovers listed ten observations drawn from a t
 and three of them
 (the fidelity request refusals,
 the start time read first,
-and the census over a suite with no pass)
-had no source text in the notes at all,
+and the census over a suite with no pass) had no source text in the notes at all,
 so the agent had to find each again from the code and the ledger.
 It did,
 and all ten held (B379 to B389).
@@ -314,8 +311,7 @@ and all ten held (B379 to B389).
 Prevention:
 a brief that hands on an observation names its source
 (a file and line,
-a ledger code or a report)
-or says it holds none,
+a ledger code or a report) or says it holds none,
 so the agent knows whether it is checking a claim or searching for one.
 `mistake-prevention.md`,
 "Tasks,
@@ -351,8 +347,7 @@ and for one on mdast's phrasing content and a probe,
 none on a refusal the libraries name.
 The lead restored both files from the base at the merge,
 leaving their six stretches cold,
-and the choice stands for the owner under the T8 passage
-"The markup readers' cluster of the final census".
+and the choice stands for the owner under the T8 passage "The markup readers' cluster of the final census".
 
 Prevention:
 a census brief names the refusal classes a caller handles,
@@ -555,8 +550,7 @@ it said none was.
   used `node --eval` strings that hold `;` and loops,
   and showed small files with `rg ''`.
 - The authors of the nesting fix,
-  the joint rule and the mark follow-ups
-  used short `rg` flags in several commands.
+  the joint rule and the mark follow-ups used short `rg` flags in several commands.
   They also sent an edit and the command that reads it in one parallel batch,
   and one scratch cache was made under the system temporary directory through `os.tmpdir()`.
 - The author of the mark rule used one `;` and read logs with `cat` three times.
@@ -798,8 +792,7 @@ every one disclosed by its author in the hand-back (`s191/handback-n133.md`).
 - `;` was used once (two `diff` commands),
   and `| head` once (a peek at the review's grid headings).
 - Three probe copies (`p02`,
-  `p03` and `p16`) kept hard-coded output paths and overwrote the reviewer's outputs
-  `s188/probes/p02-marks.out`,
+  `p03` and `p16`) kept hard-coded output paths and overwrote the reviewer's outputs `s188/probes/p02-marks.out`,
   `p03-marks-carry.out` and `p16-beyond-markup.out` with results of the new build.
   The pre-change versions were regenerated in `s191/probes-base/out/`,
   and the lead restored the files with `cp`.

@@ -22,10 +22,8 @@ so the census's line numbers hold.
 
 The four landed as `23fc6144b` (`critic`),
 `265249d09` (`absolute`),
-`37bab0e34` (`stream`)
-and `9d6cde01a` (`corpus-run/archive`),
-and two more clusters run the same way landed as `a87311e65` (`corpus-run/runs`)
-and `de3a2f7b3` (`reference`).
+`37bab0e34` (`stream`) and `9d6cde01a` (`corpus-run/archive`),
+and two more clusters run the same way landed as `a87311e65` (`corpus-run/runs`) and `de3a2f7b3` (`reference`).
 Each agent's files were checked unchanged between the commit it read and the merge's parent,
 and each patch was reviewed before it was applied.
 
@@ -94,8 +92,7 @@ so no two agents write one file.
 All five agents stopped part way at a usage limit.
 Bundle 1 (31 lines:
 29 stretches and 2 functions never called,
-in 12 source files)
-landed as `23090a91d`,
+in 12 source files) landed as `23090a91d`,
 and bundle 2 (29 stretches over 12 files) as `ba6da4640`,
 each after its agent's partial copies were reviewed against the source
 and the rest was done by hand;

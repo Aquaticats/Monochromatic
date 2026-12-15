@@ -29,8 +29,7 @@ in the order first met.
 
 Whether two chunks can carry one claim id was not proved:
 the fix rests on that comment and on being harmless,
-and over 226 stored artifact files holding 21,572 attributions
-no claim id stands in more than one chunk of an entry
+and over 226 stored artifact files holding 21,572 attributions no claim id stands in more than one chunk of an entry
 (the fixing agent's measurement,
 with a control it had to flag).
 
@@ -171,8 +170,7 @@ Recurrence:
 Red in `d00bc71b4`,
 fixed in `8ce45ae86`.
 
-Found on 2026-10-06 (UTC)
-by the second pass over the first-match census of B203,
+Found on 2026-10-06 (UTC) by the second pass over the first-match census of B203,
 which read the sites that census described and left.
 `gatherStageVoices` counted each seat of a roster as a voice toward quorum.
 The panel,
@@ -305,8 +303,7 @@ and the report would stay unreadable for want of a repair nobody may make.
 `windowTrialReportLine` (`window-trial-report.ts`),
 moved out of the probe's `main` so a case can read it,
 ends with the count of slices left out for an arm the ledger holds twice.
-The case is "PRINTS THE SLICES LEFT OUT FOR AN ARM THE LEDGER HOLDS TWICE
-beside the incomplete and degraded counts,
+The case is "PRINTS THE SLICES LEFT OUT FOR AN ARM THE LEDGER HOLDS TWICE beside the incomplete and degraded counts,
 with the noun agreeing with the count",
 for two slices and for one.
 
@@ -455,8 +452,7 @@ two writes added
 (`rowsBySubject`,
 refused through a second map under the same key;
 `resolveProberChecks`,
-keyed by the own keys of one record)
-and one allowance gone stale
+keyed by the own keys of one record) and one allowance gone stale
 (`groupBySlice`,
 whose reader now refuses a repeat).
 

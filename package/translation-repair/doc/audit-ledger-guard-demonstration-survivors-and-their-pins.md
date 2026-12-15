@@ -5,8 +5,7 @@ under `package/translation-repair`.
 
 The mutations of the guards of four rounds that every test passed (B674),
 and the test round that closed the reachable ones.
-B674 is filed in
-[Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md),
+B674 is filed in [Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md),
 with the three survivors that change what the code does.
 The unreachable branches the same round met are B683,
 filed in
@@ -499,8 +498,7 @@ applied to a scratch copy of the tree,
 passed every case before the cases and fails the case named for its shape after them,
 and the unmutated copy passes.
 Wrappers of the other builder forms (an arrow function,
-a function expression)
-have no case of their own,
+a function expression) have no case of their own,
 and the header says so.
 
 Prevention rule:
@@ -551,8 +549,7 @@ a destructured dynamic `import()` or `require` and an optional call read as uses
 though the header listed them as unread,
 and a name against a quote of another kind inside a longer string not read,
 though the header said it was.
-An `rg` of the names of the three shared builders over the family's non-test source
-finds them only as plain calls,
+An `rg` of the names of the three shared builders over the family's non-test source finds them only as plain calls,
 import and export list entries and documentation,
 so no producer was missing from the list.
 
@@ -595,8 +592,7 @@ One mutant of the object-literal check survived and was equivalent
 (an object pattern cannot list a string value),
 so the check was removed rather than pinned.
 One existing case changed its answer:
-a builder's name inside a longer string or in a comment that trails code
-listed two files and now lists none.
+a builder's name inside a longer string or in a comment that trails code listed two files and now lists none.
 The scan keeps three over-reads,
 each held by a case:
 a name the file neither declares nor imports,
@@ -652,8 +648,7 @@ the check costs about 1.0 s over the real sources once the builders are found
 (2.0 s without them),
 and the prevention rule of this entry
 (a header that lists unread shapes,
-paired with a check that names them)
-is replaced by the rule of B865.
+paired with a check that names them) is replaced by the rule of B865.
 
 The defect:
 five re-checks in a row found shapes that the header of `claude-schema-sources.test-fixture.ts` claims the search reads
@@ -666,8 +661,7 @@ and 20 passed every case.
 Its probes found that a dynamic `import()` or `require` bound to a name inside a function body,
 a member read off a load in place
 (`(await import(path)).name(...)`,
-`require(path).name(...)`)
-and `.call`,
+`require(path).name(...)`) and `.call`,
 `.apply` and `.bind` read off a builder were not followed,
 so a file that reaches a builder that way was not listed,
 though B863 and the header said a dynamic `import()` and `require` of a literal path were read.
@@ -696,8 +690,7 @@ with the header clause `0c4eecc1ed`):
 
 - A check over the real sources.
   `blindSpotsOf` reads the non-test sources of the family that the search reads
-  (1579 when this entry was written)
-  and reports,
+  (1579 when this entry was written) and reports,
   by file and line,
   each place that holds a shape the search leaves unread.
   It is a net and not a second search:
@@ -769,8 +762,7 @@ with the header clause `0c4eecc1ed`):
   (`export *` between two files,
   `const a = b; const b = a;`).
   The mutant S02b is near-equivalent
-  (a type annotation that names the builder's exact name)
-  and has no case.
+  (a type annotation that names the builder's exact name) and has no case.
 - `parseSource` reports the `message` of each error the parser returns,
   where it printed `[object Object]`.
 - The sentence of B863 on the TypeScript API is corrected:
@@ -784,12 +776,10 @@ with the header clause `0c4eecc1ed`):
   which reads tokens.
   `typescript/sync` and `typescript/async` have the client methods `createSourceFile(fileName, sourceText, options)`
   (`dist/api/sync/api.d.ts:144`,
-  `dist/api/async/api.d.ts:119`)
-  and `createProgram`
+  `dist/api/async/api.d.ts:119`) and `createProgram`
   (`dist/api/sync/api.d.ts:236`,
   `dist/api/async/api.d.ts:167`),
-  whose declarations describe a source file created and retained "remotely"
-  (`dist/api/sync/api.d.ts:141-147`)
+  whose declarations describe a source file created and retained "remotely" (`dist/api/sync/api.d.ts:141-147`)
   and a program created from the file system
   (`dist/api/sync/api.d.ts:235`),
   so the one method of the package that takes a text is a client call,

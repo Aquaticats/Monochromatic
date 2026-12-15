@@ -36,8 +36,7 @@ The built floor refuses "inside her head mask",
 "headgear",
 "headdress",
 "Atri waited by the laboratories",
-"Atri was dictatorial"
-and "Arona came from Badalona".
+"Atri was dictatorial" and "Arona came from Badalona".
 头壳's own why calls the object a "full head mask".
 Fix:
 match Latin forms at ASCII letter and digit boundaries,
@@ -86,8 +85,7 @@ never a refusal.
 `communityRenderingDepartures` names a departure for "Healing views",
 "How hard this mental illness is to cure",
 "becoming the doll",
-"transgender girl"
-and the MeowBot233 archive's own "soothing views".
+"transgender girl" and the MeowBot233 archive's own "soothing views".
 The block text says "A rendering may inflect".
 Fix:
 add inflected renderings after each lead rendering (the kigurumi guard pins 治愈's lead "healed"),
@@ -125,8 +123,7 @@ which the floor refuses.
 头壳 passes "Her head was large and heavy" and "their head";
 跨圈 passes "crossdresser community" and "across different communities";
 药娘 passes "little HRT girl",
-"medicine girl"
-and tone-marked "Yào Niáng";
+"medicine girl" and tone-marked "Yào Niáng";
 逆子 passes "rebellious child",
 the form class one hundred fifty-one shipped twice.
 Guard:
@@ -138,8 +135,7 @@ Status:
 fixed in `357f534b7` (guard `8da383b89` flips the kigurumi test that pinned 安慰);
 the root planning doc and handover,
 which repeated the misquotation to the owner,
-were corrected on 2026-09-28
-in the commit that records this line (the page's only 安慰 is in a reader-comment JSON;
+were corrected on 2026-09-28 in the commit that records this line (the page's only 安慰 is in a reader-comment JSON;
 `page.md` line 89 writes 安抚).
 
 - 炸柜's why pairs it with throwing away the medication,
@@ -227,8 +223,7 @@ on the source and on the Han-kept check.
 Guard:
 小猫讨厌 od and a line-start OD are refused when kept;
 "an odd cat",
-"recited an ode"
-and 写 MOD pass.
+"recited an ode" and 写 MOD pass.
 
 ### R2: 燃油车 refuses "fossil-fuel car"
 
@@ -250,8 +245,7 @@ fixed in `357f534b7` (guard `8da383b89`):
 every refused slide lands on a tier;
 the replay found nineteen settled shi_Yumiaoya pages that shipped one of them and no ordinary motion verb refused.
 "slipped into a low mood",
-"tears slid down her face"
-and "slid to the floor" are refused.
+"tears slid down her face" and "slid to the floor" are refused.
 Fix:
 key the refusals on the tier.
 
@@ -544,8 +538,7 @@ accented neighbours fixed under H14.
 "4 May2024",
 accented neighbours.
 A day-first month followed by a listed compound ("May beetles",
-"March hare")
-or a capitalised word ("June Carter",
+"March hare") or a capitalised word ("June Carter",
 "April Fools’") is no date;
 "I" and a capital after an abbreviation's period are exempt.
 No day-first date in the 364 pages is followed by a capitalised word,
@@ -645,8 +638,7 @@ The replay respells it.
 with an unchanged-source control that must pass:
 24 caught at first,
 and the two survivors (the combining-accent branch,
-the JSX-comment skip)
-were caught once `18c2bc00f` gave them cases only they can pass.
+the JSX-comment skip) were caught once `18c2bc00f` gave them cases only they can pass.
 A first run reported every mutant alive because its filter dropped every assertion line (M27).
 
 ## Glossary entry-content mutation check
@@ -669,8 +661,7 @@ Probe:
 `~/temp/agent/audit-glossary-fix/x363-reprobe.mjs`
 (output `x363-reprobe.out`,
 glossary data,
-ids and counts only)
-and `x363-form-sites.mjs` (paths and line numbers only).
+ids and counts only) and `x363-form-sites.mjs` (paths and line numbers only).
 Run 2026-09-28 over every current entry (15 community and fandom,
 41 rendering) against all 92 pinned originals,
 with the real floor (`communityTermFindings`) over all 92 human archives
@@ -696,8 +687,7 @@ On the settled pages every fire is the term left untranslated
 (OD written bare,
 滑档 and 炸柜 in Han,
 螐 on XingZ60's pages:
-the H9 defect)
-or a refused form.
+the H9 defect) or a refused form.
 Eleven refused forms fire there that the probes of 2026-09-26 never listed,
 all on shi_Yumiaoya's pages;
 one site of each was read against the original,

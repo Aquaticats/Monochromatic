@@ -85,8 +85,7 @@ the span stays the words.
 The single marks that touch each edge of the span
 (no space between mark and word;
 `'`,
-U+2019 and U+02BC)
-are read at the chosen place and at the receiving place,
+U+2019 and U+02BC) are read at the chosen place and at the receiving place,
 and a splice whose two places differ in a touching mark at an edge is unavailable,
 since the replacement would write a pairing of words and mark that neither place wrote.
 The writers' blocks stay the way such a place is carried.
@@ -100,8 +99,7 @@ a place whose edge mark differs from the chosen place's keeps its own wording,
 where the first rule gained or lost an apostrophe.
 
 Evidence for the first rule:
-five cases red on the old build (`s159/red-fold.log`)
-and gate g91 green with 2,235 passes.
+five cases red on the old build (`s159/red-fold.log`) and gate g91 green with 2,235 passes.
 
 ## B464 to B469: the rest of the fourth review
 
@@ -125,12 +123,10 @@ pending.
   generation 16 artifacts (finding 4):
   no pass wrote one,
   since TianqiChen66623 wrote generation 15 and TianqiChen66622 wrote 14
-  (`rg` over both run directories on 2026-10-13)
-  and no pass ran between generation 16 landing and generation 17.
+  (`rg` over both run directories on 2026-10-13) and no pass ran between generation 16 landing and generation 17.
   The reviewer's two triggers
   (a ballot recount that differs by an edge apostrophe,
-  a slot beside a hyphen variant)
-  touch no file on disk.
+  a slot beside a hyphen variant) touch no file on disk.
   Decided:
   no locator gated by generation.
   The contract's comment for generation 16 (`corpus-run/artifact-two-lane-contract.ts`)

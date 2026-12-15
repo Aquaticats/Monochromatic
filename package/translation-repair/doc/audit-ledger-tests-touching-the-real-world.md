@@ -76,8 +76,7 @@ and `artifact-placement`'s capture no longer claims its suite runs cases at once
 
 The scan,
 `global-writes-sequenced.unit.test.ts`,
-reads every test and test fixture for an assignment or `delete` on a member chain off
-`process`,
+reads every test and test fixture for an assignment or `delete` on a member chain off `process`,
 `console`,
 `globalThis`,
 `Date`,
@@ -111,8 +110,7 @@ Calls made here are open to veto:
 - a suite sequenced inside one that is not counts as running beside others,
   since its parent dispatches it with its siblings;
 - a writer no call by name reaches is reported rather than passed;
-- console captures stay as they are in sequenced suites
-  rather than moving to `ctx.sinon` stubs,
+- console captures stay as they are in sequenced suites rather than moving to `ctx.sinon` stubs,
   which would scope them by construction
   but rewrite capture helpers that work,
   where sequencing is the package's own answer in 16 files already;
@@ -126,8 +124,7 @@ each restored with `git diff` printing nothing after:
 `readHeadSha`'s suite back at concurrency 16 failed the package case with exactly its two `process.chdir` writes;
 `Reflect.set` dropped from the write calls,
 following no caller of a named helper,
-and reading only the innermost suite
-each failed the fixture case
+and reading only the innermost suite each failed the fixture case
 (the `Reflect.set` finding missing,
 then the write a helper chain reaches,
 then the write in a sequenced suite inside a concurrent one,
@@ -136,8 +133,7 @@ then the write in a sequenced suite inside a concurrent one,
 The full suite on `99cf575d7`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,501 PASS lines and no FAIL line.
+with the worktree clean) printed 1,501 PASS lines and no FAIL line.
 
 Out of the scan's reach,
 and named in its module note:
@@ -250,8 +246,7 @@ The widened duplicate-body scan caught it;
 the import is restored in `8ea5e7fa5`.
 A line-level check of the nine temp-dir files any commit since B108 changed
 (lines those commits added that the merge no longer held,
-and lines they removed that it held again)
-found no other.
+and lines they removed that it held again) found no other.
 The patch also wrote one setup into two files,
 now `scratchDirOfEmptyRecords`.
 
@@ -267,8 +262,7 @@ which this audit leaves for the owner to delete.
 
 Recurrence:
 `mistake-prevention.md`,
-"Tests touching the real world"
-and "Copies of shared code".
+"Tests touching the real world" and "Copies of shared code".
 
 ## B140: a logger's own report read as a line the package logged
 
@@ -348,8 +342,7 @@ with no red case:
 the change makes a parameter required,
 and the type check named the one call that left it out (the fixing agent's run).
 
-Found on 2026-10-05 (UTC)
-by the agent that replaced the `ocrTool` seam (ledger M113),
+Found on 2026-10-05 (UTC) by the agent that replaced the `ocrTool` seam (ledger M113),
 among the seams it saw and did not fix.
 `readPassVisualEvidence` (`corpus-run/pass-visual-evidence.ts`) defaulted `pictureSources` to `RUN_PICTURE_SOURCES`,
 and `readSeatedPictures` (`corpus-run/pass-seated-pictures.ts`) took it optionally,

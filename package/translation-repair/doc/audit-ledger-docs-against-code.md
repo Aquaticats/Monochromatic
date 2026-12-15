@@ -31,8 +31,7 @@ and the older history says where versions 10 to 14 are recorded.
 `artifact-schema-version.ts:34` says V7;
 `corpus-run/artifact-two-lane-contract.ts:36` says V12.
 The pass writes V14 (`corpus-run/artifact-two-lane-build.ts:260`,
-`corpus-run/pass-schema-guard.ts:426`)
-and reads generations 1 to 14.
+`corpus-run/pass-schema-guard.ts:426`) and reads generations 1 to 14.
 `artifact-schema-version.ts:42-90` stops its history at version 9.
 
 ## D3: pull-request runs are documented through a variable nothing reads
@@ -214,8 +213,7 @@ mixed list markers in the README.
 
 Status:
 fixed in `0df81f0c1`:
-`corpus-pass` prints `CORPUS PIN OVERRIDDEN`
-naming the clone,
+`corpus-pass` prints `CORPUS PIN OVERRIDDEN` naming the clone,
 the commit and each one's source whenever either comes from the environment;
 `doc/configuration.md` (moved on 2026-10-18 to `package/translation-repair/doc/configuration.md`) said no launch line
 did until `f921e8f0e`.
@@ -260,8 +258,7 @@ replay,
 recipe,
 retally,
 qualification,
-calibration pool)
-found the same framing in `block-pairing-question-key.ts`,
+calibration pool) found the same framing in `block-pairing-question-key.ts`,
 `pair-blocks-read-outcomes.ts`,
 `pair-blocks-stage.ts`,
 `prepare-block-pairing.ts`,
@@ -342,8 +339,7 @@ found while fixing D16.
 `BlockPairingOutcome.outcomes` (`919e517e4`,
 2026-09-11) carried every asked seat's reply,
 and `PreparedBlockPairing.evidence` with its type `PreparedBlockEvidence` (`536cd7445`,
-2026-09-11)
-said whether a section's relations came from the cache or the roster;
+2026-09-11) said whether a section's relations came from the cache or the roster;
 both were added for the receipt and replay layer `cbedea357` removed,
 and after it only tests read them.
 Removed by the criterion `cbedea357` itself used:
@@ -373,8 +369,7 @@ Eighteen lines of this ledger named a line or status the package prints
 `REFUSED`,
 `SURVIVED`,
 `[PASS]`,
-`[FAIL]`)
-as bare capitals,
+`[FAIL]`) as bare capitals,
 where the other docs span them;
 one of them was written on 2026-09-28 closing D11.
 One line named a log file bare as well.
@@ -516,8 +511,7 @@ fixed 2026-10-15 in `d6f7f9ae12` by the round n167,
 found the same day by the third independent reading of the history archive (n165,
 `s236/review.md`),
 which read the fixes of the second reading (`730c503608`,
-2026-10-13)
-and found all ten of its findings fixed,
+2026-10-13) and found all ten of its findings fixed,
 the cuts exact,
 and seven low faults.
 The archive is `doc/handover/translation-repair-history*.md` at the repository root;

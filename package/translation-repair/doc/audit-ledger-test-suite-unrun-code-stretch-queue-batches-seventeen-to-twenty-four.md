@@ -102,8 +102,7 @@ declined and sealed blocks placed in a slice (`slice-coverage` 207-220,
 a withdrawn set naming a slice the lane never reached (`slice-delivery-decide` 112),
 a wording naming another slice than its position's (`slice-delivery` 342-349),
 a record calling the archive present at an anchor (`slice-delivery` 368-374,
-`slice-delivery-fault` 302-306)
-and a picture carrying no text (`slice-pictures` 208-215).
+`slice-delivery-fault` 302-306) and a picture carrying no text (`slice-pictures` 208-215).
 Both files' existing refusal cases asserted the class alone or a fragment of the message,
 and every check in each file throws one class;
 they now assert the refusal's structured fault whole.
@@ -160,8 +159,7 @@ which the open family of counts before a fixed plural covers.
 Its census at `3bc823c13`
 (`census-vi1FHB`,
 1,472 passes,
-taken clean)
-reads against `census-DapwaX`:
+taken clean) reads against `census-DapwaX`:
 ran 8,
 still cold 1,103,
 cold since then 0,
@@ -176,8 +174,7 @@ its 7 files no longer listed.
 Compared file by file,
 the 8 that ran are the cluster's 5 in the two unedited files
 (`slice-coverage` 4,
-`slice-pictures` 1)
-and 3 in other packages no commit here touched
+`slice-pictures` 1) and 3 in other packages no commit here touched
 (`with-timeout.ts` 1 and `create-logger.ts` 2,
 whose `onTimeout` and `markEntryUnavailable` left the never-called list),
 while the logger's `reportLoggerInternalError` (`error-format.ts` 31) left it too:
@@ -199,8 +196,7 @@ the queue for the eighteenth batch is 306 returns,
 and 81 others.
 Two clusters tie at 18 stretches:
 `archive` (9 files,
-36 lines)
-and `corpus-run/run` (2 files,
+36 lines) and `corpus-run/run` (2 files,
 18 lines).
 The tie goes to the most cold lines,
 so the eighteenth batch takes `archive`.
@@ -231,8 +227,7 @@ so the census taken next is the batch's baseline.
 That census at `36e3f36cc`
 (`census-dKGOhZ`,
 1,500 passes,
-taken clean)
-reads against `census-apleN5`:
+taken clean) reads against `census-apleN5`:
 ran 0,
 still cold 967,
 cold since then 0,
@@ -251,8 +246,7 @@ each file's cold stretches and lines in both censuses),
 and one holds more:
 `corpus-run/command-line.ts`,
 0 then 2,
-both arms of `usageLine` that print a position which repeats (246)
-and a single position that may be left out (248),
+both arms of `usageLine` that print a position which repeats (246) and a single position that may be left out (248),
 code B75 added that no case prints,
 though the command table declares both shapes
 (`unit test file` and the slice counts).
@@ -312,8 +306,7 @@ each committed red before its fix:
   2,000 documents from a fixed-seed grammar of definition contents,
   indents,
   gaps and surrounding text,
-  the reverse order asked)
-  read 1,351 moved,
+  the reverse order asked) read 1,351 moved,
   493 left standing,
   156 such throws and no other error,
   and an enumeration of two-definition pages (`b18-order-minimal.mjs`) 148 of 2,312 with no empty definition among them;
@@ -355,8 +348,7 @@ and `archive-footnote-closure-injective.unit.test.ts` closes every relation set 
 42 taking the forced pair,
 24 displacing a label,
 0 merging,
-by `b18-closure-reach.mjs`)
-and asserts it reaches closed,
+by `b18-closure-reach.mjs`) and asserts it reaches closed,
 forced and displaced results.
 `archive-footnote-relabel` 339,
 a hand-written throw for a position the two lists of one length cannot lack,
@@ -430,8 +422,7 @@ B80 closes it.
 Its census at `67f85061a`
 (`census-JXU9Js`,
 1,505 passes and no FAIL line,
-taken clean)
-reads against `census-dKGOhZ`:
+taken clean) reads against `census-dKGOhZ`:
 ran 10,
 still cold 1,067,
 cold since then 0,
@@ -475,8 +466,7 @@ and the batch reads against the census taken once they close.
 The full suite on `7f7b1610a`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,505 PASS lines and no FAIL line.
+with the worktree clean) printed 1,505 PASS lines and no FAIL line.
 
 The nineteenth batch took `corpus-run/run` against `census-EJl6yz`.
 Its reading found four defects,
@@ -516,14 +506,12 @@ and 33 others.
 `corpus-run/heading` leads at 17 stretches
 (3 files,
 25 lines),
-so the twentieth batch takes `corpus-run/heading`
-against `census-IqLEk4`.
+so the twentieth batch takes `corpus-run/heading` against `census-IqLEk4`.
 
 The full suite on `143e786eb`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,509 PASS lines and no FAIL line.
+with the worktree clean) printed 1,509 PASS lines and no FAIL line.
 
 The twentieth batch took `corpus-run/heading` against `census-IqLEk4`.
 Reading its cold stretches found B83,
@@ -567,8 +555,7 @@ and 76 others.
 (8 files,
 27 lines),
 before `anthropic` at 16 over 22 lines,
-so the twenty-first batch takes `assembly`
-against the census taken once this batch's docs close.
+so the twenty-first batch takes `assembly` against the census taken once this batch's docs close.
 
 The full suite on `7b61bb928`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
@@ -652,14 +639,12 @@ and 75 others.
 (2 files,
 22 lines),
 before `corpus-run/attribution` at 15 over 18 lines,
-so the twenty-second batch takes `anthropic`
-against the census taken once this batch's docs close.
+so the twenty-second batch takes `anthropic` against the census taken once this batch's docs close.
 
 The full suite on `a44cf50c4`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1512 PASS lines and no FAIL line.
+with the worktree clean) printed 1512 PASS lines and no FAIL line.
 
 The twenty-second batch took `anthropic` against `census-lxT62v`
 (taken at `73bd4426c` once the twenty-first batch's docs closed:
@@ -721,8 +706,7 @@ and 74 others.
 over 20 lines in 3 files and 18 lines in 2;
 the more lines decide it,
 as they did for the twenty-first batch,
-so the twenty-third batch takes `front`
-against `census-1B1Mb4`,
+so the twenty-third batch takes `front` against `census-1B1Mb4`,
 taken at `06b905d3e` once this batch's docs closed
 (633 library stretches in 249 files,
 ran 0 and sources edited 0 against `census-Hq0z31`).
@@ -730,8 +714,7 @@ ran 0 and sources edited 0 against `census-Hq0z31`).
 The full suite on `06b905d3e`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1513 PASS lines and no FAIL line;
+with the worktree clean) printed 1513 PASS lines and no FAIL line;
 the 13 lines holding the word are passing cases' names
 and the census runner's own case printing a failure on purpose.
 
@@ -826,8 +809,7 @@ were rewritten to name the function that returns early;
 nine new cases that each restated the glossary's header line,
 which one case already pins,
 were cut to compare the pairs under test;
-and the agent's report of a "phantom" empty-text link in `linksOf`
-was checked against micromark 4.0.2,
+and the agent's report of a "phantom" empty-text link in `linksOf` was checked against micromark 4.0.2,
 which reads `[猫[](url)` as a literal `[猫` and an empty link,
 as `linksOf` does,
 so `linksOf`'s `@returns` now says so instead.

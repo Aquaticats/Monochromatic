@@ -38,8 +38,7 @@ read from the callers:
 - `joinedMarksOf` and `marksPastMarkupOf` called it only when the caller passed no `emphasis`.
   Their one production caller,
   `readProof` in `consistency-fold-apostrophes.ts`,
-  always passed the `emphasis` of
-  `proseViewOf({ english })`,
+  always passed the `emphasis` of `proseViewOf({ english })`,
   which was parsed without definitions,
   so the claim failed one step earlier than the three calls the brief named.
 - `endsReadingRun` in `consistency-loose-marks.ts` parses `points.join('')`,
@@ -265,8 +264,7 @@ printable ASCII only,
 since a key is provider text that reaches a log.
 The meter warning carries the message whole.
 Red tests:
-`provider-stream/src/synthetic-quota.unit.test.ts` (five bodies)
-and `provider/src/provider-meter-state.unit.test.ts`
+`provider-stream/src/synthetic-quota.unit.test.ts` (five bodies) and `provider/src/provider-meter-state.unit.test.ts`
 (an empty body and the older shape,
 with values that must not appear).
 Guard demo:

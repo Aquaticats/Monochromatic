@@ -25,11 +25,9 @@ A file can reach a builder without such a string:
 `module.require`,
 an alias of `require`,
 `eval`
-and `Function`
-read a path or a text the search never sees,
+and `Function` read a path or a text the search never sees,
 and an import specifier the check cannot resolve
-(`#lane/contest`)
-may name a module that carries one.
+(`#lane/contest`) may name a module that carries one.
 
 The fix
 (the red commits are `8e890caef51b4b0478c20afe600f79738269cb51`
@@ -40,8 +38,7 @@ and `8120c64c84581b9ea92f878ac60dc499a7e000c3`):
 
 - `code-the-search-cannot-read` reports `createRequire`,
   `eval`
-  and `Function`
-  by name,
+  and `Function` by name,
   and `require` used otherwise than as the callee of a direct call
   (an alias,
   a member,
@@ -68,8 +65,7 @@ and `8120c64c84581b9ea92f878ac60dc499a7e000c3`):
 Follow-up of fix round 17:
 a member of `globalThis`,
 `window`,
-`self` or `global` whose key is not a string literal is reported as
-`code-the-search-cannot-read` where it is written
+`self` or `global` whose key is not a string literal is reported as `code-the-search-cannot-read` where it is written
 (red `c1e9a491f86eb70099c5967af54c7ad9a3ead4ba`,
 fix `ebfb8c0c59204b0930d861bd9746650971f19930`;
 input F06,
@@ -105,8 +101,7 @@ Follow-up of fix round 18:
 
 - The global object written as a whole value is reported
   (red `17196a93cdca9867dce76985550554e2cfdac94b`
-  and fix `7b29be99a4a0ef248c51e49f2ac61c6be380ca9f`)
-  when it is held in a constant or an array,
+  and fix `7b29be99a4a0ef248c51e49f2ac61c6be380ca9f`) when it is held in a constant or an array,
   handed to a call,
   chosen by a conditional,
   used as a key,
@@ -117,8 +112,7 @@ Follow-up of fix round 18:
   a `require`,
   an `import()` or an import-equals declaration,
   a member named `constructor` written with a dot or a string literal in brackets,
-  and `Reflect.get` with the string `constructor` as its key
-  are reported as code made from text
+  and `Reflect.get` with the string `constructor` as its key are reported as code made from text
   (red `181bc5a6fac956d6d65d1dcc5f84224f3aa463b6`
   and fix `13987f2e08130e382ba257a0a95de6a5259ddfda`).
   The limits that remain are measured silent:
@@ -141,8 +135,7 @@ Follow-up of fix round 19
   and by `Object.getOwnPropertyDescriptor` and `Reflect.getOwnPropertyDescriptor`
   with the string `constructor` as the key.
   A method of `Reflect` read through an alias
-  (`const R = Reflect; R.get(f, "constructor")`)
-  is not told.
+  (`const R = Reflect; R.get(f, "constructor")`) is not told.
   The search reads names and does not follow what a constant holds,
   so this is the stated limit of the reads of that key,
   and a case holds it.
@@ -213,8 +206,7 @@ Status:
 fixed on 2026-10-24 (UTC),
 found by the re-check of fix round 15 of the Claude route
 (re-check 14:
-four mutants of round 15's check that every case passed)
-and by the mutants of this round.
+four mutants of round 15's check that every case passed) and by the mutants of this round.
 The design that landed is open to the owner's veto.
 
 The defect:
@@ -224,8 +216,7 @@ and the cycle guard of the walk of stars that lead back
 (W1,
 W3,
 W4
-and W5)
-changed nothing in any case.
+and W5) changed nothing in any case.
 
 The fix:
 
@@ -342,8 +333,7 @@ Follow-up of fix round 18:
   the mutant is not equivalent,
   and fix round 20 kills it).
   A non-name `export =` exports nothing.
-  The runs were sequential
-  in a user unit capped at 6 GiB of memory and 200% of the CPU.
+  The runs were sequential in a user unit capped at 6 GiB of memory and 200% of the CPU.
 - The schema suite took 5.27,
   4.97 and 5.62 s on `b6540001c6c69b843a69f4e7ba9cf13e0b37ae26`
   and 6.58,
@@ -377,8 +367,7 @@ Follow-up of fix round 19
   so no input of the head reaches it.
   Its controls are the forwarder case and the real sources,
   and the mutant that changes the same control is the one that lists no callers of a forwarder.
-  The runs were sequential
-  in a user unit capped at 6 GiB of memory and 200% of the CPU.
+  The runs were sequential in a user unit capped at 6 GiB of memory and 200% of the CPU.
 - A first run of 295 rows on `2ce2b9a729c9b9c06a479a30d529b93a441b6e51` left 25 open.
   Nine are the equivalents of round 18.
   Two rows (W1 and W4) were spoiled by a build in the source-scan package that removed the `dist` they read,
@@ -420,8 +409,7 @@ Follow-up of fix round 19
   (`3eec535445dc2b74d0e43b0efe545e0cba9e46be`).
 - The mutant that drops the test for a function already found was killed by not ending in round 18.
   Over the real sources the bound of rounds by the count of declared functions
-  (`c03b9f77c843fff3dd2ff1ca5b244120fafa53f4`)
-  was 4710 rounds that each read every file,
+  (`c03b9f77c843fff3dd2ff1ca5b244120fafa53f4`) was 4710 rounds that each read every file,
   so the mutant still ran past 300 s.
   A round now throws when it adds a function an earlier round added
   (`757f5a4d601b6c04bea2a97d9e9d93ba374d3e89`),
@@ -490,16 +478,14 @@ and the input is `import('node:fs')`,
 which reaches no builder,
 but not for the reason its name gives.
 The commit is `4527b378c16de148a3c77968b405e6ca7edf8441`,
-whose body ends
-"The header of claude-schema-sources.test-fixture.ts still describes round 14's check
+whose body ends "The header of claude-schema-sources.test-fixture.ts still describes round 14's check
 and is rewritten in the next commit",
 and `git log` over that file shows the rewrite in `35cea3a28b`.
 The row B19 reaches no builder because `node:fs` is a built-in module,
 not because a non-ts specifier is not followed:
 no scenario of round 15 exercised a non-ts specifier,
 and the cases M09 and N13 of round 16
-(the aliases `#lane/contest` and `#lane/wire`)
-are the first that do.
+(the aliases `#lane/contest` and `#lane/wire`) are the first that do.
 B864's sentence "2.0 s with them" is "2.0 s without them"
 in `audit-ledger-guard-demonstration-survivors-and-their-pins.md`.
 
@@ -670,8 +656,7 @@ except the pins):
   and the missing input is the case of `3b47f21768905ddea009bc02d60d07ea41c2d526`.
   The two mutants of re-check 18 on the loop heads
   (`for...in` is no link,
-  and a target assigned without a declaration binds nothing)
-  are killed by the cases of the same commit,
+  and a target assigned without a declaration binds nothing) are killed by the cases of the same commit,
   by 2 and 4 cases in the table.
   The ten survivors of round 19 are eight now:
   Y-F5v is killed,
@@ -718,8 +703,7 @@ except the pins):
   the stated limits (a field of `this`,
   an alias of `Reflect`,
   a variable as the specifier or as the name of a binding,
-  keys that are no literal)
-  and imports of node:module,
+  keys that are no literal) and imports of node:module,
   which load nothing that runs text.
 - The 1689 real sources give one report,
   the named place of B867,

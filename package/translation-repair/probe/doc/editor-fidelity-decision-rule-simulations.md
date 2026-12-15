@@ -129,8 +129,7 @@ which hold 12,
   correlation 0),
   0.0430 (fix rate 0.7,
   agreement 0,
-  correlation 1)
-  and 0.0379 (fix rate 0.9,
+  correlation 1) and 0.0379 (fix rate 0.9,
   agreement 0.5,
   correlation 1).
   The frozen `RULE` line says the chance is held at or under 0.05 counting the trials of an arm as independent draws.

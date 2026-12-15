@@ -32,8 +32,7 @@ the run split at the step after a decline
 and the sealed cohesive continuation riding with its seal
 (`691e70e3b`),
 each named for its stretch in the commit that carries it.
-The reach census (`~/temp/agent/mimo-trial/reach-group.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-group.log`) reads `still cold 0, cold since then 0, not loaded 0`
 over the three claimed sources and three test files,
 with the two edited sources loaded whole and left nothing cold.
 No B entry found.
@@ -50,17 +49,13 @@ cased through two exported callers
 `container-half-pairs.unit.test.ts` carries the tag reader's refusals
 (a name running on into a word,
 a self-closing tag,
-a tag never closed)
-and the brace close at no depth,
+a tag never closed) and the brace close at no depth,
 through the pairs a lone closing half finds;
-`translate-skeleton.unit.test.ts` carries the quote and brace arms
-through the lone-tag atoms,
-where a self-closing tag whose value holds the character that would end it
-leaves its closing half carried alone.
+`translate-skeleton.unit.test.ts` carries the quote and brace arms through the lone-tag atoms,
+where a self-closing tag whose value holds the character that would end it leaves its closing half carried alone.
 The names its scan reads come from tag lines,
 so every case text carries one.
-The reach census (`~/temp/agent/mimo-trial/reach-inline.log`)
-reads `still cold 0, cold since then 0, not loaded 0`.
+The reach census (`~/temp/agent/mimo-trial/reach-inline.log`) reads `still cold 0, cold since then 0, not loaded 0`.
 No B entry found.
 
 ## Third cluster of the fresh census: `rendering`
@@ -81,21 +76,18 @@ Nine are cased:
 the one-sided readers of `corroborate`
 (the unused interval,
 the unused-side refusal to intersect,
-the both-unused agreement)
-and `byAgreement`'s ordering;
+the both-unused agreement) and `byAgreement`'s ordering;
 the near-miss refusals for one voice's own claims
 and for one defect named twice;
 the rule mapping's throw,
-reached through `quotesRequired` exported for it (rule XPT)
-with a category cast past its type;
+reached through `quotesRequired` exported for it (rule XPT) with a category cast past its type;
 and the quote canonicalization's length tripwire,
 reached through an optional `fold` a case supplies
 (no text breaks the maps themselves:
 a probe over 12 shapes including a CRLF pair,
 an astral character and CJK punctuation found none).
 B178 deleted the cast case for one that asks the rule about every category of the vocabulary.
-The reach census (`~/temp/agent/mimo-trial/reach-rendering2.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-rendering2.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and every edited source "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -124,8 +116,7 @@ the unsafe-baseline standing,
 the empty archive,
 the consolidated slice polish rewrote),
 and the lane-won and endorsed readings inside the polish branch.
-The reach census (`~/temp/agent/mimo-trial/reach-final2.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-final2.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and the edited source "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -148,8 +139,7 @@ and the three unstamped prefixes
 (no bracket at all,
 a level bracket with none after it,
 and one that never closes).
-The reach census (`~/temp/agent/mimo-trial/reach-meter.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-meter.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and both edited sources "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -167,12 +157,10 @@ and the insertion's unchanged refusal,
 `applySeededErrors` throwing `needle absent from current text`
 before any no-op could reach it.
 Seven are cased,
-the two unchanged and empty deletion refusals among them through an optional
-`needle` and `anchor` a case supplies
+the two unchanged and empty deletion refusals among them through an optional `needle` and `anchor` a case supplies
 (the seed's pick by default),
 so a splice point the text lacks is a test's to give.
-The reach census (`~/temp/agent/mimo-trial/reach-fidelity.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-fidelity.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and both edited sources "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -189,8 +177,7 @@ The parse catch now names its detail and carries the failure as cause
 its non-Error fallback arm having been unreachable
 (a JSON parse throws only `SyntaxError`).
 Nine are cased in `decision-contract.unit.test.ts` (new,
-the module leaving the own-unit-tests allowlist)
-and `stage-decision-call.unit.test.ts`:
+the module leaving the own-unit-tests allowlist) and `stage-decision-call.unit.test.ts`:
 the answer guard's refusals and its three documented answers,
 the reply reader's refusals (non-JSON,
 non-object,
@@ -202,8 +189,7 @@ usage only for paired token counts,
 `costUsd` only for a numeric cost),
 and the over-context gate's status refusal
 (a 503 whose body names the marker stays a lost voice).
-The reach census (`~/temp/agent/mimo-trial/reach-decision3.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-decision3.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and the edited source "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -222,11 +208,9 @@ against `census-XzBVZf` at `5d6f6335d`:
 One is cased through a seam:
 the ratio ternary's `unmeasured` arm is reachable by shape
 (the card side types `rawCharsPerToken` as `number | 'unmeasured'`
-and `corpus-run/roster-card-render.ts` generates that spelling)
-with no roster card carrying it,
+and `corpus-run/roster-card-render.ts` generates that spelling) with no roster card carrying it,
 so the ternary reads through the exported `rawCharsPerCompletionTokenOf`
-and one case pins the fallback to the median of the measured card ratios
-rather than to a literal.
+and one case pins the fallback to the median of the measured card ratios rather than to a literal.
 Three are the wire readers' refusals,
 cased in their own files:
 the not-a-record chunk and the not-a-safe-integer count,
@@ -257,8 +241,7 @@ and a whitespace-prefixed object it used to drop is read now;
 the endpoint spread's unreported arm folded into the seam;
 the `/credits` non-success refusal got its case,
 throwing the shared HTTP failure class.
-Two by-position comments and one statement TSDoc the source scans flagged
-came out with `780e4d267`.
+Two by-position comments and one statement TSDoc the source scans flagged came out with `780e4d267`.
 The reach census (`~/temp/agent/mimo-trial/reach-openrouter2.log`)
 reads `still cold 0, cold since then 0, not loaded 0`
 and the three edited sources "loaded it and left 0 cold stretches".
@@ -279,17 +262,14 @@ the weekly block arriving as a string,
 each mistyped five-hour field
 (`max`,
 `limited`,
-`nextTickAt`)
-and each mistyped weekly field
+`nextTickAt`) and each mistyped weekly field
 (`percentRemaining`,
 `nextRegenAt`),
 every one naming its own field in the refusal message.
-Two are the `maxAnswerChars` and `wireFormat` conditional spreads
-`fetchTransport` passes into `drainBody`,
+Two are the `maxAnswerChars` and `wireFormat` conditional spreads `fetchTransport` passes into `drainBody`,
 cold on their present arms:
 one case raises the drain's overrun on an answer past a caller bound,
-one reads an anthropic-shaped stream when the exchange names its wire
-format
+one reads an anthropic-shaped stream when the exchange names its wire format
 and carries its control half,
 the same body unnamed completing untouched
 since an anthropic frame holds no `choices` key for the default scanner.
@@ -306,32 +286,25 @@ against `census-8aKVkN` at `5e5616dec`:
 8 stretches over `inspect-paragraph.ts` (`f8cf67026`).
 Three are `atomsOfNode` arms,
 one case carrying an image and a resolved reference together
-(the `image-url` and `reference` atoms)
-and one carrying formatting spans,
-which hold no atoms themselves and pass the walk through
-their children's numbers
+(the `image-url` and `reference` atoms) and one carrying formatting spans,
+which hold no atoms themselves and pass the walk through their children's numbers
 (the fall-through arm).
 Three are refusals:
-the strict-grammar catch and its first `unparseable` rejection
-cased with an unclosed JSX tag,
-and the definitions-parse rejection cased with a paragraph that parses
-alone and refuses beside broken definitions.
+the strict-grammar catch and its first `unparseable` rejection cased with an unclosed JSX tag,
+and the definitions-parse rejection cased with a paragraph that parses alone and refuses beside broken definitions.
 One was the second `not-one-paragraph` check,
 dead behind the first one's kind half
 (its own comment:
 the structure check already proved the shape):
-a probe over five one-paragraph texts and twenty-one definition shapes
-never fired it
+a probe over five one-paragraph texts and twenty-one definition shapes never fired it
 (`~/temp/agent/mimo-trial/inspect-probe.mjs`),
-and a block appended after a blank line cannot move the first block's
-kind,
+and a block appended after a blank line cannot move the first block's kind,
 so the first check proves only the one-block shape
 and the leading-block check reads the kind off the definitions parse,
 its rejection left live and cased with a single heading.
 The last is `gateParagraphRewrite`'s base rejection,
 cased beside its candidate twin.
-The reach census (`~/temp/agent/mimo-trial/reach-inspect.log`)
-reads `still cold 0, cold since then 0, not loaded 0`
+The reach census (`~/temp/agent/mimo-trial/reach-inspect.log`) reads `still cold 0, cold since then 0, not loaded 0`
 and the edited source "loaded it and left 0 cold stretches".
 No B entry found.
 
@@ -357,8 +330,7 @@ a name alone stating no value),
 an attribute starting where no name may,
 an unquoted value,
 and an unterminated quote,
-each refusal case keeping the readable tag before the failing one as its
-positive control.
+each refusal case keeping the readable tag before the failing one as its positive control.
 The reach census's `cold since then` reading named one more
 (`71c58938b`):
 the first-letter refusal,
@@ -380,21 +352,16 @@ Five are cased through the public surface:
 three cause-shape arms of the failure classifier
 (a cause that is no object,
 or null,
-or carries no stderr classifies `other`)
-and both unreadable-stderr arms of the stderr reader
-(a string stderr reads its text so a missing-object phrase lands on the
-kind,
-a stderr that is neither buffer nor string reads as none)
-through the `CorpusReadError` constructor,
+or carries no stderr classifies `other`) and both unreadable-stderr arms of the stderr reader
+(a string stderr reads its text so a missing-object phrase lands on the kind,
+a stderr that is neither buffer nor string reads as none) through the `CorpusReadError` constructor,
 the no-renderings skip and the length gate of the name index
 (a translation declaring no forms contributes nothing;
 one-code-point and twenty-five-code-point forms index nothing),
 and the name index's catch rethrow
-(a failure that is no missing object propagates)
-through its injected reader.
+(a failure that is no missing object propagates) through its injected reader.
 One was the `gitOutput` catch rethrow,
-dead behind nano-spawn's `getErrorInstance` wrapping
-every throwable as `SubprocessError`;
+dead behind nano-spawn's `getErrorInstance` wrapping every throwable as `SubprocessError`;
 the catch now wraps every throwable
 as the sibling `readCorpusBytes` catch already did,
 the tradeoff recorded under "Decisions for the owner to review".
@@ -420,8 +387,7 @@ against `census-MBzNhP` at `5a7a5029c`:
 `coverage-stage.ts` and `coverage-tail.ts`
 (`c9b1940fe`,
 `0f65e1f55`).
-Two `unreachable:` index guards in the candidate lister came out for
-`nonNullishOrThrow`
+Two `unreachable:` index guards in the candidate lister came out for `nonNullishOrThrow`
 (the matcher and the aligner name sections inside their own inputs).
 Four are the coverage wire's refusals,
 one case reading them all
@@ -430,8 +396,7 @@ or whose quote,
 reason or coverage is no string).
 One is the stage's `followupEvidence` spread,
 one case driving it with the evidence and its control without,
-the asked sheet carrying the `PRIOR UNRESOLVED VERDICT` JSON only in the
-first
+the asked sheet carrying the `PRIOR UNRESOLVED VERDICT` JSON only in the first
 (the `scriptedClient` grew an `asks` sink,
 the consolidate-driver fixture's shape).
 One was `targetSize`'s insertion guard,
@@ -443,8 +408,7 @@ The reach census's `cold since then` reading named two of the same family
 the `identityContext` and `foreignRegions` spreads,
 each cased with its control
 (the identity context rides the sheets where handed and not where not;
-a partial quote anchored in a region the pairing assigned to another
-original reads misattributed and names the quote).
+a partial quote anchored in a region the pairing assigned to another original reads misattributed and names the quote).
 The reach census (`~/temp/agent/mimo-trial/reach-coverage3.log`)
 reads `ran 5, still cold 0, cold since then 0, not loaded 0`
 and the two edited sources "loaded it and left 0 cold stretches".

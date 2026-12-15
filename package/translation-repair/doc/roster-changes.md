@@ -12,9 +12,7 @@ the served-id lists in `package/translation-repair/shared-contract/src/roster-id
 `mise run roster-card -- <provider> <served id>` prints a card fragment off the provider's live listing,
 and the unit tests sit models by role-named seats from
 `package/translation-repair/test-fixture/src/roster-seats.test-fixture.ts`.
-The steps are
-[the roster-change runbook](../../../doc/runbook/translation-repair-roster-change.md)
-and the reasons
+The steps are [the roster-change runbook](../../../doc/runbook/translation-repair-roster-change.md) and the reasons
 [the model-card decision](../../../doc/decision/translation-repair-model-cards.md).
 
 DeepSeek V4 Pro 0813 and V4 Flash 0731 left the roster on 2026-09-16 at the owner's instruction
@@ -44,8 +42,7 @@ The request shape is under `TRANSLATION_REPAIR_OPENROUTER_API_KEY` in [Configura
 `typesafe/jev-1.13` joined on 2026-09-18 as the first decision-only seat:
 a model OpenRouter serves through its decisions endpoint
 (typed `choice`,
-`noul` and `score` answers over a state)
-and not through chat.
+`noul` and `score` answers over a state) and not through chat.
 Its card has a `decisions` side and no provider side,
 it is off `RUN_ROSTER` and every chat bench,
 and it sits on `RUN_SELECT_JUDGES` after every wide seat once measured.
@@ -239,8 +236,7 @@ the cache version this step was thought to move did not exist,
 see the update in B721).
 
 The hold was lifted on 2026-10-21 (UTC),
-after `reader-measure` ran three times through OpenRouter
-with zero data retention at `--sample 9`.
+after `reader-measure` ran three times through OpenRouter with zero data retention at `--sample 9`.
 The first run (08:44 UTC) and the second (08:48 UTC) named the 20 recent `corpus-pass-*` runs directories,
 the second adding the full-corpus pass of 2026-08-19.
 Both read 3 trusted records,

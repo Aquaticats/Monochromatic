@@ -38,16 +38,13 @@ calling `applyFootnoteRelabel` with the one rewrite of label `1` to `2`:
 while the same text holding `"www.example.com"`,
 `[www.example.com`,
 `，www.example.com。`
-or `,www.example.com`
-throws `FootnoteRewriteError` with the `position` kind's message
+or `,www.example.com` throws `FootnoteRewriteError` with the `position` kind's message
 (`footnote rewrite: parsed marker positions do not match raw syntax; ...`).
 
 The fix reads the raw behind each unpositioned run (`9d7bbbec2`),
 the run bounded between its positioned neighbours
-(the parent's own bounds at either end)
-and scanned with `gfmMarkerSpans`,
-which is escape-aware and reads labels as
-`micromark-extension-gfm-footnote` 2.1.0 does.
+(the parent's own bounds at either end) and scanned with `gfmMarkerSpans`,
+which is escape-aware and reads labels as `micromark-extension-gfm-footnote` 2.1.0 does.
 The installed tokenizer settles the design:
 a call forms only when its identifier is defined somewhere in the document
 (`callData`'s `defined.includes` gate at `]`),
@@ -58,8 +55,7 @@ That category rides in unpositioned runs too
 so skipping unpositioned nodes would lose the recovery;
 a check off node values would mistake an escaped opening for a marker,
 since a decoded value erases the escape backslashes;
-and reconstructing positions would authorize edits off offsets no token
-carried.
+and reconstructing positions would authorize edits off offsets no token carried.
 Probes on the built package:
 `~/temp/agent/mimo-trial/b123-probe.mjs` and `~/temp/agent/mimo-trial/b123-probe2.mjs`.
 No cache version moves:
@@ -69,10 +65,8 @@ and none of those parses into unpositioned nodes
 (`~/temp/agent/mimo-trial/b123-corpus-scan.mjs`),
 so the relabel changes nothing a cache entry keys on.
 The red case and three contract cases
-(the undefined reference riding with the literal relabels in both
-measured shapes,
-an escaped opening and the malformed ones stay byte-identical)
-sit in `apply-footnote-relabel.unit.test.ts`.
+(the undefined reference riding with the literal relabels in both measured shapes,
+an escaped opening and the malformed ones stay byte-identical) sit in `apply-footnote-relabel.unit.test.ts`.
 
 ## B126: a link's empty label returned its markup for a name
 
@@ -81,8 +75,7 @@ A T8 bundle agent's case in `contributor-name-authority.unit.test.ts` wrote it:
 "READS NO NAME from a link whose label is empty,
 which shows a reader nothing,
 rather than its markup (T8)".
-`contributorForm` (`contributor-name-authority.ts`) finds a link's label end with
-`unmarked.indexOf('](')`
+`contributorForm` (`contributor-name-authority.ts`) finds a link's label end with `unmarked.indexOf('](')`
 and returned the token unchanged when `labelEnd <= 1`.
 That one check joined two cases:
 `-1`,
@@ -149,8 +142,7 @@ strong,
 delete,
 table cell or JSX text element,
 a run member that is neither text nor a link of text,
-and bracket counts that still differ
-refuse with the `position` kind.
+and bracket counts that still differ refuse with the `position` kind.
 Measured:
 56 constructs agree with the parse (`probe-3-matrix.mjs` in the fix's scratch),
 12,000 generated pages agree with an oracle that aligns characters instead of counting brackets,
@@ -444,8 +436,7 @@ and a context the graph skips is skipped here too.
 Red in `6f61ba5dd`,
 fixed in `72f5be638`.
 
-Found on 2026-10-05 (UTC)
-by the agent that fixed B154,
+Found on 2026-10-05 (UTC) by the agent that fixed B154,
 among what it left.
 `contributorForm` (`contributor-name-authority.ts`) read `[Whisker][w]` as the whole markup,
 whether or not the text defined `w`.
@@ -498,8 +489,7 @@ never worked out from the length of a decoded value.
 Red in `9b872bbea`,
 fixed in `cf50117c5`.
 
-Found on 2026-10-05 (UTC)
-by the lead's probes of the lexical URL reader B182 added,
+Found on 2026-10-05 (UTC) by the lead's probes of the lexical URL reader B182 added,
 as the item B182 left open.
 `footnoteMentions` (`footnote-mentions.ts`) counts GFM marker shapes by scanning a fragment's raw text,
 and asked that reader (`footnote-url-spans.ts`) which of them sit in a URL.
@@ -755,8 +745,7 @@ The agent's measurement,
 not rerun by the lead:
 over 96 generated pages
 (48 fragments,
-each read as strict MDX and as plain markdown)
-the scan disagreed with the graph on 36 before and on 0 after.
+each read as strict MDX and as plain markdown) the scan disagreed with the graph on 36 before and on 0 after.
 
 Open to the owner's veto:
 a slice is read as strict MDX where the strict grammar accepts it,
@@ -902,8 +891,7 @@ red `02a3d4e855`,
 fix `19c50a6cd4`,
 gated with the fixes of B704 and B706 as g125
 (2565 `[PASS]` lines,
-no `[FAIL]` line)
-and landed in `eaa250287d`.
+no `[FAIL]` line) and landed in `eaa250287d`.
 No cache version moved.
 
 `reorderFootnoteDefinitions` (`archive/src/archive-footnote-order.ts`) bounds each definition by the parse's block,

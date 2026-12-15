@@ -60,8 +60,7 @@ The groups that follow name the main ones.
 - Page composition under the grammar:
   ship each source run as recorded whenever the page parses,
   and otherwise write the runs that do not parse alone (and any run holding a comment that never closes,
-  a fence mark
-  indented four spaces or more,
+  a fence mark indented four spaces or more,
   or a name an earlier run still declares) as literal text,
   then every run,
   then ship the page without the runs no writing makes parse (without every run where that does not help)
@@ -303,8 +302,7 @@ Build before testing:
 `mise run //package/translation-repair/page-check:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/page-check:test:unit`,
@@ -319,12 +317,10 @@ and writes every generated footnote text,
 and fails when a page holds a live construct in text written as literal text
 or ships without the original of a run for any reason but that run's nesting past the bound.
 The sampled case of `test:unit`
-(`src/corpus-run/source-live-sample.unit.test.ts`)
-reads one in four of each seed,
+(`src/corpus-run/source-live-sample.unit.test.ts`) reads one in four of each seed,
 which catches a class of nine pairs with chance 0.92 and a smaller class less often.
 
-It must be run before landing any change under
-`src/corpus-run/source-ships-*`,
+It must be run before landing any change under `src/corpus-run/source-ships-*`,
 `src/corpus-run/page-grammar.ts`,
 `src/corpus-run/source-live-*`,
 `src/corpus-run/source-shipped*`,

@@ -35,11 +35,9 @@ because the arm-log fixture wrote both by hand with the same count.
 - The red cases (`071be645685d07b6c6fe7c498e860c43d3507f77`) build the planned,
   pool,
   ceiling,
-  row and tally lines with
-  the real writers,
+  row and tally lines with the real writers,
   through a new fixture,
-  and run them through the arm checks and the whole read step to the
-  `PAIRED` and `VERDICT` lines.
+  and run them through the arm checks and the whole read step to the `PAIRED` and `VERDICT` lines.
   Nine cases failed by assertion,
   seven for the passes and two for the warning on unusable and refused trials.
 - The fix (`e31574e91130ca6841a78b6752d620ff3decf4dc`) reads the passes the planned line names,
@@ -326,8 +324,7 @@ which at three passes is all of them.
 The README section "Launching the arms" (`probe/README.md`) now has:
 
 - A dry-run block that runs as written
-  (`mise run //package/translation-repair/probe:editor-fidelity-probe -- ... --cap 0`
-  under `env --ignore-environment`,
+  (`mise run //package/translation-repair/probe:editor-fidelity-probe -- ... --cap 0` under `env --ignore-environment`,
   so that no key is in the environment),
   with the `--trials 200` of the later arms named a stand-in for n,
   which is not known before the high arm has run

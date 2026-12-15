@@ -241,8 +241,7 @@ fixed in the commit adding this entry
 and corrected by a comment on `de323fc97`.
 B98 chose the noun after `corpus-run/bench-report.ts`'s slice count by the count,
 so a group of one slice now prints "1 slice".
-`corpus-run/bench-report-groups.unit.test.ts` cut each summary line at " slices"
-and expected the bare count,
+`corpus-run/bench-report-groups.unit.test.ts` cut each summary line at " slices" and expected the bare count,
 so its group of one cut nothing and the case failed.
 The commit's runs were the test files its list named,
 and the list did not name that file;
@@ -388,8 +387,7 @@ whatever else the commit holds
 Recurred on 2026-10-11 (UTC) in `ee0706879`:
 the lead fixed the findings of a lint run and committed without running the lint again,
 and one line the run had flagged was left unfixed in `doc/design-commitments.md` (moved on 2026-10-18 to
-`package/translation-repair/doc/design-commitments.md`)
-(a bold item title broken after its comma by the next commit).
+`package/translation-repair/doc/design-commitments.md`) (a bold item title broken after its comma by the next commit).
 The rule now reads:
 the lint's last run before a commit is after the last edit,
 and its output holds no finding.
@@ -724,8 +722,7 @@ recorded the same day from the lead's notes.
 
 The lead's own note in B965
 (`audit-ledger-providers-and-seats-a-run-holds-out.md`,
-commit `832383a4c4`)
-failed the `semantic-line-breaks` check at its lines 980 and 981.
+commit `832383a4c4`) failed the `semantic-line-breaks` check at its lines 980 and 981.
 Each of the two lines ran on past a comma inside a parenthesis.
 `d4fbf7d6e9` breaks them at their clauses and changes no fact.
 The cause was that the note was committed

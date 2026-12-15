@@ -31,20 +31,17 @@ and a polish whose changed flag disagrees with its text
 No test caught them,
 since every case quoting one checked a fragment
 ("settled on no change",
-"must carry the text it ships")
-that the wrong reading also contains.
+"must carry the text it ships") that the wrong reading also contains.
 
 The census (`reason-census.mjs` in the audit's scratch folder,
-over the package's own parser)
-read all 145 reasons the package's source passes to the class;
+over the package's own parser) read all 145 reasons the package's source passes to the class;
 a text search finds 146 constructions,
 the extra one the example in the class's own TSDoc.
 The other 139 read as what was expected.
 Phrases naming a state
 ("present in one slice",
 "unfilled,
-since …")
-read acceptably after "expected" and stay.
+since …") read acceptably after "expected" and stay.
 
 Fix:
 `74387b886` rewords the five in the consolidation and contest readers
@@ -95,8 +92,7 @@ The runner prints a line per failing case and per passing suite,
 so a suite that never ran printed nothing,
 and a file reported its first failing suite as its only one.
 A codemod scanning the package's 906 test files
-(`multi-suite/wrap-suites.mjs` in the audit's scratch folder)
-found 291 awaiting more than one suite at the top.
+(`multi-suite/wrap-suites.mjs` in the audit's scratch folder) found 291 awaiting more than one suite at the top.
 
 Each now awaits one root suite,
 `describe({ name: '', concurrency: 1, children: [...] })`,
@@ -123,8 +119,7 @@ and they were removed.
 What enforces it:
 `src/multi-suite-top-level.unit.test.ts`,
 among the source scans,
-fails on a `.test.ts` file holding more than one `await describe(...)`
-held only by top-level statement shapes,
+fails on a `.test.ts` file holding more than one `await describe(...)` held only by top-level statement shapes,
 the shape `global-writes-sequenced.unit.test.ts` reads as a file's top-level suite;
 the two scans now share `parentsOf` and `ancestorsOf` from `source-scan.test-fixture.ts`.
 Its fixture case runs first and passed from the start.
@@ -267,8 +262,7 @@ Recurrence:
 Changed in `96ef8323e`,
 a commit of test files alone.
 
-Found on 2026-10-05 (UTC)
-by the first and fourth reviews of the trial's added cases
+Found on 2026-10-05 (UTC) by the first and fourth reviews of the trial's added cases
 (the first review's findings 5 and 14,
 the fourth's F14 and its notes on weak assertions and test seams).
 In `rendering-audit-corroborate.unit.test.ts`,
@@ -351,8 +345,7 @@ by looking for a test that already observes the thing.
 Changed in `7f99edb6a`,
 a commit of test files alone.
 
-Found on 2026-10-05 (UTC)
-by the agent that fixed B149 to B153.
+Found on 2026-10-05 (UTC) by the agent that fixed B149 to B153.
 Two cases of `corpus-run/reading-cache-store.unit.test.ts`,
 older than the trial,
 built an unavailable record without `transient: false`,
@@ -385,8 +378,7 @@ Recurrence:
 Changed in `bbed06b87`,
 a commit of test files alone.
 
-Found on 2026-10-05 (UTC)
-by the fourth review of the trial's added cases.
+Found on 2026-10-05 (UTC) by the fourth review of the trial's added cases.
 No production file changed:
 
 - `corpus-run/name-gloss-restore.unit.test.ts`:
@@ -454,8 +446,7 @@ Recurrence:
 Changed in `0b687fbdf`,
 beside the fixes of B222 to B224.
 
-Found on 2026-10-05 (UTC)
-by the first review of the trial's added cases.
+Found on 2026-10-05 (UTC) by the first review of the trial's added cases.
 No production file changed for these:
 
 - `corpus-run/roster-card-render.unit.test.ts`:
@@ -515,8 +506,7 @@ that branch,
 and dog-themed fixture text left in two older cases
 (`seeded-error.unit.test.ts`,
 `introduced-defect-wire.unit.test.ts`).
-A follow-up holding both was launched on 2026-10-06 (UTC)
-and merged in that commit.
+A follow-up holding both was launched on 2026-10-06 (UTC) and merged in that commit.
 Two cases reach both arms of the lost takeover;
 the rebase case of the first file is cat-themed and its case with a dog needle is deleted;
 and a search of both files for `dog` at `f8e99b84d`,
@@ -536,8 +526,7 @@ Recurrence:
 Changed in `27726ecc0`,
 a commit of test files alone.
 
-Found on 2026-10-05 (UTC)
-by the third review of the trial's added cases.
+Found on 2026-10-05 (UTC) by the third review of the trial's added cases.
 No production file changed:
 
 - `sample-draw.unit.test.ts`:
@@ -672,8 +661,7 @@ Fixed in `e1c84094e`.
 Found by a cross-check of the four review reports on the trial's test cases against the branch,
 one of six findings the cross-check left open.
 The case that skips an empty donor sentence and borrows the first usable one
-(`fidelity-damage.unit.test.ts`)
-asserted that the damaged text contains the borrowed sentence,
+(`fidelity-damage.unit.test.ts`) asserted that the damaged text contains the borrowed sentence,
 which a sentence set anywhere,
 or a wrong count or detail line,
 also satisfies.
@@ -705,8 +693,7 @@ Changed in `e1c84094e`.
 
 Found by the same cross-check:
 `list-spread-restore.ts`,
-`fidelity-damage.ts` and `rendering-audit-corroborate.ts` each hold a guard
-a case reaches and passes without.
+`fidelity-damage.ts` and `rendering-audit-corroborate.ts` each hold a guard a case reaches and passes without.
 Each is an equivalent mutant,
 so no case can be written:
 lists pair only at the same item count,
@@ -967,8 +954,7 @@ Its one red step was the `lint:oxlint` task of the repair package,
 which aborted in libuv's `init_once` during a host-wide thread-creation failure (`EAGAIN`) between 02:38 and 02:40 UTC,
 and ran green again at `483e74e462`;
 the notes say the main session recorded that incident in
-`doc/troubleshooting/fedora-44-fold-emulator-user-task-ceiling.md`
-in `174bddfeac` on `main`,
+`doc/troubleshooting/fedora-44-fold-emulator-user-task-ceiling.md` in `174bddfeac` on `main`,
 a commit that is not in the history of the checkout this entry was written in.
 
 Not done:

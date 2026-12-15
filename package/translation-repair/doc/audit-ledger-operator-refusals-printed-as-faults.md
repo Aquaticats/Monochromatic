@@ -407,8 +407,7 @@ The other three were not reproduced at that round's base,
 `791196bdc8458c54962cd834b0ac1a58851fdf78`,
 since `cfac5b981` had already met them.
 The `ONLY` line says the entries named are run in the pass's own order,
-which the case
-"RUNS THE ENTRIES --only NAMES IN THE PASS'S OWN ORDER,
+which the case "RUNS THE ENTRIES --only NAMES IN THE PASS'S OWN ORDER,
 resuming one holding cached slices ahead of one the command line and the corpus both name first"
 (`corpus-run/corpus-pass-select.unit.test.ts`),
 added by that round and passing at its base,
@@ -446,8 +445,7 @@ the five guard classes
 `LegacyPipelineError`,
 `GenerationDriftError`,
 `SchemaGenerationError`,
-`MislabelledArtifactError`)
-extend `StatedRefusalError`.
+`MislabelledArtifactError`) extend `StatedRefusalError`.
 The agent had caught the five in the pass and rethrown each inside a `StatedRefusalError`.
 A refusal that is always an operator's is one by class,
 as the samplers' is (B296),
@@ -515,8 +513,7 @@ The fix:
 and refuses as stated at exit 6,
 naming the directory,
 the filesystem code (`ENOENT`,
-`ENOTDIR`)
-and the task that builds with source maps.
+`ENOTDIR`) and the task that builds with source maps.
 The lead made the census's logger a required parameter of its run and of its build check,
 owned by the entry file,
 where the agent had made it optional with the module's own as the default.
@@ -592,15 +589,13 @@ none of which needs a provider;
 and the rest of `main` stayed cold in every keyless child.
 By the agent's run against the unchanged production code,
 three cases of `editor-width-probe-run.unit.test.ts` fail,
-among them the new
-"BUILDS THE CLIENT ONLY ONCE THE DRAW HOLDS A SLICE,
+among them the new "BUILDS THE CLIENT ONLY ONCE THE DRAW HOLDS A SLICE,
 so a process holding no key prints the header and the draw and then refuses with what building the client said,
 asking the panel nothing";
 and two as-built cases of `editor-width-probe.unit.test.ts` fail:
 the keyless refusal,
 now expected after the header and the draw,
-and
-"REFUSES DRAW B OF A ONE-SLICE SAMPLE as stated and exits 6 before any client is built,
+and "REFUSES DRAW B OF A ONE-SLICE SAMPLE as stated and exits 6 before any client is built,
 so the refusal that needs no provider is the one a keyless operator reads".
 The as-built cases run over a throwaway runs directory,
 lookup cache and corpus clone (`benchWorld`),
@@ -665,8 +660,7 @@ A sweep that found cases writes the same report on standard output,
 then a refusal on standard error that names each case,
 its package,
 the salts that fail it
-(or that it is red with no shift)
-and the command that reruns one salt,
+(or that it is red with no shift) and the command that reruns one salt,
 and returns 6,
 the code `reportingRefusals` gives a stated refusal.
 `source-scan` does not depend on `glossary`,
@@ -676,8 +670,7 @@ so the sweep takes the pattern's shape and not its class:
 a found failure is a verdict,
 and only an error out of the machinery
 (the canary,
-a package with no test file)
-is thrown,
+a package with no test file) is thrown,
 with its stack.
 `rotation-sweep.unit.test.ts` drives `rotationSweepMain` over an injected sweep:
 four of its five new cases fail on the red commit,

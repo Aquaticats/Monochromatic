@@ -61,8 +61,7 @@ The owner asked on 2026-09-27 for every mistake ever made in this package to be 
 fixed and recorded,
 with no finding too small;
 the findings,
-their fixes and the process mistakes (M entries) are in
-[the audit ledger](audit-ledger.md),
+their fixes and the process mistakes (M entries) are in [the audit ledger](audit-ledger.md),
 and the owner's rulings in [the design commitments](design-commitments.md).
 Six passes have run since the audit began,
 all of TianqiChen666:
@@ -74,8 +73,7 @@ and TianqiChen66626 on 2026-10-18
 (the repository's pass log,
 `doc/planning/translation-repair-openrouter-2026-09-03.md`,
 reads each).
-The rebuild of how the page-level consistency pass reads agreement and carries the bench's
-choice (ledger B449,
+The rebuild of how the page-level consistency pass reads agreement and carries the bench's choice (ledger B449,
 B450) landed on 2026-10-12;
 the fixes of its later independent reviews and the proven-apostrophe rule landed on 2026-10-15
 (ledger B463 to B574),
@@ -282,8 +280,7 @@ the block deficit cuts a container's half at the container's own tag,
 where a search for the tag's text could land on a whole element of the same name beside it.
 Its census (`census-o4RZ7w`,
 1,466 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 805 stretches over 1,636 lines in 293 files,
+taken from a tree with nothing uncommitted) leaves library source at 805 stretches over 1,636 lines in 293 files,
 with 17 functions never called.
 B68,
 found in the same file,
@@ -292,20 +289,17 @@ is fixed too
 the deficit counts a container's blocks off the parse rather than by blank-line split,
 and a passage costs what the container counted for its slice.
 The fifteenth batch read against the whole suite at `19eb118ab` (`census-VmhQQH`,
-1,467 passes)
-and took the prompt modules,
+1,467 passes) and took the prompt modules,
 20 stretches in 2 files,
 closing every one
-(`2d3b02c45` to `f7838ffb3`)
-and finding and fixing B69 on the way:
+(`2d3b02c45` to `f7838ffb3`) and finding and fixing B69 on the way:
 each refusal of the prompt payload store now names what refused,
 where one sentence served every check and a tally line could not tell a corrupted record from a format change.
 The prompt digest's keys now sort by code unit rather than by the host's locale,
 with every digest the scratch comparison tried unchanged.
 Its census (`census-OGAQiJ`,
 1,468 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 785 stretches over 1,593 lines in 291 files,
+taken from a tree with nothing uncommitted) leaves library source at 785 stretches over 1,593 lines in 291 files,
 with 17 functions never called.
 The sixteenth batch took the pairing modules,
 19 stretches in 9 files,
@@ -319,8 +313,7 @@ among them a short bench on each pairing stage,
 have cases.
 Its census (`census-PgyHZ8`,
 1,470 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 766 stretches over 1,554 lines in 282 files,
+taken from a tree with nothing uncommitted) leaves library source at 766 stretches over 1,554 lines in 282 files,
 with 16 functions never called.
 A fold in `pair-sections-steps.ts` copied its answers so far at every step,
 a shape no scan read,
@@ -340,12 +333,10 @@ a quoted title inside an emphasis span rewritten into italics nested in italics,
 is closed by B72.
 Its census (`census-DapwaX`,
 1,472 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 765 stretches over 1,547 lines in 282 files,
+taken from a tree with nothing uncommitted) leaves library source at 765 stretches over 1,547 lines in 282 files,
 with 15 functions never called,
 and by the first construct
-(`t8-triage-dapwax.txt`)
-three clusters still tie at 18 stretches,
+(`t8-triage-dapwax.txt`) three clusters still tie at 18 stretches,
 so the seventeenth batch took the one with the most cold lines,
 the slice modules
 (`slice`,
@@ -367,12 +358,10 @@ and the package's other number reads from text,
 closed by B73.
 Its census (`census-vi1FHB`,
 1,472 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 747 stretches over 1,435 lines in 275 files,
+taken from a tree with nothing uncommitted) leaves library source at 747 stretches over 1,435 lines in 275 files,
 with 15 functions never called,
 and by the first construct
-(`t8-triage-vi1fhb.txt`)
-two clusters tie at 18 stretches,
+(`t8-triage-vi1fhb.txt`) two clusters tie at 18 stretches,
 so the eighteenth batch takes the one with the most cold lines,
 the archive modules
 (`archive`,
@@ -389,8 +378,7 @@ Measured over the pinned corpus first,
 the change alters no current output.
 Its census (`census-apleN5`,
 1,475 passes,
-taken from a tree with nothing uncommitted)
-leaves library source at 746 stretches over 1,432 lines in 274 files,
+taken from a tree with nothing uncommitted) leaves library source at 746 stretches over 1,432 lines in 274 files,
 with 15 functions never called,
 and leaves the archive modules as they were.
 Readers moved into modules of their own now get unit tests of their own in the same change,
@@ -425,8 +413,7 @@ B75 closed before the eighteenth batch too
 every runner found its own flags as exact tokens,
 so `--cap=0`,
 a mistyped flag,
-a second `--only` or an argument to a runner that reads none
-read as not written.
+a second `--only` or an argument to a runner that reads none read as not written.
 Each runner now declares its line in `corpus-run/command-lines.ts`,
 and `reportingRefusals` reads the whole line against that before the runner starts,
 refusing every problem at once with a usage line;
@@ -480,8 +467,7 @@ each such suite now runs one case at a time,
 and `global-writes-sequenced.unit.test.ts` fails on a write outside one.
 That census (`census-dKGOhZ` at `36e3f36cc`,
 1,500 passes,
-taken clean)
-leaves library source at 730 stretches over 1,404 lines in 274 files,
+taken clean) leaves library source at 730 stretches over 1,404 lines in 274 files,
 with 15 functions never called;
 of the 36 sources edited since the last baseline,
 only `corpus-run/command-line.ts` gained cold code,
@@ -495,8 +481,7 @@ the revision footnote floor passed a block the archive did not carry,
 a definition move that would change the parse kept a sound rename back with it,
 and the revision shape refusals listed shapes where a count belongs.
 Its census (`census-JXU9Js` at `67f85061a`,
-1,505 passes)
-leaves library source at 711 stretches over 1,367 lines in 265 files,
+1,505 passes) leaves library source at 711 stretches over 1,367 lines in 265 files,
 with 14 functions never called.
 It left two findings open,
 and both are closed.
@@ -507,9 +492,7 @@ B81:
 the editorial-apparatus check vouched for a block on one of its lines,
 and now every line a reader sees must be apparatus;
 over the pinned archives it accepts the same 40 blocks as before.
-The nineteenth batch took `corpus-run/run`
-against the census taken after them (`census-EJl6yz`)
-and closed B82:
+The nineteenth batch took `corpus-run/run` against the census taken after them (`census-EJl6yz`) and closed B82:
 the run timing readers read less than their writers write.
 A round whose quorum never stood was left out of the report,
 a round line short of its fields was refused for a missing unit,
@@ -517,8 +500,7 @@ a completion line without its outcome read as an empty one,
 and calls spanning no time were divided by a zero span;
 each is now read or refused by name
 (`71f7720a9` to `37f637675`).
-Its census (`census-IqLEk4` at `8175dc866`)
-leaves library source at 693 stretches in 263 files,
+Its census (`census-IqLEk4` at `8175dc866`) leaves library source at 693 stretches in 263 files,
 and the twentieth batch took `corpus-run/heading`
 (17 stretches over 25 lines in 3 files) against it.
 It closed B83:
@@ -532,8 +514,7 @@ and the contributor name pass wrote a signer's name over another section's title
 wherever a page slice dropped a heading
 (`26e24853e` to `5f059feff`).
 Every page pass now reads a slice's page text through one reader that refuses a slice it was not built from.
-Its census (`census-STKkse` at `4c0039a57`)
-leaves library source at 666 stretches in 260 files,
+Its census (`census-STKkse` at `4c0039a57`) leaves library source at 666 stretches in 260 files,
 and the twenty-first batch took `assembly`
 (16 stretches over 27 lines in 8 files) against the census taken after its docs (`census-zkJwfY`).
 It closed B85:
@@ -546,8 +527,7 @@ a refusal was placed at the start of the span the parser named,
 and one naming no span at the start of the body,
 so withdrawing the break the parser named first read as moving the refusal back to the page's start
 (`3086d2ffe` and `0e7353948`).
-Its census (`census-dnr81C` at `9244d67d3`)
-leaves library source at 650 stretches in 251 files,
+Its census (`census-dnr81C` at `9244d67d3`) leaves library source at 650 stretches in 251 files,
 and the twenty-second batch took `anthropic`
 (16 stretches over 22 lines in 2 files) against the census taken after its docs (`census-lxT62v`).
 It closed B87 to B91 against the Anthropic streaming and prompt-caching documentation:
@@ -566,14 +546,12 @@ the reader reported a count the stream never sent as 0
 B92,
 `isJsonRecord` passing arrays,
 is queued as a family of its own.
-Its census (`census-Hq0z31` at `a41e6218b`)
-leaves library source at 633 stretches in 249 files,
+Its census (`census-Hq0z31` at `a41e6218b`) leaves library source at 633 stretches in 249 files,
 and the twenty-third batch takes `front`
 (15 stretches over 20 lines in 3 files) against the census taken after this batch's docs.
 That batch is done (ledger T8);
 the twenty-fourth takes `page`
-(13 stretches in 4 files)
-against `census-3G9C58` at `d0cca211d`,
+(13 stretches in 4 files) against `census-3G9C58` at `d0cca211d`,
 since B106 and B107 had cased the `corpus-run/attribution` arms queued before it,
 and library source stood at 590 stretches in 242 files.
 That batch is done too (`dc9f0449b`),
@@ -596,18 +574,15 @@ only two test files reached the branch (`98e94e584`),
 and the cut itself was never committed,
 so the next batch reads against a fresh whole-suite census.
 B118 (test declarations nothing read,
-and fixture exports nothing imported)
-and B119 (16,856 lines ending in whitespace,
+and fixture exports nothing imported) and B119 (16,856 lines ending in whitespace,
 which `.editorconfig` forbids and nothing checked;
-issue 585 asks for the repository-wide rule)
-closed with a scan each,
+issue 585 asks for the repository-wide rule) closed with a scan each,
 B120 lets the global-writes scan follow a writer into the test files importing it,
 B121 (one İ on a page switched off the archive-name casing veto) is fixed,
 and B122 orders text by code point at every sort in production source,
 with canonical JSON's key order the one named exemption.
 Reviewing bundle 2 found B124
-(a wet refuser held for no time ended a call as every provider dry)
-and B125
+(a wet refuser held for no time ended a call as every provider dry) and B125
 (a decision seat's distribution recorded as an objection),
 both fixed.
 B33 and B34 closed on the way as well:
@@ -660,13 +635,11 @@ its start point and log is `doc/handover/translation-repair-mimo-trial-2026-10-0
 
 The sections `Milestone and generation history`,
 `Superseded consolidation cache generation 14 operation history`
-and `Terminal quality-refusal audit, 2026-08-29 (superseded)`
-are history and stay as evidence.
+and `Terminal quality-refusal audit, 2026-08-29 (superseded)` are history and stay as evidence.
 The current operating state is kept in the handover
 (`doc/handover/translation-repair-handover-2026-09-06.md`,
 "2026-09-24,
-04:30 UTC" and "What to do next")
-and every read page in the pass log
+04:30 UTC" and "What to do next") and every read page in the pass log
 (`doc/planning/translation-repair-openrouter-2026-09-03.md`).
 In one paragraph:
 the corpus pass runs one entry at a time from a frozen copy of the built `dist`

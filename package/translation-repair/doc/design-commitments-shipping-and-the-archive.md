@@ -164,8 +164,7 @@ which lists every file of these commitments.
   (restated by the owner on 2026-10-25 with the removal of every weight floor:
   "floor of 3 - don't set a floor.",
   "Two ballots decide (Recommended)" and "Every weight floor";
-  the full record is in
-  [votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md),
+  the full record is in [votes, repairs and run-offs](design-commitments-votes-repairs-and-run-offs.md),
   a gate that heard one judge no longer ships a consolidation past its neither on its own authority,
   and a declined round ships a candidate only when two or more judges named it,
   the wording in place staying otherwise).
@@ -201,8 +200,7 @@ which lists every file of these commitments.
   (a fence mark indented four spaces or more,
   a name an earlier run still declares,
   a fence or display math the run leaves open at its end,
-  which the strict grammar would end at a later run's line)
-  (a backslash before each `{`,
+  which the strict grammar would end at a later run's line) (a backslash before each `{`,
   `}` and `<` the CommonMark parse of the run reads as text;
   a fence,
   a code span,
@@ -211,8 +209,7 @@ which lists every file of these commitments.
   a closed comment and an escape the original already wrote stay as they are);
   then it writes every run so;
   then it ships the page without the runs no writing makes parse
-  (without every run where that does not help)
-  and adds the defect `page-source-unparseable` naming the slices.
+  (without every run where that does not help) and adds the defect `page-source-unparseable` naming the slices.
   Each step taken writes one warn line naming the slices and the step,
   and the entry never stops on this path.
   The bytes of the original differ from the artifact's only on those paths.
@@ -295,8 +292,7 @@ which lists every file of these commitments.
   and the would-ship reading names the role,
   `source-ships` (`page-check/src/corpus-run/source-ships.ts`),
   so the page-agreement check,
-  `verify-published` (`source-shipped=`)
-  and the `TALLY` line (`pageSourceShipped`,
+  `verify-published` (`source-shipped=`) and the `TALLY` line (`pageSourceShipped`,
   beside `pageSilent`) read the page as the artifact says it ships.
   The slice stays uncached,
   so the next run asks again (ledger B827).

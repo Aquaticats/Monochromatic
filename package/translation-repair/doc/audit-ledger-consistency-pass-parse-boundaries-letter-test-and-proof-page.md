@@ -120,8 +120,7 @@ and its guard G3 (both wrappers rethrow) fails every site's parse-side test,
 the 4 wrapper tests,
 the `consistency-prose-text` exhaustion test and the `parseDocument` test.
 n139's two propagation tests failed before the production change with "Expected walk to throw,
-but it returned"
-(`s200/item2-run1.log`),
+but it returned" (`s200/item2-run1.log`),
 and its guard G2 (`parseSliceBody` unwrapped,
 and the wrapper removed from `parseStrictly` in `inspect-paragraph.ts` and from `grammarAcceptsDocument`) fails three tests.
 n140's test that `sourceBreakDisplay` lets the exhaustion of its walk propagate failed first with the same message

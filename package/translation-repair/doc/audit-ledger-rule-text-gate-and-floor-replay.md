@@ -90,8 +90,7 @@ the panel,
 the contest,
 the writers' clause,
 the archive block review,
-its selector (`ARCHIVE_BLOCK_SELECTION_CRITERIA`)
-and the dispute note read it,
+its selector (`ARCHIVE_BLOCK_SELECTION_CRITERIA`) and the dispute note read it,
 and the critic,
 the panel and the selector gained `NARRATIVE_DETAIL_IS_NOT_APPARATUS`.
 Guards:
@@ -681,8 +680,7 @@ one of its eight kept refusals.
 The plausible pair,
 read from the code:
 a lanes-agreed text is the translate lane's delivered text,
-which is a candidate `translate-floor.ts` passed
-through `validateTranslatedSlice` with `lineStructured`,
+which is a candidate `translate-floor.ts` passed through `validateTranslatedSlice` with `lineStructured`,
 `declared` and `disputedWordings`,
 and then only the semantic wrap,
 which splits prose lines,

@@ -59,14 +59,12 @@ N1 to N4 and D1 to D4 belong to the probe and are no ledger ids):
 - B1:
   the page `‘Fill the bowls.` and,
   after a blank line,
-  `Then feed the kittens’.` with the chosen words `the dogs`
-  became `‘Fill the bowls.` and `Then feed the dogs.`
+  `Then feed the kittens’.` with the chosen words `the dogs` became `‘Fill the bowls.` and `Then feed the dogs.`
   The closing mark of a quotation opened in the first paragraph was gone.
 - B2:
   `He said, 'Fill the bowls for the kittens.` and,
   after a blank line,
-  `Then feed them.'`
-  lost the opening `'` and kept a stray closing one.
+  `Then feed them.'` lost the opening `'` and kept a stray closing one.
 - B3 is B1 inside a block quote,
   and F1 (`'Tis ... cats'` across paragraphs) lost both edge marks.
 - N1 to N4:
@@ -129,15 +127,13 @@ Results:
   a prose backtick,
   a low single quotation mark,
   a glued opener,
-  and a closer in a later paragraph)
-  are refused and lose no quotation character;
+  and a closer in a later paragraph) are refused and lose no quotation character;
   five controls
   (no partner,
   a partner only in inline code,
   in a link destination,
   in a component string,
-  or only double quotes)
-  carry the mark and lose exactly the proven apostrophe.
+  or only double quotes) carry the mark and lose exactly the proven apostrophe.
   No fixture is bad.
 - Under the page rule 27 of the 28 trailing marks and 5 of the 5 leading marks of the pinned English stay proven
   (`s183/replay-why.out`,
@@ -206,12 +202,10 @@ commit:
 pending.
 
 Found on 2026-10-14 by the seventh review (finding H2).
-The probes `h6-joint-examples.mjs` and `h6-straight-quote-s.mjs` located `cat` in each of
-`Fill the "cat"'s bowl.`,
+The probes `h6-joint-examples.mjs` and `h6-straight-quote-s.mjs` located `cat` in each of `Fill the "cat"'s bowl.`,
 `Fill the “cat”’s bowl.`,
 `Fill the (grey cat)'s bowl.`,
-`Fill the [grey cat]'s bowl.` and
-`[the cat](x)'s bowl` (with the words `the cat`),
+`Fill the [grey cat]'s bowl.` and `[the cat](x)'s bowl` (with the words `the cat`),
 and a plural chosen onto it gave `Fill the "cats"'s bowl.` and `Fill the “cats”’s bowl.`
 The outside marks and the attached flags did not change (0 flips),
 so this was a defect of words and not of marks.
@@ -232,8 +226,7 @@ B489 had stated the closing-bracket half as built.
 
 Fixed by n127 (`s184/handback-n127.md`).
 `closingMarksThenApostrophe` (`consistency-closing-marks.ts`,
-split out of `consistency-word-joints.ts` when it reached the line limit)
-reads forward from the end of a stand.
+split out of `consistency-word-joints.ts` when it reached the line limit) reads forward from the end of a stand.
 It steps over closing marks:
 an emphasis mark `*`,
 `_` or `~` with a character that is no white space before it,
@@ -464,8 +457,7 @@ The probe `h6-g3-residue.ts` rows 1 and 2:
 a receiver with plan `replace` whose chosen words hold no blank line is refused by the floor
 ("The PAGE AS IT STANDS is 4 blocks ... your translation is 3"),
 because a splice there can never pass.
-The place of the next paragraph then received
-"consistency-writers-not-asked (OCCURRENCE 2):
+The place of the next paragraph then received "consistency-writers-not-asked (OCCURRENCE 2):
 ... overlaps the words of another receiving place ... outside it",
 though no splice for the first place can exist.
 Row 3,

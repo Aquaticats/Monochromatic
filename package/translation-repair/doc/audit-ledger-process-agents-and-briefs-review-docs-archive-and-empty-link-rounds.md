@@ -15,12 +15,10 @@ and two in the brief for the docs round (M236 and M237).
 The lead's two other mistakes of the same days are filed with their subjects:
 M224,
 the worktree added without `--no-worktree-copy`,
-in
-[Audit ledger: process mistakes, shell commands and tasks](audit-ledger-process-shell-commands-and-tasks.md),
+in [Audit ledger: process mistakes, shell commands and tasks](audit-ledger-process-shell-commands-and-tasks.md),
 and M226,
 the read that took a stage's outcome from one log line,
-in
-[Audit ledger: process mistakes, claims and commit messages](audit-ledger-process-claims-and-commit-messages.md).
+in [Audit ledger: process mistakes, claims and commit messages](audit-ledger-process-claims-and-commit-messages.md).
 n170,
 the consistency pass read of TianqiChen66625,
 has no entry:
@@ -47,8 +45,7 @@ the fixes of its second reading landed in `730c503608`,
 and those of its third reading in `d6f7f9ae12`.
 The entries that n163 wrote for the work of n159 to n161 are filed in
 [Audit ledger: process mistakes, agents and briefs in the reference, edge and prose mask rounds](audit-ledger-process-agents-and-briefs-reference-edge-and-prose-mask-rounds.md)
-(M221 to M223)
-and in the consistency pass files that list B616 to B628.
+(M221 to M223) and in the consistency pass files that list B616 to B628.
 
 Written on 2026-10-15 (UTC) from the accounts of the rounds,
 each of which lists its own breaches
@@ -95,8 +92,7 @@ so "report" named the wrong act.
   2026-08-12 to 2026-08-15,
   2026-08-21 to 2026-08-23,
   2026-08-23 to 2026-08-24
-  and 2026-08-26)
-  and rewrote one position pointer.
+  and 2026-08-26) and rewrote one position pointer.
   It then read the verb,
   reverted all of it in the top index to the text of `c3c0c8dda7`,
   and recorded the clauses as proposals,
@@ -141,8 +137,7 @@ every one disclosed by its author in the review (`s233/review.md`,
   `consistency-shown-edge.ts` (70 and 100),
   `consistency-closing-marks.ts` (70 and 60),
   `pass-consistency-group-line.ts` (66),
-  `pass-consistency-apply-record.ts` (60)
-  and `diff-cache.txt` (70).
+  `pass-consistency-apply-record.ts` (60) and `diff-cache.txt` (70).
 - Reads with no limit of several small files:
   the `.lines.txt` extracts,
   `y8-mutate.out`
@@ -191,12 +186,10 @@ every one disclosed by its author
 section 5).
 
 - Terminal output over 50 lines not sent to a file:
-  an `ls` of the doc directory (about 123 lines)
-  and an `rg` of the index by id for candidate file names (about 105).
+  an `ls` of the doc directory (about 123 lines) and an `rg` of the index by id for candidate file names (about 105).
 - Reads with a limit over 50:
   the prose mask ledger file at offset 509 (74) and at offset 878 (64),
-  the span edges ledger file at offset 555 (64)
-  and the tests prevention file at offset 716 (58).
+  the span edges ledger file at offset 555 (64) and the tests prevention file at offset 716 (58).
 - An Edit and a Read of one file in one batch,
   four times,
   in four files:
@@ -302,8 +295,7 @@ happened on 2026-10-15 in the review of the fixes of `730c503608`
 that found seven low findings,
 all ruled fix and given to n167;
 every one disclosed by its author in the review (`s236/review.md`,
-"Rules I broke")
-and in the lead's notes.
+"Rules I broke") and in the lead's notes.
 
 - A Read with a limit of 51,
   on the 2026-08-23 to 2026-08-24 writer calibration coverage report file.
@@ -366,8 +358,7 @@ and it is not landed.
   `audit-sensitivity-print.ts` at 50 (60),
   `editor-calibrate-lane.ts` at 50 (60),
   `stage-fanout-window.ts` at 100 (80),
-  `diff-tests-a.txt` of the review at 132 (86)
-  and `stage-settings.ts` at 1 (66);
+  `diff-tests-a.txt` of the review at 132 (86) and `stage-settings.ts` at 1 (66);
   and one Read with no limit,
   of a file of 5 lines (`parser-lists.out`).
 - Directory listings sent to the tool output and not to a file:
@@ -379,8 +370,7 @@ and it is not landed.
 - Searches over 50 lines or with no cap:
   the test search for `ConsistencyInvariantError` (about 50),
   the search for `FanOutMode` (about 60),
-  the search for the pairing readers (about 100)
-  and a search for `export function`;
+  the search for the pairing readers (about 100) and a search for `export function`;
   the probe `z3-lane-starts.ts` printed about 65 KB to the tool output.
 - Three test runs (judge,
   verify and deep) issued in one parallel batch,
@@ -731,8 +721,7 @@ find out".
   `writer-brief.md` (192 lines,
   last changed on 2026-10-06),
   but it is a brief for another job
-  (verifying and fixing forward one contributor's production changes)
-  and holds no template of brief rules.
+  (verifying and fixing forward one contributor's production changes) and holds no template of brief rules.
 - The brief put the question to the author ("find out") and named a path nobody had listed,
   and the lead's notes count the path as a mistake of the brief.
 

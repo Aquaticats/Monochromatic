@@ -40,8 +40,7 @@ OpenRouter answered with HTTP 402 and was marked refused,
 Hyper had been dry for a while,
 and every call after that met the router's `EveryProviderDryError`.
 Its TSDoc says it "ENDS THE RUN,
-at the owner's instruction"
-(`provider/src/budget-routing.ts`),
+at the owner's instruction" (`provider/src/budget-routing.ts`),
 but `attemptStageCall` (`stage/src/stage-call.ts`) and `attemptDecisionCall`
 rethrew an error only when the signal had aborted,
 marked a seat `unreachable` only for `NoProviderForModelError`,
@@ -62,8 +61,7 @@ and the provider's own tests asserted only that the call throws.
 Two owner rulings stood behind the claim:
 "no matter what,
 we must ship" (2026-09-27,
-`design-commitments-shipping-and-the-archive.md`)
-and that this refusal ends the run.
+`design-commitments-shipping-and-the-archive.md`) and that this refusal ends the run.
 
 The first fix:
 `attemptStageCall`,
@@ -87,8 +85,7 @@ and other swallowing paths had none.
 
 Review S2:
 four catches could swallow the refusal with the signal not aborted.
-The picture readers' settle (`slice-reading/src/image-reading-pair.ts`) turned a rejected reader into
-`reader-failed`,
+The picture readers' settle (`slice-reading/src/image-reading-pair.ts`) turned a rejected reader into `reader-failed`,
 so every picture of an entry read as "no reader available";
 the grace window of a stage round waited on `Promise.allSettled(asks)`,
 and a refusal arriving after quorum came out as `NOT ANSWERED` silence;
@@ -175,15 +172,13 @@ fix `14b952c1d2`.
 Found by the read of the XingZ6018 run.
 
 What the run showed:
-the refusal said "NeuralWatt's free energy returns at 00:00 UTC"
-(`provider/src/budget-routing.ts`),
+the refusal said "NeuralWatt's free energy returns at 00:00 UTC" (`provider/src/budget-routing.ts`),
 on every line that carried it.
 The account's day starts at 19:15:08 UTC:
 the log decided it at the start of the run from the quota's `subscription.current_period_start`,
 and `neuralwattDayStart=2026-10-21T19:15:08.000Z` stands on all 63 `METERS` lines.
 The owner ruled on 2026-10-20 that the day is "not 00:00 UTC,
-which the first version of this package assumed"
-(`provider/src/neuralwatt-day.ts`),
+which the first version of this package assumed" (`provider/src/neuralwatt-day.ts`),
 and `neuralwatt-energy.ts` records that the vendor's documentation says 00:00 UTC while the account does not.
 The refusal's constructor took no day anchor,
 so it repeated the documentation and could not state the account's time.
@@ -256,8 +251,7 @@ and the entry is left for the next launch,
 with the stop note saying "left resumable".
 Whether the rule covers the partial entry
 (settled slices with their wording,
-the archive's text for the rest)
-was not decided.
+the archive's text for the rest) was not decided.
 
 The ruling:
 the entry in flight stays `INCOMPLETE` and stopped,

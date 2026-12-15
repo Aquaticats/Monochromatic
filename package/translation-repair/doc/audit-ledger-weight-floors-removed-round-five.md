@@ -42,10 +42,8 @@ cache versions `4983330f74` (repair slice 49) and `4eab4ba8db` (refine 19).
 
 Question Q-A of the fourth re-check:
 the strip of a patch's unconfirmed edits (L3,
-`repair/src/repair-worse-strip.ts`)
-and the rollback of a refinement (L11,
-`repair/src/refine-recheck.ts`)
-acted on one `worse` ballot by the owner's rulings of 2026-09-28,
+`repair/src/repair-worse-strip.ts`) and the rollback of a refinement (L11,
+`repair/src/refine-recheck.ts`) acted on one `worse` ballot by the owner's rulings of 2026-09-28,
 and the rule that one judge alone never decides is older than those rulings but was restated on 2026-10-25.
 The owner answered on 2026-10-25,
 "Two ballots for undo too":
@@ -184,8 +182,7 @@ traced in `translate-stage/src/translate-judge.ts`,
   It never keeps the wording in place on its own.
 
 `declineConsequenceFor` takes the round
-(`responsibility` and `shipPastDecline`)
-and returns the sentence that is true there:
+(`responsibility` and `shipPastDecline`) and returns the sentence that is true there:
 `SETTLES_NOTHING_AND_ASKS_AGAIN` for the first ask,
 `SHIPS_WHAT_TWO_JUDGES_NAMED` (unchanged) for the challenge that ships past a decline,
 and `SHIPS_A_LEVEL_TIE_ELSE_PRODUCES_AGAIN` for the challenge that does not.
@@ -211,8 +208,7 @@ closed in round 6 (B928).
 A tie that narrows the question asks the panel again over the candidates it backed,
 before anything ships.
 The first ask's sentence said so,
-and the challenge sentences stated what the round ships or keeps when no run-off is left
-without mentioning a run-off.
+and the challenge sentences stated what the round ships or keeps when no run-off is left without mentioning a run-off.
 They now say that a tie backing only some candidates sends the panel to a run-off first.
 
 ## B924: the clause reader refuses swapped outcomes and a decline said to keep the wording (round 5)
@@ -289,8 +285,7 @@ each in its own commit with its reason in the key's TSDoc:
 The pinned keys moved with them:
 `08057e3894` (repair slice),
 `daf30b1435` (refine),
-`a8cca93b15` (translate slice without a window)
-and `a5be335384` (consolidate).
+`a8cca93b15` (translate slice without a window) and `a5be335384` (consolidate).
 The lane contest (18),
 pairing (3),
 page title (9) and consistency (9) versions stay:

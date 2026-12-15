@@ -21,8 +21,7 @@ recurring,
 and far more often than the hand list in this entry records.
 A census of this session's transcript on 2026-09-29
 (`~/temp/agent/audit-glossary-fix/shell-slips.mjs`,
-reading every Bash call outside quotes and heredoc bodies)
-counts from the rule's current wording (`a2f6bf184`,
+reading every Bash call outside quotes and heredoc bodies) counts from the rule's current wording (`a2f6bf184`,
 2026-09-06 19:20 UTC):
 of 22,058 calls,
 9,324 broke it.
@@ -33,8 +32,7 @@ of 22,058 calls,
 and 66 a foreground sleep
 (a call with two kinds counts under each;
 30 `;` hits drawn at random were all real separators).
-The share fell from 59 to 70% of each UTC day's calls on 2026-09-06 to 09-09
-to 16 to 18% on 2026-09-27 and 09-28,
+The share fell from 59 to 70% of each UTC day's calls on 2026-09-06 to 09-09 to 16 to 18% on 2026-09-27 and 09-28,
 and never reached zero.
 The hand list also measured against a misreading:
 this entry,
@@ -491,8 +489,7 @@ which runs only when the read fails.
 Status:
 happened 2026-10-02 (UTC),
 and recorded here.
-A line was cut from a named-test list by Edit
-in the same parallel batch as the test run that reads the list.
+A line was cut from a named-test list by Edit in the same parallel batch as the test run that reads the list.
 The run's log names no test from the cut line,
 so the edit landed first and no result was wrong,
 but parallel calls may run in either order,
@@ -519,8 +516,7 @@ Prevention:
 every package task starts with `cd --` into the worktree,
 and a task's log is read for its own result line
 (the lint's `Found N warnings and N errors.`,
-the scans' `[PASS]` count)
-before its exit status is believed either way.
+the scans' `[PASS]` count) before its exit status is believed either way.
 
 ## M116: three more shell commands chained with `;`
 
@@ -809,8 +805,7 @@ The brief of the docs round listed the rules.
   a Sonnet agent):
   one `;`,
   and edits made through a `python3` heredoc.
-  It also rewrote `package/oxlint-plugin/test-support/README.md` (B690)
-  and the notes say it did not render it,
+  It also rewrote `package/oxlint-plugin/test-support/README.md` (B690) and the notes say it did not render it,
   which the repository's `CLAUDE.md` requires before Markdown ships.
 - The main session:
   one `;` chain,

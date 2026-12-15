@@ -34,13 +34,11 @@ and listed every call leaving one out.
 Most are test seams
 (a transport,
 a clock,
-a poll interval)
-that production never passes.
+a poll interval) that production never passes.
 The floor-inputs prototype
 (`floor-scan-probe.ts`,
 over the package's own oxc parse,
-which keeps the types)
-then read defaulted and optional keys alike:
+which keeps the types) then read defaulted and optional keys alike:
 89 functions let a caller leave out an input that decides what a floor refuses or what a sheet shows,
 over 162 calls.
 
@@ -95,8 +93,7 @@ leaves `incumbentEligible` out.
   and a confirmation hearing fewer keeps the extraction's details with a warning and a finding.
   Over the stored rounds
   (944 extractions,
-  205 confirmations)
-  none heard exactly one voice,
+  205 confirmations) none heard exactly one voice,
   and the attestation keeps no cache
   (`corpus-run/pass-attest-references.ts`).
 - The final polish dropped the slice's disputed wordings:
@@ -182,8 +179,7 @@ Fourteen measurement files are named as files.
 
 The mutation batch
 (`b29-mutants.json`,
-15 mutants over every fix and both guards)
-caught 13.
+15 mutants over every fix and both guards) caught 13.
 The two survivors were gaps in cases written this day:
 a negative assertion that searched for a label the empty lane never carries,
 and an astral case that exercised the other branch's offset.
@@ -200,27 +196,23 @@ rethrows nor names it;
 with `roman` in `corpus-run/ordinal-style.ts` named,
 since it reads a fixed table.
 Three mutants
-(`b29-guard-mutants.json`)
-were each caught.
+(`b29-guard-mutants.json`) were each caught.
 
 The one unreadable call the scan names rests on a literal it cannot read,
 `translateSliceInput`'s returned stage input.
 A batch dropping each of that literal's seven inputs
-(`b29-stage-input-mutants.json`)
-caught four
+(`b29-stage-input-mutants.json`) caught four
 (the identity,
 the dispute note,
 the disputed wordings,
-the pictures)
-and left the cited references,
+the pictures) and left the cited references,
 the attested lines and the declared names unpinned.
 `709c0d3d4` adds a case reading all three off the stage input,
 a rerun caught each,
 and `1aa472e32` names the pinning tests in the exemption's reason.
 
 The cache-account audit
-(`mise run cache-account-audit`)
-reports every source commit since the seven versions were set riding inside all seven,
+(`mise run cache-account-audit`) reports every source commit since the seven versions were set riding inside all seven,
 this entry's among them,
 since no slice-cache file has been written since:
 386 source commits since the oldest of the seven was set
@@ -239,8 +231,7 @@ so the audit reads them the way the pass does.
 Red `45ef57b2e`,
 fix `4b02cff72`:
 
-- The audit sheet carries the references in a fenced block
-  under `CITED_REFERENCE_AUDIT_RULE`,
+- The audit sheet carries the references in a fenced block under `CITED_REFERENCE_AUDIT_RULE`,
   its own wording rather than the critics' copy,
   which names a TRANSLATION the audit never shows
   and an accuracy/addition label its wire rejects.
@@ -250,8 +241,7 @@ fix `4b02cff72`:
   A page linking nowhere gets no block,
   so its sheet reads as audits did before.
 - Every subject carries its whole page original,
-  and `withCitedReferences` reads each bought page once
-  through `RUN_OUTSIDE_READS.references`,
+  and `withCitedReferences` reads each bought page once through `RUN_OUTSIDE_READS.references`,
   the reader the pass uses,
   and reads nothing when nothing is bought.
   The reader is required,
@@ -275,21 +265,18 @@ fix `4b02cff72`:
   Red `37c4adbe6`,
   fix `e396ceb67`:
   `withCitedReferences` tells the two apart by the page's own links
-  (`citedReferenceUrlsOf`)
-  and warns on an unread page,
+  (`citedReferenceUrlsOf`) and warns on an unread page,
   and an unread row keys as one shown none,
   since it was shown the same texts.
   A batch of 5 mutants
-  (`b29-refs-unread-mutants.json`)
-  caught all 5.
+  (`b29-refs-unread-mutants.json`) caught all 5.
 - The attested lines are not shown,
   a quality call recorded here and open to veto:
   they name archive details,
   and the CANDIDATE under audit is often a fresh rendering.
 
 Exposure,
-measured by `b29-audit-refs-exposure.ts`
-through the pass's own `citedReferenceUrlsOf`:
+measured by `b29-audit-refs-exposure.ts` through the pass's own `citedReferenceUrlsOf`:
 34 of the 92 originals at the run pin link at least one page the reader would read,
 67 links in all;
 in the settled archive,
@@ -303,8 +290,7 @@ its fence and rule,
 the row's references,
 kind and digest,
 the per-page read and pairing,
-the subject and the input module)
-caught all 13.
+the subject and the input module) caught all 13.
 
 Beside it,
 the audit sheet showed DECLARED NAMES over an empty fence
@@ -475,8 +461,7 @@ and passed once the check was restored.
 
 Reach:
 the built gather ran over every stored directory holding JSON
-(240 directories)
-at the build of `48c4433d9` and at this commit's.
+(240 directories) at the build of `48c4433d9` and at this commit's.
 It read 205 entries with 42 refused before,
 and 202 entries with 45 refused after;
 the eligible entries stayed 202.
@@ -497,8 +482,7 @@ Calls made here are open to veto:
 
 - a field every generation writes is refused when absent,
   rather than read as empty;
-- the entry reader holds the file-name identity again
-  rather than trusting the pool's earlier read;
+- the entry reader holds the file-name identity again rather than trusting the pool's earlier read;
 - the roster is the heard critics alone,
   a proposer outside them being refused upstream;
 - the three test leftovers count as refused rather than as ineligible entries.
@@ -551,8 +535,7 @@ It dropped the issue-key tiebreak from `selectFromBand`:
 a rank is a position inside one entry's bucket and `byEntry` keeps one bucket an entry,
 so two candidates of one rank never share an entry key and the comparison never ties.
 The `issueKey` field the comparator stopped reading is gone from `RankedCandidate`,
-and the comment gives that reason
-in place of "the stable order settles anything else".
+and the comment gives that reason in place of "the stable order settles anything else".
 
 Recurrence:
 `mistake-prevention.md`,
@@ -670,8 +653,7 @@ Recurrence:
 Red in `49f3ebdbf`,
 fixed in `699ad2f8c`.
 
-Found on 2026-10-05 (UTC)
-by the fourth review of the trial's added cases (its finding F4).
+Found on 2026-10-05 (UTC) by the fourth review of the trial's added cases (its finding F4).
 `readImagePair` (`image-reading-pair.ts`) confirms a picture textless where two readers report little or no text,
 and wrote the deterministic reader's count into that verdict:
 `0` for every deterministic reading that was not `read`.
@@ -680,8 +662,7 @@ the verdict read `{ kind: 'no-text', characters: 0, confirmedBy }`
 and the log line said the picture was confirmed textless past the deterministic reader's 0 characters:
 a count the deterministic reader never took,
 which a reader of the record takes for one it measured.
-The trial's case pinned the zero
-under a name saying the reader had found none.
+The trial's case pinned the zero under a name saying the reader had found none.
 
 The fix:
 a second `no-text` shape carries `deterministicUnavailable`,
@@ -723,8 +704,7 @@ the key of a destination written with nothing in it.
 The fix:
 the slash is shed only where something remains,
 so the site root keys as `/`.
-The red run printed `expected { root: '', ... }` for the case
-"KEYS the site root as itself,
+The red run printed `expected { root: '', ... }` for the case "KEYS the site root as itself,
 so it never compares equal to the empty string".
 
 No pinned page links the site root:

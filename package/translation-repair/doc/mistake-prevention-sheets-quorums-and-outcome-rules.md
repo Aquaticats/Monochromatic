@@ -66,8 +66,7 @@ and every sentence saying what a short bench can do.
 A threshold on voices a gather produced takes the `reachableQuorum` the gather closed on,
 computed once and shared by every test in the function;
 only a size taken before any seat is lost
-(the first round's window)
-or the definition of short itself counts the whole bench.
+(the first round's window) or the definition of short itself counts the whole bench.
 A threshold is a floor a count reaches,
 so a case holds the count exactly at it,
 or a boundary mutant survives.
@@ -108,8 +107,7 @@ and asserts the seat is heard from there.
 A round's straggler window follows what its replies are (ledger B713).
 A reply that is a whole candidate (an editor's patch,
 a translation,
-a corrected block)
-is a writer voice,
+a corrected block) is a writer voice,
 and the window that cuts it takes a candidate from the judges;
 a reply that reads text which exists is one ballot among several.
 The archive block review asked for whole corrected blocks and ran under the readers' window
@@ -225,8 +223,7 @@ a sheet whose rules name a block carries that block wherever its caller holds it
 Adding a block to a sheet threads it from where production holds it
 (`pass-prepare.ts`,
 `pass-insertion-admission.ts`,
-the stage)
-in the same change,
+the stage) in the same change,
 and a case drives the caller and reads the model call.
 What a writer is shown,
 the judges of its text are shown,
@@ -237,8 +234,7 @@ A rule shown with a block names the texts and the categories of the sheet it sit
 A block a sheet encloses goes into the texts its fence is chosen against,
 and every branch of a sheet
 (a first ask,
-a follow-up)
-carries the same blocks.
+a follow-up) carries the same blocks.
 Context read by more than one sheet is assembled once and read by each
 (`page-identity-lines.ts`,
 `declared-names-evidence.ts`,
@@ -255,8 +251,7 @@ the caller cases
 (`pass-prepare-archive-review-context`,
 `pass-insertion-admission-identity`,
 `pass-prepare-lexicon-context`,
-`refine-identity-threading`)
-fail when a caller stops threading the names;
+`refine-identity-threading`) fail when a caller stops threading the names;
 `sheet-fence.test-fixture.ts` lets a case read the fence a sheet opened a block with.
 A sheet whose rules name no block,
 and a caller whose fixture passes a block production does not,
@@ -542,8 +537,7 @@ The rule:
 a step that can refuse on input a page can carry refuses as its sibling refusals do,
 leaving the steps that held applied,
 and a throw stays only for a broken invariant.
-A module whose contract returns its refusals as data
-refuses a new case as data too,
+A module whose contract returns its refusals as data refuses a new case as data too,
 under a kind of its own;
 a fix that turns such a refusal into a throw changes the contract,
 and runs the whole suite,
@@ -596,14 +590,12 @@ The rule:
 a check guarding a relation between parts of a text
 (a marker and its note,
 a label and what it names,
-a link and its anchor)
-reads each part's change in the text the changes already accepted leave,
+a link and its anchor) reads each part's change in the text the changes already accepted leave,
 never in the input the composition started from,
 and the composition applies its changes in an order that keeps every later part's place.
 Its case pairs two changes each harmless alone and harmful together,
 and asserts both premises before the composed refusal.
-A check that looks for a source's words in text the package composed
-reads only the part that carries those words
+A check that looks for a source's words in text the package composed reads only the part that carries those words
 (`referenceLinePageText` for a reference line),
 never the heads,
 addresses or notes the package wrote around them,
@@ -643,8 +635,7 @@ so a cut path read as whole (ledger B373):
 a cut followed by more text ends in a mark inside its cap.
 
 The rule:
-a check that vouches for a whole block's kind
-reads every part a reader sees,
+a check that vouches for a whole block's kind reads every part a reader sees,
 never one part,
 the block's first characters
 or its edges.
@@ -798,8 +789,7 @@ so a hold on a provider that cannot cure it
 (DeepSeek,
 whose one wide seat is a seat the wet providers already reach,
 or Xiaomi,
-which serves no wide seat)
-was waited out in full and the bench was seated short all the same.
+which serves no wide seat) was waited out in full and the bench was seated short all the same.
 The second review of the Claude route found it with a fleet whose Claude key read dry
 and the wide bench stood one seat short of its quorum;
 the review of the seat bound found the same defect from the other side
@@ -819,8 +809,7 @@ counts neither of them,
 so the reader seated the bench short with two curing holds running;
 round 5 found it).
 The shapes come from the roster through `reachOf`,
-and a case that asserts a wait asserts the control (a hold that must be waited for)
-beside the hold that must not be.
+and a case that asserts a wait asserts the control (a hold that must be waited for) beside the hold that must not be.
 A new provider joins the fleet of these cases when its route lands.
 
 What enforces it:

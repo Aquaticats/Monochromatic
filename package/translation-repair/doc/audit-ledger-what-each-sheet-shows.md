@@ -79,12 +79,10 @@ The restoration judge and the derivability probe are measurement probes.
   and 73 of those reached a correction slate,
   the path on which a detail a cited page states could be removed.
   The review's outcome findings reach stored files too rarely
-  (2 files hold any)
-  to count what the slates chose.
+  (2 files hold any) to count what the slates chose.
 - Coverage finds "a fact,
   a name,
-  a number" of a Chinese passage in the English
-  without the declared names its house rules point to,
+  a number" of a Chinese passage in the English without the declared names its house rules point to,
   so a passage anchored mainly by a declared name can read as uncovered.
   Preparation holds the identity where `pass-insertion-admission.ts` calls the stage.
 - The page-title lexicon writes shipped title renderings under house rules that say to use vocabulary a note line in the DECLARED NAMES block establishes,
@@ -147,8 +145,7 @@ The mutation batch (`b28-mutants.json`,
 fourteen mutants over the anchor,
 the page reader,
 every thread,
-the criterion and both bounds)
-caught all fourteen,
+the criterion and both bounds) caught all fourteen,
 and its comment control survived.
 The full suite passed on `06c6d22ad` with no failing case.
 
@@ -180,8 +177,7 @@ matching the literals they replaced character for character,
 so a case can require a line without copying its wording.
 A mutation batch over the coverage and lexicon threads
 (`b28-coverage-lexicon-mutants.json`,
-23 mutants)
-caught 15,
+23 mutants) caught 15,
 and the comment control survived with 7 real survivors:
 the follow-up coverage sheet without the rules,
 both sheets choosing a fence without the identity,
@@ -198,8 +194,7 @@ The rerun
 15 mutants:
 those 7,
 the archive review's role line and both of its fence inputs,
-and three more parts of the assembly and its order)
-caught all 15,
+and three more parts of the assembly and its order) caught all 15,
 and its comment control survived.
 
 The refine slates:
@@ -223,8 +218,7 @@ the names in the context,
 the correction mode without them,
 the shared entry returning nothing,
 and the repair,
-archive and translate slates without the names)
-caught all 7,
+archive and translate slates without the names) caught all 7,
 the translate slate's on a rerun after its pattern was corrected for the move's indent,
 and its comment control survived.
 
@@ -247,8 +241,7 @@ the fixture restored,
 it passes.
 
 The cache-account audit
-(`mise run cache-account-audit`)
-reports every source commit since the seven versions were set riding inside all seven,
+(`mise run cache-account-audit`) reports every source commit since the seven versions were set riding inside all seven,
 the archive review and coverage changes among them,
 since no slice-cache file has been written since.
 
@@ -304,8 +297,7 @@ fixed in `afeac61dbb`.
 Found on 2026-10-11 (UTC) in the read of TianqiChen66622,
 which shipped the archive's present-tense narration of its subject
 because the judges left the archive standing.
-The census of that day over the 92 pinned archive pages
-labelled 80 of 536 detector hits by hand:
+The census of that day over the 92 pinned archive pages labelled 80 of 536 detector hits by hand:
 about 68% precision when traits of the person count,
 about 24% when only narrated acts count.
 A detector that weak cannot refuse a wording or mark a text flawed,
@@ -337,15 +329,13 @@ The lane contest,
 the translate slate,
 the consolidation slate,
 its run-off over the tied finalists
-and the consolidation gate
-print a labelled tense block for each text with a candidate
+and the consolidation gate print a labelled tense block for each text with a candidate
 (`tense-candidate-block.ts`,
 each sentence written as a JSON string);
 no verdict,
 flawed-archive count or run-off reads it.
 Artifact generation 15 records the candidates for the audit trail,
-on a contest slice (`lane-contest-tense.ts`)
-and,
+on a contest slice (`lane-contest-tense.ts`) and,
 for the wording that shipped,
 on a consolidation slice (`consolidate-shipped-tense.ts`);
 the readers refuse the key in generation 14 and earlier,
@@ -461,8 +451,7 @@ The rule is now scoped to the account of how a death or an attempt happened.
 A means named elsewhere (a person's own words about what they might do,
 a hypothetical,
 a quoted work,
-a story)
-is rendered as the original states it.
+a story) is rendered as the original states it.
 The replicability test,
 medication without substance or dose,
 method words,
@@ -611,8 +600,7 @@ fix `b3e2ec47fa`,
 pinned key `bfe7cee84f`,
 gated with the fixes of B705 and B706 as g125
 (2565 `[PASS]` lines,
-no `[FAIL]` line)
-and landed in `eaa250287d`.
+no `[FAIL]` line) and landed in `eaa250287d`.
 
 `buildAbsoluteNaturalnessReviewMessages` (`archive/src/absolute-naturalness-review-wire.ts`)
 showed the candidate and each numbered paragraph with every note,
@@ -670,8 +658,7 @@ versions `89ff91202e`,
 source scans held to the new modules `b81c866f25`,
 gated as g126b
 (2578 `[PASS]` lines,
-no `[FAIL]` line)
-and landed in `e429659e0b`.
+no `[FAIL]` line) and landed in `e429659e0b`.
 
 Found in the run `zheermao16`,
 slice 13 of zheermao101.
@@ -748,8 +735,7 @@ gated as g127
 (145 steps exited 0,
 2605 `[PASS]` lines,
 no `[FAIL]` line,
-49 source scans pass)
-and landed with this entry.
+49 source scans pass) and landed with this entry.
 
 The census B698,
 B702 and B704 called for:
@@ -774,8 +760,7 @@ the section and block pairing sheets (`pair-sections-wire.ts`,
 the reference attestation and its confirmation (`reference-attest-wire.ts`,
 `reference-attest-confirm-wire.ts`),
 the rendering audit (`rendering-audit-prompt.ts`),
-the restoration judge (`restoration-judge-wire.ts`)
-and the consistency judge,
+the restoration judge (`restoration-judge-wire.ts`) and the consistency judge,
 run-off and carry choice (`consistency-sheet.ts`,
 `consistency-run-off.ts`,
 `consistency-carry-choice-sheet.ts`).
@@ -788,8 +773,7 @@ and the carry would then put the note back beside its translation.
 The candidate selection slate (`candidate-select-wire.ts`) had its own cause:
 it took any evidence block whose heading held the word ORIGINAL for the original,
 so two headings that only mention it
-(the refine slate's current English and the translate slate's surrounding existing translation)
-were shown whole,
+(the refine slate's current English and the translate slate's surrounding existing translation) were shown whole,
 and their notes counted as the original's own in the candidates beside them.
 The words before a heading's first comma decide now;
 the six real original headings stay whole.
@@ -919,8 +903,7 @@ the same disposition and finding,
 marked `coversLines`
 (the block's lines,
 counted from one,
-that reviewer changed)
-and `fromCandidate`.
+that reviewer changed) and `fromCandidate`.
 The contributors' own entries stay as they were.
 The label of the assessments adds,
 only when a composite stands,
@@ -947,8 +930,7 @@ Source scans:
 the first run of the scans after the changes of B716 and B717 failed five scans,
 three of them on the new files and classes:
 the own-unit-test ratchet (two modules),
-the marked-message inventory (three classes)
-and the duplicate-body scan (two identical lambdas in the new case).
+the marked-message inventory (three classes) and the duplicate-body scan (two identical lambdas in the new case).
 The other two,
 references by position and zone-less clock times,
 failed on a planning doc of the repository that this branch does not edit.
@@ -966,8 +948,7 @@ and the select sheet's evidence text is hashed by no slice-cache key.
 `CONSOLIDATE_CACHE_VERSION` 28,
 `SLICE_CACHE_VERSION` 40,
 `PAGE_TITLE_CACHE_VERSION` 4,
-`LANE_CONTEST_CACHE_VERSION` 13)
-and found no slice-cache record in the worktree (0),
+`LANE_CONTEST_CACHE_VERSION` 13) and found no slice-cache record in the worktree (0),
 which is no evidence either way in a keyless worktree.
 
 Not measured:

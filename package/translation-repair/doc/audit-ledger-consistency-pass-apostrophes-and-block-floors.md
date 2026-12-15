@@ -28,8 +28,7 @@ Three places held a repeated line.
 The judges' quotes were `the cats` (English `Fill the cats' bowl.`),
 `the **cat**` (English `Fill the **cat**'s bowl.`) and `the dogs`.
 The bench chose the first place,
-and the page read `Fill the cats's bowl.`
-The same happened with `*Tom*'s`.
+and the page read `Fill the cats's bowl.` The same happened with `*Tom*'s`.
 The chosen place held `markAfter: '` with a space beyond the mark,
 and the receiving place held `markAfter: '` with an `s` beyond it.
 The two records were equal,

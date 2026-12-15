@@ -17,8 +17,7 @@ Found on 2026-10-05 (UTC) reading `validate-issue.ts`.
 `validateSpanAnchor` found the node a span names with a search that stops at the first node carrying that id.
 Handed a document with a second node under the id,
 it checked a span built against the second node against the first:
-a correct span over a copy of a parsed document in which every block carried the span's id
-came back `stale-node-hash`,
+a correct span over a copy of a parsed document in which every block carried the span's id came back `stale-node-hash`,
 "the base drifted",
 for a base that had not
 (probe of the unfixed build of `80e129926`).
@@ -213,8 +212,7 @@ and every link of the original to that href then read the archive's last text fo
 The fix:
 `renderedLinks` (`page-name-link-rendering.ts`,
 a module of its own with its own test file,
-since the glossary file was near its line cap)
-gives a link the archive's one text for its href where there is one,
+since the glossary file was near its line cap) gives a link the archive's one text for its href where there is one,
 the archive's link at the same place where both documents link the href equally often,
 and no pairing where the counts differ,
 the rule ledger B59 gave `corpus-run/title-reference-link.ts`.
@@ -266,8 +264,7 @@ Recurrence:
 Red in `51f6dd875`,
 fixed in `65bd3a645`.
 
-Found on 2026-10-05 (UTC)
-by the first-match census of B203,
+Found on 2026-10-05 (UTC) by the first-match census of B203,
 which described the site and left it.
 `titleLink` (`corpus-run/title-reference-link.ts`) took the first link of the original whose text is the title.
 Where one slice links a title twice,
@@ -321,8 +318,7 @@ Recurrence:
 Red in `51f6dd875`,
 fixed in `65bd3a645`.
 
-Found on 2026-10-05 (UTC)
-by the first-match census of B203.
+Found on 2026-10-05 (UTC) by the first-match census of B203.
 `lineAt` (`bilingual-pair-bound.ts`) took the first line carrying a pair's English wording,
 in the page and in the rendering.
 Where the wording stands on more than one line,
@@ -384,8 +380,7 @@ Its cases need a parameter the fix adds,
 so they were committed with it,
 and their red runs are the agent's alone.
 
-Found on 2026-10-05 (UTC)
-by the first-match census of B203.
+Found on 2026-10-05 (UTC) by the first-match census of B203.
 `revisionFootnoteFindings` (`archive-revision-footnotes.ts`) found the block again
 with `indexOf` of its text in the page.
 A block whose text stands on the page twice had its revision tried at the first place.

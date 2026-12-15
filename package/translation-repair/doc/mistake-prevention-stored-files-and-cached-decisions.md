@@ -37,8 +37,7 @@ so the directory of every settled run is empty and could never have shown a reco
 The rule:
 a commit changing a floor,
 a sheet,
-a threshold or a settlement rule in a cached stage
-names in its message the version it moves,
+a threshold or a settlement rule in a cached stage names in its message the version it moves,
 or why none moves.
 A field enters a key only when a run that goes ahead reads it into a question or a weighting.
 Keys hash one JSON value of fixed shape with the version in it (X15),
@@ -46,8 +45,7 @@ never joined strings.
 After a version moves,
 every package whose tests name its constant runs,
 and not only the package that declares it:
-`rg --files-with-matches '<NAME>' package/translation-repair --glob '*.test.ts'`
-lists them,
+`rg --files-with-matches '<NAME>' package/translation-repair --glob '*.test.ts'` lists them,
 one search for each constant that moved (ledger M284).
 The search is added to the declaring packages' own run and does not replace it:
 a case that pins a key hashed from the version without naming the constant is red in the declaring package alone.
@@ -63,8 +61,7 @@ a settled run's empty slice-cache directory is no evidence either way (ledger B7
 
 What enforces it:
 the key-shape tests (`block-pairing-question-key.unit.test.ts`,
-`pass-page-titles.unit.test.ts`)
-fail when a key drops its version;
+`pass-page-titles.unit.test.ts`) fail when a key drops its version;
 the checklist's cache step covers the rest,
 through the `cache-account-audit` task,
 which reads the constants out of the source rather than from a remembered list,
@@ -118,8 +115,7 @@ also when it already named the running generation,
 and a write the disk refused would have left it empty,
 so the next open discarded the lane's paid slices (ledger B136).
 The same audit found the window trial ledger joining a resumed run's first row onto a torn last line,
-and three coverage census readers whose `@throws` promise their own class
-running `JSON.parse` bare (ledger B135,
+and three coverage census readers whose `@throws` promise their own class running `JSON.parse` bare (ledger B135,
 open).
 
 The window trial ledger was mended:

@@ -168,9 +168,7 @@ no second run of the other implementation was made.
     medium and low arms:
     `planned: 264 of 264`,
     `200 of 264` and `200 of 264`,
-    `ceiling ...: 264 units,
-    one ask each,
-    at most 99.4330 USD`,
+    `ceiling ...: 264 units, one ask each, at most 99.4330 USD`,
     `--max-usd 24`,
     `18` and `15`;
   - n:
@@ -187,8 +185,7 @@ no second run of the other implementation was made.
   - read step on three whole logs:
     three REPEAT lines,
     `WARN high fix rate ... 264 of 264 shared units (100 percent)`,
-    `CHECKS 49 pass,
-    0 fail`,
+    `CHECKS 49 pass, 0 fail`,
     `SHARED 264 units over 44 entries`,
     and the verdict medium;
   - launch block for the three arms with a stub of `systemd-run` that prints its arguments
@@ -221,8 +218,7 @@ no second run of the other implementation was made.
 
 ### Units in two more lines (finding 5, nit)
 
-The ceiling line the probe writes says `264 units,
-one ask each` (and `1 unit`),
+The ceiling line the probe writes says `264 units, one ask each` (and `1 unit`),
 and the two checks are named `units in the first arm's order` and `units at the output cap or thrown`.
 These lines are frozen into each arm's log,
 so they changed before the first arm.

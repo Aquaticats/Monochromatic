@@ -61,8 +61,7 @@ under a name citing the owner's "with the literal translation in parentheses";
 Status:
 fixtures fixed in `98054d72b` (58 test files).
 A rescan on 2026-09-27 (`~/temp/agent/audit-tests/scan-corpus.mjs`,
-previous hits kept as `*-before.json`)
-left shared markup,
+previous hits kept as `*-before.json`) left shared markup,
 public facts,
 glossary entries that are dictionary terms by design,
 and corpus quotes in comments and test names that cite an incident
@@ -155,8 +154,7 @@ Real sleeps:
 
 Recurred in `request-pace.unit.test.ts`,
 found 2026-10-01 (UTC) from the coverage census:
-the default sleeper's resumption (`request-pace.ts:128`)
-ran in `census-zkJwfY` and not in `census-dnr81C`,
+the default sleeper's resumption (`request-pace.ts:128`) ran in `census-zkJwfY` and not in `census-dnr81C`,
 the source and its test unchanged between them.
 The case "SLEEPS ON THE REAL CLOCK WITH THE DEFAULT SLEEPER" took two places on a 20 ms window on the real clock.
 A take works out its wait before it first awaits,

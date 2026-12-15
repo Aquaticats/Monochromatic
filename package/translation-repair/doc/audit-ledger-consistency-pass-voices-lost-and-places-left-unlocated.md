@@ -40,8 +40,7 @@ The follow-up `71b0057920` (tests) and `0199690299` (code) fixes the lint findin
 The consistency cache version moved from 4 to 5 in `29d6064708`,
 since the rulings change what the pass asks and decides.
 The blankness scan that the landing gate then failed is B646,
-filed in
-[Audit ledger: the source scans and the coverage census](audit-ledger-source-scans-and-coverage-census.md).
+filed in [Audit ledger: the source scans and the coverage census](audit-ledger-source-scans-and-coverage-census.md).
 The lead's read of the run that these findings corrected is M226,
 filed in
 [Audit ledger: process mistakes, claims and commit messages](audit-ledger-process-claims-and-commit-messages.md).
@@ -124,8 +123,7 @@ a reply that names exactly one shown label in another form
 a bare number,
 `Occurrence n`,
 `Candidate n`,
-surrounding white space)
-counts as that label,
+surrounding white space) counts as that label,
 stored in its canonical form,
 for the choice,
 the keep labels and the quote labels;
@@ -507,8 +505,7 @@ so a run-off among three labels asks a question under a key of its own
 and a run-off among tied labels keeps its key byte for byte.
 
 Consolidation:
-the run-off of a tied slate (`runoffTiedFinalists` in the translate stage)
-shares no function with this rule,
+the run-off of a tied slate (`runoffTiedFinalists` in the translate stage) shares no function with this rule,
 since only the corpus-pass and artifact packages depend on the consistency package,
 and it is unchanged.
 
@@ -633,8 +630,7 @@ The five stored run directories read accepted under the new build (see B664).
 
 Test:
 a nested-quote case in `consistency-span-agreement.unit.test.ts` (slot `naps`,
-expected at 4)
-and a pin that a non-containing quote shares no slot,
+expected at 4) and a pin that a non-containing quote shares no slot,
 the two agreement modes in `consistency-majority.unit.test.ts`,
 and the generation split in `artifact-two-lane-read-consistency-span.unit.test.ts`.
 The nested-quote case failed at the red commit.
@@ -703,8 +699,7 @@ Fixed in `c351d52644`.
 A link with a label is a closing bracket before an apostrophe only when its label ends in a closing mark.
 `linkLabelEndsOpenOf` names the label that ends in neither a closing mark nor a Latin letter or digit,
 `labelledLinksOf` records it (`endsOpen`),
-and `foldedLinksOf` carries `openLabelEnds` (the backward reading)
-and `openLabelStretches` (the forward one,
+and `foldedLinksOf` carries `openLabelEnds` (the backward reading) and `openLabelStretches` (the forward one,
 which `linkTwinOf` removes like an empty link's stretches).
 A label that ends in a closing mark (`[kit)](u)'s`) still joins,
 and a label that ends in a letter keeps its reading.
@@ -804,8 +799,7 @@ they stay where a scene really is a tie.
 Left as it is,
 then corrected in B667:
 the refusal text in `artifact-two-lane-read-consistency-span.ts`
-("words that a strict majority of the quotes naming the place contain")
-was pinned by two tests,
+("words that a strict majority of the quotes naming the place contain") was pinned by two tests,
 so it was not reworded here.
 
 ## B663: a pinned bench start was not checked

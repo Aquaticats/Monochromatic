@@ -155,8 +155,7 @@ The mutation batch (`b24-mutants.json`,
 one or more mutants for each fold,
 wrapper,
 floor exemption,
-line-head check and verdict branch)
-caught 27 of 29,
+line-head check and verdict branch) caught 27 of 29,
 and its comment control survived.
 Reading a reference line without checking its mark survived,
 since no refused line carried a number and a space where the head's number stands,
@@ -222,8 +221,7 @@ in 93 the chosen candidate was the incumbent's layout twin,
 and in 8 the twins' summed weight reaches the chosen candidate's.
 Both slate counts include line-structured slices,
 which the cache records do not mark.
-Since 2026-09-26 every pair of lane texts differing from each other only in layout
-had one lane on the archive's bytes,
+Since 2026-09-26 every pair of lane texts differing from each other only in layout had one lane on the archive's bytes,
 so the contest bought for them was a contest between the archive and its copy.
 The soft-break fold alone missed 6 lane texts that were the archive rewrapped,
 all blockquotes,
@@ -286,8 +284,7 @@ fix `eabe073e3`.
 The lane relation and the contest's slice test
 (`judgeSlice`,
 `judgeTwoLaneSlice`,
-`contestEligibleIndexes`)
-compare bytes as artifact generation 2 defines them;
+`contestEligibleIndexes`) compare bytes as artifact generation 2 defines them;
 the layout twins they met since 2026-09-26 all had one lane on the archive's bytes,
 which the wrap demotion now makes the archive standing.
 Assembly invariants,
@@ -309,8 +306,7 @@ the 144 lines carrying the rest parse replies,
 logs,
 titles or git output,
 or test for blank through a variable,
-and none compares a trimmed text with an untrimmed one
-beyond the lane offer's standing check,
+and none compares a trimmed text with an untrimmed one beyond the lane offer's standing check,
 which B26 fixes.
 
 ### What the fix moves over the stored runs
@@ -322,8 +318,7 @@ of 6,177 comparison rows,
 210 were skipped because their archive text is no longer the rebuilt slice's,
 and among the rest the lane wraps now keep the archive's bytes for 263 lane texts,
 246 on prose slices
-(81 from runs on or after 2026-09-26)
-and 17 on line-structured ones.
+(81 from runs on or after 2026-09-26) and 17 on line-structured ones.
 155 of them differ from the archive in whitespace only.
 The other 108 differ in prose quote style as well,
 which the key has folded since B24:
@@ -343,8 +338,7 @@ The mutation batch (`b26-mutants.json`,
 one mutant for each fold of the key,
 its line-structured branch,
 its front-matter answer,
-and each site's demotion)
-caught 19 of 20,
+and each site's demotion) caught 19 of 20,
 and its comment control survived.
 Reading the repair turn's copy check on the old key survived:
 its case offered the candidate against a page lacking the heading too,
@@ -381,8 +375,7 @@ The invisible-variant fold (U+2011 to a hyphen,
 U+00A0 and U+202F to a space,
 U+00AD,
 U+200B,
-U+2060 and U+FEFF dropped)
-ran in `buildTranslateCandidates`,
+U+2060 and U+FEFF dropped) ran in `buildTranslateCandidates`,
 after the publication rule,
 the repair turn and the floor had read each translator's answer as written.
 The consolidation lane read the same way:
@@ -557,8 +550,7 @@ Until this entry the span test was a raw `includes` after the punctuation fold (
 It is not a comparison against the archive block,
 a heading or an attested line.
 The sheet asks for "one exact character-for-character span from the aligned section,
-one corroborated picture transcription or one cited page's text"
-(`archive/src/archive-block-review-wire.ts`).
+one corroborated picture transcription or one cited page's text" (`archive/src/archive-block-review-wire.ts`).
 
 ### The replay
 

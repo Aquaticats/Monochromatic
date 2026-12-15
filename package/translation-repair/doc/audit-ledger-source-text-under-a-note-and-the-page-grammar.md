@@ -24,8 +24,7 @@ The follow-ups are in
 
 Commits that let the page ship over an original the grammar refuses:
 reds `a024fdf1d0` (the default of the helper),
-`4edf0025ab` (the finding text)
-and `dbcf9aed27` (the grammar,
+`4edf0025ab` (the finding text) and `dbcf9aed27` (the grammar,
 the text the page carries,
 the case about the page passes);
 fixes `0763fa31b8` (the finding text),
@@ -41,8 +40,7 @@ the comment and a pin case),
 `run`),
 `2eea925d80` (the finding text,
 the log and the comment,
-style findings in `translate-lane`)
-and `0257149051` (the consistency pass over a page cut short,
+style findings in `translate-lane`) and `0257149051` (the consistency pass over a page cut short,
 a test only).
 
 Commits that read the encoder from a parse and ship a page without the runs no writing makes parse:
@@ -59,16 +57,14 @@ red and fix),
 red and fix),
 `0e4ea9ffdd` and `3a3299d034` (the finding text,
 red and fix),
-`f400095ab1` (the case about the page passes)
-and `3610d9ff39` (what takes steps 2 and 3,
+`f400095ab1` (the case about the page passes) and `3610d9ff39` (what takes steps 2 and 3,
 style findings).
 
 Commits of the follow-up:
 `8cd54f4871` (main merged at `98395c8555`),
 `b3f6b7ce51` and `95b8ae45f6` (the holes between the plain parse and the strict grammar,
 red and fix),
-`f7f20ef969` (the wiring tests and the cases for `includeSource: false`)
-and `0c46a09eb0` (what takes steps 2 and 3,
+`f7f20ef969` (the wiring tests and the cases for `includeSource: false`) and `0c46a09eb0` (what takes steps 2 and 3,
 the no-op sink,
 style findings).
 
@@ -158,8 +154,7 @@ Under the real grammar the hostile cases of `source-shipped-page.unit.test.ts`
 (a bare `{` in a sentence,
 an unclosed `{`,
 an unclosed `<details>`,
-a lone `</details>` and the indented `{x} <y>` line)
-all take step 1 and step 1 made the page parse;
+a lone `</details>` and the indented `{x} <y>` line) all take step 1 and step 1 made the page parse;
 the control that parses ships as written;
 a page with one parsing run and one failing run takes step 1 and encodes only the failing run's slice;
 a `<details>` pair split across two slices of one run ships as written.
@@ -182,8 +177,7 @@ list and bracket markers nested 260 and 300 deep),
 with English between the runs that parses,
 gave these counts,
 which the fixes of the second round changed
-(the counts after them are under
-"Follow-up:
+(the counts after them are under "Follow-up:
 the limits of the first follow-up closed,
 and what the search found next"):
 
@@ -401,8 +395,7 @@ and that a page the grammar refuses with the source on it ships without it (ledg
   which moved to `page-check/src/corpus-run/shippable-replacements.ts`;
   only `publishFixedPage` passes `includeSource: true`.
   The consistency pass cannot carry the original,
-  for two reasons that the new test in
-  `corpus-pass/src/corpus-run/pass-consistency-source-ships.unit.test.ts` shows:
+  for two reasons that the new test in `corpus-pass/src/corpus-run/pass-consistency-source-ships.unit.test.ts` shows:
   the artifact it composes has no `lanes`,
   so it reads the slice as carrying no English,
   and the helper it shares with the guards leaves the source text out unless asked.

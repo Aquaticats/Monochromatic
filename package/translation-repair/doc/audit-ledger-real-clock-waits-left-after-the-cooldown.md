@@ -17,8 +17,7 @@ Status:
 fixed on 2026-10-29 (UTC),
 tests `be445c4aa6`
 (corpus-pass,
-with the scan's list in `source-scan`)
-and `6c4e41e410`
+with the scan's list in `source-scan`) and `6c4e41e410`
 (provider),
 cache versions none.
 A member of the family of B318 and B817:
@@ -61,8 +60,7 @@ the sequential arm peaked at 5,
 5
 and 6 calls
 (the calls of one slice,
-which are several voices at once)
-and the overlapped arm at 10,
+which are several voices at once) and the overlapped arm at 10,
 6,
 10,
 10
@@ -186,11 +184,9 @@ the family of B318 (a test whose verdict a bound on the real clock decides).
 Status:
 fixed on 2026-10-29 (UTC),
 scan `dd0cdc0cf9` (the widening,
-red on purpose)
-and `232e4da794` (the list),
+red on purpose) and `232e4da794` (the list),
 tests `a122eb68e2` (provider),
-`b5622dabda` (corpus-pass)
-and `b0f9212a4e` (run),
+`b5622dabda` (corpus-pass) and `b0f9212a4e` (run),
 cache versions none.
 One file of the provider package is deferred (see "Left open").
 A member of the family of B318,
@@ -207,8 +203,7 @@ so this entry does not claim they were among the eleven.
 What the two sleeps were for.
 Both cases build the real budgets over stub meters,
 with NeuralWatt's spent day 600 s from starting again
-(past the router's own 300 s)
-and Hyper's meter dry,
+(past the router's own 300 s) and Hyper's meter dry,
 refuse Hyper once so that it is held out for a 40 ms cooldown,
 and hand the budgets to `readBudgetsPastHolds` with `pollMs` 1.
 The router's call then sleeps the 40 ms of Hyper's hold in slices of a millisecond (`waitOutHold`),

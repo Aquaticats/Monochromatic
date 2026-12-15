@@ -55,8 +55,7 @@ so a function one package exports and another uses still counts as reached.
   `prose-texts.test-fixture.ts` reads package and repository texts through `readPackageTexts` and
   `readRepositoryTexts`.
   `living-docs.test-fixture.ts` lists the living repository docs through `readLivingRepositoryDocs`.
-  `tsdoc-example-scan.test-fixture.ts` checks `@example` blocks against their declarations through
-  `exampleFindingsOf`.
+  `tsdoc-example-scan.test-fixture.ts` checks `@example` blocks against their declarations through `exampleFindingsOf`.
   The `position-references*.test-fixture.ts` files hold the vocabulary,
   text,
   context and exemption lists of the position-reference scan.

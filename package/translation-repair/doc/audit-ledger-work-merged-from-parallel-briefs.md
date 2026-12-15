@@ -114,8 +114,7 @@ by the agent's run,
 61 of 62 named test files passed,
 and the one holding the change's own case on a lost object failed as expected,
 since that case needs the rethrow of B367.
-The red commit fails 51 of the 65 named test files
-against `4cca8c301`'s production code plus the fix of `fba9c5b60`,
+The red commit fails 51 of the 65 named test files against `4cca8c301`'s production code plus the fix of `fba9c5b60`,
 four of them without running a case,
 since they import exports the fix adds
 (`code-points`,

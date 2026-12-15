@@ -101,8 +101,7 @@ checked against the wording that the ledger already held:
 the record of the plain reading with tables and the containers states the first half
 (a branch lands once a re-check finds no major issue and nothing that changes behaviour on real sources or the real
 corpus,
-and gaps that only invented inputs show become stated limits and a later item)
-and lacked three parts.
+and gaps that only invented inputs show become stated limits and a later item) and lacked three parts.
 They are that behaviour is judged on runs as well as sources and the corpus,
 that nits go into the same docs round and not a round of their own,
 and the measure of what the missing rule cost.

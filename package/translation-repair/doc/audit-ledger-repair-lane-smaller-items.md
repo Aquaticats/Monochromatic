@@ -56,8 +56,7 @@ the repair proof and its worse-vote recheck,
 and the refinement recheck all forward both contexts.
 
 Guards:
-`resolution-sheet-evidence.unit.test.ts` (the builder)
-and `checker-evidence-threading.unit.test.ts` (each caller,
+`resolution-sheet-evidence.unit.test.ts` (the builder) and `checker-evidence-threading.unit.test.ts` (each caller,
 both directions).
 Two guard defects surfaced while greening them.
 The threading control's fixture had a heading,
@@ -154,8 +153,7 @@ and the slate endorsed the standing text.
 Status:
 fixed in `e7e530564`,
 guarded red first in `ebe1c8ffd`.
-The chunk selection used the shared promise
-"the caller keeps text it already trusts when you decline".
+The chunk selection used the shared promise "the caller keeps text it already trusts when you decline".
 A decline names no candidate and counts as no vote:
 the existing English is kept only when every judge declines (`rejection`),
 and a round the naming judges cannot decide (`indecision`) sends the editor patch that landed the most edits
@@ -232,8 +230,7 @@ both repaired texts equal their own wrap,
 and wrapping TianqiChen66613's selected candidate gives its 13 lines,
 `l14e-original-wrap.mjs`),
 and the "repeated sentences" are short verse fragments (a single word and a comma,
-a four-word line)
-that the census's sentence rule counts only once they stand on their own lines.
+a four-word line) that the census's sentence rule counts only once they stand on their own lines.
 Counted as substrings,
 7 of the 9 carry the fragment exactly as often as the archive English or the candidate:
 nothing was said twice,
@@ -242,8 +239,7 @@ not a stage,
 made the repeat.
 Two carry a fragment more often:
 TianqiChen66613 slice 12 (archive 1,
-candidate and repaired text 2)
-and XingZ6010 slice 38,
+candidate and repaired text 2) and XingZ6010 slice 38,
 refined without an accuracy patch (archive and candidate 0,
 refined text 4).
 Neither ORIGINAL repeats a line of text (`l14e-source.mjs`;

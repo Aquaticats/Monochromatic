@@ -286,8 +286,7 @@ as ruled:
 a slice that ends unfilled as `no-candidate-backed`
 while the select bench's reachable count is under the selection floor
 (`MIN_SELECTION_BALLOTS`,
-2)
-is recorded in a memory the pass holds,
+2) is recorded in a memory the pass holds,
 one per entry (`floorLimitedByEntry` in `corpus-pass/src/corpus-run/pass-floor-limited.ts`).
 A later attempt of the same pass reads the select bench again,
 and where the count is not above the recorded one it makes no call,
@@ -311,8 +310,7 @@ and a slice settled on a later ask is forgotten.
 
 The reach comes from the translate lane's hook (`TranslateSliceSeating.selectReachable`),
 seeded from the lanes reading the attempt started on
-(`readLanesSeats` and `lanesHooksFor`'s `startedSelectReachable`)
-and refreshed under a hold.
+(`readLanesSeats` and `lanesHooksFor`'s `startedSelectReachable`) and refreshed under a hold.
 It is the count of the select judges (`translateModels.judgeModelIds`,
 the same list as `selectJudges` in `run-seats.ts`) that a wet provider would serve.
 
@@ -330,8 +328,7 @@ Left open when this entry was written,
 and decided in B839:
 the translate lane's first-time buy on a select bench under the floor.
 On this log it was 249 calls and 87.020 Wh (153 and 58.414 in attempt 1,
-96 and 28.606 in attempt 2)
-for 30 slices that could not be filled.
+96 and 28.606 in attempt 2) for 30 slices that could not be filled.
 
 Red cases:
 `translate-floor-limited.unit.test.ts` (five cases over a single insertion slice:

@@ -388,8 +388,7 @@ every one disclosed by its author in the hand-back (`s206/handback-n143.md`).
   and some stale expectations
   (`withProvenApostrophes` on `(here)'`,
   the splice readings,
-  the count and the splice cases of the leading mirror)
-  were corrected after the green run showed them stale,
+  the count and the splice cases of the leading mirror) were corrected after the green run showed them stale,
   with no separate red.
 - Three runs of `diff ... > file` were read as "identical" before the file sizes were checked;
   the hand-back corrects them (`h1`,
@@ -745,8 +744,7 @@ and the entry that records the acceptance names the probe.
 Status:
 happened on 2026-10-14 in the ruling and the brief for the tenth review's fixes (B557);
 found by the re-review (findings Q1 to Q4,
-B564 to B567)
-and by n149 (B574).
+B564 to B567) and by n149 (B574).
 The lead stated the run by name:
 three character references,
 three spaces,

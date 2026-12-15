@@ -104,8 +104,7 @@ Status:
 fixed in `005692e11` (guard `3549b74be`;
 mutation checked with a control).
 A seat that answered unreadably now waits for the nudged recovery round,
-which re-asks every seat still unreadable
-whichever round it came in;
+which re-asks every seat still unreadable whichever round it came in;
 the retry rounds no longer re-send it the same prompt,
 which the prompt-uniqueness client answers from memory or disk with the same bytes.
 Two older cases scripted unreadable answers that cleared on a same-prompt re-ask,
@@ -290,8 +289,7 @@ Decided for quality,
 recorded under the commitment:
 the re-ask carries `CROSS_PROVIDER_NUDGE`,
 worded apart from the recovery round's `RECOVERY_NUDGE`,
-since a shared wording would make the round's prompt
-this re-ask's digest,
+since a shared wording would make the round's prompt this re-ask's digest,
 answered from the claims with the reply that already failed;
 and it fires on a refusal-shaped reply as on a schema mismatch,
 as the router's never-run re-ask did,
@@ -339,8 +337,7 @@ and the recovery round told a model whose reply the cap cut that its shape was w
   74 with no content.
     OpenRouter reads 7,531 over 63,291;
   of its 237 calls at the cap,
-  the 70 that pair with a stream line are
-    69 runaways and one answer.
+  the 70 that pair with a stream line are 69 runaways and one answer.
     The card now carries `13_082` as its own number;
   the runtime value does not move.
     Mimo keeps the pool with its 78 calls named,
@@ -387,8 +384,7 @@ and the all-dry refusal without its split sentence are each caught;
 the control survives.
 Cache:
 the cut-short nudge changes what such a seat is asked,
-so it rides inside all six versions
-with an account in each (`dd2d454ab`);
+so it rides inside all six versions with an account in each (`dd2d454ab`);
 same slice-cache check,
 same result.
 The census:
@@ -577,8 +573,7 @@ from a build before `ce824d933`.
 The endpoint is the tokenizer,
 so nothing estimates a state's size:
 that refusal,
-a stage with no typed question and a client with no decisions transport
-now read as out of reach,
+a stage with no typed question and a client with no decisions transport now read as out of reach,
 so the gather sizes its quorum without the seat and never re-asks it
 (the 2026-09-09 short-bench rule and the owner's "Count as out of reach").
 Rides inside the translate (15),
@@ -847,8 +842,7 @@ The rule for next time:
 a published per-request figure that sizes a hold is a placeholder until the pipeline's own settled calls replace it,
 and the replacement reads the settled lines for what drives the spread
 (here completion tokens,
-not prompt size)
-before choosing any multiplier.
+not prompt size) before choosing any multiplier.
 Record:
 `doc/decision/translation-repair-neuralwatt-provider.md`,
 section "The margin".

@@ -229,8 +229,7 @@ and in no other.
 On the lead's fix tree the whole unit suite printed 1,899 pass lines and 2 fail lines,
 both for one case this change does not touch:
 `displacement-probe as built`,
-"REFUSES as stated and exits 6 when an artifact names a commit the clone lacks"
-(the case and its suite).
+"REFUSES as stated and exits 6 when an artifact names a commit the clone lacks" (the case and its suite).
 Its file,
 rerun alone on the same build,
 printed one pass line and no fail line.
@@ -295,8 +294,7 @@ which the fix exports,
 so the gap shows there through the four surfaces that print a reply:
 the transport's failure reply (`synthetic-transport`),
 the masked JSON read of the two lookups (`masked-json-body`),
-the listing (`corpus-run/provider-listing`)
-and the cut stream's opening (`stream-drain`).
+the listing (`corpus-run/provider-listing`) and the cut stream's opening (`stream-drain`).
 The lint failed at the red commit,
 19 errors and 103 warnings,
 each a use of an export the fix adds.
@@ -336,8 +334,7 @@ is the arithmetic it stood for;
 reads that cannot miss
 (a view's typed-array offsets,
 a find's needle,
-a reach mapped back to the original)
-throw on a miss,
+a reach mapped back to the original) throw on a miss,
 where a zero would have placed a marker at the text's start and left the credential where it stands;
 and three comment lines of `credential-views.ts` that held a hyphen where they mean its JSON escape
 hold the escape (M135).

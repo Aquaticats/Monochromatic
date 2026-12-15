@@ -34,8 +34,7 @@ caught before it reached a run;
 corrected in `70a2a73ca`,
 2026-09-28.
 `oxlint --fix` applied `unicorn(prefer-set-has)` to a string:
-`prefix.includes('- ')` became
-`new Set(prefix).has('- ')`,
+`prefix.includes('- ')` became `new Set(prefix).has('- ')`,
 a set of single characters that no two-character list marker can match,
 so a list item's first word never opened a sentence.
 The red guard caught it;
@@ -55,8 +54,7 @@ three times;
 fixed in `6ebd37697` and before the other commits.
 The scripts that wrote the X12 guards and the X14 seam test carried stray `"""` lines inside TSDoc blocks.
 Two scripts removed them with `replaceAll('   """\n', '')`,
-which on a nine-space line also took six spaces
-of indentation from the line after,
+which on a nine-space line also took six spaces of indentation from the line after,
 leaving TSDoc closers at fifteen spaces:
 one landed in `5acdd36c6`,
 five more were caught before their commit by a search for over-indented closers.
@@ -370,8 +368,7 @@ Writing those tests found `oneLine`'s TSDoc saying every whitespace run reads as
 where the code folds the space and the line feed alone (ledger B72).
 A probe at `3429c8229`
 (`shared-untested-probe.mjs`,
-its control `code-points.ts` read as tested)
-counts 167 of the 562 production modules imported by two or more others,
+its control `code-points.ts` read as tested) counts 167 of the 562 production modules imported by two or more others,
 barrels aside,
 with no unit test file of their own.
 Prevention:
@@ -422,8 +419,7 @@ The scratch `lint-findings.mjs` paired findings with locations through a pattern
 where oxlint prints an ASCII one,
 so it could match no location line;
 it was corrected to `,-\[`.
-And the summary check `rg 'Found [0-9]+ warnings'` cannot match oxlint's singular
-"Found 1 warning and 0 errors.";
+And the summary check `rg 'Found [0-9]+ warnings'` cannot match oxlint's singular "Found 1 warning and 0 errors.";
 on the one run that printed it,
 the findings reader showed the warning and the summary check printed nothing,
 which was read back from the log before it was fixed.
@@ -486,8 +482,7 @@ The scratch guard runner (`~/temp/agent/audit-glossary-fix/run-guards-named.ts`)
 Prevention:
 before a fixture replaces a global,
 read how the runner schedules cases,
-and scope the replacement to its case (module-test's `ctx.sinon` for a method)
-or sequence the cases that share it;
+and scope the replacement to its case (module-test's `ctx.sinon` for a method) or sequence the cases that share it;
 a guard-off whose process does not exit is a finding of its own,
 and a guard runner bounds each file.
 The package's other tests that replace process globals

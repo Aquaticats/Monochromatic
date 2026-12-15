@@ -5,8 +5,7 @@ The file keeps the name it was created under,
 since the record of B960 and the indexes cite it by that name;
 it holds the entries B961 to B964 whatever the round that last touched them.
 
-Round 2 of the work recorded in
-[runner reports and probes](audit-ledger-runner-reports-and-probes.md) at B960,
+Round 2 of the work recorded in [runner reports and probes](audit-ledger-runner-reports-and-probes.md) at B960,
 which holds B961 to B964:
 the findings of the independent re-check of round 1,
 answered on `tr-w354-stamps` after the merge of main at `87409a1e2b`.
@@ -14,8 +13,7 @@ The re-check found no major finding.
 Its minor findings and nits are B961 (a hand-edited attempt count),
 B962 (tests that could not fail),
 B963 (the lines of the pass itself,
-the logger's lines and the cap wording)
-and B964 (docs that claimed what the code did not).
+the logger's lines and the cap wording) and B964 (docs that claimed what the code did not).
 The corrections in place are in the entries they correct,
 in the file of B960:
 its census citation and its list of what stayed open.
@@ -194,8 +192,7 @@ none amendable:
 so a built-artifact test can reach the helper,
 but the type should have said so),
 and the red commit `6450c31d15` is not lint clean,
-because its built-pass fixture held a regex literal that oxlint
-refuses (the fix commit rewrote it),
+because its built-pass fixture held a regex literal that oxlint refuses (the fix commit rewrote it),
 and `80ed32c810` of round 3 is typed `style` while it replaces a module-level flag and a `try ... finally` with an
 `AsyncLocalStorage`,
 a change of mechanism that its body names but its type does not.
@@ -220,8 +217,7 @@ not a loosened bound.
 
 Fixed on 2026-10-25 (UTC) in `c789a50c6e` (markup),
 `edbeb549da` (typography and corpus-pass),
-`400e444f1b` (slice-cache)
-and `73d02da2e8` (corpus-pass).
+`400e444f1b` (slice-cache) and `73d02da2e8` (corpus-pass).
 Their cases were committed red first,
 in `a10629e5f1`,
 `c963d383f6`,
@@ -331,8 +327,7 @@ The red commit `644b50b094` fails on its parent by assertion on the doubled brac
   the parent) and expects none to hold it twice.
   The seams of `pass-seams-reseat.unit.test.ts` (preparation,
   insertion admission,
-  lanes) and the hooks of
-  `pass-reseat.unit.test.ts` (`lanesHooksFor`,
+  lanes) and the hooks of `pass-reseat.unit.test.ts` (`lanesHooksFor`,
   `translateReseatFor`) do the same for the loggers they build,
   and the decline case in `pass-decline.unit.test.ts` for `ARCHIVE ORIGINAL`.
   `entry-log-lines.test-fixture.ts` collects the lines from `console.info` and `console.warn`
@@ -526,8 +521,7 @@ under whatever name the file binds it,
 whose `tag` names an entry
 (the identifier `entryId`,
 or a read of a member called `id` or `entryId`,
-followed through the file's const names)
-and which is not the `l` of a call of `sliceTagged`,
+followed through the file's const names) and which is not the `l` of a call of `sliceTagged`,
 under its own name or an alias,
 with any parenthesis or assertion between them.
 The finding lives in `entry-logger-finding.test-fixture.ts`.
@@ -629,8 +623,7 @@ and the root logger's change moves a log line only.
 
 ## B964: docs that claimed what the code did not
 
-Fixed on 2026-10-25 (UTC) in `80a8a4cf57` (the first three claims)
-and `70e839ad3f` (the commit of this file,
+Fixed on 2026-10-25 (UTC) in `80a8a4cf57` (the first three claims) and `70e839ad3f` (the commit of this file,
 which also replaces the fourth).
 
 The re-check found four claims in the docs of round 1 that the code did not bear out:

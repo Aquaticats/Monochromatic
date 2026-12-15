@@ -3,8 +3,7 @@
 B953,
 which continues B865 to B869 of
 [Audit ledger: the check over the schema sources as a whitelist](audit-ledger-schema-source-check-as-a-whitelist.md)
-and
-[Audit ledger: B868 and B869](audit-ledger-schema-source-check-unreadable-code-and-surviving-mutants.md),
+and [Audit ledger: B868 and B869](audit-ledger-schema-source-check-unreadable-code-and-surviving-mutants.md),
 both at the limit of a file.
 
 Part of [Audit ledger](audit-ledger.md),
@@ -569,8 +568,7 @@ Fix round 22 corrects the sentence of this record that said
 the files that hold the versions were equal to those of `origin/main` at the head.
 The sentence compared against a ref that moves,
 and `origin/main` moved after the round
-(re-check 20 found `consistency-cache-version.ts` and `pairing-cache-version.ts`
-different from main's later commits).
+(re-check 20 found `consistency-cache-version.ts` and `pairing-cache-version.ts` different from main's later commits).
 The pathspec of the command also named the files that carry `cache-version` in their name,
 while more files than those hold a version.
 The comparison that holds is made against a full SHA,
@@ -585,8 +583,7 @@ re-check 20 of fix round 21 found that the merge of `origin/main` made two entri
 that forwarder-only modules,
 object-literal forwarders,
 a function called where it is written,
-and storing calls
-written another way were read less than their builder twins,
+and storing calls written another way were read less than their builder twins,
 and the nits of that re-check.
 The commits of the round are on top of `93f03e1ce29f93e60329c0e7471292526df17475`.
 Every red commit comes before its fix,
@@ -606,8 +603,7 @@ except where this record says otherwise.
   `ddea1de08b4fd2e39c8e67f77ad350f5ec4829bf`,
   which renumbers this entry to B953 in its heading,
   its opening line,
-  the line of the list by id and its label
-  `[b953-ledger]`,
+  the line of the list by id and its label `[b953-ledger]`,
   and in the mentions of the other ledger files and of `audit-ledger.md`.
   Positive controls over the real docs show that the scan finds a duplicate it is given and an index line it is given.
   The scan reads the tree it is run on,
@@ -642,8 +638,7 @@ except where this record says otherwise.
   A property or a method of an object literal whose forwarder nothing reads (A04,
   A05,
   D03 to D08,
-  O09 to O11 of fix round 22)
-  and a declared function that nobody calls (A13) give no report,
+  O09 to O11 of fix round 22) and a declared function that nobody calls (A13) give no report,
   as their wrapper twins give none.
   Round 20 reported them because a module that declares a known function was a carrier,
   which also reported every such module that nothing reads.
@@ -666,15 +661,13 @@ except where this record says otherwise.
   a factory,
   a spread,
   a method written in place and handed over by `call`,
-  an array argument of `Reflect.apply` or a class field
-  is not (N41,
+  an array argument of `Reflect.apply` or a class field is not (N41,
   N43 to N49).
   The sentence of this record that said a callback handed to a stored function stays unread is corrected in place.
   `3955484497f6c114a8accb0d70c6da5fdde83426` pins the form with `new`,
   and `fded1213c5103f663c8d0f8411eaa8b1756fcd50` and `42ed7af8540cb4af89bd1a7af0a6fb408934c913` remove two tests
   that changed no answer (the marks taken off a callee that is read through marks again,
-  and a guard on a called
-  function that binds no name).
+  and a guard on a called function that binds no name).
 - A storing method and a key reader are read however the call is written
   (`8c0560684a1e027c164b2cd8a6608c61dcf41672` red,
   15 cases failed,
@@ -700,8 +693,7 @@ except where this record says otherwise.
   and the check of columns is run before every commit from this round.
 - The mutants of the loader argument and of the marker,
   and the keys:
-  `9775502039a5b5aad4b4129e9e01c5121356b950`
-  adds the cases that kill them.
+  `9775502039a5b5aad4b4129e9e01c5121356b950` adds the cases that kill them.
   RC20-08 is killed by 3 cases (inputs adv19-d:T34,
   adv21-c:C11,
   adv21-c:C34 and rc20-c:P36),
@@ -721,12 +713,10 @@ except where this record says otherwise.
   its `name`,
   `process.binding.call(process, "fs")` and a member named `getBuiltinModule` of any object named `process`.
   Each is reported and none is removed,
-  because a reading that cannot tell a read that calls from one that does
-  costs a case,
+  because a reading that cannot tell a read that calls from one that does costs a case,
   and a missed report costs a hidden send.
 - The mutants of the key of the reports (RC20-17,
-  RC20-18 and RC20-19) survived because no source makes two
-  reports of one shape that differ in one part only.
+  RC20-18 and RC20-19) survived because no source makes two reports of one shape that differ in one part only.
   A probe in a copy of the tree logs each pair that one of the three keys would merge and the real key keeps apart:
   none over the adversarial inputs and the real sources,
   with a positive control of 62 pairs counted in one file.
@@ -831,8 +821,7 @@ none of the commits of this branch moved one.
 The search over `93f03e1ce29f93e60329c0e7471292526df17475..HEAD` prints nothing
 (the merges of `origin/main` bring only ide commits and commits that moved no version),
 and the same search over `c265e8df95~1..c265e8df95` prints `c265e8df9525f4513b8229482d3e8d932ea630df`.
-The files that hold a version are equal to those of `origin/main` at
-`ba037a0deab2f20cc26ad529ff71075e68ed87c4`:
+The files that hold a version are equal to those of `origin/main` at `ba037a0deab2f20cc26ad529ff71075e68ed87c4`:
 
 ```sh
 # package/translation-repair, over the files that hold a version
@@ -845,8 +834,7 @@ Records corrected in fix round 22:
 - 417 rows on the first head and 418 on the second:
   corrected at the mutant table of fix round 21.
 - B948 is B953 in every place of this record,
-  the list by id and the other files (the commit
-  `ddea1de08b4fd2e39c8e67f77ad350f5ec4829bf`).
+  the list by id and the other files (the commit `ddea1de08b4fd2e39c8e67f77ad350f5ec4829bf`).
 - Short commit ids and the anchors `..HEAD` and `origin/main HEAD` of the cache-version paragraph of fix round 21
   are full ids now,
   and the false sentence is corrected there.

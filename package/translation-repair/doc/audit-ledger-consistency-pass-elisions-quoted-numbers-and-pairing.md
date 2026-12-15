@@ -25,9 +25,7 @@ The two findings of the review of n156 that were decided and not yet landed,
 were built by n159 and landed on 2026-10-15 with the fixes of n161.
 
 The first rulings on elisions are filed in
-[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md)
-(B563)
-and in
+[Audit ledger: the consistency pass, the tenth review](audit-ledger-consistency-pass-tenth-review.md) (B563) and in
 [Audit ledger: the consistency pass, the re-review and the refusal run](audit-ledger-consistency-pass-re-review-and-the-refusal-run.md)
 (B568 and B572).
 The findings about the refusal run are filed in
@@ -52,8 +50,7 @@ The functions and constants it names
 `EMPTY_LINE`,
 `withMark`,
 `withQuotedNumber`,
-`distinctDepths` and `bestPairsOf`)
-were found declared in non-test source of the tree `w153` at `277145a862`.
+`distinctDepths` and `bestPairsOf`) were found declared in non-test source of the tree `w153` at `277145a862`.
 The labels V2,
 U5,
 U6,
@@ -69,8 +66,7 @@ by searches of declarations on the day of writing.
 The names that only a review or a hand-back gives
 (test names,
 guard names,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 No line numbers are cited,
 since the tree is still changing.
 
@@ -186,8 +182,7 @@ Fixed by n154.
 The private `standsBetweenWords` in `src/quote-neighbours.ts`
 (the letter,
 a second straight mark,
-one space and a word-binding character on each side)
-is used by `isLeadingElision` for `n`,
+one space and a word-binding character on each side) is used by `isLeadingElision` for `n`,
 and `isElisionPair` and `isElisionPairEnd` follow through it.
 The tests were written first:
 `The letters 'a', 'n' and 'e'` pairs all three,

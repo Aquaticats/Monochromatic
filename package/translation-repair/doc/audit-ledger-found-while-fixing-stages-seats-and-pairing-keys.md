@@ -87,8 +87,7 @@ a refused one included,
 so the lane contest,
 pairing,
 the gate,
-the naturalness review and the polish gate
-re-asked a seat no wet provider served in every retry round
+the naturalness review and the polish gate re-asked a seat no wet provider served in every retry round
 (a four-seat fixture asked it four times).
 `stage-quorum.ts` fixed the same defect on 2026-09-09 (`hulicaijia`);
 this path never got it.
@@ -249,8 +248,7 @@ under its own `insertion admission` phase,
 which leans on the wide bench as the preparation does,
 and `admitPassInsertions`,
 the seam `runPassEntry` now calls,
-wires it (split out to keep `pass-entry.ts`
-under its line cap,
+wires it (split out to keep `pass-entry.ts` under its line cap,
 and so a test drives the wiring:
 X14).
 The coverage stage caches nothing.
@@ -346,8 +344,7 @@ Both keys fold the roster that answers,
 last,
 after a separator and the word `roster`;
 the block round passes its roster through `blockPairingQuestion`,
-and the block key goldens were recaptured
-under a fixture roster.
+and the block key goldens were recaptured under a fixture roster.
 Every pairing key moved inside version 3,
 under which nothing was written.
 The full suite after the mutants found one more test deriving pairing keys itself
@@ -417,8 +414,7 @@ or a literal) nor an id can carry.
 
 Found as:
 Both pairing keys,
-`roundKey` (`prepare-section-round.ts`)
-and `blockPairingQuestionKey` (`block-pairing-question-key.ts`),
+`roundKey` (`prepare-section-round.ts`) and `blockPairingQuestionKey` (`block-pairing-question-key.ts`),
 joined the texts of both sides with NUL and marked the side boundary with one more NUL element,
 so an empty text beside the boundary aliased across it:
 original `[a, '']` against translation `[c]` and original `[a]` against translation `['', c]` hashed the same bytes,
@@ -460,8 +456,7 @@ no unclaimed block,
 an archive the review leaves standing,
 and an archive corrected and prepared again.
 The first two carried the reference attestation's findings;
-the third rebuilt its findings
-from the re-preparation,
+the third rebuilt its findings from the re-preparation,
 the relabel and the review,
 and dropped them.
 The attestation's and the page title lexicon's findings now form one `evidenceFindings` list on every way out.

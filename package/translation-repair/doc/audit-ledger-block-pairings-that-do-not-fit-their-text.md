@@ -189,8 +189,7 @@ the warm path reads the cached pairs through `assertPairsNameBlocks`,
 the check `readBlockPairing` reads a reply's indices through.
 A record that does not fit is a miss:
 the warning names the section and the key,
-gives the refusal (`pairing names original block 9, and there are 2`)
-and says the roster is asked again,
+gives the refusal (`pairing names original block 9, and there are 2`) and says the roster is asked again,
 and the section is bought and stored over the same key.
 The comments in `corpus-run/slice-cache-store.ts`,
 `pair-media-adjacency.ts` and `pair-definition-order.ts` now say that.

@@ -16,8 +16,7 @@ which lists every file of these commitments.
   find source sentences or refrains that repeat,
   and if their renderings differ,
   have the judges pick one rendering
-  (or a refrain pattern)
-  and apply it to all,
+  (or a refrain pattern) and apply it to all,
   respecting slices where context calls for different wording.
   An occurrence in a slice where the archive stands is replaced too,
   when the judged rendering passes every floor there
@@ -30,8 +29,7 @@ which lists every file of these commitments.
   2026-10-11:
   "Leave quoted repeats out").
   The repeats are located by ledger B423,
-  with a repeat that touches quoted speech anywhere left out (B434)
-  and no two groups claiming one span (B435);
+  with a repeat that touches quoted speech anywhere left out (B434) and no two groups claiming one span (B435);
   the pass that judges them and carries the choice to every place is ledger B431.
 - **The consistency pass carries words and leaves every mark where it was.**
   Rules of the lead on 2026-10-13,
@@ -215,8 +213,7 @@ which lists every file of these commitments.
   The page-wide reference refusal:
   a character reference that decodes to a quotation-like character
   (23 named references,
-  decimal ones of up to 7 digits and hexadecimal ones of up to 6)
-  makes every splice of that page unavailable,
+  decimal ones of up to 7 digits and hexadecimal ones of up to 6) makes every splice of that page unavailable,
   wherever the reference stands,
   with the kept reason `edge-reference-mark`.
   It counts only where the page shows the reference as text:
@@ -321,8 +318,7 @@ which lists every file of these commitments.
   `'cause`,
   `'round`,
   `'n'` between two words,
-  and a decade or a year of two digits and no third such as `'90s` and `'99`)
-  curls to `’` when it is unpaired,
+  and a decade or a year of two digits and no third such as `'90s` and `'99`) curls to `’` when it is unpaired,
   and when it begins a quotation the pair curls as a quotation.
   An elision inside a quotation curls to `’` and never takes the place of the opener that waits.
   A two-digit number directly followed by a closing straight mark (`'42'`) is a quoted number and pairs.
@@ -398,8 +394,7 @@ which lists every file of these commitments.
     since the page offers no one form to follow.
   - Quote-like characters that are none of the eight marks
     (the backtick,
-    U+00B4 and U+2032)
-    stay inside a span at a quote's edge,
+    U+00B4 and U+2032) stay inside a span at a quote's edge,
     and a replacement replaces them.
   - A corner bracket directly beside a span is not recorded and stays where it is.
   - A block carried in part leaves the place code could not move as it was,
@@ -421,8 +416,7 @@ which lists every file of these commitments.
     so it cannot check a recorded mark or that an edge apostrophe was proven.
     A forged record that the pass never writes
     (a byte-equal copy of another block's record,
-    a mark that folds equal)
-    is accepted and changes no page.
+    a mark that folds equal) is accepted and changes no page.
   - No property check tells an apostrophe from a quotation mark,
     since that is a judgment about the English.
     Hand fixtures cover the shapes known to matter,

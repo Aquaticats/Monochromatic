@@ -259,8 +259,7 @@ and test support shipped as package source,
 23 values of the same kinds among them (ledger B31);
 four type imports only the removed code read stayed,
 and nothing reported them;
-two error classes were marked safe to print and a third added
-with only each commit's own tests run,
+two error classes were marked safe to print and a third added with only each commit's own tests run,
 so the scan that reads every class failed two commits later (M59),
 and the coverage census did the same with the rule written,
 its four error classes and a copied helper failing two scans on the census's own first run;
@@ -340,8 +339,7 @@ the fourth miss).
 An owner's answer applied as a data edit
 (a hold,
 a list entry,
-a constant)
-is a code commit like any other,
+a constant) is a code commit like any other,
 and a file within a few lines of the cap goes over on the lines such an answer adds.
 
 The rule:
@@ -584,8 +582,7 @@ an agent called "nine places" a wrong count because the message names four cases
 and the diff removed nine spawns (ledger M274).
 Once that check is done and the commit is on GitHub,
 the corrective comment is posted at once and is not held until the branch lands:
-the owner asked on 2026-10-29
-"Why after landing?"
+the owner asked on 2026-10-29 "Why after landing?"
 of a comment that waited (ledger M295).
 A count that a message gives for a constant is read again after the constant changes,
 and the message names the constant the count is for:
@@ -683,8 +680,7 @@ with the round's own change,
 file by file and by a script,
 before the commit,
 and the build of the merged tree follows at once (ledger M238).
-The same holds for commits written on an older base and picked onto a tree that already carries an overlapping
-change:
+The same holds for commits written on an older base and picked onto a tree that already carries an overlapping change:
 the auto-merged hunks of each file both touched are read,
 since git merges two identical additions placed at different lines without a conflict
 (ledger B701).
@@ -894,8 +890,7 @@ a brief opens its rules with the forms that were broken
 a Read with a limit over 50,
 a listing or a search printed to the terminal,
 two Edits to one file in one batch,
-and an Edit beside a read of the same file)
-and the number of rounds that broke each,
+and an Edit beside a read of the same file) and the number of rounds that broke each,
 and it asks for the author's own count of each form in the hand-back (ledger M227 to M233).
 The brief of n173,
 written after the breaches of n169,
@@ -951,8 +946,7 @@ and the brief of the next round names the commit it starts from (ledger M218).
 A review loop stops when the checks that measure what ships
 (oracle grids,
 corpus counts,
-replay)
-stay identical across builds and each review finds defects in code next to the changed code:
+replay) stay identical across builds and each review finds defects in code next to the changed code:
 the corpus reach of what is open is measured,
 the work is landed,
 and the rest is fixed after the launch,

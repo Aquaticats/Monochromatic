@@ -103,9 +103,7 @@ The owner's ruling of 2026-10-21 lifts the ban on passing parameters for NeuralW
 the dash between them left out here):
 "NeuralWatt is a special case of all the providers:
 It implements what it documents correctly,
-almost always"
-and
-"I'm lifting the ban on passing params,
+almost always" and "I'm lifting the ban on passing params,
 but only for NeuralWatt."
 The standing rule of 2026-08-25 holds for every other provider and for NeuralWatt text calls.
 
@@ -237,11 +235,8 @@ and sent `reasoning_effort` only then.
 B719 had read the owner's two sentences of 2026-10-21
 ("NeuralWatt is a special case of all the providers:
 It implements what it documents correctly,
-almost always"
-and
-"I'm lifting the ban on passing params,
-but only for NeuralWatt")
-as covering the call kind that had failed that day.
+almost always" and "I'm lifting the ban on passing params,
+but only for NeuralWatt") as covering the call kind that had failed that day.
 The words name the provider,
 not the kind of call.
 
@@ -405,16 +400,14 @@ What was measured,
 keyless,
 from the per-call settlement line
 (`NeuralWatt energy <model>: <measured> Wh measured against <estimate> Wh estimated for <n> prompt tokens`,
-`neuralwatt-settlement.ts`)
-by `~/temp/agent/tr-fan/tr-w270-notes/settle-table.ts`,
+`neuralwatt-settlement.ts`) by `~/temp/agent/tr-fan/tr-w270-notes/settle-table.ts`,
 outside the repository,
 whose output is `settle-table.out` in the same directory.
 Completion tokens come from the `SPEND provider=neuralwatt` line printed on the line before each settlement.
 No call lacked a measured energy in any of the six logs read.
 
 - The last `METERS` line of `XingZ6017` (line 41082,
-  03:33:16.860 UTC on 2026-10-22)
-  reads `neuralwattWh=-5.188 neuralwattAccountWh=555.188`.
+  03:33:16.860 UTC on 2026-10-22) reads `neuralwattWh=-5.188 neuralwattAccountWh=555.188`.
   The rotation `zheermao22` (190 calls),
   `CuspariaKLSY22` (74) and `XingZ6017` (1033) measured 40.910,
   21.111 and 493.166 Wh,
@@ -496,8 +489,7 @@ No call lacked a measured energy in any of the six logs read.
   It sent 385 DeepSeek and 30 GLM calls in the 16,384 to 65,536 token bucket
   (the other five logs sent 8 in all) held at the matrix's figures.
   Its prompts in the 4,096 to 16,384 bucket were longer (mean 14.5k estimated tokens against 7.4k to 10.3k).
-  Its replies sat between the other two entries'
-  (mean completion tokens:
+  Its replies sat between the other two entries' (mean completion tokens:
   GLM 6,047 against 3,860 and 6,490;
   DeepSeek 2,042 against 1,364 and 2,492).
   Its energy per thousand completion tokens was higher
@@ -507,8 +499,7 @@ No call lacked a measured energy in any of the six logs read.
   its longer prompts are one candidate.
 
 The cause:
-the table was the pipeline's measurement of one run of one entry (`zheermao19`)
-plus the matrix for everything else.
+the table was the pipeline's measurement of one run of one entry (`zheermao19`) plus the matrix for everything else.
 The entries run since cost between 0.9 and 2.8 times what the table held,
 and one of them sent a prompt-size range the table had never been measured on.
 The first-order mistake is the one P19 recorded:

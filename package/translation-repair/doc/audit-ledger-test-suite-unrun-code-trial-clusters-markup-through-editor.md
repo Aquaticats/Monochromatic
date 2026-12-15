@@ -21,23 +21,20 @@ an escaped close inside a matched region skipping to the real one,
 a link destination unclosed at the newline,
 an unterminated comment,
 and a tag whose attribute expression never closes.
-Two `?? ''` index fallbacks came out dead behind `scanMarkupAtoms`'s own
-loop guard,
+Two `?? ''` index fallbacks came out dead behind `scanMarkupAtoms`'s own loop guard,
 `at < text.length` holding at every read.
 One `?.unexcused ?? []` fallback came out the same way,
 dead behind the equal-length map of standings over deltas,
 `nonNullishOrThrow` reading the delta.
 `markup-atom-preservation` carried no test of its own
 (the own-unit-tests allowlist);
-the new file leaves it and grows through the reach runs
-from three `settleMarkupMoves` cases to eight,
+the new file leaves it and grows through the reach runs from three `settleMarkupMoves` cases to eight,
 the later ones pinning the key reader,
 the unexcused and gained pairing,
 the same-kind re-mark,
 the removable quote,
 the copied-markup refusal
-(a loss the source carries stays unexcused however the edit writes)
-and the source-write pairing.
+(a loss the source carries stays unexcused however the edit writes) and the source-write pairing.
 The reach census (`~/temp/agent/mimo-trial/reach-markup3.log`)
 reads `ran 0, still cold 0, cold since then 0, not loaded 0`
 and the two edited sources "loaded it and left 0 cold stretches".
@@ -60,16 +57,14 @@ Five are cased through the public surface:
 the eligibility boundary's `not-body-zone` skip
 (no parse reaches it,
 a footnote definition parsing as one node the kind check refuses first,
-so the case hands the boundary a paragraph in the footnote-definition
-zone through the document parameter it takes),
+so the case hands the boundary a paragraph in the footnote-definition zone through the document parameter it takes),
 a rewrite entry that is no record,
 a rewrite writing the base back,
 the neighbour spreads riding the damage probe
 (a scripted flow reads the asked sheets:
 the neighbour source and incumbent arrive together,
 and neither where the slice stands alone),
-and the identity and reference context spreads of both the stage and the
-settle
+and the identity and reference context spreads of both the stage and the settle
 (the checker tally case threading them through the recheck call).
 The checker tally is cased with its control:
 an accepted issue left open counts not-worsened where no tally speaks,
@@ -77,8 +72,7 @@ and the slice rolls back where one checker verdict says worse.
 Two were unreachable behind their callers' own contracts:
 `resolveRefineRewrites` binds an operation only to an envelope it found,
 so the stage's envelope lookup came out for `nonNullishOrThrow`;
-and the checker stage builds one tally per issue asked and
-`nonNullishOrThrow`-reads it for its own readings,
+and the checker stage builds one tally per issue asked and `nonNullishOrThrow`-reads it for its own readings,
 so the `?.worse ?? 0` fallback came out the same way.
 The reach census (`~/temp/agent/mimo-trial/reach-refine4.log`)
 reads `ran 2, still cold 0, cold since then 0, not loaded 0`
@@ -97,8 +91,7 @@ against `census-koUGtg` at `87915c539`:
 `window-trial-report.ts` and `window-trial-slice.ts`
 (`349a41a08`,
 `5997cef44`),
-the probe's three named ones the never-called functions the census books
-apart.
+the probe's three named ones the never-called functions the census books apart.
 Three are cased:
 the draw-and-preparation disagreement throw
 (a slice index the prepared list does not carry),
@@ -110,8 +103,7 @@ and a ledger line that parses as JSON but is no row
 Three were the shipped sum's index fallbacks,
 unreachable behind the fixed arm list that builds it,
 now read through a named function with no indexing.
-The `window-trial-slice` rig gained a ballot knob and a translator-sheet
-capture for it.
+The `window-trial-slice` rig gained a ballot knob and a translator-sheet capture for it.
 The reach census (`~/temp/agent/mimo-trial/reach-window.log`)
 reads `ran 4, still cold 0, cold since then 0, not loaded 0`
 and the edited source "loaded it and left 0 cold stretches".
@@ -122,18 +114,15 @@ No B entry found.
 The seventeenth cluster of that census,
 `corpus-run/contributor`,
 against `census-D1SlGz` at `a57969b33`:
-7 stretches over `contributor-name-authorities.ts` and
-`contributor-name-restore.ts`
+7 stretches over `contributor-name-authorities.ts` and `contributor-name-restore.ts`
 (`b2a0f5395`,
 `539a98d16`,
 `bcdd232b2`).
 Five are cased:
 the page-rendering fallback
-(a new `contributor-name-authorities.unit.test.ts` leaves the
-own-unit-tests allowlist,
+(a new `contributor-name-authorities.unit.test.ts` leaves the own-unit-tests allowlist,
 `nameAuthorities` exported through `corpus-barrel`:
-a page naming no section where the archive never rendered the handle
-leaves it to its pinyin reading),
+a page naming no section where the archive never rendered the handle leaves it to its pinyin reading),
 the name match on a heading titled outright with the signed name
 (which also runs the colon-less prefix arms),
 and a heading whose original names no contributor left alone.
@@ -142,8 +131,7 @@ not code:
 the authority derives from the signature,
 the archive rendering returns before the page read,
 and an uncarried page leaves the pinyin standing.
-Two were the identical-line unchanged arms of the heading and signature
-rewrites,
+Two were the identical-line unchanged arms of the heading and signature rewrites,
 unreachable behind `carriesRendering`
 (the name is the trimmed span and the written name the trimmed tail,
 so an identical rebuild means the rendering is already carried),
@@ -172,12 +160,10 @@ the two neighbour fallbacks
 (one neighbour handed in,
 the other block reading empty),
 the empty-quote dismissal
-(a claim whose quoted side flattens to nothing
-can only reach the restates check through the damage gate,
+(a claim whose quoted side flattens to nothing can only reach the restates check through the damage gate,
 so the case anchors on new wording and reads corroborated),
 and the identity-context thread
-(its rules ride the system half and gate on the context carrying a
-`DECLARED NAMES` entry,
+(its rules ride the system half and gate on the context carrying a `DECLARED NAMES` entry,
 the case handing that shape beside a no-context run).
 The reach census (`~/temp/agent/mimo-trial/reach-introduced3.log`)
 reads `ran 7, still cold 0, cold since then 0, not loaded 0`.
@@ -241,8 +227,7 @@ which left two,
 ledger B150,
 the no-room reading riding its row),
 and the held pair through a client whose vote follows the quote
-(the wire's rule that a `none` claim carries an empty quote
-doing the pairing),
+(the wire's rule that a `none` claim carries an empty quote doing the pairing),
 with the unchanged-vote case beside it.
 The reach census (`~/temp/agent/mimo-trial/reach-coveragecontrol.log`)
 reads `ran 6, still cold 0, cold since then 0, not loaded 0`.
@@ -271,10 +256,8 @@ a matched slot whose text one run never recorded).
 Two were settled behind their own contracts:
 the decided filter now carries the narrowing as a type predicate
 (its re-check throw gone,
-its comment naming `asSubject` after the position scan refused
-"mapping below"),
-and the cited-pages map being total over the subjects
-makes its miss guard `nonNullishOrThrow`'s
+its comment naming `asSubject` after the position scan refused "mapping below"),
+and the cited-pages map being total over the subjects makes its miss guard `nonNullishOrThrow`'s
 (the refine batch's shape).
 The reach census (`~/temp/agent/mimo-trial/reach-rendering2.log`)
 reads `ran 2, still cold 0, cold since then 0, not loaded 0`
@@ -296,8 +279,7 @@ Four are cased in their own files
 (a new `sample-draw.unit.test.ts` leaves the own-unit-tests allowlist):
 the round-robin quota fill,
 the comparator's entry-shuffle tiebreak
-(pinned with both arrival orders under a seed that puts the
-later-alphabetical entry first),
+(pinned with both arrival orders under a seed that puts the later-alphabetical entry first),
 the byte-count assertion's refusal,
 the uncategorized and no-summary placeholders
 where the issue names no claim,
@@ -305,8 +287,7 @@ the repair context carried where the issue has one,
 and a manifest whose generation says it is unrecorded.
 Two were settled behind their own contracts:
 the quota loop's no-progress break
-(a stopgap behind the `Math.min` cap the function takes)
-became a pass ceiling,
+(a stopgap behind the `Math.min` cap the function takes) became a pass ceiling,
 the termination proof now structural;
 and the comparator's issue-key tiebreak was dead twice over
 (the rank is the issue-shuffle order,
@@ -376,8 +357,7 @@ All cased through the store's own round trip:
 a gate ballot that is no record,
 a ballot whose unsupported rendering names no choice the gate knows,
 a slate floor that is no record,
-a gate outcome that is no record beside the absent one the floor leaves
-standing,
+a gate outcome that is no record beside the absent one the floor leaves standing,
 both shippings the gate names
 (consolidated and standing),
 and a settlement that is no record at all.
@@ -395,8 +375,7 @@ against `census-RRFnX2` at `8fefdc00c`:
 `99058e60a`).
 Two closed by narrowing:
 the gap walk's earlier-extent fallback
-(a `??` over an index its own map guarantees)
-and the archive lookup's undefined check
+(a `??` over an index its own map guarantees) and the archive lookup's undefined check
 (the counts had already been compared),
 both `nonNullishOrThrow`,
 their own comments already arguing the values are present.
@@ -409,8 +388,7 @@ not the archive's source text).
 Left:
 the two missing-position refusals at the extents walk,
 reached only where a parsed item carries no offsets.
-The reach census (`~/temp/agent/mimo-trial/reach-list2.log`)
-reads `left 2 cold stretches`,
+The reach census (`~/temp/agent/mimo-trial/reach-list2.log`) reads `left 2 cold stretches`,
 those two.
 No B entry found.
 
@@ -424,13 +402,11 @@ and `preservation-check.ts`
 (`05a02beab`).
 The name scanner's five empty-string string-index fallbacks
 (dead:
-each guarded by its own bounds check)
-became `nonNullishOrThrow`.
+each guarded by its own bounds check) became `nonNullishOrThrow`.
 One cased:
 a licensed quote that is empty blanks nothing,
 since splitting on it would take the text apart character by character.
-The reach census (`~/temp/agent/mimo-trial/reach-preservation.log`)
-reads `left 0 cold stretches` on the edited source.
+The reach census (`~/temp/agent/mimo-trial/reach-preservation.log`) reads `left 0 cold stretches` on the edited source.
 No B entry found.
 
 ## Twenty-eighth cluster of the fresh census: `corpus-run/prose`
@@ -451,8 +427,7 @@ a lone backtick pair read as no code-span end,
 a marker that never closes read as running to the text end,
 and a bare autolink read to its end mark.
 The reach census over the corpus-run tests
-(`~/temp/agent/mimo-trial/reach-prose8.log`)
-reads `ran 5, still cold 0, cold since then 0, not loaded 0`.
+(`~/temp/agent/mimo-trial/reach-prose8.log`) reads `ran 5, still cold 0, cold since then 0, not loaded 0`.
 No B entry found.
 
 ## Twenty-ninth cluster of the fresh census: `corpus-run/probe`
@@ -479,8 +454,7 @@ and a manifest built through `buildSampleManifest`.
 Four source scans named the patterns the new cases must keep
 (`5d817c448`):
 process-global writes run at `concurrency: 1`,
-the `runsDirPointedAt` and `restore` bodies join their existing
-global-writer groups rather than a shared fixture,
+the `runsDirPointedAt` and `restore` bodies join their existing global-writer groups rather than a shared fixture,
 temp directories go through `scratchDir`,
 and a module with its own test leaves the own-tests allowlist.
 The reach census (`~/temp/agent/mimo-trial/reach-probe2.log`)
@@ -501,17 +475,14 @@ and `stage-decision-call.ts`
 `e4f718feb`).
 Four cased:
 the roster reads no voices from a unit line carrying no heard pair,
-the decision call loses its voice where the stage guard refuses
-the reading,
+the decision call loses its voice where the stage guard refuses the reading,
 the decision call throws where the signal aborted,
 and both optional-knob spreads carry their field when set
-(`maxAnswerChars` and `graceMs`)
-and omit it when not.
+(`maxAnswerChars` and `graceMs`) and omit it when not.
 One came out rather than a case:
 the fanout content ternary's structured arm,
 since `ChatMessage.content` is string-only
-(`package/llm/llm-type/src/message.ts:44`)
-and the `JSON.stringify` arm was unreachable at the type level.
+(`package/llm/llm-type/src/message.ts:44`) and the `JSON.stringify` arm was unreachable at the type level.
 The reach census (`~/temp/agent/mimo-trial/reach-stage3.log`)
 reads `ran 1, still cold 0, cold since then 0, not loaded 0`.
 No B entry found.
@@ -547,16 +518,14 @@ against `census-WGrBjo` at `eb21c9e1e`:
 (`2810a9104`).
 Two closed as unreachable:
 the middle-width fallback
-(a `??` over an index the empty-widths throw already guards)
-became `nonNullishOrThrow`,
+(a `??` over an index the empty-widths throw already guards) became `nonNullishOrThrow`,
 and the `describeRows` empty-rows note came out
 (its one caller groups non-empty lists).
 Two cased:
 the middle width read as the repeat beside the empty-roster refusal,
 and the token sums of every call a row made
 (through the captured report output).
-The reach census (`~/temp/agent/mimo-trial/reach-bench.log`)
-left one cold stretch in the focused run,
+The reach census (`~/temp/agent/mimo-trial/reach-bench.log`) left one cold stretch in the focused run,
 none in the whole-suite census
 (`census-G4ZkGi` lists no `bench-report.ts` stretch).
 No B entry found.
@@ -581,8 +550,7 @@ an answer opening on the duplicate word,
 a pre-grade whose verdict is no string
 (the vocabulary refusal),
 and the duplicate indices listed beside the rates.
-The reach census (`~/temp/agent/mimo-trial/reach-grade3.log`)
-reads `left 0 cold stretches` on the edited source.
+The reach census (`~/temp/agent/mimo-trial/reach-grade3.log`) reads `left 0 cold stretches` on the edited source.
 No B entry found.
 
 ## Thirty-fourth cluster of the fresh census: `restoration`
@@ -613,13 +581,11 @@ and `han-title-read.ts`
 All cased:
 an empty string read as no character,
 the ASCII-letter walk both ways,
-a linked title read down to its text beside a linkless bracket
-read whole,
+a linked title read down to its text beside a linkless bracket read whole,
 and a title skipped for a line end or a repeat.
 `carriesAsciiLetter`
 and the title readers join the text barrel so the cases reach them.
-The reach census (`~/temp/agent/mimo-trial/reach-han3.log`)
-reads `still cold 0` on the five,
+The reach census (`~/temp/agent/mimo-trial/reach-han3.log`) reads `still cold 0` on the five,
 with `carriesHan`'s walk cold since then in the focused run
 and none in the whole-suite census
 (`census-4VTupe` lists no `han-only-text.ts` stretch).
@@ -646,13 +612,11 @@ and the P99's zero
 before the percentile runs),
 all three `nonNullishOrThrow`.
 Two cased:
-a malformed stamp read as unstamped
-beside a wrong unit word read as an other line
+a malformed stamp read as unstamped beside a wrong unit word read as an other line
 and a stream carrying no content count pairing to none,
 and the hard-cap variable read from the environment
 when the caller names no raw text.
-The reach census (`~/temp/agent/mimo-trial/reach-cap3.log`)
-reads `left 0 cold stretches`.
+The reach census (`~/temp/agent/mimo-trial/reach-cap3.log`) reads `left 0 cold stretches`.
 No B entry found.
 
 ## Thirty-seventh cluster of the fresh census: `corpus-run/published`
@@ -669,21 +633,17 @@ Landed:
 the disagreement path driven over an artifact shipping two slices
 where the stored archive carried one
 (the second fills an anchor),
-and the weigh and wording checks driven directly over the same
-mismatch beside an anchor slice.
+and the weigh and wording checks driven directly over the same mismatch beside an anchor slice.
 Left:
 the three incumbent-map fallbacks
 (`179`,
 `196`,
-`236`)
-and the unweighable return
+`236`) and the unweighable return
 (`552`).
 The map is built from the artifact's own comparison rows,
-so a key miss needs a comparison and would-ship divergence
-the fixture builders do not expose;
+so a key miss needs a comparison and would-ship divergence the fixture builders do not expose;
 the empty-incumbent shape they do expose is covered.
-The reach census (`~/temp/agent/mimo-trial/reach-published3.log`)
-reads `still cold 4`:
+The reach census (`~/temp/agent/mimo-trial/reach-published3.log`) reads `still cold 4`:
 those four.
 No B entry found.
 
@@ -704,11 +664,9 @@ and a reply and an edit that are no object.
 Left:
 the single-name join
 (`edit-prompt.ts:89-90`),
-whose listed names shrink below two only for an issue
-touching one identifier kind,
+whose listed names shrink below two only for an issue touching one identifier kind,
 and the issue fixtures for that are the deeper suite's.
-The whole-suite census (`census-1iMkkv`)
-lists that one stretch for the file.
+The whole-suite census (`census-1iMkkv`) lists that one stretch for the file.
 No B entry found.
 
 ## Thirty-ninth cluster of the fresh census: `corpus-run/spend`
@@ -725,15 +683,12 @@ a negative count,
 and a record missing its prompt or its completion
 (`unreadable`),
 each read off a logged SPEND line.
-The reach census (`~/temp/agent/mimo-trial/reach-spend.log`)
-reads `ran 3, still cold 2`
+The reach census (`~/temp/agent/mimo-trial/reach-spend.log`) reads `ran 3, still cold 2`
 (`238`,
 `345`),
 but a direct probe of the four refusals
-(`~/temp/agent/mimo-trial/spend-arm-probe.log`)
-shows each arm's own value returning,
-so the two lines' stretches are the census's attribution
-rather than unrun code.
+(`~/temp/agent/mimo-trial/spend-arm-probe.log`) shows each arm's own value returning,
+so the two lines' stretches are the census's attribution rather than unrun code.
 No B entry found.
 
 ## Fortieth cluster of the fresh census: `corpus-run/editor`
@@ -747,24 +702,19 @@ against `census-fUfTA1` at `6babe5a0d`:
 `41726bb37`),
 all cased
 (the missing run directory named on the error stream,
-an artifact whose chunks the schema predates counted as
-earlier-schema,
-one naming a model the roster dropped named on the error
-stream,
+an artifact whose chunks the schema predates counted as earlier-schema,
+one naming a model the roster dropped named on the error stream,
 one naming a seated model read and reported,
 and the runs variable read where the line names no directory);
 plus the contest's none seat
-(`637c54309`)
-and the width report's neither-shipped row
+(`637c54309`) and the width report's neither-shipped row
 (`5b0bf4d57`).
-The settled-artifact fixture follows the schema walk
-recorded in the handover.
+The settled-artifact fixture follows the schema walk recorded in the handover.
 Left:
 the width input's envelope and ready returns
 (`editor-width-input.ts:221-254`),
 whose claims pass through the screen's own claim schema
 before they reach the envelope derivation,
 one more read away than this pass budgeted.
-The reach census (`~/temp/agent/mimo-trial/reach-editor4.log`)
-reads `ran 13, still cold 0` for the standing reader.
+The reach census (`~/temp/agent/mimo-trial/reach-editor4.log`) reads `ran 13, still cold 0` for the standing reader.
 No B entry found.

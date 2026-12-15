@@ -75,8 +75,7 @@ each uses an empty export as given.
     The owner,
     2026-10-20:
     "The stop logic should obviously count total free energy used per day.
-    Every neuralwatt day starts at `15:15`"
-    (15:15 EDT for the owner in America/New_York).
+    Every neuralwatt day starts at `15:15`" (15:15 EDT for the owner in America/New_York).
     A NeuralWatt day is therefore the 24 hours from the latest instant,
     at or before now,
     whose UTC time of day is that of the quota's `subscription.current_period_start`
@@ -111,8 +110,7 @@ each uses an empty export as given.
     and `neuralwattWh=` (left in the day),
     `neuralwattReckonedWh=` (the share resting on estimates),
     `neuralwattAccountWh=` (the account's covered energy,
-    or `none`)
-    and `neuralwattDayStart=` (the day's first instant,
+    or `none`) and `neuralwattDayStart=` (the day's first instant,
     ISO UTC,
     or `none`) among its numbers.
     The run logs at start where the day starts and which source said so.

@@ -57,8 +57,7 @@ so the low half of a script letter was no letter.
 The pass over the family read every test whose domain reaches past the first plane
 (the Han blocks from Extension B on,
 `\p{L}`,
-case)
-and every scan that feeds one:
+case) and every scan that feeds one:
 
 - Declared names.
   `nameProjection` (`declared-name-survival.ts`) scanned by unit,
@@ -67,8 +66,7 @@ and every scan that feeds one:
   neither was ever checked.
   Before the fix,
   no declared name or contributor form at the pin held a letter beyond the first plane,
-  and over 835 form and text pairs from the 92 archives and 214 settled pages
-  no survival answer changed,
+  and over 835 form and text pairs from the 92 archives and 214 settled pages no survival answer changed,
   where a script letter planted inside a form's occurrence did.
   Red `409114af6`,
   fix `6346909fc`;
@@ -128,8 +126,7 @@ and every scan that feeds one:
   bench and probe failure details,
   a ledger report,
   a tally line,
-  a rendering-audit drop reason and a blockquote note)
-  could keep half an emoji in a log line or a persisted run row.
+  a rendering-audit drop reason and a blockquote note) could keep half an emoji in a log line or a persisted run row.
   `wholeOpening` (`code-points.ts`) cuts on a whole character;
   red `95c13f282`,
   fix `9830a6a4c`.
@@ -170,8 +167,7 @@ the settled pages and the 370 stored artifacts hold no Han,
 kana-supplement or case-mapped letter beyond the first plane;
 what lies beyond it is bold script
 (328 letters on pages,
-12,390 in artifacts)
-and emoji,
+12,390 in artifacts) and emoji,
 which every site this entry lists reads the same either way,
 the cased-letter reading aside,
 measured under "Two readings of a cased letter".
@@ -210,16 +206,14 @@ or a finding.
 ### The refusal readers
 
 `detectRefusalShape` (`refusal.ts`),
-the picture refusal phrases (`image-reading-sense.ts`)
-and the inability markers (`reading-refusal.ts`)
+the picture refusal phrases (`image-reading-sense.ts`) and the inability markers (`reading-refusal.ts`)
 matched raw substrings of text with straight quotes:
 "as an ai" fired inside "as an aide",
 "i cannot" inside "taxi cannot",
 "load" inside "download",
 "quality" inside "equality",
 and a reply opening with a typographic apostrophe
-("I won’t be able to")
-was no refusal at all.
+("I won’t be able to") was no refusal at all.
 `word-bounds.ts` finds a needle whose Latin edges stand at word boundaries,
 the glossary's rule;
 both opening windows fold their quotes to ASCII first (`normalizePunctuation`),
@@ -250,8 +244,7 @@ The rest
 payload,
 overload,
 inequality,
-uncorrupted and the like)
-name no inability.
+uncorrupted and the like) name no inability.
 Download,
 upload and reload stay inability markers
 although an absence report could name a download icon,
@@ -261,8 +254,7 @@ and confirm a picture textless (`image-reading-pair.ts`),
 so an access failure read as absence is silent.
 An absence read as inability leaves the picture unread,
 and the visual evidence check then pauses the entry and says why.
-The red guard in `d090a0f0a` that took a download icon for absence
-became a boatload in the fix.
+The red guard in `d090a0f0a` that took a download icon for absence became a boatload in the fix.
 
 Measured with the frozen build `2f26f440d` against the fix
 (`b23-screen-replay.mjs`):
@@ -270,8 +262,7 @@ the 707 distinct stored picture readings,
 from 447 reading-store files,
 get the same verdict under both.
 Over the 409,436 distinct strings of the 370 stored artifacts,
-the refusal detector newly reads 22 openings as "i won't be able to"
-and 1 as "i can't help",
+the refusal detector newly reads 22 openings as "i won't be able to" and 1 as "i can't help",
 and no longer reads 2 as "as an ai".
 The picture screen newly refuses 291 strings
 (274 as a refusal,
@@ -306,8 +297,7 @@ It also drops the spaces between words,
 so containment found a declared key across a word edge:
 a candidate that lost "Ann" but said "cannot" kept the name,
 and a base that said only "cannot" put an "Ann" it never held at stake.
-The guard's header claimed that widening what counts as carried
-could only turn a missed loss into a caught one;
+The guard's header claimed that widening what counts as carried could only turn a missed loss into a caught one;
 that was wrong in both directions.
 The link-name floor compared the same projection,
 and matched a Latin source form,
@@ -317,8 +307,7 @@ so a tomcat named Tom and `@mi-mi-420` carried `@mi-mi-42`.
 The edge rule came from the glue itself,
 read by general category only (`b23-projection-bounds.mjs`).
 Where a declared key sat inside a longer word in the stored texts,
-the long keys and the one settled page were glued by a case change or a digit
-inside a handle,
+the long keys and the one settled page were glued by a case change or a digit inside a handle,
 and the lowercase-to-lowercase glue was prose collision
 (one handle stem inside a common first name among them).
 `name-projection.ts` keeps,
@@ -434,8 +423,7 @@ fix `a49c3ac80`;
 and a comment control survives.
 Over the 58 cached lookup records at hand
 (290 hits,
-11 titles carrying Latin letters or digits)
-no warning moves,
+11 titles carrying Latin letters or digits) no warning moves,
 and the lookup lines ride in the identity context every stage key hashes.
 
 ### The unwrapped-link floor
@@ -590,8 +578,7 @@ a benchmark drawn before this fix and after it can differ wherever a source-size
 The other orders the census measured do not move.
 Sorts of entry ids with the default order
 (`corpus-pass.ts` and `pass-decline.ts`,
-both for log lines)
-and comparators using `<` on ids are left as they are:
+both for log lines) and comparators using `<` on ids are left as they are:
 they are the same on every machine,
 and differ from code-point order only for a character past U+FFFF in an id.
 
@@ -628,8 +615,7 @@ in source and tests alike.
 Tests may still sort without a comparator:
 a type-aware census
 (TypeScript 5.9 from a scratch install,
-since the package's TypeScript 7 has no compiler API)
-found 153 such sorts in tests,
+since the package's TypeScript 7 has no compiler API) found 153 such sorts in tests,
 every one over text-typed values sorted to compare two sides,
 which no order changes.
 The red package case failed on 46 sites,
@@ -673,8 +659,7 @@ Recurrence:
 Red in `7f99edb6a`,
 fixed in `17646f215`.
 
-Found on 2026-10-05 (UTC)
-by the same agent's report.
+Found on 2026-10-05 (UTC) by the same agent's report.
 `readingMakesSense` (`image-reading-sense.ts`) compared a model's trimmed reading,
 in UTF-16 units with its inner whitespace counted,
 against `MIN_READING_CHARS`,
@@ -745,14 +730,11 @@ The CITED REFERENCES line of `withCitedReferences` printed `characters=` from th
 in UTF-16 units,
 so a character beyond the first plane counted twice.
 By the agent's run against the base build,
-the case
-"COUNTS WHAT A PAGE CITES IN CHARACTERS,
+the case "COUNTS WHAT A PAGE CITES IN CHARACTERS,
 a character outside the basic plane once,
-as the line names its unit"
-fails:
+as the line names its unit" fails:
 a page citing U+1F408 (cat),
-a space and `naps.`
-logs `characters=8`,
+a space and `naps.` logs `characters=8`,
 where it expects 7.
 Five TSDoc paragraphs in `corpus-run/rendering-audit-settled-buy.ts` said `main` was their function's only caller,
 where it is `runSettledAudit` (`corpus-run/rendering-audit-settled-drive.ts`);
@@ -824,8 +806,7 @@ about both edges of the match.
 `cat` is no longer contained in `cat's bowl` or `cat-nap`,
 nor `5` in `0.5`.
 Both readers of containment follow:
-the candidate spans of a place (`consistency-span-agreement.ts`)
-and the slot words of a frame (`agreedSlotWordsOf`,
+the candidate spans of a place (`consistency-span-agreement.ts`) and the slot words of a frame (`agreedSlotWordsOf`,
 `consistency-majority.ts`).
 
 Test:

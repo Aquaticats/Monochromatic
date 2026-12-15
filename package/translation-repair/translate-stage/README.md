@@ -41,8 +41,7 @@ The groups that follow name the main ones.
   A round tied across every offered candidate ships by a fixed preference
   (repair lane,
   then translate lane,
-  then slate order)
-  only among the candidates two or more judges named,
+  then slate order) only among the candidates two or more judges named,
   and where none drew two ballots the wording in place stays
   (the lead's ruling of 2026-10-25,
   settled by the same answer).
@@ -153,8 +152,7 @@ Build before testing:
 `mise run //package/translation-repair/translate-stage:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/translate-stage:test:unit`,

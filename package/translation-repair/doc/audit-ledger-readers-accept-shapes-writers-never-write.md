@@ -172,8 +172,7 @@ and its TSDoc called that harmless:
 The census read its 129 calls in 62 production files
 and found 38 where an array let through changed what a reader did,
 and none that needed an array to pass.
-An array where a record belonged was read as
-an Anthropic frame or delta naming no type and passed over uncounted,
+An array where a record belonged was read as an Anthropic frame or delta naming no type and passed over uncounted,
 a usage-only stream event,
 a resumable slice or translate cache record and a settled consolidation round with no further check,
 an issue view with an empty status,
@@ -209,8 +208,7 @@ and no file read through `JSON.parse` yields such a value.
 
 A second lapse sat beside the first.
 Eighteen checks in thirteen files wrote the guard's old test inline
-(`typeof value === 'object'` and `value !== null`)
-rather than calling it,
+(`typeof value === 'object'` and `value !== null`) rather than calling it,
 so the fix to the guard reached none of them,
 and the census of the guard's calls,
 which searched by its name,
@@ -366,8 +364,7 @@ One `requirePlaceBounds` (`artifact-two-lane-read-consistency-parts.ts`) now sta
 
 Found by the same work and changed by the lead's decision,
 in work still open when this entry was written:
-`reasonContradicted` (`artifact-two-lane-read-consistency-located.ts`) reads a place recorded
-`not-found`,
+`reasonContradicted` (`artifact-two-lane-read-consistency-located.ts`) reads a place recorded `not-found`,
 `ambiguous`,
 `slot-not-found` or `slot-ambiguous` as fine whatever the ballots quote;
 and the region comment of `pass-consistency-apply.ts` says a replacement meant for a refused slice is recorded
@@ -454,8 +451,7 @@ fixed in `9df04023d0`.
 
 What the reader accepted:
 `assertCarryRecounts`
-(`artifact/src/corpus-run/artifact-two-lane-read-consistency-carry-recount.ts`)
-checked the ballots,
+(`artifact/src/corpus-run/artifact-two-lane-read-consistency-carry-recount.ts`) checked the ballots,
 the usable count,
 the quorum and the candidates of a carry whose bench was not asked,
 and returned before it read `carry.runOff`.

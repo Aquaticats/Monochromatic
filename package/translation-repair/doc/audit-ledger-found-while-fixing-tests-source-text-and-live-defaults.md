@@ -117,11 +117,9 @@ the hooks were spread into `runDocumentLanes` inside `runPassEntry`,
 which no test drives.
 `f2c329781` gives them a seam,
 `runPassLanes` (`corpus-run/pass-lanes.ts`),
-which takes the `readLanesSeats`
-result whole,
+which takes the `readLanesSeats` result whole,
 and `30e57c62b` drives it on a real reading:
-no lane call may ask a seat the dry-out took
-from either lane bench.
+no lane call may ask a seat the dry-out took from either lane bench.
 Mutation checked with a control,
 then the full suite (0 FAIL,
 1280 PASS):
@@ -184,8 +182,7 @@ Sheets built without that naming
 (the slates' tasks,
 criteria and decline texts,
 the picture readers,
-the typed decision)
-are not in the census;
+the typed decision) are not in the census;
 a new one of those still needs its own entry.
 
 ## X19: a unit test bought a live web search and wrote the real lookup cache
@@ -281,8 +278,7 @@ beside a search for defaults naming `fetch`,
 `fetchTransport`,
 `process.env`,
 `homedir()`,
-a cache directory or a corpus reader)
-found three kinds.
+a cache directory or a corpus reader) found three kinds.
 The five provider clients (`createSyntheticClient`,
 `createHyperClient`,
 `createDecisionsClient`,

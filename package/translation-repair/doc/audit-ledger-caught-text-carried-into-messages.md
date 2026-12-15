@@ -59,8 +59,7 @@ which the scheme name makes false.
 Fix:
 the digest and identity readers refuse by shape
 (`isDigestShaped`,
-and a new `isPreparationIdentityShaped`)
-in words built from the constants the checks read
+and a new `isPreparationIdentityShaped`) in words built from the constants the checks read
 (`PIPELINE_DIGEST_SHAPE`,
 `PREPARATION_IDENTITY_SHAPE`),
 then narrow.
@@ -176,8 +175,7 @@ by the agent's report);
 V8's JSON parse failure quotes the opening of the text it refused;
 and `SyntheticHttpError` (renamed `ProviderHttpError` on 2026-10-19) excerpts the provider's reply body on purpose.
 The red cases throw a `TypeError` quoting a stand-in key (`quoting-failure.test-fixture.ts`,
-invented)
-and a `SyntheticHttpError` (renamed `ProviderHttpError` on 2026-10-19) with a body,
+invented) and a `SyntheticHttpError` (renamed `ProviderHttpError` on 2026-10-19) with a body,
 and the logged lines held both.
 
 The fix:

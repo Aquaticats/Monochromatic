@@ -15,8 +15,7 @@ and the time of `placedAfter`.
 
 Part of [Audit ledger](audit-ledger.md),
 which lists every file of this record.
-The record this round answers is
-[the file on the plain reading with tables and the containers][plain-file],
+The record this round answers is [the file on the plain reading with tables and the containers][plain-file],
 whose sections "The residual classes" and "Stated limits after the re-check" name the classes fixed here.
 
 ## Round 8 at a glance
@@ -311,8 +310,7 @@ a place that costs as much as the least place plus the cost of the stretch
 after it is dropped),
 the bound (`source-reading-bound.ts`:
 a cost some way is known to have,
-found by a beam of the eight cheapest places
-along two offsets,
+found by a beam of the eight cheapest places along two offsets,
 and places that cost that or more are not written),
 the overlap index (`source-reading-overlap.ts`,
 which replaces the scan of every block against every range),
@@ -387,8 +385,7 @@ tag-alone footnote with a fence 4,
 unclassified 13.
 The remaining 130 reduce to 26 shapes:
 76 of the form ```` >\t```\n>     ```` (B974),
-24 of the form ```` >[^1]:\n    ``` ```` (a table in the label line of a
-quote footnote with a lazy code line),
+24 of the form ```` >[^1]:\n    ``` ```` (a table in the label line of a quote footnote with a lazy code line),
 and single shapes (a brace,
 a footnote with a star,
 a comment opener with a code span).

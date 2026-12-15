@@ -30,26 +30,18 @@ The principle itself,
 and the rounds that built it,
 are filed in
 [Audit ledger: the consistency pass, span edges as whole units](audit-ledger-consistency-pass-span-edges-as-whole-units.md)
-(B597 and B598)
-and in
+(B597 and B598) and in
 [Audit ledger: the consistency pass, elisions, quoted numbers and pairing](audit-ledger-consistency-pass-elisions-quoted-numbers-and-pairing.md)
 (B605).
 The other findings of the same review are filed in
 [Audit ledger: the consistency pass, definitions inside containers, fragment landings and the mask memory](audit-ledger-consistency-pass-definitions-landings-and-the-mask-memory.md)
 (B620 to B622),
-in
-[Audit ledger: files a later run reads back](audit-ledger-files-a-later-run-reads-back.md)
-(B624),
-in
-[Audit ledger: comments, TSDoc and source text](audit-ledger-comments-tsdoc-and-source-text.md)
-(B625)
-and in
-[Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md)
-(B626).
+in [Audit ledger: files a later run reads back](audit-ledger-files-a-later-run-reads-back.md) (B624),
+in [Audit ledger: comments, TSDoc and source text](audit-ledger-comments-tsdoc-and-source-text.md) (B625) and in
+[Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md) (B626).
 
 Written on 2026-10-15 (UTC) from the review of n159 (`s231/review.md`),
-the hand-backs of n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`)
-and the lead's notes of that day.
+the hand-backs of n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`) and the lead's notes of that day.
 The update of B619 on the same day is written from the review of n162 (`s233/review.md`),
 the hand-backs of n166 (`s237/handback-n166.md`) and n168 (`s239/handback-n168.md`)
 and the lead's notes of the rulings.
@@ -58,8 +50,7 @@ B634 and B638 were written on 2026-10-18 from the review of n162 (`s233/review.m
 the hand-backs of n166 and n168,
 and the commits that landed the rounds.
 The landing of B619 is written from the commit messages,
-the hand-back of n169 (`s240/handback-n169.md`)
-and the probe outputs of n173 (`s244/`),
+the hand-back of n169 (`s240/handback-n169.md`) and the probe outputs of n173 (`s244/`),
 since n173 returned no hand-back file.
 The labels Y1,
 Y2 and Y4 are the review's own and are no ledger ids.
@@ -68,19 +59,16 @@ the names of probes and the names of logs are the sources' own too.
 A path that starts with `src/` is under `package/module/translation-repair/` (moved on 2026-10-18 to the packages under
 `package/translation-repair`).
 Every function,
-type and constant of the package named here was found declared in non-test source of the tree `w153`
-at `277145a862`
+type and constant of the package named here was found declared in non-test source of the tree `w153` at `277145a862`
 by one search of declarations on the day of writing.
 The names that only a review or a hand-back gives
 (test names,
 guard names,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 The functions that the update of B619 names (`apostropheJoinsAt`,
 `closingJointsOf`,
 `cutsShownWord`,
-`locateWords` and `parseSliceBody`)
-were found declared in non-test source of the tree `w163` at `e50786900d`,
+`locateWords` and `parseSliceBody`) were found declared in non-test source of the tree `w163` at `e50786900d`,
 which does not hold the work of n166 and n168.
 No line numbers are cited,
 since the tree is still changing.
@@ -224,8 +212,7 @@ Every other tag of the corpus
 `summary`,
 `h3`,
 `div`,
-`blockquote` and components)
-never has a letter or a digit on both sides;
+`blockquote` and components) never has a letter or a digit on both sides;
 the only run of tags with a word character on both sides in 92 pages is the `<rt>` one.
 The corpus holds no table and no image,
 and `<br/>` touches a letter on one side twice on `XingZ60` and never on both.
@@ -403,8 +390,7 @@ The brief of n166 carried that pointer.
 n166 instrumented a copy before it fixed anything:
 refusing an empty label in that branch changed nothing.
 The cause was the last return of `apostropheJoinsAt` in `src/consistency-word-joints.ts`,
-which took any closing bracket before an apostrophe as a joint
-without asking which bracket it closed.
+which took any closing bracket before an apostrophe as a joint without asking which bracket it closed.
 
 Reach on the corpus:
 none.
@@ -495,8 +481,7 @@ no hand-back file is among the sources):
 - The corpus measure over the 92 pages (1,237 slices,
   21 pages with definitions,
   55,605 `locateWords` comparisons,
-  24,017 of them with the page)
-  shows no real change:
+  24,017 of them with the page) shows no real change:
   its output holds only control rows,
   and every control moved (`s244/measure-n173.out`).
 - The message of `43428948cb` says that n173 demonstrated its guards in its own worktree.
@@ -612,8 +597,7 @@ the elements that the parser lists in neither place
 `canvas`,
 `object`,
 `select`,
-`hgroup`)
-stay transparent by the lead's ruling "and the like",
+`hgroup`) stay transparent by the lead's ruling "and the like",
 and the review reported them as what n161 decided.
 
 Reach:
@@ -635,16 +619,14 @@ Fixed by n166.
 `script`,
 `style` and `textarea` are in `BOUNDARY_TAG_NAMES`,
 and the list test reads both parser lists,
-`htmlBlockNames` (62 names) and `htmlRawNames`
-of `micromark-util-html-tag-name` 2.0.1.
+`htmlBlockNames` (62 names) and `htmlRawNames` of `micromark-util-html-tag-name` 2.0.1.
 
 Test:
 `RAW_ELEMENT_ROWS` (10 rows) in `src/consistency-shown-edge-markup.unit.test.ts`,
 the list test in `src/consistency-shown-kinds.unit.test.ts`
 and a row in `src/consistency-fold.unit.test.ts`,
 red against the build the round started from
-(`s237/red-z6z7-kinds.log`)
-and red again with four raw names removed from the list (`s237/mut-b.log`).
+(`s237/red-z6z7-kinds.log`) and red again with four raw names removed from the list (`s237/mut-b.log`).
 The probe of the shapes (32 new rows,
 the four names times eight tag shapes) answered as expected.
 

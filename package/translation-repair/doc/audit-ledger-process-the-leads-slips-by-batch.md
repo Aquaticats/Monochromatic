@@ -68,8 +68,7 @@ which stood in B70 through several batches.
   no production code compares an artifact's commit with the corpus pin.
   A search then showed the run's pin stamped into artifacts
   (`corpus-run/pass-entry-artifact.ts`,
-  `corpus-run/pass-decline.ts`)
-  and compared
+  `corpus-run/pass-decline.ts`) and compared
   (`fidelity-reference-read.ts`,
   `fidelity-reference-request.ts`,
   `sheet-binding.ts`);
@@ -504,8 +503,7 @@ and the result is in the message.
 
 Status:
 recorded on 2026-10-29 (UTC),
-after the owner asked
-"Why after landing?"
+after the owner asked "Why after landing?"
 of a corrective comment that had waited.
 
 A slip in a commit message was found,
@@ -535,8 +533,7 @@ Status:
 recorded on 2026-10-29 (UTC) from the lead's notes.
 
 Sweep g224 was started in `tr-g224` while gate g224 rebuilt `dist` in the same tree.
-Its salt-9 canary failed with `ERR_MODULE_NOT_FOUND`
-on `translation-repair-markup/dist/final/node/index.mjs`,
+Its salt-9 canary failed with `ERR_MODULE_NOT_FOUND` on `translation-repair-markup/dist/final/node/index.mjs`,
 a file of the `dist` that the gate was rebuilding.
 
 Prevention:
@@ -697,8 +694,7 @@ Gate g228 (the caps round,
 head `5f9a726c61`) ran while two rotation sweeps also ran.
 Its `probe.test-unit` step exited 1 with 11 failing built-command cases,
 all in the `rendering-audit-settled` and `recall-benchmark` suites.
-The stderr of each carried the line
-`logger internal error: sink verification failed ... Timed out after 5000ms`.
+The stderr of each carried the line `logger internal error: sink verification failed ... Timed out after 5000ms`.
 The step was run again alone in the same tree:
 296 pass,
 0 fail,
@@ -728,8 +724,7 @@ recorded on 2026-10-29 (UTC) from the lead's notes.
 
 The caps round and the real-clock round both added lines to `audit-ledger-entries-by-id.md` and `audit-ledger.md`.
 The real-clock round landed in `422063bf09`.
-The landing script then refused the caps round with
-"main 716016163e touches paths this branch changed".
+The landing script then refused the caps round with "main 716016163e touches paths this branch changed".
 The recovery was to merge `origin/main` into the round's tree,
 keep every index line in id order (`639185472b`),
 and run the source-scan unit tests again (70 pass,

@@ -13,8 +13,7 @@ Status:
 fixed,
 2026-09-29.
 The short-bench rule
-(`doc/decision/translation-repair-short-bench-share.md`)
-sizes a gather's quorum on the seats a wet provider serves.
+(`doc/decision/translation-repair-short-bench-share.md`) sizes a gather's quorum on the seats a wet provider serves.
 Family five asked where a threshold derived from a gather still counted the whole bench.
 
 ### The census
@@ -30,8 +29,7 @@ and has 7 since the fix removed the archive block review's.
 The gather itself (`stage-quorum.ts`),
 the windowed rounds,
 the select minimum
-and the naturalness verdict rebuilt from its recorded basis
-all take `reachableQuorum`.
+and the naturalness verdict rebuilt from its recorded basis all take `reachableQuorum`.
 The first round's window (`firstRoundWindow`) sizes a round before any seat is lost,
 and `shortBenches` uses the whole bench's quorum to say what short means;
 both count the whole bench by design.
@@ -56,8 +54,7 @@ so the defect cost evidence rather than wording.
 Two sentences claimed what a short bench cannot do.
 The seat reader's wait line said it waits "rather than seating a bench that cannot settle",
 and its function's TSDoc said the same;
-the run client contract said "a phase that settles on nobody"
-and named `run-seats.ts`,
+the run client contract said "a phase that settles on nobody" and named `run-seats.ts`,
 from which the reading had moved to `run-seats-read.ts`.
 Since the short-bench rule,
 a short bench decides on a share of the seats a wet provider serves,
@@ -115,8 +112,7 @@ fixed 2026-09-30 (UTC),
 found reading the ballot-reply guards in T8's eighth batch.
 Three guards decide whether a judge's reply is a ballot:
 the lane contest's (`lane-contest-wire.ts`),
-the consolidation gate's (`consolidate-gate-wire.ts`)
-and the polish gate's (`consolidation-polish-gate-wire.ts`).
+the consolidation gate's (`consolidate-gate-wire.ts`) and the polish gate's (`consolidation-polish-gate-wire.ts`).
 The lane contest refused a reply whose `unsupported` or `dropped` was missing or not a list of strings,
 choice and reason readable or not.
 The two gates kept a reply whose findings were anything at all,
@@ -134,8 +130,7 @@ which its test pinned so that the reader would never receive a value it could no
 consolidate-10
 (`f83e9b449`,
 2026-08-26,
-`doc/audit/translation-repair-package-audit.md`)
-carried the rule to type at the consolidation gate,
+`doc/audit/translation-repair-package-audit.md`) carried the rule to type at the consolidation gate,
 narrowing in the reader instead,
 but left the gate's key-presence checks,
 and neither change read the other guard.
@@ -169,8 +164,7 @@ the three guard cases and the lane contest's non-list case failed against the bu
 The change turns a lost voice into a kept one and never the reverse,
 which changes whose voices a round hears,
 so the accounts ride inside `LANE_CONTEST_CACHE_VERSION` 6 and `CONSOLIDATE_CACHE_VERSION` 20:
-no slice-cache file was written after 04:27 UTC on 2026-09-27
-under the agent runs or either worktree's runs directory,
+no slice-cache file was written after 04:27 UTC on 2026-09-27 under the agent runs or either worktree's runs directory,
 copy payloads left out,
 where a control from midnight that day finds 494.
 The replies the runs stored under `prompt-payloads/` were not counted for such ballots:
@@ -376,8 +370,7 @@ with its cases,
 which read a field the fix adds;
 the fixing agent's red run read `undefined` where 2 and 3 were expected.
 
-Found on 2026-10-05 (UTC)
-by the agent closing what the refine-lane review left of B161.
+Found on 2026-10-05 (UTC) by the agent closing what the refine-lane review left of B161.
 `retainsResolvedIssues` (`refine-recheck.ts`) needs the quorum the checker round closed on,
 and nothing carried that number but the wording of the gather's `stage-short-bench` finding.
 B161 had read it there:
@@ -494,8 +487,7 @@ Every catch in `seatTallyClient` recorded `threw`,
 so a call the caller aborted
 (a straggler cut off after quorum,
 a stage deadline,
-an entry stop)
-counted as the seat's own failure.
+an entry stop) counted as the seat's own failure.
 A slow but healthy seat cut off four times would then have been withheld for the whole run;
 Kimi-K3 took 44 to 74 seconds to its first byte in TianqiChen66622,
 which is that shape.
@@ -586,8 +578,7 @@ before this change no line named a rejected credential or said what to do.
 By the notes' reading of the pass log,
 what existed was the warn of each call (line 212 of the log,
 one of 283 lines naming the failure,
-the count that the TSDoc of `seatTallyClient` also gives)
-and,
+the count that the TSDoc of `seatTallyClient` also gives) and,
 after the withholding,
 `threw-withheld=` on the `JUDGE SEATS` line (line 9220),
 which names the seat and its counts and not the error.
@@ -642,8 +633,7 @@ The cut replies are slow reasoning runs caught mid-thought,
 and no reply that reached the cap.
 The shape the seat is known for is the reasoning runaway recorded in `shared-contract/src/completion-cap.ts`
 (Qwen3.8-27B on Synthetic:
-185 of 197 calls cut at the cap had no content)
-and in `stage/src/recovery-nudge.ts`.
+185 of 197 calls cut at the cap had no content) and in `stage/src/recovery-nudge.ts`.
 No seat setting changed,
 since the owner's instruction of 2026-08-25 keeps thinking parameters off the wire.
 
@@ -898,8 +888,7 @@ What the run showed:
 the rule that seated a picture reader on 2026-09-08 (each reading corroborated by every seated reader at least as often as the seated reader corroborated least often,
 and uncorroborated by all no more often than the seated reader uncorroborated most often,
 with empty,
-cut and thrown calls counting for neither clause)
-was applied by `bedrock-reader-measure.mjs`,
+cut and thrown calls counting for neither clause) was applied by `bedrock-reader-measure.mjs`,
 a scratch script that is not in the repository and ran through Bedrock.
 Seating Gemma on OpenRouter needs the same measurement on that route.
 

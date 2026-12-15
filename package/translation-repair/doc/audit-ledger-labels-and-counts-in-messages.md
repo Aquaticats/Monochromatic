@@ -78,11 +78,9 @@ and its TSDoc says why that answer stands apart:
 Another generation's artifact is a sound result to keep;
 this is a file to investigate".
 The guard grouped it with the foreign generations anyway,
-so `SchemaGenerationError` told an operator the directory
-"holds artifacts of another schema generation"
+so `SchemaGenerationError` told an operator the directory "holds artifacts of another schema generation"
 and closed with the ways forward for a sound artifact,
-among them moving it to an archive where
-"the archived copy stays readable as the generation it is".
+among them moving it to an archive where "the archived copy stays readable as the generation it is".
 
 Reach:
 the pass never met it.
@@ -162,8 +160,7 @@ Fixed (`da74173a1` red,
 each count in those sentences takes the word `wordForCount` (`count-word.ts`) chooses,
 and the number of decisions reads through `howOften`.
 The lane contest's finding "heard N usable ballots,
-below the 2 needed to settle"
-and the polish gate's twin of it are left for the family's own change,
+below the 2 needed to settle" and the polish gate's twin of it are left for the family's own change,
 since both are stored in artifacts and move together.
 `65deb5167`'s message quotes that finding with a 3;
 both quorums are 2,
@@ -377,8 +374,7 @@ and `readTypedBallot` (`candidate-select-decision.ts`) writes
 `typed decision: probabilities ..., confidence ...` as the ballot's `reason`.
 `shipPreferredPastDecline` (`translate-runoff-tie.ts`) took the reason of every ballot
 that did not back the shipped candidate as an objection,
-so a decision seat's numbers entered `shippedPastDecline.objections`
-beside the written judges' words.
+so a decision seat's numbers entered `shippedPastDecline.objections` beside the written judges' words.
 The red case seats the three written judges and `SEAT_OPENROUTER_DECISIONS` on a slate
 declined over wording that cannot ship,
 and the objections read the rejection and the distribution.
@@ -402,8 +398,7 @@ The fix:
 `shipPreferredPastDecline` leaves out the ballot of a decision seat,
 named by `isDecisionSeat` on its model rather than by the reason's label,
 which a written judge's words could begin with.
-A `run-seats.unit.test.ts` case pins that the consolidation slate seats no decision seat
-under any reading,
+A `run-seats.unit.test.ts` case pins that the consolidation slate seats no decision seat under any reading,
 with the select benches seating it as the control;
 adding the decision seats to `slateJudges` turned it and two older cases red,
 and the seating was restored.
@@ -417,8 +412,7 @@ Recurrence:
 Red in `1e444543d`,
 fixed in `2b0bfad75`.
 
-Found on 2026-10-05 (UTC)
-by the refine-lane review,
+Found on 2026-10-05 (UTC) by the refine-lane review,
 in the finding B161 quotes.
 `resolveResolutionChecks` (`tally-resolution.ts`) wrote one `missing-check (<n>)`
 for each issue a checker's report left without a verdict,
@@ -683,8 +677,7 @@ Found on 2026-10-10 (UTC) by the agent working the runner and git stretches of t
 in a catch the census listed as cold in `corpus-run/runs-lock.ts`,
 lines 214 to 217.
 `stagedRemoval` removes the name a claim stages its lock text under,
-and when that removal failed it warned
-`<staged> is left after a claim and could not be removed (<code>)`.
+and when that removal failed it warned `<staged> is left after a claim and could not be removed (<code>)`.
 A runs directory whose lock file fits within `PATH_MAX` while the staged name does not
 refuses the claim's write with `ENAMETOOLONG`,
 and the removal of the same name fails the same way,
@@ -699,8 +692,7 @@ The fix:
 the warning reads
 `<staged> could not be removed after a claim (<code>); it stands beside the lock if the claim wrote it`,
 and the TSDoc of `stagedRemoval` says why.
-The case is
-"SAYS THE CLAIM'S STAGED TEXT STANDS ONLY IF THE CLAIM WROTE IT,
+The case is "SAYS THE CLAIM'S STAGED TEXT STANDS ONLY IF THE CLAIM WROTE IT,
 where removing it fails:
 a runs directory whose path leaves no room for the staged name refuses the claim with the system's own error,
 and the removal fails the same way",
@@ -735,10 +727,8 @@ fixed in `277145a862`;
 the fix is the round n161.
 
 What a reader of the run would have seen:
-the settled `TianqiChen66624` run logged a line that began
-`group 1 of 2: refrain verdict=asked placed=4 unplaced=0`
-and went on with the columns
-`replaced=0 consistent=0 kept-context=0 kept-floor=0 overlapped=0 unlocated=0`,
+the settled `TianqiChen66624` run logged a line that began `group 1 of 2: refrain verdict=asked placed=4 unplaced=0`
+and went on with the columns `replaced=0 consistent=0 kept-context=0 kept-floor=0 overlapped=0 unlocated=0`,
 all of them zero.
 The bench was asked and nothing changed,
 and the line said nothing of why,
@@ -750,8 +740,7 @@ The lead ruled on 2026-10-15:
 the group line names why nothing was carried.
 
 Fixed by n161.
-The line is now `<repeat.kind> verdict=<kind> placed=N unplaced=N`
-followed by the nine columns
+The line is now `<repeat.kind> verdict=<kind> placed=N unplaced=N` followed by the nine columns
 `replaced= consistent= kept-context= kept-floor= overlapped= unlocated= chosen= kept-current= untouched=`,
 so the nine outcomes add up to the places placed,
 and,
@@ -914,8 +903,7 @@ No cache version moved.
 
 What the code did:
 `zheermao21` slice 3 closed its introduced-defect probe at 1 of 3 voices,
-and the log said
-"a stage heard fewer than quorum (stage-quorum-unmet (introduced-defect-probe 1/3)),
+and the log said "a stage heard fewer than quorum (stage-quorum-unmet (introduced-defect-probe 1/3)),
 so the slice ships unchanged and is NOT cached".
 The slice did not ship unchanged:
 the repair result lists it in `changedSliceIndices`,
@@ -956,8 +944,7 @@ slice 12 of `zheermao101` at 22:19:09 UTC:
 "translate stage:
 declined-indecision;
 the standing drew no ballot,
-so the same panel is asked again over the 2 tied
-finalists".
+so the same panel is asked again over the 2 tied finalists".
 The round before it named candidate 4 at 1.5 (weights 1 and 0.5),
 candidates 5 and 3 at 1 each,
 and said "winner drew only weight 1.5 ... against a minimum of 2.00".

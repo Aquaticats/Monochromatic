@@ -279,8 +279,7 @@ Changed in `2339cf5a6`;
 issue 610.
 
 Found on 2026-10-06 (UTC):
-the first red run of the scans of B336 and B337 printed only
-`expected [ …(31) ] to deeply equal []` and `[ …(13) ]`,
+the first red run of the scans of B336 and B337 printed only `expected [ …(31) ] to deeply equal []` and `[ …(13) ]`,
 and reading the findings took a second run of each file outside the runner.
 By the lead's inference,
 the 13 are the 12 lines of B337 and the span its scan's first draft flagged.
@@ -308,8 +307,7 @@ so each can fail with a count where what differs runs past 40 characters;
 four of them
 (`dead-test-declarations`,
 `silent-test-cases`,
-`temp-dirs-scratch` and `trailing-whitespace`)
-assert as the two new scans did,
+`temp-dirs-scratch` and `trailing-whitespace`) assert as the two new scans did,
 and the red commit says they move onto the fixture in a later commit.
 Closed since by B339:
 every scan's package-wide comparison goes through a helper that prints what differs,
@@ -332,8 +330,7 @@ A guard written for it,
 found 64 comparisons in 41 scans
 (62 `toEqual` and 2 `toStrictEqual`,
 by the lead's count of its findings on the red tree)
-that compared what a walk over the package found with an inventory or with nothing
-through the assertion library alone,
+that compared what a walk over the package found with an inventory or with nothing through the assertion library alone,
 which prints any value longer than 40 characters cut to its length.
 B338's census by the lead had counted 31 scans.
 
@@ -372,8 +369,7 @@ so a local name that shadows a reader errs toward a finding.
 
 Recurrence:
 `mistake-prevention.md`,
-"What a failing check prints"
-and "Searches and censuses that miss".
+"What a failing check prints" and "Searches and censuses that miss".
 
 ## B342: the map-write scan read a typed array's copy as a write over an unread key
 
@@ -393,8 +389,7 @@ the scan resolves a plainly named receiver through the scopes that hold the writ
 nearest first,
 and leaves out a write whose nearest declaration makes a typed array
 (a constructor,
-`from` or `of`)
-or annotates one;
+`from` or `of`) or annotates one;
 a member,
 a name a pattern binds without a type,
 or a name it cannot follow stays a possible map write.
@@ -427,8 +422,7 @@ before its merge.
 the scan that holds every Promise combinator in production code to a listed reason,
 took a call's own statement from the top level of its function,
 so inside an `if`,
-a `for` or a `try`
-any name anywhere in that block held the anchor.
+a `for` or a `try` any name anywhere in that block held the anchor.
 Two calls in one `if` block,
 the first resting on a name only the second uses,
 passed,
@@ -436,8 +430,7 @@ and the `nextSettled` entry passed with `throwIfAborted` moved into the `try`,
 where no rejection reaches it.
 By the agent's measurement,
 the scan as it stood missed the three defects planted inside an `if`,
-a `for` and a `try`
-in the case "HOLDS A NAMED ANCHOR TO THE INNERMOST STATEMENT MAKING THE CALL".
+a `for` and a `try` in the case "HOLDS A NAMED ANCHOR TO THE INNERMOST STATEMENT MAKING THE CALL".
 
 The fix:
 the scan holds a name to the innermost statement making the call,
@@ -615,8 +608,7 @@ and counted one that exited clean having printed no PASS marker,
 so a suite that ran no test gave a census claiming every line of the package was code no test ran.
 By the agent's run against the base build,
 the new case's scripted suite of no passes,
-no failures and exit 0
-printed a census of nothing,
+no failures and exit 0 printed a census of nothing,
 its first line `coverage-census at abc123def: the unit suite, 0 passes`,
 and wrote `census.json`.
 
@@ -683,8 +675,7 @@ fixed in `a7a2a62c28`.
 `pass-consistency-apply.ts`,
 `-ask.ts`,
 `-cache.ts`,
-`-settle.ts` and `pass-settlement.ts`
-stood on the own-test allowlist of `own-unit-tests.unit.test.ts`,
+`-settle.ts` and `pass-settlement.ts` stood on the own-test allowlist of `own-unit-tests.unit.test.ts`,
 the shape that hid the defects of B103 and B430.
 Each now has a test of its own and its allowlist line is gone.
 Two fixtures serve them:
@@ -693,8 +684,7 @@ and `consistency-refusal.test-fixture.ts` the whole text of an artifact refusal.
 Every refusal case breaks one valid record one way and pins the whole message.
 A mutation run over the ten modules left one equivalent mutant
 (a located rendering carries no reason,
-so the reason check throws either way)
-and one choice no case can tell apart without the real clock
+so the reason check throws either way) and one choice no case can tell apart without the real clock
 (the gather's grace is the round's window).
 The cases found the defects of B438 to B440.
 
@@ -710,8 +700,7 @@ Fixed in `94ebefa1e3`.
 The gate failed one file,
 `src/blank-text-tests.unit.test.ts`,
 the scan for tests of whether a text is blank (B40,
-B128 in
-[Audit ledger: text that shows nothing](audit-ledger-text-that-shows-nothing.md)).
+B128 in [Audit ledger: text that shows nothing](audit-ledger-text-that-shows-nothing.md)).
 It found three tests that the scan's list (`HELD_TESTS`) did not hold,
 all in code that n171 added:
 - two tests of `containsWords` in `src/consistency-span-agreement.ts`,

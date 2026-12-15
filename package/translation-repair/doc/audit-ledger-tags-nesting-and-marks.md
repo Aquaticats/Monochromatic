@@ -82,8 +82,7 @@ and a span set with underscores was never read.
 Measured first with the site's compiler
 (`@mdx-js/mdx` with `remark-math`,
 comments rewritten as the site's build does;
-`italic-in-emphasis-census.mjs`)
-over the 92 archives at the pin and the 273 settled pages,
+`italic-in-emphasis-census.mjs`) over the 92 archives at the pin and the 273 settled pages,
 of which it parses 272.
 Its control,
 one quoted title inside emphasis,
@@ -159,8 +158,7 @@ The readers' own tests failed as named with `treeNodes` made recursive
 a `RangeError`),
 the parse made strict alone
 (the refused text,
-an `MdxParseError`)
-and `oneLine` folding every whitespace character
+an `MdxParseError`) and `oneLine` folding every whitespace character
 (the no-break space),
 the last in a build of its own (ledger M89).
 Each was restored,
@@ -169,8 +167,7 @@ and the tree read clean.
 Its census at `3429c8229`
 (`census-apleN5`,
 1,475 passes,
-taken clean)
-reads against `census-vi1FHB`:
+taken clean) reads against `census-vi1FHB`:
 ran 0,
 still cold 1,103,
 cold since then 4,
@@ -214,8 +211,7 @@ behind a case named "PLACES NO GLOSS" that asserted a prefix of the damaged head
 `appearancesIn` (`corpus-run/handle-gloss-place.ts`) read a handle followed by a parenthesis that was no gloss
 (empty,
 never closed,
-or closed only by a mark on a later line)
-as an appearance with no gloss.
+or closed only by a mark on a later line) as an appearance with no gloss.
 Where that appearance was the handle's earliest,
 `placeOne` wrote the gloss another appearance carried in front of the open parenthesis,
 and stripped it from the appearance that had it:
@@ -277,8 +273,7 @@ Recurrence:
 Red in `81ad0add4`,
 fixed in `0b687fbdf`.
 
-Found on 2026-10-05 (UTC)
-by the agent applying the first review of the trial's added cases,
+Found on 2026-10-05 (UTC) by the agent applying the first review of the trial's added cases,
 which probed the installed parser on that review's note about a closer written `</details >`.
 `tagOnLine` (`mask-container-tags.ts`) ended an element name at the first space
 and refused any closer carrying text past its name.
@@ -321,8 +316,7 @@ closed in B262 (`68df23b05`):
 the masker matches a space and a tab alone,
 so it still differs from the grammar on the other whitespace the grammar takes;
 and `inline-container-tags.ts` reads tags its own way and was not examined.
-A follow-up for both was launched on 2026-10-06 (UTC)
-and merged in that commit,
+A follow-up for both was launched on 2026-10-06 (UTC) and merged in that commit,
 which gives both readers the grammar's whitespace through one predicate.
 
 The whole suite ran on `f7653073b` in a side checkout,
@@ -361,8 +355,7 @@ the ECMAScript `\s`) steps over twenty-five characters between a name and an att
 `U+2029`,
 `U+202F`,
 `U+205F`,
-`U+3000` and `U+FEFF`)
-and refuses every other,
+`U+3000` and `U+FEFF`) and refuses every other,
 a zero-width space among them.
 So a tag with an ideographic space before its bracket was another element's name,
 and a whole element read lone at both its tags.
@@ -701,8 +694,7 @@ By the agent's differential against `parseMdxBody`,
 over 148,252 spellings in each of three places of a name,
 the masker refused 49,018 starts the compiler accepts
 (`$`,
-`_` and every letter outside ASCII)
-and read 97,431 characters inside a name the compiler refuses
+`_` and every letter outside ASCII) and read 97,431 characters inside a name the compiler refuses
 (a zero-width space,
 a bidirectional control,
 a soft hyphen,

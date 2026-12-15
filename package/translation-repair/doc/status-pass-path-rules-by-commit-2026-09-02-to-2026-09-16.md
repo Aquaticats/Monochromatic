@@ -333,8 +333,7 @@ matched on the lowercased note,
 decline the entry the way the Chinese wordings do;
 four `gqt` passes had repaired an English original from its Chinese back-translation.
 Since `3620004db` (2026-09-09,
-the twenty-first class's fourth face) the composed page runs through the same footnote assembly guard each lane
-runs,
+the twenty-first class's fourth face) the composed page runs through the same footnote assembly guard each lane runs,
 and the artifact records the outcome as `pageAssembly` (generation thirteen):
 the slices the guard trimmed with the text the page carries,
 the slices it took back,
@@ -437,8 +436,7 @@ See `doc/planning/translation-repair-archive-footnote-collisions-2026-09-11.md` 
 Since `439667ec3` (2026-09-08,
 the owner's decision in `doc/decision/translation-repair-archive-original.md`) an archive note saying the English
 is the original is authority:
-a span note (`以下` with `原文` and `英文`) seals the archive from the note's end to the next heading or the end
-of the page,
+a span note (`以下` with `原文` and `英文`) seals the archive from the note's end to the next heading or the end of the page,
 the sealed blocks and the originals paired with them reach no slice
 (an original behind the seal becomes an insertion at its end),
 the preparation records `archiveOriginalSpans` (artifact generation twelve),
@@ -452,11 +450,9 @@ counted as done by every later pass and reported by `verify-published` as `decli
 the one such entry in the pinned corpus,
 declines in 41 ms).
 Since `bb04656ef` (2026-09-08,
-the eighteenth class) a whole stream whose choice stopped on `finish_reason: "error"` with no error object
-beside it
+the eighteenth class) a whole stream whose choice stopped on `finish_reason: "error"` with no error object beside it
 (the shape OpenRouter's Together and CoreWeave routes delivered seven times since 2026-09-03,
-each after reasoning and with no content)
-is read as the provider failure it is (`openrouter-error-finish.ts`,
+each after reasoning and with no content) is read as the provider failure it is (`openrouter-error-finish.ts`,
 asked by `openrouter-stream-error.ts` when no chunk carried an error object),
 rides the retry ladder as `InStreamProviderError` with `code unnamed` and the upstream's own reason as its kind,
 and no longer reaches the reply ladder as an empty answer that lost the voice as `schema-mismatch`.

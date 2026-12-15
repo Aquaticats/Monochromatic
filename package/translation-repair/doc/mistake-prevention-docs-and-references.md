@@ -24,8 +24,7 @@ A batch's state file listed two agents as running after the session that launche
 their folders unwritten since 2026-10-06 (UTC) and nothing handed back,
 and four days passed before a merge showed their patches missing (ledger M140).
 The design commitments page went on calling the fixes of n166,
-n168 and n169 "green and not landed"
-after they landed with n171,
+n168 and n169 "green and not landed" after they landed with n171,
 and had no record of the carry run-off of B641 (ledger M263).
 
 The rule:
@@ -45,8 +44,7 @@ after a session break,
 each agent's folder times are checked before the line is trusted.
 A change that adds a guard searches this doc for sentences calling the gap open
 (`rg --line-number 'Nothing yet|is open' package/translation-repair/doc/mistake-prevention.md`,
-and the guard's subject by name)
-and rewrites each in the same change.
+and the guard's subject by name) and rewrites each in the same change.
 A landing does the same for the commitments page:
 it searches every `package/translation-repair/doc/design-commitments*.md` file for the name of each round it lands
 and for "not landed",
@@ -69,8 +67,7 @@ and on GitHub each named an unrelated issue,
 so no reader could recover any of them.
 Several sat beside claims the work they named had since overtaken.
 The repository-level docs carried 1,206 more (D26),
-and the current handover's open-work list was task numbers
-naming two pieces of work recorded nowhere else.
+and the current handover's open-work list was task numbers naming two pieces of work recorded nowhere else.
 Two cache-account paragraphs written for B24 said "same cache check as the paragraph before",
 which names nothing once a paragraph is added between them (M60),
 and a census found hundreds more references by position in the package and the living docs (D33),
@@ -124,8 +121,7 @@ and are listed in the guard.
 
 What enforces it:
 `package/translation-repair/source-scan/src/task-list-numbers.unit.test.ts`,
-which fails on a sign followed by one to four digits
-anywhere in the package's source,
+which fails on a sign followed by one to four digits anywhere in the package's source,
 tests,
 docs,
 README or `mise.toml`,
@@ -133,8 +129,7 @@ and in the living repository-level docs `package/translation-repair/source-scan/
 locates,
 unless it is a listed issue or sits inside a listed owner quotation,
 and on a listed issue or quotation that no longer occurs;
-it fails too on a number written after the word "task" (D31)
-outside the listed takeover-era stretches,
+it fails too on a number written after the word "task" (D31) outside the listed takeover-era stretches,
 which keep that tracker's numbers under their notes.
 `package/translation-repair/source-scan/src/position-references.unit.test.ts` (D33) reads the same texts
 and fails on "above" or "below" after any word that marks no comparison,
@@ -193,8 +188,7 @@ A range states its zone once,
 after its second end;
 a time whose zone cannot be recovered says so in words.
 A time read from a local-zone tool and labelled UTC passes the zone scan,
-so the offset is read from the tool's own output (`stat --format=%y` prints `-0400`)
-or the tool runs under `TZ=UTC`,
+so the offset is read from the tool's own output (`stat --format=%y` prints `-0400`) or the tool runs under `TZ=UTC`,
 `date --utc --reference=<file>` for a file.
 
 What enforces it:
@@ -369,8 +363,7 @@ Oxc or repository Rust word for word:
 `oxlint-type-aware-cgroup-memory`
 and `forbidden-strings-builtin-rule-fixture-tokens`.
 They joined the list on 2026-10-22 (UTC),
-after the repository owner decided to exempt the Rust fences of
-`doc/troubleshooting/**/*.md` from every `rust/*` rule.
+after the repository owner decided to exempt the Rust fences of `doc/troubleshooting/**/*.md` from every `rust/*` rule.
 The root `monochromatic-lint.config.jsonc` block `troubleshooting-quoted-fences` turns the rules off for the virtual
 files of those fences (named like `mise-inline-node-arguments.md/1.rs`),
 and the pattern reaches no other tree,

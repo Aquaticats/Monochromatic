@@ -215,8 +215,7 @@ and the five copies of `runnerEntrySources` that nothing calls are dropped),
 the two allowances for the dead copies removed,
 and the allowance for a listed-lines test following its function),
 `f810d2a127`
-(the cache-account sources test file held to one top-level describe)
-and `d2021694c5`
+(the cache-account sources test file held to one top-level describe) and `d2021694c5`
 (each census family test file held to one top-level describe).
 
 Prevention:
@@ -279,8 +278,7 @@ which read git's renames end to end,
 from `2083d7bec1` to `HEAD`.
 Two test fixtures moved as exact renames in `4bd1aea8d5`
 (`built-pipeline-digest.test-fixture.ts` to `glossary`,
-and `prose-texts.test-fixture.ts` to `source-scan`)
-and were edited afterwards past git's rename-similarity threshold.
+and `prose-texts.test-fixture.ts` to `source-scan`) and were edited afterwards past git's rename-similarity threshold.
 The control at `8d09e8e092` reported them as missing and unexplained (DIFFER),
 though the audit read the same 1,639 files.
 
@@ -316,8 +314,7 @@ was refuted by `cost-probe.txt`:
 one oxlint over the whole family takes 233 to 263 seconds with the type-aware rules on
 and 257 to 260 with them off,
 and `corpus-pass` alone ran 33 seconds cold and 5 warm.
-The hypothesis that held (`cost-probe2.txt`) was the persistent cache of the
-`prefer-readonly-parameter-type` plugin:
+The hypothesis that held (`cost-probe2.txt`) was the persistent cache of the `prefer-readonly-parameter-type` plugin:
 one root for the repository (`node_modules/.cache/prefer-readonly-parameter-type`),
 capped at 256 MiB and 4,096 entries,
 which held 3,582 entries in 46 project directories and 276,255,501 bytes after the runs,

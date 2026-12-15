@@ -81,8 +81,7 @@ occurrences and definition relations
 pairing qualification and request capture (`qualifyPreparedBlockPairing`,
 `captureBlockPairingRequests`),
 and a sealed producer-input runner (`runProducerInputComparison`,
-`ProducerInputComparisonError`)
-with its build outputs `producer-prepare.mjs`,
+`ProducerInputComparisonError`) with its build outputs `producer-prepare.mjs`,
 `producer-bootstrap.json`,
 `producer-input-comparison.mjs` and `sealed-runtime.json`.
 The `runtime:seal` and `bootstrap:seal` tasks built the sealed runtime and the bootstrap,
@@ -97,8 +96,7 @@ the `test:unit` dependency
 and `producer-input-verification.md`.
 The block pairing functions in `Block pairing question and protocol` are what survived.
 What was built and verified is recorded in
-the [writer-input work record](../../../doc/planning/translation-repair-writer-unit-scope-2026-09-11.md)
-and in the
+the [writer-input work record](../../../doc/planning/translation-repair-writer-unit-scope-2026-09-11.md) and in the
 [comparison work record](../../../doc/planning/translation-repair-preparation-plan-and-journal-2026-09-14.md);
 `git show cbedea357` lists every removed file.
 
@@ -258,8 +256,7 @@ During a provider outage that is half the roster.
 Three different things put a seated model outside the table,
 and the calibrations name them apart rather than reporting one absence:
 
--   `WROTE AND WAS NEVER VOTED ON` names a seat whose text reached a slate
-    with no disinterested ballot cast over it,
+-   `WROTE AND WAS NEVER VOTED ON` names a seat whose text reached a slate with no disinterested ballot cast over it,
     which is what a slice where every producer proposed the same wording does:
     it ships unjudged.
     That evidence is already paid for,

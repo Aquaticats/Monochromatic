@@ -39,8 +39,7 @@ Three cased:
 a parenthesis that is unclosed or holds a line end,
 a handle embedded in a word,
 and a rendering whose parenthesis opens with no space before it.
-The reach census (`~/temp/agent/mimo-trial/reach-handle2.log`)
-reads `left 0 cold stretches`.
+The reach census (`~/temp/agent/mimo-trial/reach-handle2.log`) reads `left 0 cold stretches`.
 No B entry found.
 
 ## Forty-third cluster of the fresh census: `corpus-run/slice`
@@ -58,14 +57,11 @@ the block-char read's missing-node fallback
 Three cased:
 a cache file whose JSON is no record recomputes,
 a file that will not read surfaces its fault,
-and the census entry counts the blocks
-the translation carries and the source does not.
-The reach census (`~/temp/agent/mimo-trial/reach-slice2.log`)
-reads `still cold 2`
+and the census entry counts the blocks the translation carries and the source does not.
+The reach census (`~/temp/agent/mimo-trial/reach-slice2.log`) reads `still cold 2`
 (`266`,
 `378`):
-both are the single-line return and throw
-the census's attribution leaves cold
+both are the single-line return and throw the census's attribution leaves cold
 (the same reading the spend batch recorded),
 and both cases assert their behavior directly.
 No B entry found.
@@ -79,15 +75,11 @@ against `census-cQ5IKo` at `f5ad2832f`:
 and `provider-router.ts`
 (`f8598d546`).
 Three cased:
-a failure that is not a provider reply
-reading as no payment refusal and no stated wait,
-and every provider refusing every attempt
-reraising the last refusal.
+a failure that is not a provider reply reading as no payment refusal and no stated wait,
+and every provider refusing every attempt reraising the last refusal.
 The loop-exhausted throw its comment marks unreachable
-(`provider-router.ts:543-549`)
-stays as written.
-The reach census (`~/temp/agent/mimo-trial/reach-provider.log`)
-reads `ran 2, still cold 0, cold since then 0`
+(`provider-router.ts:543-549`) stays as written.
+The reach census (`~/temp/agent/mimo-trial/reach-provider.log`) reads `ran 2, still cold 0, cold since then 0`
 on the two refusals,
 with one budget line cold since then in the focused run.
 No B entry found.
@@ -108,13 +100,10 @@ and the race loss names the holder it read back
 Left:
 the unrecorded identity construction
 (`runs-lock.ts:250-251`,
-its reads fail only where the host exposes none)
-and the race branch's holder spread
+its reads fail only where the host exposes none) and the race branch's holder spread
 (`runs-lock.ts:311`,
-whose two-process race the single-process fixture
-cannot stage without flakiness).
-The reach census (`~/temp/agent/mimo-trial/reach-runs.log`)
-reads `still cold 2`:
+whose two-process race the single-process fixture cannot stage without flakiness).
+The reach census (`~/temp/agent/mimo-trial/reach-runs.log`) reads `still cold 2`:
 those two.
 No B entry found.
 
@@ -138,13 +127,11 @@ the aborted-exchange pair
 and the retry loop's exhausted throw
 (`584-585`,
 its own comment marks it unreachable).
-The commit message for `c1b403b95` names only two of
-the three left
+The commit message for `c1b403b95` names only two of the three left
 (the aborted-exchange pair went unnamed);
 recorded here rather than amended
 (ledger GCA).
-The reach census (`~/temp/agent/mimo-trial/reach-transient.log`)
-reads `ran 1, still cold 3`:
+The reach census (`~/temp/agent/mimo-trial/reach-transient.log`) reads `ran 1, still cold 3`:
 those three.
 No B entry found.
 
@@ -157,8 +144,7 @@ against `census-Kyrgyt` at `1f8e4b856`:
 (`4a87b3658`,
 `6fc0fd2a4`).
 Landed:
-the run-bounding case whose paragraph holds
-one untokenized autolink literal and nothing else,
+the run-bounding case whose paragraph holds one untokenized autolink literal and nothing else,
 so the run bounds at both ends of its parent's children.
 Left:
 the four bounds arms
@@ -167,13 +153,10 @@ the four bounds arms
 `328-329`,
 `334-335`).
 The autolink transform never produced a run
-whose parent holds only unpositioned children
-in these fixtures,
+whose parent holds only unpositioned children in these fixtures,
 and the walk is footnote-scoped,
-so the case's literal paragraph sits beside the marker
-without its own run.
-The reach census (`~/temp/agent/mimo-trial/reach-active2.log`)
-reads `ran 0, still cold 4`:
+so the case's literal paragraph sits beside the marker without its own run.
+The reach census (`~/temp/agent/mimo-trial/reach-active2.log`) reads `ran 0, still cold 4`:
 those four.
 No B entry found.
 
@@ -196,10 +179,8 @@ the case's empty input exits through the guard before it),
 and the node-read ternary arms
 (`193-194`,
 `195-196`).
-Their step shapes need alignments producing continuations
-the pairing fixtures do not yet stage.
-The reach census (`~/temp/agent/mimo-trial/reach-declined.log`)
-reads `ran 0, still cold 4`:
+Their step shapes need alignments producing continuations the pairing fixtures do not yet stage.
+The reach census (`~/temp/agent/mimo-trial/reach-declined.log`) reads `ran 0, still cold 4`:
 those four.
 No B entry found.
 
@@ -220,11 +201,8 @@ all three reads their own comments mark as known present
 (the index came from the readings,
 the classes map built one entry per reading).
 One cased:
-a high slice whose neighbour's give-up
-is far below the surplus's conserved fraction
-pairs with nothing.
-The reach census (`~/temp/agent/mimo-trial/reach-displacement2.log`)
-reads `left 0 cold stretches`.
+a high slice whose neighbour's give-up is far below the surplus's conserved fraction pairs with nothing.
+The reach census (`~/temp/agent/mimo-trial/reach-displacement2.log`) reads `left 0 cold stretches`.
 No B entry found.
 
 ## Fiftieth cluster of the fresh census: `corpus-run/name`
@@ -243,11 +221,9 @@ the comma-separated gloss case
 (`f29a7247c`'s shape missed the tail check's comma arm).
 Left:
 the comma arm
-(`247`)
-and the archive-slice map fallback
+(`247`) and the archive-slice map fallback
 (`312`).
-The reach census (`~/temp/agent/mimo-trial/reach-name2.log`)
-reads `ran 2, still cold 2`:
+The reach census (`~/temp/agent/mimo-trial/reach-name2.log`) reads `ran 2, still cold 2`:
 those two.
 No B entry found.
 
@@ -290,11 +266,9 @@ and a closer carrying anything past its name,
 both reading as no tag
 (the fixtures are lone tag lines,
 the only ones the line filter keeps).
-The new `mask-container-tags` unit file takes the module
-off the own-tests allowlist,
+The new `mask-container-tags` unit file takes the module off the own-tests allowlist,
 and `maskLoneContainerTags` joins the index exports.
-The reach census (`~/temp/agent/mimo-trial/reach-mask2.log`)
-reads `left 1 cold stretch` for `mask-invisible-lines.ts`
+The reach census (`~/temp/agent/mimo-trial/reach-mask2.log`) reads `left 1 cold stretch` for `mask-invisible-lines.ts`
 in the focused run,
 and the whole-suite census lists none for it
 (`census-g0gs4w`).
@@ -309,15 +283,12 @@ against `census-oVnawX` at `f232ce389`:
 (`250da1333`).
 All four closed as unreachable:
 the break-count fallbacks
-(the breaks arrays are built one entry per block
-at the same indices the walks read back).
+(the breaks arrays are built one entry per block at the same indices the walks read back).
 Left:
 the sumOwed reduce's other-kind arm
 (`source-only-breaks.ts:188`),
-whose fixture needs blocks of more than one kind
-in one reduction.
-The reach census (`~/temp/agent/mimo-trial/reach-source.log`)
-reads `left 3 cold stretches` in the focused run
+whose fixture needs blocks of more than one kind in one reduction.
+The reach census (`~/temp/agent/mimo-trial/reach-source.log`) reads `left 3 cold stretches` in the focused run
 (the baseline's lines had moved),
 and the whole-suite census lists one
 (`census-ceHkbQ`).
@@ -348,8 +319,7 @@ against `census-bOt8GY` at `5c321a8d6`:
 3 line stretches over `hyper-client.ts`
 (`309cafca9`).
 All cased:
-the per-exchange deadline and the answer-length knob
-carried on the request when the caller sets them
+the per-exchange deadline and the answer-length knob carried on the request when the caller sets them
 and omitted when it does not
 (the knob rides the transport request,
 read off the recorded exchanges).
@@ -375,8 +345,7 @@ the two RangeError guards
 the keys-repeat and cards-and-lists-disagree refusals),
 whose builders take their keys from the roster lists
 and need a fixture disagreeing with them.
-The reach census (`~/temp/agent/mimo-trial/reach-model2.log`)
-reads `still cold 1`
+The reach census (`~/temp/agent/mimo-trial/reach-model2.log`) reads `still cold 1`
 (`model-content.ts:36`):
 the single-line return the census's attribution leaves cold
 (the case asserts its value directly).
@@ -396,13 +365,11 @@ the opening-half read's undefined guard
 and is checked against not-found first).
 Left:
 the nameless-container arm
-(`container-integrity.ts:150-151`)
-and the half-tag integrity error
+(`container-integrity.ts:150-151`) and the half-tag integrity error
 (`263-266`),
 whose fixtures need a container with no name
 and a block cutting one tag.
-The reach census (`~/temp/agent/mimo-trial/reach-container.log`)
-reads `ran 0, still cold 2`:
+The reach census (`~/temp/agent/mimo-trial/reach-container.log`) reads `ran 0, still cold 2`:
 those two.
 No B entry found.
 
@@ -426,8 +393,7 @@ and the stopper walk's return pair
 the case's shapes did not reach them
 (the run walk's arms need a run consuming nothing
 and a trim walking to its first stopper).
-The reach census (`~/temp/agent/mimo-trial/reach-dropped.log`)
-reads `ran 0, still cold 3`:
+The reach census (`~/temp/agent/mimo-trial/reach-dropped.log`) reads `ran 0, still cold 3`:
 those three.
 No B entry found.
 
@@ -442,8 +408,7 @@ All cased:
 a parsed value that is no object reads as no hit
 and no record,
 and a cache file whose JSON is no record is ignored as a miss.
-The reach census (`~/temp/agent/mimo-trial/reach-lookup.log`)
-reads `ran 0, still cold 3`:
+The reach census (`~/temp/agent/mimo-trial/reach-lookup.log`) reads `ran 0, still cold 3`:
 the single-line returns the census's attribution leaves cold
 (the cases assert their values directly).
 No B entry found.
@@ -460,14 +425,12 @@ the digit walk's character read
 (its loop bounds settle it).
 Left:
 the walk's return pair
-(`143-145`)
-and the gap's and-word arm
+(`143-145`) and the gap's and-word arm
 (`219-220`),
 whose fixtures need a run ending at a non-digit,
 one running to the text's end,
 and a gap followed by `and `.
-The reach census (`~/temp/agent/mimo-trial/reach-retry.log`)
-reads `left 2 cold stretches`:
+The reach census (`~/temp/agent/mimo-trial/reach-retry.log`) reads `left 2 cold stretches`:
 those.
 No B entry found.
 
@@ -479,11 +442,9 @@ against `census-Fvq08a` at `196a32e66`:
 3 line stretches over `lane-contest-cache-store.ts`
 (`4fa547794`).
 All cased:
-an archive name that is absent or names either verdict
-reads back,
+an archive name that is absent or names either verdict reads back,
 and a value that is no record at all is refused.
-The reach census (`~/temp/agent/mimo-trial/reach-lane.log`)
-reads `ran 1, still cold 2`
+The reach census (`~/temp/agent/mimo-trial/reach-lane.log`) reads `ran 1, still cold 2`
 (`59-60`,
 `60-61`):
 the OR chain's branches the census's attribution leaves cold
@@ -522,15 +483,11 @@ Left:
 the two log fallbacks
 (`147`,
 `153`,
-the servedBy-absent interpolation
-the census's attribution leaves cold
-for the fifth instance of the pattern)
-and the abort rethrow
+the servedBy-absent interpolation the census's attribution leaves cold
+for the fifth instance of the pattern) and the abort rethrow
 (`159`,
-whose re-ask shape resolved rather than rethrew
-in the fixture).
-The reach census (`~/temp/agent/mimo-trial/reach-nudged.log`)
-reads `ran 0, still cold 3`.
+whose re-ask shape resolved rather than rethrew in the fixture).
+The reach census (`~/temp/agent/mimo-trial/reach-nudged.log`) reads `ran 0, still cold 3`.
 No B entry found.
 
 ## Sixty-fifth cluster of the fresh census: `photo`
@@ -547,12 +504,10 @@ the not-an-asset case,
 and the odd-pair case.
 Left:
 the earlier-quote preference
-(`133`)
-and the not-an-asset arm
+(`133`) and the not-an-asset arm
 (`303`):
 the cases' shapes did not reach them.
-The reach census (`~/temp/agent/mimo-trial/reach-photo.log`)
-reads `ran 1, still cold 2`.
+The reach census (`~/temp/agent/mimo-trial/reach-photo.log`) reads `ran 1, still cold 2`.
 The case's fixture note sat before an expect statement
 as a TSDoc block (ledger B19);
 fixed forward (`b5cae5d8a`).
@@ -571,10 +526,8 @@ and the check that is no object.
 Left:
 the issue's non-number refusal
 (`328`),
-the guard's single-line return
-the census's attribution leaves cold.
-The reach census (`~/temp/agent/mimo-trial/reach-resolution.log`)
-reads `ran 2, still cold 1`.
+the guard's single-line return the census's attribution leaves cold.
+The reach census (`~/temp/agent/mimo-trial/reach-resolution.log`) reads `ran 2, still cold 1`.
 No B entry found.
 
 ## Sixty-seventh cluster of the fresh census: `claim`
@@ -618,8 +571,7 @@ and the underscore count
 (`463`):
 the cases assert their rewrites,
 the three lines' returns the census's attribution leaves cold.
-The reach census (`~/temp/agent/mimo-trial/reach-canadian2.log`)
-reads `ran 0, still cold 2`.
+The reach census (`~/temp/agent/mimo-trial/reach-canadian2.log`) reads `ran 0, still cold 2`.
 No B entry found.
 
 ## Sixty-ninth cluster of the fresh census: `corpus-run/publish`
@@ -634,11 +586,8 @@ Left:
 the three trace fallbacks
 (the dropped-destination warn's `trace?.sourceSlices ?? []`
 and siblings):
-the trace's lists go absent where the address
-is dropped from the page but absent
-from every slice's text,
-a fixture whose artifact destination fields
-this pass did not build.
+the trace's lists go absent where the address is dropped from the page but absent from every slice's text,
+a fixture whose artifact destination fields this pass did not build.
 No case landed;
 the reach was not run.
 No B entry found.

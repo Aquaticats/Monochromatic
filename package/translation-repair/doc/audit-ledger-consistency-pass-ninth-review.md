@@ -229,8 +229,7 @@ Fixed by n141.
 and tries the combinations in lexicographic order with the sizes descending.
 `madeWithSet` and `floorsWithSet` are in `src/corpus-run/pass-consistency-apply-trial.ts`,
 `candidatesOf` and `clonedLedgerOf` in `src/corpus-run/pass-consistency-apply-ledger.ts`,
-and `readmittedLedgerOf` in `src/corpus-run/pass-consistency-apply-readmit.ts`
-runs the greedy loop on a clone,
+and `readmittedLedgerOf` in `src/corpus-run/pass-consistency-apply-readmit.ts` runs the greedy loop on a clone,
 searches exactly for a larger set than the greedy one when at most 12 candidates are left out (`leftOutCountOf`),
 and lets the greedy loop supply the reasons.
 `passOf`,
@@ -239,8 +238,7 @@ and lets the greedy loop supply the reasons.
 Evidence:
 the random-page probe `p20` on the final build reads `ok:madeSetMaximum` on all 4,000 plain pages
 (the review:
-3,999 and one maximal but not maximum)
-and on all 8,000 markup pages (7,994 and six).
+3,999 and one maximal but not maximum) and on all 8,000 markup pages (7,994 and six).
 The exact search builds up to 4,095 sets and one page for each,
 a median of 37.6 ms a page,
 and only where at most 12 candidates remain;
@@ -280,8 +278,7 @@ Found on 2026-10-14 by the ninth review (finding L4).
 What a reader of the page would have seen:
 a lone `„` disappears when its word is replaced.
 With the receiving words `She said „hello to the kittens` and the chosen words `She said hello to the cats`,
-the plan was `replace` and the page read `She said hello to the cats.`
-No corpus page was shown to hold one;
+the plan was `replace` and the page read `She said hello to the cats.` No corpus page was shown to hold one;
 the review did not count `„` in the corpus.
 The curly closer of `„hello”` was already `unavailable`.
 

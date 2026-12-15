@@ -224,8 +224,7 @@ fixed on 2026-10-23 (UTC) in `56ff293b924b06fb8de0ce0b670ec969712ea52b`,
 red `88e995ca38fb9418cd0029c41e68632077ac2400`,
 open to the owner's veto (the lead's ruling of at least forty scoreable trials per card).
 Superseded by B888 on the count of trials (forty in place of forty-one),
-the rule (a seeded draw run by a command)
-and the replay.
+the rule (a seeded draw run by a command) and the replay.
 
 B875 recorded the limit:
 a card that fixes all four reviewed twins reads the same as a stronger one.
@@ -266,8 +265,7 @@ the clean text scores exact,
 the damaged text scores not fixed,
 and a scripted editor applying the known fix through the real stage path
 (its sheet,
-its parse and its apply gate)
-reads fixed with nothing else touched.
+its parse and its apply gate) reads fixed with nothing else touched.
 
 What the pool is not:
 it is not source-reviewed.
@@ -498,8 +496,7 @@ and the baseline of the meter at the guard's construction)
 are killed by `COUNTS A REPLY WITH USAGE BUT NO LINE ON THE METER AT ITS CEILING`
 and `READS THE SPEND OF THE ARM ALONE`:
 each mutant was built and failed its case.
-`KEEPS A STREAM ERROR EVENT SAFE TO CALL FREE` pins the one throw counted free
-by reason of what the stream delivered,
+`KEEPS A STREAM ERROR EVENT SAFE TO CALL FREE` pins the one throw counted free by reason of what the stream delivered,
 a 200 with text followed by an error event,
 which writes its bound line before it throws.
 
@@ -764,10 +761,8 @@ recorded on 2026-10-23 (UTC).
 
 Short hashes stand in the bodies of five commits of this round,
 where a full hash belongs:
-`fe1949dfaeed8c6f630155e505af8625d74b2504` names
-`1486b9491feff53ab24e5f9f078bb8232c49661e`,
-`296648165e51c42ba2fa77dbaf9a443f7c8f38ab` and
-`47d5f7edd8c3cc1e32665a647fe6ebda53bdd945`;
+`fe1949dfaeed8c6f630155e505af8625d74b2504` names `1486b9491feff53ab24e5f9f078bb8232c49661e`,
+`296648165e51c42ba2fa77dbaf9a443f7c8f38ab` and `47d5f7edd8c3cc1e32665a647fe6ebda53bdd945`;
 `bbb6991f25ee8bf4207c3a37033a4e5f6e509500` and `95f82c9dcbf0cd933b976d1d68d8da9ccf540a72` name
 `9a8b0a4c1fd801c25a9ab03930b2e017800628a6`;
 `9a8b0a4c1fd801c25a9ab03930b2e017800628a6` names `7c61c829b725ca88250b0ba0e0dfb2cc0b56ec48`;
@@ -775,8 +770,7 @@ and `96a6b701ec5d770b70581fb3a785c791232c6dd2` names `cd6f8380806321aff0d5632b6b
 
 Three red commits needed a second commit that changes only tests for lint or scan reasons
 (`cd6f8380806321aff0d5632b6b689867e63189aa`,
-`7c61c829b725ca88250b0ba0e0dfb2cc0b56ec48` and
-`95f82c9dcbf0cd933b976d1d68d8da9ccf540a72`),
+`7c61c829b725ca88250b0ba0e0dfb2cc0b56ec48` and `95f82c9dcbf0cd933b976d1d68d8da9ccf540a72`),
 and `47d5f7edd8c3cc1e32665a647fe6ebda53bdd945` rewrote the draw's tests for the repo scans.
 The source scans ran late in each of those chains,
 which is why.
@@ -816,8 +810,7 @@ Superseded on 2026-10-24 by B894 in [the paired rule and shared trials file][pai
 the floor,
 the kind clause and the enumeration fixture `editor-fidelity-decide-null.test-fixture.ts` were replaced by a paired
 exact test,
-and that fixture and its unit test were removed in
-`6404700c3457eb51a60d63bc76bbe5685aff875d`.
+and that fixture and its unit test were removed in `6404700c3457eb51a60d63bc76bbe5685aff875d`.
 
 The rule of B887 said an effort differs from the default when its pooled clean fix count is further from the mean of the
 two medium arms than the larger of 3 trials and the two medium arms' own difference.

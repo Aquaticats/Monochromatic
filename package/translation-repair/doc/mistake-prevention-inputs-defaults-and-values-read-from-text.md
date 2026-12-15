@@ -270,8 +270,7 @@ every runner found its own flags with `indexOf` or `includes` on the exact token
 so `--cap=0`,
 a mistyped `--olny`,
 a second `--only`,
-or any argument to a runner that reads none
-read as not written,
+or any argument to a runner that reads none read as not written,
 and the runner ran what nobody asked for:
 every pending corpus entry,
 every subject the settled audit could buy,
@@ -401,17 +400,14 @@ and passed over a delta frame with no delta,
 so an answer came back with a piece missing and nothing said (ledger B89).
 The scanner reading the same stream for the stream guards passed those frames over uncounted,
 and block starts it could not read too,
-so the tally its contract says should stay at zero
-read zero for a body the reader then refused (ledger B93).
-The reader also reported a count the stream never sent as 0
-once the other count arrived (ledger B94).
+so the tally its contract says should stay at zero read zero for a body the reader then refused (ledger B93).
+The reader also reported a count the stream never sent as 0 once the other count arrived (ledger B94).
 
 The rule:
 a field on a provider's wire is read as the provider's current documentation defines it,
 fetched while writing the reader,
 and a reader mapping one provider's fields onto another's shape
-(Anthropic's usage onto the OpenAI-shaped `prompt_tokens`)
-states each mapping beside the documentation it follows.
+(Anthropic's usage onto the OpenAI-shaped `prompt_tokens`) states each mapping beside the documentation it follows.
 A gateway that serves one provider's format for another is read by the format's documentation,
 and a capture that cannot be checked against it says so where it is kept.
 A field the documentation makes part of a frame,
@@ -568,8 +564,7 @@ A layer that folds in an earlier layer's evidence reads what that layer decided,
 such as the hold it set,
 or the side a screen's verdict names,
 not the raw event the decision was made from.
-A reader that can only be handed what the decision admitted
-throws `unreachable:` for anything else,
+A reader that can only be handed what the decision admitted throws `unreachable:` for anything else,
 rather than deciding it a second way.
 
 What enforces it:
@@ -577,8 +572,7 @@ What enforces it:
 which runs the refusal through the real budget layer and the router;
 `budget-hold-wait.unit.test.ts` holds the reading for a refuser with no hold;
 `introduced-defect-screen.unit.test.ts` holds the padded claim beside the same claim with an empty side,
-and `probe-verify-sheet.unit.test.ts` holds
-"NAMES a claim the screen corroborated on its evidence as added"
+and `probe-verify-sheet.unit.test.ts` holds "NAMES a claim the screen corroborated on its evidence as added"
 and the refusal of a claim the screen did not corroborate.
 `corpus-run/cli-refusal.unit.test.ts` holds a case for each of the seven classes of ledger B221,
 asserting the printed line and the exit code;

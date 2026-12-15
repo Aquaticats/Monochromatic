@@ -27,16 +27,14 @@ and their tests set some keys and built on the rest the suite inherits (X23).
 43 test helpers made a temporary directory and could leave it behind,
 and the system's temporary directory had gathered thousands under their prefixes (ledger B108).
 
-The T8 trial added an OCR reader parameter that defaulted to the real program and five cases that ran
-`magick`,
+The T8 trial added an OCR reader parameter that defaulted to the real program and five cases that ran `magick`,
 `dwebp` and `tesseract`;
 the reader now requires its program runner,
 and its cases run scripted programs (ledger M113).
 A program on the machine is an outside read like the corpus,
 and its runner is a required parameter.
 
-The picture sources still defaulted to the corpus and the real programs
-in the functions that hand them to that reader,
+The picture sources still defaulted to the corpus and the real programs in the functions that hand them to that reader,
 and one case read the pinned checkout for an invented entry (ledger B185).
 A default is looked for at every function that hands a seam on,
 not only where the seam is first read.
@@ -193,8 +191,7 @@ bound with `await using` where it is made or by every caller of a helper returni
 so the directory goes when the case ends,
 however the case ends.
 A helper that fills the directory before returning it makes it through `scratchDirWith`
-(a setup with fields to hand back)
-or `scratchDirPrepared`
+(a setup with fields to hand back) or `scratchDirPrepared`
 (a setup handing back nothing),
 which remove the directory if the setup throws;
 a helper that only makes it is no helper,
@@ -217,8 +214,7 @@ through the real client over the real transport with a stubbed `fetch`
 A reader of another program's words fixes the language that program speaks
 where the environment for its child is built
 (`LC_ALL=C` for the corpus git children),
-and a case runs the real program under another locale
-beside a control showing that the program translates there.
+and a case runs the real program under another locale beside a control showing that the program translates there.
 The corpus reader's search ceiling held the parent of the clone directory as named,
 while git compares the list with its real working directory,
 so a clone directory that is a link read the repository it points into (ledger B369);
@@ -402,8 +398,7 @@ The hold is 1000 ms now.
 A client-side barrier that holds the straggler until every other seat has answered holds nothing,
 since the other seats answer synchronously and the slow part is the stage after the client returns.
 
-A case registered the router's own hold of 300000 ms for a provider
-on a view whose checker bench was short of quorum,
+A case registered the router's own hold of 300000 ms for a provider on a view whose checker bench was short of quorum,
 and the seat reading sleeps the shortest hold it is told of when a bench is short,
 so the case slept five real minutes and then passed (ledger B817).
 The corpus-pass package's `test:unit` went from 43 to 85 s in the gates up to g137
@@ -597,8 +592,7 @@ any other write to a process global
 (an environment variable,
 a `console` method,
 `process.exitCode`,
-the working directory)
-happens only in a suite run one case at a time,
+the working directory) happens only in a suite run one case at a time,
 `concurrency: 1` on it or on every suite around it out to the file's top,
 even when no await falls between the write and its restore today.
 Before writing such a fixture,
@@ -720,8 +714,7 @@ A combinator call outside the helper is listed with the reason no completion ord
 (its members cannot reject,
 each catches its own failure,
 they share one abort reason,
-or their settled results are read in input order)
-and with what in the code that reason rests on,
+or their settled results are read in input order) and with what in the code that reason rests on,
 held to the call it excuses:
 the statement making the call and the code feeding it,
 every catch inside the call,
@@ -897,8 +890,7 @@ the order a report promises is derived by the documented rule and asserted,
 the whole slate is compared and not two entries found in it,
 and a case that must seat particular voices pins them by an injected start of the rotation
 (`StageSettings.editorBenchStart`,
-which no production launch gives)
-and not by a membership check (ledger B631).
+which no production launch gives) and not by a membership check (ledger B631).
 A case that needs one named seat asked passes `fanOut: 'whole-bench'` to the stage,
 or pins `benchStart`,
 and never relies on the rotated window to reach it (ledger B701).
@@ -948,8 +940,7 @@ and a guard is removed to show the new test still fails for it.
 
 What enforces it:
 habit and review.
-`model-order.test-fixture.ts` (`sortedByModelId`)
-holds the comparison,
+`model-order.test-fixture.ts` (`sortedByModelId`) holds the comparison,
 and the ten test files of ledger B627 use it.
 `PINNED_EDITOR_BENCH_START` in `editor-bench-start.test-fixture.ts`
 seats the six editor voices of the calibration cases,

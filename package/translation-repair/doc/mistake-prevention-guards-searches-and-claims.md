@@ -118,8 +118,7 @@ on a real instance of that thing,
 before anything is run behind it.
 
 Agents' cases pinned how many texts a scan passes over a generated family (60,
-36 and 36)
-and how many spellings a grammar accepts (106),
+36 and 36) and how many spellings a grammar accepts (106),
 and one compared a list's length with itself (ledger M137).
 A count read off a run moves with the fixture and says nothing of the property it stood for,
 and the owner's rule is to avoid magic-number tests.
@@ -184,8 +183,7 @@ A control edit is addressed by the text it changes,
 and its change is counted before the measurement runs.
 A message says a case pins a branch only once the mutant removing that branch is caught;
 until then it says what the case fails on today,
-and a case that must pass a precondition to reach its branch
-is read against that precondition in the code first.
+and a case that must pass a precondition to reach its branch is read against that precondition in the code first.
 A case guarding a short circuit is run once with the short circuit removed,
 and must fail there,
 before its commit says what it guards.
@@ -194,8 +192,7 @@ its suites as children run one at a time (ledger B99),
 since a failing suite awaited at the top ends its file
 and every suite after it goes unrun and unreported;
 `multi-suite-top-level.unit.test.ts` holds each file to it.
-A mutant whose case prints no FAIL line is still read as surviving
-only once that case's suite printed its pass line,
+A mutant whose case prints no FAIL line is still read as surviving only once that case's suite printed its pass line,
 and a red case counts as red only from its own FAIL line.
 A case over a pass that rewrites text asserts the whole text it returns,
 and a case named for a check feeds the check an input only that check decides.
@@ -331,8 +328,7 @@ A census of a behaviour also lists every way the language reaches it
 (a call,
 a construction,
 a value handed on,
-a coercion)
-and every function with the same behaviour on another type,
+a coercion) and every function with the same behaviour on another type,
 and its guard says which it reads and which it leaves out of reach.
 A source scan lists every way the language declares the shape it looks for
 (an annotation,
@@ -819,16 +815,14 @@ An invariant written another way
 (a call beside the throw,
 a helper called to throw for its caller,
 a message joined with `+`,
-`nonNullishOrThrow`)
-stays cold or goes unseen,
+`nonNullishOrThrow`) stays cold or goes unseen,
 so the shapes the count reads are the shapes an invariant is written in.
 
 What enforces it:
 review of every removed guard against this list,
 and the lead's review at the merge of every refusal an agent turned into a throw,
 both habit.
-`sample-draw.unit.test.ts` holds
-"REFUSES a size that is not a whole number of slots",
+`sample-draw.unit.test.ts` holds "REFUSES a size that is not a whole number of slots",
 the one case here an honest input reaches.
 `coverage-invariant-throw.unit.test.ts` holds the shapes the census reads as an invariant throw
 and the ones it keeps cold,

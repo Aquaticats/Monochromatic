@@ -28,8 +28,7 @@ one of `claude-haiku-5-5-effort-low` and one of `claude-haiku-5-5-effort-high`.
 Every arm passed the checks the bench plan set before any arm ran:
 
 - The unit ended with `status=0/SUCCESS`,
-  named one judge (the arm's card)
-  and printed no `partial reviewed matrix` line and no `[error]` line.
+  named one judge (the arm's card) and printed no `partial reviewed matrix` line and no `[error]` line.
 - It logged 28 rows,
   none without a ballot,
   with 14 `SPEND provider=anthropic` lines for the arm's card and 14 `PROMPT-REUSE` lines.

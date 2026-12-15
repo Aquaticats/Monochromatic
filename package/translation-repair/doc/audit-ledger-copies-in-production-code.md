@@ -96,8 +96,7 @@ Status:
 fixed in `91ff1e779` and `440eb0c0d`,
 2026-09-28.
 The live delta scanners (`stream-delta-scan.ts`,
-`anthropic-delta-scan.ts`) read `data:` lines by the event-stream
-format (one trailing carriage return dropped,
+`anthropic-delta-scan.ts`) read `data:` lines by the event-stream format (one trailing carriage return dropped,
 the field name at the line start,
 one optional space removed),
 while the three readers folding the drained body (`stream-completion.ts`,
@@ -111,8 +110,7 @@ keeping the carriage return,
 or stripping every space each fail 2 assertions.
 A sixth reader,
 `requireBedrockStreamEnd` (`bedrock-stream-end.ts`),
-looked for its usage chunk under `data: `
-with the space,
+looked for its usage chunk under `data: ` with the space,
 so a usage chunk sent as `data:{...}` never counted and a whole stream was refused as cut off;
 it now reads through the same function,
 and a test sending the tight form fails when the spaced prefix is restored.
@@ -145,8 +143,7 @@ fixed,
 each with the tests naming its callers passing.
 
 - `longestRunOf` (`character-run.ts`) for the Markdown and prompt fences,
-  which counted runs of different characters
-  with one body (`304ae283d`);
+  which counted runs of different characters with one body (`304ae283d`);
   its test counts an astral character by code point.
 - `runEnd` and `runStart` moved to `corpus-run/text-runs.ts`,
   and the pinyin pass's private `scanEnd` copy removed
@@ -198,10 +195,8 @@ fixed in `010e36bc5`,
 `84c748aba` and `74f56d2bf`,
 2026-09-28.
 `pair-blocks-wire.ts`,
-`pair-sections-read.ts` and `corpus-run/slice-cache-store.ts` each tested
-the integer `{ source, target }` list shape;
-`isIndexPairList` and `isIndexPairingWire` (`index-pair-list.ts`)
-now serve them,
+`pair-sections-read.ts` and `corpus-run/slice-cache-store.ts` each tested the integer `{ source, target }` list shape;
+`isIndexPairList` and `isIndexPairingWire` (`index-pair-list.ts`) now serve them,
 with a test covering ten refused shapes.
 `010e36bc5` declared its own `IndexPair` while `pair-agreement.ts` already exported the same shape,
 and the package failed its type check at that commit;
@@ -294,13 +289,11 @@ each with the same admitted characters as before unless stated:
   eight source files opened with a blank line,
   each since its first commit.
 - `8d88a08e1` and `f4aa85d9a`:
-  the casing restore's `latinWords` opens a word on a Latin letter and continues
-  through letters and combining marks,
+  the casing restore's `latinWords` opens a word on a Latin letter and continues through letters and combining marks,
   and takes the opening letter before its continue loop,
   which the mutation check showed could otherwise hang the pass (M50).
   Old against new (`~/temp/agent/audit-glossary-fix/letter-harness.mjs`):
-  `latinWords` differs on exactly
-  the 11 inputs the census names,
+  `latinWords` differs on exactly the 11 inputs the census names,
   `titleRuns` on 4.
   The page-assembly guard replayed old against new over 222 settled artifacts on their own slicing
   (`page-assembly-letter-replay.mjs`) differs on none;
@@ -315,8 +308,7 @@ each with the same admitted characters as before unless stated:
   and no page changes.
 - `218720cfe`:
   the address floor's word scan reads Latin letters;
-  the pre-letter build refused a rendering
-  addressing a cat named `Heřmánek` as if it said "he",
+  the pre-letter build refused a rendering addressing a cat named `Heřmánek` as if it said "he",
   and the current build accepts it.
   No finding changes over 131 source and target pairs;
   a control removing `you` makes 20 differ.
@@ -324,12 +316,10 @@ each with the same admitted characters as before unless stated:
   the suicide-method floor's word scan,
   the same;
   no finding changes,
-  and a control breaking
-  the suicide stem makes 21 differ.
+  and a control breaking the suicide stem makes 21 differ.
 - `3e28464fa`:
   those three scans were one scan in three copies;
-  `latinWordSpans` and `lowerCaseLatinWords`
-  in `latin-letters.ts` replace them,
+  `latinWordSpans` and `lowerCaseLatinWords` in `latin-letters.ts` replace them,
   matching HEAD on every measure this entry records for the three.
   Mutants making the shared scan ASCII at the start or in the loop are caught by 6 assertions each.
 - `bdc0112e6`:
@@ -339,8 +329,7 @@ each with the same admitted characters as before unless stated:
   marks dropped,
   lower case),
   so a handle written with its accent composed,
-  combining or left off
-  scores against itself;
+  combining or left off scores against itself;
   `Kätzchen` no longer reads as `tzchen`.
   Token sets differ on the 13 inputs with such letters,
   and `prepareDocumentPair`'s slices on none of 92 pairs;
@@ -349,8 +338,7 @@ each with the same admitted characters as before unless stated:
 - `ee99ee294`:
   the preservation gate's `contentTokens` run on Latin letters,
   digits and marks,
-  and `properNouns`
-  opens a name on any capital Latin letter (the new `isLatinCapital`),
+  and `properNouns` opens a name on any capital Latin letter (the new `isLatinCapital`),
   so a deleted `Émile` counts as a name lost.
   Token lists differ on 13 inputs and names on 9;
   `checkPreservation` replayed over 9,456 recorded repair regions
@@ -399,8 +387,7 @@ each with the same admitted characters as before unless stated:
   with the edge test always true,
   7 differ.
   The first commit's test never reached the path it named (M53);
-  the second puts the accented word where
-  the pre-letter build does insert the gloss before the accent.
+  the second puts the accented word where the pre-letter build does insert the gloss before the accent.
 - `d8a90d528`:
   a handle's reading keeps a space from an accented word beside it (`YumaoÉmile` no longer).
   `nameAuthorities` is unchanged over 92 preparations;
@@ -464,8 +451,7 @@ each with the same admitted characters as before unless stated:
   8 of 9 caught;
   the month-run and range-word switches are equivalent
   (a mark at a month's end is refused by `continuesWord`,
-  and a range word needs a space after it)
-  and are kept so every word run reads whole words.
+  and a range word needs a space after it) and are kept so every word run reads whole words.
 
 The package now tests for a combining mark in two ways,
 on purpose:
@@ -479,8 +465,7 @@ because a quote's neighbour can be any character a mark sits on,
 an emoji among them.
 
 The census bounds every switch:
-the characters an ASCII test and a Latin letter-or-mark test disagree on
-occur in 2 of 92 sources (7 characters),
+the characters an ASCII test and a Latin letter-or-mark test disagree on occur in 2 of 92 sources (7 characters),
 9 of 92 archive pages (20) and 2 of 40 settled pages (4).
 
 The last copies were three `opensTag` tests,
@@ -624,8 +609,7 @@ while its code rethrew it,
 the two written together in `ebc53f24f`.
 And the substring:
 a probe of Node's `execFile`
-(`~/temp/agent/audit-glossary-fix/enoent-spawn-probe.mjs`)
-shows an absent program rejects with code `ENOENT`
+(`~/temp/agent/audit-glossary-fix/enoent-spawn-probe.mjs`) shows an absent program rejects with code `ENOENT`
 and a program exiting 3 or 1 with that number and no `ENOENT` in its text,
 so the code decides the question and the text only happens to agree.
 No real outcome read differently in the probe.
@@ -721,8 +705,7 @@ fixed on 2026-10-29 (UTC).
 The reader of the lock is fixed in `dbfcb006d7`.
 The gate setup is scratch tooling outside the repository,
 so it has no commit;
-the order that now prevents the break is in
-`mistake-prevention-tasks-builds-and-bulk-output.md`,
+the order that now prevents the break is in `mistake-prevention-tasks-builds-and-bulk-output.md`,
 "Gate trees and their tools".
 
 Three breaks followed the move of the repository's tools to MPM.
@@ -855,8 +838,7 @@ No commit changes what `markdown/semantic-line-breaks` does:
 The measurement ran 0.3.0 (the release artifact,
 installed by `cargo binstall` into a scratch directory)
 and 0.4.0 (the tree's `.cache/toolchain-bin/monochromatic-lint`,
-a link into `~/.cargo/bin`)
-over 8476 inputs,
+a link into `~/.cargo/bin`) over 8476 inputs,
 one process at a time,
 with typography's `semantic-wrap.config.jsonc`,
 the file name `passage.md` and the arguments `semantic-wrap-binary.ts` passes:

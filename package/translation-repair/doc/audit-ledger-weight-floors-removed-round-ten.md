@@ -28,10 +28,8 @@ which lists every file of this record.
 
 ## Round 10 at a glance
 
-The eighth re-check (nit A and the nit on a TSDoc line)
-and the ninth re-check (minor finding 1 and nits 2,
-4 and 5)
-left five items that no code defect forced.
+The eighth re-check (nit A and the nit on a TSDoc line) and the ninth re-check (minor finding 1 and nits 2,
+4 and 5) left five items that no code defect forced.
 They are answered on a branch cut from the merge of main at `16c2c7ddb1` (`1362f15c40`).
 No re-check found a defect in the code of the rounds that the linked files record.
 
@@ -167,8 +165,7 @@ The words of the list that are verbs or open a clause
 (baseline,
 zero,
 threshold,
-total and that)
-compare unless a determiner,
+total and that) compare unless a determiner,
 a quantifier or a pronoun follows them,
 joined by spaces alone.
 The quantifiers all and each compare only when a determiner,
@@ -185,8 +182,7 @@ and the vocabulary doc of `COMPARED_OBJECTS` states it.
 What it still does not read.
 - A word of the list followed by a bare verb:
   "the lines below that write it" (`typography/src/semantic-wrap-binary.ts:247`)
-  and "the paragraphs above that explain"
-  (`audit-ledger-test-suite-unrun-code-reverification-of-2026-10-05.md:15`)
+  and "the paragraphs above that explain" (`audit-ledger-test-suite-unrun-code-reverification-of-2026-10-05.md:15`)
   are pointers in the texts and the scan does not find them,
   since it cannot tell a verb from a noun.
   They were not reworded.
@@ -372,8 +368,7 @@ B949 and the glance of round 9.
 
 The scan.
 B949 left two pointers that the scan passed:
-"the lines below that write it" (`typography/src/semantic-wrap-binary.ts:247`)
-and "the paragraphs above that explain"
+"the lines below that write it" (`typography/src/semantic-wrap-binary.ts:247`) and "the paragraphs above that explain"
 (`audit-ledger-test-suite-unrun-code-reverification-of-2026-10-05.md:15`).
 "that" now reads as a pointer when a word of `VERBS_AFTER_THAT` follows it,
 joined by spaces alone.
@@ -590,8 +585,7 @@ and B945 said that "the note closes this entry") name what they point at.
 The note of 2026-10-25 in `audit-ledger-test-suite-unrun-code-reverification-of-2026-10-05.md`
 opens with "Note" and not in capitals.
 The two TSDoc lines of 149 and 144 columns in `consistency-cache-version.ts`
-and `pairing-cache-version.ts` are rewrapped at 120
-with no word changed.
+and `pairing-cache-version.ts` are rewrapped at 120 with no word changed.
 
 Slips of round 11 that the re-check named and that stand,
 since a commit is not amended:

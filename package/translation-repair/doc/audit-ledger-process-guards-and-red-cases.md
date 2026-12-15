@@ -82,8 +82,7 @@ never `a ; b`;
 two independent checks are two tool calls.
 Once more on 2026-09-28,
 in narration:
-the X15 slice-cache check was announced with an empty-directory control
-the command did not contain;
+the X15 slice-cache check was announced with an empty-directory control the command did not contain;
 its second `find`,
 printing the newest file's time,
 served as one,
@@ -229,11 +228,9 @@ Its order test used 《》 alone,
 one marker kind,
 so it passed either way:
 the M42 family,
-a guard whose fixture
-cannot reach the difference its label names.
+a guard whose fixture cannot reach the difference its label names.
 The same file copied a private code-point counter,
-with a `character !== ''` guard that a `for…of` over a string
-can never fail,
+with a `character !== ''` guard that a `for…of` over a string can never fail,
 from `page-name-glossary.ts` and `corpus-name-index.ts`,
 beside a shared `codePointCount` (`code-points.ts`) that says it exists so no copy drifts;
 `67243edae` removes all three copies and the three private copies of the Han test.
@@ -445,8 +442,7 @@ so it printed nothing for that case or its suite.
 A second build with that mutant alone failed the case.
 Prevention:
 a guard-off build mutates cases in one top-level suite per file,
-and a mutant whose case prints no FAIL line is read as surviving
-only once that case's suite is seen to have run.
+and a mutant whose case prints no FAIL line is read as surviving only once that case's suite is seen to have run.
 
 ## M97: a red case hidden behind another suite's failure in the same file
 
@@ -507,8 +503,7 @@ The group batch's no-boundary guard first became a throw whose message starts `u
 the shape `mergedAttestations` uses,
 and the fresh whole-suite census then listed the throw's own line
 (`census-QFKBeX`,
-`src/group-run-anchor.ts` at line 172)
-as code no unit test runs:
+`src/group-run-anchor.ts` at line 172) as code no unit test runs:
 an unreachable throw is unreachable code too.
 The guard is removed now,
 with its invariant in the comment above `settled`.
@@ -735,8 +730,7 @@ Prevention:
 a program on the machine is an outside read like the corpus,
 and its runner is a required parameter.
 
-Removals read against their callers and left standing on 2026-10-05 (UTC)
-(`df0bcb85a`,
+Removals read against their callers and left standing on 2026-10-05 (UTC) (`df0bcb85a`,
 `ba243b3c3`,
 the verifying agent's reading):
 

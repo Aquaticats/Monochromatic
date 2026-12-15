@@ -19,8 +19,7 @@ and
 and the work of n159 to n161 also in
 [Audit ledger: the consistency pass, what the word test reads as shown](audit-ledger-consistency-pass-what-the-word-test-reads-as-shown.md),
 [Audit ledger: the consistency pass, definitions inside containers, fragment landings and the mask memory](audit-ledger-consistency-pass-definitions-landings-and-the-mask-memory.md),
-[Audit ledger: building the tense check](audit-ledger-tense-check.md)
-and
+[Audit ledger: building the tense check](audit-ledger-tense-check.md) and
 [Audit ledger: labels and counts in messages](audit-ledger-labels-and-counts-in-messages.md).
 M220,
 the read that missed the quoted tense,
@@ -29,11 +28,8 @@ is filed in
 The entries after M223 are filed in
 [Audit ledger: process mistakes, agents and briefs in the review, docs, archive and empty link rounds](audit-ledger-process-agents-and-briefs-review-docs-archive-and-empty-link-rounds.md)
 (M225 and M227 to M233),
-in
-[Audit ledger: process mistakes, shell commands and tasks](audit-ledger-process-shell-commands-and-tasks.md)
-(M224)
-and in
-[Audit ledger: process mistakes, claims and commit messages](audit-ledger-process-claims-and-commit-messages.md)
+in [Audit ledger: process mistakes, shell commands and tasks](audit-ledger-process-shell-commands-and-tasks.md) (M224)
+and in [Audit ledger: process mistakes, claims and commit messages](audit-ledger-process-claims-and-commit-messages.md)
 (M226).
 
 Written on 2026-10-15 (UTC) from the accounts of the rounds,
@@ -207,8 +203,7 @@ every one disclosed by its author in the review (`s221/review.md`).
 - Terminal output over 50 lines five times:
   a listing of the files of `src` (about 190 lines),
   two searches with context in a test file,
-  a search of `v-r2x.out` (about 55 lines)
-  and a search of `p-typo.out` (102).
+  a search of `v-r2x.out` (about 55 lines) and a search of `p-typo.out` (102).
 - One pipe:
   a command piped into a search to see why a probe failed.
 - Two Edits to one file in one batch:
@@ -489,8 +484,7 @@ Prevention:
 when the checks that measure what ships stay identical across builds
 (oracle grids,
 corpus counts,
-replay)
-and each review finds defects in adjacent code,
+replay) and each review finds defects in adjacent code,
 the corpus reach of what is open is measured,
 the work is landed,
 and the rest is fixed after the launch.
@@ -513,8 +507,7 @@ and one more found by the review of the round (the paragraph that begins "Found 
   `consistency-count.ts` (80),
   `quote-style-unify.ts` (120),
   `consistency-prose-text.ts` (90 and 75),
-  `refine-slice-key.unit.test.ts` (75)
-  and `page-definitions.ts` (56).
+  `refine-slice-key.unit.test.ts` (75) and `page-definitions.ts` (56).
 - Reads with no limit,
   or over 50 lines:
   `claims-n132.mjs` (144 lines),
@@ -592,8 +585,7 @@ every one disclosed by its author in the review (`s231/review.md`).
   redirects were added afterwards).
 - Reads with a limit over 50:
   `consistency-unread-units.ts` (56),
-  `typography-shown-view.ts` (57)
-  and `typography-link-text.ts` (52),
+  `typography-shown-view.ts` (57) and `typography-link-text.ts` (52),
   and Reads of several small files with no limit given
   (each under 50 lines:
   `c-br-lines.txt`,
@@ -647,8 +639,7 @@ every one disclosed by its author
   `consistency-markup-ranges.ts` (92),
   `typography-prose-mask.ts` (60),
   the test file of B616 (55),
-  `editor-calibrate-run.unit.test.ts` (56)
-  and `files-newer-than-start.txt` (56).
+  `editor-calibrate-run.unit.test.ts` (56) and `files-newer-than-start.txt` (56).
 - Whole-file Reads with no limit after a context compaction:
   `audit-sensitivity-print.unit.test.ts`,
   `rot-audit.ts`,

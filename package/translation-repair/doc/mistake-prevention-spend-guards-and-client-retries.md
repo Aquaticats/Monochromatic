@@ -110,8 +110,7 @@ so an empty transport cannot pass it by being empty.
 What enforces it:
 `probe/src/corpus-run/editor-fidelity-spend-guard.unit.test.ts` holds the one-call-at-a-time case,
 the attempt-only boundary (0.5 USD spent,
-an attempt bound of 0.5 admitted and one of 0.51 refused under 1)
-and the zero-exchange case for `decide` and `quotas`.
+an attempt bound of 0.5 admitted and one of 0.51 refused under 1) and the zero-exchange case for `decide` and `quotas`.
 No scan finds a comment that states an assumption,
 so a new guard's author lists the assumptions its comments make and asserts each.
 

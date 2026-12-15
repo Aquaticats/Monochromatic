@@ -149,8 +149,7 @@ The readers also default an absent flag to refused while the fold read only an e
 which is how the mistake surfaced.
 Prevention:
 before a field goes into a key,
-list every reader of it (`rg` for the field)
-and name the question or weighting it changes for a run that goes ahead;
+list every reader of it (`rg` for the field) and name the question or weighting it changes for a run that goes ahead;
 a field that only admits or refuses the run stays out,
 with a comment saying why.
 
@@ -297,8 +296,7 @@ whose bundle wraps CommonJS modules with a third argument
 (`cb((mod={exports:{}}).exports,mod,mod.exports)`,
 and `acorn`'s UMD wrapper with it),
 so `corpus-pass.mjs` moved from `9a4ffb21…` to `dcb2f0cd…`
-and `START` printed `pipeline=sha256-tree-v1:475fbdbb…`
-against the rotation's `a92725968adf…`,
+and `START` printed `pipeline=sha256-tree-v1:475fbdbb…` against the rotation's `a92725968adf…`,
 with no family source changed between the two launches.
 The lead read the digest off `START`,
 stopped the unit after five `SPEND` lines,
@@ -323,10 +321,8 @@ Guard,
 landed the same day:
 red `2640c1c4e1`,
 fix `0fa3120174`.
-`checkoutBundlerPlugin` (`package/config/rolldown/src/checkout-bundler.ts`)
-fails a build in `buildStart`
-when the running bundler's `this.meta.rolldownVersion`
-differs from the `VERSION` the config resolves from `rolldown`,
+`checkoutBundlerPlugin` (`package/config/rolldown/src/checkout-bundler.ts`) fails a build in `buildStart`
+when the running bundler's `this.meta.rolldownVersion` differs from the `VERSION` the config resolves from `rolldown`,
 which Node finds from the config package's place in the building checkout.
 `familyLibraryNodeConfig` carries it,
 every family config lists that build first,
@@ -458,8 +454,7 @@ installed at its own commit,
 bundles the package and holds no such import.
 After `mise run prepare:pnpm:install` in the branch worktree
 (lockfile unchanged,
-no tracked file changed)
-and a forced build of corpus-pass,
+no tracked file changed) and a forced build of corpus-pass,
 the branch build's digest was the gated build's
 (`sha256-tree-v1:ee83b531c14ff55286558920e0b21a0d5c43fda1325ffc4ede74c1bec7d6e2ef`),
 and the relaunch's `START` line carried it.
@@ -490,8 +485,7 @@ No run read the file,
 so no pass was touched.
 
 The katex shim (`package/pnpm-override/shim-katex`,
-added in `47b4634eeb` and landed in `c0d0325899`)
-is a new workspace package,
+added in `47b4634eeb` and landed in `c0d0325899`) is a new workspace package,
 and file-enforcer derives the private registry's config,
 `package/config/pnpr/config.yaml`,
 from the workspace's packages.
@@ -731,8 +725,7 @@ so no cache version moved.
 Later,
 fix round 8:
 the statement of fix round 7
-that both relative-root cases fail at the parent of the fix holds for the pair and not for the
-commit as run.
+that both relative-root cases fail at the parent of the fix holds for the pair and not for the commit as run.
 At `4d0cb07e58` one case fails;
 the other sits in a later top-level suite of the file,
 which a failing earlier suite stops.

@@ -144,8 +144,7 @@ The cases that read hand-built sentences
 (a lost run-off,
 outcomes that do not wait on it,
 swapped outcomes,
-a rewording that keeps every clause)
-pass on both commits as controls for the reader.
+a rewording that keeps every clause) pass on both commits as controls for the reader.
 Sheets are told per round as in B923;
 nothing else about the rounds changed.
 
@@ -202,8 +201,7 @@ context,
 reader-protection scope,
 house-policy wording,
 apparatus kinds,
-consistency labels)
-and the system prompt invariance scan never read them.
+consistency labels) and the system prompt invariance scan never read them.
 
 Both fixtures gain an entry for each:
 `slateSheets()` in `repair/src/rendered-sheets-slates.test-fixture.ts`
@@ -253,8 +251,7 @@ The nits of the fifth re-check:
   and otherwise sends the passage back.
 - The TSDoc line of `SHIPS_A_LEVEL_TIE_ELSE_PRODUCES_AGAIN` that ran past 120 columns is reflowed.
 - The positional word used as a comparative four times in the ledger is reworded to "exceeds",
-  "exceeding" and "greater than"
-  (B922 twice,
+  "exceeding" and "greater than" (B922 twice,
   L3 and L11 of `audit-ledger-repair-lane.md`).
 - The clause reader passed "the wording in place never stays" and "the preferred of those does not ship",
   because the slots found `stays` and `ship`.
@@ -282,10 +279,8 @@ each in its own commit with its reason in the key's TSDoc:
   `aba1f71544` (B928 and B929).
 
 The pinned keys moved with them:
-`863592e7d0` (translate slice without a window)
-and `f973915d8e` (consolidate).
-`git log --extended-regexp -G '_CACHE_VERSION = [0-9]+'` over `c934acc979..373eae358c`
-lists exactly those two commits,
+`863592e7d0` (translate slice without a window) and `f973915d8e` (consolidate).
+`git log --extended-regexp -G '_CACHE_VERSION = [0-9]+'` over `c934acc979..373eae358c` lists exactly those two commits,
 and the control over `8d0929bc42..c934acc979` lists the four of round 5,
 so the query reads the declarations.
 The repair slice (49),

@@ -29,8 +29,7 @@ and the payment-hold suite had the option and a comment saying why.
 
 The rule:
 a fake clock that fakes `clearTimeout`,
-`clearInterval` or `clearImmediate`
-is installed with `shouldClearNativeTimers: true`,
+`clearInterval` or `clearImmediate` is installed with `shouldClearNativeTimers: true`,
 so a clear of a timer made before the clock was installed reaches the real function of the same name.
 A change that moves a suite to a fake clock is gated on the process,
 not only on the suite:
@@ -50,8 +49,7 @@ tests and fixtures included,
 that fakes any of the three clear functions
 (no `toFake` list,
 an empty one,
-or a list that names one of them)
-without the literal `true` for the option,
+or a list that names one of them) without the literal `true` for the option,
 naming the file,
 the line and the first clear function the clock fakes.
 Options the scan cannot read are findings
@@ -94,8 +92,7 @@ and a real timer nobody ends keeps its process alive until it fires.
 A trace of every timer of a second or more,
 taken with an async-hook preload on the model-health-probe suite,
 named those waits in `fake-clock-walk.test-fixture.ts`
-(five timers of 60,000 ms)
-and nothing else (ledger B837).
+(five timers of 60,000 ms) and nothing else (ledger B837).
 The whole `mise run` command of each file took 60.96 s and 61.05 s,
 and 61.78 s and 61.28 s,
 two runs each;
@@ -111,8 +108,7 @@ The check that no real timer is left counts only the timers the fixture made:
 the case gives the fixture a wait figure no other timer of the process holds,
 records with an async hook
 (`node:async_hooks` `createHook`,
-`init` and `destroy`)
-each `Timeout` made with that figure and each end,
+`init` and `destroy`) each `Timeout` made with that figure and each end,
 lets the process turn once for the batched end notices,
 and expects none to be live and at least one to have been made.
 A count of all the process's live timers before and after

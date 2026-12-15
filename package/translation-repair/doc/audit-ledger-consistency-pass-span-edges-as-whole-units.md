@@ -51,8 +51,7 @@ E1 to E4b,
 F0 to F4b,
 G1 to G8,
 M1 to M15,
-N1 to N9)
-and the guard labels of the hand-backs are the sources' own too.
+N1 to N9) and the guard labels of the hand-backs are the sources' own too.
 A path that starts with `src/` is under `package/module/translation-repair/` (moved on 2026-10-18 to the packages under
 `package/translation-repair`).
 Every function,
@@ -70,13 +69,11 @@ The functions and constants named in the landing text of B597 and B598
 `writtenBack`,
 `restoreTypography`,
 `isSpacedScriptWordCharacter`,
-`SINGLE_MARK_LETTERS` and `JOINERS`)
-were found declared in non-test source of the tree `w153` at `277145a862`.
+`SINGLE_MARK_LETTERS` and `JOINERS`) were found declared in non-test source of the tree `w153` at `277145a862`.
 The names that only a review or a hand-back gives
 (test names,
 guard names,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 No line numbers are cited,
 since the tree is still changing.
 
@@ -102,8 +99,7 @@ The chosen words ending in a reference
 (`The dogs&#39; bowl is full. The kittens bowl. A cat naps.`)
 shipped `The dogs&#39; bowl is full. The dogs&#39 bowl. A dogs&#39 naps.`,
 and receiving words ending in one
-(`The cats bowl is full. The dogs&#39; bowl. A cat naps.`)
-shipped `The cats; bowl.`.
+(`The cats bowl is full. The dogs&#39; bowl. A cat naps.`) shipped `The cats; bowl.`.
 The same held for `&rsquo;`,
 `&amp;` and `&nbsp;`;
 a literal `;` was fine.
@@ -207,8 +203,7 @@ The new `src/consistency-edge-units.ts` has `edgeUnitsOf`,
 and `ASCII_PUNCTUATION` moved there from `src/consistency-run-steps.ts`.
 A backslash followed by an ASCII punctuation character as written
 (the `originals` argument,
-so `\’` is no escape)
-is one unit shown as that character,
+so `\’` is no escape) is one unit shown as that character,
 and an ampersand that starts a reference the parser decodes is one unit shown as the parser shows it.
 The decoder is the parser itself:
 `referenceShownAs` parses the lone reference with `parseMdxBody` and takes the text of the paragraph when it differs,
@@ -377,9 +372,7 @@ with the receiving quote `amp; cats` on `The dogs’ bowl is full. See dogs&amp;
 `See dogs&dogs’ now.`
 (E4;
 the `&` is now literal text),
-and with the chosen quote `amp; cats` (E4b)
-`The amp; cats bowl is full. A amp; cats naps.`
-Nothing refused either,
+and with the chosen quote `amp; cats` (E4b) `The amp; cats bowl is full. A amp; cats naps.` Nothing refused either,
 since `&amp;` is not quotation-like.
 The escape twin is the start edge of B591 (F4).
 The author of n151 had written that no judge's quote of whole words starts inside a reference,
@@ -472,8 +465,7 @@ The lead ruled:
 the word test reads shown text
 (a unit as its shown character,
 default-ignorable characters transparent,
-and `&` between two word characters joins them)
-and runs on the final,
+and `&` between two word characters joins them) and runs on the final,
 widened edges.
 
 Fixed by n156.
@@ -488,8 +480,7 @@ An edge cuts a word when the outside continues a word
 or a joiner,
 `&`,
 `-`,
-`'` or the right single quotation mark with a word character beyond it)
-and the edge is a word edge.
+`'` or the right single quotation mark with a word character beyond it) and the edge is a word edge.
 `locateWords` in `src/consistency-fold.ts` calls it on the final edges,
 after `wholeSpanOf` and before `withProvenApostrophes`,
 and a cut gives `{ kind: 'none' }`.
@@ -754,7 +745,6 @@ all of them handles that a reader sees whole:
 `AmbeR_the_anpa` on its own page (3),
 `@Cang_Shan_Jing_Ye` on `GLaDOSister` (4),
 `@qiandao_shi` on `dogesir_` (2),
-`@awxs_2081573566` on `luxuanwen3` (2)
-and `[Collapsar_ndn]` on `luxuanwen3` (2).
+`@awxs_2081573566` on `luxuanwen3` (2) and `[Collapsar_ndn]` on `luxuanwen3` (2).
 The Greek,
 Cyrillic and other letters changed no corpus decision.

@@ -112,8 +112,7 @@ Without the first splice the second is `replaced`,
 and so it is with the first mark beside a letter `x`.
 The connector generator of the fuzz showed it on whole pages:
 of 8,000 markup pages 170 gave a `pairs` reason that was false on the final page
-(equal to the 170 that n144 had seen and not investigated)
-and 148 a made set that was not the largest;
+(equal to the 170 that n144 had seen and not investigated) and 148 a made set that was not the largest;
 of 16,000 pages 336 were false,
 of 12,000 pages with touching connectors 364,
 and the plain generator (4,000 pages) and the markup generator without connectors (8,000) gave none.
@@ -190,8 +189,7 @@ ten children of the hand-built file failed on the old build
 the CJK row and seed 4),
 three cases of the screen file failed,
 and the final hand-built file failed in 14 children.
-The guards G2a (every mark screenable)
-and G2b (any mark with a character inside reads as an edge apostrophe) of n147
+The guards G2a (every mark screenable) and G2b (any mark with a character inside reads as an edge apostrophe) of n147
 are red in five children of the screen file,
 the rows,
 the CJK row and the page of seed 4.
@@ -506,8 +504,7 @@ since the splice is refused for its edge mark before the floors run.
 The guard G3 of n147 (`holdsEdgeMark` back to four marks) is red in the flipped case and the four rows.
 
 The review's table of the readers
-(its part 4 and the re-review's third item)
-found no input on which two readers disagree and a wrong mark ships.
+(its part 4 and the re-review's third item) found no input on which two readers disagree and a wrong mark ships.
 The nearest is the wider quote set of the screen,
 which can only send a splice to a trial.
 One input is worth a note:
@@ -590,8 +587,7 @@ Fixed.
 `cause`,
 `round`,
 the `n` of `'n'` when a straight mark follows,
-and a decade of two digits and an `s`)
-as a whole word with the case folded.
+and a decade of two digits and an `s`) as a whole word with the case folded.
 `'bout`,
 `'twere` and `'nother` are not on it.
 `singleShape` in `src/nested-single-quotes.ts` returns `neither` for it,
@@ -613,8 +609,7 @@ and the controls `'Mio'`,
 `'tisane'`,
 `'emperor'`,
 `'rounders'`,
-`'1990s'` and a straight page left alone)
-and `src/nested-single-quotes.unit.test.ts`.
+`'1990s'` and a straight page left alone) and `src/nested-single-quotes.unit.test.ts`.
 Both fail on the old build,
 and the guard G4 of n147 (`isLeadingElision` always false) is red in the elision case and the row of `'90s`.
 The corpus count flattens each curly single mark of the 92 pages (1,631 marks) to a straight one,
@@ -628,7 +623,6 @@ One unpaired elision newly curls,
 which was left straight and is now `’`,
 as the page holds it.
 Everything else is equal:
-71 marks differ from the original before (63 straight to `’` and 8 `’` to `'`)
-and 70 after (63 and 7).
+71 marks differ from the original before (63 straight to `’` and 8 `’` to `'`) and 70 after (63 and 7).
 In the review's scenarios `'tis` now ships `’tis`
 (it shipped `‘tis` in one of them).

@@ -51,8 +51,7 @@ added in `2f8bcfe93` with no reason given for the two),
 and rewrote the whole run,
 so the words leading into the title went with it:
 in the probe the credits `—— Yunmao, from Afternoon Cat Talk (午后猫语)`
-and `—— Yunmao, sung in Afternoon Cat Talk (午后猫语)`
-both became `—— Yunmao, Afternoon Cat Murmurs (午后猫语)`.
+and `—— Yunmao, sung in Afternoon Cat Talk (午后猫语)` both became `—— Yunmao, Afternoon Cat Murmurs (午后猫语)`.
 At the pin 2 glossed references to a Han heading title stand on the 214 pairable settled pages,
 neither opening with a small letter
 (`b57-gloss-run-census.mjs`).

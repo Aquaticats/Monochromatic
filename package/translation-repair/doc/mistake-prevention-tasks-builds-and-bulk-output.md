@@ -100,14 +100,12 @@ A fixture printing a marker that tooling counts builds the marker when it runs,
 and a new test file's first run is read for markers,
 not only for its exit.
 A background run appends its exit status to its own log
-(`<suite> > <log> 2>&1 || echo "suite exit $?" >> <log>`)
-and is read by its `[FAIL]` markers and that line,
+(`<suite> > <log> 2>&1 || echo "suite exit $?" >> <log>`) and is read by its `[FAIL]` markers and that line,
 never by the task's reported status.
 A command that sets up what a later step uses
 (a worktree,
 a build,
-an install)
-is read by its log before that step starts,
+an install) is read by its log before that step starts,
 and a path an agent is sent to is listed in the call that sends it.
 A scratch scan lists its files from git's index,
 or walks with a bound that skips `node_modules`,
@@ -175,8 +173,7 @@ the rig counted turns of the event loop (fixed in `df2350a6ee`,
 ledger B965 and M299).
 Gate g228 ran beside two rotation sweeps,
 and its `probe.test-unit` step exited 1 with 11 failing built-command cases
-whose stderr carried the line
-`logger internal error: sink verification failed ... Timed out after 5000ms`.
+whose stderr carried the line `logger internal error: sink verification failed ... Timed out after 5000ms`.
 The step run alone in the same tree passed 296 cases with none failing (ledger M309).
 An install on the current main rewrote `pnpm-lock.yaml` in the gate trees `tr-g227` and `tr-g228`,
 149 changed lines in the first and a 229-line diff in the second.

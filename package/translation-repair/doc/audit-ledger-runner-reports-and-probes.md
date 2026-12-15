@@ -697,8 +697,7 @@ none of the seven files changed since the run's build.
   Dropping the rounds would admit on one signature,
   which the decision forbids.
 - Inside `classifyInsertionCoverage` (`insertion/src/corpus-run/insertion-coverage-model.ts`,
-  lines 200 to 217)
-  the bound admits a tail row only when `row.verdictKind` is `absent` or `split`.
+  lines 200 to 217) the bound admits a tail row only when `row.verdictKind` is `absent` or `split`.
   A row the majority found `carried` goes to `carried`
   (not inserted;
   folded into a neighbour by `pass-carried-fold.ts`,
@@ -779,8 +778,7 @@ Open for the owner:
 ending a round when its outcome is fixed.
 Most of the 712 s is straggler grace
 (`STRAGGLER_GRACE_MS` and `grace.roundMs`,
-`doc/decision/translation-repair-straggler-grace.md`)
-spent after the tail outcome was already certain.
+`doc/decision/translation-repair-straggler-grace.md`) spent after the tail outcome was already certain.
 For a tail row the bound admits,
 the outcome is `admitted` unless `anchoredAny >= floor(asked/2)+1` (carried or partly-carried) or the quorum fails.
 With 6 asked (a majority of 4) the outcome is fixed as soon as `anchoredAny + unheard < 4`:

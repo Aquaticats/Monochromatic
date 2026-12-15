@@ -112,8 +112,7 @@ in the order the reply is written:
   then `archive` where the contest wants one.
   Three sheets share it:
   the lane contest (`lane-contest-wire.ts`),
-  the consolidation gate (`consolidate-gate-wire.ts`)
-  and the polish gate (`consolidation-polish-gate-wire.ts`).
+  the consolidation gate (`consolidate-gate-wire.ts`) and the polish gate (`consolidation-polish-gate-wire.ts`).
 - the select ballot (`adjudication/src/candidate-select-wire.ts`):
   `reason`,
   then `best`.
@@ -451,8 +450,7 @@ the cache files,
 the stored ballots,
 the artifacts and the ledgers keep the old spelling,
 so a record written before reads as it did and no reading under two spellings (as B107 did) is needed.
-The mapping functions are
-`readConsistencyBallotWire` and `readConsistencyChoiceWire` (`consistency`),
+The mapping functions are `readConsistencyBallotWire` and `readConsistencyChoiceWire` (`consistency`),
 the readers in `lane-contest-wire.ts`,
 `consolidate-gate-wire.ts` and `consolidation-polish-gate-wire.ts`,
 the introduced-defect screen,

@@ -24,8 +24,7 @@ Measured on 2026-09-27:
 759 of 8,788 recorded checker readings over 403 run directories resolved on one cast ballot,
 756 inside a selected patch.
 The checker benchmark (85 settled fixes,
-and the same 85 issues against the unchanged archive text)
-scored the bench that dominant reading seated,
+and the same 85 issues against the unchanged archive text) scored the bench that dominant reading seated,
 `gemma-4-26b-a4b-it` and `google.gemma-4-e2b` with Qwen3.8-27B unserved,
 at 35 fixes resolved and 9 unchanged texts wrongly resolved;
 the all-wet bench scored 82 and 4,
@@ -116,8 +115,7 @@ with damage (a footnote lost on a quotation-mark claim,
 MDX braces lost on mistranslation claims).
 The damage this finding names (a gloss dropped,
 a handle and a name replaced,
-an attribution deleted)
-is prose inside the licensed quote,
+an attribution deleted) is prose inside the licensed quote,
 which no markup gate sees,
 so what the gate should protect inside a quote is a design choice,
 not a measurement.
@@ -328,8 +326,7 @@ both sheets define the scale,
 minor,
 major and critical after MQM
 (<https://www.themqm.org/guidance/values-and-scores/>,
-read 2026-09-28)
-and neutral in the pipeline's own words,
+read 2026-09-28) and neutral in the pipeline's own words,
 since MQM's neutral marks a spot where "a different solution is warranted";
 the critic is told a claim naming nothing wrong is no issue;
 the panel votes such a claim unsupported,
@@ -363,8 +360,7 @@ rides inside repair 34 and refine 5,
 `e8d906387`).
 `DECLARED_IDENTITY_RULES` now says a footnote marker in either document points to the note line with that label
 and what the note says stands at that marker,
-so content the ORIGINAL states inline and the TRANSLATION's own note
-carries at its marker is not omitted,
+so content the ORIGINAL states inline and the TRANSLATION's own note carries at its marker is not omitted,
 nor the reverse;
 the note lines stay vocabulary evidence otherwise.
 The red guard's editor case first failed for a second reason (the editor states these rules only when the page
@@ -376,8 +372,7 @@ The translate lane's sheets carry the note lines with no framing rule at all,
 and no evidence yet says they misread them,
 so the clause stays on the repair sheets.
 The audit said no sheet shows footnote definitions,
-so a slice citing `[^5]` read as if the attribution
-the note carries were dropped (sh2 slices 33 and 37).
+so a slice citing `[^5]` read as if the attribution the note carries were dropped (sh2 slices 33 and 37).
 That was never checked against a rendered sheet,
 and it is false:
 `entry-notes.ts` has carried every footnote definition of both documents,
@@ -422,8 +417,7 @@ which fits the framing story and fits some of them being legitimate;
 they are not the fix's yield.
 
 The reverted change (`b0dd42341` to `13b936c90`,
-seven commits over 21 files) ended each slice's fidelity window
-with the definitions it cites from outside the window,
+seven commits over 21 files) ended each slice's fidelity window with the definitions it cites from outside the window,
 first from the slices,
 then from each whole document.
 Its wire guard passed with every lane's documents replaced by the empty string or by the other side's text,
@@ -514,8 +508,7 @@ Status:
 fixed in `3bed8241d` (guard `11c1e92d8`;
 mutation checked with a control).
 `damageClaimLinesBySlice` read every chunk's accuracy probe,
-so XingZ6014 slice 3 showed the judges damage quoting "she came out as trans"
-that the repair candidate,
+so XingZ6014 slice 3 showed the judges damage quoting "she came out as trans" that the repair candidate,
 the archive after a lost patch,
 never carried.
 The accuracy repair's claims now need `accuracyPatchSelected`;
@@ -540,8 +533,7 @@ Now such a ballot is unreadable and the recovery round re-asks its seat;
 a ballot usable on some claims is still heard,
 since the artifacts record 388 missing verdicts,
 142 unknown votes and 104 off-sheet numbers inside otherwise usable ballots,
-and requiring whole ballots
-would discard those votes.
+and requiring whole ballots would discard those votes.
 Mutation checked with a control:
 restoring either wire guard alone fails its stage test.
 Rides inside `SLICE_CACHE_VERSION` 33 and `REFINE_CACHE_VERSION` 5.
@@ -708,8 +700,7 @@ and the dispute line blamed the checkers for every refused stand-in.
     A refused dispute names its refusal
     (withdrawn at assembly,
   the archive's own wording,
-  or unconfirmed by the checkers)
-    in the log line and in the refused-wording finding a translate author reads,
+  or unconfirmed by the checkers) in the log line and in the refused-wording finding a translate author reads,
     which also said the checkers had not confirmed a withdrawn slice's text.
     A stand-in identical to the archive is now refused whatever the checkers voted.
     Measured over every artifact (`l12e-census.mjs`):
@@ -761,8 +752,7 @@ and two claims beyond the audit's were wrong too.
     `heardCriticIds` said it was "what it was asked";
   it is who was heard.
 - `repair-contract.ts`:
-  `nonTranslationStanding` said the slice "shipped unchanged"
-    and fed a "document-level block";
+  `nonTranslationStanding` said the slice "shipped unchanged" and fed a "document-level block";
   the dominance finding reports and blocks nothing.
 - `house-policy.ts`:
   the measuring sheets were said to decide nothing that ships;
@@ -784,8 +774,7 @@ and two claims beyond the audit's were wrong too.
     the quorum is a retry target,
   and a gather short after every round proceeds on what it heard.
 - `preservation-check.ts` and the version 12 note in `repair-slice-key.ts`:
-  the token gate was described as
-    what rejects damaging edits;
+  the token gate was described as what rejects damaging edits;
   L4 measured that it sees almost nothing,
   since envelopes are the licensed quotes.
 - The dispute header (`archive-dispute.ts`) and the damage-evidence note (`repair-damage-evidence.ts`)
@@ -803,8 +792,7 @@ found while fixing L13.
 on the reading that such a slice shipped deliberately untouched.
 Question 3,
 answer B (`doc/decision/translation-repair-question-answers.md`,
-2026-08-16)
-keeps critics as evidence "rather than deciding anything" and removes every early return they owned,
+2026-08-16) keeps critics as evidence "rather than deciding anything" and removes every early return they owned,
 and `05ff9791e` removed the repair lane's the same day;
 this one was left,
 and `refine-slice-settle.unit.test.ts` was written on 2026-08-24 to defend it on the stale reading.

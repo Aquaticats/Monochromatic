@@ -145,8 +145,7 @@ and each task sets it to its own name.
   A root the filesystem refuses to resolve
   (a path through a file,
   a loop of links,
-  a directory the process may not enter)
-  does not end the audit:
+  a directory the process may not enter) does not end the audit:
   it counts as not reaching the runs root,
   one warning is logged with the root,
   the filesystem's code and the failure's text,
@@ -226,8 +225,7 @@ Build before testing:
 `mise run //package/translation-repair/slice-cache:build` builds this package,
 and the library build keeps family siblings external,
 so this package's built entry imports the siblings' built entries.
-Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in
-`package.json`,
+Its `build:js:node` task therefore declares `depends` on the `build:js:node` of every sibling listed in `package.json`,
 and the siblings build first.
 
 Run the tests with `mise run //package/translation-repair/slice-cache:test:unit`,

@@ -160,8 +160,7 @@ and its line said it could not be fetched.
 
 The fix:
 `readCachedReference` reads through `cacheFileText`,
-takes the parse failure as data and misses with
-`cached reference at <path> does not parse as JSON; ignoring it`,
+takes the parse failure as data and misses with `cached reference at <path> does not parse as JSON; ignoring it`,
 so the page is bought once and its file replaced;
 a path that is there and cannot be read raises `CacheFileUnreadableError`,
 which rejects the block before anything is bought
@@ -263,8 +262,7 @@ The scratch copy of a picture was `asset.` plus its extension,
 and the decoded copy was `asset.png`,
 so for a `.png` asset the two were one file.
 The fallback decoder rewrote its own input,
-and a first decoder that wrote part of its output before failing
-left the fallback to decode what it wrote.
+and a first decoder that wrote part of its output before failing left the fallback to decode what it wrote.
 The red case scripts a first decoder that writes garbage to its target and exits 1:
 the reading came back as the garbage,
 32 characters taken as text.
@@ -377,8 +375,7 @@ fixed in `2d5141018`.
 Found on 2026-10-05 by the audit of B134,
 and confirmed on the build of `e300e6c33`.
 `readBaselineCensus` (`corpus-run/coverage-census-input.ts`),
-`bundleScriptsOf` (`corpus-run/coverage-file.ts`)
-and `readSourceMap` (`corpus-run/coverage-lines.ts`)
+`bundleScriptsOf` (`corpus-run/coverage-file.ts`) and `readSourceMap` (`corpus-run/coverage-lines.ts`)
 each ran `JSON.parse` bare,
 while each `@throws` promises its own class for a file that does not read.
 Over text cut short each threw `SyntaxError: Unterminated string in JSON at position 22 (line 1 column 23)`,
@@ -392,8 +389,7 @@ was written by a plain `writeFile` in `corpus-run/coverage-census.ts`,
 which truncates before it writes.
 
 The fix:
-each reader takes the parse failure as data (`parseModelJson`)
-and throws its own class with `says: 'it is not JSON'`,
+each reader takes the parse failure as data (`parseModelJson`) and throws its own class with `says: 'it is not JSON'`,
 so the refusal names the file and quotes nothing;
 `reportCensus` writes `census.json` through `writeFileAtomic`.
 `path` and `says` were already named parts of the marker inventory.
@@ -460,8 +456,7 @@ and measured here.
 and wrote the holder into it after,
 and `lockRunsDir` takes over a lock it cannot read,
 since a pass killed between the two leaves exactly that.
-A second starter arriving between the create and the write
-read the live holder's empty lock as unreadable,
+A second starter arriving between the create and the write read the live holder's empty lock as unreadable,
 moved it aside,
 claimed its own,
 and both passes held the directory:
@@ -486,8 +481,7 @@ A runs directory on a filesystem without hard links now refuses the lock with th
 Recurrence:
 `mistake-prevention.md`,
 "Files a later run reads back":
-a lock another process may read as abandoned
-appears with its content already in it.
+a lock another process may read as abandoned appears with its content already in it.
 
 ## B183: an unreadable census baseline reached the command as the read's own error
 
@@ -495,8 +489,7 @@ Fixed in `ab11a69d6`,
 its cases in the same commit,
 since they call the reader the fix adds.
 
-Found on 2026-10-05 (UTC)
-by the agent that fixed B163,
+Found on 2026-10-05 (UTC) by the agent that fixed B163,
 under its other observations.
 `runCoverageCensus` (`corpus-run/coverage-census.ts`) read each `--baseline` file with `readFile`,
 so a path that is not there or is a directory raised Node's `ENOENT` or `EISDIR` error unchanged,
@@ -676,8 +669,7 @@ to rule on or fix after `8206fa5c6`:
 the verifier counts a page's length in UTF-16 units and calls them characters;
 a request-operation `FidelityReferenceError`
 (an unknown entry,
-`--context`)
-prints as a fault at exit 5;
+`--context`) prints as a fault at exit 5;
 the unpaired census ranks entries by unpaired source characters alone;
 a suite that exits 0 with no pass prints a census of nothing.
 
@@ -792,8 +784,7 @@ and `reload a save file<rt>OVERLOAD</rt>` with `OVERLOAD`.
 The reader in `src/corpus-run/artifact-two-lane-read-consistency-span-located.ts`
 calls `locateWords` on the quote with `apostrophes: 'outside'`
 and throws `ArtifactParseError`
-("a slot that stands exactly once in the words of its quote")
-when the answer is not `once`.
+("a slot that stands exactly once in the words of its quote") when the answer is not `once`.
 The shown-edge test already ran inside that call (n156),
 and n159 widened what it refuses (`cutsShownWord` in `src/consistency-shown-edge.ts`,
 reached from `locateWords` in `src/consistency-fold.ts`),

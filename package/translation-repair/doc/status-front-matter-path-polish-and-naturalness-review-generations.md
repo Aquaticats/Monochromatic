@@ -43,8 +43,7 @@ and body consolidation reintroduced several literal collocations after repair la
 Mechanical agreement therefore remains necessary and insufficient.
 
 Metadata validation now compares contributor attribution at same YAML path
-and preserves established target spelling after
-`, by `;
+and preserves established target spelling after `, by `;
 translate,
 contest,
 consolidation,

@@ -60,8 +60,7 @@ The groups that follow name the main ones.
   `sorted-number-sets.test-fixture.ts` renders index sets as sorted arrays,
   and `element-reads.test-fixture.ts` counts how often a list's elements are read.
   `han-findings.test-fixture.ts`,
-  `destination-address-texts.test-fixture.ts` and `consistency-marks-reading.test-fixture.ts` hold texts and
-  readings.
+  `destination-address-texts.test-fixture.ts` and `consistency-marks-reading.test-fixture.ts` hold texts and readings.
 - Corpus-run fixtures:
   the `corpus-run/` directory holds fixtures for the runners and reports,
   such as `console-log-capture.test-fixture.ts`,

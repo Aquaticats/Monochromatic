@@ -330,13 +330,10 @@ By the agent's probes against the base build,
 with a print added to each test file and the file restored after,
 the displacement probe logged Tabby before Mittens,
 and the settled audit logged tabby's `characters=64` before mittens' `characters=77`;
-the cases
-"LOGS EACH ENTRY IT SKIPS IN THE ORDER THE ENTRIES ARE LISTED when the later entry's carve ends first,
-so two walks over one archive log the same lines"
-and
+the cases "LOGS EACH ENTRY IT SKIPS IN THE ORDER THE ENTRIES ARE LISTED when the later entry's carve ends first,
+so two walks over one archive log the same lines" and
 "LOGS WHAT EACH PAGE CITES IN BUYING ORDER when the later page's read ends first,
-so two runs over one archive log the same lines"
-fail there.
+so two runs over one archive log the same lines" fail there.
 
 The fix:
 the members return what they found,
@@ -400,11 +397,9 @@ and `reportStandings` prints every line once all reads settle,
 in the order the directories were named and their artifacts listed.
 The listing's "no artifacts under" lines have no red of their own,
 since two failed listings end together;
-the run case
-"SAYS WHY EACH NAMED DIRECTORY COULD NOT BE LISTED,
+the run case "SAYS WHY EACH NAMED DIRECTORY COULD NOT BE LISTED,
 in the order they were named,
-and returns 1 over no artifact"
-pins their order.
+and returns 1 over no artifact" pins their order.
 The editor runner barrel names the new modules;
 the key in `caught-value-text.unit.test.ts` and two entries of `promise-combinators-in-order.unit.test.ts` follow them.
 
@@ -432,8 +427,7 @@ Found on 2026-10-11 (UTC) as the open item B410 recorded for `citedReferenceBloc
 and beside it for `workTitleLookupLines`.
 Each lookup wrote its `REFERENCE` line,
 its page that could not be fetched
-or its failed lookup
-from inside its member,
+or its failed lookup from inside its member,
 as the member ended,
 and the cited-reference case hid it by sorting.
 With a later page or title ending first,
@@ -512,8 +506,7 @@ Fixed by n166.
 - The editor lane and run tests pin the six old seats again by injection,
   and not by the prompt:
   `StageSettings.editorBenchStart` (an optional number,
-  read in `src/repair-editor-stage.ts`)
-  goes through `gatherStageVoices` and `rotatedBench` as their `start`,
+  read in `src/repair-editor-stage.ts`) goes through `gatherStageVoices` and `rotatedBench` as their `start`,
   and `runEditorCalibrate` forwards it.
   No production launch gives it,
   so production still rotates by prompt.
@@ -752,8 +745,7 @@ registered with `module.registerHooks` and imported with `node --import`
 (synchronous in-thread hooks,
 stability 1.2,
 release candidate,
-in the Node documentation read on 2026-10-21 (UTC)
-for Node 26.12.0).
+in the Node documentation read on 2026-10-21 (UTC) for Node 26.12.0).
 The salt travels in the loader's own URL (`...rotation-salt-hooks.test-fixture.ts?salt=3`),
 so no production source reads the environment,
 and the loader writes nothing to the standard output or standard error of the process under test.
@@ -785,8 +777,7 @@ each by taking one pin out of a test and putting it back:
 - `stage-quorum.unit.test.ts`,
   "counts exactly half of an even roster as quorum",
   without the `fanOut: 'whole-bench'` of `38b8c172b8`:
-  the sweep reported `FAIL under salts 2, 3, 6, 7`
-  with the case's file and tags,
+  the sweep reported `FAIL under salts 2, 3, 6, 7` with the case's file and tags,
   the salts this entry names for the case,
   no other salt failed it,
   and the task exited 1.
@@ -915,8 +906,7 @@ found by the rotation sweep.
 
 What the sweep showed:
 `package/translation-repair/translate-stage/src/translate-runoff-line.unit.test.ts`
-failed under rotation salts 2 and 6 of
-`mise run //package/translation-repair/source-scan:test:rotation-sweep`,
+failed under rotation salts 2 and 6 of `mise run //package/translation-repair/source-scan:test:rotation-sweep`,
 with `expected 'judged' to equal 'declined-indecision'` at lines 328 and 349.
 It passed under the other salts of the sweep.
 

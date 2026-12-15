@@ -19,8 +19,7 @@ in
 [Audit ledger: the consistency pass, the fixes of the eighth review and the oracle residue](audit-ledger-consistency-pass-fixes-of-the-eighth-review-and-the-oracle-residue.md).
 The rounds after them are filed in
 [Audit ledger: the consistency pass, parse boundaries, the letter test and the proof's page](audit-ledger-consistency-pass-parse-boundaries-letter-test-and-proof-page.md),
-[Audit ledger: the consistency pass, the ninth review](audit-ledger-consistency-pass-ninth-review.md)
-and
+[Audit ledger: the consistency pass, the ninth review](audit-ledger-consistency-pass-ninth-review.md) and
 [Audit ledger: the consistency pass, the independent oracle and the rules for marks](audit-ledger-consistency-pass-independent-oracle-and-mark-rules.md).
 The seventh review is filed in
 [Audit ledger: the consistency pass, the page-wide proof, forms, floors and limits](audit-ledger-consistency-pass-page-wide-proof-forms-floors-and-limits.md).

@@ -24,8 +24,7 @@ A replacement for a slice the page lacks was taken with the archive read as empt
 A row that names a slice is read through the reader that refuses a slice the page does not hold.
 
 The rule:
-pair two lists by position only where they carry the same count
-at the level the positions are read:
+pair two lists by position only where they carry the same count at the level the positions are read:
 per slice where positions are read per slice,
 and per slice as well where a page-wide position runs through slices,
 since equal totals can hide a shift.

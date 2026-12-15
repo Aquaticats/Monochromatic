@@ -203,8 +203,7 @@ and `src/unwrap-container.ts` kept three,
 two of them the refused container's fragment arms
 (a fragment's name,
 which the MDX extension writes as null,
-and `<>` in the message)
-and one a container whose children are not a list.
+and `<>` in the message) and one a container whose children are not a list.
 Cases for all three followed,
 and a census of their test file against this baseline reads the three as ran and `src/model-card-derive.ts`,
 the untouched control,

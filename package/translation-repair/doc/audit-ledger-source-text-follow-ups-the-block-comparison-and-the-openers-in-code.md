@@ -94,8 +94,7 @@ What each finding came to:
 `readingDifferenceOf` still answers `same`,
 `differs` or `undecided` for a run written as literal text,
 and a text whose two accounts agree is `same` and says nothing.
-Where they do not agree and no footnote range the two readings disagree on starts inside a block quote or a list
-item,
+Where they do not agree and no footnote range the two readings disagree on starts inside a block quote or a list item,
 the answer is `differs`,
 as before.
 Where such a range exists,
@@ -176,8 +175,7 @@ as the re-check measured it on a copy of each tree:
   so none of its five cases was red for its reason.
   Of the three cases of `source-reading-defect.unit.test.ts` one fails for the stated reason
   (`expected [] to deeply equal ['source-reads-differently']`) and two pass.
-  The statement of the fourth round that the comparison's behaviour was red first holds for that one composition
-  case.
+  The statement of the fourth round that the comparison's behaviour was red first holds for that one composition case.
 - `dedb7886c0`:
   the tests of `container-footnote-ranges` and `gfm-math-body` were written with the code.
   Against the parent both files fail to load,
@@ -297,8 +295,7 @@ Of the 1174 undecided texts of the fourth round,
 54 are `differs` (the footnote was not the whole difference) and the rest stay `undecided`.
 
 On false positives:
-a `differs` reported by the new block rule is the only new kind of report that a text reading the same could
-receive,
+a `differs` reported by the new block rule is the only new kind of report that a text reading the same could receive,
 since the other answers are fixed by the oracle of the whole text.
 There are 54 such texts.
 Asked block by block on its own (encoded alone),
@@ -323,8 +320,7 @@ so the text stays undecided and is reported.
 
 The pinned clone `one-among-us/data` at `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`,
 read with `git cat-file` and never written,
-by a scratch script that listed the blocks of each file and counted the
-openers and the comparison's answers
+by a scratch script that listed the blocks of each file and counted the openers and the comparison's answers
 (the script and its output are not kept in the repository;
 the unit was capped with `MemoryMax=4G` and `CPUQuota=200%`).
 Counts only;
@@ -497,8 +493,7 @@ semicolon,
 colon and full stop).
 The second run found one phrase pointing by position and one more TSDoc before a statement.
 
-The commit-message slips of the third and fourth rounds that the re-check found beyond the list of the fourth
-round,
+The commit-message slips of the third and fourth rounds that the re-check found beyond the list of the fourth round,
 none corrected on the remote and nothing posted:
 
 - `e9a4920bcf`,

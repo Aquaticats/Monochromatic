@@ -61,8 +61,7 @@ removing the flag from the validation call turned both red at their `mayShip` an
 The same family was checked across the package:
 every other production `validateTranslatedSlice`,
 `laneTextsForSlate`,
-`repairInvalidCandidates` and
-`buildTranslateMessages` caller passes `lineStructured`,
+`repairInvalidCandidates` and `buildTranslateMessages` caller passes `lineStructured`,
 the two front-matter calls in `lane-contest-eligibility.ts` return before any line check,
 and `corpus-run/translate-probe.ts`,
 the translate-first prototype of `f87dda263` still runnable as the `translate-probe` task,
@@ -129,8 +128,7 @@ Found as:
 `corpus-run/pass-reseat.ts` and `corpus-run/pass-consolidate.ts` only wait.
 The fourth stage of one family:
 classes one hundred three,
-one hundred nine and one hundred thirteen
-fixed re-seating for one repair stage at a time.
+one hundred nine and one hundred thirteen fixed re-seating for one repair stage at a time.
 The per-slice hook now reads the seats while a hold runs for either lane and keeps each lane's latest roster;
 the lanes driver passes a translate roster through,
 and `translateDocument` seats the slice on it
@@ -141,8 +139,7 @@ The consolidation half waits on a design:
 `consolidateRunShape` folds the roster into every key once,
 so per-slice seating there must fold each slice's bench into its key.
 Measured 2026-09-28 (`~/temp/agent/audit-glossary-fix/h5-census.mjs`):
-no hold began inside a consolidation phase
-in any TianqiChen666 run (9 holds in 20 logs,
+no hold began inside a consolidation phase in any TianqiChen666 run (9 holds in 20 logs,
 none inside),
 against 983 inside in 25 of 4,121 logs overall.
 
@@ -310,15 +307,12 @@ Where the archive renders a passage,
 its English anchors every slice;
 where it does not (a partial archive,
 as XingZ60's poem),
-a term the original repeats
-reaches each slice's bench with nothing saying how the others rendered it.
+a term the original repeats reaches each slice's bench with nothing saying how the others rendered it.
 The page-name glossary covers names and linked titles the archive pairs,
-and the rendering glossary covers
-dictionary words someone has entered;
+and the rendering glossary covers dictionary words someone has entered;
 a coined or rare term outside both can ship in as many forms as slices.
 H9's entry closes the one instance read;
-the general mechanism waits on a measurement of how often
-a repeated term ships in more than one form.
+the general mechanism waits on a measurement of how often a repeated term ships in more than one form.
 Measured 2026-09-28 (`~/temp/agent/audit-glossary-fix/h16-count.mjs`,
 `h16-terms.mjs`):
 42 entries have a settled artifact,
@@ -360,8 +354,7 @@ XingZ60 carries 6 of them.
 Decided 2026-09-28 for quality,
 against no ruling:
 the preparation settles one English rendering per such span once per page,
-asking its roster
-through the hook the attestation uses (X12),
+asking its roster through the hook the attestation uses (X12),
 cached,
 and carries it as evidence lines after the page-name block;
 it restores and enforces nothing,
@@ -398,8 +391,7 @@ Mutation checked with a control:
 then the full suite (0 FAIL);
 the three left (a nested HTML heading read whole,
 the key dropping its version,
-the key naming the starting roster)
-had guards that could not fail,
+the key naming the starting roster) had guards that could not fail,
 and `5f64cbe91` makes each fail,
 all three caught on the second run.
 X16 corrects one line of the `h16-count.mjs` measurement:
@@ -492,8 +484,7 @@ and within a page each name-like token ships in one casing.
     and treat an inline `-c` script as the heredoc slip in another form.
     During P1 the do-nothing placeholder came back as a background `sleep 1` while a mutation run finished.
 - A census read logs it should not have (QIV):
-  the first P7 card ratios and P1 counts read every `.log`
-    under the agent directory,
+  the first P7 card ratios and P1 counts read every `.log` under the agent directory,
   where unit-test suites and prototype test logs carry fixture `SPEND` and stream lines;
     mimo's median moved from 126 to 93 once kept to pass-run logs.
     Prevention:
@@ -563,8 +554,7 @@ Every publish-time content check (front matter,
 archive original,
 contributor names,
 destinations,
-headings)
-now runs through `corpus-run/publish-defects.ts`:
+headings) now runs through `corpus-run/publish-defects.ts`:
 its own refusal becomes a defect that is logged and printed as a `DEFECTS` line beside the tally,
 anything else it throws still stops the entry,
 and the page ships.

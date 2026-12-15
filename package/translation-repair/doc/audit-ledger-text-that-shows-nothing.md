@@ -16,8 +16,7 @@ The checks deciding whether a model's wording or reason said anything asked `tri
 which removes ECMAScript whitespace and keeps every invisible character that is not whitespace.
 The intake fold (`invisible-variants.ts`) removes the soft hyphen (`U+00AD`),
 the zero-width space (`U+200B`),
-the word joiner (`U+2060`)
-and the byte order mark (`U+FEFF`),
+the word joiner (`U+2060`) and the byte order mark (`U+FEFF`),
 and `trim()` keeps all of them but `U+FEFF`.
 Measured on the build from before the fix
 (`t8b6-blank-slate-probe.mjs` in the audit's scratch folder):
@@ -50,8 +49,7 @@ Fix:
 `rendersAsNothing` (`renders-as-nothing.ts`) reads a text as nothing when every code point is Unicode White_Space,
 Default_Ignorable_Code_Point
 (`DerivedCoreProperties.txt`,
-Unicode 18.0.0)
-or a control,
+Unicode 18.0.0) or a control,
 one code point at a time,
 and every one of those checks asks it:
 the translator and repair reply guards,
@@ -75,8 +73,7 @@ every route to it passes one of the reply guards first,
 or the lane offer's check,
 and a reply guard's refusal is the designed re-ask.
 The census of the package's 154 lines calling `trim()`
-(`t8b6-b40-trim-census.txt`)
-left the rest,
+(`t8b6-b40-trim-census.txt`) left the rest,
 which read parsed values,
 settings,
 corpus text
@@ -110,8 +107,7 @@ so the cache-account audit before a launch takes this change beside B36 to B39.
 
 Red in `0938d6a21`,
 fixed in `9ff566830`.
-Found on 2026-10-05 (UTC) by an independent reviewer
-reading the cases the MiMo trial added,
+Found on 2026-10-05 (UTC) by an independent reviewer reading the cases the MiMo trial added,
 one of which asserted the wrong result as the intended one;
 it was reproduced on the built package before anything changed.
 The trial changed neither production file
@@ -119,8 +115,7 @@ The trial changed neither production file
 the defect is older than the trial.
 
 A prober's claim of introduced damage quotes one of two sides,
-wording the edit added (`evidence`)
-or wording it dropped (`omittedText`),
+wording the edit added (`evidence`) or wording it dropped (`omittedText`),
 and `screenEvidence` (`introduced-defect-screen.ts`) decides which by the screened text of each.
 Two readers decided again,
 by whether the raw `omittedText` was the empty string:
@@ -191,8 +186,7 @@ Recurrence:
 Red in `806039cb1`,
 fixed in `2b789a4ae`.
 
-Found on 2026-10-05 (UTC)
-by a census of every blankness test in the package's production source,
+Found on 2026-10-05 (UTC) by a census of every blankness test in the package's production source,
 after B128.
 The fixing agent read the 25 wire modules field by field,
 swept the source for the comparisons,
@@ -301,8 +295,7 @@ once,
 and every later reader
 (`archive-replacement-candidates.ts`,
 `corpus-run/archive-block-repair.ts`,
-`archive-block-selection-evidence.ts`)
-reads what was decided.
+`archive-block-selection-evidence.ts`) reads what was decided.
 The shape floor throws `unreachable:` on a revision that is blank and not empty.
 One assertion went with it:
 that a revision of three spaces is withheld,

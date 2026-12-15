@@ -158,8 +158,7 @@ caught the same day,
 by a wire guard's surviving mutants;
 reverted in `80a18dd53`.
 L5's footnote item said no sheet shows footnote definitions,
-and seven commits over 21 files threaded
-whole-document footnote definitions into every lane's window on that premise.
+and seven commits over 21 files threaded whole-document footnote definitions into every lane's window on that premise.
 One rendered sheet refutes it:
 every footnote definition of both documents has been on every sheet since `12ed82cee`.
 The wire guard's fixture case checked the window,
@@ -671,8 +670,7 @@ The read made three claims from less than the record held:
   read without the retry lines and without the `runOff` of the artifact.
   The first ask split its 3 usable ballots one to each of three places.
   The first window of the run-off heard 2 of 4 seats (the "no quorum" line),
-  the retry asked the other two seats (log line 9552)
-  and heard 2 of 2 (log line 9562),
+  the retry asked the other two seats (log line 9552) and heard 2 of 2 (log line 9562),
   and the recovery round re-asked the two refused seats whose votes were surplus.
   The `runOff` of the artifact holds Qwen,
   Kimi and minimax for OCCURRENCE 3 and deepseek for OCCURRENCE 2,
@@ -717,8 +715,7 @@ in the hand-back of the agent that prototyped the shared analysis for the lint p
 The summary said "6751 cross-project shared hits".
 The lead summed the agent's own counter files
 (`w177-notes/sum-verify.ts`,
-family `vfinal-family`)
-and they total 6,628.
+family `vfinal-family`) and they total 6,628.
 The gap is 123,
 and the notes do not say which count the summary used.
 
@@ -773,8 +770,7 @@ five in the run-off recount
 the run-off quorum,
 the counting against the finalists only,
 and the finalists count and labels checks,
-each with a fixture that only that check refuses)
-and four in the reader of an unlocated reason
+each with a fixture that only that check refuses) and four in the reader of an unlocated reason
 (the old reading of the ballots,
 candidates only,
 any span,
@@ -925,8 +921,7 @@ whose pathspec listed `README.md`;
 the docs commit touched no file of `config-rolldown`.
 The lead wrote the body from the plan of the change,
 not from what was staged,
-and caught it afterwards when the commit's file count
-was one short of the paths the body named.
+and caught it afterwards when the commit's file count was one short of the paths the body named.
 
 Prevention:
 before a commit lands,

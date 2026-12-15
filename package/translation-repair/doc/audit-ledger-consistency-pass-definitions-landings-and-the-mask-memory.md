@@ -9,8 +9,7 @@ read an edit-region fragment where it lands in its slice (B610)
 and share one memory of the prose masks they built (B611).
 This file holds the three findings of the review of n159 about those readers:
 the definitions that the shared reader still misses (B620),
-a fragment landing outside its slice (B621)
-and a text that could read another text's mask (B622).
+a fragment landing outside its slice (B621) and a text that could read another text's mask (B622).
 B620 is open.
 B621 and B622 are fixed by n161 and landed on 2026-10-15 with the tests `5fe3173cc5` and the code `277145a862`.
 It also holds two later findings,
@@ -31,17 +30,12 @@ are filed in
 The other findings of the same review are filed in
 [Audit ledger: the consistency pass, what the word test reads as shown](audit-ledger-consistency-pass-what-the-word-test-reads-as-shown.md)
 (B616 to B619),
-[Audit ledger: files a later run reads back](audit-ledger-files-a-later-run-reads-back.md)
-(B624),
-[Audit ledger: comments, TSDoc and source text](audit-ledger-comments-tsdoc-and-source-text.md)
-(B625)
-and
-[Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md)
-(B626).
+[Audit ledger: files a later run reads back](audit-ledger-files-a-later-run-reads-back.md) (B624),
+[Audit ledger: comments, TSDoc and source text](audit-ledger-comments-tsdoc-and-source-text.md) (B625) and
+[Audit ledger: test cases that cannot fail](audit-ledger-test-cases-that-cannot-fail.md) (B626).
 
 Written on 2026-10-15 (UTC) from the review of n159 (`s231/review.md`),
-the hand-backs of n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`)
-and the lead's notes of that day.
+the hand-backs of n159 (`s230/handback-n159.md`) and n161 (`s232/handback-n161.md`) and the lead's notes of that day.
 B635 is written from the review of n162 (`s233/review.md`) and the hand-back of n166 (`s237/handback-n166.md`),
 and B647 from the hand-back of n169 (`s240/handback-n169.md`),
 the briefs and commit messages of n173,
@@ -67,8 +61,7 @@ by one search of declarations on the day of writing.
 The names that only a review or a hand-back gives
 (test names,
 guard names,
-the names of probes and the names of logs)
-were not searched.
+the names of probes and the names of logs) were not searched.
 No line numbers are cited,
 since the tree is still changing.
 
@@ -297,8 +290,7 @@ and is red only when the whole check is removed (`s237/mut-a2.log`).
 
 Recurrence:
 `mistake-prevention-text-comparison-and-structure.md`,
-"Offsets and positions"
-(moved on 2026-10-24 (UTC) to `mistake-prevention-pairing-and-offsets-by-position.md`).
+"Offsets and positions" (moved on 2026-10-24 (UTC) to `mistake-prevention-pairing-and-offsets-by-position.md`).
 
 ## B647: callers of the fold read a page-defined reference without the page's definitions
 

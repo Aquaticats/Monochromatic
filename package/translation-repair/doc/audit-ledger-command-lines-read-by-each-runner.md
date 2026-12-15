@@ -9,8 +9,7 @@ which lists every file of this record.
 ## B75: command lines read token by token, each runner for itself
 
 Found beside B73,
-which gave a flag's value one reader (`flagValue`)
-and left each runner finding the flag itself.
+which gave a flag's value one reader (`flagValue`) and left each runner finding the flag itself.
 Every runner found its flags with `indexOf` or `includes` on the exact token,
 so a flag written any other way read as not written at all,
 and nothing said which tokens a runner reads.
@@ -197,8 +196,7 @@ the defect table looked up as a plain object failed the fidelity probe's defect 
 a description without `--manifest` failed the description case;
 and a runner renamed in the table failed the table and description cases.
 The scan
-(`~/temp/agent/audit-glossary-fix/b75-scan-guard-offs.ts`)
-failed its fixture case with each detection removed in turn:
+(`~/temp/agent/audit-glossary-fix/b75-scan-guard-offs.ts`) failed its fixture case with each detection removed in turn:
 whole imports of `node:process`,
 wrappers,
 bracketed names,
@@ -222,8 +220,7 @@ read 69 invocations and found no undeclared flag,
 and reported both invocations planted in a control file.
 The full suite on `3d8776f9f`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
-`//package/translation-repair/<package>:buildAndTest`))
-printed 1,489 PASS lines and no FAIL line.
+`//package/translation-repair/<package>:buildAndTest`)) printed 1,489 PASS lines and no FAIL line.
 Later,
 with `reportingRefusals` running the body once on a placeholder line before reading the real one,
 `cli-refusal`'s refused-line case failed on `ran`
@@ -312,8 +309,7 @@ strays named unquoted failed both.
 The full suite on `e009f5d28`
 (`mise run //package/module/translation-repair:buildAndTest` (moved on 2026-10-18 to
 `//package/translation-repair/<package>:buildAndTest`),
-with the worktree clean)
-printed 1,490 PASS lines and no FAIL line.
+with the worktree clean) printed 1,490 PASS lines and no FAIL line.
 
 Recurrence:
 a runner that narrows its walk by id passes the ids asked for and the ids it can reach through `askedAmong`;

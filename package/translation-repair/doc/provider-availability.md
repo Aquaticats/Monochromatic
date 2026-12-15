@@ -129,8 +129,7 @@ and `TRANSLATION_REPAIR_NEURALWATT_DAY_START` in [Configuration](configuration.m
 The `METERS` line prints `neuralwattWh` (left in that day),
 `neuralwattReckonedWh` (the share resting on estimates),
 `neuralwattAccountWh` (the account's figure or `none`),
-`neuralwattDayStart` (the day's first instant in UTC or `none`)
-and the key's cap:
+`neuralwattDayStart` (the day's first instant in UTC or `none`) and the key's cap:
 `neuralwattKeyAllowance=none`,
 or `neuralwattKeyRemainingUsd` and `neuralwattKeyBlocked`.
 The owner caps this key at 1 kWh a day as a backstop under the 550 Wh,
@@ -345,8 +344,7 @@ never as an error of the entry or the end of the run,
 and the quorum and bench rules decide from there
 (the trace is in ledger B965).
 A pass whose providers left are too small for a writing bench
-(DeepSeek alone beside Synthetic)
-ends its entry with `WritingBenchUnreachableError` after the one wait,
+(DeepSeek alone beside Synthetic) ends its entry with `WritingBenchUnreachableError` after the one wait,
 which parks the entry and does not end the run;
 the entry could not have finished with Synthetic back either.
 

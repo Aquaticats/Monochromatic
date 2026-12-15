@@ -3,8 +3,7 @@
 Round 4 of the work recorded in
 [the weight floors removed and two ballots deciding](audit-ledger-weight-floors-removed-and-two-ballots-decide.md),
 which holds B900 to B906,
-and
-[rounds 2 and 3](audit-ledger-weight-floors-removed-rounds-two-and-three.md),
+and [rounds 2 and 3](audit-ledger-weight-floors-removed-rounds-two-and-three.md),
 which holds B907 to B916:
 the lead's rulings on the findings of the third independent re-check
 (0 major findings,
@@ -174,8 +173,7 @@ as the last-seat grace of generation 20 was).
 
 The replay of `XingZ6021`:
 the artifact holds 99 checker readings
-(89 of the checker round and 10 of the recheck round)
-in the chunks of the repair lane.
+(89 of the checker round and 10 of the recheck round) in the chunks of the repair lane.
 The replay rebuilds the ballots and the authorship of each reading from the record
 and calls the real `tallyResolutionChecks` of this worktree.
 The harness reproduces the recorded tally on 99 of 99 readings,
@@ -220,8 +218,7 @@ with your reason recorded;
 when one or more candidates are named by two or more judges the preferred of those ships,
 by a fixed order (the repair lane's text,
 then the translate lane's,
-then the first on the slate)
-and not by your judgment.
+then the first on the slate) and not by your judgment.
 It is true to the code in the same places as B916:
 `shipPreferredPastDecline` ranks only the candidates that drew two ballots by `rankedByPreference`,
 and where none did the wording in place stays under `translate-slate-declined-archive-kept`.
@@ -236,8 +233,7 @@ with one or more named by two or more judges the preferred of those ships;
 by a fixed order,
 the repair lane's text first,
 then the translate lane's,
-then the first on the slate)
-as ordered slots of alternative phrasings,
+then the first on the slate) as ordered slots of alternative phrasings,
 each read inside one part of the text between semicolons,
 so a rewording that keeps the meaning passes and a lost clause fails
 (regex literals are refused by the lint rules of the repository,
@@ -296,8 +292,7 @@ which also means at least two voices were heard,
 since a title settles on a rendering two voices gave.
 A round that leaves any title unsettled
 (a split,
-or a title no voice rendered)
-is not stored,
+or a title no voice rendered) is not stored,
 so the next run asks again on whatever bench it has.
 The lines returned for the run still carry the titles that did settle.
 
