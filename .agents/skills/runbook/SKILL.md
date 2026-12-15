@@ -9,33 +9,33 @@ Fires only after bridging paths have been tried and confirmed not to work.
 Never the first move.
 Walk this skill end-to-end whenever the task involves writing instructions for a user
 to execute UI clicks,
- key presses,
- file edits,
+key presses,
+file edits,
 or any other manual action that automation could not perform.
 
 Other surface phrases that should trigger the skill:
 "you'll need to",
- "please open",
- "manually click",
+"please open",
+"manually click",
 "write a runbook",
- "verification script",
- "steps for the user",
+"verification script",
+"steps for the user",
 "what should I tell the user to do".
 The earliest cue is the moment you catch yourself about to write
 "you'll need to" or "please open" in chat.
 If you have reached that moment without naming the bridges you tried,
 stop,
- try the bridges,
- then come back.
+try the bridges,
+then come back.
 
 The skill encodes five pieces:
 required sections (Setup,
- Steps,
- What to check,
- Restore),
+Steps,
+What to check,
+Restore),
 element-level rules (bold UI elements,
- expected outcomes,
- exact strings),
+expected outcomes,
+exact strings),
 fresh-context completeness,
 the canonical example,
 and the cues that signal you are violating the rules.
@@ -51,7 +51,7 @@ Recorded dances (verified multi-step procedures kept beside this skill):
 
 This skill is the fallback.
 Before reaching it,
- try at least one of:
+try at least one of:
 
 - `agent-browser` for web UIs;
   most clicks have a backing HTTP/IPC endpoint or keyboard shortcut.
@@ -69,7 +69,7 @@ so the user can tell an unconsidered handoff from a real obstacle.
 
 See `AGENTS.md` "Before claiming inability" and "Handing off manual actions" lead paragraph
 for the broader rule:
- a capability claim about the whole toolset,
+a capability claim about the whole toolset,
 not about any single tool.
 
 ## Fresh-context completeness
@@ -193,14 +193,14 @@ Each numbered step does exactly one observable thing.
 If a step bundles "open the menu and click Settings and then click Save",
 split into three steps.
 The reader scans by number;
- bundling defeats the scan.
+bundling defeats the scan.
 
 ### Bold every UI element
 
 Every keystroke,
- menu label,
- button label,
- and tab name gets `**bold**`:
+menu label,
+button label,
+and tab name gets `**bold**`:
 
 - Keystroke:
    `**F12**`,
@@ -216,14 +216,14 @@ Every keystroke,
 
 Name both the key and the menu when both exist.
 Write `Open Chrome DevTools (**F12**)`,
- not just `open DevTools`.
+not just `open DevTools`.
 The bold visually anchors the eye to the exact thing to press or click.
 
 ### Expected outcome after every state-changing step
 
 After every step that changes state (click,
- key,
- type),
+key,
+type),
 state what the user should see:
 
 - A logged line in the console.
@@ -272,25 +272,25 @@ and the final conversion.
 
 A runbook (manual-step procedure) that spans the whole repo lives in `doc/runbook/<topic>.md`,
 kebab-case,
- with no prefix (the directory names the family).
- A cross-session state handover lives in
+with no prefix (the directory names the family).
+A cross-session state handover lives in
 `doc/handover/<topic>.md`.
- A runbook or handover tied to one package stays beside that package's code
+A runbook or handover tied to one package stays beside that package's code
 and keeps the `HANDOVER.<topic>.md` form,
- where the prefix still namespaces it among source files.
+where the prefix still namespaces it among source files.
 
 ## Canonical example
 
 `package/desktop-daemon/editord/HANDOVER.chokidar-atomic-migration.md` is the reference runbook.
 Match its shape:
- status markers per section,
+status markers per section,
 what-this-proves intent at the top,
 numbered steps with bold UI elements,
 what-to-check with exact filter strings,
 restore section.
 
 The reference's section headers,
- copied verbatim
+copied verbatim
 so the skill is self-contained if the example file moves:
 
 ```md
@@ -350,4 +350,4 @@ Scan once before handing it to the user.
   (the exact bytes the user will see).
 
 If any item is unmet,
- do not hand the runbook off.
+do not hand the runbook off.

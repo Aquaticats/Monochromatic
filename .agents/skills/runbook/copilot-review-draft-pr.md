@@ -1,19 +1,19 @@
 # Getting a Copilot review on a draft PR
 
 Recorded dance (verified on ieviev/resharp#28,
- 2026-06-11).
+2026-06-11).
 Agent-executable end to end;
- no manual user action needed.
+no manual user action needed.
 
 ## What this proves
 
 GitHub Copilot code review does not kick in on a draft PR,
 even when explicitly requested.
 The review *request*,
- however,
- registers within about one second of the
+however,
+registers within about one second of the
 draft-to-ready transition,
- and once requested,
+and once requested,
 the review completes and posts even after the PR goes back to draft.
 So a PR can collect its Copilot review while staying effectively draft,
 with only a seconds-long ready window.
@@ -59,6 +59,6 @@ with only a seconds-long ready window.
 ## Restore
 
 Nothing to restore;
- the only side effects are the PR's brief ready window
+the only side effects are the PR's brief ready window
 (subscribers may receive one ready-for-review notification) and the review
 itself.

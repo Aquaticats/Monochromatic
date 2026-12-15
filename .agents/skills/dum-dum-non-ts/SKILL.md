@@ -7,32 +7,32 @@ description: Use when writing or editing source files in non-TypeScript general-
 
 Fires when writing or editing source files in non-TypeScript general-purpose
 programming languages:
- C,
- C++,
- Rust,
- Go,
- Python,
- Java,
- Kotlin,
- Swift,
- Ruby,
+C,
+C++,
+Rust,
+Go,
+Python,
+Java,
+Kotlin,
+Swift,
+Ruby,
 PHP,
- Lua,
- Zig,
- Nim,
- Haskell,
- OCaml,
- Elixir,
- Clojure,
- Scala,
- F#,
- or any other.
+Lua,
+Zig,
+Nim,
+Haskell,
+OCaml,
+Elixir,
+Clojure,
+Scala,
+F#,
+or any other.
 
 The skill encodes two rules (simplest possible constructs;
- comments on every
+comments on every
 concept-introducing line) and a comment template (What,
- Why,
- optional Gotcha)
+Why,
+optional Gotcha)
 with a TypeScript pseudocode equivalent above every concept-introducing line.
 
 See "Out of scope" at the bottom for file types this skill does not apply to.
@@ -40,20 +40,20 @@ See "Out of scope" at the bottom for file types this skill does not apply to.
 ## Audience
 
 The human reader knows **only TypeScript**.
- Optimise comments and code shape
+Optimise comments and code shape
 for them,
- not for an experienced practitioner of the target language.
- The
+not for an experienced practitioner of the target language.
+The
 compiler does not read the comments;
- the user does.
+the user does.
 
 ## Two rules
 
 ### Rule 1 — Simplest possible constructs
 
 Write boring,
- beginner-level code.
- Forbidden by default:
+beginner-level code.
+Forbidden by default:
 
 - macros,
    metaprogramming,
@@ -74,32 +74,32 @@ Write boring,
    ternaries longer than `cond ? a : b`
 
 Prefer:
- plain named functions,
- named local variables,
- explicit type
+plain named functions,
+named local variables,
+explicit type
 annotations where the language allows them,
- `if`/`else`,
- `for` loops,
- early
+`if`/`else`,
+`for` loops,
+early
 `return`s,
- one statement per line.
- **If two ways exist,
- pick the one whose
+one statement per line.
+**If two ways exist,
+pick the one whose
 translation to TS is mechanical.
 **
 
 If the task genuinely needs a construct with no clean TS analogue (manual
 memory management,
- lifetimes,
- async runtimes,
- FFI,
- channels),
- stop and ask
+lifetimes,
+async runtimes,
+FFI,
+channels),
+stop and ask
 the user whether to (a) proceed with a verbose comment that admits the
 analogy is loose,
- (b) wrap the gnarly bit in a tiny helper and only use the
+(b) wrap the gnarly bit in a tiny helper and only use the
 helper from then on,
- or (c) pick a different language for this piece.
+or (c) pick a different language for this piece.
 
 ### Rule 2 — Comments on every concept-introducing line
 
@@ -233,65 +233,65 @@ A line is **concept-introducing** if it is any of:
    etc.
 
 Lines that **do not** need a comment:
- closing braces,
- blank lines,
- plain
+closing braces,
+blank lines,
+plain
 arithmetic whose TS equivalent is character-identical (`x + 1`),
- and
+and
 re-assignments to an already-commented variable using only TS-native
 operators.
 
 **Full block on a concept's first occurrence in each file.
 ** The first time a concept appears in a file (`?`,
- `Some(...)`,
+`Some(...)`,
 `.to_string()`,
- an `&` argument,
- `match r { Ok(_) => ..., Err(_) => ... }`,
+an `&` argument,
+`match r { Ok(_) => ..., Err(_) => ... }`,
 …),
- give it the entire What / Why / TypeScript-pseudocode block.
+give it the entire What / Why / TypeScript-pseudocode block.
 
 **Later occurrences of that same concept in that same file take one short
 line.
 ** Say what this particular line does and move on.
- Do not restate the
+Do not restate the
 concept itself:
- the reader met it above,
- in this same file.
+the reader met it above,
+in this same file.
 
 The scope is **per file**,
- not per package,
- not per session,
- and not per
+not per package,
+not per session,
+and not per
 crate.
- A new file starts over at full density,
- because a reader may open it
+A new file starts over at full density,
+because a reader may open it
 first and has no obligation to have read any sibling.
 
 Two concepts are **the same** when the explanation would be the same sentence.
 `Ok(...)` and `Err(...)` are one concept.
- `.to_string()` and `.clone()` are
+`.to_string()` and `.clone()` are
 two,
- because one converts a type and the other duplicates ownership.
- When
+because one converts a type and the other duplicates ownership.
+When
 in doubt,
- treat them as different and write the full block.
+treat them as different and write the full block.
 
 What this trades away is repetition of the *explanation*,
- not clarity,
- which
+not clarity,
+which
 is still the deliverable.
- If a file becomes unreadable from the comment
+If a file becomes unreadable from the comment
 density,
- **make the file smaller**,
- do not thin out the first-occurrence
+**make the file smaller**,
+do not thin out the first-occurrence
 blocks.
 
 ## Comment template
 
 Every concept-introducing line gets a comment block above it,
- written in
+written in
 whichever of the language's comment forms fits the line's role.
- Do not assume a
+Do not assume a
 plain line comment:
 
 - A **documentable declaration** (function,
@@ -394,8 +394,8 @@ The block's fields are the same whichever comment form carries it:
 
 Comments **never** describe the next line in the target language's own
 jargon ("declares a `unique_ptr<T>`").
- Translate to TS-thinking:
- "an owning
+Translate to TS-thinking:
+"an owning
 reference to a heap-allocated `T` — when this variable goes out of scope,
 the `T` is freed automatically".
 
@@ -468,40 +468,40 @@ int main() {
 ````
 
 In this 4-line program the comments outweigh the code roughly 15:1.
- **That
+**That
 is the intended ratio.
 ** Other languages follow the same template by
 analogy;
- only the comment form changes:
- a plain `//` / `#` / `--` / `;`
+only the comment form changes:
+a plain `//` / `#` / `--` / `;`
 comment,
- or the language's doc-comment form when the block sits above a
+or the language's doc-comment form when the block sits above a
 documentable declaration.
- The lead-in stays `In TS you'd write (pseudocode):`
+The lead-in stays `In TS you'd write (pseudocode):`
 regardless of source language,
- because the pseudocode block always contains
+because the pseudocode block always contains
 TypeScript.
 
 If a real file feels too verbose,
- the answer is to make the file smaller
+the answer is to make the file smaller
 (split into more functions,
- more files),
- **not** to thin out the comments.
+more files),
+**not** to thin out the comments.
 
 ## Anti-patterns drawn from real failures
 
 These cases are taken from a real session where the skill was followed
 loosely.
- Each shows the **bad** output the agent produced and the **good**
+Each shows the **bad** output the agent produced and the **good**
 output the skill demands.
- Internalise the pattern,
- not just the specific
+Internalise the pattern,
+not just the specific
 construct.
 
 ### Plain comment block with a stub doc comment bolted on (the rustdoc case)
 
 Bad — the dum-dum block is written as plain `//` comments,
- then a separate,
+then a separate,
 name-derived doc comment is bolted on only to satisfy a "every item needs a doc
 comment" lint:
 
@@ -518,9 +518,9 @@ const CEILING: f32 = 0.8912509;
 ````
 
 Good — the block itself is the doc comment (`///`),
- so the one block both
+so the one block both
 satisfies the lint and documents the item;
- there is no second summary:
+there is no second summary:
 
 ````rust
 //! A constant whose dum-dum block is its doc comment
@@ -538,9 +538,9 @@ const CEILING: f32 = 0.8912509;
 
 The `/// Ceiling.` line only restates the name and splits the documentation into
 a real block plus a hollow summary.
- For a statement inside a function body (not a
+For a statement inside a function body (not a
 documentable item) the block stays plain `//`,
- because a doc comment there is a
+because a doc comment there is a
 compile error.
 
 ### Bare wrapper-constructor tail (the `Ok(rules)` case)

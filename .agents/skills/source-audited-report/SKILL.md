@@ -7,22 +7,22 @@ description: Use for cited reader-facing reports, not quick research, code work,
 
 Fires when drafting or revising cited reader-facing reports.
 Does not apply to quick research,
- code investigation,
- implementation planning,
+code investigation,
+implementation planning,
 issue triage,
- ordinary documentation edits,
- or short analytical answers.
+ordinary documentation edits,
+or short analytical answers.
 Covers gathering sources,
- structuring sections,
- maintaining source quality awareness,
+structuring sections,
+maintaining source quality awareness,
 and writing to professional editorial standards.
 
 Structured process for producing reference-quality research documents.
 The benchmark is professional tech journalism (Ars Technica,
- The Verge longform) --
+The Verge longform) --
 sourced,
- specific,
- honest about uncertainty.
+specific,
+honest about uncertainty.
 
 ## Anti-patterns to avoid
 
@@ -49,9 +49,9 @@ on its about page ([source](https://www.kickstarter.com/about)).
 ### Abstraction over specificity
 
 Default to concrete examples,
- named entities,
- dates,
- and dollar amounts.
+named entities,
+dates,
+and dollar amounts.
 Never write "grew fast" when you can write "crossed $1 billion in pledges by March 2014.
 "
 Never write "a thing" when you can name the thing.
@@ -59,7 +59,7 @@ Never write "a thing" when you can name the thing.
 ### Surface-level self-critique
 
 When asked to evaluate your own draft,
- be adversarial.
+be adversarial.
 A draft that "looks competent" because it has clean formatting and confident tone
 is worse than a rough draft with obvious gaps --
 fluency masks emptiness and tricks the reader into trusting unsupported claims.
@@ -68,37 +68,37 @@ fluency masks emptiness and tricks the reader into trusting unsupported claims.
 
 If the user asks for "marketing,
 " research all channels (editorial,
- social,
- email,
- outreach,
- paid,
- content publishing),
- not just paid ad campaigns.
+social,
+email,
+outreach,
+paid,
+content publishing),
+not just paid ad campaigns.
 If the user asks for "target audience,
 " consider all audience segments (creators,
- consumers,
- partners),
- not just the obvious one.
+consumers,
+partners),
+not just the obvious one.
 Ask yourself:
- "Am I only thinking about one angle?
+"Am I only thinking about one angle?
 " before drafting each section.
 
 ### Padding with filler
 
 If removing a sentence does not reduce the information content of a paragraph,
- the sentence does not belong.
+the sentence does not belong.
 Common forms:
- restating what was just said in different words,
- circular definitions ("X is defined as something that does X"),
+restating what was just said in different words,
+circular definitions ("X is defined as something that does X"),
 truisms that apply to any topic ("understanding the landscape is important for stakeholders"),
 and throat-clearing transitions ("It is worth noting that...").
 
 Filler is harder to detect than missing sources because it reads fluently.
 Check each paragraph by asking:
- "What does the reader know after this paragraph that they did not know before?
+"What does the reader know after this paragraph that they did not know before?
 "
 If the answer is nothing,
- cut it.
+cut it.
 
 ### Tone-fixing without substance-fixing
 
@@ -106,11 +106,11 @@ Removing AI-sounding vocabulary ("empowering,
 " "vibrant,
 " "community-driven") is necessary but not sufficient.
 Source quality,
- analytical depth,
- and honest uncertainty markers
+analytical depth,
+and honest uncertainty markers
 matter more than voice.
 Fix substance first,
- then tone.
+then tone.
 
 ## Process
 
@@ -181,7 +181,7 @@ not meaningful demographic data.
 ### 5. Self-review checklist
 
 Before presenting a draft,
- verify each item:
+verify each item:
 
 - Every factual claim has an inline source URL
 - Source quality varies by section and this is signaled to the reader

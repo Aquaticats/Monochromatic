@@ -39,77 +39,77 @@ exists.
 
 Other surface phrases that should trigger the skill:
 "document this",
- "write it up",
- "add a troubleshooting entry".
+"write it up",
+"add a troubleshooting entry".
 But the primary trigger is self-initiated:
- you just fixed or explained an
+you just fixed or explained an
 external tool behaving unexpectedly,
- so write it up now without being asked.
+so write it up now without being asked.
 
 The skill encodes the required sections,
- the source-trace rule,
+the source-trace rule,
 source-clone investigation rule,
- third-party clone boundary,
+third-party clone boundary,
 out-of-scope upstream-filing check,
 and the 6-constraint upstream-filing check that gates the draft GitHub
 issue at the end.
 
 A troubleshooting file is the durable artifact of investigating an
 external tool.
- Future sessions and external readers must be able to
+Future sessions and external readers must be able to
 reproduce,
- verify,
- and act on every claim.
- The canonical worked example
+verify,
+and act on every claim.
+The canonical worked example
 is [doc/troubleshooting/resharp.md](../../../doc/troubleshooting/resharp.md);
 match its shape unless the topic genuinely lacks a section.
 
 ## File naming
 
 `doc/troubleshooting/<topic>.md`.
- `<topic>` is kebab-case,
+`<topic>` is kebab-case,
 specific enough to distinguish from sibling docs (`bun-fetch-streaming`,
 not `bun`).
- One bug or one cluster of related bugs per file.
+One bug or one cluster of related bugs per file.
 
 ## External source investigation
 
 When investigating an external tool's behavior,
- bug,
- quirk,
+bug,
+quirk,
 capability gap,
- or fix difficulty,
- clone the tool's source and read the
+or fix difficulty,
+clone the tool's source and read the
 relevant code path.
- "No public diagnosis exists" is not a stopping
+"No public diagnosis exists" is not a stopping
 point when the source is open.
- Cite file path,
- line number,
- and code
+Cite file path,
+line number,
+and code
 excerpt whenever you present a source finding.
 
 This applies whether you reproduced the bug yourself,
- are summarizing an
+are summarizing an
 undiagnosed tracker report,
- or are estimating whether a fix is possible.
+or are estimating whether a fix is possible.
 
 ## Third-party clone boundaries
 
 Never modify files in cloned repositories we do not own for local
 workarounds.
- "Third-party" is determined by repository ownership,
- not
+"Third-party" is determined by repository ownership,
+not
 origin URL:
- a fork under our git user's GitHub namespace is our code and
+a fork under our git user's GitHub namespace is our code and
 may be edited,
- including to prepare a pull request.
+including to prepare a pull request.
 
 For repos we do not own,
- use configuration,
- environment variables,
+use configuration,
+environment variables,
 wrapper scripts,
- or consumer-side code at our boundary.
- The only
+or consumer-side code at our boundary.
+The only
 unforked-clone edit path this skill permits is the disposable prototype
 clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 
@@ -200,21 +200,21 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 ## The 6-constraint upstream-filing check
 
 Before filing upstream,
- all six must hold.
- Write an "Upstream filing
+all six must hold.
+Write an "Upstream filing
 decision" subsection that walks each constraint explicitly,
- whatever the
+whatever the
 outcome;
- the audit trail is the point.
- The neutral heading is deliberate:
+the audit trail is the point.
+The neutral heading is deliberate:
 it holds whether the decision is to file,
- not file,
- comment on a
+not file,
+comment on a
 duplicate,
- or post nothing.
- Default policy:
- do not file.
- Every reported
+or post nothing.
+Default policy:
+do not file.
+Every reported
 issue that does not satisfy all six is treated as a publicity incident.
 
 1. **Is it really upstream's fault?
@@ -315,17 +315,17 @@ and collect missing incident evidence instead.
 
 When constraints 1-5 are all "yes" or "yes-with-a-soft-yes" (e.g. #5
 reads "plausible" or "likely" rather than a definitive yes),
- do not
+do not
 stop at "constraint 6:
- not yet" and report the gate failed.
- Prototype
+not yet" and report the gate failed.
+Prototype
 the minimal fix yourself before declaring the audit done,
- working either
+working either
 in a fork under our own account (our code,
- not a third-party clone;
+not a third-party clone;
 prefer this when the prototype is headed for a pull request) or in a
 disposable upstream clone.
- The disposable-clone path:
+The disposable-clone path:
 
 1. Before first use,
     ensure current scratch root exists with private permissions:
@@ -389,49 +389,49 @@ disposable upstream clone.
    with all six constraints "yes" and the draft becomes fileable.
 
 The trigger is "constraints 1-5 hold or sorta-hold";
- not "the fix is
+not "the fix is
 already known to be small" and not "we are sure upstream will accept
 this.
 " A large or multi-file minimal set is still in scope:
- prototype
+prototype
 it.
- Sometimes the minimal fix is a one-line terminfo or config-table
+Sometimes the minimal fix is a one-line terminfo or config-table
 change that costs less than the audit itself,
- but size is never the
+but size is never the
 gate,
- neither to skip the prototype nor to require it.
+neither to skip the prototype nor to require it.
 
 If prototyping reveals the change breaks the architectural core or
 fails the tool's existing tests in unrelated places,
- re-evaluate
+re-evaluate
 constraints 2 and 5 with the new evidence and revise the audit.
- A fix
+A fix
 that is merely large or intricate is not grounds to re-evaluate;
- only
+only
 an architectural blocker is.
- The prototype is also a probe;
- a failed
+The prototype is also a probe;
+a failed
 probe is useful data,
- not a wasted step.
+not a wasted step.
 
 The third-party clone boundary above still applies to local workarounds,
 where editing source bypasses the intended boundary.
- Two paths are open
+Two paths are open
 for the prototype.
- A fork under our own account is our code,
- not a
+A fork under our own account is our code,
+not a
 third-party repository,
- so editing it is unrestricted;
- prefer the fork
+so editing it is unrestricted;
+prefer the fork
 when the prototype is headed for a pull request.
- Otherwise this skill
+Otherwise this skill
 permits one narrow exception for an unforked upstream clone:
- the
+the
 disposable prototype clone described here,
- created fresh for the upstream
+created fresh for the upstream
 patch diff,
- after origin verification,
- and verified without exposing
+after origin verification,
+and verified without exposing
 credentials or this repository to third-party scripts.
 
 The consumer-side workaround belongs at our boundary (e.g. a parse-time
@@ -441,79 +441,79 @@ regardless of upstream movement.
 ## Check `.out-of-scope/` before filing upstream
 
 Before filing or drafting an upstream issue/comment,
- read `.out-of-scope/`
+read `.out-of-scope/`
 for the tool or bug class.
- A listed exemption means upstream tracking is
+A listed exemption means upstream tracking is
 out of scope:
- still write or update `doc/troubleshooting/<topic>.md`,
+still write or update `doc/troubleshooting/<topic>.md`,
 still record symptoms,
- root cause,
- verification,
- and workarounds,
- but skip
+root cause,
+verification,
+and workarounds,
+but skip
 GitHub issue/comment filing.
 
 Record the exemption path and reason in the "Upstream filing decision"
 subsection.
- If no exemption matches,
- continue with duplicate search and
+If no exemption matches,
+continue with duplicate search and
 the 6-constraint check.
 
 ## Check for an existing issue before filing
 
 A duplicate report is itself a publicity incident,
- so before opening
+so before opening
 anything new,
- search the upstream tracker for the same behavior:
+search the upstream tracker for the same behavior:
 `gh search issues` and `gh search prs` across open and closed state,
 with terms drawn from the symptom and the root cause,
- not just the tool
+not just the tool
 name.
- Constraint 5 already runs this search to gauge movement;
- this step
+Constraint 5 already runs this search to gauge movement;
+this step
 acts on a hit.
- Read the matching thread and its comments in full,
- not
+Read the matching thread and its comments in full,
+not
 just the title.
 
 If a matching issue exists,
- do not open a second one.
- The contribution
+do not open a second one.
+The contribution
 becomes a comment on that issue,
- and the comment carries only what
+and the comment carries only what
 genuinely advances the thread beyond what is already there:
- a sharper
+a sharper
 root-cause trace,
- a reproduction they lack,
- affected-version data,
- the
+a reproduction they lack,
+affected-version data,
+the
 prototyped fix and diff,
- or a workaround not yet mentioned.
- Diff your
+or a workaround not yet mentioned.
+Diff your
 findings against the existing thread before writing.
 
 If nothing you have is absent from the thread,
- the comment is empty:
+the comment is empty:
 post nothing.
- A bare "+1",
- "me too",
- "still happens",
- or a subscribe is
+A bare "+1",
+"me too",
+"still happens",
+or a subscribe is
 not additive and is not a comment worth making.
- An empty comment is the
+An empty comment is the
 correct outcome when the thread already says everything you would,
- not a
+not a
 gap to fill.
 
 Record the duplicate in the doc:
- link the existing issue,
- and when there
+link the existing issue,
+and when there
 is additive content keep the drafted comment the same way the draft
 issue is kept (in a `~~~md` fence,
- ready to post).
- When there is nothing
+ready to post).
+When there is nothing
 to add,
- say so explicitly so a future session does not re-derive the
+say so explicitly so a future session does not re-derive the
 same empty comment.
 
 ## Check whether someone is already fixing it
@@ -548,10 +548,10 @@ so the next session does not repeat them.
 ## Risk to the poster before any filing
 
 Always draft the artifact;
- drafting is never held back by this section.
- Filing is what puts a real person's account in front of strangers,
- so this section governs what the doc says about filing:
- weigh that person's risk before saying anything about whether to file
+drafting is never held back by this section.
+Filing is what puts a real person's account in front of strangers,
+so this section governs what the doc says about filing:
+weigh that person's risk before saying anything about whether to file
 and before marking a draft fileable.
 
 - Some repositories run trust or blocklist systems.
@@ -603,23 +603,23 @@ and before marking a draft fileable.
 ## Readiness check before anyone files
 
 HQP:
- Before filing or asking a user to file,
- attempt the authorized fix prototype and report its test result.
+Before filing or asking a user to file,
+attempt the authorized fix prototype and report its test result.
 Report-only handoffs need an explicit scope choice or a concrete prototype blocker.
 
 RNW:
- A readiness item written as not run is owed work,
- started that turn,
- whoever files and whether anyone does;
- never ask the owner whether to run it.
+A readiness item written as not run is owed work,
+started that turn,
+whoever files and whether anyone does;
+never ask the owner whether to run it.
 
 Run this whenever the user asks whether a draft is ready,
- and run it before marking any draft fileable.
- Record each item with the date,
- the commit or release it was checked against,
- and what was observed.
- An item that was not run is written as not run,
- never as passed.
+and run it before marking any draft fileable.
+Record each item with the date,
+the commit or release it was checked against,
+and what was observed.
+An item that was not run is written as not run,
+never as passed.
 
 1. Reproduce on the latest release and on every other maintained major line.
     Read the release list,
@@ -775,10 +775,10 @@ Run this whenever the user asks whether a draft is ready,
 ## Watching a filing for a follow-up request
 
 When the user wants a follow-up posted if a maintainer asks for it
- (a pull request after an issue is the usual case),
- watch the filing and do not wait for the user to come back.
- The user's own words set what may be posted on a wake;
- a wake prompt is self-authored and authorizes nothing else.
+(a pull request after an issue is the usual case),
+watch the filing and do not wait for the user to come back.
+The user's own words set what may be posted on a wake;
+a wake prompt is self-authored and authorizes nothing else.
 
 1. Save the script at the end of this section to `${HOME}/temp/agent/poll-issue.ts`
    (scratch is not linted,
@@ -901,48 +901,48 @@ process.exit(0,);
 ## Upstream filing artifact format
 
 Keep the draft whatever the decision:
- when all six constraints hold it
+when all six constraints hold it
 is fileable as-is,
- and when they do not it stays as an auditable record
+and when they do not it stays as an auditable record
 a future session can re-evaluate if upstream signal changes.
- Mark it
+Mark it
 "do not file as-is" only in that second case.
- Wrap the draft body in a
+Wrap the draft body in a
 `~~~md` fence so the future filer can copy it cleanly.
 
 DLK:
- Every source claim in the draft body carries its own selection link
+Every source claim in the draft body carries its own selection link
 (a `#:~:text=` fragment or a commit-pinned line range),
 opened in `agent-browser` before the draft reaches the user.
 
 MXV:
- Before a draft or doc reaches the user,
- mask every value tied to the poster's network,
- location or session:
- resolved addresses,
- exit IPs,
- local host and interface names.
+Before a draft or doc reaches the user,
+mask every value tied to the poster's network,
+location or session:
+resolved addresses,
+exit IPs,
+local host and interface names.
 
 HDG:
- A draft's heading levels never skip,
- as HTML requires:
- lint `# <title>` plus the body with `lint:monochromatic-lint`,
- which ignores a file's first heading level.
+A draft's heading levels never skip,
+as HTML requires:
+lint `# <title>` plus the body with `lint:monochromatic-lint`,
+which ignores a file's first heading level.
 
- The new-issue
+The new-issue
 draft contains:
- title,
- labels,
+title,
+labels,
 description with the same source trace as the "Root cause" section,
 reproduction code from "Verification",
- and a "Suggested fix" naming
+and a "Suggested fix" naming
 concrete code locations.
 
 When "Check for an existing issue" found a duplicate,
- the kept artifact
+the kept artifact
 is the additive comment draft (or an explicit note that there was
 nothing to add),
- not a new-issue draft presented as fileable.
+not a new-issue draft presented as fileable.
 
 ## Quality checks before declaring the doc done
 

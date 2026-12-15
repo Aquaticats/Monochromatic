@@ -6,24 +6,24 @@ description: Use when editing CSS, writing component styles, or reviewing CSS in
 # CSS in Monochromatic
 
 Fires when editing CSS files,
- writing component styles,
- picking between CSS approaches,
+writing component styles,
+picking between CSS approaches,
 reviewing CSS in a PR,
- choosing sizing units,
- deciding on a selector strategy,
+choosing sizing units,
+deciding on a selector strategy,
 or adding inline styles to a component.
 
 Other surface phrases that should trigger the skill:
 "edit this CSS",
- "style this",
- "write a stylesheet",
- "add CSS to",
+"style this",
+"write a stylesheet",
+"add CSS to",
 "review CSS",
- "what's the right CSS for",
- "this component needs styles".
+"what's the right CSS for",
+"this component needs styles".
 The skill applies to `.css` files,
- CSS-in-JS,
- inline `style` attributes,
+CSS-in-JS,
+inline `style` attributes,
 and any styling work in the repo.
 
 Single source of truth for the browser baseline:
@@ -31,15 +31,15 @@ see `PHILOSOPHY.browser-support.md` at the repo root.
 
 The skill encodes the platform-feature defaults,
 browser baseline,
- sizing rules,
- logical properties,
- shorthand rules,
+sizing rules,
+logical properties,
+shorthand rules,
 design-token colors,
- declaration discipline,
- accessibility minima,
- mixin shape,
+declaration discipline,
+accessibility minima,
+mixin shape,
 nesting depth,
- and state-attribute conventions.
+and state-attribute conventions.
 
 ## Browser baseline
 
@@ -49,7 +49,7 @@ Newer features that the baseline lacks need a feature query (`@supports`) and a 
 or they need to be deferred.
 
 When in doubt about a feature,
- check the Firefox ESR 140 caniuse percentage
+check the Firefox ESR 140 caniuse percentage
 before reaching for it.
 Anything supported in evergreen Firefox but not ESR 140
 is off-limits without a feature query.
@@ -86,8 +86,8 @@ Derive related sizes with `calc()`:
 
 Never use `px` except in device-pixel-dependent contexts
 (1px borders,
- hairline dividers,
- sub-pixel positioning).
+hairline dividers,
+sub-pixel positioning).
 Even those cases should be audited;
 a 0.0625rem hairline is usually the right call.
 
@@ -167,7 +167,7 @@ Fallbacks hide missing tokens;
 without them a missing token surfaces as an invalid declaration
 which is easier to spot in DevTools.
 The single exception:
- user-configurable properties
+user-configurable properties
 where the fallback represents the default user choice.
 
 ## Declarations and !important
@@ -175,7 +175,7 @@ where the fallback represents the default user choice.
 Keep declarations minimal.
 Each property appears once per rule
 (the cascade resolves duplicates,
- but the diff churns).
+but the diff churns).
 
 No `!important`.
 If a rule needs `!important` to win the cascade,
@@ -183,11 +183,11 @@ the cascade structure is wrong;
 fix `@layer` ordering or selector specificity instead.
 
 Prefer fluid approaches (`clamp()`,
- container queries,
- `calc()` with viewport units)
+container queries,
+`calc()` with viewport units)
 over breakpoints.
 Breakpoints jump at specific widths;
- fluid scales smoothly.
+fluid scales smoothly.
 
 ## Accessibility minima
 
@@ -195,7 +195,7 @@ Breakpoints jump at specific widths;
 Never remove the default focus ring without replacing it with a visible alternative.
 
 Touch targets:
- minimum 48px via `min-inline-size` and `min-block-size`
+minimum 48px via `min-inline-size` and `min-block-size`
 (logical equivalents of `min-width` and `min-height`).
 
 ```css
@@ -213,7 +213,7 @@ button:focus-visible {
 ## Mixins
 
 Small composable mixins named by what they do,
- not what they style:
+not what they style:
 
 - Good:
    `mixin-truncate-line`,
@@ -231,7 +231,7 @@ the mixin name should describe the behaviour so it composes.
 
 Native CSS nesting only.
 Shallow depth,
- 3 levels maximum:
+3 levels maximum:
 
 ```css
 .card {
@@ -249,7 +249,7 @@ Deeper nesting becomes unreadable in the rendered selector
 and harder to override.
 
 Use data attributes for state and variant styling,
- not BEM modifiers:
+not BEM modifiers:
 
 ```css
 /* Wrong */
@@ -294,4 +294,4 @@ and do not require coordinated class-name updates across markup and CSS.
    not BEM modifiers.
 
 If any item is unmet,
- fix before merging.
+fix before merging.
