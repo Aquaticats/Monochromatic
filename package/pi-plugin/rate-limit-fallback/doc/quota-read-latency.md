@@ -371,3 +371,24 @@ one read carries a connection's start-up and the others do not.
 - Neither provider's read is paired with a same-host listing this time,
   so these are absolute readings only;
   the paired ratios that argue two seconds is not merely generous stay in the 2026-11-19 record above.
+
+## Live check of the deadline on the members of 2026-12-15
+
+The same verifier ran again after the pools' members changed that day,
+started by `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`,
+and passed.
+Its record is `doc/quota-read-latency-records/live-check-2026-12-15.jsonl`.
+
+- Synthetic's member,
+  now the 1214 checkpoint:
+  123 ms,
+  58 ms and 47 ms.
+- NeuralWatt's member,
+  now the `flex-10` tier:
+  666 ms,
+  70 ms and 133 ms,
+  each with parsed evidence.
+  The endpoint refuses that tier's own id,
+  so these reads asked under the plain flex id,
+  and this is what shows the mapping works against the live endpoint.
+- The control with a transport that never answers was abandoned at the 2,000 ms deadline.
