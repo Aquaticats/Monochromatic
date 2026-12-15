@@ -8,6 +8,10 @@ import {
   classifyRecord,
   keptLine,
 } from './classify.ts';
+import { readBootTime, } from './clock.ts';
+import {
+  KERNEL_BUFFER_COMMAND_DEADLINE_MS,
+} from './constants.ts';
 import {
   countersThatFell,
   counterFindings,
@@ -15,9 +19,11 @@ import {
 } from './counters.ts';
 import {
   found,
+  NOT_FOUND,
   type Found,
 } from './found.ts';
 import { healthPass, } from './health.ts';
+import { kernelBufferPass, } from './kernel-buffer.ts';
 import type { TreeReader, } from './read-tree.ts';
 import type {
   CounterSnapshot,
@@ -206,6 +212,7 @@ export async function counterPass({
   at,
   signal,
   poolDeadlineMs,
+  kernelBufferDeadlineMs,
 }: Readonly<{
   context: PassContext;
   previous: CounterSnapshot;
@@ -218,6 +225,10 @@ export async function counterPass({
    How long the pool command may run; absent means the shipped constant, which a test may shorten.
    */
   poolDeadlineMs?: number;
+  /**
+   How long the kernel-buffer command may run; absent means the shipped constant, which a test may shorten.
+   */
+  kernelBufferDeadlineMs?: number;
 }>): Promise<CounterSnapshot> {
   /**
    The raw counters, read now.
@@ -255,6 +266,52 @@ export async function counterPass({
     },);
   }
   /**
+   This boot's start, which turns a ring-buffer line's stamp into a wall-clock time.
+   */
+  const statPath = context.paths
+    .stat;
+  /**
+   `/proc/stat`'s text, read from this host.
+   */
+  const stat = await context.tree
+    .read(statPath,);
+  /**
+   The boot time in seconds, or the absence when `/proc/stat` did not answer.
+   */
+  const bootTime = stat.found ? readBootTime(stat.value,) : NOT_FOUND;
+  /**
+   The command the unit named for the kernel's ring buffer, when it named one.
+   */
+  const kernelBufferCommand = context.paths
+    .optional
+    .kernelBuffer;
+  /**
+   The kernel buffer snapshot the last pass left, when there is one.
+   */
+  const previousBuffer = previous.kernelBuffer;
+  /**
+   The kernel's ring buffer, read at this pass so a line the journal never stored is recorded within one
+   pass; its command is bounded by a deadline, so a buffer command that never returns cannot hold the pass.
+   */
+  const buffer = await kernelBufferPass({
+    ...(kernelBufferCommand === undefined ? {} : { words: kernelBufferCommand, }),
+    ...(previousBuffer === undefined ? {} : { previous: previousBuffer, }),
+    at,
+    bootTimeSeconds: bootTime.found ? bootTime.value : 0,
+    signal: signal ?? new AbortController().signal,
+    deadlineMs: kernelBufferDeadlineMs ?? KERNEL_BUFFER_COMMAND_DEADLINE_MS,
+  },);
+  if (buffer.notice !== undefined) context.warn?.(buffer.notice,);
+  for (const finding of buffer.findings) {
+    /* oxlint-disable eslint/no-await-in-loop -- one append per finding keeps the log in the order the buffer printed them. */
+    /**
+     Whether this finding is news, which a line the journal or an earlier pass recorded is not.
+     */
+    const news = await context.record(finding,);
+    /* oxlint-enable eslint/no-await-in-loop */
+    if (news) context.say(finding,);
+  }
+  /**
    The pool health and Btrfs error counts, read now and compared with the last pass's.
    */
   const health = await healthPass({
@@ -272,6 +329,7 @@ export async function counterPass({
     ...counters,
     poolHealth: health.poolHealth,
     btrfsErrorStats: health.btrfsErrorStats,
+    kernelBuffer: buffer.snapshot,
   };
   for (const notice of health.notices) context.warn?.(notice,);
   for (const finding of health.findings) {

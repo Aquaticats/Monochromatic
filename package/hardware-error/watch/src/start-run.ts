@@ -59,6 +59,7 @@ import type {
   CounterSnapshot,
   Finding,
   JournalRecord,
+  OptionalRead,
   Paths,
   WatchState,
 } from './types.ts';
@@ -102,6 +103,26 @@ async function readPreviousBootTail({
     lines: SHUTDOWN_TAIL_LINES,
   },);
   return later.length > 0 ? later : first;
+}
+
+/**
+ Says why the start's read of the kernel buffer did not answer, when it did not.
+ 
+ @param read - what the start's optional read of the kernel buffer gave
+ 
+ @returns the reason when the command did not answer, and the absence otherwise
+
+ @example
+ ```ts
+ kernelBufferFailureOf(optional['kernel-buffer'],);
+ ```
+ */
+function kernelBufferFailureOf(read: Found<OptionalRead>,): Found<string> {
+  if (!read.found) return NOT_FOUND;
+  if (read.value
+    .answered) return NOT_FOUND;
+  return found(read.value
+    .why,);
 }
 
 /**
@@ -323,9 +344,31 @@ export async function startRun({
   /**
    The counters the first poll compares with: the last pass's reading in this boot, or the start's.
    */
-  const previous = (sameBoot === undefined) || (sameBoot.lastCounters === undefined)
+  const basePrevious = (sameBoot === undefined) || (sameBoot.lastCounters === undefined)
     ? counters
     : sameBoot.lastCounters;
+  /**
+   Why the start's buffer command did not answer, when it did not.
+   */
+  const kernelBufferFailure = kernelBufferFailureOf(optional['kernel-buffer'],);
+  /**
+   The last successful buffer read's time the earlier state carried, when it had one.
+   */
+  const previousLastReadAt = basePrevious.kernelBuffer
+    ?.lastReadAt;
+  /**
+   The counters the first poll compares with, carrying the start's buffer failure so the first pass does not
+   say the same failure a second time in the same start.
+   */
+  const previous = !kernelBufferFailure.found
+    ? basePrevious
+    : {
+      ...basePrevious,
+      kernelBuffer: {
+        ...(previousLastReadAt === undefined ? {} : { lastReadAt: previousLastReadAt, }),
+        unreadable: kernelBufferFailure.value,
+      },
+    };
   /**
    The first counter pass, so a rise between the start and the first minute is not lost.
    */

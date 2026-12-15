@@ -1106,9 +1106,10 @@ await describe({
              The lines the watcher said about findings it could not append.
              */
             const failures = said.filter((line,) => line.startsWith('RECORD-FAILED',),);
-            // One for the lookback's machine check, one for the follower's segfault, one for the buffer's line,
-            // and one for the counter pass's rise.
-            expect(failures,).toHaveLength(4,);
+            // One for the lookback's machine check, one for the follower's segfault, one for the counter pass's
+            // rise, and two for the buffer's line: the start's read and the first counter pass's read of the
+            // same line, which retries the append the refused log dropped, as the recorder is meant to do.
+            expect(failures,).toHaveLength(5,);
             /**
              Everything the watcher said about the refused appends, which names each line it could not record.
              */

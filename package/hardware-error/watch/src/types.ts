@@ -410,6 +410,27 @@ export type CounterSnapshot = {
    Absent from a snapshot written before the watcher read Btrfs error counts, which is no reading yet.
    */
   readonly btrfsErrorStats?: BtrfsErrorStatsSnapshot;
+  /**
+   The last successful kernel-buffer read's time, or why the latest attempt could not read it.
+   Absent from a snapshot written before the watcher read the buffer at every counter pass.
+   */
+  readonly kernelBuffer?: KernelBufferSnapshot;
+};
+
+/**
+ What the watcher remembers about the kernel's ring buffer between counter passes.
+ `lastReadAt` stays when an attempt cannot read the command, so a reader can tell a command that worked
+ earlier from one that never did, and `unreadable` holds the latest attempt's reason.
+ */
+export type KernelBufferSnapshot = {
+  /**
+   The ISO 8601 time of the last pass whose buffer command answered.
+   */
+  readonly lastReadAt?: string;
+  /**
+   Why the latest attempt could not read the buffer command, when it could not.
+   */
+  readonly unreadable?: string;
 };
 
 /**

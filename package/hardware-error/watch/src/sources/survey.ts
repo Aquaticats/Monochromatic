@@ -385,13 +385,13 @@ export async function surveySources({
     },
     {
       id: 'kernel-buffer',
-      what: 'The kernel\'s ring buffer, which holds lines the journal\'s retention dropped',
-      reader: 'the command the unit names for it (`dmesg`, or `sudo --non-interactive dmesg`), because `dmesg` needs root to read the buffer while `dmesg_restrict` is 1',
+      what: 'The kernel\'s ring buffer, which holds lines the journal never stored or pushed out',
+      reader: 'the command the unit names for it (`dmesg`, or `sudo --non-interactive dmesg`), read at every start and every counter pass under a deadline, because `dmesg` needs root to read the buffer while `dmesg_restrict` is 1',
       privilege: 'root',
       ...optionalReport({
         read: optional['kernel-buffer'],
         whenNotGiven: bufferNotGiven(probes.dmesgRestrict,),
-        whenAnswered: 'the command the unit named answered, so every line it printed was classified as the kernel\'s own record and carries the kernel\'s own stamp',
+        whenAnswered: 'the command the unit named answered, so every line it printed was classified as the kernel\'s own record and carries the kernel\'s own stamp, and it is read again at every counter pass',
       },),
     },
     {
