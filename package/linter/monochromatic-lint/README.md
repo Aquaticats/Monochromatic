@@ -163,11 +163,10 @@ and the finding stays reported:
 - A bare URL whose link text contains a backtick is reported without a fix,
   because the parser read a code span delimiter into the URL.
 
-One construct gets no finding of either line-break rule:
+One construct gets no finding of the line-break rule at all:
 
 - A fenced listing is quoted source,
-  so `markdown/semantic-line-breaks` and `markdown/semantic-line-breaks-at-no-boundary` report nothing inside one
-  and neither writes nor joins a line there.
+  so `markdown/semantic-line-breaks` reports nothing inside one and writes no line there.
   This holds for a Rust listing in Markdown and for a doc example in a Rust file's doc comment,
   while the Rust file's own doc comments are still broken at their `///` and `//!` markers.
   A listing has no whitespace-only repair that keeps the quotation as it stands,
@@ -3162,6 +3161,10 @@ and one finding is printed for each break.
 `--fix-content` joins the two lines,
 and plain `--fix` leaves them apart
 (see "Fix classes").
+Neither rewrites a fenced listing,
+where this rule still reports:
+a file that quotes source gets the rule turned off for its fences in the configuration,
+with a pattern such as `doc/troubleshooting/**/*.md/*.rs/*.md`.
 A join replaces the first line's trailing spaces,
 the line ending and the next line's indent with one space,
 and nothing else of the text.

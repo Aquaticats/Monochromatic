@@ -59,9 +59,6 @@ use crate::markdown_line_break_kinds::{
 use crate::markdown_paragraph_prose::ParagraphProse;
 /// Import the line-ending reader that walks a paragraph.
 use crate::markdown_prose_context::line_ending;
-/// Import the sibling rule's identifier,
-///  which the two line-break rules are told from every other rule by.
-use crate::markdown_semantic_breaks;
 /// Import the native document this rule reads.
 use crate::markdown_source::MarkdownSource;
 /// Import the node kind a paragraph is read by.
@@ -78,21 +75,6 @@ use satteri_ast::mdast::MdastNodeType;
 /// const RULE = 'markdown/semantic-line-breaks-at-no-boundary';
 /// ```
 pub(crate) const RULE: &str = "markdown/semantic-line-breaks-at-no-boundary";
-
-/// What:
-///  Whether a rule identifier names one of the two line-break rules.
-/// Why:
-///  Both have the document's own prose as their subject,
-///  so the host drops the findings of either inside a fenced listing,
-///  and asks this one place which rules those are.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isLineBreakRule(code: string): boolean;
-/// ```
-pub(crate) fn is_line_break_rule(code: &str) -> bool {
-    return code == markdown_semantic_breaks::ID || code == RULE;
-}
 
 /// What:
 ///  One authored line of a paragraph:

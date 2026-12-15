@@ -1440,7 +1440,7 @@ whole,
 which is the text "The one-name guard on the names module" pins line for line,
 comments aside:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/worktree_clone_mount_handler/root_mode_names.rs
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
@@ -1626,7 +1626,7 @@ and its body is this,
 whole,
 with the file's code text pinned in one constant:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/hook_self_invocation_tests.rs
 /// The pins' reader and the comment rule: a line as written, and comments on their own line only.
 use super::{assert_whole_line_comments_only, pinned_code_lines};
@@ -1733,7 +1733,7 @@ and `release_bins_tests.rs` read only the names,
 so a `path` that moved left the entry pin reading a file the release does not build.
 The reader and the assertion are these:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/release_bins_tests.rs
 /// The `[[bin]]` tables of a manifest as `(name, path)` pairs, in the order they are written.
 fn manifest_bin_tables(manifest: &str) -> Vec<(String, String)> {
@@ -1817,7 +1817,7 @@ and two of them need nothing more than a line and a squeeze:
 `source_guard/mod.rs` gains these three items,
 all `pub(super)`:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/mod.rs
 /// The text with every whitespace character removed, so `args_os ()` reads as `args_os()` and
 /// `clippy ::` as `clippy::`.
@@ -1894,7 +1894,7 @@ which is a finding a reader has to discount.
 So the pair goes,
 and what it never caught is stated in the residual below.
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/no_self_invocation_rules_tests.rs
 Rule {
     id: "argv0-dispatch",
@@ -1916,7 +1916,7 @@ Rule {
 
 and the type the rules are declared with changes to match:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/no_self_invocation_rules_tests.rs
 /// One kind of forbidden text.
 pub(super) struct Rule {
@@ -1931,7 +1931,7 @@ pub(super) struct Rule {
 
 The scan's own reader is where the raw reading lives:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/no_self_invocation_tests.rs
 /// The squeezed text of each line of a source that holds anything at all, with its line number.
 /// Why nothing is cut from a line first:
@@ -1956,7 +1956,7 @@ fn code_lines(source: &str) -> Vec<(usize, String)> {
 
 with one `ALLOWED` row and one new sample:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 Allowed {
     file: "main.rs",
     rule: "argv-vector-read",
@@ -2038,7 +2038,7 @@ is what refuses `std::env::args` however it is spelled across lines.
 Each added needle has a witness of its own,
 and each file release code reads today has a control it must not fire on:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/no_self_invocation_tests.rs
 #[test]
 fn each_added_needle_fires_on_its_own_witness_and_no_release_read() {
@@ -2069,7 +2069,7 @@ with each `reason = …` meta item left out.
 and the pin reads each file's text as it is written,
 through nothing at all:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/lint_attribute_tests.rs
 use super::{release_sources_in, squeezed};
 use crate::source_scan_tests::{real_roots, source_root};
@@ -2274,7 +2274,7 @@ a read placed inside an excused statement is excused by that statement's allow.
 declared in `source_guard/mod.rs`,
 and it pins the module whole:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/root_mode_name_tests.rs
 use super::{assert_whole_line_comments_only, pinned_code_lines, squeezed};
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
@@ -2427,7 +2427,7 @@ fn the_installed_zedlet_path_carries_the_one_start_name() {
 
 with three more constants beside `NAMES_SOURCE` and `HANDLER_MODULE_SOURCE`:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 /// The crate root, which declares the folder the pinned module lives in.
 const CRATE_ROOT_SOURCE: &str = include_str!("../lib.rs");
 
@@ -2503,7 +2503,7 @@ The ban's own configuration is what makes all of this a ban rather than a sugges
 and until this revision nothing read it.
 `source_guard/typed_ban_configuration_tests.rs` is new and pins it:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/source_guard/typed_ban_configuration_tests.rs
 use super::squeezed;
 use std::path::Path;
@@ -3272,7 +3272,7 @@ where the built handler answers its own line with that version).
 The line and the refusal prefix are built from the two constants the guards already pin,
 `COMMAND_WORD.current` (`foundation/wrapper_names_old_and_new.rs`) and `ROOT_GROUP_WORD` (`root_mode_names.rs`):
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/worktree_clone_mount_handler/handler_install_paths.rs
 /// The words every root-mode line and every root-mode refusal names:
 /// the program's own word, the group word choice 2 fixes, and a colon when it opens a refusal.
@@ -3283,7 +3283,7 @@ pub fn root_modes_name() -> String {
 }
 ```
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/worktree_clone_mount_handler/handler_install_paths.rs
 /// The line `--version` prints: the words and the release this build came from.
 pub fn version_line() -> String {
@@ -4366,7 +4366,7 @@ so the control never reached the probe (replay the fifth read's
 and its only non-test caller is `start_probe/probe_mode.rs:117`.
 The read moves behind one Cargo feature:
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 // package/git-policy/cli/src/native/start_probe/probe_deadline.rs
 /// The bound this build uses: the shipped one, or a control's, when this build was made for a
 /// control.

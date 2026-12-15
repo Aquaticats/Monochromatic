@@ -473,6 +473,43 @@
       },
     },
   },
+  // Doc comments quoted in a record keep the line breaks of the source they quote, so nothing asks for a join there.
+  // The repository owner's rule of 2026-12-15 for text that must not change: name the files in this configuration and
+  // turn off only the rule that would change it (doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md).
+  // The patterns reach only doc comments inside the Rust fences of these files; the prose around them stays checked.
+  {
+    "name": "quoted-doc-comments-keep-their-line-breaks",
+    "files": [
+      "doc/troubleshooting/**/*.md/*.rs/*.md",
+      "doc/planning/cli-git-provisioning-from-a-program-that-is-not-an-installed-wrapper.md/*.rs/*.md",
+      "doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md/*.rs/*.md",
+      "doc/planning/propagating-pattern-owners.md/*.rs/*.md",
+    ],
+    "rules": {
+      "markdown/semantic-line-breaks-at-no-boundary": {
+        "severity": "off",
+      },
+    },
+  },
+  // These records quote Rust out of the file it stands in, so the quotation carries no rustdoc of its own, by the same
+  // rule of 2026-12-15. Every other Rust rule still judges the fences.
+  {
+    "name": "quoted-rust-carries-no-rustdoc",
+    "files": [
+      "doc/planning/cli-git-removal-work-cache-place-the-caller-hands.md/*.rs",
+      "doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md/*.rs",
+      "package/git-policy/cli/doc/git-policy-cli-the-entry-the-subvolume-carry-finds-absent-is-the-wrappers-own-lock-holder-record.md/*.rs",
+      "package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read/review.md/*.rs",
+      "package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md/*.rs",
+      "package/pnpm-shadow/cli/doc/the-workspace-pnpm-selects-with-the-directory-option.md/*.rs",
+      "package/search-shadow/cli/doc/second-pass-read-of-0.2.3-alpha.3-of-2026-11-30.md/*.rs",
+    ],
+    "rules": {
+      "rust/require-rustdoc": {
+        "severity": "off",
+      },
+    },
+  },
   // A license text is verbatim legal text: reflowing it ships bytes the license was not granted in.
   // package/music-player/desktop-app/bin/third-party-notices.mjs verifies the vendored Slint license against the
   // SHA-256 of the file every Slint crate ships, and the rewrap fixer broke that check twice: 5513294572 reflowed

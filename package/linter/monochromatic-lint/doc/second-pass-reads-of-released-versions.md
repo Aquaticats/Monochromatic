@@ -2154,7 +2154,7 @@ so "I" in them is the reader.
 Where:
 `src/closure_offline_answer.rs:265` and `:313`.
 
-```rust monochromatic-lint-skip-rustdoc
+```rust
 if trimmed.contains(GIT_CHECKOUT_OFFLINE) || trimmed.contains(GIT_LOOKUP_OFFLINE) {
 ```
 
