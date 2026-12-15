@@ -1,5 +1,4 @@
-//! Watches the user's session bus for a process that is not the user's manager owning
-//! `org.freedesktop.systemd1`,
+//! Watches the user's session bus for a process that is not the user's manager owning `org.freedesktop.systemd1`,
 //! and removes it.
 //! Why this exists:
 //! on 2026-11-11 a nested `systemd --user` that an agent's probe started asked for that name,

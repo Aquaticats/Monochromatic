@@ -104,22 +104,19 @@ pub fn is_chatgpt_service_name(name: &str) -> bool {
 }
 
 /// Reports Interpreter desktop-integration service name,
-///  leaving the application's
-/// own executable-named scope to executable discovery.
+///  leaving the application's own executable-named scope to executable discovery.
 pub fn is_interpreter_service_name(name: &str) -> bool {
     return name.starts_with(INTERPRETER_SERVICE_PREFIX) && name.ends_with(".service");
 }
 
 /// Reports Qure desktop-integration service name,
-///  leaving the application's
-/// own executable-named scope to executable discovery.
+///  leaving the application's own executable-named scope to executable discovery.
 pub fn is_qure_service_name(name: &str) -> bool {
     return name.starts_with(QURE_SERVICE_PREFIX) && name.ends_with(".service");
 }
 
 /// Reports OdyTTY desktop-integration service name,
-///  leaving the application's
-/// own executable-named scope to executable discovery.
+///  leaving the application's own executable-named scope to executable discovery.
 pub fn is_odytty_service_name(name: &str) -> bool {
     return name.starts_with(ODYTTY_SERVICE_PREFIX) && name.ends_with(".service");
 }

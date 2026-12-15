@@ -5,8 +5,7 @@
 //! so it stays attached only while the scan still selects its cgroup:
 //! a name-selected cgroup whose application has gone is no evidence of an application,
 //! and its traffic belongs in the tunnel like every other cgroup's.
-//! Keeping the mark because the cgroup directory still exists
-//! left the bypass on a cgroup whose application had exited
+//! Keeping the mark because the cgroup directory still exists left the bypass on a cgroup whose application had exited
 //! and the report that its mark was not attached said the opposite of the truth.
 
 /// The scan's answer about which cgroups carry the mark.

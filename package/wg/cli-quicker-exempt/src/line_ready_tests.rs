@@ -179,8 +179,7 @@ fn both_handshakes_use_the_bounded_read_and_wait() {
 ///
 /// Readiness and the line are not one step:
 /// a child can write part of a line and then keep its stream open,
-/// so a reader that polled once and then read to the newline
-/// waits for the rest of a line that may never come,
+/// so a reader that polled once and then read to the newline waits for the rest of a line that may never come,
 /// while `watch-start` holds the lifecycle lock.
 #[test]
 fn a_partial_line_does_not_hold_the_handshake_past_its_limit() {

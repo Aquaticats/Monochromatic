@@ -2,8 +2,7 @@
 //! a fixed search path,
 //! and a time limit.
 //! The commands this program runs as root (`systemd-run`,
-//! `systemctl`)
-//! must neither hang the start of a tunnel
+//! `systemctl`) must neither hang the start of a tunnel
 //! nor look their program up in a search path the caller chose.
 
 /// Arguments that need not be text.

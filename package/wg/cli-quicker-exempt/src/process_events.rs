@@ -100,8 +100,7 @@ pub fn build_listen_message(port_id: u32) -> Vec<u8> {
 /// Builds the datagram that narrows the subscription to exec events.
 /// The kernel reads a payload of the size of `struct proc_input`
 /// (`cn_proc_mcast_ctl` in `drivers/connector/cn_proc.c` of Linux v7.2.11,
-/// lines 413 to 416)
-/// as an operation and an event mask,
+/// lines 413 to 416) as an operation and an event mask,
 /// and `cn_filter` (lines 51 to 82) then drops every other event inside the kernel,
 /// before it takes room in the socket buffer.
 /// A kernel that does not know the form ignores the datagram,

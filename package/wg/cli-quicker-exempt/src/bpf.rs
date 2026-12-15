@@ -1,7 +1,6 @@
 //! Minimal Linux `bpf(2)` UAPI bindings and the socket-marking program builder.
 //!
-//! The `libc` crate does not expose the BPF syscall's `bpf_attr` union or its
-//! constants,
+//! The `libc` crate does not expose the BPF syscall's `bpf_attr` union or its constants,
 //!  so the small stable-ABI subset used here is defined directly.
 //! The program marks sockets with `SO_MARK` so a policy-routing rule can send
 //! their traffic outside the WireGuard tunnel.

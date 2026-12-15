@@ -4,8 +4,7 @@
 //! Two lines are the same cause when they differ only in numbers
 //! (process ids,
 //! counts,
-//! durations)
-//! or in the names a user chose
+//! durations) or in the names a user chose
 //! (cgroup paths and unit names).
 //! A different reason is another cause,
 //! so one error cannot hide another of the same kind.

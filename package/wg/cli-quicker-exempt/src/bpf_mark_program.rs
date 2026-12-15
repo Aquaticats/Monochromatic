@@ -80,8 +80,7 @@ const SO_MARK_VALUE_SIZE: i32 = 4;
 /// Sequence:
 ///  save ctx in r6,
 ///  look up `mark_map[0]`,
-///  and when present call
-/// `setsockopt(ctx, SOL_SOCKET, SO_MARK, value_ptr, 4)`,
+///  and when present call `setsockopt(ctx, SOL_SOCKET, SO_MARK, value_ptr, 4)`,
 ///  then return 1 (allow).
 pub(super) fn mark_program(map_fd: i32) -> [BpfInsn; 19] {
     return [

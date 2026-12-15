@@ -164,8 +164,7 @@ fn name_from_escaped(
 /// The part of the path inside `user@<uid>.service` is escaped,
 /// so `/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash`
 /// gives `wg-quicker-update-app.slice-claude\x2dcode\x2dbash.scope`,
-/// and `/.../app.slice/run-p1-i2.scope` gives
-/// `wg-quicker-update-app.slice-run\x2dp1\x2di2\x2escope.scope`.
+/// and `/.../app.slice/run-p1-i2.scope` gives `wg-quicker-update-app.slice-run\x2dp1\x2di2\x2escope.scope`.
 pub fn origin_scope_name(
     origin: &str,
     uid: u32,

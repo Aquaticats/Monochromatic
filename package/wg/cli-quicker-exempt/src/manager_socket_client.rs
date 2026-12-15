@@ -114,8 +114,7 @@ fn socket_failure(
 /// The call has one deadline,
 /// and nothing the manager sends extends it:
 /// a socket read timeout alone restarts with every read,
-/// so a manager that emits an unrelated message more often than the timeout
-/// kept an unanswered call blocked for ever.
+/// so a manager that emits an unrelated message more often than the timeout kept an unanswered call blocked for ever.
 fn read_reply(
     stream: &mut UnixStream,
     serial: u32,

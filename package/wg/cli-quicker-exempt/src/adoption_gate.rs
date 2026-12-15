@@ -1,5 +1,4 @@
-//! The lock that keeps a scope's population check and the manager's stop of that scope
-//! in one exclusion.
+//! The lock that keeps a scope's population check and the manager's stop of that scope in one exclusion.
 //! The manager ends every process in a scope it stops,
 //! and a watcher cannot make "this origin scope holds nothing" and "stop it" one step:
 //! the population is read from the cgroup filesystem,

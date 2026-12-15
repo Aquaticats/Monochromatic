@@ -30,8 +30,7 @@ fn only_inactive_and_failed_mean_the_unit_is_gone() {
 
 /// A unit that is not loaded
 /// (an unaccepted unit,
-/// or one that ended and was collected)
-/// counts as gone,
+/// or one that ended and was collected) counts as gone,
 /// although `systemctl stop` fails for it.
 #[test]
 #[ignore = "requires systemctl and a running system manager"]
