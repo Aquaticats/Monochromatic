@@ -96,6 +96,12 @@ not a reason to disable parts of it.
   cli-git policies re-run only when their recorded reads changed,
   and `pre-commit` re-runs outside the landing lock against the replayed index whenever the replayed tree differs.
   Landing then retries.
+  Noted 2026-12-15T17:35:00-05:00:
+  the native wrapper keeps no per-policy read sets or input fingerprints
+  and re-runs policies after every retried landing
+  (`package/git-policy/cli/SPEC.md`,
+  "Policy re-run after a retried landing");
+  this bullet records the retired TypeScript design.
 - Commits land in preparation completion order.
   After `landing.reserveAfterLostRaces` lost races
   (default 1 since 2026-09-26,
@@ -154,6 +160,14 @@ cli-git records each policy's lazy context reads
 Precedent:
 Nx task `inputs`,
 broad when absent.
+Noted 2026-12-15T17:35:00-05:00:
+this section describes the retired TypeScript wrapper.
+The native executable has no `PolicyInput` or `inputs` declaration
+and keeps no per-policy read sets or input fingerprints;
+it re-runs policies after every retried landing
+(`package/git-policy/cli/SPEC.md`,
+"Policy re-run after a retried landing",
+which records the retired design at incumbent commit `f4fc1fa213ece65672e4314983a75266837892f9`).
 
 ## Locks
 
@@ -253,6 +267,11 @@ the agent-behavior gap is tracked separately.
 - The suite follows the `test:built:trust` precedent:
   a mise task packs the npm tarball
   and runs a consumer script inside `podman` with stated memory and CPU bounds.
+  Noted 2026-12-15T17:35:00-05:00:
+  `test:built:trust` was retired on 2026-10-13 (`642b6d72cb`) with the TypeScript wrapper.
+  The suite now runs through `mise run //package/git-policy/cli:test:e2e:concurrent:native`,
+  which builds the release native executable
+  and replays the workloads inside a network-isolated `podman` container with stated `--memory` and `--cpus` bounds.
 - The image provides every Git version under test:
   the declared minimum and the current release.
   Distribution images that ship an older Git do not qualify.
@@ -331,6 +350,10 @@ Evidence:
 - `inputs` may be static or a function of the validated policy options,
   so option-dependent inputs such as a configured executable are expressible.
   The two shipped repository policies declare `{ external: [] }`.
+  Retired (note added 2026-12-15):
+  the native wrapper has no `inputs` declaration;
+  a policy re-runs after every retried landing (`package/git-policy/cli/SPEC.md`,
+  "Policy re-run after a retried landing").
 - Reservations are granted oldest invocation first.
 - Subsumption reads "applies in reverse" as strict `git apply --reverse --check`
   or a one-sided extension of the landed hunks,
