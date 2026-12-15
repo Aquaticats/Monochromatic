@@ -27,6 +27,7 @@
 //! ```
 
 use super::add_zfs_pool_answers::{
+    an_earlier_run_of_this_add_took_it,
     guid_of,
     read_identity,
     read_the_clone,
@@ -169,7 +170,10 @@ impl OpenedDevice {
         return read_identity(&self.device, name);
     }
 
-    /// Take the origin snapshot of the checkout and read its identity back.
+    /// Take the origin snapshot of the checkout and read its identity back,
+    /// or read back the one an earlier run of this add took and never recorded.
+    ///
+    /// `the_capture_stood` says the frozen capture was published before this run began.
     ///
     /// # Errors
     /// The kernel refused the write or reported a per-name failure,
@@ -178,9 +182,17 @@ impl OpenedDevice {
         &self,
         pool: &str,
         snapshot: &str,
+        the_capture_stood: bool,
     ) -> Result<ObjectIdentity, String> {
-        let reply: Option<NvList> = self.device.snapshot(pool, &[snapshot], None).map_err(|error| return format!("the snapshot {snapshot} was refused ({error}); the pool may be full, and the claim, the slot and the registration stand"))?;
-        refuse_any_element(reply.as_ref(), "the snapshot")?;
+        match self.device.snapshot(pool, &[snapshot], None) {
+            Ok(reply) => refuse_any_element(reply.as_ref(), "the snapshot")?,
+            Err(error) if an_earlier_run_of_this_add_took_it(error.errno(), the_capture_stood) => {}
+            Err(error) => {
+                return Err(format!(
+                    "the snapshot {snapshot} was refused ({error}); the pool may be full, and the claim, the slot and the registration stand"
+                ));
+            }
+        }
         return read_identity(&self.device, snapshot);
     }
 

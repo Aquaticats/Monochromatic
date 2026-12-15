@@ -46,7 +46,7 @@ pub fn step_snapshot(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    write_the_capture(steps, record)?;
+    let the_capture_stood: bool = write_the_capture(steps, record)?;
     let origin: ObjectIdentity = match record.origin_snapshot_guid {
         Some(guid) => {
             let live: ObjectIdentity = steps
@@ -70,7 +70,11 @@ pub fn step_snapshot(
         None => {
             let live: ObjectIdentity = steps
                 .device
-                .snapshot_the_checkout(steps.route.pool.as_str(), record.origin_snapshot.as_str())
+                .snapshot_the_checkout(
+                    steps.route.pool.as_str(),
+                    record.origin_snapshot.as_str(),
+                    the_capture_stood,
+                )
                 .map_err(StepRefusal::refused)?;
             record.origin_snapshot_guid = Some(live.guid);
             record.origin_snapshot_createtxg = Some(live.createtxg);
@@ -119,18 +123,19 @@ pub fn step_snapshot(
 /// What:
 ///  Take and publish the frozen capture before the snapshot,
 ///  or use the one an earlier run published.
+///  The answer says whether one stood before this run.
 /// Why:
 ///  The capture must predate the snapshot,
 ///  so a run that finds a snapshot but no capture has lost the only proof its clone can be compared with.
 fn write_the_capture(
     steps: &Steps<'_>,
     record: &BindingRecord,
-) -> Result<(), StepRefusal> {
+) -> Result<bool, StepRefusal> {
     let standing: Option<Capture> =
         read_capture(steps.home_path, steps.route.slot.as_str()).map_err(StepRefusal::refused)?;
     if standing.is_some() {
         steps.stops.hold("capture").map_err(StepRefusal::refused)?;
-        return Ok(());
+        return Ok(true);
     }
     if record.origin_snapshot_guid.is_some() {
         return Err(StepRefusal::refused(format!(
@@ -186,5 +191,5 @@ fn write_the_capture(
         return StepRefusal::refused(format!("the frozen capture cannot be published ({error}); nothing was mutated beyond the registration, and running the add again resumes it"));
     })?;
     steps.stops.hold("capture").map_err(StepRefusal::refused)?;
-    return Ok(());
+    return Ok(false);
 }

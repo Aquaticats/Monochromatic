@@ -222,8 +222,46 @@ pub(super) fn nested_u64(
         .and_then(|value| return value.get_u64("value"));
 }
 
-/// Refuse when a write's reply carries a per-name failure,
-/// naming each failed name and the kernel's error.
+/// What:
+///  Whether the snapshot the kernel says is already there is the one an earlier run of this same add took.
+/// Why:
+///  The snapshot's name carries the add's own nonce,
+///  so no other add asks for it.
+///  A run that ends between the snapshot and the record that names its GUID leaves exactly this,
+///  and the next run then met `EEXIST` for ever:
+///  the add it was told to run again could not continue (issue 6969).
+/// Gotcha:
+///  The capture has to have stood before this run.
+///  A clone is compared with that capture,
+///  which proves something only when it was taken before the snapshot;
+///  a capture this run just wrote is younger than a snapshot that already stands.
+pub(super) fn an_earlier_run_of_this_add_took_it(
+    errno: Option<i32>,
+    the_capture_stood: bool,
+) -> bool {
+    return errno == Some(libc::EEXIST) && the_capture_stood;
+}
+
+/// What:
+///  Refuse when the reply of a write the kernel answered with success carries a per-name failure,
+///  naming each failed name and the kernel's error.
+///  An entry that reads `EAGAIN` is passed over.
+/// Why:
+///  OpenZFS takes one snapshot of a dataset in a transaction group.
+///  A second one in the same group is answered `EAGAIN` inside the kernel,
+///  which then waits for later groups and runs the request again by itself
+///  (OpenZFS 2.4.5,
+///  `dsl_sync_task_common` in `module/zfs/dsl_synctask.c`).
+///  The list of per-name errors is not emptied between the two runs
+///  (`dsl_dataset_snapshot_check` in `module/zfs/dsl_dataset.c`),
+///  so a request that succeeded can answer with the `EAGAIN` of its first run beside it.
+///  Read as a refusal,
+///  it left a snapshot nobody recorded whenever two adds met in one group (issue 6969).
+/// Gotcha:
+///  Only a reply beside a success comes here:
+///  a failed call answers through its own error.
+///  The caller reads the object's identity back next,
+///  and that read is what proves the write.
 pub(super) fn refuse_any_element(
     reply: Option<&NvList>,
     what: &str,
@@ -231,7 +269,10 @@ pub(super) fn refuse_any_element(
     let Some(found_reply) = reply else {
         return Ok(());
     };
-    let failures: Vec<requests::ElementError> = requests::element_errors(found_reply);
+    let failures: Vec<requests::ElementError> = requests::element_errors(found_reply)
+        .into_iter()
+        .filter(|failure| return failure.errno != libc::EAGAIN)
+        .collect();
     if failures.is_empty() {
         return Ok(());
     }

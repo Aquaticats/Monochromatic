@@ -9,6 +9,7 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::{
+    an_earlier_run_of_this_add_took_it,
     guid_of,
     refuse_any_element,
 };
@@ -61,6 +62,44 @@ fn a_per_name_failure_is_named_with_its_error() {
         refuse_any_element(None, "the clone"),
         Ok(()),
         "no reply is a success"
+    );
+}
+
+#[test]
+fn the_again_of_a_run_the_kernel_repeated_itself_is_no_refusal() {
+    let mut repeated: NvList = NvList::new();
+    repeated.add_i32("tank/checkout@origin", libc::EAGAIN);
+    assert_eq!(
+        refuse_any_element(Some(&repeated), "the snapshot"),
+        Ok(()),
+        "the call succeeded, and the entry is what its first run met"
+    );
+    let mut mixed: NvList = NvList::new();
+    mixed.add_i32("tank/checkout@origin", libc::EAGAIN);
+    mixed.add_i32("tank/other@origin", libc::ENOSPC);
+    let refusal: String = refuse_any_element(Some(&mixed), "the snapshot")
+        .expect_err("another error beside it still refuses");
+    assert!(refusal.contains("tank/other@origin"), "{refusal}");
+    assert!(!refusal.contains("tank/checkout@origin"), "{refusal}");
+}
+
+#[test]
+fn a_snapshot_that_stands_is_this_adds_only_beside_an_older_capture() {
+    assert!(
+        an_earlier_run_of_this_add_took_it(Some(libc::EEXIST), true),
+        "its name holds this add's nonce, and the capture is older than it"
+    );
+    assert!(
+        !an_earlier_run_of_this_add_took_it(Some(libc::EEXIST), false),
+        "a capture this run wrote is younger than the snapshot and proves nothing"
+    );
+    assert!(
+        !an_earlier_run_of_this_add_took_it(Some(libc::ENOSPC), true),
+        "a refusal that names no standing snapshot stays a refusal"
+    );
+    assert!(
+        !an_earlier_run_of_this_add_took_it(None, true),
+        "an answer with no error number stays a refusal"
     );
 }
 
