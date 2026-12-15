@@ -38,7 +38,7 @@ The daemon listened on `127.0.0.1`,
 the client connected to `127.0.0.1`,
 and the accepted socket reported the Wi-Fi address as its peer.
 
-Two properties distinguish this from an ordinary Gradle or JVM fault:
+These properties distinguish this from an ordinary Gradle or JVM fault:
 
 - The client's own `getsockname()` still reports `127.0.0.1`;
   only the peer the server reads is rewritten.
@@ -46,6 +46,11 @@ Two properties distinguish this from an ordinary Gradle or JVM fault:
   the same probe run without `SO_MARK` reports `127.0.0.1`,
   which is why a shell outside a watched cgroup cannot reproduce the failure and
   the fault looks intermittent per terminal rather than system-wide.
+- IPv6 loopback was noted as unaffected:
+  the same probe over `::1` reported `::1`.
+  No run of it is recorded,
+  and the harness on this page opens IPv4 sockets only,
+  so test it before relying on it.
 
 ## Root cause
 
