@@ -1,5 +1,11 @@
 # The relocation `#107` describes, measured in one settled entry
 
+Note 2026-12-15T18:22:19-05:00:
+the `#107` and `#71` references in this record and in the title are not this repository's GitHub issues.
+Here `#107` is a closed dependency audit of the content pipeline,
+and `#71` is an open refactor extracting a shared CSS module declaration;
+neither concerns relocation or the section aligner.
+
 Read 2026-08-18 from `GLaDOSister.json`,
 the first entry settled by the targeted flagged pass.
 One entry decides nothing.
@@ -50,6 +56,12 @@ in both lanes,
 within a dozen characters of each other,
 and they are separate judgements rather than one echoed twice:
 across the whole entry they disagree about slices 0 and 5.
+
+Note 2026-12-15T18:22:19-05:00:
+the delta table under `What the pipeline did to those slices` records the deltas:
+repair deltas -241 and +251 which are ten apart.
+Translate deltas are -249 and +227 which are twenty-two apart.
+The within-a-dozen bound holds for the repair lane only.
 
 NO TEXT ACTUALLY MOVED,
 and the first reading of this document said it did.

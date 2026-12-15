@@ -30,6 +30,13 @@ Tracker entry points:
 issue #680 is the index of every site issue,
 and issue #679 tracks the gate coverage that let most sites through unreviewed.
 
+Note 2026-12-15T18:18:47-05:00:
+issue #679 is titled for 202 unnecessary sites and issue #680 for 278 site issues.
+Both issue bodies state 192 and 298 and match this record:
+298 filed sites and 192 for the gate gap as 163 + 10 + 1 + 18.
+The titles' counts disagree.
+No record in the tree gives the reason for 202 or 278.
+
 ## Criterion
 
 A regex site is unnecessary when the feature it implements can be written without regex
@@ -295,6 +302,11 @@ reported as doubling series rather than absolute claims.
   `type ExternalOption = StringOrRegExp | StringOrRegExp[] | ExternalOptionFunction` and
   `type ExternalOptionFunction = (id, parentId, isResolved) => NullValue<boolean>`
   (`node_modules/rolldown/dist/shared/define-config-CGhm2DU-.d.mts:3415-3417`).
+  Note 2026-12-15T18:18:47-05:00:
+  the citation in this bullet was read on rolldown 1.2.13.
+  The installed rolldown is 1.5.0.
+  Its declarations are in `node_modules/rolldown/dist/shared/define-config-D_cszeRj.d.mts` at
+  `type ExternalOptionFunction` and `type ExternalOption`.
   The predicate replaces the whole option value rather than one array entry,
   so the seven sites plus `anchoredExternal` and `escapePackageNameForRegExp` in
   `package/config/rolldown/src/package-externals.ts` must migrate as one change,

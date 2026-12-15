@@ -3,6 +3,14 @@
 Part of [Reading a picture at the user boundary](reading-a-picture-at-the-user-boundary.md),
 which lists every file of this record.
 
+Note 2026-12-15T18:18:12-05:00:
+`MIN_OCR_CHARS` named in this record is now `MIN_READING_CHARS` at
+`package/translation-repair/slice-reading/src/image-reading-sense.ts:57`.
+Both are 16.
+The OCR gate's literal `MIN_OCR_CHARS` was replaced by that import on 2026-08-26 in commit `8ac0fff653`.
+The gate is 16.
+So `photo3.webp`'s 19 characters are three above it and not one.
+
 ## The settle path, exercised at the tip
 
 Everything in [the first probes](reading-a-picture-at-the-user-boundary-first-probes-and-attachment.md),
@@ -330,6 +338,12 @@ overlap                  0.069
 ```
 
 0.069 sits inside the 0.000 to 0.129 band measured for readings of DIFFERENT pictures.
+
+Note 2026-12-15T18:18:12-05:00:
+this band and the overlap figures in this record measure trigram overlap using `trigramOverlap` in
+`package/translation-repair/markup/src/reading-corroboration.ts`,
+the share of the smaller reading's distinct character trigrams the larger carries;
+the threshold is `CORROBORATION_TRIGRAM_SHARE` 0.30.
 The two readers agreed with each other about as much as they would have had they been shown unrelated images,
 so the refusal is the threshold doing exactly its job rather than a boundary case it decided arbitrarily.
 

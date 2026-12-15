@@ -1,5 +1,18 @@
 # The rendering audit over every settled version 2 artifact
 
+Note 2026-12-15T18:22:49-05:00:
+the `#`-prefixed issue references in this record do not name this repository's GitHub issues.
+Here those numbers are unrelated entries with these states:
+`#36` is closed and removes empty git-internals files at the repo root.
+`#66` is closed and publishes a dependency-blocklist pnpmfile.
+`#68` is closed and extracts oxlint rule scaffolding.
+`#99` is open and adds a build dependency on bun-install.
+`#107` is closed and audits content pipeline dependencies.
+`#108` is open and audits tier 3 dependencies.
+`#115` is closed and tracks an upstream tsgolint fix.
+`#116` is open and tracks an upstream dprint fix.
+The open and closed statements in this record are not about these repository issues.
+
 Task `#115`.
 The population was measured before a single model was asked anything,
 from the four archived version 2 artifacts at `~/translation-repair-v2-archive/`
@@ -433,6 +446,11 @@ Over the introduced-defect probe,
 Qwen raised claims at about a tenth the rate of the other two.
 Here the three voices are within a factor of two of each other on both subjects-spoken-on and total claims,
 and Qwen is not the quietest on subjects spoken on.
+
+Note 2026-12-15T18:22:49-05:00:
+Qwen is the quietest on subjects spoken on in both run tables.
+Under `What the first full run said` run 1 gives Qwen 11 against Nemotron's 13 and gpt-oss's 17.
+Under `The per-voice rates are not stable either, which revises #68` run 2 gives Qwen 6 against 12 and 14.
 That is one run of 40 subjects against 857 probed regions,
 so it does not overturn `#68`;
 it says the quiet-voice finding is specific to that stage or that population rather than a fixed property of the model,

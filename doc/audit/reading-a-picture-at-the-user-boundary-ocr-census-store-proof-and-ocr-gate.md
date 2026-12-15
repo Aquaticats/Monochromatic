@@ -166,6 +166,16 @@ This is the first CORROBORATED READING OF REAL CORPUS CONTENT on record here:
 agreeing at 0.866,
 which sits inside the 0.643 to 1.000 band measured for readings of one picture
 and far outside the 0.000 to 0.129 band measured for readings of different ones.
+
+Note 2026-12-15T18:17:57-05:00:
+those bands and the 0.866 overlap measure trigram overlap using `trigramOverlap` in
+`package/translation-repair/markup/src/reading-corroboration.ts`,
+the share of the smaller reading's distinct character trigrams the larger carries.
+The figures under `OCR is a gate, not a third reader, and the measurement is why` are that same metric.
+The distinct-character overlap figures and bands in
+[the first-probes file](reading-a-picture-at-the-user-boundary-first-probes-and-attachment.md)
+measure a different quantity.
+
 Every earlier "corroborated" row in [the first CLI run](reading-a-picture-at-the-user-boundary-first-cli-run-and-refusal-containment.md) turned out to be two refusals.
 
 The entry that used to die now settles.
@@ -245,6 +255,14 @@ so no model can be sent it at all.
 The deterministic reading gets 1718 characters out of it,
 which is not usable on its own,
 since nothing corroborates it.
+
+Note 2026-12-15T18:17:57-05:00:
+this record gives two counts for the deterministic reading of `Zha_Ke/letter.webp`.
+1718 is the count in this sentence.
+1585 is the count in the table under `The size cap, and why "best quality" cannot mean the highest number`,
+and the re-encode gives 1588.
+No retained log decides between them,
+so both figures stand as recorded and disagree.
 
 Re-encoded at q40 it becomes 285611 bytes,
 inside both allowances,
