@@ -1,8 +1,7 @@
 //! What:
 //! Reading what the catalog sync needs from one crate manifest:
 //! its package identity,
-//! its named-catalog
-//! selections,
+//! its named-catalog selections,
 //! and every dependency use site.
 //! Why:
 //! The parsed `DocumentMut` is kept inside `CrateInfo` so the edit step can change the same document
@@ -42,8 +41,7 @@ use crate::site_classify::{
 /// Why:
 /// `path` is the repository-relative,
 /// forward-slash path (`package/ide/app/Cargo.toml`);
-/// the library never
-/// opens it,
+/// the library never opens it,
 /// it only derives the crate directory and names it in messages.
 ///
 /// In TS you'd write (pseudocode):
@@ -185,8 +183,7 @@ fn workspace_dependencies_is_hand_written(root: &dyn TableLike) -> bool {
 /// everything else becomes an issue so one run reports every problem.
 /// Why:
 /// A hand-written inline or dotted `workspace.dependencies` is reported,
-/// because the sync only manages a
-/// standard `[workspace.dependencies]` table.
+/// because the sync only manages a standard `[workspace.dependencies]` table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,8 +3,7 @@
 //! ported from the TypeScript `parse.unit.test.ts`.
 //! Why:
 //! The Rust parser must accept and reject exactly what the TypeScript parser did,
-//! with the same issue
-//! locations in the same order.
+//! with the same issue locations in the same order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

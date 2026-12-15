@@ -19,8 +19,7 @@ use crate::syntax::{
 };
 
 /// What:
-/// `fn all(validate: fn(&str) -> bool, inputs: &[&str], expected: bool) -> bool` checks one validator
-/// against a list.
+/// `fn all(validate: fn(&str) -> bool, inputs: &[&str], expected: bool) -> bool` checks one validator against a list.
 /// `fn(&str) -> bool` is a function pointer,
 /// like passing a TS function as a value.
 /// Why:

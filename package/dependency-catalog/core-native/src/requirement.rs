@@ -2,13 +2,11 @@
 //! Single-comparator Cargo requirement splitting and matching:
 //! bare and `^` caret,
 //! `~` tilde,
-//! `=` exact and
-//! `>=` floor,
+//! `=` exact and `>=` floor,
 //! each on a partial or full version.
 //! Why:
 //! Adoption must prove that a shared `>=` floor satisfies every literal a crate wrote,
-//! and that a named
-//! catalog entry can replace a literal.
+//! and that a named catalog entry can replace a literal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -62,8 +60,7 @@ pub struct Requirement {
 }
 
 /// What:
-/// `pub fn split_requirement(requirement: &str) -> Result<Requirement, VersionError>` splits text such as
-/// `>=1.0`,
+/// `pub fn split_requirement(requirement: &str) -> Result<Requirement, VersionError>` splits text such as `>=1.0`,
 /// `^0.4`,
 /// `~1.2.3`,
 /// `=1.18.1` or bare `1` (a bare version means caret).

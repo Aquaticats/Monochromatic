@@ -1,14 +1,11 @@
 //! What:
 //! Format-preserving edits that bring one crate manifest in line with the catalog:
-//! literal use sites
-//! become `workspace = true`,
+//! literal use sites become `workspace = true`,
 //! internal path dependencies get an exact `version`,
-//! and the generated
-//! `[workspace.dependencies]` table holds exactly the resolved entries.
+//! and the generated `[workspace.dependencies]` table holds exactly the resolved entries.
 //! Why:
 //! All edits go through the parsed `toml_edit::DocumentMut`,
-//! so every byte outside the edited entries is
-//! printed back unchanged.
+//! so every byte outside the edited entries is printed back unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,8 +48,7 @@ use crate::site::GeneratedEntry;
 const MOVED_KEYS: [&str; 4] = ["git", "package", "rev", "version"];
 
 /// What:
-/// `pub fn item_mut<'a>(...)` walks a key path of tables and returns the entry named `name` in the last
-/// one,
+/// `pub fn item_mut<'a>(...)` walks a key path of tables and returns the entry named `name` in the last one,
 /// mutably.
 /// Why:
 /// Sites are recorded as `(table path, name)`,
@@ -95,8 +91,7 @@ fn member_text(
 /// The kept members (`features`,
 /// `optional`,
 /// `default-features`) are copied as text,
-/// so their own
-/// formatting survives.
+/// so their own formatting survives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,8 +112,7 @@ fn inherit_inline(table: &toml_edit::InlineTable) -> Value {
 
 /// Rewrites a section-form or dotted dependency:
 /// the first moved key becomes `workspace = true` in place,
-/// later
-/// moved keys are dropped.
+/// later moved keys are dropped.
 fn inherit_table(table: &mut Table) {
     let names: Vec<String> = table_key_names(table);
     let mut rebuilt: Vec<(Key, Item)> = Vec::new();
@@ -150,8 +144,7 @@ fn inherit_table(table: &mut Table) {
 
 /// What:
 /// `pub fn inherit_site(item: &mut Item)` turns a literal dependency into `workspace = true`,
-/// keeping its
-/// `features`,
+/// keeping its `features`,
 /// `optional` and `default-features`.
 /// Why:
 /// Once the version lives in the catalog,
@@ -231,8 +224,7 @@ pub fn set_path_version(
 /// Why:
 /// The last member's trailing space (before `}`) moves to the new value;
 /// without that,
-/// `toml_edit` would
-/// print a stray space before the comma.
+/// `toml_edit` would print a stray space before the comma.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -321,11 +313,9 @@ pub enum TableChange {
 }
 
 /// What:
-/// `pub fn sync_generated_table(...) -> TableChange` makes `[workspace.dependencies]` hold exactly
-/// `entries`,
+/// `pub fn sync_generated_table(...) -> TableChange` makes `[workspace.dependencies]` hold exactly `entries`,
 /// sorted by name.
-/// A table that already prints the same entries is left untouched (including a
-/// comment on its header line);
+/// A table that already prints the same entries is left untouched (including a comment on its header line);
 /// a new table gets the generated-by comment above it.
 /// Why:
 /// `source_ends_with_newline` decides the blank-line separator,

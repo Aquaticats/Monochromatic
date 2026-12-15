@@ -3,8 +3,7 @@
 //! ordering and formatting for partial and full versions with prerelease labels.
 //! Why:
 //! Adoption picks the highest literal version across crates and checks requirements against it,
-//! with no
-//! semver crate available.
+//! with no semver crate available.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +24,7 @@ use crate::syntax::is_version;
 
 /// What:
 /// `pub const ABSENT_PART: i64 = -1;` marks a minor or patch part the text leaves out.
-/// `i64` is a signed
-/// 64-bit integer (siblings:
+/// `i64` is a signed 64-bit integer (siblings:
 /// `u64` cannot hold `-1`,
 /// `i32` is narrower).
 /// Why:
@@ -41,15 +39,13 @@ pub const ABSENT_PART: i64 = -1;
 
 /// What:
 /// `pub struct ParsedVersion { ... }` declares a record with four public fields;
-/// `#[derive(...)]` asks the
-/// compiler to generate `Debug` printing,
+/// `#[derive(...)]` asks the compiler to generate `Debug` printing,
 /// `Clone` (deep copy),
 /// `PartialEq`/`Eq` (`==`).
 /// Why:
 /// Holds one parsed version;
 /// `i64` parts so `ABSENT_PART` fits,
-/// and `Vec<String>` (not `&str`) so the
-/// struct owns its labels and can outlive the input text.
+/// and `Vec<String>` (not `&str`) so the struct owns its labels and can outlive the input text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +67,7 @@ pub struct ParsedVersion {
 }
 
 /// What:
-/// `pub struct VersionError { ... }` is the failure value returned when text is not a Cargo version or
-/// requirement.
+/// `pub struct VersionError { ... }` is the failure value returned when text is not a Cargo version or requirement.
 /// Why:
 /// Callers turn it into a diagnostic naming the offending requirement.
 ///
@@ -98,8 +93,7 @@ impl fmt::Display for VersionError {
 }
 
 /// What:
-/// `pub fn parse_version(text: &str) -> Result<ParsedVersion, VersionError>` parses version text without an
-/// operator.
+/// `pub fn parse_version(text: &str) -> Result<ParsedVersion, VersionError>` parses version text without an operator.
 /// `Result<T, E>` is Rust's "returns a value or an error" type (no exceptions).
 /// Why:
 /// Fails with a `VersionError` for text `is_version` rejects,
@@ -157,8 +151,7 @@ fn is_numeric_identifier(identifier: &str) -> bool {
 /// Equal,
 /// Greater) is Rust's comparison result,
 /// the counterpart of a negative,
-/// zero or
-/// positive number.
+/// zero or positive number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

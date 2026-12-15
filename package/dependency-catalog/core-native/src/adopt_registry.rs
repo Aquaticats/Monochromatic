@@ -3,8 +3,7 @@
 //! Why:
 //! Literals are grouped by name across every crate first,
 //! so the result never depends on crate order:
-//! the
-//! new floor is the highest base version,
+//! the new floor is the highest base version,
 //! and it must satisfy every literal's own requirement.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,8 +63,7 @@ fn strip_operator(requirement: &str) -> String {
 
 /// What:
 /// `fn literal_candidates(...)` turns registry literals into candidate floors;
-/// exact pins and unreadable
-/// requirements become issues.
+/// exact pins and unreadable requirements become issues.
 /// Why:
 /// An exact pin can never be a `>=` floor,
 /// so it must live in a named catalog.
@@ -122,8 +120,7 @@ fn literal_candidates(
 
 /// What:
 /// `pub fn plan_registry_group(...) -> Option<Entry>` plans one group:
-/// the entry the default catalog
-/// should hold,
+/// the entry the default catalog should hold,
 /// or `None` when the group conflicts (the reasons are in `issues`).
 /// Why:
 /// `existing` is the current default entry,

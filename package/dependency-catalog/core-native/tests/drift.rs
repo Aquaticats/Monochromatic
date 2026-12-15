@@ -1,13 +1,11 @@
 //! What:
 //! Drift reproduction:
 //! manifests as they were committed before the catalog floors were tightened,
-//! synced
-//! against the catalog of that commit,
+//! synced against the catalog of that commit,
 //! must become exactly what the TypeScript file-enforcer wrote.
 //! Why:
 //! The fixed-point test proves the library changes nothing when nothing should change;
-//! this proves it
-//! makes the same changes as the TypeScript tool when something must.
+//! this proves it makes the same changes as the TypeScript tool when something must.
 //! The fixtures are based on
 //! four real manifests (stale and TypeScript-regenerated) and the catalog they were synced against.
 //!
@@ -42,8 +40,7 @@ struct Fixture {
 const CATALOG: &str = include_str!("fixtures/drift/catalog.toml");
 
 /// The four real crates;
-/// `desktop-app` depends on `truepeak-core` by path and carries `default-features = false`
-/// sites,
+/// `desktop-app` depends on `truepeak-core` by path and carries `default-features = false` sites,
 /// git-free but feature-rich entries and target-specific tables.
 fn fixtures() -> [Fixture; 4] {
     return [
@@ -73,11 +70,9 @@ fn fixtures() -> [Fixture; 4] {
 /// The frozen catalog narrowed to the four fixture crates.
 ///
 /// The full catalog holds entries only other crates use and has `catalogPrune = true`,
-/// so syncing four crates
-/// against it prunes the rest;
+/// so syncing four crates against it prunes the rest;
 /// that pruning is the only catalog change,
-/// and the narrowed text is the catalog the
-/// remaining tests use.
+/// and the narrowed text is the catalog the remaining tests use.
 fn narrowed_catalog() -> String {
     let manifests: Vec<ManifestFile> = stale_manifests();
     let input = SyncInput {

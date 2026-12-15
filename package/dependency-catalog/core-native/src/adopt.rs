@@ -2,8 +2,7 @@
 //! Plans how literal versions left in manifests (for example by `cargo add`) join the default catalog.
 //! Why:
 //! The result must not depend on the order crates are visited,
-//! so literals are grouped by dependency name
-//! across every crate first;
+//! so literals are grouped by dependency name across every crate first;
 //! each group becomes one added entry,
 //! one raised floor,
 //! or a reported conflict.
@@ -131,8 +130,7 @@ fn group_literals<'a>(
 /// Why:
 /// Git pins must agree;
 /// registry literals raise or create a `>=` floor;
-/// a git and a registry source for
-/// one name need separate catalogs.
+/// a git and a registry source for one name need separate catalogs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -6,10 +6,8 @@
 //! Why:
 //! This is the library's whole public job.
 //! It reads nothing and writes nothing:
-//! the Rust file-enforcer
-//! engine passes the catalog text and every manifest text,
-//! then writes (write mode) or diffs (check mode)
-//! the returned contents.
+//! the Rust file-enforcer engine passes the catalog text and every manifest text,
+//! then writes (write mode) or diffs (check mode) the returned contents.
 //! Every problem is collected first,
 //! so a failed sync changes nothing.
 //!
@@ -68,8 +66,7 @@ use crate::types::CatalogDocument;
 /// What:
 /// `pub struct SyncInput<'a> { ... }` is everything a sync reads.
 /// `'a` is a lifetime:
-/// it says the struct
-/// only borrows its text and slice from the caller and must not outlive them.
+/// it says the struct only borrows its text and slice from the caller and must not outlive them.
 /// Why:
 /// Borrowing avoids copying every manifest;
 /// the caller keeps ownership of its buffers.
@@ -249,12 +246,10 @@ fn apply_crate(
 }
 
 /// What:
-/// `pub fn sync(input: &SyncInput) -> Result<SyncOutput, Error>` brings every manifest and the catalog in
-/// line:
+/// `pub fn sync(input: &SyncInput) -> Result<SyncOutput, Error>` brings every manifest and the catalog in line:
 /// adopts literal versions,
 /// resolves each crate's generated table and internal path versions,
-/// and
-/// finds unused entries.
+/// and finds unused entries.
 /// Why:
 /// On `Err` nothing is partially applied:
 /// the caller has no new text to write.

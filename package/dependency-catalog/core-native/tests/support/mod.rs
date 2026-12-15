@@ -51,8 +51,7 @@ fn sub_directories(directory: &Path) -> Vec<PathBuf> {
 /// sorted by path.
 /// Why:
 /// The same bounded-depth discovery the TypeScript tool used;
-/// `node_modules` and `target` copies are
-/// skipped.
+/// `node_modules` and `target` copies are skipped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -2,12 +2,10 @@
 //! The error types:
 //! catalog validation problems,
 //! sync problems,
-//! and the one `Error` enum the public
-//! functions return.
+//! and the one `Error` enum the public functions return.
 //! Why:
 //! Both validators collect every problem in one pass so a contributor fixes the whole file at once;
-//! the
-//! messages match the TypeScript tool's text.
+//! the messages match the TypeScript tool's text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

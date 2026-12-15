@@ -4,8 +4,7 @@
 //! `trustPolicy` ...).
 //! Why:
 //! The update tooling and the sync both read these,
-//! so a wrong type is reported with the fix instead of
-//! silently falling back to a default.
+//! so a wrong type is reported with the fix instead of silently falling back to a default.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,8 +93,7 @@ fn read_boolean(
 
 /// What:
 /// `fn read_minutes(...) -> Option<u64>` reads a non-negative whole number of minutes.
-/// TOML integers and
-/// floats with no fraction pass (the TypeScript tool read both as a JS number);
+/// TOML integers and floats with no fraction pass (the TypeScript tool read both as a JS number);
 /// a quoted number does not.
 /// Why:
 /// `None` means "absent or invalid" so the caller can apply the default;
@@ -162,14 +160,12 @@ fn read_trust_policy(
 /// What:
 /// `pub fn read_settings(root: &dyn TableLike, issues: &mut Vec<CatalogIssue>) -> Settings` reads every
 /// setting with pnpm's names and defaults.
-/// `minimumReleaseAgeStrict` defaults to true only when
-/// `minimumReleaseAge` is set explicitly,
+/// `minimumReleaseAgeStrict` defaults to true only when `minimumReleaseAge` is set explicitly,
 /// as pnpm documents.
 /// Why:
 /// Issues are pushed in the order the TypeScript reader reported them:
 /// the two minute settings first,
-/// then
-/// the rest in declaration order.
+/// then the rest in declaration order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,8 +5,7 @@
 //! Why:
 //! Every edit goes through the parsed `toml_edit::DocumentMut`,
 //! so comments,
-//! spacing and key order outside
-//! the edited entries come back byte for byte when the document is printed.
+//! spacing and key order outside the edited entries come back byte for byte when the document is printed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -146,8 +145,7 @@ pub fn table_key_names(table: &Table) -> Vec<String> {
 /// Why:
 /// The catalog is kept in name order;
 /// an entry's leading comment lives in its key's decor,
-/// so the new
-/// entry lands above that comment block,
+/// so the new entry lands above that comment block,
 /// not between the comment and its entry.
 ///
 /// In TS you'd write (pseudocode):
@@ -181,8 +179,7 @@ fn insert_sorted(
 
 /// What:
 /// `pub fn edit_catalog(...)` applies adoption (new entries,
-/// raised floors) and pruning to the catalog
-/// document,
+/// raised floors) and pruning to the catalog document,
 /// and returns the names it touched for the change report.
 /// Why:
 /// `prunes` are paths such as `["catalog", "anyhow"]` or `["catalogs", "pinned", "salsa"]`.

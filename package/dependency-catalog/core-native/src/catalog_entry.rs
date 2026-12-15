@@ -2,8 +2,7 @@
 //! Validation of one catalog table (`[catalog]` or `[catalogs.<name>]`) and its entries.
 //! Why:
 //! The catalog gates CI and every crate manifest,
-//! so an invalid entry is reported (all of them at once)
-//! rather than skipped.
+//! so an invalid entry is reported (all of them at once) rather than skipped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -77,8 +76,7 @@ const FLOOR_REMEDY: &str =
 const BOUNDED_REMEDY: &str = "named catalogs hold bounded requirements such as `\"0.58\"`, `\"^0.58\"`, `\"~0.58.1\"`, or `\"=0.58.0\"`; a `>=` floor would be pulled to the newest release";
 
 /// What:
-/// `pub fn describe_item(item: Option<&Item>) -> String` renders a value for a message the way
-/// `JSON.stringify` did:
+/// `pub fn describe_item(item: Option<&Item>) -> String` renders a value for a message the way `JSON.stringify` did:
 /// strings quoted,
 /// a missing value as `undefined`,
 /// anything else as its TOML text.

@@ -1,12 +1,10 @@
 //! What:
 //! The equivalence test:
-//! run the library over this repository's real `rust-catalog.toml` and every real
-//! Cargo workspace root,
+//! run the library over this repository's real `rust-catalog.toml` and every real Cargo workspace root,
 //! and require exactly what is committed.
 //! Why:
 //! The TypeScript tool's output is the committed state (file-enforcer writes it and CI checks it),
-//! so a
-//! sync that changes no byte proves the Rust library reproduces the TypeScript behavior on real input,
+//! so a sync that changes no byte proves the Rust library reproduces the TypeScript behavior on real input,
 //! including every comment,
 //! key order and spacing that `toml_edit` must print back unchanged.
 //!

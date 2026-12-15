@@ -4,8 +4,7 @@
 //! Why:
 //! The Rust file-enforcer engine links this library to render `rust-catalog.toml` into each Cargo
 //! workspace root's `[workspace.dependencies]`.
-//! Every public function takes file contents and returns
-//! file contents or drift;
+//! Every public function takes file contents and returns file contents or drift;
 //! the library never touches the file system.
 //!
 //! The public API is three pure functions:

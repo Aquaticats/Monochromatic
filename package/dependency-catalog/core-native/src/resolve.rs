@@ -2,12 +2,10 @@
 //! Resolving one crate:
 //! which catalog entry each of its dependencies uses,
 //! which edits its sites need,
-//! and
-//! what its generated `[workspace.dependencies]` table must hold.
+//! and what its generated `[workspace.dependencies]` table must hold.
 //! Why:
 //! Resolution only reads;
-//! it records the edits as plain data so every problem across every crate is
-//! collected before any document is changed.
+//! it records the edits as plain data so every problem across every crate is collected before any document is changed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -147,8 +145,7 @@ fn resolve_path_site(
 /// Why:
 /// A literal without an entry already failed adoption,
 /// which reported why;
-/// a second "missing entry" issue
-/// would blame crates that are not at fault.
+/// a second "missing entry" issue would blame crates that are not at fault.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

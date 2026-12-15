@@ -4,8 +4,7 @@
 //! Unlike the pnpm workspace reader,
 //! which warns and skips,
 //! this parser fails closed:
-//! one invalid entry
-//! returns an `Error::Catalog` naming every problem at once.
+//! one invalid entry returns an `Error::Catalog` naming every problem at once.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

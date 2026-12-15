@@ -26,8 +26,7 @@ use std::fmt;
 /// adoption (added entry,
 /// raised floor),
 /// pruning,
-/// rewriting a literal
-/// site,
+/// rewriting a literal site,
 /// writing an internal path version,
 /// and the generated table.
 ///

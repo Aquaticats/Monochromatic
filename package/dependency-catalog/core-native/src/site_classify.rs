@@ -4,8 +4,7 @@
 //! The sync must know,
 //! for each dependency entry,
 //! whether it already uses the catalog,
-//! points at an
-//! internal crate,
+//! points at an internal crate,
 //! or holds a literal to adopt;
 //! anything else is reported with the fix.
 //!
@@ -130,8 +129,7 @@ fn report(
 
 /// What:
 /// `pub fn classify_site(...) -> Option<UseSite>` classifies one dependency entry,
-/// recording problems as
-/// issues.
+/// recording problems as issues.
 /// `None` means the entry cannot be handled (the reason is already in `issues`).
 /// Why:
 /// The decision order matches the TypeScript classifier:

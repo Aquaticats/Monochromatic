@@ -1,7 +1,6 @@
 //! What:
 //! Unit tests of pruning and of every issue the pure sync can report,
-//! ported from the TypeScript
-//! `sync.unit.test.ts`.
+//! ported from the TypeScript `sync.unit.test.ts`.
 //! Why:
 //! Every issue is asserted by file,
 //! location and order.

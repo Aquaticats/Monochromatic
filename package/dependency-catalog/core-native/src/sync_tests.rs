@@ -1,10 +1,8 @@
 //! What:
 //! Unit tests of adoption and manifest editing in the pure sync,
-//! ported from the TypeScript
-//! `sync.unit.test.ts`,
+//! ported from the TypeScript `sync.unit.test.ts`,
 //! plus the cases the Rust edit layer adds (dotted keys,
-//! creation and removal of the
-//! generated table).
+//! creation and removal of the generated table).
 //! Why:
 //! Each adoption,
 //! resolution and edit behavior has a test that names it.
