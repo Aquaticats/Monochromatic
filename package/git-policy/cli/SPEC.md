@@ -4296,6 +4296,30 @@ in the process that destroys,
 immediately before the destruction,
 and that a worktree it keeps is named rather than kept in silence.
 
+A failed removal whose worktree folder remains while the worktree's pointer and its registration are gone leaves the folder as a leftover of a landed worktree.
+The next command that reads such a failed record says the sentence it says today,
+and before taking the record writes a durable provenance record in the work queue that names the folder by path and by the device and inode of the folder itself.
+After that record exists,
+each later wrapper command queues one lookup on the commit service's slow lane,
+so the command a person types never waits for the comparison.
+The commit service compares the folder with `main`:
+every file must be covered by `main`'s ignore rules or hold the same bytes as `main` at the same path and same entry kind,
+and a symlink is compared by its target and never followed.
+`main`'s ignore rules are materialized from its `.gitignore` files in a private temporary work tree,
+never by an ignore file inside the leftover folder.
+The whole folder stays exactly as it stands when any file is neither ignored nor equal to `main`,
+when the record no longer matches the folder or the repository still registers a worktree there or a `.git` pointer stands in it,
+when a process works inside it,
+when a mount point,
+subvolume or nested repository lies inside or below it,
+or when the rules or bytes of `main` cannot be read.
+A folder whose files all pass is removed by the held-handle tree walk that follows no link,
+and the next command shows a notice once that the folder was removed.
+The comparison runs again immediately before anything is unlinked,
+so a file that changes between the first look and the removal keeps the folder and is not lost.
+A kill at any instruction leaves either the queue record for a later service round or the failed removal record that names the folder,
+and a folder that no record on disk proves is never removed.
+
 The remedy the refusal names depends on how far that conversion got:
 a copy whose journal is at or past the exchange is finished by the conversion itself (which resumes,
 rewrites the index,

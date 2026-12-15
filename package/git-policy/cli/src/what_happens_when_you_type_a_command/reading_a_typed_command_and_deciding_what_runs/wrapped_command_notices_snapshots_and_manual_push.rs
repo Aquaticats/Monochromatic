@@ -286,6 +286,19 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
+    // A leftover folder the service compared once and kept is looked at again by this command, and the wake is the
+    // hand-over's own: a lookup this command queued must not wait for a command nobody runs.
+    let requeued_leftovers: bool =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::requeue_leftovers_for_a_command(
+            common_dir.as_path(),
+        );
+    if requeued_leftovers {
+        let _woken: Result<(), String> =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
+                &context,
+                common_dir.as_path(),
+            );
+    }
     // A removal a merge handed over may have ended with the worktree kept after the worktree's own `.git` file went, and
     //  a registration that is gone is one the requeue above passes over: the record settles `failed`, which nothing else
     //  scans, and a landed worktree's copies of this repository's ignored state then stand at that path for good with no
@@ -293,13 +306,22 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  the folder, never the worktree this command runs in.
     // A record goes only after its line reached the stream this command says its words on, so a stream that took no line
     //  leaves the sentence for the next command, and the step keeps the line in the journal besides.
-    let _answered: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
+    let answer: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::TheStepsAnswer =
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
             common_dir.as_path(),
             &mut |line: &str| {
                 return writeln!(notes, "{line}").is_ok();
             },
         );
+    // The first command after a failed removal writes the provenance and queues the lookup; its wake lets the
+    // service compare the folder without this command waiting for that comparison.
+    if answer.queued {
+        let _woken: Result<(), String> =
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::wake_the_service(
+                &context,
+                common_dir.as_path(),
+            );
+    }
     // The trash of the worktree this command runs in is named here when no record accounts for it: an add hands it to the
     // commit service of the repository, whose records live under the common directory, so a trash nothing there accounts for
     // is one no service will empty, and nothing else mentions it.
@@ -390,6 +412,16 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     //  still taken and what frees it, and this is the command that shows it.
     for notice in
         &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
+            common_dir.as_path(),
+        )
+    {
+        // A closed terminal is not a reason to stop the command the person asked for, and a record whose words could not be
+        //  written stays for the next command.
+        let _written = notice.show(&mut notes);
+    }
+    // A leftover folder the service removed was removed with no person watching, so this is the command that says it went.
+    for notice in
+        &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_notices::leftover_removed_notices(
             common_dir.as_path(),
         )
     {

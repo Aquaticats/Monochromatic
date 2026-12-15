@@ -1761,6 +1761,27 @@ If you run the command again after both are gone,
 Git can report `fatal: '<path>' is not a working tree`.
 That new command never saw a registered worktree there.
 
+A failed removal can leave the worktree folder standing after its `.git` pointer and its registration are gone.
+The next command in the repository names that folder once as it does today,
+and leaves a durable record of the folder's provenance in the work queue before taking the failed record.
+Every later wrapper command queues one background lookup for the commit service,
+so the command a person types never waits for the comparison.
+The service removes the folder when every file in it is ignored by `main`'s ignore rules
+or holds the same bytes as `main` at the same path and same entry kind,
+comparing symlinks by target and never following them,
+and judging ignored files by `main`'s ignore rules and never by an ignore file inside the leftover folder.
+A mount point,
+subvolume or nested repository inside the folder,
+a process working inside it,
+a folder still registered as a worktree or holding a `.git` pointer,
+a folder the record no longer matches,
+or any file that is neither ignored nor equal to `main` keeps the whole folder exactly as it stands.
+The removal follows no link and repeats the comparison immediately before unlinking,
+so a file that changes between the look and the removal is not lost.
+The next command says once that the folder was removed.
+A kill at any instruction leaves the queue record for a later service round or the failed record that names the folder;
+a folder that no record on disk proves is never removed.
+
 The service proves every condition above again,
 in its own process,
 immediately before it destroys anything:

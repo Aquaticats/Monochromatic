@@ -150,6 +150,21 @@
 //! - `worktree_remove_registry.rs`:
 //!   which registration of the invoking repository a worktree directory belongs to,
 //!   and whether Git would pick that same worktree for the name the person typed.
+//! - `worktree_removal_leftover_main_rules.rs`:
+//!   main's files and ignore rules,
+//!   read once and placed in a temporary work tree for Git's check-ignore.
+//! - `worktree_removal_leftover_folder_files.rs`:
+//!   the depth-first walk over a leftover folder and the comparison of its entries with main.
+//! - `worktree_removal_leftover_folder_comparison.rs`:
+//!   whether every file of a kept leftover folder is ignored by main's rules or equals main.
+//! - `worktree_removal_leftover_notices.rs`:
+//!   the notice that a leftover folder was removed,
+//!   its record and its once-only reader.
+//! - `worktree_removal_leftover_records.rs`:
+//!   the durable record of a leftover folder's provenance,
+//!   its queue states and its requeue.
+//! - `worktree_removal_leftover_folder.rs`:
+//!   the service's removal of a leftover folder when the comparison finds no reason to keep it.
 //! - `worktree_removal_git_work_it_would_destroy.rs`:
 //!   the one question a removal asks about the Git work its destroy would destroy,
 //!   in the words a person reads,
@@ -234,6 +249,7 @@
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
+//!
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -521,6 +537,27 @@ pub mod origin_refusal_causes;
 
 /// The three forms of message and the ways forward.
 pub mod origin_refusal_words;
+
+/// Main's files and ignore rules,
+/// read once for a leftover folder's comparison.
+pub(crate) mod worktree_removal_leftover_main_rules;
+
+/// The depth-first walk over a leftover folder and the comparison of its entries with main.
+pub(crate) mod worktree_removal_leftover_folder_files;
+
+/// Whether every file of a kept leftover folder is ignored by main's rules or equals main.
+pub(crate) mod worktree_removal_leftover_folder_comparison;
+
+/// The notice that a leftover folder was removed,
+/// its record and its once-only reader.
+pub(crate) mod worktree_removal_leftover_notices;
+
+/// The durable record of a leftover folder's provenance,
+/// its queue states and its requeue.
+pub(crate) mod worktree_removal_leftover_records;
+
+/// The service's removal of one leftover folder of a landed worktree.
+pub(crate) mod worktree_removal_leftover_folder;
 
 /// The scripted pool every control of this folder drives.
 /// Never part of the release executable.
