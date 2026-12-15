@@ -202,9 +202,8 @@ pub fn nested_failure_message(
     if parent.any_display() {
         return format!(
             "winit backend init failed: {cause}. \
-             A parent display variable is set but the nested window could not open on it. \
-             If that display is stale or unreachable, \
-             pass --headless to render without any display, \
+             A parent display variable is set, but the display it names may be stale or unreachable. \
+             If so, pass --headless to render without any display, \
              which hosts the app on the GPU through EGL without opening a window \
              (see \"Headless mode\" in the README)"
         );
