@@ -62,8 +62,7 @@ use crate::query::Browser;
 /// spelled `<key> <version>`.
 /// Why:
 ///  browserslist takes `released.slice(-1)`;
-/// for Android its jump rule also returns the last entry when
-///  the count is at most the jump,
+/// for Android its jump rule also returns the last entry when the count is at most the jump,
 /// which every count of 1 is,
 /// so Chrome data is never consulted.
 ///

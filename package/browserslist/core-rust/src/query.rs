@@ -2,8 +2,7 @@
 //!  The seven query forms this repository's `.browserslistrc` uses,
 //! matched by exact text.
 //! Why:
-//!  The user's decision supports only the queries in use and refuses every other spelling with
-//!  "not implemented",
+//!  The user's decision supports only the queries in use and refuses every other spelling with "not implemented",
 //! which also sidesteps every JavaScript-against-Rust whitespace and case difference.
 //!
 //! In TS you'd write (pseudocode):

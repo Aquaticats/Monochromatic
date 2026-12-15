@@ -74,8 +74,7 @@ fn is_section_header(trimmed: &str) -> bool {
 /// Gotcha:
 ///  Only spaces and tabs are trimmed,
 /// not the full JavaScript whitespace set,
-/// so an exotic space makes the
-///  line fail to match any supported query instead of being silently trimmed.
+/// so an exotic space makes the line fail to match any supported query instead of being silently trimmed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

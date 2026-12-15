@@ -3,8 +3,7 @@
 //! Why:
 //!  The newest-version pick,
 //! integrity requirement,
-//! ESR shape check and decode-before-pin behavior are the
-//!  contract of the update task,
+//! ESR shape check and decode-before-pin behavior are the contract of the update task,
 //! and none of it may run against the real network in tests.
 //!
 //! In TS you'd write (pseudocode):

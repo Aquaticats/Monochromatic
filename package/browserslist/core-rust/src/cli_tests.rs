@@ -3,8 +3,7 @@
 //! Why:
 //!  `update` writes the committed lock,
 //! `export` feeds the conformance harness,
-//! and `resolve` is the engine's
-//!  call as a command;
+//! and `resolve` is the engine's call as a command;
 //! their option handling must refuse typos instead of ignoring them.
 //!
 //! In TS you'd write (pseudocode):

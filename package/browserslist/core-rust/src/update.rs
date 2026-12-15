@@ -1,15 +1,13 @@
 //! What:
 //!  The update step:
 //! ask the registry for the newest `caniuse-lite` and `node-releases`,
-//! ask Mozilla for the
-//!  current `FIREFOX_ESR`,
+//! ask Mozilla for the current `FIREFOX_ESR`,
 //! prove the downloads usable,
 //! and build the lock that pins them.
 //! Why:
 //!  The library's resolve path never picks versions;
 //! only this step does,
-//! and only when a person runs the
-//!  update task,
+//! and only when a person runs the update task,
 //! so a version bump is always a reviewed lock diff.
 //!
 //! In TS you'd write (pseudocode):

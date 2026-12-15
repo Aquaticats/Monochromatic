@@ -4,8 +4,7 @@
 //! `export` and `resolve`.
 //! Why:
 //!  `update` is the only way versions are ever picked (a `mise` task runs it),
-//! `export` hands the verified
-//!  tarballs to the conformance harness,
+//! `export` hands the verified tarballs to the conformance harness,
 //! and `resolve` lets a person or a script run the exact library call.
 //!
 //! In TS you'd write (pseudocode):

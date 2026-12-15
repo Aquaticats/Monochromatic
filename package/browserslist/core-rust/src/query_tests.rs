@@ -2,8 +2,7 @@
 //!  Tests for exact-text query matching and the "not implemented" refusals.
 //! Why:
 //!  The user's rule is that every non-conforming query throws "not implemented",
-//! so representative unsupported
-//!  forms (other counts,
+//! so representative unsupported forms (other counts,
 //! spellings,
 //! browsers,
 //! composition,
