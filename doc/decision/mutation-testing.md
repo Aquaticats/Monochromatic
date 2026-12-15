@@ -101,6 +101,15 @@ which the container resolves through a direct relative symlink to the mutated wo
 ## Consequences
 
 Mutation testing is opt-in through `mise run //package/file-enforcer/core:test:mutation`.
+Note 2026-12-15T17:35:07-05:00:
+that address no longer resolves because `package/file-enforcer/core` was deleted in `e7b5130459`
+(2026-10-31) with the TypeScript file-enforcer;
+`package/file-enforcer` now holds `cli` and `core-rust`.
+The TypeScript mutation engine is `package/mutation-test/cli`
+(`mutation-test --package <path>`),
+and the package that has a `test:mutation` task today is `package/toml-edit/core`
+(`mise run //package/toml-edit/core:test:mutation`);
+`package/jsonc-edit/core-ts` also declares one.
 The default run can be expensive because it type-checks mutants and runs one Stryker session per source file.
 The one-file command remains the first measurement gate before a whole-package run.
 

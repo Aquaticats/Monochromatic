@@ -62,6 +62,13 @@ every interaction flock-guarded on `/tmp/agent/adb-phone.lock`).
   x is still alpha (5.0.0-alpha.
   16),
    so Retrofit 3 correctly defaults to the 4.12.0 stable line.
+   Note 2026-12-15T17:35:07-05:00:
+   the same-day sibling `vet-okhttp.md` names OkHttp 5.3.2 (2025-11-18) as the latest stable release on Maven Central,
+   and it resolved and ran it;
+   the alpha claim above is wrong.
+   Retrofit 3.0.0 still resolves OkHttp 4.12.0 transitively,
+   which is the version the on-device run exercised,
+   so the Retrofit adoption stands on that pin.
 - converter-kotlinx-serialization:
    3.0.0 (tracks Retrofit).
    kotlinx-serialization-json resolves to 1.8.1.
@@ -358,6 +365,11 @@ WorkManager vs AlarmManager vs JobScheduler:
 - Chosen:
    WorkManager 2.11.2 (built/verified 2.10.0) coordinating a dataSync FGS,
    with UIDT jobs to be evaluated for the bulk-transfer path.
+   Note 2026-12-15T17:35:07-05:00:
+   the on-device verification covered WorkManager 2.10.0 only;
+   2.11.2 was never built or run,
+   and this report does not show the 2.10.0 to 2.11.2 API delta harmless.
+   Treat 2.11.2 as unverified on device and the 2.10.0 run as the only device evidence.
 
 Instrumented (androidx Compose) test vs Espresso vs Robolectric:
 - Espresso (View-based):

@@ -28,6 +28,13 @@ Moved on 2026-10-26:
 the pinned-tool source of truth is now `toolchain.lock.json`
 (`doc/decision/chromapm-adoption.md`) and `mise.lock` is retired.
 
+Note 2026-12-15T17:35:07-05:00:
+`mise.no-env.toml` became the hand-written `mise.toml` in `7bbe5719d5` (2026-10-31),
+and nothing regenerates it;
+`mise.lock` was deleted in `4cb480344f` (2026-10-26).
+`toolchain.lock.json` was replaced on 2026-12-14 by `chromapm.lock.json`,
+which is the pinned-tool source of truth now (`doc/decision/chromapm-adoption.md`).
+
 ## Scope
 
 - Applies to every workflow under `.github/workflows/`.
@@ -44,6 +51,9 @@ the pinned-tool source of truth is now `toolchain.lock.json`
   Moved on 2026-10-26:
   the record CI reads is `toolchain.lock.json`
   (`doc/decision/chromapm-adoption.md`).
+  Note 2026-12-15T17:35:07-05:00:
+  the record CI reads is now `chromapm.lock.json`;
+  `toolchain.lock.json` was replaced on 2026-12-14.
 
 ## Replacement
 
@@ -81,6 +91,8 @@ archives plus `npm install --global`) and exposes `task-run` on `PATH` through
 a shim directory it adds to `GITHUB_PATH`,
 so it works on the Windows runners
 where `/usr/local/bin` does not exist.
+The action reads the Node and pnpm versions from `chromapm.lock.json` now,
+not from `mise.lock` (note of 2026-12-15T17:35:07-05:00).
 
 ## Why
 
@@ -119,6 +131,10 @@ where `/usr/local/bin` does not exist.
 - The JDK recipe the kotlin and music-player jobs run was verified on a bare instance:
   it installs `Temurin-21.0.12+8`,
   the `mise.lock` `tools.java` pin.
+  Note 2026-12-15T17:35:07-05:00:
+  the Java pin is now `.tools.java.version` in `chromapm.lock.json`
+  (currently `temurin-21.0.13.1+2.0.LTS`),
+  not in `mise.lock`.
 - Every tool archive URL the setup code uses answers HTTP 200
   (`nodejs.org/dist` for Node 26.12.0 and 26.5.0,
   the Adoptium release assets
@@ -137,6 +153,10 @@ where `/usr/local/bin` does not exist.
 - `mise.toml`,
   `mise.no-env.toml` and `mise.lock` are unchanged and remain the local developer surface;
   removing mise from local development is a separate decision.
+  Note 2026-12-15T17:35:07-05:00:
+  `mise.no-env.toml` is now the hand-written `mise.toml`,
+  and `mise.lock` is deleted;
+  `chromapm.lock.json` is the pinned-tool record.
 - The `toml-edit` conformance task now fetches the upstream `toml-test` runner through `npx --yes toml-test` instead of
   `mise exec github:toml-lang/toml-test@latest`;
   the moving-oracle property is preserved and the version is still logged.
@@ -144,6 +164,9 @@ where `/usr/local/bin` does not exist.
   matching `mise.lock`'s `tools.rust` entry) instead of `mise install rust`;
   the dated-nightly pin remains recorded in `mise.lock` for local use and for the
   `music-player-release` jobs that still parse it for cache keys.
+  Note 2026-12-15T17:35:07-05:00:
+  the dated-nightly pin is now `.tools.rust.version` in `chromapm.lock.json`,
+  which the music-player release jobs read.
 - Tool setup carries no external action,
   but the workflows still use the approved platform actions (`actions/checkout`,
   `actions/cache`,

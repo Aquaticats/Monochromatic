@@ -55,6 +55,11 @@ Facts that constrain the design:
   a dated nightly,
   chosen for the fuzzing crates,
   not because the music player needs nightly.
+  Note 2026-12-15T17:35:07-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26),
+  and the pinned Rust toolchain is now `.tools.rust.version` in `chromapm.lock.json`
+  (`doc/decision/chromapm-adoption.md`,
+  current decision of 2026-12-14).
 
 ## Decision
 
@@ -182,6 +187,9 @@ with `<version>` filled in:
   environment that the runner image carries in `C:\msys64`
   (`msys2/setup-msys2` is not an allowed action in this repository),
    so GNU ld links the program.
+  Note 2026-12-15T17:35:07-05:00:
+  the version prefix is now `.tools.rust.version` from `chromapm.lock.json`,
+  which the job reads as `<chromapm.lock.json version>-x86_64-pc-windows-gnu`.
   The steps follow the `gnu-x64-ucrt64` entry of the `test-windows` job of `.github/workflows/music-player-release.yml`.
   The job reads the import tables and fails if the executable imports `libgcc_s*`,
    `libwinpthread*` or `libstdc++*`,
@@ -286,6 +294,11 @@ with `<version>` filled in:
   the version in the native cache key.
   mise 2026.10 refused to install `cargo-ndk` before Rust was installed through mise
   (`doc/troubleshooting/mise-cargo-backend-needs-rust-installed.md`).
+  Note 2026-12-15T17:35:07-05:00:
+  the jobs now read `.tools.rust.version` from `chromapm.lock.json`
+  (currently `nightly-2026-12-15`),
+  not from `mise.lock`;
+  the dry-run figure above is the historical measurement it names.
 - The glibc Linux jobs install a package list that builds on the runner images
   (the Alpine job gets its libraries from the packages of `Containerfile.alpine`):
   `pkg-config clang libclang-dev cmake libpipewire-0.3-dev libspa-0.2-dev libfontconfig1-dev libfreetype-dev`.
@@ -302,6 +315,9 @@ with `<version>` filled in:
   and the package `target` directory under the key
   `music-player-desktop-v1-<OS>-<arch>-<target triple>-<Rust version from mise.lock>-<hash of Cargo.lock>`,
   with a restore key that drops the lock file hash.
+  Note 2026-12-15T17:35:07-05:00:
+  the key now inserts `RUSTUP_TOOLCHAIN`,
+  which the job reads from `chromapm.lock.json`.
   So a changed `Cargo.lock` starts from the previous dependencies and cargo rebuilds only the crates whose version
   changed,
   where `cargo-publish.yml`'s exact-key cache would rebuild everything.
@@ -342,6 +358,9 @@ with `<version>` filled in:
   Its Rust is Alpine's own `rustc`,
   not the `mise.lock` nightly,
   as the Alpine decision explains.
+  Note 2026-12-15T17:35:07-05:00:
+  the non-Alpine nightly is now read from `chromapm.lock.json`,
+  not `mise.lock`.
   The archive is packaged like the glibc one and uploaded as `asset-linux-musl-<arch>`.
   The dry-run and real-run gates,
   the attestation and the retention days are the glibc jobs' exactly.
@@ -711,6 +730,9 @@ the Alpine jobs and the Windows GNU job ran cold):
   and a throwaway copy with both versions bumped came out of `node file-enforcer.config.ts` with the bumps intact.
 - The repository's pinned Rust is a floating nightly recorded as a date in `mise.lock`.
   A date that Rust no longer serves would fail the build until `mise.lock` moves on.
+  Note 2026-12-15T17:35:07-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  the floating nightly is recorded as a date in `.tools.rust.version` of `chromapm.lock.json`.
 - Releases are built from the workflow's commit,
   which is in the monorepo today.
   After the repository extraction the workflow,

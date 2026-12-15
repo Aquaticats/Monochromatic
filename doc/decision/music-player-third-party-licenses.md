@@ -131,6 +131,11 @@ and why they are not the default:
   It runs from the repository's mise tools (`cargo:cargo-about` in `mise.no-env.toml`,
   the version in `mise.lock`),
   so no new crate enters either app.
+  Note 2026-12-15T17:35:07-05:00:
+  `mise.no-env.toml` became the hand-written `mise.toml` in `7bbe5719d5` (2026-10-31),
+  and `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  `cargo:cargo-about` is now declared in `chromapm.plan.jsonc` and its version is locked in
+  `chromapm.lock.json` (`doc/decision/chromapm-adoption.md`).
   `--frozen --fail` reads only local sources and stops on a license outside the accepted list or one it cannot
   determine.
 - Android libraries:
@@ -294,6 +299,9 @@ which Maven metadata does not carry).
   node and cargo-about from `mise.lock`,
   runs the desktop `notices` task,
   and uploads the file.
+  Note 2026-12-15T17:35:07-05:00:
+  it installs them from `chromapm.lock.json` now,
+  not from the deleted `mise.lock`.
   It caches the cargo registry downloads (nothing is compiled).
 - The desktop and Alpine jobs download it,
   build with the two variables set,

@@ -58,6 +58,13 @@ All five UI stacks were built and launched on the physical Pixel 6:
    raising a `SecurityException` before any UI renders.
    Disqualified for this device as shipped;
    the issue is unreported upstream.
+
+   Note 2026-12-15T17:35:07-05:00:
+   the cited `javahelper.rs` lines are in the `slint-ui/slint` 1.17.0 shallow clone,
+   `/tmp/agent/slint-vet-20260607`,
+   which `vet-slint-rust.md` records;
+   `/tmp/agent` is historical,
+   and `~/temp/agent` is the current scratch path.
 - NativeScript:
    builds (a current,
    16 KB-aligned `@nativescript/android` 9.0.4 APK),
@@ -174,6 +181,12 @@ and the JS to Java bridge copies buffers per crossing,
 so the streaming pump must be Kotlin/Java (Ktor plus OkHttp) regardless,
 with NativeScript as a do-nothing launcher.
 
+Note 2026-12-15T17:35:07-05:00:
+the cited `Runtime.cpp` lines are in the `NativeScript/android` runtime 9.0.4 clone,
+which `vet-nativescript.md` lists under `/tmp/agent/`;
+`/tmp/agent` is historical,
+and `~/temp/agent` is the current scratch path.
+
 Pros:
 native UI from TypeScript suits the repo's strength;
 the build path is clean and the shipped
@@ -236,6 +249,13 @@ so it would sit below Tauri
 around the Compose Multiplatform tier;
 on the owner's hardened Pixel 6 it is last.
 
+Note 2026-12-15T17:35:07-05:00:
+the repository carries neither `axum` nor `reqwest` as a dependency;
+its Rust HTTP crates in `rust-catalog.toml` are `hyper`,
+`hyper-rustls`,
+`hyper-util` and `tokio`.
+`axum 0.8.9` and `reqwest 0.13.4` belong to the vet's own gate project (`vet-rust-http-core.md`).
+
 The pick is a value judgment reserved to the owner;
 this document records the comparison,
 not a selection.
@@ -247,6 +267,12 @@ Rust path (Tauri and Slint):
 axum 0.8.9 plus reqwest 0.13.4 streamed a 256 MiB object end to end at about 8.2 MiB peak RSS,
 with pure-Rust TLS (rustls,
 no OpenSSL).
+
+Note 2026-12-15T17:35:07-05:00:
+the versions and the 256 MiB streaming measurement are from the vet's own gate project,
+`vet-rust-http-core.md`,
+not from a workspace dependency;
+the repository depends on neither crate.
 
 S3-gateway core,
 Kotlin path (Jetpack and Compose Multiplatform):
@@ -266,6 +292,12 @@ server and no streaming (`Async.java:398` writes the whole body;
 an in-source TODO admits large files will not work),
 and the JS to Java bridge copies buffers per crossing (`index.android.ts:158-160`),
 so the streaming pump cannot live in JS.
+
+Note 2026-12-15T17:35:07-05:00:
+the cited `Async.java` lines are in the `@nativescript/core` HTTP bridge,
+in the NativeScript checkouts that `vet-nativescript.md` lists under `/tmp/agent/`;
+`/tmp/agent` is historical,
+and `~/temp/agent` is the current scratch path.
 The viable hosts are `java.net.ServerSocket`,
 NanoHTTPD (unmaintained since 2019),
 or Ktor CIO,
@@ -348,6 +380,12 @@ Mutation testing:
 Pitest works on Kotlin (a sample scored 16 mutations,
 12 killed) but its open-source Kotlin support is a self-described "quick dirty hack" (`KotlinFilter.java:14-52`),
 with proper handling paywalled behind the commercial Arcmutate plugin.
+
+Note 2026-12-15T17:35:07-05:00:
+the cited `KotlinFilter.java` lines are `pitest-entry/.../build/intercept/kotlin/KotlinFilter.java`,
+in the `hcoles/pitest` clone at `/tmp/agent/pitest-vet` that `vet-pitest.md` records;
+`/tmp/agent` is historical,
+and `~/temp/agent` is the current scratch path.
 For the Rust path,
 cargo-mutants 27.
 x is verified and is effectively the only maintained Rust option.

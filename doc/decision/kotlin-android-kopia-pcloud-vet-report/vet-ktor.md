@@ -343,6 +343,11 @@ Iteration notes (honest record):
    3.3.3 (Nov 2025),
    back through a steady stream.
    ~12 releases in ~10 months.
+   Note 2026-12-15T17:35:07-05:00:
+   Maven Central metadata dates `3.5.0` to 2026-05-14,
+   as recorded under Clone above;
+   the 2026-05-18 date in this bullet is GitHub's release publication date,
+   not the Maven Central publication date.
 - Throughput:
    65 open PRs,
    4054 closed/merged.
