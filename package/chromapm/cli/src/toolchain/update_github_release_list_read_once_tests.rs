@@ -121,6 +121,11 @@ fn one_short_page_answers_two_prefixes_of_one_repository_in_one_request() {
     let report = run_update(&scope, &env, &FakeRunner::new(), &http, &linux(), false)
         .expect("the run resolves both entries");
     assert_eq!(
+        *http.gzip_requests.borrow(),
+        [page_url(1)],
+        "both tool prefixes share a single request for compressed release metadata"
+    );
+    assert_eq!(
         report
             .outcomes
             .iter()
