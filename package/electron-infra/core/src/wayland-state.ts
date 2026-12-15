@@ -189,12 +189,11 @@ function stateMatches(
 
 /**
  Waits until observed state contains expected entries.
+ The timeout error serializes `expected` with `JSON.stringify`.
  
  @param expected - Expected shallow state entries.
  
  @param statePath - State file path written by Electron main process.
- 
- @mutates expected - `JSON.stringify` may invoke record accessors or proxy traps when timeout is reported.
  
  @example
  ```ts
