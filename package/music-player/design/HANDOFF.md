@@ -840,7 +840,7 @@ Read in this order:
 6. **device-metrics.md**:
    real screen dimensions for the target device.
 7. **candidates.md**:
-   inventory of the exploratory files in candidates/.
+   inventory of the exploratory Design Components in candidates/.
 
 ---
 
@@ -1123,7 +1123,8 @@ Terms used throughout these docs and in the candidate filenames:
    the expanded layout uses the Material-required 24dp spacer down the middle.
 - **cover screen**:
   the outer display,
-   used when the device is folded (411×923dp).
+   used when the device is folded (measured 443×994dp at 390dpi;
+   the older 411×923dp published-ppi estimate was not measured on the AVD).
 - **tabletop posture**:
   the device half-folded like a laptop;
    Compose can detect this,
@@ -1146,10 +1147,10 @@ The supplied archive now lives as the active `package/music-player/design` works
 No new product decision has landed in session 5 yet.
 The first grilling round was incorrectly sent as chat text;
 the user required one self-contained HTML rendering opened in Helium instead.
-The self-contained-form requirement remains standing rule 9 in `review-notes.md`;
+The self-contained-form requirement remains standing standard 9 in `review-notes.md`;
 the general window-opening obligation was withdrawn in the presentation policy correction.
 The user also required this handover to be updated as work proceeds;
-that is standing rule 10.
+that is standing standard 10.
 The immediate next action is to build,
 verify and provide the self-contained light-theme questionnaire.
 Imported screenshots and uploads were inspected for visible account,
@@ -2325,7 +2326,9 @@ review-notes 6).
 pending implementation:**
 - **Light theme separation:**
    `1c`,
-   but the rail-seam divider is white (D34).
+   with a dynamic `outlineVariant` rail line,
+   white vertical center spacer,
+   and white horizontal picker/transport divider (D34).
 - **Secondary text in light:**
    `3a`;
    custom display templating will let users choose other emphasis,
@@ -2574,11 +2577,9 @@ read them):**
 
 ## 5. What to do next, in order
 
-0. **Get the two open picks** (light separation,
-    secondary text),
-   both are built and waiting;
-    do not start light-theme work on the other surfaces until 11a is answered,
-   because it decides how every one of them separates its panes.
+0. **The two theme picks are closed** (D34 light separation,
+    D35 secondary text);
+   light-theme work is unblocked.
 1. **Apply D1 + D18 + D20 + D31 to cover-c** → cover-e.
     It still carries the old connected button group and the left-hugging transport.
     (unf-j is done.)
@@ -3051,6 +3052,7 @@ outline fourth because it looks button-like.
 The user clarified that `9` was only an example and does not cap matrix size.
 Add `MXQ` to `AGENTS.md` and generated `CLAUDE.md`:
 meaningful independent dimensions determine cell count.
+(`MXQ` moved from `AGENTS.md` to `.agents/skills/visual-design-review/SKILL.md` on 2026-09-29.)
 Prototype commit `4cae242a7` therefore adds a fourth row treatment and
 a fourth Open treatment rather than preserving a three-by-three shape.
 The final matrix has sixteen native cells:
@@ -3480,6 +3482,7 @@ preserve the corrected evidence.
 Main commit `a5f052502` rebuilds the form and validator with the strict floor;
 `c684c0451` updates the settled design and troubleshooting docs.
 `AGENTS.md` rule `PFG` now prevents minimum padding from being reinterpreted as a reducible fallback.
+(`PFG` moved from `AGENTS.md` to `.agents/skills/visual-design-review/SKILL.md` on 2026-09-29.)
 
 Disposable controls reject wrong 3B pixels,
 spacer,
@@ -3902,7 +3905,8 @@ Open design frontiers from `open-questions.md`:
 
 The active round is the cover screen native round:
 D14 cover-c is the HTML-era baseline,
-and the round faces native folded geometry (411 × 923dp,
+and the round faces native folded geometry (411 × 923dp as originally estimated,
+later measured at 443 × 994dp on the AVD at 390dpi;
 1080 × 2424px),
 font scales,
 the D41/D42 dark inheritance,
@@ -3968,7 +3972,8 @@ Axe reports zero violations and zero incomplete checks:
 twenty page passes in each scheme and twelve open-dialog passes.
 The preview settles Fit at 22% on the mobile viewport without scrolling,
 renders native pixels as exactly 1080 × 2424 CSS px inside a 1225 × 2566 frame with scrolling disclosed,
-resets to 411 × 923 inside 466 × 977,
+resets to 411 × 923 inside 466 × 977 (the unmeasured published-ppi estimate;
+the AVD cover measures about 443 × 994dp at 390dpi),
 restores focus on Escape,
 and every one of the nine preview paths matches its title,
 source,
@@ -6126,6 +6131,7 @@ The first private sanitization attempt failed because the local script
 put ImageMagick's `identify` subcommand after processing options;
 ImageMagick reported `no decode delegate for this image format 'identify'`.
 The script now uses the verified direct `magick <image> -format ... info:` form and sanitization retry is in progress.
+See `doc/troubleshooting/imagemagick-7-1-2-identify-subcommand-after-processing-options.md` for the failure and workaround.
 This failure was in the script's CLI invocation,
 not evidence of defective image decoding or a failed native capture.
 The private scratch capture script `/home/user/temp/agent/capture-search-empty-static.mjs` refuses the original AVD,
