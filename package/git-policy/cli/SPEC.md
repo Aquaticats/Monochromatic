@@ -4423,18 +4423,56 @@ and the removal a merge cannot make is recorded for the commit service instead o
 the merge verifies that the creation record in the Git registration names this worktree,
 that its branch holds a commit of its own,
 that it is not the worktree the merge runs in,
-that it is unlocked,
+that it is unlocked or has the exact fresh clone lock described below,
 that no operation is unfinished in it,
 that nothing works inside it,
-that every ignored file it holds is one the worktree the merge ran in also holds,
+that each individually listed ignored file matches the one in the worktree the merge ran in,
 and that the records of its own Git directory are copied,
 and then it records the removal and returns.
 
 The ordinary add writes `monochromatic-git-policy-cli-worktree-added` in the registration directory.
-The ZFS clone path returns before the ordinary add writes this file.
-The dataset identity and binding alone cannot satisfy this check.
-A missing or unreadable creation record and one that names another path all keep the worktree.
-The notice identifies the check that failed and warns that files Git ignores may belong to the person.
+An ordinary marker contains the worktree's absolute path and a line feed.
+Only a fresh ZFS add that finished while holding the slot claim can write the alternative marker.
+It contains `zfs-clone-v1 <binding-sha256>` and a line feed.
+The digest is the lowercase hexadecimal SHA-256 of the canonical filled binding.
+It covers the add nonce,
+claim,
+directory identities,
+pool,
+checkout,
+clone and origin.
+A previously created or resumed clone gets no marker retroactively.
+The service requires the same digest in the queued item,
+the exact managed lock bytes including the final line feed,
+a live matching clone and an intact registration.
+A missing or unreadable marker or a mismatch leaves the worktree in place.
+A path-only marker cannot authorize an ordinary removal while a binding may exist.
+
+The merge hands a proven clone directly to the service.
+While holding the slot claim the service repeats the checks and uses only unforced ZFS removal.
+It checks for stranded commits and hidden edits after scanning the content.
+It logs ignored entries before unmounting.
+Whole ignored directories go with the clone under the existing [owner decision](../../../doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md).
+A refusal never falls through to ordinary Git or a subvolume delete.
+A completed removal destroys the clone and its own snapshots and leaves the branch.
+
+After the clone head is proved gone and the registration,
+lock,
+underlying directory,
+plan and binding are settled,
+an unforced removal may atomically publish a private `<slot>.retired` beside the former binding.
+It uses the following single line with a trailing line feed.
+
+```text
+git-zfs-v1 <boot-id> <checkout-mount-id> <clone-mount-id> <binding-sha256> <absolute-path>
+```
+
+The two mount numbers are decimal `STATX_MNT_ID_UNIQUE` values read before unmount.
+The path takes the rest of the line.
+A receipt is evidence for [Cargo's own live observation](../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#what-a-confirmed-removal-changes).
+It never creates a live slot or authorizes a removal.
+A lost receipt keeps the mount protected.
+The doctor ignores well-formed receipt names when listing live records.
 
 The service proves that same list again immediately before it destroys anything
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_second_look.rs`):
@@ -4530,9 +4568,17 @@ inode and
 change time:
 a match proves the registration is untouched since the hand-over,
 and a mismatch leaves the worktree and names it.
-The record's own name keeps that earlier spelling for the same reason,
+For a new managed clone the queue key carries the full binding digest.
+The short suffix hashes the path,
+a zero byte and the time the merge handed the request to the service.
+Retries of one request keep that timestamp.
+A later landing can enqueue another request after an earlier refusal.
+The service still requires the same binding.
+A changed registration is left alone even if the superseded request settles as `done`.
+
+An ordinary record keeps the earlier spelling,
 because a record queued while that release ran must still be the record this one finds under its id.
-Two landings of one worktree are one record only while nothing moved the registration's change time between them.
+Two landings of one ordinary worktree are one record only while nothing moved the registration's change time between them.
 The hand-over writes nothing beside a registration that already holds its records,
 so a landing straight after another finds the first one's record under its name,
 while a Git command run in the worktree writes the worktree's own index inside the registration

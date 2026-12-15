@@ -1591,6 +1591,17 @@ registration and lock again while it has the exclusive right to remove this slot
 It uses the same unforced ZFS removal as `git worktree remove`.
 Success destroys the clone and its own snapshots.
 Git keeps the branch.
+The usual ignored-file rules apply.
+Git compares individually listed files with the source worktree.
+**A wholly ignored directory and everything inside it go with the clone.**
+That includes a repository nested in such a directory.
+Before unmounting,
+the service records the ignored entries in `monochromatic-git-policy-cli-worktree-deletions.jsonl` under the common Git directory.
+
+A later merge of new work can request removal again after a refusal.
+Each request checks the same creation digest.
+A `done` record ends that request.
+Check `git worktree list` for the current registration because a replacement at the same path stays.
 
 An older clone,
 a resumed add,
