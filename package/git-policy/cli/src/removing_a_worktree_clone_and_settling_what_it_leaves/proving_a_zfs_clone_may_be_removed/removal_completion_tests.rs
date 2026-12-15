@@ -166,6 +166,30 @@ fn a_healthy_removal_destroys_the_snapshots_the_head_and_the_origin_and_frees_th
         "the plan said `requested` before the request"
     );
     assert_eq!(done.head, HeadWord::Gone);
+    // What: test the same completion predicate a mount receipt uses.
+    // Why: Git can report a destroyed head while a registration, lock or removal plan still survives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(canRetire({ ...done, removedUnderlay: false })).toBe(false)
+    // ```
+    use super::retired_clone_mount::fully_settled;
+    assert!(fully_settled(&done), "{done:?}");
+    let mut incomplete = done.clone();
+    incomplete.records.plan_removed = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.removed_the_registration = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.removed_the_underlay = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.settle.released_the_lock = false;
+    assert!(!fully_settled(&incomplete));
+    incomplete = done.clone();
+    incomplete.head = HeadWord::Requested;
+    assert!(!fully_settled(&incomplete));
     assert_eq!(
         done.destroyed.len(),
         2,
