@@ -271,8 +271,7 @@ The 15 packaged event scripts and their targets still match the cutover inventor
 The daemon kept its process ID and AppArmor remained in enforce mode.
 
 Before any reversal,
-consult the checks in
-`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+consult the checks in `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
 The file `atomically-match-the-zed-provider-to-the-installed-client.record` describes the exchange.
 The root-owned sibling `.provider-before-0.6.1-alpha.103` retains alpha.101.
 It has SHA-256 `26e51b1cdb0c90d08ebb39cd900c7d35359d7f776a6ad519df5c138aa793ac66`.
@@ -301,8 +300,7 @@ Leave the root identity records in place.
 ### Git alpha.104 and Cargo mount retirement at 2026-12-15T02:08:10+00:00
 
 Codex installed [Git alpha.104][git-104] in the project and account.
-The [project lock][git-104-lock] also selects
-[chromapm alpha.4][manager-4] and [Cargo shadow alpha.53][cargo-53].
+The [project lock][git-104-lock] also selects [chromapm alpha.4][manager-4] and [Cargo shadow alpha.53][cargo-53].
 The bootstrap and the frozen installs used the verified release archives.
 Codex matched all 10 archives to the release tags,
 source attestations and SHA-256 digests.
@@ -343,8 +341,7 @@ The Cargo service ran the signed alpha.53 after a dry run kept all eight dated n
 The original mount file had 67 protected paths and two comment lines.
 Codex found all 68 project tools and all 59 account tools in sync with their locks.
 
-For a reversal consult
-`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
+For a reversal consult `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
 The `reviewed-milestone-20261215/` directory holds the previous archive,
 its checksum and both saved lockfiles.
 The root-owned `.provider-before-0.6.1-alpha.104` beside the handler holds alpha.103.
