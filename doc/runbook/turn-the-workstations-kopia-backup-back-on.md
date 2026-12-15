@@ -76,6 +76,13 @@ The fork's client no longer aborts when it is stopped
 ([the record](../troubleshooting/pcloud-console-client-finalize-command-aborts-on-free-of-an-unset-pointer.md)).
 `pcloud.service` is enabled and mounted,
 and the first backup run since 2026-11-16 was started at 2026-12-15T16:17:07-05:00.
+That run saved six sources and failed on three whose folders are gone;
+the next one,
+from 16:25:41 to 16:25:56,
+ended with `Result=success`.
+The hourly timer is enabled since 2026-12-15T16:26:36-05:00.
+So every step has been run once,
+and only a boot is still to be seen.
 The step numbers in the paragraph before this one are those of its time;
 the Steps count seventeen now.
 The answer is recorded in
