@@ -143,10 +143,10 @@ and the toolkit's fluent scroll bar (Slint 1.19.1 `widgets/fluent/scrollview.sli
   The bar scrolls by a drag that starts anywhere on its width;
   such a drag can no longer start on its last two columns.
 - Source columns `W+1` and `W+2`.
-  They are the first two of the 56 px line-number gutter.
+  They are the first two of the 58 px line-number gutter.
   Line numbers are right-aligned and end 12 px before the text,
   and a gutter click puts the caret at the start of its line from any gutter column.
-  Source text and selection rectangles start at `W+57`.
+  Source text and selection rectangles start at `W+59`.
   Above and under the source view the zone lies in the 12 px padding of the file label and of the find bar.
 
 ### Pointer zone precedent
@@ -1780,7 +1780,7 @@ so it is not examined again on each tick,
 and the worker keeps the window it was last told.
 With several servers,
 one stored answer covers the lines for all of them.
-The first click at the bottom of `build.unit.test.ts` (window of 1080 by 1880 logical px)
+The first click at the bottom of `package/css/cli/src/build.unit.test.ts` (window of 1080 by 1880 logical px)
 reports its visible lines twice,
 first line 214 and then 223 after the minimap press is aimed again;
 the second request asks lines 146 to 287,
@@ -1788,7 +1788,7 @@ inside the 137 to 287 of the first,
 so it is skipped
 (requests per scenario:
 `doc/troubleshooting/typescript-7-inlay-hints-outside-the-requested-range.md`;
-`a_view_inside_the_answered_lines_sends_no_request` and five more tests in `src/native/language/hint_skip_tests.rs`;
+`a_view_inside_the_answered_lines_sends_no_request` and the other tests in `src/native/language/hint_skip_tests.rs`;
 `inspect:source-guards` cases `hint-skip-*`).
 
 A skipped request must not be what draws the code column.
@@ -3184,8 +3184,8 @@ The letter belongs to the diagnostics of the displayed text:
 after an external change it goes with the message rows and returns with the new diagnostics.
 `I` and `H` extend the user's `E` and `W` by the same rule;
 that extension is open to the user's veto.
-Native code hands the window one number per materialized line (`State::line_marks`,
-set in `rows::window::present`),
+Native code hands the window one number per materialized line (`row-marks`,
+set by `set_row_marks` in `rows::window::present`),
 taken from the first message row of the line's block,
 which names the worst severity,
 and the line count that sizes the number column.
@@ -3499,7 +3499,7 @@ and `render/MainMinimap.kt`.
   A first press at the bottom of a file whose first request covered only the first screens
   landed where the incomplete layout put it,
   and the same press after a visit elsewhere landed about nine lines further down
-  (`build.unit.test.ts` in a window of 1080 by 1880 logical px:
+  (`package/css/cli/src/build.unit.test.ts` in a window of 1080 by 1880 logical px:
   line 214 against line 223).
   The window therefore keeps the last press as its place on the track,
   with the share of the scroll range the view stood at before it
@@ -3721,8 +3721,9 @@ and `render/MainMinimap.kt`.
   and a scene that needs more renders blank with no error
   (`doc/planning/ide-vello-buffer-sizes.md`).
   The densest slice measured (the whole text selected and every line a match) renders completely at 1,024 rows and
-  blank at 2,048 (`src/native/minimap_dense_tests.rs`),
-  so a chunk is a factor of two inside what one render holds.
+  at 4,096 rows,
+  and blank at 6,144 (`src/native/minimap_dense_tests.rs`),
+  so a chunk is a factor of eight inside what one render holds.
   Each chunk is rendered into a scratch texture of its size (at most four are kept)
   and copied into the slice texture on the GPU,
   so a chunk is a render and a copy and no pixel crosses to the CPU.
@@ -3894,7 +3895,7 @@ and `src/native/minimap_seam_tests.rs`
 (the chunks stacked equal one render of the picture at scales 1 and 1.5),
 and `src/native/minimap_dense_tests.rs`
 (the densest chunks are not blank,
-one render of four dense chunks is blank as the positive control,
+one render of every dense chunk is blank as the positive control,
 and a frame scaled down keeps the coverage of its edges).
 `inspect:source-guards` removes each rule in a disposable copy and checks that its named test fails:
 `minimap-box-share`,
@@ -3930,8 +3931,8 @@ and a frame scaled down keeps the coverage of its edges).
 `minimap-key-has-bands`,
 `minimap-slide-offset`,
 `minimap-window-margin`,
-`minimap-picture-origin`,
-`minimap-origin-whole-rows`,
+`minimap-picture-waits-for-frame`,
+`minimap-picture-asks-when-idle`,
 `minimap-text-x`,
 `minimap-press-column`,
 `minimap-press-centers`,
@@ -4260,10 +4261,11 @@ and `shown_y` in `src/native/input.rs` moves that place to the offset the latest
 which the frame notifier sets when a frame begins).
 The two offsets differ when the window thread handles the event a frame later than the person made it,
 and during a far wheel jump it does:
-in the measurement of 2026-10-25 an event waited a median of 110 to 120 ms for the thread
-(`doc/troubleshooting/slint-flickable-wheel-jump-outruns-the-tile.md`,
-section "A press during a far wheel jump"),
-and a wheel ease moves the text 200 px per millisecond at its start.
+in the measurement of 2026-10-25 a press was handled a median of 110 to 121 ms after it was sent
+(`doc/handover/slint-ide-0x.md`,
+section "A press during a far wheel jump,
+read from the log"),
+and a wheel ease moves the text 200 px per millisecond at its start for 300 notches.
 Before the first frame has begun nothing was shown,
 and the offset of the moment stands.
 Hover is not changed:
@@ -4727,8 +4729,10 @@ and its displayed file imports a constant whose export is removed outside the ID
   and the diagnostics stayed unchanged for 60 s in both runs of each.
 
 On this repository,
-ripgrep lists files in 1549 folders,
-the count the IDE would watch for a server with the repository as its project.
+the folder count the IDE would watch for a server with the repository as its project
+is the count of folders ripgrep lists files from with the search's settings (`src/search_process.rs`);
+it was 1549 folders when recorded on 2026-10-06,
+and 1837 folders on 2026-10-31.
 
 ### Threading and shutdown
 
@@ -4961,21 +4965,21 @@ an in-place save and a delete-then-rewrite are shown only when finished.
 whose reads no write notification ever asks for.
 `tests/quiet_read.rs` checks the reader's quiet requirement with chosen modification times
 and the reread classification.
-The library tests in `change_watch/reconcile_tests.rs` drive the watch limit with a fake kernel:
+The library tests in `src/change_watch/reconcile_tests.rs` drive the watch limit with a fake kernel:
 one state,
 no further adds,
 the backoff and its cap,
 immediate retries,
 and the displayed file's folder first.
-`change_watch/server_watch_tests.rs` drives the servers' watches with a fake kernel:
+`src/change_watch/server_watch_tests.rs` drives the servers' watches with a fake kernel:
 one watch for a folder both want,
 a server watch given up for the tree,
 the servers waiting while the tree waits,
 and their own limit state.
-`change_watch/server_scan_tests.rs` checks the scan's ignore rules,
+`src/change_watch/server_scan_tests.rs` checks the scan's ignore rules,
 pruned and empty folders,
 and new folders classified by their parent.
-`language/watched_files_tests.rs` checks the merge rule,
+`src/language/watched_files_tests.rs` checks the merge rule,
 glob patterns per the protocol,
 kinds,
 bursts,
@@ -5252,7 +5256,10 @@ and capture scripts,
 `install.ts`,
 `check-nextest-config.ts`,
 and the test file `nested-compositor.test.ts`),
-and the tasks run them with `node` directly (`node bin/inspect-cadence.ts`).
+except `bin/language-confinement-probe.cjs`,
+a CommonJS probe that `bin/inspect-language-confinement.ts` runs inside a confined server's process tree,
+which loads it with `require` and cannot strip TypeScript types;
+the tasks run the TypeScript scripts with `node` directly (`node bin/inspect-cadence.ts`).
 Node strips the types of a `.ts` file before it runs,
 so nothing is built,
 and the files use only syntax that stripping can erase:
@@ -5360,10 +5367,11 @@ so a pair measures it once,
 and a pair takes about 9 seconds with 24 CPUs.
 The six tests also run side by side,
 and a failure names its pair.
-The coverage thresholds that keep the checks from passing without wrapping
-(more than 100 wrapped lines and a token wider than a row) hold at width 600 only,
-so the two width 600 tests assert them,
-which implies the totals the single test asserted.
+The coverage thresholds that keep the checks from passing without wrapping hold at each width:
+width 600 asserts more than 100 wrapped lines and a token wider than a row,
+width 900 asserts more than 100 wrapped lines,
+and width 1400 asserts more than zero wrapped lines,
+so each width asserts its share of the totals the single test asserted.
 
 `.config/nextest.toml` gives the default profile a slow-timeout that kills a hung test after 1800 seconds.
 `mise run //package/ide/app:test:nextest-config` shows in the container that nextest reads that file
@@ -5446,9 +5454,8 @@ has the same shape and passed in every run here.
 the window shows while an input stream runs.
 It builds the application binary of the profile (`debug` by default,
 or `release`) in the bounded container,
-starts it in the repository's nested compositor over a project directory below the system temporary directory
-(the same constraint as `inspect:native`,
-so language servers never run against a real project),
+starts it in the repository's nested compositor over a project directory below the private agent scratch root
+(so language servers never run against a real project),
 waits for the window to settle,
 starts `record DIR 60 bmp`,
 and sends one input command 500 ms later:

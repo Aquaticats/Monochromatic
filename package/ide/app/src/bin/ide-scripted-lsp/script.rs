@@ -91,7 +91,8 @@ pub enum Hover {
 }
 
 /// What:
-///  What the server does with one inlay-hint or pull-diagnostics request,
+///  What the server does with one inlay-hint request, or one pull-diagnostics request
+///  where only `Silent` leaves the request unanswered and every other step sends the full result,
 ///  chosen by the request's number among the requests of its kind.
 ///  `Copy` lets a value be passed like a number.
 /// Why:
@@ -249,7 +250,8 @@ pub struct Script {
     ///  in order (`IDE_SCRIPTED_HINT_STEPS`).
     pub hint_steps: Vec<Step>,
     /// What each pull-diagnostics request gets,
-    ///  in order (`IDE_SCRIPTED_PULL_STEPS`).
+    ///  in order (`IDE_SCRIPTED_PULL_STEPS`),
+    ///  where only `Silent` leaves it unanswered and every other step sends the full result.
     pub pull_steps: Vec<Step>,
     /// Announce and answer pull diagnostics.
     pub pull_diagnostics: bool,

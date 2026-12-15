@@ -2,8 +2,9 @@
 // Measure how often a Language lifetime test finds a server process left behind (running or as a zombie)
 // after the worker handle was dropped, with the worker's reaping step and with the fixed pause it replaced.
 // Everything runs in a disposable package copy. Each measurement starts RUNS test processes, PARALLEL at a
-// time, inside one container bounded to 2 GiB, 2 CPUs, and 512 processes with no network; the parallel
-// processes share the two CPUs, which is the contention that makes a killed process slow to end.
+// time, inside one container bounded by bin/container-bounds.ts's shared computed share of the host (or the
+// caller's IDE_CONTAINER_* values) with no network; the parallel processes share the container's CPUs, which
+// is the contention that makes a killed process slow to end.
 // The two variants alternate for ROUNDS rounds, so a change in machine load during the task reaches both.
 // Compare rounds with each other before comparing variants: on a machine whose disk stalls, one round
 // differed from the next by more than the variants did.

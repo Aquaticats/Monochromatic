@@ -17,7 +17,7 @@ struct Unit {
     first: usize,
     /// One past where the group ends in the list.
     end: usize,
-    /// The highest and lowest physical y the ink can reach.
+    /// The lowest and highest physical y the ink can reach.
     reach: (f32, f32),
 }
 

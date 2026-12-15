@@ -210,7 +210,7 @@ pub(super) fn poll(
         };
         match &polled {
             Ok(_) => current.tile_worker = Some(worker),
-            // A stopped worker is dropped here, so its thread is joined; the next re-center starts a fresh one.
+            // A stopped worker is dropped here, so its thread detaches; the next re-center starts a fresh one.
             Err(_) => {
                 current.tile_job = None;
                 current.scroll_wanted = None;

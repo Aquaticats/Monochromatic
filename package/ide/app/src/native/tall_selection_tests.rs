@@ -6,8 +6,9 @@
 //!  and when the buffer is too small the renderer draws nothing and still reports success.
 //!  A selected row is a clip,
 //!  so the number of rows a tile can hold selected depends on how tall the clip of one row is:
-//!  as tall as the texture it cost about 36,700 slots per row on a tile 1113 by 8160 pixels,
-//!  and from 58 selected rows on the tile came out blank (all texels zero).
+//!  a clip as tall as the texture cost about 36,700 slots per row on a tile 1113 by 8160 pixels;
+//!  the buffer holds 57 such rows,
+//!  and 58 blank the tile (all texels zero).
 
 /// The tile the GPU draws,
 ///  read back without a window,

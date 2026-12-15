@@ -138,7 +138,7 @@ struct Shared {
 /// class TileWorker { busy = false; waiting?: TileJob; passOpen = false }
 /// ```
 pub(super) struct TileWorker {
-    /// Taking this sender closes the request channel before joining during Drop.
+    /// Taking this sender closes the request channel; Drop then detaches the thread.
     requests: Option<SyncSender<Command>>,
     /// The window thread polls this receiver without blocking.
     replies: Receiver<WorkerReply>,
@@ -157,8 +157,8 @@ pub(super) struct TileWorker {
     /// Newest job not yet sent;
     /// an older waiting job is dropped unbuilt.
     waiting: Option<TileJob>,
-    /// Joined on shutdown,
-    /// never detached.
+    /// Detached on shutdown,
+    /// so closing the window never waits for a build in flight.
     thread: Option<JoinHandle<()>>,
 }
 
@@ -362,7 +362,7 @@ impl TileWorker {
     }
 }
 
-/// Close input before joining so the last bounded reply can complete.
+/// Close input before detaching so the last bounded reply can complete.
 impl Drop for TileWorker {
     /// Close the request channel and detach the thread,
     /// so closing the window never waits for a build in flight.

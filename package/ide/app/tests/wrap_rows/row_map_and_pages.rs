@@ -4,7 +4,7 @@
 //!  wrapped lines that push later lines down,
 //!  one line per pixel,
 //!  a page step counted in visual rows,
-//!  and a million lines that stay cheap.
+//!  and a table for a million lines that copies and locates.
 
 use crate::fixtures::wrapped_map;
 use ide_app::{
@@ -140,9 +140,9 @@ fn a_page_step_counts_visual_rows_with_the_blocks_above_their_first_rows() {
     );
 }
 
-/// A table for a million lines answers a position in a handful of lookups and copies in microseconds.
+/// A table for a million lines copies, locates a line, and reports its rows.
 #[test]
-fn a_million_lines_stay_cheap() {
+fn a_million_lines_copy_and_locate() {
     let mut rows = LineRows::plain(1_000_000);
     let mut updates: Vec<(usize, usize)> = Vec::new();
     for line in (0..1_000_000).step_by(1000) {

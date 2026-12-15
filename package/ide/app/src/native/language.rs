@@ -307,7 +307,9 @@ pub(super) struct LanguageBinding {
 impl LanguageBinding {
     /// What:
     ///  Stop polling and drop the worker,
-    ///  which stops every server and waits up to about a second.
+    ///  which stops every server and waits up to about three seconds:
+    ///  the one-second `SHUTDOWN_GRACE` for the servers to exit,
+    ///  then up to two more seconds of `REAP_GRACE` for the killed processes to be reaped.
     /// Why:
     ///  Called after the window closed,
     ///  so the wait never freezes a visible window.

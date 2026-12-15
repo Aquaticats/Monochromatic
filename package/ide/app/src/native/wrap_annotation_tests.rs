@@ -220,9 +220,6 @@ fn a_block_stands_above_the_first_row_and_wraps_to_the_text_area() {
     opened.window.hide().expect("close wrap window");
 }
 
-/// A press on the block of a wrapped line acts on that line's first row;
-/// a press on a continuation row of the same line lands in that row;
-/// hover treats the block as over no character,
 /// The shaped row of source line `line` among the materialized rows;
 ///  `what` names it in the failure.
 fn row_of_line<'a>(
@@ -246,6 +243,9 @@ fn rows_at(reader: &Reader) -> (usize, usize, f32) {
     return (found.messages.len(), found.hint_rows, found.height());
 }
 
+/// A press on the block of a wrapped line acts on that line's first row;
+/// a press on a continuation row of the same line lands in that row;
+/// hover treats the block as over no character,
 /// and the line below keeps its rows.
 #[test]
 fn presses_on_a_wrapped_block_and_its_rows_resolve_the_right_line_and_row() {

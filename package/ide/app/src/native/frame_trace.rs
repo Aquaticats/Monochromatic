@@ -114,7 +114,7 @@ pub(super) fn bind(
     state: &Rc<RefCell<State>>,
 ) {
     let weak = Rc::downgrade(state);
-    // A window takes one event hook, so the wheel turns the window learns the end of an ease from come through it too.
+    // A window takes one event hook, so the wheel module learns the wheel turns and the end of an ease through it too.
     window
         .window()
         .on_winit_window_event(move |toolkit_window, event| {

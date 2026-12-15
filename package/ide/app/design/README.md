@@ -935,7 +935,7 @@ and a resting-pointer hover.
 
 ### Sessions
 
-Every frame comes from the package's native inspection task on `feat/ide-hint-rows` at `BUILD_COMMIT`,
+Every frame comes from the package's native inspection task on `feat/ide-hint-rows` at `397d40092`,
 with injected annotations unless stated:
 
 ```sh
@@ -1537,6 +1537,10 @@ a `-2x` frame is cut at the doubled rectangle and enlarged by half the factor.
 - A real watch limit:
   `b` shows the message from the injected trigger,
   not from exhausted inotify watches.
+- The `zone-width` outside frames:
+  the eight `zone-width-<option>-<scheme>-outside.png` frames that `capture-record.json` lists with `"kept": false`
+  are not stored;
+  each session's outside reading is the `lineColumnOutside` value in the record.
 
 ### What the frames show
 

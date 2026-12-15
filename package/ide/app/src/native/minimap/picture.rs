@@ -40,7 +40,7 @@ const POLL: Duration = Duration::from_millis(20);
 /// a frame asked for at the hand-over is a second frame in that step's time.
 ///  In the nested compositor's recording the text then did not move for one tick,
 /// in every scroll measured (`doc/handover/ide-gpu-stages-5-6.md`).
-///  A frame period of a display at 50 Hz or more is shorter than this wait,
+///  A frame period of a display at 60 Hz or more is shorter than this wait,
 /// so the picture is drawn by a frame of the scroll before the wait ends.
 ///
 /// In TS you'd write (pseudocode):

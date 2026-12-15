@@ -92,7 +92,7 @@ pub const ARGUMENTS: [&str; 2] = ["bin", "--json"];
 /// Longest time the lookup run may take.
 ///  Chosen,
 ///  not measured:
-///  the run it replaces took 25 to 600 ms in the measurements of
+///  the run it replaces took 179 to 639 ms in the measurements of
 ///  `doc/troubleshooting/mise-servers-for-the-confined-ide.md`.
 pub const TIME_LIMIT: Duration = Duration::from_secs(10);
 

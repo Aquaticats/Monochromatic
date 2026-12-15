@@ -218,7 +218,7 @@ try {
   results.raise_status = raised.status;
   results.raise_error = (raised.stderr ?? '').trim();
   const raisedAt = Date.now();
-  // The longest backoff step after one minute under the limit is 32 s; an expansion change would retry at once.
+  // The longest backoff step after one minute under the limit is 64 s; an expansion change would retry at once.
   while (Date.now() - raisedAt < 70000 && !own().some(line => line.includes('inotify watches are available again'))) await wait(500);
   const back = own().find(line => line.includes('inotify watches are available again'));
   results.available_again_after_ms = back ? stampOf(back) - raisedAt : null;

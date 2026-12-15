@@ -53,7 +53,8 @@ use std::{
 /// The Node servers built on `vscode-languageserver` 9.0.1 check `process.kill(processId, 0)` every 3 s
 /// (`lib/node/main.js`) and exit with status 1 when the client's id is not visible;
 /// measured:
-/// all nine ended about 3 s after start with a pid namespace and stayed alive without one.
+/// nine of these servers, all but the two TypeScript servers, ended about 3 s after start with a pid namespace
+/// and stayed alive without one.
 pub const NO_PID_NAMESPACE: &[&str] = &[
     "typescript-native",
     "typescript-language-server",

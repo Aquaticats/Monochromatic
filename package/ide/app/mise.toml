@@ -2,8 +2,8 @@
 # Shipped binaries are not built in that image: the release workflow sets IDE_RELEASE=1, which makes every task here use
 # localhost/monochromatic/ide-release, built from Containerfile.release on the Ubuntu 24.04 terminal-release image, so
 # the released executable keeps the glibc floor of Ubuntu 24.04 (doc/decision/container-base-distro.md).
-# Cargo jobs are contained in a podman container whose bound bin/container-bounds.ts computes: by default 75 percent of the
-# host's CPUs and memory (owner decision of 2026-10-18, doc/handover/slint-ide-0x.md), 256 processes per CPU with a floor
+# Cargo jobs are contained in a podman container whose bound bin/container-bounds.ts computes: by default 90 percent of the
+# host's CPUs and memory (owner decision of 2026-10-22, doc/handover/slint-ide-0x.md), 256 processes per CPU with a floor
 # of 512, and 4096 descriptors. The caller may lower or raise it with IDE_CONTAINER_CPUS, IDE_CONTAINER_MEMORY,
 # IDE_CONTAINER_PIDS, IDE_CONTAINER_NOFILE, IDE_CONTAINER_JOBS, and IDE_CONTAINER_TEST_THREADS; a malformed value stops the
 # task with a message naming the variable. No number of the bound is written in this file.
@@ -841,7 +841,7 @@ usage = '''
 arg "<cache>" help="Existing disposable Cargo target directory below the private agent scratch root"
 arg "[cargo]" help="Private copy of the Cargo home below the private agent scratch root; default is the shared ide-cargo volume"
 arg "[runs]" help="Test processes per measurement; default 600"
-arg "[parallel]" help="Test processes at a time, sharing two processors; default 16"
+arg "[parallel]" help="Test processes at a time, sharing the container's CPUs; default 16"
 arg "[rounds]" help="Alternations of the two variants; default 2"
 '''
 run = "node bin/inspect-language-reap-rate.ts"
@@ -1026,7 +1026,7 @@ depends = ["runtime", "notices"]
 description = "Record the IDE's frames in the repo compositor during a scroll or a held minimap drag and print how many changed or stayed identical, with the longest identical run and every run"
 usage = '''
 arg "<scenario>" help="Input to send: scroll (a two-finger scroll over the source) or drag (hold the minimap viewport box and pull it down)"
-arg "<project>" help="Disposable project directory below the system temporary directory"
+arg "<project>" help="Disposable project directory below the private agent scratch root"
 arg "<file>" help="File to open, relative to the project"
 arg "[profile]" default="debug" help="Cargo profile of the binary to build and drive: debug or release"
 arg "[size]" default="1100x660" help="Nested screen size as WIDTHxHEIGHT"
