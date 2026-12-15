@@ -44,17 +44,23 @@ state-family study and inspected offline publication.
 `doc/planning/music-player-light-context-menu.md` records the completed D7
 study and verified 24-pose viewer at `questions/track-menu.html`,
 without production callbacks or a replacement action-list ballot.
-`doc/planning/music-player-light-scan-indicator.md` records the completed
-D26 scan-F study and verified 32-view viewer at `questions/scan-indicator.html`,
+`doc/planning/music-player-light-scan-indicator.md` records the D26 scan-F study
+and verified 32-view viewer at `questions/scan-indicator.html`,
 without real analysis,
-revised consent defaults or a scan-policy ballot.
-`doc/planning/music-player-light-settings.md` records the completed Settings-pane study and verified 24-view viewer at
+revised consent defaults or a scan-policy ballot;
+D107 supersedes D26's bottom bar,
+so the player screen draws no analysis indicator and progress is a system notification.
+`doc/planning/music-player-light-settings.md` records the withdrawn Settings-pane study and its 24-view viewer at
 `questions/settings-pane.html`,
 without stored preferences,
 a template entry or a Settings-template ballot.
-It draws D11's two remaining rows:
-D84 removed the true-peak analysis row and D85 the closing sentence.
-The template editor design remains an independent queue item.
+It drew D11's two remaining rows after D84 removed the true-peak analysis row and D85 the closing sentence;
+D86 made those two rows always-on behaviour rather than settings and withdrew the study,
+D87 left the Settings page empty,
+and D99's two template rows,
+D129's Playback switch and D132's About Licenses row were added later.
+The template editor design round closed on 2026-10-06 when D98 accepted the editor
+and D99 approved its two templates as built.
 Neither work item reopens the filename ballot.
 Ordinary-player source retains suffixes,
 but neither that incumbent nor D11's shortened Settings example selects Search's extension display.
@@ -288,8 +294,7 @@ new IME work and native accessibility acceptance.
   docked split Gboard began at y `1352` with the complete final mode ending at y `1332` and **no** font-update banner.
   This does not test a continuously focused scale transition or prove
   that the original banner cannot recur.
-  Sanitized real-keyboard captures and whitelisted geometry records are
-  indexed in `package/music-player/design/evidence/gboard-geometry.md`.
+  Sanitized real-keyboard captures and whitelisted geometry records are indexed in `evidence/gboard-geometry.md`.
   The user explicitly accepted that real floating Gboard still obscures the unfolded deck (D53).
   The user also accepted the **brief** font-update-banner clip (D54).
   The user separately accepted floating Gboard obscuring both cover result labels while the query stayed visible (D55).
@@ -768,7 +773,12 @@ functional integration remains separate.
 
 ---
 
-## 7. The scan indicator, settled: scan-F (D26)
+## 7. The scan indicator, settled: scan-F (D26), superseded by D107
+
+D107 (2026-10-11) supersedes D26's 56dp bottom bar and D13's appearance and disappearance of that bar:
+the player screen draws no analysis indicator and reserves no space for one,
+and analysis progress is a system notification with D26's Pause/Resume action button.
+The history below records the questions that led to D26.
 
 ### (history) The scan indicator, final form
 
@@ -904,9 +914,11 @@ The user chose `1c`,
 then clarification option D2.
 Keep the 1dp letter-rail line in `outlineVariant`;
 make the 24dp vertical center spacer white.
-In the annotated screenshot `Screenshot_20260904_191909.png`,
+In the annotated screenshot the user supplied outside the repository at
+`~/Pictures/Screenshots/Screenshot_20260904_191909.png`,
 the user also marked the 16dp horizontal strip between the folder picker and transport,
-so that divider is white too.
+so that divider is white too;
+D34 in `decisions.md` records the mark.
 Candidates `light-a` / `light-b` / `light-c` (and `light-abc`,
 all three side by side).
 Each prints its own pros,
@@ -1010,13 +1022,18 @@ The layout-reserving error bar is superseded,
 not still awaiting a light version.
 D7's track menu now has its own 24-pose light/dark native publication in `questions/track-menu.html`,
 with seven action intents and input/dismissal checks recorded separately.
-D26's scan indicator now has its own 32-view light/dark native publication in `questions/scan-indicator.html`.
+The D26 scan-F indicator has its own 32-view light/dark native publication in `questions/scan-indicator.html`;
+D107 supersedes D26's bottom bar,
+so the player screen draws no analysis indicator and reserves no space for one,
+and progress is a system notification with D26's Pause/Resume action.
 Native Pause/Resume and authored progress/completion checks are recorded
 separately in `evidence/scan-indicator-boundaries.md`,
 with the inspected cover ellipsis and large-text Resume clearance stated
 as observations.
-The Settings pane now has its own 24-view light/dark native publication in `questions/settings-pane.html`,
-with two rows after D84 and D85.
+The withdrawn Settings-pane study's 24-view light/dark native publication is in `questions/settings-pane.html`,
+with the two rows that stood after D84 and D85;
+D86 made those rows always-on behaviour rather than settings and withdrew the study,
+and D87 left the Settings page empty.
 Row toggles,
 the Back target,
 system Back and the return to an unchanged player are recorded separately in `evidence/settings-pane-boundaries.md`.
@@ -1024,7 +1041,8 @@ The mostly empty page below the two rows,
 the orphaned `off` and the narrowed left browser are stated as observations.
 D84 answered whether the third row reflects a D27 first-run answer by removing the row,
 and D85 removed the closing sentence;
-only the template entry itself stays with the 11e design round.
+D99's two template rows,
+D129's Playback switch and D132's About Licenses row were added later.
 
 ### 11e. Custom display templating: Settings requirement settled, details open
 

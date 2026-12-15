@@ -68,10 +68,10 @@ Do not let baseline M3 pane spacing override this explicit device-specific corre
   `foundations/layout/grids-spacing/grids/index.html` and `foundations/layout/scaffold/bars/index.html`.
 
 Correction:
-use a centered 24dp split-pane spacer,
 keep section backgrounds full bleed,
 and keep actionable content after the measured system-gesture and system-bar insets.
 Use 24dp screen-edge content alignment wherever the larger measured safety inset does not already exceed it.
+The prototype's centered 24dp split-pane spacer is superseded by the Geometry supersession note above.
 
 ### App bars and page identity
 
@@ -251,7 +251,8 @@ Use `outlineVariant` for decorative rail,
 row,
 and pane dividers unless an explicit product override wins.
 D34 keeps `outlineVariant` on the 1dp rail boundary and makes
-the 24dp center spacer plus 16dp picker/transport divider white.
+the center spacer plus 16dp picker/transport divider white.
+The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the Geometry supersession note above.
 
 ### Type, spacing, resizing, and writing direction
 
@@ -359,30 +360,39 @@ and a separate 2dp accent indicator:
 D31 retains 48dp natural-width folder targets and uses the separate 2dp target-width indicator so the
 label cannot be mistaken for a web link.
 
-The captured AVD resolves the relevant dynamic light roles through Android resources.
-WCAG calculations against those resolved values produce these limiting ratios:
+The recorded light role files are `questions/evidence/cover-round-wallpaper-roles-light.json`
+and `questions/evidence/cover-round-coral-roles-light.json`.
+WCAG calculations against both give these lowest ratios across the two files:
 
 - `onSurfaceVariant` on `surfaceDim`:
-   4.532:1,
+   4.541:1,
    the lowest text pair used.
 - `primary` on `surfaceContainerLow`:
-   5.794:1.
+   5.776:1.
 - `onSecondaryContainer` on `secondaryContainer`:
-   6.124:1.
+   6.092:1.
 - `outline` on `surfaceContainerLow`:
-   3.868:1,
+   3.853:1,
    the lowest important non-text boundary pair used.
 - `primary` slider track on `surfaceContainer`:
-   5.500:1.
+   5.482:1.
+
+An earlier light capture state recorded 4.532:1,
+5.794:1,
+6.124:1,
+3.868:1 and 5.500:1
+for the same five pairs,
+but its full resolved palette was never recorded,
+and no repository role file reproduces those values (repaired 2026-12-15).
 
 All rendered text pairs meet 4.5:1.
 Important non-text boundaries meet 3:1.
 Decorative `outlineVariant` dividers do not communicate state or target boundaries.
-The package validator recalculates every `onSurface` and `onSurfaceVariant` pairing
-across all six surface roles plus the actual accent,
+From `questions/evidence/cover-round-{wallpaper,coral}-roles-{light,dark}.json`,
+the package's `lint:cover` task recalculates the light and dark surface,
+accent,
 container,
-outline,
-and slider pairs.
+and outline pairs against the 4.5:1 and 3:1 floors.
 
 ### Edge-flush letter rail
 
@@ -408,7 +418,7 @@ exactly 48dp wide and flush with the physical edge.
 ## Existing-screen refinement boundary
 
 Every current refinement keeps the accepted screen's visible elements and structure.
-The 24dp center spacer,
+The 24dp center spacer (width superseded by the Geometry supersession note above),
 16dp horizontal divider,
 surface roles,
 folder selection,
@@ -422,7 +432,8 @@ and mode control remain present and in the same order.
 
 The accepted transport used 30dp start gesture padding plus 16dp horizontal content padding,
 but only 16dp at the fold side.
-Its mode-control axis was therefore 15dp away from the 414dp pane axis.
+Its mode-control axis was therefore 15dp away from the 414dp pane axis of that accepted screen;
+the fixed 414dp pane geometry is superseded by the Geometry supersession note above.
 Every refinement uses symmetric horizontal system-gesture padding and no additional horizontal padding.
 The measured mode outline runs from x=73 through x=935 in the 2076px capture,
 centering it at x=504 within the x=0 through x=1008 pane while retaining at least the native gesture-safe inset.
@@ -460,8 +471,10 @@ Every repaired Q1 option must use valid Material surface roles:
    flat `surface` regions separated only by decorative `outlineVariant` dividers.
 - `1c`:
    `surfaceDim` ground with `surfaceContainerLowest` content and `surfaceContainerLow` transport.
-   D34 overrides the 24dp center spacer and 16dp
+   D34 overrides the center spacer and 16dp
   picker/transport divider to white while retaining the dynamic `outlineVariant` rail line.
+   The spacer's 24dp width belongs to the withdrawn prototype and is superseded by the
+  Geometry supersession note above.
    White is an explicit product override rather than a `ColorScheme` role;
    both white regions are decorative layout separation,
    never state or interactive bounds.
@@ -489,8 +502,8 @@ Before reopening the questionnaire:
    exact source dimensions,
    opacity,
    full-bleed pane backgrounds,
-   a centered 24dp spacer,
-   a 426dp physical right-half crop containing 12dp of spacer and the 414dp detail pane,
+   informational material clear of the physical crease under E2's `max(min_padding, crease_width)`,
+   a 426dp physical right-half crop,
    default-height app bars,
    Material icons,
    one-row segmented control,

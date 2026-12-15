@@ -305,7 +305,9 @@ They differ only in the two plausible separator colors:
 
 **Verdict:**
 D2,
-plus the 16dp horizontal picker/transport divider marked in `Screenshot_20260904_191909.png` must also be white.
+plus the 16dp horizontal picker/transport divider marked in the annotated screenshot
+the user supplied outside the repository at `~/Pictures/Screenshots/Screenshot_20260904_191909.png`
+(recorded as D34 in `decisions.md`) must also be white.
 D34 is final:
 gray rail line,
 white vertical center spacer,
