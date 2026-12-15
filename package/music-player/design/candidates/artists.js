@@ -38,7 +38,7 @@ const NON_LATIN = [
   "Ελευθερία Αρβανιτάκη", "Βασίλης Παπακωνσταντίνου", "이하이", "아이유", "방탄소년단"
 ];
 
-// The library is ~1000 folders. Multiply the seeds so the candidates
+// The library is 1,250 folders. Multiply the seeds so the candidates
 // scroll at true scale rather than demo scale.
 export const ARTISTS = (function () {
   const out = SEEDS.concat(NON_LATIN);

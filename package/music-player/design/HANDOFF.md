@@ -840,7 +840,7 @@ Read in this order:
 6. **device-metrics.md**:
    real screen dimensions for the target device.
 7. **candidates.md**:
-   inventory of the ~45 exploratory files in candidates/.
+   inventory of the exploratory files in candidates/.
 
 ---
 
@@ -955,7 +955,7 @@ review-notes 5b/5d):**
     Rejected 4+ times.
 
 A mock with twelve folders tells you nothing.
-**candidates/artists.js** has ~1,000 generated folder names,
+**candidates/artists.js** has 1,250 generated folder names,
 including non-Latin ones;
 use it.
 
@@ -2644,7 +2644,7 @@ read them):**
    the root uses `height:100vh` with `display:flex; flex-direction:column`,
    and every scrolling child gets `flex:1 1 auto; min-height:0; overflow:auto`.
    Using `height:100%` on the root silently collapses the layout because nothing above it has a height.
-- **candidates/artists.js** exports ~1,000 artist folder names plus helpers.
+- **candidates/artists.js** exports 1,250 artist folder names plus helpers.
    Use it through the logic class rather than hand-typing folder lists.
 - **candidates/support.js** is generated runtime plumbing.
    Never edit it.
@@ -2665,8 +2665,8 @@ md3-tokens.md         verified MD3 spec values + how to read more from the repo
 device-metrics.md     Pixel 9 Pro Fold real dimensions and layout implications
 candidates.md         inventory of candidates/ with verdicts
 Decisions.dc.html     visual decision summary shown to the user
-candidates/           ~45 exploratory Design Components
-candidates/artists.js ~1,000 generated artist folder names (USE THIS)
+candidates/           exploratory Design Components
+candidates/artists.js 1,250 generated artist folder names (USE THIS)
 uploads/              the user’s own mockup, screenshots and reference images
 ```
 

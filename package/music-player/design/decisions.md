@@ -169,12 +169,12 @@ primary                 #D0BCFF   play button fill, active slider track, accents
 on-primary              #381E72   icon inside the play button
 secondary-container     #4A4458   selected segment / selected mode
 on-secondary-container  #E8DEF8   text on the selected segment (verified; older candidates use #EADDFF)
-row selected            #332F3F   the currently playing row
+row selected            #332F3F   superseded by D42: current row uses generated surfaceContainerLow
 error                   #F2B8B5   error text/icons (verified; older candidates use #FFB4AB)
 error dim               #F2B8B5   error supporting text
 error surface           #2A1416   error row/bar background
 error surface line      #4E2A2C
-muted                   #8E8894   annotations (6.2:1 on black — passes AA)
+muted                   #8E8894   annotations (6.10:1 on black — passes AA)
 disabled                #5A5561   track numbers, inert glyphs
 ```
 **Accuracy caveat.**
@@ -719,7 +719,7 @@ right-side Search layout and track-row surfaces remain structurally intact.
 The captured 200% keyboard-closed node-box projections support this visual choice but do not certify every glyph's ink,
 long names,
 other display settings or keyboard-open fit.
-The evidence is in `package/music-player/design/evidence/crease-floor-native-comparison.md`.
+The evidence is in `evidence/crease-floor-native-comparison.md`.
 No production Search implementation was authorized.
 
 ### E3. Tabletop posture = candidate tabletop-c
@@ -865,7 +865,7 @@ the cover screen keeps volume,
 but as the icon,
 not the inline slider.
 
-### D21. Command bar: global hotkey, configurable, off by default
+### D21. Command bar: global hotkey, configurable, off by default (superseded by D47)
 A command bar exists.
 Its hotkey can be registered globally (works when the app is not focused),
 that setting is **off by default**,
@@ -1103,7 +1103,7 @@ not a mandatory blank width.
 Keep the 1dp letter-rail boundary in dynamic `outlineVariant`;
 keep pane and track-row outlines absent.
 The user chose clarification option D2 and marked the horizontal divider in
-`/var/home/user/Pictures/Screenshots/Screenshot_20260904_191909.png`.
+`/var/home/user/Pictures/Screenshots/Screenshot_20260904_191909.png` (outside this repository).
 **Why.**
 White removes the two prominent gray bars while the thin rail boundary still
 separates the letter targets from folder names.
@@ -1503,7 +1503,7 @@ Other D50 states and the user's A selection remain unchanged.
 Other heights remain unverified.
 A debug-only app probe subsequently observed the docked bottom inset and bounding rectangle;
 its synthetic 415dp banner-height reflow is not a chosen replacement.
-`package/music-player/design/evidence/gboard-geometry.md` indexes sanitized real Gboard evidence;
+`evidence/gboard-geometry.md` indexes sanitized real Gboard evidence;
 its passing split and full-width states do not supersede the floating and banner counterexamples.
 This is a **design choice only**;
 it does not authorize production changes.
@@ -1614,7 +1614,7 @@ not that extra swipe as a requirement.
 C's unchanged cover viewport was rejected for the measured end-of-list occlusion.
 D55 remains the separate accepted **floating** cover Gboard exception,
 not a waiver for ordinary full-width input.
-The comparison and limits are in `package/music-player/design/evidence/search-result-overflow.md`.
+The comparison and limits are in `evidence/search-result-overflow.md`.
 No production implementation is authorized.
 
 ### D57. The observed inner floating Gboard may obscure some Search result lettering (2026-09-26)
@@ -1638,9 +1638,9 @@ D56 keeps the folded-cover result list scrollable above ordinary full-width keyb
 No inner layout move,
 IME placement mechanism,
 production implementation or further device experiment was selected.
-The sanitized native capture and bounded fixture are in
-`package/music-player/design/questions/floating-results-review.html`
-and `package/music-player/design/evidence/search-result-overflow.md`.
+The sanitized native capture and bounded fixture are in:
+`questions/floating-results-review.html`
+and `evidence/search-result-overflow.md`.
 
 ### D58. Search header and result rows share leading columns (2026-09-29)
 
@@ -1864,7 +1864,7 @@ An explicit source failure takes precedence over ordinary empty-query or no-matc
 it does not silently erase the query,
 leave Search,
 steal edit focus or reopen a dismissed keyboard.
-The fixed debug states and `package/music-player/design/questions/search-status-evidence.html`
+The fixed debug states and `questions/search-status-evidence.html`
 illustrate this distinction on both Fold panels at 100% and 200% text without executing a real lookup.
 This selects status **truth conditions**,
 not an index scope,
@@ -3011,7 +3011,8 @@ changed only through Settings (and Developer options' Smallest width as the fall
 then on a Pixel Tablet,
 and said
 that if neither shows two panes the conclusion is that two-pane Settings does not exist.
-It was measured with a headful emulator (record in `/home/user/temp/agent/agent-settings-ref3/notes.txt`):
+It was measured with a headful emulator (record outside this repository,
+in `/home/user/temp/agent/agent-settings-ref3/notes.txt`):
 stock Settings of the Play-store Android 17 image shows one full-width column at every size tried,
 from 320 dp to 1200 dp on the Fold's inner display (default 851 dp),
 at all five Display size steps,
@@ -3029,14 +3030,16 @@ which a production build such as the Play-store image does not let a shell set;
 on a rootable image (`google_apis_ps16k`,
 API 37.1,
 `userdebug`) setting one gives two panes at 720 dp current width and above.
-Measurements of that stock two-pane form are in `/home/user/temp/agent/agent-settings-ref3/round4/` (list pane 0.3632 of
-the window,
+Measurements of that stock two-pane form are outside this repository,
+in `/home/user/temp/agent/agent-settings-ref3/round4/`:
+list pane 0.3632 of the window,
 rows 72.6 dp,
 selected row filled in the detail pane's color as a pill of about 27.5 dp corners,
 no divider,
 cross-fade when the selection changes,
 the detail pane starting on the first destination,
-a sub-page in the detail pane gets a Navigate up button) and are the reference for D110,
+a sub-page in the detail pane gets a Navigate up button.
+They are the reference for D110,
 not the target:
 D110 overrides the ratio on a crease and the tinted backgrounds.
 
@@ -3171,7 +3174,8 @@ It binds both platforms and whatever engine D47 to D74 end up on:
 
 The human suggested replacing the app's own search algorithm with Turso's built-in search.
 Both Turso mechanisms were measured against D47 to D74,
-D111 and the 1,000,000-track bar (scratch record in `/home/user/temp/agent/agent-tursofts/`):
+D111 and the 1,000,000-track bar (scratch record outside this repository,
+in `/home/user/temp/agent/agent-tursofts/`):
 
 - Turso's two ways to search are full-text search (Tantivy,
   `USING fts`) and vector search.
