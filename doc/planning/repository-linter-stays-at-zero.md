@@ -578,7 +578,8 @@ over the whole tree:
 about 58 MiB of output,
 and 2.78 to 3.11 times the time of the same program with the class off.
 It attached no fix until 2026-12-15;
-"The whole tree of Markdown files, swept on 2026-12-15" says what the fix is.
+"The whole tree of Markdown files,
+swept on 2026-12-15" says what the fix is.
 Open for the owner,
 in `doc/handover/questions-for-the-owner.md` once the evening's picks are moved there:
 whether that much output for a whole run is usable or a cap is wanted,
