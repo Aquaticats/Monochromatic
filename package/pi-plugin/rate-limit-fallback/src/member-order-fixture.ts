@@ -56,7 +56,7 @@ export const WRITER_TARGETS: readonly [
 ] = [
   targetOf({
     provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1017',
+    id: 'deepseek-v4.1-flash-1214',
   },),
   targetOf({
     provider: 'synthetic',
@@ -88,7 +88,7 @@ export const REVIEWER_TARGETS: readonly [
 ] = [
   targetOf({
     provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1017',
+    id: 'deepseek-v4.1-flash-1214',
   },),
   targetOf({
     provider: 'synthetic',

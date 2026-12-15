@@ -24,7 +24,8 @@ export type MemberLimits = Readonly<{
  `deepseek-v4.1-flash`, read on 2026-12-04T10:08:47-05:00, the same pair the flex lane reports.
  Synthetic's member is the 1214 checkpoint since 2026-12-15, whose `context_length` 524,288 and
  `max_output_length` 65,536 in `GET https://api.synthetic.new/openai/v1/models`, read that day, are the
- pair the 1017 checkpoint reported.
+ pair the 1017 checkpoint reported. Qwen's member is its 1214 checkpoint since the same day; the plan's
+ listing publishes no limits, so the plugin serves it the pair of its older sibling, the 1017 one.
  Spelled out here rather than read from a registry, because these cases must decide a request's size
  from a member's own window without a session.
  */
@@ -34,7 +35,7 @@ export const MEMBER_LIMITS: readonly (MemberLimits & {
 })[] = [
   {
     provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1017',
+    id: 'deepseek-v4.1-flash-1214',
     contextWindow: 1_000_000,
     maxTokens: 384_000,
   },

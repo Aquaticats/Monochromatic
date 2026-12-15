@@ -75,6 +75,9 @@ export const CLOSED_POOL_LIMIT = 0;
  individual token plan first." Those words supersede the removal of 2026-11-13T14:5x-05:00, "Remove Qwen hosted Deepseek from the
  pool.", which had closed this pool at {@link CLOSED_POOL_LIMIT} for five days.
 
+ The model is the 1214 checkpoint since 2026-12-15, when the owner wrote "Change Qwen's to deepseek-v4.1-flash-1214 too."
+ (`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`, "Qwen's member is its 1214 checkpoint too").
+
  The limit is 5, taken from {@link QWEN_PLAN_QWEN4_MAX_PREVIEW} on the same plan rather than measured on this model: that comment
  reads the plan's answer "429 ... Allocated quota exceeded" as its limit on tokens a second or a minute, its own advice of six to
  eight agents on its largest personal tier, and a retry after about a minute as what lets a run live through the answer. Nothing
@@ -113,7 +116,7 @@ while it has room. A coordinator that wants one command on another pool closes t
 export const QWEN_PLAN_DEEPSEEK: ProviderPool = {
   name: 'qwen-plan-deepseek',
   provider: 'qwen-token-plan-individual',
-  model: 'deepseek-v4.1-flash-1017',
+  model: 'deepseek-v4.1-flash-1214',
   limit: 5,
   wallFactor: 1,
   takesDefaultRuns: true,

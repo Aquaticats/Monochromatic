@@ -1436,7 +1436,7 @@ which is also the order the counts print them in
 and the order a run that names no model of its own takes the pools that accept one:
 
 - `qwen-plan-deepseek`:
-  the qwen plan's DeepSeek model (`deepseek-v4.1-flash-1017`),
+  the qwen plan's DeepSeek model (`deepseek-v4.1-flash-1214`),
   5 runs,
   a pool that a run naming no model of its own takes first since 2026-11-26.
   The owner that day answered the writers' order as

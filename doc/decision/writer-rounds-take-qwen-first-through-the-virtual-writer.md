@@ -520,3 +520,29 @@ because the owner's words name neither:
 the Kimi flex pool,
 which stays closed under its plain flex id,
 and the translation-repair package's own Neuralwatt seats.
+
+### Qwen's member is its 1214 checkpoint too
+
+The owner added,
+in the same session about six minutes later:
+
+> Change Qwen's to deepseek-v4.1-flash-1214 too.
+
+So both virtual pools ask `qwen-token-plan-individual/deepseek-v4.1-flash-1214` first,
+and the driver's `qwen-plan-deepseek` pool runs that model at its same limit of 5.
+
+Read that day:
+
+- The plan's live listing holds the id,
+  beside `deepseek-v4.1-flash-1017` and `deepseek-v4.1-flash`.
+  It publishes no limits,
+  so the Qwen plugin gives the 1214 checkpoint the facts of its older sibling,
+  the 1017 one.
+- No answer of the 1214 checkpoint has been seen on this plan.
+  At 2026-12-15T08:26-05:00 a request for either checkpoint answered
+  `429 "Your token-plan 1-month quota has been exhausted. The quota will reset at 12-18 16:00:00 UTC."`,
+  so until then the router moves each request on to Synthetic's member.
+- The listing no longer holds `qwen4-max-preview`,
+  which the driver's `qwen-token-plan` pool names.
+  Nothing was changed there:
+  the owner's words name the DeepSeek member alone.

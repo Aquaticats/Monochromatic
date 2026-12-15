@@ -403,7 +403,7 @@ await describe({
              a typo in one changes both this list and the pool it names.
              */
             const wordsOfAUnit: readonly (readonly [string, string, ProviderPool])[] = [
-              ['qwen-token-plan-individual', 'deepseek-v4.1-flash-1017', QWEN_PLAN_DEEPSEEK],
+              ['qwen-token-plan-individual', 'deepseek-v4.1-flash-1214', QWEN_PLAN_DEEPSEEK],
               ['neuralwatt', 'deepseek-v4.1-flash', NEURALWATT_STANDARD],
               ['neuralwatt', 'deepseek-v4.1-flash-flex', NEURALWATT_DEEPSEEK_FLEX],
               ['opencode-go', 'deepseek-v4.1-flash', OPENCODE_GO],

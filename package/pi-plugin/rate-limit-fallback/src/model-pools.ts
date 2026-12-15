@@ -44,7 +44,7 @@ const ROUTING_API = 'rate-limit-fallback';
 const BOTH_POOLS_MEMBERS = [
   {
     provider: 'qwen-token-plan-individual',
-    id: 'deepseek-v4.1-flash-1017',
+    id: 'deepseek-v4.1-flash-1214',
   },
   {
     provider: 'synthetic',

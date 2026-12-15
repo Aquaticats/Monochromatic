@@ -64,7 +64,7 @@ export const TARGETS = [
   {
     provider: 'qwen-token-plan-individual',
     api: 'openai-completions',
-    id: 'deepseek-v4.1-flash-1017',
+    id: 'deepseek-v4.1-flash-1214',
     baseUrl: 'https://qwen.example/v1',
   },
   {
