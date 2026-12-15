@@ -225,7 +225,7 @@ export function writeConfigFile({
  @param configPath - Absolute config file path.
  
  @returns Recorded version,
- or an empty string when none is recorded.
+ or `undefined` when none is recorded.
  
  @example
  ```ts

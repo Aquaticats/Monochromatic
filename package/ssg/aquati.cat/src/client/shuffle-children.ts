@@ -14,9 +14,8 @@
  without layout shift.
  
  The DOM-reorder happens at module-load time. The bundle entry that imports
- this file is loaded with `type="module"`, which is render-blocking but
- executed before first paint, so the reorder applies before the user sees
- any of the wrapped content.
+ this file is loaded with `type="module"`, which is deferred: it runs after
+ the document is parsed and can reorder after the first paint.
  
  @example
  ```ts

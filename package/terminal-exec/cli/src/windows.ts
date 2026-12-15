@@ -34,9 +34,10 @@ const l = tagged({
 /**
  Resolves the terminal emulator on Windows.
  
- Resolution order, each checked with the shared {@link which}:
- 1. Windows Terminal (`wt.exe`): default on Windows 11+, widely installed on Windows 10
- 2. `cmd.exe`: always available
+ Resolution order:
+ 1. Windows Terminal (`wt.exe`), checked with the shared {@link which}:
+    default on Windows 11+, widely installed on Windows 10
+ 2. `cmd.exe`, returned without a PATH check: always available
  
  @returns Resolved terminal entry.
  

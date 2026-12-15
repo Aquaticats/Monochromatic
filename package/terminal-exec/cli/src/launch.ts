@@ -1,9 +1,9 @@
 /**
  Library entry point for launching a terminal from other packages.
  
- Unlike the CLI entry which replaces the current process via {@link execvp},
- {@link launchTerminal} spawns the terminal as a detached child and returns
- once it has started.
+ Unlike the CLI entry, whose {@link execvp} spawns the terminal as a child and
+ waits for its exit, {@link launchTerminal} spawns the terminal as a detached
+ child and returns once it has started.
  
  @module
  */

@@ -141,7 +141,8 @@ export async function writeScratchManifest(scratch: string,): Promise<void> {
 
 /**
  Command-line prefix shared by every surface `tsc` run: no emit, library
- declarations checked, and the newest resolution and lib each release has.
+ declarations checked unless a later argument disables them, and the newest
+ resolution and lib each release has.
 
  @param alias - Release to run.
 
