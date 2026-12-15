@@ -2,12 +2,10 @@
 //! Finds the real `cargo` on PATH while skipping the shadow itself.
 //! Why:
 //! The shadow is first on PATH under the name `cargo`,
-//! so a plain PATH search would find the shadow again and run
-//! itself forever.
+//! so a plain PATH search would find the shadow again and run itself forever.
 //! Every candidate that resolves to this executable is skipped,
 //! not only the first,
-//! because a
-//! repository directory and a global directory can both hold a link to it.
+//! because a repository directory and a global directory can both hold a link to it.
 //! The list itself is read as operating-system text and split at this platform's separator,
 //! so an entry whose bytes are not valid UTF-8 is an entry like any other
 //! and never costs the rest of the list (issue 6802).
@@ -95,8 +93,7 @@ pub use self::find_in_path::{
 pub const LAUNCH_RECORD_SUFFIX: &str = ".launch";
 
 /// How many launchers in a row are followed before the chain is taken as one that never reaches a program:
-/// a record chain longer than
-/// this is a loop,
+/// a record chain longer than this is a loop,
 /// and a loop leads back.
 const MAX_LAUNCHER_HOPS: usize = 8;
 
@@ -104,8 +101,7 @@ const MAX_LAUNCHER_HOPS: usize = 8;
 /// `pub fn running_image_identity() -> Option<(u64, u64)>` is the device and inode of the executable image this process runs.
 /// Why:
 /// `/proc/self/exe` opened as a file names the open image even when its installed path was replaced or removed;
-/// `None` where it
-/// cannot be opened,
+/// `None` where it cannot be opened,
 /// in which case only the pathname-based skips apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -125,8 +121,7 @@ pub fn running_image_identity() -> Option<(u64, u64)> {
 /// through links.
 /// Why:
 /// Two names of one executable (hard links) have different resolved pathnames and one identity;
-/// `None` for a path that cannot be
-/// examined,
+/// `None` for a path that cannot be examined,
 /// which then matches nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -170,12 +165,10 @@ fn real_path_of_record(text: &str) -> Option<PathBuf> {
 /// Why:
 /// The toolchain puts a launcher between the link on PATH and the shadow:
 /// the launcher is a file of its own,
-/// so its resolved path is
-/// not the shadow's,
+/// so its resolved path is not the shadow's,
 /// yet starting it starts the shadow again.
 /// The record beside the launcher (`<launcher>.launch`,
-/// a JSON object
-/// with the `real` binary) names the program it starts,
+/// a JSON object with the `real` binary) names the program it starts,
 /// and reading it starts nothing,
 /// so the candidate is skipped before it is run
 /// and no second instance of the shadow exists.
@@ -213,8 +206,7 @@ pub(super) fn leads_back_to(
 
 /// What:
 /// `pub fn own_real_path() -> PathBuf` is the shadow's own resolved executable path,
-/// or an empty path when the system cannot
-/// say.
+/// or an empty path when the system cannot say.
 /// Why:
 /// The PATH search skips every entry that resolves to it;
 /// an empty path matches nothing.
@@ -325,10 +317,8 @@ pub fn no_real_cargo_line(purpose: &str) -> String {
 /// Why:
 /// The install step and the catalog commands run cargo themselves,
 /// and they must never run the shadow again.
-/// The result keeps
-/// the PATH entry's own name (not its resolved path):
-/// `~/.cargo/bin/cargo` is a rustup proxy that picks the toolchain from
-/// the name it was started under,
+/// The result keeps the PATH entry's own name (not its resolved path):
+/// `~/.cargo/bin/cargo` is a rustup proxy that picks the toolchain from the name it was started under,
 /// so only the skip test uses resolved paths.
 /// `None` answers both states that give no program,
 /// and the caller tells them apart with `no_real_cargo_line`.

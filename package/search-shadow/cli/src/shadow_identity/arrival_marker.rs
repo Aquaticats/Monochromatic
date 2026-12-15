@@ -3,8 +3,7 @@
 //! and the rule that reads it at the next shadow's start.
 //! Why:
 //! What no test of a file can recognize (a script that runs a shadow,
-//! a launcher with no record)
-//! is stopped by the start itself:
+//! a launcher with no record) is stopped by the start itself:
 //! the marker names the starting process and its birth identity,
 //! the name of the tool that start looked up,
 //! and how many shadow starts this chain has made.

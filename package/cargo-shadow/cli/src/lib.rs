@@ -2,8 +2,7 @@
 //! The crate root:
 //! it lists the submodules of the `cargo-shadow` library.
 //! The library holds all the logic;
-//! `main.rs`
-//! only decides which mode to start.
+//! `main.rs` only decides which mode to start.
 //! Why:
 //! Keeping the logic in a library lets the unit tests call it without starting a process.
 //! A module that a file split makes is `pub(crate)`,
@@ -84,8 +83,7 @@ pub mod journal;
 
 /// The preservation protocol that replaces one file (an exchange;
 /// every inode that was live keeps a name;
-/// not an atomic
-/// conditional replace).
+/// not an atomic conditional replace).
 pub mod journal_replace;
 
 /// The directories a creation left unsynchronized (split out of the journal replacement module).
