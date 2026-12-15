@@ -2,8 +2,7 @@
 //! Resolves an update's first pass in plan order while independent registries can answer together.
 //! Why:
 //! The repository lock selected fourteen crates,
-//! twelve npm packages and two PyPI packages at
-//! the 2026-12-13T13:04:22+00:00 inspection.
+//! twelve npm packages and two PyPI packages at the 2026-12-13T13:04:22+00:00 inspection.
 //! One worker per represented registry overlaps those hosts without
 //! increasing the number of in-flight reads to any of them.
 //! A worker has only the shared HTTP client,

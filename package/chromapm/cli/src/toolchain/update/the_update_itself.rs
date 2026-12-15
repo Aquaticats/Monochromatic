@@ -330,15 +330,13 @@ fn hold_what_the_lock_can_keep(results: &mut [Resolved]) {
 
 /// What:
 /// The auto-sync-and-retry rule:
-/// for each failed npm or PyPI lookup of a tool that is in the lock and not
-///           installed,
+/// for each failed npm or PyPI lookup of a tool that is in the lock and not installed,
 /// install just those tools (with what they need),
 /// then look each one up again once.
 /// Why:
 /// Written to the user's answer "Require sync first,
 /// and auto-sync on such failures and retry."
-/// A tool that is
-///           installed,
+/// A tool that is installed,
 /// or not in the lock,
 /// is never synced,
 /// and a second failure is final.
