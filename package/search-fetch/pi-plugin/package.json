@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/search-fetch-pi-plugin",
-  "description": "Exa-first search and Linkup-first fetch extension for pi with global host blocklist enforcement",
+  "description": "DeepSeek-first search and fetch extension for pi with global host blocklist enforcement",
   "type": "module",
   "private": true,
   "version": "0.0.1",
@@ -27,6 +27,7 @@
   "keywords": [
     "pi-package",
     "pi-extension",
+    "deepseek",
     "exa",
     "linkup",
     "search"

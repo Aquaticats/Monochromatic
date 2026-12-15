@@ -40,7 +40,7 @@ Use these when the matching work starts:
    when changing or reviewing package tests.
 - `troubleshooting-doc`,
    when documenting provider quirks or externally verified behavior.
-- `grill-me`,
+- `grilling`,
    if another design branch needs user decisions.
 
 ## User decisions already made
