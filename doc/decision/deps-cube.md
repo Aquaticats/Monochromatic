@@ -60,6 +60,11 @@ Constraints driving the library choice:
 Use `@deck.gl/core@9.3.2` plus `@deck.gl/layers@9.3.2`.
 Both MIT,
 `type: "module"`.
+Note 2026-12-15T17:39:33-05:00:
+`pnpm-workspace.yaml` now resolves `@deck.gl/core`,
+`@deck.gl/layers`,
+and `@deck.gl/mesh-layers` at `>=9.4.2`,
+and `package/dependency-catalog/cli-cube/package.json` depends on all three.
 The `Deck` class provides the lifecycle,
 picking,
 and event wiring;
@@ -224,6 +229,10 @@ the LOC delta is the deciding factor.
 `@deck.gl/core@9.3.2` and `@deck.gl/layers@9.3.2` were on disk at audit time,
 both MIT licensed,
 both `"type": "module"`.
+Note 2026-12-15T17:39:33-05:00:
+the catalog now carries `@deck.gl/core`,
+`@deck.gl/layers`,
+and `@deck.gl/mesh-layers` at `>=9.4.2`.
 
 ### Transitive dependency surface
 
@@ -368,7 +377,13 @@ Measured at task 10 with `bun build src/scripts/controller.ts --format=iife --mi
 - Modules bundled:
    513
 
-The delta is explained by the transitive surface enumerated above.
+Note 2026-12-15T17:39:33-05:00:
+the controller source now lives at `src/script/controller.ts`
+(the directory was renamed from `src/scripts/` on 2026-07-15),
+and `src/render-html.ts` bundles it with rolldown at run time;
+those figures are the task-10 measurement.
+
+The delta is explained by the `Transitive dependency surface` list in the Audit notes section.
 `@deck.gl/core` alone pulls in four `@luma.gl/*` packages,
 four `@math.gl/*` packages,
 three `@probe.gl/*` packages,
@@ -430,6 +445,8 @@ gl types `parent` as `HTMLDivElement | null` and the existing `el()` typed-acces
 `controller-dom.ts` returns `HTMLElement`;
 the string-id form of `canvas` is accepted natively,
 so no narrowing was needed.
+Note 2026-12-15T17:39:33-05:00:
+`el()` is in `package/dependency-catalog/cli-cube/src/script/controller-dom.ts`.
 
 ### Top-N name labels ranking
 
@@ -451,3 +468,6 @@ Such entries return `null` for `tsRatioOrNull` and `sourceBytesOrNull` from the 
 the visualization places them in the Unknown cluster region rather than coercing the null to 0 at the origin.
 Verified in `src/probe-fields.ts`
 and `src/deck-scatter.ts`'s `partitionProbes`.
+Note 2026-12-15T17:39:33-05:00:
+`partitionProbes` is defined in `package/dependency-catalog/cli-cube/src/deck-scatter-helpers.ts`
+and imported by `src/deck-scatter.ts`.

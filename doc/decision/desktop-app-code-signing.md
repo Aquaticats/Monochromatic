@@ -47,6 +47,8 @@ and matches how the maintainer already drives the macOS and Windows work over SS
 
 - The `.app` is assembled by `bundle:macos` from `macos/Info.plist` (a template whose version is filled from
   `Cargo.toml`) and the committed `assets/music-player.icns`.
+  Note 2026-12-15T17:39:33-05:00:
+  the committed path is `asset/music-player.icns` (directory `asset/`).
 - `sign:macos` runs `rcodesign sign --for-notarization` (hardened runtime plus a secure timestamp) with
   `macos/entitlements.plist` (intentionally empty:
    the app only plays audio).
@@ -68,6 +70,8 @@ and matches how the maintainer already drives the macOS and Windows work over SS
 - `build.rs` embeds `assets/music-player.ico` into the `.exe` via `winresource`,
    gated to `cfg(windows)` so Linux
   and macOS builds are untouched.
+  Note 2026-12-15T17:39:33-05:00:
+  the committed path is `asset/music-player.ico`.
 
 ## Organization identity for name privacy
 
@@ -98,6 +102,8 @@ and payment is deferred.
   `png2icns`,
    `icotool`);
    the `.icns` and `.ico` are committed.
+  Note 2026-12-15T17:39:33-05:00:
+  the source is `asset/icon.svg`.
 - mise tasks:
    `gen:icons`,
    `bundle:macos`,

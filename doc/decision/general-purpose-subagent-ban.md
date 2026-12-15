@@ -8,7 +8,11 @@ as a peer to `spawn-claude` child sessions.
 The supervision restriction (interactive sessions with a human watching the Claude Code UI) was removed on 2026-10-29:
 the user reported that Claude Code updates fixed most of the problems behind it,
 so the `CLAUDE.md` preamble no longer carries a subagent rule.
-The sections below record the original reasoning as history.
+The Background,
+Why the ban existed,
+Why it is lifted now,
+Scope and boundary,
+Terminology and What changed sections record the original reasoning as history.
 
 ## Background
 
@@ -21,6 +25,12 @@ The repo previously blocked general-purpose Agent subagents at three layers:
 - A line in the generated `CLAUDE.md` preamble (source `file-enforcer.config.ts`):
   "General purpose agents are banned because of bugs.
   "
+
+  Note 2026-12-15T17:39:33-05:00:
+  `file-enforcer.config.ts` was deleted on 2026-10-31 (`e7b5130459`);
+  the config is now `file-enforcer.config.jsonc`,
+  whose preamble text is `.config/file-enforcer/claude-preamble.md`,
+  and that line is no longer present.
 
 Specialized subagents (Explore,
 Plan,

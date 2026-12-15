@@ -14,7 +14,14 @@ seeds in #364 (commit `e02ae3974`),
 plugin bundles in #365 (commit `d6a858fb7`),
 embedded baseline in #366 (commit `44c4ab9bc`),
 repo de-rooting in #367 (commit `58995afff`).
-The only remaining `.gitignore` negations are the two KWin ones discussed in the closing section.
+The only remaining `.gitignore` negations are the two KWin ones discussed in the `Remaining negations and their root causes` section.
+Note 2026-12-15T17:39:33-05:00:
+the `.gitignore` now carries further negations beyond the KWin pair,
+namely the Design Component runtime files in the `Music player design runtime (2026-10-18)` section,
+the Java archive exceptions,
+the Optique evidence log and context meta file,
+the Plasma plasmoid metadata file,
+and the ssg CloudFront and Fastly JavaScript files.
 
 ## Goal
 
@@ -40,15 +47,24 @@ Four negation lines protected nothing and were deleted outright:
   Replaced by a plain `/.vscode` (root sandbox sentinel file) and `.vscode/` (any editor dir).
 - `!/packages/rust-module/forbidden-regex.fuzz/corpus/*/seed-*`:
   the corpus directories exist but contain zero committed seeds.
-  The seeds design below makes the pattern permanently unnecessary.
+  The design in the `Design: fuzz seed corpora move to` section makes the pattern permanently unnecessary.
 - `!/packages/claude-code-plugin/*/dist/final/*.js`:
   the committed bundles are `.mjs` files under `dist/final/node/`,
   so this pattern never matched anything.
 
 ## Design: fuzz seed corpora move to `seeds/<target>/`
 
+Note 2026-12-15T17:39:33-05:00:
+the landed packages use `seed/<target>/` (singular);
+`package/forbidden-strings/cli.fuzz` tracks its seeds there,
+the fuzz tasks pass `corpus/<target> seed/<target>`,
+and no `seeds/` directory exists.
+
 Applies to `package/forbidden-strings/cli.fuzz` (1344 committed seeds)
 and `package/forbidden-strings/core.fuzz` (none yet).
+Note 2026-12-15T17:39:33-05:00:
+the tracked tree holds 51 seed files under `package/forbidden-strings/cli.fuzz/seed`,
+and none under `core.fuzz/seed` or either package's `corpus/`.
 
 Committed seeds move out of `corpus/<target>/` into a sibling `seeds/<target>/` directory
 that is tracked plainly.
@@ -62,6 +78,11 @@ so invocations become `cargo fuzz run <target> corpus/<target> seeds/<target>`.
 Consequences:
 
 - The seeder (`src/bin/seed-from-tests.rs`) writes to `seeds/<target>/`.
+  Note 2026-12-15T17:39:33-05:00:
+  `src/bin/seed-from-tests.rs` does not exist in `package/forbidden-strings/cli.fuzz`;
+  the seeder was deleted on 2026-07-17 (`e60a8cbfe7`),
+  and there is no automated seeder anymore (`package/forbidden-strings/cli.fuzz/README.md`);
+  the seeds are hand-curated under `seed/<target>/`.
 - The mise `smoke` and `run` tasks pass both directories explicitly
   (passing explicit corpus args replaces cargo-fuzz's default `corpus/<target>`).
 - `package/forbidden-strings/cli.fuzz/README.md` and `doc/handover/forbidden-strings-fuzzing.md`
@@ -176,7 +197,7 @@ Rejected alternatives:
 ## Remaining negations and their root causes
 
 With the three restructures landed,
-the file contains no re-includes from the families above.
+the file contains no re-includes from the families this record retired.
 Two newer negations arrived independently
 (commits `dd6a8c973` and `078d1bcd3`) and are out of scope here:
 

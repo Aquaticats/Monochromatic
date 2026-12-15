@@ -522,6 +522,8 @@ and accepted with this record:
   not `monochromatic-jsonc-edit`;
   the user approved it:
   "I'm approving serde_json as is."
+  Note 2026-12-15T17:39:33-05:00:
+  `rust-catalog.toml` now carries `serde_json = ">=1.0.157"`.
 - Browserslist,
   changed 2026-10-30:
   the user wrote "Change of plans,

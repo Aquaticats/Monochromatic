@@ -36,6 +36,8 @@ it is not part of the published API and never reaches downstream consumers.
 Add `fast-check` as a `devDependency` of `package/test-harness/core`,
 pinned in the pnpm catalog
 (`pnpm-workspace.yaml`) at `>=4.8.0`.
+Note 2026-12-15T17:39:33-05:00:
+`pnpm-workspace.yaml` now carries `'fast-check': '>=4.11.0'`.
 Use it for property-based self-tests,
 starting with `package/test-harness/core-diagnostic/src/format-error.property.unit.test.ts`.
 Drive the source functions directly
