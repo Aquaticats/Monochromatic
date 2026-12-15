@@ -1738,7 +1738,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
     };
 
     let checked = Cell::new(false);
-    let check = || {
+    let refuse = || {
         checked.set(true);
         assert!(matches!(
             super::take_the_removals_claim(at.common_dir, at.slot),
@@ -1746,7 +1746,7 @@ fn the_last_check_owns_the_slot_and_a_refusal_sends_no_removal_request() {
         ));
         return Err(String::from("an ignored file appeared"));
     };
-    let stop = super::complete_after_check(&input, &check).expect_err("the edit keeps the clone");
+    let stop = super::complete_after_check(&input, &refuse).expect_err("the edit keeps the clone");
     assert!(checked.get());
     assert_eq!(stop.message(), "an ignored file appeared");
     let _next = super::take_the_removals_claim(at.common_dir, at.slot)
