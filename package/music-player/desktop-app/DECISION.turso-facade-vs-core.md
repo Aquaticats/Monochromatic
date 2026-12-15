@@ -12,10 +12,13 @@ so we leave it.
 Written so a future session does not re-run this investigation.
 Companion to the manifest-level audit at `doc/audit/turso-cargo-toml-0.6.1.md`.
 
-> Superseded 2026-12-15:
+> Superseded on 2026-07-01 (`a9c6e8ff53`),
+> noted here on 2026-12-15:
 > the desktop app no longer declares `turso` itself.
 > `Cargo.toml` depends on `truepeak-core` by path with the `service` and `fingerprint` features,
-> and `truepeak-core`'s optional `service` feature owns `turso` and `tokio` (`Cargo.lock` locks `turso` at 0.8.4).
+> and `truepeak-core`'s optional `service` feature brings `turso` (`Cargo.lock` locks it at 0.8.4).
+> The app still declares `tokio`,
+> for the one thread that drives the cache.
 > `src/peakcache_service.rs` names `truepeak_core::DecisionCache` and holds no direct `turso` call;
 > the `src/peakcache_service.rs` line references in this record predate the move.
 > The record is kept for the measurements and reasoning taken at turso 0.6.1.
@@ -102,7 +105,7 @@ Two caveats surfaced in the spike:
 
 These figures were measured on this repo at turso 0.6.1,
 when the desktop app named that dependency directly;
-that dependency graph is gone since 2026-12-15,
+that dependency graph is gone since 2026-07-01,
 and the measurement is kept.
 
 All measured on this repo at turso 0.6.1,

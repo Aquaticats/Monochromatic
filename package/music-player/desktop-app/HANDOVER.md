@@ -115,7 +115,8 @@ The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refus
 `clang` are absent).
 All cargo work runs inside a Fedora podman container.
 
-> Superseded 2026-12-15:
+> Superseded,
+> as noted on 2026-12-15:
 > the container base is CachyOS
 > (unpinned `docker.io/cachyos/cachyos:latest` from `Containerfile`),
 > not Fedora 41,
@@ -171,7 +172,8 @@ All cargo work runs inside a Fedora podman container.
    `test`,
   `run` (Wayland/PipeWire/D-Bus/DRI passthrough),
    `gen:fixtures` (host ffmpeg).
-  > Superseded 2026-12-15:
+  > Superseded,
+  > as noted on 2026-12-15:
   > the tasks do not all wrap `podman run`:
   > they run cargo on the host when the dev libraries are present,
   > and fall back to the container otherwise;
