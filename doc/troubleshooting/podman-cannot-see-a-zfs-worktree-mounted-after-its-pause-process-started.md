@@ -73,6 +73,26 @@ so it waits until none runs.
 Two stopped containers were still there after it.
 The next worktree needs the same step again.
 
+The new process then holds every worktree that is mounted at that moment,
+for as long as it stands.
+`git worktree remove` of each of them cancels itself:
+
+```text
+# git worktree remove, 2026-12-15T17:20:14-05:00
+removal of `<slot>` cancelled itself: the service's scan for this unmount did not clear the clone for deletion
+namespace mnt:[<number>] holds it at <checkout>/.claude/worktrees/<slot> (mount <number>, read through task /proc/<pid>/task/<pid>)
+```
+
+`ps -o args= -p <pid>` names that task `catatonit -P`.
+Nine finished worktrees stood that way after the gate of 2026-12-15.
+So run the same command once more when the Podman work is done,
+and no other `podman` command after it:
+
+```sh
+# with no container running; the next podman command starts a new process
+podman system migrate
+```
+
 ## What does not work
 
 - Waiting:
