@@ -133,3 +133,100 @@ fn a_slot_that_is_not_the_pointer_the_add_saved_refuses() {
     );
     remove(root.as_path());
 }
+
+#[test]
+fn a_resume_before_the_swap_reuses_the_pointer_entry() {
+    let (root, pointer) = a_clone_root("exchange-resume-before-swap");
+    let prepared = prepare_the_exchange(root.as_path(), pointer.as_slice(), None)
+        .expect("the preparation");
+    let again = prepare_the_exchange(
+        root.as_path(),
+        pointer.as_slice(),
+        Some(prepared.manifest.clone()),
+    )
+    .expect("the second preparation");
+    assert!(!again.already_swapped, "the swap has not run yet");
+    assert_eq!(again.entry, prepared.entry, "the same trash entry is reused");
+    assert_eq!(
+        again.pointer_file, prepared.pointer_file,
+        "the pointer file is the one the first preparation wrote"
+    );
+    exchange_the_git_entry(root.as_path(), &again).expect("the exchange");
+    assert_eq!(
+        std::fs::read(root.join(".git")).expect("the slot's pointer"),
+        pointer
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn a_resume_after_the_service_took_the_copy_away_still_finishes() {
+    let (root, pointer) = a_clone_root("exchange-service-took-copy");
+    let prepared = prepare_the_exchange(root.as_path(), pointer.as_slice(), None)
+        .expect("the preparation");
+    exchange_the_git_entry(root.as_path(), &prepared).expect("the exchange");
+    let trash_entry: PathBuf = root
+        .join(".claude")
+        .join("cli-git-trash")
+        .join(prepared.manifest.name.as_str())
+        .join(prepared.entry.as_str());
+    std::fs::remove_dir_all(trash_entry.as_path()).expect("the service took the copy away");
+    let carried =
+        crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::the_trash_of_a_filled_clone(
+            root.as_path(),
+        )
+        .expect("the trash reads")
+        .expect("one trash stands");
+    let again = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(carried))
+        .expect("the pointer proves the exchange happened");
+    assert!(again.already_swapped, "the resume does not exchange again");
+    assert_eq!(
+        std::fs::read(root.join(".git")).expect("the pointer"),
+        pointer
+    );
+    exchange_the_git_entry(root.as_path(), &again).expect("a second exchange does nothing");
+    remove(root.as_path());
+}
+
+#[test]
+fn an_old_manifest_before_the_swap_is_migrated_and_finished() {
+    use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_at;
+    use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+    let (root, pointer) = a_clone_root("exchange-old-manifest");
+    let name: String = "c".repeat(40);
+    let trash: PathBuf = root.join(".claude").join("cli-git-trash").join(name.as_str());
+    std::fs::create_dir_all(trash.as_path()).expect("the trash");
+    std::fs::write(trash.join("d0"), pointer.as_slice()).expect("the pointer file in the old position");
+    let root_file: std::fs::File =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path())
+            .expect("the clone root");
+    let copied = identity_at(&root_file, std::ffi::OsStr::new(".git")).expect("the copied administration identity");
+    let parent: std::fs::File =
+        std::fs::File::open(root.join(".claude").join("cli-git-trash")).expect("the trash parent");
+    let trash_file: std::fs::File =
+        std::fs::File::open(trash.as_path()).expect("the trash");
+    let old: TrashManifest = TrashManifest {
+        name: name.clone(),
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash_file)
+            .expect("the trash identity"),
+        entries: vec![copied],
+        kept: false,
+        copied_git: None,
+    };
+    let prepared = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(old))
+        .expect("the old manifest is migrated");
+    assert_eq!(prepared.entry, "d0", "the old entry name stays");
+    assert_eq!(prepared.manifest.entries, Vec::new(), "the copied administration is not an ordinary entry any more");
+    assert_eq!(prepared.manifest.copied_git, Some(copied));
+    exchange_the_git_entry(root.as_path(), &prepared).expect("the exchange");
+    assert_eq!(
+        std::fs::read(root.join(".git")).expect("the slot's pointer"),
+        pointer
+    );
+    assert!(
+        trash.join("d0").join("HEAD").is_file(),
+        "the copied administration moved to d0"
+    );
+    drop(parent);
+    remove(root.as_path());
+}
