@@ -5,20 +5,20 @@
 > Use `~/temp/agent` for current work.
 
 Status:
- accepted stack direction.
- Product decisions resolved in a grilling session on 2026-07-05.
- Column-strip virtualization spike built and passed on Linux (2026-07-05);
- see `package/file-manager/app/` and the `Result (2026-07-05)` note in the Column-strip virtualization spike section.
- Row context-menu spike built and passed on Linux (2026-07-05);
- see the `Result: passed on Linux (2026-07-05)` section under Row context menu spike.
- Drag-and-drop spike built on Linux (2026-07-05):
- internal pane-to-pane drag passes;
- OS-native file drag-and-drop is not available in stock Slint on any backend and
- needs a per-OS native adapter (see the `Result: internal drag passes, OS file drag-and-drop unavailable (2026-07-05)`
- section under File drag and drop spike).
- Native default-manager spike not yet run.
- Virtualization and context-menu spikes not yet run on macOS or Windows.
- Authored 2026-07-05.
+accepted stack direction.
+Product decisions resolved in a grilling session on 2026-07-05.
+Column-strip virtualization spike built and passed on Linux (2026-07-05);
+see `package/file-manager/app/` and the `Result (2026-07-05)` note in the Column-strip virtualization spike section.
+Row context-menu spike built and passed on Linux (2026-07-05);
+see the `Result: passed on Linux (2026-07-05)` section under Row context menu spike.
+Drag-and-drop spike built on Linux (2026-07-05):
+internal pane-to-pane drag passes;
+OS-native file drag-and-drop is not available in stock Slint on any backend and
+needs a per-OS native adapter (see the `Result: internal drag passes, OS file drag-and-drop unavailable (2026-07-05)`
+section under File drag and drop spike).
+Native default-manager spike not yet run.
+Virtualization and context-menu spikes not yet run on macOS or Windows.
+Authored 2026-07-05.
 
 ## Goal
 
@@ -577,8 +577,8 @@ or compare Qt before committing to Slint.
 
 Folded into the same prototype (`package/file-manager/app/`).
 Full source trace,
- verification,
- and the upstream do-not-file decision are in
+verification,
+and the upstream do-not-file decision are in
 `doc/troubleshooting/slint-drag-and-drop-file-lists.md`.
 
 - Prototype path:
@@ -599,7 +599,7 @@ Full source trace,
   (`AppWindow::hud-e`) and the log.
 
 Pass criteria,
- split:
+split:
 
 - internal drags carry structured app-local data:
   PASSED.
@@ -627,21 +627,21 @@ Pass criteria,
 Backend comparison (the spike record):
 the winit-vs-Qt choice does NOT resolve file drag-and-drop.
 Released 1.17.0 core invokes no backend native-drag hook,
- so drag is in-process
+so drag is in-process
 on both backends.
 Even in post-1.17.0 code,
- the Qt backend's `start_drag` and drop bridge carry
+the Qt backend's `start_drag` and drop bridge carry
 only text and image (never `setUrls`/`hasUrls`),
- and the winit backend has no
+and the winit backend has no
 native drag-and-drop at all.
 So switching to Qt buys no file drag-and-drop;
 this is evidence from the audited Slint source,
- not speculation.
+not speculation.
 The Qt backend was not built here (Slint's Qt backend needs `qmake`,
- which is
+which is
 absent;
 Qt runtime libs are present but the dev tooling is not),
- and building it would
+and building it would
 not change the conclusion because Qt carries no file-list.
 
 Chosen action:
@@ -650,11 +650,11 @@ no fallback triggered.
 The internal `DragArea`/`DropArea` drag is the seed for the plan's
 "internal pane-to-pane drag first" milestone.
 OS inbound and outbound file drag-and-drop take the plan's failure action,
- a
+a
 hand-written per-OS native adapter (winit `DroppedFile`/`HoveredFile` inbound;
 `QMimeData::setUrls` / `NSPasteboard` / `IDataObject` / XDND `text/uri-list`
 outbound),
- deferred to the native-integration milestone at the consumer boundary.
+deferred to the native-integration milestone at the consumer boundary.
 Upstream issue `#1967` already documents both gaps in the maintainers' own words,
 so nothing was filed.
 
@@ -680,26 +680,26 @@ avoid affected Slint widgets or patch Slint before building production file-list
 
 Folded into the same prototype (`package/file-manager/app/`) on the
 custom `ListView` row delegate,
- not `StandardTableView`.
+not `StandardTableView`.
 Issue `#12354` reproduces exactly as filed:
 the row's own `TouchArea` grabs the right-press,
- so the wrapping
+so the wrapping
 `ContextMenuArea` never opens on a row.
 Source-traced into Slint `1.17.0` and recorded with the workaround in
 `doc/troubleshooting/slint-contextmenuarea-listview-rows.md`.
 
 The verified workaround is to forward the right-press from the row's
 `pointer-event` to `context-menu.show(...)`,
- translating the click into the
+translating the click into the
 area's coordinate space with the same `absolute-position` maths Slint's own
 `listview.slint` uses.
 Rust records the (pane,
- row) the click targeted so a chosen command carries a
+row) the click targeted so a chosen command carries a
 deterministic identity,
- mirrored to the HUD and logged.
+mirrored to the HUD and logged.
 
 Pass criteria,
- each met and driven headless through the embedded MCP server:
+each met and driven headless through the embedded MCP server:
 
 - opens for mouse and keyboard paths:
  a right-click on a row opens the menu (screenshot),
@@ -723,7 +723,7 @@ Pass criteria,
    so left-button press/drag is unchanged.
 
 Long-press is Android-only in Slint's `ContextMenu` item,
- so it is not a desktop
+so it is not a desktop
 path here.
 The spike does not yet re-run on macOS or Windows;
 that rides along with the virtualization spike's cross-platform pass.

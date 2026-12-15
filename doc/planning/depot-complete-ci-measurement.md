@@ -81,11 +81,11 @@ It does not compute an affected-package graph.
 Its `fanout` enumerates immediate child tasks,
 which is different from selecting consumers of changed source.
 `mise.no-env.toml` was deleted on 2026-10-31,
- in `7bbe5719d5`,
- and `mise.toml` is hand-written since then:
- the `fanout` variable is `mise.toml:74`
- and `fanout_packages` is `mise.toml:105`,
- so the selector measurement in this section was taken against the generated pair that no longer exists.
+in `7bbe5719d5`,
+and `mise.toml` is hand-written since then:
+the `fanout` variable is `mise.toml:74`
+and `fanout_packages` is `mise.toml:105`,
+so the selector measurement in this section was taken against the generated pair that no longer exists.
 
 The existing logger and TOML workflows contain path selectors:
 `.github/workflows/logger-fuzz.yml` and `.github/workflows/toml-edit-fuzz.yml`.

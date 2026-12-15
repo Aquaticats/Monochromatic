@@ -12,8 +12,8 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Status:
- executed 2026-07-15,
- all eleven batches landed.
+executed 2026-07-15,
+all eleven batches landed.
 The decisions under the `Decisions` heading were made by the user during a grilling session on 2026-07-15.
 Deviations and residue are recorded at the end of this doc.
 
@@ -25,7 +25,7 @@ Grilling surfaced the real motivation:
 
 Measured state at decision time:
 135 workspace packages,
- 28 name/path mismatches.
+28 name/path mismatches.
 Only 6 mismatches were trailing-`s` problems;
 the other 22 had names whose category segment differed from the dir entirely
 (`pi-*` under `pi-plugins/`,
@@ -35,7 +35,7 @@ A literal strip would also have created roughly 30 new mismatches
 by breaking currently-matching plural pairs such as `claude-code-plugins-*`.
 
 The plan is therefore two goals,
- not one:
+not one:
 
 - Invariant:
    every npm workspace package satisfies
@@ -118,7 +118,7 @@ The plan is therefore two goals,
 ## Rename inventory
 
 Counts are from the decision-time measurement;
- re-enumerate before each batch.
+re-enumerate before each batch.
 
 ### Package name renames (38)
 
@@ -188,10 +188,10 @@ Counts are from the decision-time measurement;
 
 Everything in the exemption decisions:
 tool-mandated dirs,
- terms of art,
- skill identities,
- acronyms,
- non-plural `s`-enders,
+terms of art,
+skill identities,
+acronyms,
+non-plural `s`-enders,
 and all Rust crate names.
 
 ## New AGENTS.md rule
@@ -201,12 +201,12 @@ One merged rule,
 dir segments singular;
 package name equals `@monochromatic-dev/` plus the package path with `/` replaced by `-`;
 rename dir,
- name,
- and consumers together.
+name,
+and consumers together.
 This doc is the rule's exemption inventory:
 tool-mandated names,
- acronyms,
- skill identities,
+acronyms,
+skill identities,
 established terms of art (`dotfiles`,
 `forbidden-strings`,
 `import-attributes`).

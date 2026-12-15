@@ -136,8 +136,8 @@ It was reported.
 `invokedStepPlain` has the identical body with no overloads,
 and was silent.
 Same effect,
- same summary,
- different comparison.
+same summary,
+different comparison.
 That places the disagreement in the check.
 
 ## What landed

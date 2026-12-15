@@ -1,26 +1,26 @@
 # The pushes of `main` that reached the remote late on 2026-11-10, and the one cause the record could not name
 
 Date measured:
- `2026-11-10T17:47:50-05:00`,
- when the last query of the day's records ran.
+`2026-11-10T17:47:50-05:00`,
+when the last query of the day's records ran.
 Commits that landed after that moment are not counted here,
 except in "A round that serves a push holds no slow step",
 which says the later time it was measured at.
 Branch of this work:
- `fix/git-policy-cli-pushes-of-main-that-stalled-today`.
+`fix/git-policy-cli-pushes-of-main-that-stalled-today`.
 The owner's words this serves:
- "Prioritize fixing the jams and release jam fixes asap."
- and
- "Agents should never wait on each other on commits or merges."
+"Prioritize fixing the jams and release jam fixes asap."
+and
+"Agents should never wait on each other on commits or merges."
 
 ## What was measured,
- and how
+and how
 
 Every push of `refs/heads/main` from the main checkout
- that did not reach the remote within a minute of the commit's landing.
+that did not reach the remote within a minute of the commit's landing.
 
 Three sources,
- all read only:
+all read only:
 
 - `journalctl --user` of every unit named `monochromatic-git-policy-cli@<instance>.service`.
   The instance of the main checkout is
@@ -50,10 +50,10 @@ Three sources,
   which confirms that the commits the journal said had landed were on the remote.
 
 The wait of one commit is the end of the first push of that branch that started after
- its push item was created and reported `outcome=done`
- (or `the push of "refs/heads/main" landed on try N`).
+its push item was created and reported `outcome=done`
+(or `the push of "refs/heads/main" landed on try N`).
 A push that reported `outcome=retrying` or `outcome=failed` did not reach the remote,
- so it does not count as the end of a wait.
+so it does not count as the end of a wait.
 
 Of the day:
 
@@ -66,9 +66,9 @@ Of the day:
 ## The pushes that were late
 
 Each line is the landing's own time,
- the commit,
- the wait,
- and the moment it reached the remote.
+the commit,
+the wait,
+and the moment it reached the remote.
 
 ### Waits the journal explains
 
@@ -128,7 +128,7 @@ Each line is the landing's own time,
 ### Waits the journal does not explain
 
 Twenty landings waited with no line about a push in between,
- only the commit answers of the landings that kept arriving.
+only the commit answers of the landings that kept arriving.
 They fall into five intervals.
 In each of them the service also made no maintenance and no review.
 
@@ -214,8 +214,8 @@ In each of them the service also made no maintenance and no review.
 ### One wait the day's own record could not state
 
 Twenty retry lines of the day's real worktrees,
- including the one for `a46a2230ce` at `2026-11-10T01:42:43-05:00`,
- named the remote as the cause and nothing else:
+including the one for `a46a2230ce` at `2026-11-10T01:42:43-05:00`,
+named the remote as the cause and nothing else:
 
 ```text
 01:42:43 push will be tried again branch="refs/heads/main" oid=a46a2230ce... next_try=2 in_seconds=10
@@ -225,23 +225,23 @@ cause: To https://github.com/Aquaticats/Monochromatic
 ```
 
 Git writes the remote it pushed to above every line it writes about the references
- (`transport.c`,
- `print_push_status`,
- Git 2.56.0).
+(`transport.c`,
+`print_push_status`,
+Git 2.56.0).
 So the journal's cause line named where the push went and not why it failed.
 That is fixed here.
 `cause_line` in
- `package/git-policy/cli/src/native/push/push_retry.rs`
- returns the first of Git's own lines that is not that remote line,
- and both records that name a cause use it
- (`landing/service_work_handlers_replanning_and_acceptance.rs`,
- `landing/service_work_drains_awaiting.rs`).
+`package/git-policy/cli/src/native/push/push_retry.rs`
+returns the first of Git's own lines that is not that remote line,
+and both records that name a cause use it
+(`landing/service_work_handlers_replanning_and_acceptance.rs`,
+`landing/service_work_drains_awaiting.rs`).
 The control is
- `the_cause_a_retry_names_is_a_reason_and_not_the_remote`
- in
- `package/git-policy/cli/src/native/push/push_retry_tests.rs`.
+`the_cause_a_retry_names_is_a_reason_and_not_the_remote`
+in
+`package/git-policy/cli/src/native/push/push_retry_tests.rs`.
 It failed before the change with
- `left: Some("To https://github.com/example/repository")`.
+`left: Some("To https://github.com/example/repository")`.
 
 ## A round that serves a push holds no slow step
 
@@ -390,7 +390,7 @@ because `wait_until` gives up only when the run stops moving
 and a runtime with a live task keeps moving.
 
 ## Which causes are fixed,
- and where
+and where
 
 - A server's rejection that this release does not know is retried,
  and the day shows the retry working.
@@ -455,8 +455,8 @@ Known:
   so no call chain can name what it refused.
 
 The rule in force,
- quoted in
- `package/git-policy/cli/src/native/push/push_retry.rs`:
+quoted in
+`package/git-policy/cli/src/native/push/push_retry.rs`:
 
 > Offline is retried,
 > but auth and server hook declines stop until your next commit.
@@ -494,10 +494,10 @@ This record changes none of them.
    and it makes an ordinary read command carry a push.
 
 Ranking:
- 2 > 1 > 3,
- because 2 is the only option that lands a refusal which clears without a person,
- 1 is what runs now and costs the two waits named here,
- and 3 keeps the cost of 1 while adding work to commands that change nothing.
+2 > 1 > 3,
+because 2 is the only option that lands a refusal which clears without a person,
+1 is what runs now and costs the two waits named here,
+and 3 keeps the cost of 1 while adding work to commands that change nothing.
 
 ## How to read this again
 
@@ -513,4 +513,4 @@ ls --time-style=full-iso --long \
 ```
 
 The suffix of a push item's name (`f921bd05e68b0374`) is the hash of the push destination,
- so a name from an earlier day may carry another suffix.
+so a name from an earlier day may carry another suffix.

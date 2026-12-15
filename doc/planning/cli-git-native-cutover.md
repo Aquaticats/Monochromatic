@@ -37,19 +37,19 @@ documentation,
 and retirement of the TypeScript implementation.
 The user's standing decision is that there is no hybrid and the old TypeScript goes
 (`doc/handover/cli-git-rust-implementation.md`,
- queue item "Commit path,
- run as parallel lanes",
- and the section `User decisions 2026-10-05`).
+queue item "Commit path,
+run as parallel lanes",
+and the section `User decisions 2026-10-05`).
 
 State on 2026-10-13:
 the crate `monochromatic-git-policy-cli` 0.1.1 is published on crates.io,
 the GitHub release `monochromatic-git-policy-cli-v0.1.1` carries the Linux gnu x86_64 and aarch64 archives,
 and Trusted Publishing is configured for the crate.
 Version 0.1.0 is also published;
- it must not be pinned (see `Why the pin is 0.1.1`).
+it must not be pinned (see `Why the pin is 0.1.1`).
 The install lane (branch `feat/cli-git-native-install`,
- from `main` at `0f79ccf033`,
- merged with `main` at `4e3eda3798`) made every repository edit
+from `main` at `0f79ccf033`,
+merged with `main` at `4e3eda3798`) made every repository edit
 that does not switch the live `git`:
 the tool entry pinned to 0.1.1,
 the `_.path` entry,
@@ -59,22 +59,22 @@ the release build as the package `build` task,
 the CI jobs that need the wrapper,
 and the native recognition in `package/git-executable/core`.
 Nothing in the real installation was installed,
- replaced,
- or published by that lane;
- its probes ran against a disposable `HOME`,
- mise directories and `PATH` (see `Evidence basis`).
+replaced,
+or published by that lane;
+its probes ran against a disposable `HOME`,
+mise directories and `PATH` (see `Evidence basis`).
 What remains is in `Steps that remain`,
- `User-boundary verification` and `Order of the retirement commits`.
+`User-boundary verification` and `Order of the retirement commits`.
 
 Retirement state on 2026-10-14:
 the retirement commits are on the branch `feat/cli-git-native-retire`
 (record,
- gates,
- leftovers and the cleanup list for the main checkout:
- `doc/handover/cli-git-native-retire.md`).
+gates,
+leftovers and the cleanup list for the main checkout:
+`doc/handover/cli-git-native-retire.md`).
 The sections from the Decisions heading to Order of the retirement commits describe the plan and the facts that led to it;
 where they say a file "will be deleted" or "stays",
- the branch is the outcome.
+the branch is the outcome.
 
 Status on 2026-11-01 (note added in place):
 the cutover is finished.
@@ -84,25 +84,25 @@ The retirement landed on `main`
 its tasks,
 bins and trust workflow",
 is an ancestor of `main`;
- the merge is `9e633292e7` of 2026-10-13),
+the merge is `9e633292e7` of 2026-10-13),
 `package/git-policy/cli/src` holds only `native/`,
 and the authoring packages under `package/git-policy/` are gone.
 The wrapper was installed for the user's whole session on 2026-10-25 (`doc/planning/cli-git-global-install.md`).
 `Steps that remain`,
- `User-boundary verification` and `Order of the retirement commits` are a historical record,
+`User-boundary verification` and `Order of the retirement commits` are a historical record,
 not open work.
 
 Facts measured on 2026-10-12 carry that date;
- facts measured on 2026-10-13 say so.
+facts measured on 2026-10-13 say so.
 The scout of 2026-10-12 read `main` at `e1890fb471`.
 
 Terms:
 the incumbent is the TypeScript wrapper (every file of `package/git-policy/cli` outside `src/native/`);
 native is the Rust executable `cli-git-native` built from `package/git-policy/cli/src/native/`.
 Paths starting with `src/`,
- `bin/`,
- `e2e/`,
- `perf/` or `native-interop/` are relative to `package/git-policy/cli/`;
+`bin/`,
+`e2e/`,
+`perf/` or `native-interop/` are relative to `package/git-policy/cli/`;
 every other path is repository-relative.
 `file:line` citations were read in a checkout at the time of writing and move with edits;
 re-read before relying on one.
@@ -183,7 +183,7 @@ How to use it:
 ## Evidence basis
 
 Read-only probes run for this document,
- all on 2026-10-12:
+all on 2026-10-12:
 
 - `command -v git`,
    `type -a git`,
@@ -206,7 +206,7 @@ Read-only probes run for this document,
    planning and decision documents named in the citations.
 
 Read-only or throwaway probes run on 2026-10-13,
- after the user's answers:
+after the user's answers:
 
 - `GET https://crates.io/api/v1/crates/<name>` for the candidate names and for the dependency crates.
 - Downloads of `forbidden-strings` 0.4.1,
@@ -231,7 +231,7 @@ Read-only or throwaway probes run on 2026-10-13,
 - `git diff` between the gated commit and the current head for `package/git-policy/cli`.
 
 Probes run on 2026-10-13 by the install lane,
- all in disposable state under `${HOME}/temp/agent`:
+all in disposable state under `${HOME}/temp/agent`:
 
 - `mise lock cargo:monochromatic-git-policy-cli` (dry run first) in the install worktree:
    it added one `[[tools."cargo:monochromatic-git-policy-cli"]]` block to `mise.lock` and rewrote nothing else.
@@ -275,7 +275,7 @@ Probes run on 2026-10-13 by the install lane,
 ### The installed incumbent
 
 The `git` that a session in this repository resolves is a pnpm shim,
- not a wrapper binary:
+not a wrapper binary:
 
 - `command -v git` prints `/var/home/user/Monochromatic/node_modules/.bin/git`;
   `type -a git` then lists `/usr/bin/git` and `/bin/git`.
@@ -453,68 +453,68 @@ directory,
 ### What installing replaces
 
 Replaced:
- the `git` that sessions resolve (today the shim to `dist/final/node/index.mjs`),
- the `trust` workflow,
+the `git` that sessions resolve (today the shim to `dist/final/node/index.mjs`),
+the `trust` workflow,
 the executable configuration `cli-git.config.ts`,
- and every Node process the incumbent starts per Git command.
+and every Node process the incumbent starts per Git command.
 Not replaced:
- `/usr/bin/git`,
- the user's trust records (left inert),
- the `monochromatic-lint` shim,
+`/usr/bin/git`,
+the user's trust records (left inert),
+the `monochromatic-lint` shim,
 the scanner source,
- and `.git/cli-git*` state,
- which both wrappers read
+and `.git/cli-git*` state,
+which both wrappers read
 (`doc/handover/cli-git-rust-implementation.md` [moved on 2026-11-03 to `doc/planning/cli-git-rust-open-decisions.md`],
- `Adopted without a question`,
- first item).
+`Adopted without a question`,
+first item).
 
 ## Consumer inventory
 
 Every reference found with `rg --hidden` over the checkout (which honors `.gitignore`),
- excluding `.git`,
+excluding `.git`,
 `node_modules`,
- `target` and `pnpm-lock.yaml`,
- then classified.
+`target` and `pnpm-lock.yaml`,
+then classified.
 Searched patterns:
- `git-policy-cli`,
- `git-policy/cli`,
- `cli-git.config.ts`,
- `cli-git/ts`,
- `hk-git-config`,
+`git-policy-cli`,
+`git-policy/cli`,
+`cli-git.config.ts`,
+`cli-git/ts`,
+`hk-git-config`,
 `hk-config-cleanup`,
- `CLI_GIT_`,
- `git cli-git`,
- `git-executable`,
- `dist/final/node/index.mjs`.
+`CLI_GIT_`,
+`git cli-git`,
+`git-executable`,
+`dist/final/node/index.mjs`.
 Hidden directories searched:
- `.github`,
- `.changeset`,
- `.idea`,
- `.agents`,
- `.pi`,
- `.serena`,
- `.opencodereview`,
+`.github`,
+`.changeset`,
+`.idea`,
+`.agents`,
+`.pi`,
+`.serena`,
+`.opencodereview`,
 `.out-of-scope`,
- `.claude-plugin`.
- No hits in `.idea`,
- `.agents`,
- `.pi`,
- `.serena`,
- `.opencodereview`,
+`.claude-plugin`.
+No hits in `.idea`,
+`.agents`,
+`.pi`,
+`.serena`,
+`.opencodereview`,
 `.out-of-scope`,
- `.claude-plugin`,
- `tsconfig.json`,
- `oxlint.config.ts`,
- `socket.json`,
- `.pnpmfile.mjs`,
+`.claude-plugin`,
+`tsconfig.json`,
+`oxlint.config.ts`,
+`socket.json`,
+`.pnpmfile.mjs`,
 `.pnpmfile.policies.json`,
- `forbidden-strings.append.txt`,
- `pnpm-workspace.yaml` (its `packages` glob is
+`forbidden-strings.append.txt`,
+`pnpm-workspace.yaml` (its `packages` glob is
 `package/*/*`,
- `pnpm-workspace.yaml:420-421`,
- so no workspace entry names the package).
+`pnpm-workspace.yaml:420-421`,
+so no workspace entry names the package).
 The main checkout's `.claude/settings.json` has no hit;
- `*.local.*` files were not read.
+`*.local.*` files were not read.
 
 ### Root configuration and tasks
 
@@ -1117,12 +1117,12 @@ and `gpc-build-binary` and `gpc-create-release` build the archives and the relea
 The group can also be dispatched:
 `gh workflow run cargo-publish.yml --ref main -f crate=monochromatic-git-policy-cli -f dry-run=true`
 (the dry-run input was read in the workflow,
- not run by the install lane).
+not run by the install lane).
 The `forbidden-strings` dependency must already be on crates.io at the version `Cargo.toml` requires
 (0.5.0 is);
 `gpc-publish-crate` waits for it.
 The container gate runs on the source,
- not on the release archive,
+not on the release archive,
 so the user-boundary verification of the installed file is the only proof for the installed bytes.
 
 ### Name
@@ -1145,7 +1145,7 @@ so the user-boundary verification of the installed file is the only proof for th
 ## Install the published tool
 
 How the `cargo:` backend names things (mise 2026.10.0,
- observed with the installed `monochromatic-lint` and with this crate):
+observed with the installed `monochromatic-lint` and with this crate):
 
 - The installed file is `<mise data>/installs/cargo-<crate>/<version>/bin/<bin name>`,
    so the executable is
@@ -1175,7 +1175,7 @@ How the `cargo:` backend names things (mise 2026.10.0,
 ### What the repository has
 
 On the install branch (commit `8f0d946a24`,
- pin raised to 0.1.1 in `35887bf67c`):
+pin raised to 0.1.1 in `35887bf67c`):
 
 - `mise.no-env.toml`:
    the entry `"cargo:monochromatic-git-policy-cli"` with `version = "0.1.1"` (pinned,
@@ -1210,60 +1210,60 @@ not the list this lane's `sync:files` run produced.
 The generator globs `package/*/*/node_modules/.bin` from disk (the comment on the `_.path` entry says the list moves with
 install state).
 The install worktree had a partial install (34 such directories;
- for example `package/git-policy/cli/node_modules/.bin` did not exist),
- and `mise run sync:files` there dropped 14 existing entries.
+for example `package/git-policy/cli/node_modules/.bin` did not exist),
+and `mise run sync:files` there dropped 14 existing entries.
 The main checkout's glob (48 entries) equals the committed list exactly (compared with `diff`).
 So the committed `mise.toml` is the previous committed list plus the one new first entry,
- produced by running the generator and then restoring the list to the 48 entries of a full install;
- the diff of `mise.toml` against the previous commit is the new tool entry,
- its comment and the new first `_.path` entry.
+produced by running the generator and then restoring the list to the 48 entries of a full install;
+the diff of `mise.toml` against the previous commit is the new tool entry,
+its comment and the new first `_.path` entry.
 Reproduce it on a checkout with a full `pnpm install`:
- `mise run sync:files` there must leave `mise.toml` unchanged;
- any other result is install-state drift to restore,
- not to commit.
+`mise run sync:files` there must leave `mise.toml` unchanged;
+any other result is install-state drift to restore,
+not to commit.
 
 Why per worktree and not one user-level directory:
- the pin and the link live in the same checkout,
- so a worktree on an older pin keeps its own version,
- and one worktree's `mise install` never repoints the link of another.
+the pin and the link live in the same checkout,
+so a worktree on an older pin keeps its own version,
+and one worktree's `mise install` never repoints the link of another.
 The cost is that `.cache/cli-git-bin` of the main checkout serves every session started from the main checkout,
- in whatever worktree they later enter,
- because the session's `PATH` is fixed at its start.
+in whatever worktree they later enter,
+because the session's `PATH` is fixed at its start.
 `os = ["linux"]` was probed:
- on this Linux host `os = ["macos"]` made `mise install` install nothing ("all tools are installed"),
- and `os = ["linux"]` made `mise install --dry-run` report "would install".
+on this Linux host `os = ["macos"]` made `mise install` install nothing ("all tools are installed"),
+and `os = ["linux"]` made `mise install --dry-run` report "would install".
 
 Each checkout needs `mise install` once after it merges the change,
- because the link directory is per worktree;
+because the link directory is per worktree;
 until then its `PATH` entry points at a missing directory and `git` resolves to `/usr/bin/git` without the wrapper.
 That is the same failure mode the incumbent has when `node_modules/.bin/git` is missing.
 The root config sets `auto_install = true` (`mise.no-env.toml:251`),
- and `mise run <task>` installs every missing configured tool (measured in a throwaway project:
- a task that names no tool
- installed the configured `cargo:` tool and ran its postinstall),
- so the first `mise run` in a worktree also creates the link.
+and `mise run <task>` installs every missing configured tool (measured in a throwaway project:
+a task that names no tool
+installed the configured `cargo:` tool and ran its postinstall),
+so the first `mise run` in a worktree also creates the link.
 `.github/workflows/npm-release.yml` sets `MISE_AUTO_INSTALL: 'false'`;
- other workflows that do the same do not install the entry;
- a workflow that leaves auto-install on installs it.
+other workflows that do the same do not install the entry;
+a workflow that leaves auto-install on installs it.
 Rollback is pinning the previous version,
- running `mise install` in each worktree (the postinstall relinks),
- and
+running `mise install` in each worktree (the postinstall relinks),
+and
 `mise run lock:mise`.
 
 ### Isolated verification
 
 Run on 2026-10-13 against the real releases.
 The install itself ran from the install worktree (0.1.0) and from a throwaway project (0.1.1,
- the pinned version).
+the pinned version).
 The environment was a disposable `HOME`,
- `XDG_*` directories and
+`XDG_*` directories and
 `MISE_DATA_DIR`,
- `MISE_CACHE_DIR`,
- `MISE_CONFIG_DIR` and `MISE_STATE_DIR` under a `mktemp --directory` in
+`MISE_CACHE_DIR`,
+`MISE_CONFIG_DIR` and `MISE_STATE_DIR` under a `mktemp --directory` in
 `${HOME}/temp/agent`,
- and,
- from the worktree,
- `MISE_TRUSTED_CONFIG_PATHS` limited to the worktree and `MISE_CEILING_PATHS` at the
+and,
+from the worktree,
+`MISE_TRUSTED_CONFIG_PATHS` limited to the worktree and `MISE_CEILING_PATHS` at the
 worktree's parent.
 Facts the first attempts showed:
 
@@ -1284,7 +1284,7 @@ Facts the first attempts showed:
    and needs neither copy.
 
 Results for 0.1.1,
- from the throwaway project:
+from the throwaway project:
 
 - `mise install`:
    exit 0,
@@ -1361,23 +1361,23 @@ linter and `mise.lock` records the resolved version (0.1.2).
 The 0.1.0 account under the Why the pin is 0.1.1 heading stays as the record of why 0.1.0 must never be installed.
 
 Version 0.1.0 landed a Markdown commit and then exited 2:
- in the throwaway repository with the repository's configuration (which lists `markdown/autofix`),
- `git commit --message 'docs: x' -- doc/x.md` printed an `engine-failure` event
- (`"code":"policy-incomplete"`,
-  `"trigger":"post-commit"`,
-  message "cli-git could not find monochromatic-lint in any absolute directory on PATH ...")
- and a `commit-landed` event with `"outcome":"post-commit-blocked"`,
- so the automatic backup was blocked.
+in the throwaway repository with the repository's configuration (which lists `markdown/autofix`),
+`git commit --message 'docs: x' -- doc/x.md` printed an `engine-failure` event
+(`"code":"policy-incomplete"`,
+`"trigger":"post-commit"`,
+message "cli-git could not find monochromatic-lint in any absolute directory on PATH ...")
+and a `commit-landed` event with `"outcome":"post-commit-blocked"`,
+so the automatic backup was blocked.
 `monochromatic-lint` was on `PATH`;
- `strace` showed the pre-commit stage finding it and the post-commit stage making no lookup.
+`strace` showed the pre-commit stage finding it and the post-commit stage making no lookup.
 The cause was in `package/git-policy/cli/src/native/post_commit.rs`:
- the post-commit checks were built without the invocation's environment,
- so their Markdown linter had no `PATH` (commit `b9fab0f843` on `main` gives the stage the environment and the
- configured options).
+the post-commit checks were built without the invocation's environment,
+so their Markdown linter had no `PATH` (commit `b9fab0f843` on `main` gives the stage the environment and the
+configured options).
 Never pin below 0.1.1.
 The container gate of 0.1.0 had no test for this:
- `src/native/binary_markdown_tests.rs` had no match for `post-commit`
- and `src/native/post_commit_tests.rs` none for `markdown`.
+`src/native/binary_markdown_tests.rs` had no match for `post-commit`
+and `src/native/post_commit_tests.rs` none for `markdown`.
 
 ## Installation sequence with rollback
 
@@ -1432,9 +1432,9 @@ The container gate of 0.1.0 had no test for this:
 ### Coordination hazards and detection
 
 Detect first,
- in this order,
- all read-only;
- repeat the in-flight check immediately before the switch.
+in this order,
+all read-only;
+repeat the in-flight check immediately before the switch.
 
 1.  In-flight incumbent transactions and locks.
     One `find` per class,
@@ -1573,14 +1573,14 @@ that file during a transaction is not.
 ### Steps that remain
 
 All commits go through the installed wrapper with explicit pathspecs (`CLG`,
- `CPN`);
+`CPN`);
 commit each step before the next (`GCE`).
 The install branch already holds the tool entry,
- the `_.path` entry,
- the lock entry,
- the hk and performance
+the `_.path` entry,
+the lock entry,
+the hk and performance
 retirements,
- the `build` task and the CI jobs (see `Decisions` and `Install the published tool`).
+the `build` task and the CI jobs (see `Decisions` and `Install the published tool`).
 
 1.  Remove the dead duplicate-code dismissals of the deleted `perf/*.ts` files from `slopo.ignore.txt`
     (lines 45,
@@ -1690,7 +1690,7 @@ retirements,
 ### User-boundary verification
 
 Both checks use the installed `git` on the resolved PATH,
- not an explicit executable path.
+not an explicit executable path.
 
 1.  Identity.
      `command -v git` prints `<root>/.cache/cli-git-bin/git`,
@@ -1795,7 +1795,7 @@ Both checks use the installed `git` on the resolved PATH,
 ### Rollback
 
 Before the verification passes (step 6 of `Steps that remain`),
- the incumbent is still installed and rollback is a
+the incumbent is still installed and rollback is a
 change of `PATH`:
 
 1.  Make sure no native transaction is in flight (hazard 1 detection returns nothing),
@@ -1820,9 +1820,9 @@ change of `PATH`:
     repository with the incumbent.
 
 After the verification passes the window is over,
- by decision.
+by decision.
 `cli-git.config.ts` is deleted,
- and the shim and `dist` go in the retirement commits.
+and the shim and `dist` go in the retirement commits.
 Rollback then has two shapes:
 
 - To an earlier native version:
@@ -1850,7 +1850,7 @@ Rollback then has two shapes:
 
 Start right after the verification of step 7.
 Each step is its own commit,
- made through the native wrapper:
+made through the native wrapper:
 
 1.  Record the pinned incumbent revision:
     the last commit that contains the TypeScript,

@@ -3238,7 +3238,7 @@ the plan persists the verified inventory,
 as the proposal's words say;
 the count is known before the first delete;
 the split has "the remaining recorded tuples" to take a prefix of (proposal lines 915 to 917),
-  which the merge rule turns into the remaining names;
+which the merge rule turns into the remaining names;
 a resume never regenerates a set from the names that are left.
 
 Cons:

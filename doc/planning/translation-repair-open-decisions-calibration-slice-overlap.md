@@ -36,37 +36,37 @@ it is measured.
 ### Options
 
 A.
- **Default `editor-calibrate` to overlap 4,
+**Default `editor-calibrate` to overlap 4,
 keep the dial.**
     -   For:
 halves the wall clock of the one command a session waits on most,
 on evidence that clears the
-        band six times over;
+band six times over;
 voices heard moved by 2 of 312,
 inside what provider speed alone moves (A2 lost
-        8 with no dial change).
+8 with no dial change).
     -   Against:
 a four-slice standing is noise either way (GLM-5.2 swung 52.2% to 26.7% to 10.0% between
-        identical runs),
+identical runs),
 so faster standings are faster noise until the sample grows;
 `producer-calibrate`
-        has no dial yet,
+has no dial yet,
 so the two calibrations would run under different defaults.
 B.
- **Keep the default at 1;
+**Keep the default at 1;
 document `TRANSLATION_REPAIR_SLICE_OVERLAP=4` as the recommended launch.**
     -   For:
 nothing changes for a reader of an old log;
 the pass drivers (question 3,
 `#261`) still run at
-        1,
+1,
 so calibration and pass stay alike until the pass is measured.
     -   Against:
 the recommendation lives in a doc a reader may not open;
 every default run pays 19 minutes
-        for nothing measurable.
+for nothing measurable.
 C.
- **Move both calibrations and the pass to overlap 4 together,
+**Move both calibrations and the pass to overlap 4 together,
 after `#261` is measured.**
     -   For:
 one story for every driver.

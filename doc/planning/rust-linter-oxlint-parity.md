@@ -7,15 +7,15 @@ where "feature" means linter capabilities,
 explicitly not the number of rules.
 
 Status:
- decisions still being collected.
+decisions still being collected.
 Nothing here is ratified until the user accepts;
 promote to `doc/decision/` only then (DRR).
 
 ## Measured starting state
 
 `package/linter/rust`,
- 4386 lines across 13 files (`wc -l`),
- of which the
+4386 lines across 13 files (`wc -l`),
+of which the
 non-test implementation is `src/{cli,config,context,diagnostic,lib,main,rule}.rs`
 plus `src/builtin/{max_lines,require_rustdoc}.rs`.
 Comment density is high:
@@ -69,7 +69,7 @@ invoked per package through the `lint:rust` fanout in the root `mise.toml`.
 ## Measured oxlint feature surface
 
 Installed version:
- 1.75.0 (`oxlint --version`).
+1.75.0 (`oxlint --version`).
 Sources:
 `oxlint --help`,
 `node_modules/oxlint/configuration_schema.json`,
@@ -105,7 +105,7 @@ Config file top-level keys (`configuration_schema.json`):
 `style`,
 `restriction`,
 `nursery`,
- each set to an `AllowWarnDeny` value.
+each set to an `AllowWarnDeny` value.
 Rule entries are either a bare severity or `[severity, options]`.
 
 CLI surface beyond config:
@@ -145,7 +145,7 @@ CLI surface beyond config:
 `--tsconfig`.
 
 JSON diagnostic shape,
- captured from a real run:
+captured from a real run:
 
 ```json
 { "diagnostics": [{ "message": "...", "code": "eslint(no-debugger)",
@@ -188,7 +188,7 @@ Existing consumer tooling that a shared diagnostic schema would unlock for free:
 ## Adopted without asking
 
 These have one defensible answer given the target,
- so they are in scope by
+so they are in scope by
 default rather than by decision (QGR):
 
 - Severity levels per rule (`allow`/`warn`/`deny`),
@@ -231,40 +231,40 @@ Recorded as they are answered.
 ### D1. Scope of the four expensive subsystems
 
 Custom plugin loading,
- autofix,
- LSP,
- semantic/type-aware analysis.
+autofix,
+LSP,
+semantic/type-aware analysis.
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 In scope:
- autofix pipeline,
- custom plugin loading,
- language server.
+autofix pipeline,
+custom plugin loading,
+language server.
 Out of scope in the original 2026-07-25 decision:
- semantic and type-aware analysis.
+semantic and type-aware analysis.
 On 2026-10-04,
 the user selected full semantic enforcement for the new unified-linter `rust/require-explicit-types` rule.
 That accepted addition supersedes this exclusion for the new rule;
 see `doc/planning/unified-linter.md`.
 The original constraints and consequences remain recorded as history.
 Consequence:
- the `Rule` trait must carry fix edits from the start,
+the `Rule` trait must carry fix edits from the start,
 rule registration needs a runtime seam rather than `all_rules()`,
 and diagnostics must be servable incrementally over LSP.
 No dependency on `ra_ap_hir`,
 `ra_ap_ide`,
- or a rustc driver;
+or a rustc driver;
 `ra_ap_syntax` stays the only parser.
 
 ### D2. Inline disable directives
 
 `README.md:66` and `README.md:132` state there is deliberately no inline
 suppression,
- and `AGENTS.md` MXL and RDC say never disable those two rules (RDC:
+and `AGENTS.md` MXL and RDC say never disable those two rules (RDC:
 retired from `AGENTS.md` 2026-09-29;
 `rust/require-rustdoc` now).
 oxlint ships `--report-unused-disable-directives` as a headline feature,
- and
+and
 `AGENTS.md` LN3/LN6 do allow justified `oxlint-disable-next-line` for TypeScript.
 
 Measured usage:
@@ -274,25 +274,25 @@ Measured usage:
 `reportUnusedDisableDirectives: 'warn'` alongside `denyWarnings: true`.
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- build the full directive mechanism plus
+build the full directive mechanism plus
 `--report-unused-disable-directives` and its severity variant,
 and have each rule declare its own suppressibility.
 `max-lines` and `require-rustdoc` declare themselves non-suppressible,
- so a
+so a
 directive aimed at either is itself reported.
 No config key,
- override,
- or nested config can flip that declaration,
+override,
+or nested config can flip that declaration,
 which keeps MXL,
- MXR and RDC literally true (MXR and RDC:
+MXR and RDC literally true (MXR and RDC:
 retired from `AGENTS.md` 2026-09-29;
 `rust/max-lines`,
 `rust/require-rustdoc` and `MXL` now).
 
 Settled alongside it,
- not asked:
+not asked:
 
 - Directives are comments,
    not attributes.
@@ -309,7 +309,7 @@ Settled alongside it,
    not parity with it.
 
 Built:
- 2026-10-18,
+2026-10-18,
 in `package/linter/monochromatic-lint`,
 on branch `feat/lint-directives`
 (engine commit `b564c7ad15`,
@@ -336,13 +336,13 @@ its section "Inline directives" replaces them.
 ### D3. Config file format and location
 
 `AGENTS.md` AD2 prefers TypeScript config when logic is needed,
- but a Rust
+but a Rust
 binary cannot execute TypeScript;
 oxlint itself gates TS configs behind "requires running via Node.js".
 oxlint gets away with TypeScript configs only because oxlint itself runs inside
 Node:
 `node_modules/oxlint/bin/oxlint` is a Node shim,
- and the checked-in
+and the checked-in
 `oxlint.config.ts` is read natively by that Node process.
 A standalone Rust binary has no such host.
 
@@ -351,7 +351,7 @@ In-repo precedent checked (WC2):
 `AGENTS.md`
 mirrors,
 `mise.toml`,
- and `package/linter/rust/Cargo.toml`,
+and `package/linter/rust/Cargo.toml`,
 so a generated root config is an established pattern.
 Root config formats already in use:
 `*.config.ts` (`oxlint`,
@@ -367,16 +367,16 @@ and `*.json` (`dprint`,
 `tsconfig`).
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- TOML,
- read natively by the Rust binary,
- for now.
+TOML,
+read natively by the Rust binary,
+for now.
 Follow-up tracked in issue #400,
 "Revisit rust-linter config format after oxlint parity lands
 (Pkl,
- JSONC,
- or rendered TypeScript)".
+JSONC,
+or rendered TypeScript)".
 
 Superseded by the unified linter:
 `package/linter/rust` was deleted in commit `5bc05682ec4e66df7feae1f8204c0a0fa400f865`
@@ -436,14 +436,14 @@ Consequences:
 ### D4. Plugin mechanism
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- compile-time Rust rule crates PLUS a declarative pattern language
+compile-time Rust rule crates PLUS a declarative pattern language
 evaluated from the config.
 Neither path loads code at runtime.
 
 Rejected,
- with the evidence that rejected each:
+with the evidence that rejected each:
 
 - dylint (`trailofbits/dylint`).
   Requires `#![feature(rustc_private)]` and pins each lint library to a specific
@@ -487,19 +487,19 @@ Consequences:
 ### D6. Pattern-rule language
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- patterns are written as Rust snippets with metavariables,
- matched
+patterns are written as Rust snippets with metavariables,
+matched
 structurally against the `ra_ap_syntax` CST,
- in the style of ast-grep and
+in the style of ast-grep and
 semgrep.
 Metavariables are encoded as ordinary identifiers (`META_X`) so the snippet
 parses as valid Rust;
 ast-grep's `$X` spelling is not assumed to parse under `ra_ap_syntax` and was
 not adopted.
 A `fix` snippet in the same form supplies the rewrite,
- so pattern rules
+so pattern rules
 participate in the autofix pipeline decided in D1.
 
 Accepted shape:
@@ -524,15 +524,15 @@ DSL describing it.
 #### Verified against the real parser
 
 The recorded shape was tested,
- not assumed,
- in a throwaway worktree against
+not assumed,
+in a throwaway worktree against
 `ra_ap_syntax` 0.0.335 (`git worktree add`,
- removed afterwards,
- per IWT/THR).
+removed afterwards,
+per IWT/THR).
 Result:
- there is no single parse entry point that accepts all three snippet
+there is no single parse entry point that accepts all three snippet
 shapes,
- so the format needs a fragment strategy.
+so the format needs a fragment strategy.
 
 - `META_X.unwrap()` through `SourceFile::parse`:
    5 errors,
@@ -558,10 +558,10 @@ shapes,
   the same wrapper recovers `EXPR_STMT` and `FOR_EXPR`.
 
 Resolved design,
- verified rather than guessed:
+verified rather than guessed:
 the matcher auto-detects fragment kind by cascade,
 trying item (`SourceFile::parse`),
- then expression (`ast::Expr::parse`),
+then expression (`ast::Expr::parse`),
 then statement (wrapped in a synthetic function body),
 and taking the first parse that reports zero errors.
 No fragment-kind key is needed in the TOML.
@@ -570,9 +570,9 @@ Also confirmed by the same probe:
 the ast-grep `$X` spelling does not work here.
 `$X.unwrap()` yields 1 error through the expression entry point and 6 through
 the file entry point,
- so the identifier-shaped `META_X` encoding is load
+so the identifier-shaped `META_X` encoding is load
 bearing,
- not stylistic.
+not stylistic.
 
 Available for the text-predicate half where one is needed:
 `package/forbidden-strings/core`,
@@ -583,9 +583,9 @@ Using it rather than `regex` satisfies RG2 and the `no-regex` lint rule by const
 ### D5. Crate layout
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- separate repo packages joined by path dependencies.
+separate repo packages joined by path dependencies.
 
 - A core library package under `package/rust-module/`:
   rule trait,
@@ -610,71 +610,71 @@ Reproduces the shape the repo already uses:
 `package/forbidden-strings/cli` over a `../../forbidden-strings/core`
 path dependency.
 No Cargo workspace is introduced,
- so the invariant in
+so the invariant in
 `doc/planning/cargo-toml-file-enforcer.md` ("the no-workspace architecture is
 deliberate",
- fifteen standalone `Cargo.toml` files) holds unchanged.
+fifteen standalone `Cargo.toml` files) holds unchanged.
 
 New crate names must be checked against `forbidden-strings.append.local.txt`
 before use (NCD),
- and each new package needs its own `Cargo.toml`,
+and each new package needs its own `Cargo.toml`,
 `mise.toml`,
 `README.md` and `LICENSES/` tree (AP1,
- AP2,
- DM1,
- PKG).
+AP2,
+DM1,
+PKG).
 
 ### D7. Comment convention at this scale
 
 Measured:
 `package/linter/rust/src` is 625 code lines carrying 2501 comment
 lines,
- a ratio of 4.00,
- because `.agents/skills/dum-dum-non-ts/SKILL.md`
+a ratio of 4.00,
+because `.agents/skills/dum-dum-non-ts/SKILL.md`
 requires a What/Why/TypeScript-pseudocode block above every
 concept-introducing line,
- down to bare `Ok(...)` and `None` tails and every
+down to bare `Ok(...)` and `None` tails and every
 `&` borrow.
 
 Status:
- ANSWERED 2026-07-25.
+ANSWERED 2026-07-25.
 Chosen:
- full density on the first occurrence of a concept in a file;
+full density on the first occurrence of a concept in a file;
 later occurrences of that same concept in that file take an ordinary short
 comment.
 
 This requires amending the skill rather than quietly deviating from it (GAP).
 The amendment is a deliverable of this work,
- not a side effect:
+not a side effect:
 edit `.agents/skills/dum-dum-non-ts/SKILL.md`,
- which is the source that
+which is the source that
 file-enforcer mirrors into `.claude/skills/` and `.factory/skills/`,
 and define the scope of "first occurrence" explicitly as per file.
 
 Blast radius surfaced and accepted 2026-07-25.
 The skill fires on every non-TypeScript general-purpose language it lists,
 so the amendment is GLOBAL,
- not scoped to this linter:
+not scoped to this linter:
 it changes the convention for the other fourteen Rust packages,
 the Kotlin linter rule set,
- and the music-player Android port.
+and the music-player Android port.
 The user chose global amendment over a linter-only carve-out,
 on the reasoning that re-explaining a concept at every occurrence adds volume
 without adding comprehension in any language,
- not just here.
+not just here.
 Existing full-density files stay valid because they exceed the requirement.
 
 ## Status: implementation complete
 
 Every work item has landed.
 Four packages,
- 220 tests,
- clippy and the linter's own dogfood run clean on all
+220 tests,
+clippy and the linter's own dogfood run clean on all
 of them.
 
 The `README.md` correction recorded in `Inline disable directives` is done:
 the file claimed `require-rustdoc` had no fixtures carve-out,
- which was wrong,
+which was wrong,
 and it listed module paths that no longer exist.
 Both are fixed in the rewrite.
 
@@ -762,7 +762,7 @@ It is wrong.
 The predicate it replaced exempted `fixture/`,
 `test-fixture/` and `invalid/`
 for BOTH rules,
- and the integration test
+and the integration test
 `undocumented_fixture_in_place_is_exempt` depends on that.
 `default.toml` reproduces the real behaviour and
 `require_rustdoc_shares_the_same_exemptions` pins it.
@@ -776,7 +776,7 @@ The `implicit_return` debt recorded here earlier is cleared.
 ## Further items adopted without asking
 
 Settled after the questions in `Open decisions`,
- because each has one defensible answer:
+because each has one defensible answer:
 
 - The hardcoded exemption predicates in `src/config.rs`
   (`max_lines_exempt`,
@@ -812,7 +812,7 @@ Settled after the questions in `Open decisions`,
 ## Deferred to implementation
 
 Not decisions,
- but design work that lands with the code:
+but design work that lands with the code:
 
 - The exact TOML tree expressing `rules`,
   `categories`,
@@ -913,7 +913,7 @@ Named so the final claim is checkable rather than asserted:
 ## Work breakdown
 
 Per TSK,
- separate items with independently verifiable completion criteria,
+separate items with independently verifiable completion criteria,
 rather than one umbrella task:
 
 1.  Core crate extraction:

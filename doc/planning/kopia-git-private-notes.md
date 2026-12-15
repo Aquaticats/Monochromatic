@@ -1,34 +1,34 @@
 # Planning: kopia-git private notes versioning
 
 Status:
- draft for teammate review.
- Not built.
- Authored 2026-07-13.
- Kopia primitives empirically verified against Kopia 0.23.1 on throwaway repositories.
+draft for teammate review.
+Not built.
+Authored 2026-07-13.
+Kopia primitives empirically verified against Kopia 0.23.1 on throwaway repositories.
 
 ## Goal
 
 Give scattered,
- private,
- gitignored working notes a tidy,
- durable,
- versioned home
+private,
+gitignored working notes a tidy,
+durable,
+versioned home
 without ever exposing them to a public host and without forcing them out of their
 in-tree locations.
 
 The trigger was repository tidiness:
- roughly seven `*.local.md` process notes (merged issue drafts,
- PR reply drafts)
- pile up in the repository root because that is the only place they will not get lost.
+roughly seven `*.local.md` process notes (merged issue drafts,
+PR reply drafts)
+pile up in the repository root because that is the only place they will not get lost.
 They are gitignored (`*.local.*`,
 `.gitignore` line 11),
- cannot be published,
- and currently have no home other than root clutter.
+cannot be published,
+and currently have no home other than root clutter.
 
 ## Requirements
 
 The consolidated target,
- after several rounds of refinement:
+after several rounds of refinement:
 
 - Notes are free-form markdown,
    currently gitignored under `*.local.*`.
@@ -55,11 +55,11 @@ The consolidated target,
 - Reuse existing tooling where practical.
 
 Two constraints were relaxed during discussion:
- hiding filenames and commit messages moved from hard to preferred,
- and the literal git history requirement was accepted as "browsable versioned history",
- not git's commit DAG,
- branches,
- or line-level blame.
+hiding filenames and commit messages moved from hard to preferred,
+and the literal git history requirement was accepted as "browsable versioned history",
+not git's commit DAG,
+branches,
+or line-level blame.
 
 ## Key insight: most of this already exists
 
@@ -80,8 +80,8 @@ The local Kopia setup already satisfies most of the requirement set:
   so off-site durability is already handled and GitHub is not needed at all.
 
 That last point dissolves the hardest part of every git-layer alternative:
- there is no untrusted git host to encrypt against,
- because the notes never travel through GitHub.
+there is no untrusted git host to encrypt against,
+because the notes never travel through GitHub.
 pCloud only ever receives Kopia's client-side ciphertext with metadata hidden.
 
 The two genuine gaps are:
@@ -100,25 +100,25 @@ The two genuine gaps are:
 ## Chosen approach: kopia-git
 
 Build a thin,
- git-flavored CLI over Kopia snapshots,
- scoped to the private notes,
- with storage,
- encryption,
- and off-site sync left to the existing Kopia to filesystem to pCloud pipeline.
+git-flavored CLI over Kopia snapshots,
+scoped to the private notes,
+with storage,
+encryption,
+and off-site sync left to the existing Kopia to filesystem to pCloud pipeline.
 
 The name `kopia-git` is a working title and is contested:
- there is no git or GitHub involved,
- so the "git" may mislead a future reader.
+there is no git or GitHub involved,
+so the "git" may mislead a future reader.
 Alternatives under consideration:
- `kopia-vcs`,
- `notekeep`.
+`kopia-vcs`,
+`notekeep`.
 
 ## Verified Kopia behavior
 
 All of the following were tested on isolated throwaway repositories
- (separate `--config-file`,
- temporary paths),
- never against the real Kopia repository.
+(separate `--config-file`,
+temporary paths),
+never against the real Kopia repository.
 
 - Commit message:
   `kopia snapshot create <path> --description="msg"` accepts a free-form description.
@@ -156,27 +156,27 @@ All of the following were tested on isolated throwaway repositories
 ### Negative result: scattered notes cannot use an ignore whitelist
 
 An attempt to keep notes scattered in place by snapshotting the repository root
- with a gitignore-style whitelist
- (`*` to exclude everything,
- `!*/` to re-descend directories,
- `!*.local.md` to re-include notes)
- captured nothing,
- under both rule orderings tried.
+with a gitignore-style whitelist
+(`*` to exclude everything,
+`!*/` to re-descend directories,
+`!*.local.md` to re-include notes)
+captured nothing,
+under both rule orderings tried.
 
 Kopia normalizes and reorders ignore rules
- (both orderings displayed identically as `!*.local.md`,
+(both orderings displayed identically as `!*.local.md`,
 `!*/`,
 `*`),
- so gitignore precedence tricks that depend on order do not hold.
+so gitignore precedence tricks that depend on order do not hold.
 The exclude-everything rule wins and the snapshot is empty.
 Conclusion:
- do not build on ignore-rule whitelisting.
+do not build on ignore-rule whitelisting.
 
 ## Design: scattered notes via invisible staging
 
 Because whitelisting fails but `--override-source` works,
- scattered co-located notes are supported through staging,
- not ignore rules.
+scattered co-located notes are supported through staging,
+not ignore rules.
 
 - Notes live wherever the author writes them,
   anywhere matching the note pattern.
@@ -197,8 +197,8 @@ Because whitelisting fails but `--override-source` works,
   the wrapper falls back to copy for tiny notes when they differ.
 
 The collector directory still exists,
- but only as an invisible cache detail,
- never as clutter in the working tree.
+but only as an invisible cache detail,
+never as clutter in the working tree.
 
 ### Command surface for v1
 

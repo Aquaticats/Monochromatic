@@ -370,17 +370,17 @@ and explicit `--allow-empty`.
 index snapshots.
 Neither fixture claims a reproduction of the original doubled or relocated LF incident.
 Both fixture trees left the tree with the TypeScript wrapper on 2026-10-13,
- in `642b6d72cb`,
- and no fixture in the native wrapper verifies those cases,
- so this paragraph records the verification as it stood then.
+in `642b6d72cb`,
+and no fixture in the native wrapper verifies those cases,
+so this paragraph records the verification as it stood then.
 
 The issue-specific verification passed with `mise run //package/git-policy/cli:build:js:node`,
 `mise run //package/git-policy/cli:lint:types`,
 `mise run //package/git-policy/cli:test:unit`,
 and `mise run //package/git-policy/cli:test:built:trust`.
 The first and the last of those tasks were removed with the TypeScript wrapper on 2026-10-13,
- in `642b6d72cb`,
- so the commands below no longer run in this tree.
+in `642b6d72cb`,
+so the commands below no longer run in this tree.
 The rebuilt `node_modules/.bin/git` also left a disposable foreign repository clean after a corrected pathspec commit;
 for a normalization-only selection it reported no commit and cleaned the selected index and worktree.
 A file-scoped Oxlint pass over the changed production TypeScript files reported zero warnings and errors.
@@ -390,8 +390,8 @@ The file-scoped task's positive control reported the existing `test-import(requi
 `package/git-policy/cli/src/native/policy/policy_final_newline_tests.rs` is the policy's test today).
 Package-wide Oxlint remains red on that rule in unchanged unit tests and an unrelated
 `unicorn(consistent-function-scoping)` warning in `package/git-policy/cli/src/trust/account-root.ts`
- (deleted 2026-10-13,
- in `642b6d72cb`).
+(deleted 2026-10-13,
+in `642b6d72cb`).
 Those diagnostics do not meet the historical whole-package zero-lint criterion;
 they are not evidence that issue #520's changed production files pass package-wide lint.
 

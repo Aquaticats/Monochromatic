@@ -69,7 +69,7 @@ as the one command the owner's answer of 2026-11-30 makes it:
 the session that owns the page runs it,
 and the session runs the two commands that need root itself
 ("You run it.
- sudo is passwordless here.",
+sudo is passwordless here.",
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The move of the workstation's Wi-Fi to iwd alone").
 

@@ -1,11 +1,11 @@
 # Module-test failure values as a difference, not two cut renders
 
 Proposal for issue 610:
- a failing `expect(actual).toEqual(expected)` should name what differs,
- because the compared values are large enough that no whole-value render
- helps.
- Evidence and the chai-side diagnosis:
- [doc/troubleshooting/chai-failure-value-truncation.md](../troubleshooting/chai-failure-value-truncation.md).
+a failing `expect(actual).toEqual(expected)` should name what differs,
+because the compared values are large enough that no whole-value render
+helps.
+Evidence and the chai-side diagnosis:
+[doc/troubleshooting/chai-failure-value-truncation.md](../troubleshooting/chai-failure-value-truncation.md).
 
 ## Problem as measured
 
@@ -31,58 +31,58 @@ Proposal for issue 610:
 ### Capped whole-value render in the failure printer
 
 Print `actual` and `expected` from the `AssertionError`,
- one item per line,
- behind a cap.
+one item per line,
+behind a cap.
 
 Pros:
- no chai config change,
- bounded output,
- simple.
+no chai config change,
+bounded output,
+simple.
 
 Cons,
- measured:
- the cap hides the differing entry whenever it sits past the cap,
- which at `174`-character entries is the common case for a list compare;
- two `5394`-character renders still leave the reader scanning.
- Rejected after the sizing correction.
+measured:
+the cap hides the differing entry whenever it sits past the cap,
+which at `174`-character entries is the common case for a list compare;
+two `5394`-character renders still leave the reader scanning.
+Rejected after the sizing correction.
 
 ### Whole-value render plus `truncateThreshold = 0`
 
 Pros:
- raw `error.message` also shows values.
+raw `error.message` also shows values.
 
 Cons,
- measured:
- `1 488 921`-character messages on a `200 000`-number compare,
- and the failure render reads every getter and proxy trap in the values
- (`40` of `40` versus `2` of `40` at the default).
- Rejected.
+measured:
+`1 488 921`-character messages on a `200 000`-number compare,
+and the failure render reads every getter and proxy trap in the values
+(`40` of `40` versus `2` of `40` at the default).
+Rejected.
 
 ### Difference-first structural diff in the failure printer
 
 Read `AssertionError.actual` and `.expected`
- (chai sets both,
- installed bundle `index.js:1539`),
- compute the difference,
- and print only that,
- one difference per line.
+(chai sets both,
+installed bundle `index.js:1539`),
+compute the difference,
+and print only that,
+one difference per line.
 
 Pros:
- output scales with the difference,
- not the value,
- so a `31`-entry list differing in one entry prints one line;
- covers list,
- record,
- and string compares,
- matching the measured failure shapes;
- no chai config change,
- so the flood and getter-walk costs cannot happen.
+output scales with the difference,
+not the value,
+so a `31`-entry list differing in one entry prints one line;
+covers list,
+record,
+and string compares,
+matching the measured failure shapes;
+no chai config change,
+so the flood and getter-walk costs cannot happen.
 
 Cons:
- the most code,
- and the diff must handle cycles,
- mixed types,
- and getter-bearing values without derailing.
+the most code,
+and the diff must handle cycles,
+mixed types,
+and getter-bearing values without derailing.
 
 Chosen.
 
@@ -131,15 +131,15 @@ Chosen.
 ## Acceptance criterion
 
 A failing `toEqual` over `31` findings of `174` characters each,
- differing in one entry,
- prints that one entry as the difference,
- not both lists.
- A failing record compare names the differing keys.
+differing in one entry,
+prints that one entry as the difference,
+not both lists.
+A failing record compare names the differing keys.
 
 ## Outcome
 
 Shipped in `package/test-harness/core-diagnostic`,
- exported from `package/test-harness/core-diagnostic/src/index.ts`:
+exported from `package/test-harness/core-diagnostic/src/index.ts`:
 
 - `valueDifferenceLines` and `errorDifferenceLines` in
  `package/test-harness/core-diagnostic/src/value-difference.ts`,
@@ -156,7 +156,7 @@ Measured at the consumer boundary (`expect` from
 `@monochromatic-dev/test-harness-core/ts` through `formatFailure`):
 the `31`-finding acceptance case renders chai's truncated headline plus
 two lines naming the one changed entry pair.
- A failing record compare names its keys.
+A failing record compare names its keys.
 
 Decided beyond the original sketch:
 

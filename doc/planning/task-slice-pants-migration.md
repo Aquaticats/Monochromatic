@@ -1,15 +1,15 @@
 # Task-slice migration to Pants
 
 Status:
- proposal,
- written 2026-10-29 and revised the same day after two corrections.
+proposal,
+written 2026-10-29 and revised the same day after two corrections.
 No `doc/decision/` record yet,
- no task file changed.
+no task file changed.
 
 ## Corrections applied 2026-10-29
 
 Two corrections from the user
- re-derived the decisions in this document.
+re-derived the decisions in this document.
 
 - "We don't care about how much work hop 2 would take."
  Hop 2's cost is not a design input.
@@ -47,51 +47,51 @@ Its cost simply does not shape hop 1.
 Keep `//package/<path>:<task>`.
 
 This is not incumbent fidelity
- and not a hedge for hop 2.
+and not a hedge for hop 2.
 It is the target's own grammar:
- a Pants spec is `path:target_name`
- with an optional `//` prefix
- that `src/rust/engine/src/externs/address.rs` strips.
+a Pants spec is `path:target_name`
+with an optional `//` prefix
+that `src/rust/engine/src/externs/address.rs` strips.
 After the name change below,
- `//package/cow:build.js.node`
- is a literal Pants spec.
+`//package/cow:build.js.node`
+is a literal Pants spec.
 
 Measured call-site surface today
- (2026-10-29,
- `rg --hidden`,
- excluding worktrees and `node_modules`):
+(2026-10-29,
+`rg --hidden`,
+excluding worktrees and `node_modules`):
 
 - 2,422 `mise run //...` matches;
 - 81 `task-run //...` matches,
   all in CI workflows and handover notes.
 
 Root tasks are bare names today
- (`lint:monochromatic-lint`,
- `prepare:pnpm`,
- `changeset:*`).
+(`lint:monochromatic-lint`,
+`prepare:pnpm`,
+`changeset:*`).
 They become root-level specs
- (`//:lint.monochromatic-lint`).
+(`//:lint.monochromatic-lint`).
 
 ### Task names
 
 Rename the task-name separator from `:` to `.`
- at the source.
+at the source.
 One vocabulary,
- no map,
- no translation layer.
+no map,
+no translation layer.
 
 `BANNED_CHARS_IN_TARGET_NAME`
- (`src/rust/engine/src/externs/address.rs:73`)
- bans `: # ! @ ? / \ =`,
- so the colon form is not addressable
- in Pants at all.
+(`src/rust/engine/src/externs/address.rs:73`)
+bans `: # ! @ ? / \ =`,
+so the colon form is not addressable
+in Pants at all.
 
 Measured 2026-10-29 over `mise.toml` and `mise.no-env.toml`
- outside worktrees:
- 508 distinct task names,
- 408 of which contain a colon,
- 0 of which contain a dot,
- and `:` to `.` collides on no pair.
+outside worktrees:
+508 distinct task names,
+408 of which contain a colon,
+0 of which contain a dot,
+and `:` to `.` collides on no pair.
 The rename is therefore injective.
 
 Why rename rather than mangle behind a map:
@@ -109,23 +109,23 @@ Why rename rather than mangle behind a map:
 
 The hierarchy survives.
 `build.js` fans out over `build.js.*`
- exactly as `build:js` fans out over `build:js:*` today,
- so umbrella fanout
- and the `category[--modifier].child` grammar
- are unchanged apart from the separator.
+exactly as `build:js` fans out over `build:js:*` today,
+so umbrella fanout
+and the `category[--modifier].child` grammar
+are unchanged apart from the separator.
 
 The naming convention at `mise.toml:624-625`
- (`${category}${optional(`--${modifier}`)}:${child}`)
- is documented in the incumbent's own config
- and retires with it.
+(`${category}${optional(`--${modifier}`)}:${child}`)
+is documented in the incumbent's own config
+and retires with it.
 
 This is the largest single change in the plan
- (408 names,
- 2,422 call sites,
- `AGENTS.md` `CM5`).
+(408 names,
+2,422 call sites,
+`AGENTS.md` `CM5`).
 It is recorded here as decided.
 Veto is cheap now
- and expensive after wave 3.
+and expensive after wave 3.
 
 ### Task bodies
 
@@ -151,68 +151,68 @@ Veto is cheap now
 ### The acceptance boundary
 
 `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
- is the gate.
+is the gate.
 It checks that tests still run after build failure,
- that either phase failing makes the aggregate fail,
- and that explicitly tolerant tasks remain tolerant.
+that either phase failing makes the aggregate fail,
+and that explicitly tolerant tasks remain tolerant.
 
 It currently drives generated `mise.toml`
- through real Mise subprocesses.
+through real Mise subprocesses.
 Under hop 1 its subject changes
- to the generated Pants layer
- and the dispatcher,
- and its assertions stay.
+to the generated Pants layer
+and the dispatcher,
+and its assertions stay.
 
 ## What retires with Mise
 
 ### `task-run` and `task.ts`
 
 `@monochromatic-dev/monorepo-task-cli`
- (`package/monorepo-task/cli`,
- the `task-run` bin)
- is a stopgap built because Mise was misbehaving,
- per the user on 2026-10-29.
+(`package/monorepo-task/cli`,
+the `task-run` bin)
+is a stopgap built because Mise was misbehaving,
+per the user on 2026-10-29.
 It resolves `//package/<path>:<task>`,
- honours `depends`,
- `extends`,
- `usage_*` and umbrella fanout
- over 21 `task.ts` files
- that mirror each package's `mise.toml`.
+honours `depends`,
+`extends`,
+`usage_*` and umbrella fanout
+over 21 `task.ts` files
+that mirror each package's `mise.toml`.
 
 None of that is a platform to extend.
 The 21 `task.ts` files are a derived mirror
- of the `mise.toml` corpus
- and retire with the CLI.
+of the `mise.toml` corpus
+and retire with the CLI.
 
 Consequence:
- `doc/decision/mise-free-ci.md`
- (accepted 2026-10-25,
- in force)
- is superseded on the runner half
- once the Pants layer serves CI.
+`doc/decision/mise-free-ci.md`
+(accepted 2026-10-25,
+in force)
+is superseded on the runner half
+once the Pants layer serves CI.
 Its other half,
- that no workflow installs or invokes Mise,
- stands unchanged.
+that no workflow installs or invokes Mise,
+stands unchanged.
 That supersession is a `doc/decision/` edit
- and waits for explicit acceptance.
+and waits for explicit acceptance.
 
 ### `monorepo-task/core-exec`
 
 `command.ts` (`task-command --allowFailure`)
- and the `depends-*.ts` make-style checker
- exist for the same reason,
- to paper over Mise limitations.
+and the `depends-*.ts` make-style checker
+exist for the same reason,
+to paper over Mise limitations.
 `allowFailure` is a real duty
- ("intentional failure tolerance"),
- so that behavior survives,
- but as a body concern rather than a runner shim.
+("intentional failure tolerance"),
+so that behavior survives,
+but as a body concern rather than a runner shim.
 The `depends` staleness machinery
- is superseded by Pants caching.
+is superseded by Pants caching.
 
 ## Integration boundary
 
 Pants owns,
- for the task slice only:
+for the task slice only:
 
 - task discovery and per-package addressing;
 - `depends` edges;
@@ -231,34 +231,34 @@ Pants does not take:
 - the `meow` build itself.
 
 Mise's `sync:files` tasks leave with Mise,
- as the endpoint decision already records.
+as the endpoint decision already records.
 
 ## Source of truth
 
 The `mise.toml` corpus
- (root `mise.no-env.toml` plus the package `mise.toml` files)
- stays the source of truth through hop 1.
+(root `mise.no-env.toml` plus the package `mise.toml` files)
+stays the source of truth through hop 1.
 `task.ts` is derived and retires.
 The Pants layer is generated.
 
 Reason on target-workload grounds:
- `meow`'s task model is still unsettled
- ("We need to settle on 'what is a task' first too",
- and task ordering is explicitly undecided),
- so `meow.hcl` cannot be the source yet.
+`meow`'s task model is still unsettled
+("We need to settle on 'what is a task' first too",
+and task ordering is explicitly undecided),
+so `meow.hcl` cannot be the source yet.
 Nothing here is chosen to spare hop 2.
 
 ## Target generation
 
 One generator,
- extending the pipeline that already emits task config:
- `file-enforcer.config.ts:691` `generateMiseToml`
- already generates root `mise.toml`.
+extending the pipeline that already emits task config:
+`file-enforcer.config.ts:691` `generateMiseToml`
+already generates root `mise.toml`.
 That is the nearest real owner of task-config emission,
- and extending it is what `RCI` asks.
+and extending it is what `RCI` asks.
 
 The stopgap CLI is not a candidate,
- per the correction above.
+per the correction above.
 
 Generator duties:
 
@@ -284,7 +284,7 @@ Generator duties:
 ## The four carry-in items
 
 These are what adoption must build,
- because upstream does not provide them.
+because upstream does not provide them.
 
 - Summary line for the dependents of a failed build.
   Compute the blocked set from `peek`
@@ -313,26 +313,26 @@ These are what adoption must build,
   and must opt out of anonymous telemetry.
 
 The first two need a thin repo-owned reporter
- that runs with the job.
+that runs with the job.
 The last two are generator and config work.
 
 ## Command surface
 
 The old ranking
- (`meow`-shaped stub first)
- rested entirely
- on saving a hop-2 token change,
- so it is void.
+(`meow`-shaped stub first)
+rested entirely
+on saving a hop-2 token change,
+so it is void.
 
 Re-derived:
- the label is already a Pants spec,
- so a dispatcher adds nothing to addressing.
+the label is already a Pants spec,
+so a dispatcher adds nothing to addressing.
 Its only remaining jobs
- are the two reporting duties
- (dependents summary,
- aggregate exit),
- which need a thin runner in the loop
- either way.
+are the two reporting duties
+(dependents summary,
+aggregate exit),
+which need a thin runner in the loop
+either way.
 
 1.  A thin `task` dispatcher
     that resolves the spec,
@@ -356,17 +356,17 @@ Its only remaining jobs
      and it names a binary after a tool it is not.
 
 Ranking 1 > 2 > 3,
- because the two reporting duties
- are wanted on every call
- and a dispatcher is the only shape
- that guarantees them;
- 2 leaves that to caller discipline;
- 3 has no remaining justification.
+because the two reporting duties
+are wanted on every call
+and a dispatcher is the only shape
+that guarantees them;
+2 leaves that to caller discipline;
+3 has no remaining justification.
 
 ## Rollout
 
 Each wave is gated on the acceptance boundary
- and on a dual-run diff.
+and on a dual-run diff.
 
 - Wave 0:
    re-measure the corpus,
@@ -393,10 +393,10 @@ Each wave is gated on the acceptance boundary
   retire `mise run`.
 
 Docs (`AGENTS.md` `CM3`,
- `CM5`,
- and the 2,422 mentions)
- follow wave 3,
- not before.
+`CM5`,
+and the 2,422 mentions)
+follow wave 3,
+not before.
 
 From lines 49449 to 49450 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -413,16 +413,16 @@ moved verbatim on 2026-11-23:
 
 Rollback is deletion.
 The generated `BUILD` files are disposable,
- the `mise.toml` corpus stays authoritative
- until wave 3 completes,
- and reverting is deleting the generated files
- plus restoring the call sites.
+the `mise.toml` corpus stays authoritative
+until wave 3 completes,
+and reverting is deleting the generated files
+plus restoring the call sites.
 
 Nothing here is designed around hop 2.
 When meow takes the slice,
- it replaces the dispatcher,
- reads the same corpus,
- and the call sites keep their labels.
+it replaces the dispatcher,
+reads the same corpus,
+and the call sites keep their labels.
 
 ## Revisit triggers
 

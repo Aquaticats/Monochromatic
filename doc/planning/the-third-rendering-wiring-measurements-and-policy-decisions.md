@@ -570,7 +570,7 @@ The measurement bounds the population from above.
 ## What the pairing re-measurement actually costs
 
 `#163` records its remaining item as "re-measure the 64 WITH the pairing
- applied",
+applied",
 and calls it free.
 It is not free,
 and the number is worth having before anyone schedules it.
@@ -579,7 +579,7 @@ and the number is worth having before anyone schedules it.
 A pairing exists for an entry only where a real pass has already bought one,
 because the stage `#131` shipped is LLM-assisted.
 So the re-measurement is free exactly to the extent that the flagged entries
- already have a cached pairing on disk.
+already have a cached pairing on disk.
 
 Measured,
 with the instrument first validated against the recorded numbers:
@@ -595,9 +595,9 @@ with the instrument first validated against the recorded numbers:
 VALIDATING THE INSTRUMENT FIRST MATTERED.
 A fresh reimplementation of the two flags returned a union of 88 rather than 64,
 because it used a Han-character denominator where the recorded measurement used
- plain string length,
+plain string length,
 and because it skipped a slice with no Han characters before the block-gap flag
- could see it,
+could see it,
 which silently dropped 5 gap flags.
 Re-running the original script reproduced every recorded number exactly:
 1259 slices,
@@ -611,13 +611,13 @@ A number that does not reproduce is an instrument fault until proven otherwise.
 
 No source change is needed.
 `prepareDocumentPairWithRoster` is exported from the built
- `dist/final/node/index.mjs`,
+`dist/final/node/index.mjs`,
 so a scratch script can pair the 28 entries and re-measure without touching the
- package.
+package.
 
 It must NOT run while a corpus pass is alive.
 A pairing sweep buys provider concurrency of its own,
 and `doc/troubleshooting/synthetic-aggregate-concurrency-stall.md` measured
- every backend degrading above roughly seven aggregate streams.
+every backend degrading above roughly seven aggregate streams.
 The sweep is therefore queued behind the `#138` verification,
 not blocked by it.

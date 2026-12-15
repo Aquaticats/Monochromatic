@@ -1,18 +1,18 @@
 # Forbidden-strings tail-format rule files (normative spec)
 
 Status:
- adopted 2026-07-20
+adopted 2026-07-20
 (`doc/decision/forbidden-strings-rule-file-format.md`);
 supersedes the block-form draft
 (`doc/planning/forbidden-strings-block-rule-format.md`).
 
 A rule file is what `tail --verbose -n +1` over per-rule files would
 produce:
- named sections whose bodies are rules.
- The per-rule body has no
+named sections whose bodies are rules.
+The per-rule body has no
 container grammar at all;
- the engine reads it directly.
- Authors edit the
+the engine reads it directly.
+Authors edit the
 single file "pretending to be tail".
 
 ## Header grammar
@@ -31,30 +31,30 @@ A section opens with a line matching exactly:
   fail-closed load error).
 
 The constrained name alphabet defines valid names;
- collision defense
+collision defense
 is the arrow rule in "Near-header fail-closed rule" (maintainer ruling 2026-07-20,
- replacing an
+replacing an
 earlier draft where out-of-alphabet arrow lines stayed content).
 
 ## Near-header fail-closed rule
 
 Any line whose trimmed form starts with `==>` and is not exactly a
 strict header line is a fail-closed load error (redacted,
- reporting the
+reporting the
 line number only).
- This covers case-typo'd headers,
- indented would-be
+This covers case-typo'd headers,
+indented would-be
 headers,
- missing-space typos,
- and genuine content about tail-style
+missing-space typos,
+and genuine content about tail-style
 text alike;
- nothing arrow-leading is ever silently absorbed into a
+nothing arrow-leading is ever silently absorbed into a
 section body,
- which closes the silent-split failure mode the vet
+which closes the silent-split failure mode the vet
 validated.
- Genuine content is written with the reshape convention in "Collision mitigation (mandatory,
+Genuine content is written with the reshape convention in "Collision mitigation (mandatory,
 from the vet)".
- A `#`-leading comment line mentioning an arrow is unaffected
+A `#`-leading comment line mentioning an arrow is unaffected
 (its trimmed form starts with `#`).
 
 ## Collision mitigation (mandatory, from the vet)
@@ -63,24 +63,24 @@ A regex body that must genuinely match line-leading tail-style text
 reshapes the first byte with a character class:
 `[=]=> ` in place of
 `==> `,
- compiling to the same match.
- A bare literal cannot begin with
+compiling to the same match.
+A bare literal cannot begin with
 `==>` at all;
- express such a rule in regex form instead.
- Inside a bare
+express such a rule in regex form instead.
+Inside a bare
 literal,
 `[=]` remains the literal three characters (the escaper
 escapes brackets;
- there is no de-reshaping in literal context;
+there is no de-reshaping in literal context;
 maintainer ruling 2026-07-20).
 
 ## Section body classification
 
 After the header,
- body lines run to the next header or end of file.
+body lines run to the next header or end of file.
 Trailing blank lines of a section are insignificant (the separator
 newline tail guarantees,
- plus any of the body's own).
+plus any of the body's own).
 
 - Every section is exactly one rule,
    and every rule,
@@ -133,26 +133,26 @@ newline tail guarantees,
 ## Rule identity
 
 The section name is the rule's stable identity.
- Sensitive local rules
+Sensitive local rules
 receive deliberately opaque names,
- because names surface in findings
+because names surface in findings
 and CI logs.
 
 DECIDED (maintainer,
- 2026-07-20,
- resolving
+2026-07-20,
+resolving
 `doc/planning/forbidden-strings-rule-identity-ux.md`):
- findings render
+findings render
 named rules as `rule=<name>`;
- unnamed legacy rules keep the offset
+unnamed legacy rules keep the offset
 numeric `rule=N` fallback.
- Baseline names are the betterleaks ids,
+Baseline names are the betterleaks ids,
 embedded at build time as a name sidecar beside the precompiled set.
 A runtime rule name that collides with a baseline name fails the load
 closed.
- Local-appendix rules use opaque sequential names (`local-NNN`)
+Local-appendix rules use opaque sequential names (`local-NNN`)
 that reveal nothing about a rule's topic,
- per the maintainer's
+per the maintainer's
 instruction to hide even the subject area of the local rules.
 
 ## Migration sequencing (binary before data files)
@@ -170,7 +170,7 @@ instruction to hide even the subject area of the local rules.
     comments inside the section bodies.
 
 Until step 3,
- no live rule file may contain tail-format syntax:
- an old
+no live rule file may contain tail-format syntax:
+an old
 binary would read headers as bare literals and the gate would misfire.
 Legacy-format removal is a separate later decision.

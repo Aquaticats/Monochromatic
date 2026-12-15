@@ -43,70 +43,70 @@ a retry can walk into the same trip again rather than clearing it.
 ### Options
 
 A.
- **Leave both constants at 600000,
+**Leave both constants at 600000,
 effectively disabled.**
 (Current state,
 landed in `#121`.)
     -   For:
 zero demonstrated risk against every regime read,
 including the closest historical
-        near-miss,
+near-miss,
 a completed call at 347099 ms three weeks before this traffic under a different
-        roster.
+roster.
 The 360000 ms deadline already ends a truly dead call within six minutes,
 achieving
-        the guard's stated purpose with a coarser instrument.
+the guard's stated purpose with a coarser instrument.
     -   Against:
 a call whose first byte never arrives runs the full six minutes even though the
-        new median says most of that wait is now abnormal,
+new median says most of that wait is now abnormal,
 and the idle guard exists specifically
-        to notice silence faster than the deadline does.
+to notice silence faster than the deadline does.
 
 B.
- **Arm `STREAM_FIRST_BYTE_MS` (and `STREAM_IDLE_MS`) at a value grounded only in the CURRENT
-    traffic,
+**Arm `STREAM_FIRST_BYTE_MS` (and `STREAM_IDLE_MS`) at a value grounded only in the CURRENT
+traffic,
 past its observed maxima (183755 ms firstByte,
 124992 ms gap),
 setting aside the
-    older RUN 014 regime as no longer representative.**
+older RUN 014 regime as no longer representative.**
     -   For:
 meaningfully faster than 360000 ms at catching a dead call,
 and grounded in the
-        largest,
+largest,
 freshest sample read,
 7079 streams this month.
     -   Against:
 this is a bet that RUN 014's regime,
 a completed call at 347099 ms,
 cannot recur,
-        which is a bet about a two-person provider's infrastructure that the audit explicitly
-        declined to make:
+which is a bet about a two-person provider's infrastructure that the audit explicitly
+declined to make:
 different stage shapes,
 provider capacity,
 routing,
 and time of day are
-        all unexcluded between the two readings.
+all unexcluded between the two readings.
 A false trip is soft,
 a retried call rather than a
-        lost voice,
+lost voice,
 but it is not free:
 each one re-buys a whole exchange.
 
 C.
- **Arm both constants just under the deadline,
+**Arm both constants just under the deadline,
 clearing every regime on record with minimal
-    margin (roughly 350000).**
+margin (roughly 350000).**
     -   For:
 technically active and carries none of option B's regime risk,
 since it clears even
-        RUN 014's uncensored maximum.
+RUN 014's uncensored maximum.
     -   Against:
 leaves ten seconds or less of daylight before the deadline would end the same call
-        anyway,
+anyway,
 so the benefit over option A is bounded by that same margin.
 Worth the
-        implementation and re-test cost only if there is an operational reason to want the guard to
-        fire and log rather than relying on the deadline,
+implementation and re-test cost only if there is an operational reason to want the guard to
+fire and log rather than relying on the deadline,
 which nothing read for `#121` establishes.
 
 ### Ranking

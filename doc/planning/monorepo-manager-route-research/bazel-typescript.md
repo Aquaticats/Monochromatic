@@ -685,7 +685,7 @@ The details and the full candidate list are in "Yikes candidates".
 
 -
 `js_run_binary(tool = ":rolldown", srcs = [...], out_dirs = ["dist/final/node"], chdir = package_name(), args = ["--configLoader", "native", "--config", "rolldown.node.config.ts"])`
-   (verified attributes:
+(verified attributes:
 `js/private/js_run_binary.bzl:19-45`,
 `chdir` guidance at `:95-123`).
 - `srcs` must include `package.json`,
@@ -775,8 +775,8 @@ The details and the full candidate list are in "Yikes candidates".
 
 -
 `js_test(name = "<file>", entry_point = "src/<file>.unit.test.ts", chdir = package_name(), data = [":pkg", ":dist", ":node_modules/..."])`,
-   one per file to keep today's process isolation (694 targets),
-   or a per-package runner (109 targets).
+one per file to keep today's process isolation (694 targets),
+or a per-package runner (109 targets).
 - Built-artifact imports make each test depend on its package's rolldown action,
    and on other packages' builds for cross-package bare imports.
 - Environment-bound tests get `tags = ["manual"]` or `["requires-network", "no-sandbox"]`,

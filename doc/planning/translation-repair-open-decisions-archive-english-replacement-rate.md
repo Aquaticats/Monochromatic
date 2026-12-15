@@ -424,183 +424,183 @@ bias that has not been measured yet.
 ### Options
 
 A.
- Ship the lane as it stands:
+Ship the lane as it stands:
 the judges decide,
 and the archive text wins
-    only when it wins on the criteria.
-    Pros:
+only when it wins on the criteria.
+Pros:
 it is what the ensemble is for,
 and the incumbent is on the ballot
-    anonymously so nothing is stacked against it;
+anonymously so nothing is stacked against it;
 the archive is in git,
 so
-    every replacement is reversible.
-    Cons:
+every replacement is reversible.
+Cons:
 a 73 percent rewrite of a memorial archive is a large action taken on
-    an ensemble's aesthetic judgement,
+an ensemble's aesthetic judgement,
 before `#84` says whether that judgement
-    is any good.
+is any good.
 
 B.
- Require MORE than a plurality to replace the archive text:
+Require MORE than a plurality to replace the archive text:
 the incumbent
-    keeps its slice unless a fresh candidate clears a higher bar than it takes
-    to beat another fresh candidate.
-    Pros:
+keeps its slice unless a fresh candidate clears a higher bar than it takes
+to beat another fresh candidate.
+Pros:
 encodes that replacing human work is a bigger step than choosing
-    between two machine renderings,
+between two machine renderings,
 which is a value judgement rather than a
-    measurement,
+measurement,
 and it is yours to make.
-    Cons:
+Cons:
 another number to pick,
 and it would slow the lane's ability to fix
-    genuinely bad translations,
+genuinely bad translations,
 which is what you asked for.
 
 C.
- Run the lane in report-only mode first:
+Run the lane in report-only mode first:
 translate everything,
 record every
-    decision,
+decision,
 ship nothing,
 and grade a sample of what it WOULD have replaced.
-    Pros:
+Pros:
 buys the `#84` measurement with the same calls the real run would
-    spend,
+spend,
 and nothing in the archive changes until you have read it.
 It does
-    NOT cost a second corpus of calls:
+NOT cost a second corpus of calls:
 each lane now owns its cache namespace,
-    so a report-only pass's settled slices resume into the shipping pass
-    unchanged,
+so a report-only pass's settled slices resume into the shipping pass
+unchanged,
 same run shape,
 same texts,
 same key.
 Shipping afterwards costs a
-    splice,
+splice,
 not a re-translation.
 This option now has something concrete to run:
-    `runDocumentLanes` puts both lanes over one preparation and returns both
-    documents without choosing between them,
+`runDocumentLanes` puts both lanes over one preparation and returns both
+documents without choosing between them,
 which is exactly a report-only
-    pass minus the artifact wiring.
+pass minus the artifact wiring.
 It also measures decision 12's withdraw-all
-    rate for free,
+rate for free,
 since the guard runs whether or not anything ships.
 And since
-    each lane result now NAMES the slices it shipped and withdrew,
+each lane result now NAMES the slices it shipped and withdrew,
 such a pass
-    answers "which slices did each lane change,
+answers "which slices did each lane change,
 and how often the same one"
-    without anything further being built;
+without anything further being built;
 what it still cannot show side by side
-    is the two lanes' TEXT for one slice,
+is the two lanes' TEXT for one slice,
 which needs both contracts widened.
-    Cons:
+Cons:
 the grading is your time rather than mine,
 and the corpus ships later
-    by however long that reading takes.
+by however long that reading takes.
 
 D.
- Restrict replacement to slices that carry evidence of a defect,
+Restrict replacement to slices that carry evidence of a defect,
 which is the
-    repair lane's rule,
+repair lane's rule,
 and translate only where the English is missing.
-    Pros:
+Pros:
 the most conservative reading of "improve the translation".
-    Cons:
+Cons:
 it is the shape you deliberately moved away from,
 and the graded
-    sheets showed the critics miss most of what is wrong.
+sheets showed the critics miss most of what is wrong.
 
 E.
- Widen the judged window on the slices where the archive's layout differs
-    from the original's,
+Widen the judged window on the slices where the archive's layout differs
+from the original's,
 then re-read the replacement rate.
 BOTH HALVES OF THIS
-    HAVE NOW RUN,
+HAVE NOW RUN,
 and the answer is yes:
 widening works.
-    The fidelity trial was rerun on the same four slices with the neighbouring
-    source sections added as evidence,
+The fidelity trial was rerun on the same four slices with the neighbouring
+source sections added as evidence,
 ground truth and damage unchanged.
 It went
-    from 12 of 16 to 15 OF 16.
+from 12 of 16 to 15 OF 16.
 All four narrow-window misses were `Dethelly/0`
-    declines;
+declines;
 three became correct choices,
 and the other three entries held at
-    12 of 12,
+12 of 12,
 so widening bought the flip without new failures elsewhere.
 The
-    picks were verified identical across the two arms,
+picks were verified identical across the two arms,
 so they differ in the
-    window and nothing else.
-    The one remaining decline is the finding rather than the failure:
+window and nothing else.
+The one remaining decline is the finding rather than the failure:
 with the
-    neighbouring Chinese visible,
+neighbouring Chinese visible,
 the roster declines because both candidates
-    omit that Sugar is a girl from Chongqing AND both add material this slice's
-    original does not carry.
+omit that Sugar is a girl from Chongqing AND both add material this slice's
+original does not carry.
 Both are true,
 and together they state the
-    relocation exactly.
+relocation exactly.
 That is a judge correctly reporting that no per-slice
-    candidate can satisfy this slice.
-    STILL NOT MEASURED:
+candidate can satisfy this slice.
+STILL NOT MEASURED:
 this says the TRIAL's declines came from the window.
 It
-    does not say what the production REPLACEMENT rate does on flagged slices,
-    which needs the lane run with fresh candidates over them.
+does not say what the production REPLACEMENT rate does on flagged slices,
+which needs the lane run with fresh candidates over them.
 Do not read one as
-    the other.
-    Pros:
+the other.
+Pros:
 it is the only option that separates "the archive is worse" from "the
-    archive is laid out differently",
+archive is laid out differently",
 which is the actual question under the
-    number;
+number;
 the screen that finds those slices is deterministic and free;
 it can
-    run before any of A to D is chosen;
+run before any of A to D is chosen;
 and it is now the only option with a
-    measured effect rather than an argued one.
-    Cons:
+measured effect rather than an argued one.
+Cons:
 widening the window costs a re-run over the flagged slices,
 and it
-    answers only the layout half:
+answers only the layout half:
 a document with no displacement still has
-    whatever quality gap the rate reports.
+whatever quality gap the rate reports.
 It also does not help the two chronic
-    decliners,
+decliners,
 who decline at the same rate wide or narrow.
-    WHAT THAT RE-RUN COSTS WENT UP ON 08-16,
+WHAT THAT RE-RUN COSTS WENT UP ON 08-16,
 and it matters because E is ranked
-    first partly on being cheap.
+first partly on being cheap.
 The plan was to judge each flagged slice twice
-    and compare.
+and compare.
 That cannot measure the window:
 the stage produces its
-    candidates and judges them within one call,
+candidates and judges them within one call,
 so a second call resamples the
-    CANDIDATES as well as changing the evidence,
+CANDIDATES as well as changing the evidence,
 and the judges are stochastic
-    besides,
+besides,
 so a two-arm null means only "smaller than a spread nobody
-    measured".
+measured".
 The design is now three arms,
 with the candidate slate produced
-    once and judged repeatedly,
+once and judged repeatedly,
 which needs `runTranslateStage` split into a
-    producing half and a judging half first.
+producing half and a judging half first.
 Roughly 1760 exchanges over the
-    flagged slices,
+flagged slices,
 plus a matched set of UNFLAGGED ones as a control,
 plus that
-    refactor.
+refactor.
 Still far cheaper than a corpus pass,
 and the split is useful
-    beyond this measurement,
+beyond this measurement,
 but E's screen is what is free,
 not E's re-run.
 

@@ -7,9 +7,9 @@ which lists every file of this record.
 
 Built 2026-08-13 after the structural defect was found.
 This is the first
- attempt that satisfies every case,
+attempt that satisfies every case,
 including the two that defeated attempts
- three and five.
+three and five.
 
 ### The algorithm
 
@@ -26,35 +26,35 @@ the score becomes a lexicographic triple instead of one clamped scalar:
 ```
 
 A transition contributes `[trusted ? affinity : 0, 0, affinity]` when pairing
- and `[0, 1, 0]` when gapping.
+and `[0, 1, 0]` when gapping.
 Gaps never contribute negative heading evidence,
- which is what makes an affinity of `0` mean "no information" rather than
- "mismatch".
+which is what makes an affinity of `0` mean "no information" rather than
+"mismatch".
 
 SECOND,
 a TRUSTED anchor is a candidate at or above a threshold that is also the
- STRICT maximum of both its row and its column.
+STRICT maximum of both its row and its column.
 Strictness on both axes is what
- stops a name repeated across several headings from anchoring anything.
+stops a name repeated across several headings from anchoring anything.
 
 THIRD,
 and this is the part that satisfies `#71`,
 a pairing is emitted only when
- it is FORCED.
+it is FORCED.
 Run the table forwards and backwards,
 then a transition lies on
- some optimal path exactly when `forward[cell] + transition + backward[next]`
- equals the optimal score.
+some optimal path exactly when `forward[cell] + transition + backward[next]`
+equals the optimal score.
 A pair is emitted only when it is the sole partner
- for its source across every optimal path,
+for its source across every optimal path,
 the sole partner for its target,
 and
- neither side could instead be a gap.
+neither side could instead be a gap.
 Everything else returns as `ambiguous`.
 
 The return type becomes a discriminated union of `paired`,
 `source-only` and
- `target-only` rather than indices with `-1` sentinels.
+`target-only` rather than indices with `-1` sentinels.
 
 ### The cases that killed the earlier attempts
 
@@ -93,48 +93,48 @@ The return type becomes a discriminated union of `paired`,
 The three that change are exactly `XingZ60`,
 `interrgned` and `noname`,
 all of
- which already emit an alignment finding today.
+which already emit an alignment finding today.
 Not one of the 85 cleanly
- aligned entries moves.
+aligned entries moves.
 
 On `XingZ60` every essay section pairs correctly.
 The three romanised-name
- anchors score `1.00` and pin the alignment;
+anchors score `1.00` and pin the alignment;
 the zero-affinity pairs ahead of
- them follow by monotonicity;
+them follow by monotonicity;
 the untranslated tail sections and the one
- unmatched target heading come back ambiguous rather than being absorbed.
+unmatched target heading come back ambiguous rather than being absorbed.
 That
- is the outcome `#71` asked for.
+is the outcome `#71` asked for.
 
 ### The consequence that still needs a decision
 
 `interrgned` and `noname` go from 4 and 3 pairs to ZERO.
 Both have unequal
- heading counts with no shared-name evidence anywhere,
+heading counts with no shared-name evidence anywhere,
 so nothing is forced and
- everything is honestly ambiguous.
+everything is honestly ambiguous.
 
 That is the stated requirement working as designed,
 since `#71` holds that a
- wrong pairing is worse than no pairing.
+wrong pairing is worse than no pairing.
 It is also a coverage LOSS:
 those two
- entries get critic work today,
+entries get critic work today,
 wrongly paired,
 and would get none.
 
 So the blocker named earlier has grown rather than gone.
 It is no longer three
- unpaired sections needing a destination,
+unpaired sections needing a destination,
 it is 20 sections across 3 entries,
- and two entire entries that the pipeline would decline to process.
+and two entire entries that the pipeline would decline to process.
 Whether
- ambiguous sections should fall back to positional pairing,
+ambiguous sections should fall back to positional pairing,
 route to a
- translate stage,
+translate stage,
 or simply be reported is the decision that gates landing this,
- and it belongs with `#70` because option B answers it differently from A and C.
+and it belongs with `#70` because option B answers it differently from A and C.
 
 ## Correction: the blast radius was measured against the wrong function again
 
@@ -143,13 +143,13 @@ That compared `lexAlign` against `alignHeadings`,
 which production never calls.
 It is the same conflation withdrawn in [the unpaired headings defect](wire-the-heading-aligner-the-unpaired-headings-defect.md),
 made again one
- section later,
+section later,
 and it is withdrawn too.
 
 Re-measured against `alignDocumentSections`,
 the production path,
 mapping
- heading indices to chunk indices:
+heading indices to chunk indices:
 
 ```text
   identical pairing   86
@@ -169,9 +169,9 @@ mapping
 Five of those six changes are not disagreements about which sections match.
 They are my adapter mishandling an ASYMMETRIC PREAMBLE:
 one side has content
- before its first heading and the other does not,
+before its first heading and the other does not,
 so chunk index and heading
- index differ by one on one side only.
+index differ by one on one side only.
 
 Counted across the corpus:
 
@@ -185,18 +185,18 @@ The five asymmetric entries are `Hangmster`,
 `XIEPT2`,
 `interrgned`,
 `noname`
- and `yingying`.
+and `yingying`.
 Those are EXACTLY the five non-`XingZ60` movers,
 name for name.
 
 That is the headline,
 and it reframes `#71`.
 Five of the seven entries that fall
- back to proportional alignment do so because of an asymmetric preamble,
+back to proportional alignment do so because of an asymmetric preamble,
 not
- because a section is missing.
+because a section is missing.
 `XingZ60` is the only entry whose fallback is
- caused by a genuine heading gap,
+caused by a genuine heading gap,
 and `Aniloviraw` is neither.
 
 So the aligner work splits in two,
@@ -215,12 +215,12 @@ and the halves are different sizes:
 
 `Hangmster` shows why it is not mechanical.
 Its Chinese side is a single
- heading-led chunk and its English side is a single preamble chunk.
+heading-led chunk and its English side is a single preamble chunk.
 They are
- plainly the same content and production pairs them,
+plainly the same content and production pairs them,
 which is right.
 A rule that
- pairs preamble only with preamble would refuse that pairing and lose the entry.
+pairs preamble only with preamble would refuse that pairing and lose the entry.
 
 ## The affinity function saturates, so `TRUST` is vestigial
 
@@ -235,8 +235,8 @@ Probed directly:
 
 `headingAffinity` divides shared tokens by the SMALLER token count,
 so a
- single-token heading scores `1.00` against any heading containing that token,
- however long.
+single-token heading scores `1.00` against any heading containing that token,
+however long.
 There is no gradation above zero to threshold on.
 
 Consequences for attempt six:
@@ -262,33 +262,33 @@ Consequences for attempt six:
 
 Whether to fix this in `headingAffinity`,
 by dividing by the LARGER token count
- so partial overlap scores below 1,
+so partial overlap scores below 1,
 is a separate decision.
 It would change what
- every existing test asserts,
+every existing test asserts,
 and this document's rule has been that
- `headingAffinity` stays untouched.
+`headingAffinity` stays untouched.
 
 MEASURED,
 rather than left as an open hazard:
 saturation causes no corpus-wide
- harm at this pin.
+harm at this pin.
 A false single-token anchor would pull an entry away from
- production's pairing,
+production's pairing,
 and under attempt seven only `XIEPT2` and `XingZ60`
- differ,
+differ,
 both for reasons that are understood and neither involving a spurious
- anchor.
+anchor.
 So the hazard is real in principle and absent in this corpus,
 which
- makes it a reason to keep the uniqueness rule strict rather than a reason to
- change the affinity function now.
+makes it a reason to keep the uniqueness rule strict rather than a reason to
+change the affinity function now.
 
 ## The prototype, inlined so it survives
 
 Kept verbatim rather than described,
 because this session's repeated lesson is
- that subtle scoring bugs survive 92-entry validation.
+that subtle scoring bugs survive 92-entry validation.
 
 ```js
 /** Affinity at or above which a unique candidate may anchor. */

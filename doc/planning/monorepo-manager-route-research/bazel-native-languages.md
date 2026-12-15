@@ -315,7 +315,7 @@ The repository's 19 independent workspaces collide with the splicer:
    so path crates rendered inside a hub lose Clippy coverage unless also defined first-party `[I]`.
 
 Three designs survive,
- each with a structural cost:
+each with a structural cost:
 
 - Option A,
   one `from_cargo` hub per island:
@@ -346,9 +346,9 @@ Three designs survive,
    which publishing still requires.
 
 Recommendation within this design:
- Option B,
- because type identity and single compilation are correctness and cache properties,
- while lockfile divergence can be checked by a repository test comparing resolved versions `[I]`.
+Option B,
+because type identity and single compilation are correctness and cache properties,
+while lockfile divergence can be checked by a repository test comparing resolved versions `[I]`.
 
 ### Bazel: Cargo features that need explicit translation
 

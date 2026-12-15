@@ -244,7 +244,8 @@ and the average clock beside it.
 
 The ACPI passive cooling law is built.
 Commit `42d462c22b` replaces the percentage steps in `package/cpu-temperature/cli`
-with a ceiling in kilohertz, an aim in millidegrees,
+with a ceiling in kilohertz,
+an aim in millidegrees,
 a period and two gains settable on the service command,
 and a journal line for each target change and each change between holding and releasing the ceilings.
 The defaults are provisional:
@@ -255,7 +256,8 @@ A cut starts from the highest frequency reported by a policy whose CPUs spent at
 read from `/proc/stat` over each policy's `affected_cpus`,
 preferring the kernel's hardware average `cpuinfo_avg_freq` over the last requested P-state;
 a policy resting at its own floor never starts a cut,
-and neither does an idle policy, whose hardware average is the sample of a recent brief burst.
+and neither does an idle policy,
+whose hardware average is the sample of a recent brief burst.
 A gate review corrected the first build to take that base only from busy policies,
 to keep the previous reading across a release,
 to keep the ceiling held before a sensor gap,

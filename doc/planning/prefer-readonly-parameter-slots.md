@@ -24,7 +24,7 @@ as a pure function of the declaration alone:
    object pattern in a parameter reads.
 
 The unit is the property key,
- not the binding.
+not the binding.
 `{ a: x, a: y }` reads one property twice and gets one slot that both symbols register against.
 `{ a: { b } }` gives property `a` a slot and registers `b` against it,
 which is sound because a write through `b` is a write through `a`,
@@ -33,7 +33,7 @@ Defining the unit as the binding instead would leave `a` with no slot in that se
 which is the direction that loses writes.
 
 Depth is capped at one property,
- so nothing below the top level gets its own slot.
+so nothing below the top level gets its own slot.
 
 Purity of the allocator is what lets a caller and a callee agree on a numbering without the
 caller re-analyzing the callee's body.
@@ -41,10 +41,10 @@ caller re-analyzing the callee's body.
 so it computes the same table the callee's own summary computed.
 Deriving slots from the body instead would break that agreement,
 which is why a write through a plain identifier parameter,
- as in `function f(o) { o.p.x = 1 }`,
+as in `function f(o) { o.p.x = 1 }`,
 still records the whole parameter.
 That is today's behaviour,
- so it is not a regression.
+so it is not a regression.
 
 ## Why numbers rather than string keys
 
@@ -55,7 +55,7 @@ renumbers slots,
 which would map an effect onto the wrong argument.
 
 That hazard is already closed,
- and by content rather than by naming.
+and by content rather than by naming.
 `PersistentEffectCacheEnvelope` in `effect-cache-envelope.ts` snapshots a content digest for
 every non-declaration workspace file in the entry's transitive module-dependency closure,
 and an entry revalidates only while every one of those digests still matches.
@@ -66,7 +66,7 @@ An entry whose module references did not resolve snapshots the whole indexed sco
 which fails in the same safe direction.
 
 Numbers therefore keep the serialization,
- the hashing and the propagation loop unchanged in
+the hashing and the propagation loop unchanged in
 shape,
 and buy the safety a string key would have been paying for.
 Two things still have to move with them:
@@ -76,7 +76,7 @@ and `isParameterIndexes` in `effect-summary-cache-validation.ts` bounds every st
 which a property slot exceeds by construction.
 Left alone it would reject valid payloads rather than accept invalid ones,
 so it fails safe,
- but it makes the cache useless.
+but it makes the cache useless.
 
 ## The brand is the safety mechanism
 
@@ -98,11 +98,11 @@ so a consumer that never converts still fails to compile.
 ## The five formal-indexed arrays
 
 `doc/planning/prefer-readonly-call-edge-shapes.md` records that `arguments`,
- `foreignArguments`,
- `directForeignArguments`,
- `callbackKeys` and `callbackFileNames` are read by formal index and must stay aligned.
+`foreignArguments`,
+`directForeignArguments`,
+`callbackKeys` and `callbackFileNames` are read by formal index and must stay aligned.
 Slots split them,
- so each is decided here:
+so each is decided here:
 
 - `arguments` becomes slot-indexed,
    holding caller slots.
@@ -146,13 +146,13 @@ The rule is therefore the opposite of a widening:
 
 The two are not symmetric and stating only the first is unsound.
 The broadcast covers a non-literal actual,
- a call spread,
- a computed key,
- an object spread,
- a
+a call spread,
+a computed key,
+an object spread,
+a
 conditional,
- an alias whose aggregate structure is unavailable,
- and every position past a
+an alias whose aggregate structure is unavailable,
+and every position past a
 call spread.
 
 A child effect is never added to the whole slot inside a summary.
@@ -179,9 +179,9 @@ which needs `CallbackRelation` to describe a slot-to-slot mapping and is out of 
 `applyExternalEffect` indexes a positional argument map with parameter indexes taken from an
 external callable's public summary.
 If that summary starts carrying slots,
- a property slot indexes past the end of the map and the
+a property slot indexes past the end of the map and the
 effect is dropped,
- which is the unsound direction.
+which is the unsound direction.
 External summaries are therefore projected to parameters before they are applied.
 
 ## Staging
@@ -209,7 +209,7 @@ Each stage is committed separately and the workspace sweep is compared by offer 
 ## Every sweep comparison must run sequentially and single-threaded
 
 Two separate reasons,
- discovered separately.
+discovered separately.
 
 The parallel package fanout in the root `lint:oxlint` task runs one oxlint process per package
 up to `availableParallelism()`,
@@ -221,7 +221,7 @@ That turned out to be faster in wall-clock terms as well as survivable,
 because the parallel version was thrashing.
 
 The thread count inside each process is the second reason,
- recorded under Every sweep comparison must run single-threaded.
+recorded under Every sweep comparison must run single-threaded.
 
 ## Every sweep comparison must run single-threaded
 
@@ -231,8 +231,8 @@ correct offer appears,
 and ten single-threaded repeats of the same lint agreed unanimously.
 `doc/troubleshooting/prefer-readonly-parameter-type-thread-nondeterminism.md` records the
 measurement,
- rules out the persistent cache and the analysis budget,
- and names the workaround:
+rules out the persistent cache and the analysis budget,
+and names the workaround:
 `OXLINT_THREADS=1`.
 
 This is why the stage-one checkpoint has to be read carefully.
@@ -240,8 +240,8 @@ Baseline and stage one both reported 1837 findings and 27 offers with identical 
 but both were multi-threaded,
 so that is two samples from a distribution rather than proof the refactor changed nothing.
 A third multi-threaded sweep,
- at the stage-one correction commit,
- reported 1838 and 28,
+at the stage-one correction commit,
+reported 1838 and 28,
 and bisecting that difference is what surfaced the nondeterminism.
 
 Every comparison from here runs with `OXLINT_THREADS=1`,
@@ -255,7 +255,7 @@ and the whole-parameter slot keeps its full unnarrowed origins,
 so a caller's effect sets can only shrink.
 That makes stage 2 falsifiable rather than merely observable.
 Checked in this order,
- because each one is cheaper and sharper than the next:
+because each one is cheaper and sharper than the next:
 
 - **Whole-slot edge rows are unchanged.**
    They are built from `originsByFormal` exactly as
@@ -298,7 +298,7 @@ a prediction written after seeing the result is not evidence of anything.
 The acceptance criterion is met.
 `narrowingPrecisionCostEffect` reports `mutated` projected to parameters as the first parameter
 alone,
- where it read both,
+where it read both,
 and the rule now offers `readonly` for its `second` parameter,
 which its callee only reads.
 No offer was withdrawn anywhere in the plugin's own test suite.
@@ -338,7 +338,7 @@ and every one matched the prediction written before it was built:
 ## The workspace sweep, and the five offers it recovered
 
 Sequential and single-threaded on both sides,
- 128 package tasks each.
+128 package tasks each.
 The pre-stage-two side reported 1799 findings with 28 offers;
 the stage-two side 1741 with 33.
 
@@ -383,14 +383,14 @@ and each is verified rather than assumed:
   `options` and `depth` alike.
 
 So the effect was localized,
- not lost,
+not lost,
 which is the distinction the whole model exists to draw.
 
 Findings churn is larger and less interpretable:
- 73 locations lost a finding and 15 gained one.
+73 locations lost a finding and 15 gained one.
 The gained ones are not new reports.
 `client.ts:81:1` appears while `client.ts:83:12` disappears,
- and `exa-client.ts:108:1` while
+and `exa-client.ts:108:1` while
 `110:12` disappears,
 which is one report re-anchoring from a parameter to its declaration as the set of parameters it
 names changes.
@@ -401,7 +401,7 @@ The first comparator classified over half of all findings as unlocated,
 because oxlint prints the `,-[path]` line after every continuation line of the message and a
 report's remediation list runs to more than a dozen of them.
 Offers were unaffected,
- their messages being one line,
+their messages being one line,
 which is the only reason the withdrawal check was sound before the extractor was fixed.
 A comparator that silently drops half its input is worse than no comparator,
 so it now reports its own unlocated count and both sides read zero.
@@ -410,7 +410,7 @@ so it now reports its own unlocated count and both sides read zero.
 
 Stage 3 changes message text and nothing else.
 Only `verifier.ts` reads `opaqueBindingsByParameter`,
- only to build a subject,
+only to build a subject,
 and `affectedBindingNames` mutates nothing.
 So the invariant is far sharper than stage 2's:
 
@@ -434,7 +434,7 @@ while `affectedBindingNames` includes a binding only when its own slot is opaque
 so opacity widened to the whole-parameter slot while the boundary names a property binding leaves
 the receiver out of the narrowed set.
 The check is a count of that phrase across both sweeps,
- and any increase is the regression.
+and any increase is the regression.
 The remedy is to apply the receiver filter first and fall back to the unnarrowed receiver list,
 never to widen what counts as affected.
 
@@ -442,15 +442,15 @@ never to widen what counts as affected.
 
 Every one of those held.
 Offers are identical to the pre-stage-three sweep,
- all thirty-three of them.
+all thirty-three of them.
 Not one finding location moved,
- lost or gained.
+lost or gained.
 Three hundred findings changed their message text and nothing else did.
 The empty subject appears zero times on both sides,
 so the named failure mode did not fire across 128 packages.
 
 It is still reachable by construction,
- so the remedy landed anyway.
+so the remedy landed anyway.
 A path that can emit a subject naming nothing is a defect whether or not this workspace happens
 to reach it,
 and the sweep says only that no code here has an input whose whole-parameter slot took opacity
@@ -615,8 +615,8 @@ while a boundary named one of its properties.
 ## Two structural requirements the current code does not meet
 
 `addOwnedCallEdge` receives `allArgumentIndexes`,
- which is already flattened:
- each actual has
+which is already flattened:
+each actual has
 been reduced to a list of caller origins with no record of which property contributed which.
 Property matching cannot be reconstructed from it,
 so the edge has to be built from structured argument provenance,
@@ -659,7 +659,7 @@ each offering `readonly` for a parameter something writes:
 ## What landed, and what the sweep pair actually brackets
 
 Commits,
- in order:
+in order:
 `4a39a445e` and `f69c83303` planned it;
 `4883d16df` and `7ab855cb8` built stage one;
 `54a1d06d4` corrected it;
@@ -682,8 +682,8 @@ The sweep pair above brackets stages two and three only,
 because its reference side already had slots allocated and threaded.
 Stage one was measured separately and afterwards,
 by checking the pre-slot plugin sources into the current tree,
- sweeping,
- then doing the same for
+sweeping,
+then doing the same for
 the post-slot ones:
 
 Both sides report 1796 findings and 28 offers,
@@ -697,9 +697,9 @@ The first attempt at this comparison reused the older `263b0d099` sweep log rath
 re-sweeping,
 and reported nine moved report locations.
 Every one was `package/config/tofu`,
- which concurrent work had edited twice in between.
+which concurrent work had edited twice in between.
 Line numbers shifted by a constant while message text stayed identical,
- which is the signature,
+which is the signature,
 and `git log --since` over the named files confirmed it.
 Both sides of a sweep pair have to be swept against the same tree.
 
@@ -707,7 +707,7 @@ Both sides of a sweep pair have to be swept against the same tree.
 
 `narrowingPrecisionCostEffect` reads `mutated` projected to parameters as the first parameter
 alone,
- where it reads both today.
+where it reads both today.
 Adversarial fixtures cover every shape the rules in `Rules decided in advance` widen or broadcast,
 and each must retain the write even where that means both caller parameters stay affected.
 Fixture assertions state both levels,

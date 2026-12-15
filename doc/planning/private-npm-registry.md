@@ -1,23 +1,23 @@
 # Private npm registry for unpolished packages
 
 Status:
- grilling in progress (started 2026-09-14);
- nothing implemented.
+grilling in progress (started 2026-09-14);
+nothing implemented.
 Owner decisions are recorded here as they land;
- this file is canonical for the effort.
+this file is canonical for the effort.
 
 ## Goal
 
 Publish `@monochromatic-dev/oxlint-plugin-tsdoc`,
- `@monochromatic-dev/config-typescript`,
- and `@monochromatic-dev/or-throw-core`
- somewhere another owner project can install them with pnpm.
+`@monochromatic-dev/config-typescript`,
+and `@monochromatic-dev/or-throw-core`
+somewhere another owner project can install them with pnpm.
 The owner judges them below public-release quality.
 The Hetzner server managed by Coolify is available but not a constraint.
 
 Scope widened by the owner on 2026-09-14:
- the registry immediately reflects every change of every workspace package,
- not only those three.
+the registry immediately reflects every change of every workspace package,
+not only those three.
 
 ## Measured facts (2026-09-14)
 
@@ -354,10 +354,10 @@ Scope widened by the owner on 2026-09-14:
 ## Registry candidates (research 2026-09-14)
 
 Settled gates:
- anonymous read,
- npmjs proxy for the scope,
- no new spend,
- reachable from GitHub-hosted runners.
+anonymous read,
+npmjs proxy for the scope,
+no new spend,
+reachable from GitHub-hosted runners.
 
 ### Pass the gates
 
@@ -486,7 +486,7 @@ Settled gates:
 ### Package shapes (measured 2026-09-14)
 
 Script `build-shape.ts` in the session scratchpad,
- over the 143 packages in the set:
+over the 143 packages in the set:
 
 - 93 export or bin into `dist/` (92 have a `build` task).
 - 31 have other entry points (JSON configs,
@@ -535,6 +535,6 @@ The owner confirmed shared understanding on 2026-09-14;
 the accepted design moves to `doc/decision/private-npm-registry.md`.
 
 Context recorded while the proxy was reconsidered:
- the Coolify host is about 116 ms RTT from the owner's clients (`doc/handover/garage-file-sync.md`),
- and pnpr docs describe only a packument TTL (`--packument-ttl-secs`),
- with no npm upstream cache eviction found in `pnpr/crates/pnpr/README.md` or `pnpr/npm/pnpr/README.md`.
+the Coolify host is about 116 ms RTT from the owner's clients (`doc/handover/garage-file-sync.md`),
+and pnpr docs describe only a packument TTL (`--packument-ttl-secs`),
+with no npm upstream cache eviction found in `pnpr/crates/pnpr/README.md` or `pnpr/npm/pnpr/README.md`.

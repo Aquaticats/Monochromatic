@@ -2,18 +2,18 @@
 
 Replacement for `wg-quick` that parses the config in TypeScript instead of bash.
 Motivation:
- bash `${var%%*([[:space:]])}` trimming is quadratic,
- so a ~91KB
+bash `${var%%*([[:space:]])}` trimming is quadratic,
+so a ~91KB
 `AllowedIPs` line (4102 prefixes from `wg-allowedips`) hangs `wg-quick up`
 indefinitely at 100% CPU.
- The `wg` binary parses the same line in ~1ms.
+The `wg` binary parses the same line in ~1ms.
 
 ## Decision
 
 Keep the user's existing config as-is (full expanded `AllowedIPs`).
- Parse only the
+Parse only the
 `[Interface]` keys wg-quick consumes,
- and pass the raw `[Peer]`/`AllowedIPs` block
+and pass the raw `[Peer]`/`AllowedIPs` block
 straight to `wg addconf` (which is exactly what wg-quick does with `WG_CONFIG`).
 
 ## What wg-quick `up` does (reverse-engineered from `/usr/bin/wg-quick`)
@@ -59,12 +59,12 @@ straight to `wg addconf` (which is exactly what wg-quick does with `WG_CONFIG`).
 ## What wg-quick `down` does
 
 `PreDown`,
- optional `save_config`,
+optional `save_config`,
 `del_if` (removes DNS,
- firewall,
- the /0 policy
+firewall,
+the /0 policy
 rules when set,
- then `ip link delete dev IF`),
+then `ip link delete dev IF`),
 `unset_dns`,
 `remove_firewall`,
 `PostDown`.
@@ -93,12 +93,12 @@ rules when set,
 ## Per-app exclusion (cgroup-BPF marker)
 
 Goal:
- exempt **all of Ghostty** (shells live in transient `app-ghostty-surface-transient-*.scope`
+exempt **all of Ghostty** (shells live in transient `app-ghostty-surface-transient-*.scope`
 cgroups,
- not the service cgroup) and **Helium** (AppImage,
- needs its own delegated cgroup)
+not the service cgroup) and **Helium** (AppImage,
+needs its own delegated cgroup)
 from the tunnel.
- Validated empirically in a root netns:
+Validated empirically in a root netns:
 
 - A cgroup-BPF `BPF_CGROUP_INET4_CONNECT` (+ INET6,
    UDP sendmsg variants) program sets
@@ -118,10 +118,10 @@ from the tunnel.
 ### Cgroup targeting (final: no Ghostty slice change)
 
 User constraint:
- do NOT change Ghostty's slice/launch.
- So we attach to Ghostty's **existing**
+do NOT change Ghostty's slice/launch.
+So we attach to Ghostty's **existing**
 cgroups and cover future per-window scopes dynamically.
- Helium uses its own delegated scope.
+Helium uses its own delegated scope.
 
 - Ghostty cgroups to cover:
    the service `app-com.mitchellh.ghostty@.service` AND every
@@ -167,12 +167,12 @@ cgroups and cover future per-window scopes dynamically.
 ### Loader
 
 Self-contained C program using raw `bpf()` syscalls (no libbpf/bpftool;
- Bazzite is rpm-ostree
+Bazzite is rpm-ostree
 Atomic,
- clang+libbpf runtime present but not headers/bpftool).
- Loads connect4/6 + sendmsg hooks,
+clang+libbpf runtime present but not headers/bpftool).
+Loads connect4/6 + sendmsg hooks,
 sets the mark map,
- attaches to each target cgroup fd.
+attaches to each target cgroup fd.
 
 ## Out of scope (documented)
 

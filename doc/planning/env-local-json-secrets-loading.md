@@ -12,12 +12,12 @@ Implementation started 2026-10-18.
 It is no longer a proposal under review.
 
 Citation note:
- `mise.no-env.toml` became the hand-written `mise.toml` on 2026-10-31
+`mise.no-env.toml` became the hand-written `mise.toml` on 2026-10-31
 (`7bbe5719d5`),
- which moved the static environment into `.config/mise/conf.d/20-env.toml`;
+which moved the static environment into `.config/mise/conf.d/20-env.toml`;
 `file-enforcer.config.ts`,
- deleted the same day (`e7b5130459`),
- generated that environment until then.
+deleted the same day (`e7b5130459`),
+generated that environment until then.
 The citations name the file a reader can open today.
 
 ## Problem
@@ -30,7 +30,7 @@ mise-native encryption,
 not a dedicated secrets tool").
 mise loads it through the `[env]` `_.file` directive in
 `.config/mise/conf.d/20-env.toml:14`,
- which `file-enforcer.config.ts:652-668` generated until 2026-10-31.
+which `file-enforcer.config.ts:652-668` generated until 2026-10-31.
 When mise is not in the launch path,
 nothing in that path reads the store.
 

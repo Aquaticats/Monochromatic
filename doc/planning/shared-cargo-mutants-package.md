@@ -1,9 +1,9 @@
 # Shared cargo-mutants package
 
 Status:
- steps 1 to 6 executed 2026-10-29 on a branch awaiting landing,
+steps 1 to 6 executed 2026-10-29 on a branch awaiting landing,
 after the user answered the open questions
- (see `Decisions`) and the container-limit work in `package/git-policy/cli/bin` landed.
+(see `Decisions`) and the container-limit work in `package/git-policy/cli/bin` landed.
 Step 7 is not started,
 by design.
 Note 2026-10-30:
@@ -36,13 +36,13 @@ The launcher and the slot limiter that began as scratch scripts are the first co
 The package is `package/mutation-test/cli-cargo-mutants`,
 named `@monochromatic-dev/mutation-test-cli-cargo-mutants`.
 The directory follows the repository rules:
- it sits in the existing `mutation-test` category beside `cli`,
+it sits in the existing `mutation-test` category beside `cli`,
 `cli.fixture` and `cli-unused-export`,
- uses the `cli-<what>` naming those siblings use,
- and has singular segments and a name that is the path under `package/` with `/` changed to `-`.
+uses the `cli-<what>` naming those siblings use,
+and has singular segments and a name that is the path under `package/` with `/` changed to `-`.
 It is not a sidecar (`<pkg>.<kind>`),
 because it has no single subject package;
- it serves every Rust product.
+it serves every Rust product.
 It is separate from `package/mutation-test/cli`,
 which mutates TypeScript with its own engine and shares no code.
 
@@ -162,7 +162,7 @@ These are generic Podman process helpers.
 Whether a shared container helper already exists elsewhere in the repository has to be checked before moving them
 (the extension rule:
 extend an owner that exists);
- the linter and scanner scripts below carry their own copies of the same helper.
+the linter and scanner scripts below carry their own copies of the same helper.
 
 `package/git-policy/cli/bin/test-native-container.ts` builds the tested image that the campaign layers on.
 It is the gate,
@@ -173,11 +173,11 @@ so the shared runner takes them as input.
 
 `package/git-policy/cli/mise.toml` tasks `native:mutation`,
 `native:mutation:scoped` and `native:mutation:list`
- are product tasks and stay as thin adapters.
+are product tasks and stay as thin adapters.
 `native:mutation:list` runs `cargo mutants --list --no-config` with no container and no build.
 It passes no exclusion patterns,
 so it does not exercise the argument builders;
- it only lists the mutants that exist.
+it only lists the mutants that exist.
 
 ### Linter
 
@@ -210,9 +210,9 @@ so it does not exercise the argument builders;
 
 `package/linter/monochromatic-lint/mise.toml` has an inline `mutation:processors:files` task of about fifty lines
 that re-implements the campaign flow a third time,
- with a fourth copy of the exclusion patterns,
- a hard-coded outcome check (`total_mutants` and `caught` both five),
- and `mkdtemp(join(tmpdir(), ...))`,
+with a fourth copy of the exclusion patterns,
+a hard-coded outcome check (`total_mutants` and `caught` both five),
+and `mkdtemp(join(tmpdir(), ...))`,
 which uses the system temporary directory that the scratch rule bans.
 - Product-neutral:
   the flow and the check that reads `mutants.out/outcomes.json`.
@@ -236,9 +236,9 @@ The task `mutation:list:processors` repeats the exclusion patterns on its comman
 
 `package/forbidden-strings/cli/bin/container-snapshot.mjs` holds `run`,
 `inventory` and `snapshot`,
- the offline mount-free source snapshot.
+the offline mount-free source snapshot.
 The snapshot and the process helper are generic;
- the input file set is the scanner's.
+the input file set is the scanner's.
 
 `package/forbidden-strings/cli/bin/verify-evidence.mjs` (317 lines) compares retained manifests with the current
 compiled inputs and summarizes terminal evidence.
@@ -254,13 +254,13 @@ Classified product-specific for now,
 the `test:mutation` and `test:mutation:image` tasks in
 `package/forbidden-strings/core/mise.toml`,
 and `package/forbidden-strings/core/.cargo/mutants.toml`
- form a different design.
+form a different design.
 The task mounts the crate read-write into a container that bakes `cargo install cargo-mutants`,
- runs with `--jobs` scaled to the host,
- and keeps its own memory arithmetic.
+runs with `--jobs` scaled to the host,
+and keeps its own memory arithmetic.
 That conflicts with the mount-free snapshot design that git-policy,
 the linter and the scanner converged on,
- and it does not use the slot limiter.
+and it does not use the slot limiter.
 - Product-neutral:
   the idea of one baked tool image,
   and the exit-status handling.
@@ -273,21 +273,21 @@ Whether this task migrates to the snapshot design is a decision for the user,
 ### Other Rust packages
 
 `package/jsonc-edit/core-rust/.cargo/mutants.toml` holds equivalent-mutant exclusions with proofs anchored on line and
- column.
+column.
 It has no runner of its own.
 It is product-specific configuration and stays.
 No other package contains a cargo-mutants script,
 task or configuration;
- the search found none under `package/` besides the ones named here.
+the search found none under `package/` besides the ones named here.
 
 ### Repository-level files
 
 `.gitignore` ignores `mutants.out/` and `mutants.out.old/`.
 That is neutral and stays where it is.
 `doc/troubleshooting/cargo-mutants-timeout-exit-status.md` and `.patch` explain why one timed-out mutant fails a whole
- campaign with status 3.
+campaign with status 3.
 They are neutral and stay in `doc/`;
- the package README links to them from the section that documents the exclusion constant once it moves.
+the package README links to them from the section that documents the exclusion constant once it moves.
 
 ## Migration plan
 
@@ -295,7 +295,7 @@ Each step is one commit,
 small enough to review,
 and touches one concern.
 No step runs a campaign from an agent session;
- the user runs the single scoped campaign that closes a runner step,
+the user runs the single scoped campaign that closes a runner step,
 through the slot limiter.
 
 ### Step 0, done
@@ -303,13 +303,13 @@ through the slot limiter.
 The package holds the launcher,
 the slot limiter and their tests.
 The git-policy values the launcher needs began as a preset task in the package and moved into the git-policy package
- as `native:mutation:parallel` in step 6.
+as `native:mutation:parallel` in step 6.
 
 ### Step 1, after the container-limit work lands
 
 Move `excludedMutantKinds` and its rationale into the package as one constant with a `exclusionArguments` builder,
- export it through `./ts`,
- and replace the five copies (git-policy bin,
+export it through `./ts`,
+and replace the five copies (git-policy bin,
 linter bin,
 linter inline task,
 linter list task,
@@ -319,8 +319,8 @@ it is pure,
 and it removes the most duplication.
 Check:
 a unit test that the shared builder returns exactly the argument arrays the five copies build today,
- and the linter `mutation:list:processors` output (the one listing task that passes the exclusions)
- is byte-identical before and after.
+and the linter `mutation:list:processors` output (the one listing task that passes the exclusions)
+is byte-identical before and after.
 
 ### Step 2
 
@@ -328,14 +328,14 @@ Move the option parser (`usesOnly`,
 timeout bounds,
 examine character set,
 `--timeout` and `--examine` split,
- scope validation,
+scope validation,
 `baselineSkipArguments`) with `scopePrefix`,
 `scopeSuffix` and `skipEnvironmentVariable`
- as arguments.
+as arguments.
 The package already has `usesOnly` and `isPositiveWholeNumber` in `src/character-set.ts`;
- the git-policy copy is deleted rather than extended.
+the git-policy copy is deleted rather than extended.
 The container `--memory` and `--cpus` options added by the in-flight work move here too,
- so the launcher's forwarded options and the wrapper's accepted options come from one definition.
+so the launcher's forwarded options and the wrapper's accepted options come from one definition.
 Check:
 the existing git-policy option tests,
 ported to the package,
@@ -347,22 +347,22 @@ Move the pure parts of the campaign:
 `mutationCommand`,
 the Containerfile text writer,
 the manifest and `exit.json`
- shapes,
+shapes,
 `isContentAddressedId`.
 Check:
 unit tests of the generated Containerfile and command for the three products' current inputs,
- compared with the text the existing scripts write.
+compared with the text the existing scripts write.
 
 ### Step 4
 
 Move the container flow into one `runCampaign` function that takes the tested image name,
 campaign image name,
- tag variable,
+tag variable,
 limits,
 command,
 evidence root and report path.
 First check whether an existing shared Podman helper can be extended instead of copying `runCommand` and
- `createContainer`.
+`createContainer`.
 Close the step with one scoped campaign over one small file per product,
 run by the user.
 
@@ -382,14 +382,14 @@ Reduce each product to an adapter of a few dozen lines that supplies names,
 tag variable,
 limits,
 scope table and
- mise task,
+mise task,
 and convert the `.mjs` scripts to `.ts` in the same change.
 Move the git-policy preset task from the package into the git-policy `mise.toml`.
 Keep every existing task name so commands,
 handovers and running scratch scripts keep working.
 Replace the linter inline task by a call to the shared runner,
 which also removes its use of the system temporary
- directory.
+directory.
 
 ### Step 7, only if the user asks for it
 
@@ -428,12 +428,12 @@ The user decided on 2026-10-29:
 
 Every step was checked against outcomes pinned before any product script changed.
 The pins run each product script against a stand-in `podman` and `cargo` (`src/fake-podman-fixture.ts`) and record
- the podman calls,
+the podman calls,
 the Containerfile,
 the manifest and exit records,
 the output,
 and the message of every rejected
- option,
+option,
 for a spread of options per product (`src/golden-scenarios.ts`,
 outcomes in `src/golden`).
 A pin was shown to fail once per step by changing the shared code it covers.
@@ -447,7 +447,7 @@ the container limit options (moved with their tests),
 the timeout,
 examine,
 scope and baseline-skip
- parsing,
+parsing,
 the campaign command,
 the Containerfile text,
 and the evidence records are in the shared package.
@@ -460,7 +460,7 @@ except for the changes below.
 The linter's flow won:
 the campaign image is built with `--iidfile`,
 the container is created from that image ID with
- the command given explicitly,
+the command given explicitly,
 and the command is read back from the created container.
 The native wrapper used to create its container from the shared tag and to rely on the image's default command.
 
@@ -470,19 +470,19 @@ The native wrapper used to create its container from the shared tag and to rely 
 `checkScopeCoverage`,
 `coverageSummary`,
 `takeShard` and `takeMutantRegex` are in the shared
- package;
+package;
 the coverage listings still run one after another.
 
 ### Step 6
 
 The linter and scanner mutation scripts are TypeScript (`bin/mutate-container.ts`;
 the linter's scope table is
- `bin/mutation-scopes.ts`).
+`bin/mutation-scopes.ts`).
 The linter's inline processors task is `bin/mutate-processors.ts` on the shared runner.
 The engine's `test:mutation` runs the shared flow over a snapshot image built by `bin/build-test-image.ts` from
- `test.Containerfile`;
+`test.Containerfile`;
 its `.cargo/mutants.toml` is untouched and a test pins that none of its fifteen exclusions
- is dropped.
+is dropped.
 The git-policy parallel task is `native:mutation:parallel` in that package.
 
 ### Intentional changes

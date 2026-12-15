@@ -5864,7 +5864,7 @@ which this question names so that the yes covers them.**
 The record of 2026-11-28 says of exactly these four:
 "They are not decided.
 They go to the owner with the measured design,
- each with what the session proposes",
+each with what the session proposes",
 and this question is that asking.
 The four,
 with what the session proposes:

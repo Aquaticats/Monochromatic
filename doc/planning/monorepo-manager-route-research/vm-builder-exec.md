@@ -22,19 +22,19 @@ Repository paths are relative to `/var/home/user/Monochromatic`.
 Merged into "vm-builder migration" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17.
 Spot-checked then:
 `platformCommands` appears only in `exec.ts`,
- its unit test,
- and the README;
+its unit test,
+and the README;
 vm-builder holds three `run()` helpers;
 and `mise.toml` still carries the generated header while `file-enforcer.config.ts:718-721` writes it.
 
 Every decision it feeds applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 
 ## Settled requirements recorded, not re-asked
 
 Rule `QGR`:
 these are already decided,
- so they are recorded here and never offered as questions.
+so they are recorded here and never offered as questions.
 
 - meow is a single-file Rust binary that a user runs directly.
   Verified:
@@ -271,7 +271,7 @@ rg --files-with-matches --glob '!node_modules' --glob '!**/dist/**' \
   "from 'nano-spawn'" package/ --type ts | wc --lines
 ```
 
-  and the same command piped through `rg --invert-match "test"`.
+and the same command piped through `rg --invert-match "test"`.
 - The root file-enforcer configuration itself spawns with `nano-spawn` directly rather than through `exec`
   (`file-enforcer.config.ts:13` and `:774`).
   Verified by reading that file.
@@ -292,13 +292,13 @@ rg --files-with-matches --glob '!node_modules' --glob '!**/dist/**' \
 Rule `RCO`.
 The incumbent is the TypeScript file-enforcer's public API as vm-builder consumes it.
 Each entry names the responsibility,
- the owner after the rewrite,
- the selection status,
+the owner after the rewrite,
+the selection status,
 the parity test that would prove the replacement,
- and the retired behavior.
+and the retired behavior.
 
 Rule `MD5` forbids tables,
- so each entry is a list.
+so each entry is a list.
 
 ### L1: run an executable with an argv vector and capture stdout
 
@@ -512,17 +512,17 @@ each option is designed until a disqualifying problem surfaces or none does.
 
 Shape:
 `package/module/process-run`,
- named `@monochromatic-dev/module-process-run` under rule `SGD`,
+named `@monochromatic-dev/module-process-run` under rule `SGD`,
 exporting `runCaptured` and `runInherited`,
 built on `nano-spawn`,
 with `mise.toml`,
- `package.json`,
- `tsconfig.json`,
- `rolldown.node.config.ts`,
- `README.md`,
+`package.json`,
+`tsconfig.json`,
+`rolldown.node.config.ts`,
+`README.md`,
 `LICENSES/`,
- and unit tests,
- per rules `AP1` to `AP4` and `PKG`.
+and unit tests,
+per rules `AP1` to `AP4` and `PKG`.
 Rule `AP5` does not apply:
 no client bundle.
 Name checked against the forbidden strings appendices;
@@ -580,7 +580,7 @@ one new file `package/vm-builder/cli/src/process.ts`
 exporting `runInherited({ cmd, args }): Promise<void>`
 and `runCaptured({ cmd, args }): Promise<string>`.
 `runInherited` is the existing helper,
- moved once instead of copied three times.
+moved once instead of copied three times.
 `runCaptured` is `nano-spawn` with the return value's `stdout`.
 vm-builder's manifest drops the file-enforcer entry and gains `"nano-spawn": "catalog:"`.
 
@@ -743,7 +743,7 @@ Disqualified.
 
 Shape:
 `meow exec -- virsh domstate monochromatic-dev`,
- parsing the JSON lines back into stdout.
+parsing the JSON lines back into stdout.
 
 Pros:
 
@@ -803,7 +803,7 @@ Cons:
   and would then need its own removal decision later if the shared-owner idea is rejected.
 
 No disqualifying problem,
- but strictly dominated by Option A on content
+but strictly dominated by Option A on content
 and by Option B on cost.
 
 ## Ranking
@@ -839,8 +839,8 @@ Adjacent-pair reasons:
 ## Recommended design
 
 Option B,
- in one new file,
- with vm-builder's manifest edited.
+in one new file,
+with vm-builder's manifest edited.
 
 ### The module
 
@@ -910,7 +910,7 @@ vm-builder has none today,
 and rule `PKG` requires passing tests covering every exported code path,
 so the new module arrives with `src/process.unit.test.ts`.
 Rule `TCV` wants one test per branch,
- not per function:
+not per function:
 
 1.  `runCaptured` returns a command's stdout.
 2.  `runCaptured` throws on a non-zero exit,
@@ -924,11 +924,11 @@ Rule `TCV` wants one test per branch,
 
 Rule `THR`:
 these run `echo`,
- `false`,
- and `sh -c`,
+`false`,
+and `sh -c`,
 never `virsh`,
- `flatpak`,
- or `sudo`,
+`flatpak`,
+or `sudo`,
 and never against the user's libvirt state.
 
 Run with `mise run //package/vm-builder/cli:test:unit`,
@@ -1145,12 +1145,12 @@ after file-enforcer is deleted,
 Verified:
 `rg --files-with-matches "module-toml-edit" package/ --type ts`
 returns only `toml-edit/core` itself,
- `toml-edit/core.fuzz`,
- `jsonc-edit/core-ts/src/index.ts`,
+`toml-edit/core.fuzz`,
+`jsonc-edit/core-ts/src/index.ts`,
 file-enforcer,
- and this test;
+and this test;
 and the `jsonc-edit` hit is a doc comment,
- not an import
+not an import
 (`package/jsonc-edit/core-ts/src/index.ts:4-8`).
 
 Options:
@@ -1281,7 +1281,7 @@ which cannot be written until meow's command surface is named.
 Rule `DGT` requires them to name the affected input and the calls plainly,
 so they change from "run `mise run sync:files`" to whatever meow's enforcement command is called.
 That is downstream of meow's CLI design,
- not of this research.
+not of this research.
 
 Options considered and rejected for completeness:
 
@@ -1393,19 +1393,19 @@ Rule `QGR`:
 only choices that hinge on non-measurable preference or authority appear here.
 Rule `QSP`:
 they are separable,
- and answering several of them is reachable.
+and answering several of them is reachable.
 Rule `OPT`:
 each carries pros,
- cons,
- and a ranking with the reason deciding each adjacent pair.
+cons,
+and a ranking with the reason deciding each adjacent pair.
 
 ### Q1: does the repository get a shared process-execution owner?
 
 This is separable from "what replaces vm-builder's `exec`",
 which the settled rules already determine (Option B).
 Q1 asks whether,
- in addition,
- the repository should start consolidating
+in addition,
+the repository should start consolidating
 the 63 non-test files that spawn processes directly.
 
 - Option 1a:
@@ -1628,7 +1628,7 @@ with no repository mutation.
   `findmnt --noheadings --output TARGET,FSTYPE,OPTIONS /tmp`.
 
 Unverified claims,
- marked as such where they appear:
+marked as such where they appear:
 
 - Node's default `maxBuffer` for `execFile` was not read from Node's documentation in this session.
 - `nano-spawn`'s default stdio is inferred from the repository's own tests rather than read from its source.

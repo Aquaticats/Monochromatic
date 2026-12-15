@@ -7,23 +7,23 @@ and it lives in `doc/planning/`
 for that reason.
 
 The goal it serves is decided:
- `doc/decision/translation-repair-output-goal.md` records that the pipeline
- yields a good translation of the ORIGINAL,
- even where the translation fed in does not make sense.
+`doc/decision/translation-repair-output-goal.md` records that the pipeline
+yields a good translation of the ORIGINAL,
+even where the translation fed in does not make sense.
 
 ## Why the shape that exists cannot reach that goal
 
 Every stage is defect-driven.
 Critics find defects in the input translation,
- a panel adjudicates them,
- an editor rewrites the accepted ones through a deterministic apply gate,
- checkers confirm the rewrites.
+a panel adjudicates them,
+an editor rewrites the accepted ones through a deterministic apply gate,
+checkers confirm the rewrites.
 The unit of work is a defect,
 and a defect is a claim ABOUT EXISTING TEXT.
 
 A passage with no translation has no existing text to make a claim about.
 It can only enter as an omission filed against text that is not there,
- which is what the corpus already shows happening.
+which is what the corpus already shows happening.
 
 ## What the corpus actually contains
 
@@ -44,12 +44,12 @@ A heading,
 with 4641 characters of memorial essay untranslated beneath it.
 The current pipeline treats that as a translation with defects in it:
 the
- critics compare a long original against a heading,
+critics compare a long original against a heading,
 file omission after
- omission,
+omission,
 the panel accepts them,
 and the editor writes English one accepted
- issue at a time,
+issue at a time,
 with no stage aware it is translating rather than repairing.
 
 Corpus-wide,
@@ -60,12 +60,12 @@ and that is the part earlier framings missed.
 Pair 7 holds 613 characters of original against 9551 of translation.
 Five to fifteen times is not English being wordier than Chinese,
 so either those
- sections carry content the original does not,
+sections carry content the original does not,
 or section alignment is pairing
- the wrong ones.
+the wrong ones.
 Any proposal that only answers "translate what is missing" answers pairs 3,
 10
- and 6,
+and 6,
 and says nothing about pairs 7 and 5.
 
 ### Pairs 7 and 5 are mispairing, and the real asymmetry is transcribed images
@@ -74,21 +74,21 @@ Settled 2026-08-13 by rebuilding the pairing outside the production fallback.
 This section CORRECTS the paragraph before it,
 and its own first version,
 which
- claimed no entry carries unsupported content.
+claimed no entry carries unsupported content.
 That claim was wrong.
 What is
- true is narrower and more useful.
+true is narrower and more useful.
 
 Pairs 7 and 5 do not exist under correct pairing.
 Both are products of the
- proportional-by-character fallback that `XingZ60` triggers,
+proportional-by-character fallback that `XingZ60` triggers,
 recorded as `#71`.
 Pairing `XingZ60`'s sections by index instead leaves one real coverage gap,
- 76 blocks against 14,
+76 blocks against 14,
 and two untranslated tail sections of 915 and 1459
- characters.
+characters.
 The five-to-fifteen ratio is an artifact of the aligner rather than
- a property of the translation.
+a property of the translation.
 
 So for pairs 7 and 5 the branch resolves to MISPAIRED.
 
@@ -96,11 +96,11 @@ So for pairs 7 and 5 the branch resolves to MISPAIRED.
 
 Counting BODY blocks only,
 since `nodes` includes the heading node and that +1
- on both sides compresses every ratio.
+on both sides compresses every ratio.
 Partitioned on whether the entry emitted
- an alignment finding,
+an alignment finding,
 because a mispaired entry's block counts describe the
- aligner rather than the translation:
+aligner rather than the translation:
 
 ```text
                                   no finding    with finding
@@ -116,42 +116,42 @@ because a mispaired entry's block counts describe the
 Every extreme pair in the corpus,
 in BOTH directions,
 sits in one of the seven
- entries that emitted an alignment finding:
+entries that emitted an alignment finding:
 `Aniloviraw`,
 `Hangmster`,
 `XIEPT2`,
- `XingZ60`,
+`XingZ60`,
 `interrgned`,
 `noname`,
 `yingying`.
 Among the 85 cleanly-aligned
- entries the maximum is 2x,
+entries the maximum is 2x,
 reached twice.
 
 The bias runs the helpful way.
 Mispairing MANUFACTURES lopsided pairs,
 which is
- visible in `XingZ60`'s production output pairing 20 blocks against 62.
+visible in `XingZ60`'s production output pairing 20 blocks against 62.
 Including
- the mispaired entries should therefore inflate the extreme counts,
+the mispaired entries should therefore inflate the extreme counts,
 and the
- cleanly-aligned population still returns zero.
+cleanly-aligned population still returns zero.
 
 `XIEPT2` is BOTH partial and mispaired,
 so its individual figures are not
- quotable even though its empty sections are real:
+quotable even though its empty sections are real:
 target chunking does not
- depend on pairing,
+depend on pairing,
 but which source section each empty target sits against does.
 
 #### Untranslated sections, counted properly
 
 A section whose target body is empty is the untranslated-section signal,
 and a
- ratio test cannot see it because the denominator is zero.
+ratio test cannot see it because the denominator is zero.
 There are 10,
 in
- three entries:
+three entries:
 `XIEPT2` 6,
 `shi_Yumiaoya` 3,
 `XingZ60` 1.
@@ -160,21 +160,21 @@ in
 so it is a clean partial translation.
 Its English page carries headings with no bodies beneath them,
 `## Experience`
- followed immediately by `## Departure`,
+followed immediately by `## Departure`,
 confirmed in the raw bytes.
 `parseDocument` reads them correctly as `kind: "heading"` nodes;
 the sections
- are empty because the translator left them empty.
+are empty because the translator left them empty.
 That is the case `#69`
- already decided:
+already decided:
 the pipeline must yield a good translation even when the
- translation fed in does not make sense.
+translation fed in does not make sense.
 
 #### The translation does carry content the source markdown lacks
 
 Block counts are blind to this,
 which is why the first version of this section
- missed it.
+missed it.
 A section can hold one block that balloons.
 
 `Zha_Ke` is one section,
@@ -185,17 +185,17 @@ a ratio of 16.84,
 the corpus maximum.
 The cause is legible in the block kinds:
 the Chinese page presents a letter as
- an IMAGE,
+an IMAGE,
 `<PhotoScroll photos={[...letter.webp]} />`,
 and the English page
- additionally transcribes and translates that letter into a 3625-character
- blockquote.
+additionally transcribes and translates that letter into a 3625-character
+blockquote.
 The image block itself is present on both sides.
 
 This is a CLASS,
 not an entry.
 Comparing blockquote characters per side across
- all 92 entries,
+all 92 entries,
 with the image-block count identical on both sides in 91 of 92:
 
 ```text
@@ -211,24 +211,24 @@ with the image-block count identical on both sides in 91 of 92:
 
 The 2.91 median expansion is what keeps this list short and honest.
 Twenty
- entries have English blockquotes exceeding Chinese by 500 characters or more,
- but most of that excess is ORDINARY translation growth of a quote that exists
- on both sides:
+entries have English blockquotes exceeding Chinese by 500 characters or more,
+but most of that excess is ORDINARY translation growth of a quote that exists
+on both sides:
 `gqt` 1064 to 2761 is 2.6x,
 `Dethelly` 638 to 1899 is 3.0x,
- `Toka_ls` 392 to 1013 is 2.6x.
+`Toka_ls` 392 to 1013 is 2.6x.
 Only entries above the 3.76 p90 are candidates,
- which is the 8 listed.
+which is the 8 listed.
 
 CAUSE CHECKED STRUCTURALLY,
 and it holds for SIX of the eight rather than all.
 `Zha_Ke` was read directly.
 The others were then tested against a mechanical
- signature:
+signature:
 the largest one-sided English blockquote sitting within two blocks
- of an image,
+of an image,
 with image counts identical on both sides and the Chinese
- blockquote near zero.
+blockquote near zero.
 
 ```text
   Zha_Ke           3625ch bq   image within 2 blocks   largest ZH bq    0
@@ -244,18 +244,18 @@ with image counts identical on both sides and the Chinese
 
 `mikaela_khara` and `shihai4h` do NOT fit and are removed from the class.
 Their
- excess is spread across several blockquotes rather than concentrated in one,
- and each already carries a substantial Chinese blockquote,
+excess is spread across several blockquotes rather than concentrated in one,
+and each already carries a substantial Chinese blockquote,
 so their totals look
- closer to ordinary expansion of quotes present on both sides.
+closer to ordinary expansion of quotes present on both sides.
 
 So the class is SIX entries with a verified signature,
 not eight.
 The
- corpus-wide figure of about 31 thousand excess characters counts all twenty
- entries above the 500-character cut and therefore OVERSTATES this class;
+corpus-wide figure of about 31 thousand excess characters counts all twenty
+entries above the 500-character cut and therefore OVERSTATES this class;
 the
- six verified entries hold roughly 12 thousand characters between them.
+six verified entries hold roughly 12 thousand characters between them.
 
 #### What this changes for the options
 
@@ -291,14 +291,14 @@ the
 
 Both sweeps report about a third of pairs differing,
 33.6% here against 34.9%
- there,
+there,
 but that agreement is weak evidence and the totals were never
- reconciled.
+reconciled.
 The two were produced by different code across a parser fix.
 Carry
- this sweep forward because it names its method:
+this sweep forward because it names its method:
 `alignDocumentSections` at the
- pinned corpus SHA,
+pinned corpus SHA,
 body blocks only,
 partitioned on alignment findings.
 
@@ -308,25 +308,25 @@ partitioned on alignment findings.
 
 Keep the loop.
 Add a classifier that measures coverage per aligned section and
- sends the sparse ones to a translator instead of to the critics.
+sends the sparse ones to a translator instead of to the critics.
 
 Pros:
- smallest change;
- every existing measurement stays valid for the sections that still take the
- repair path;
- the translate stage is needed under every option,
+smallest change;
+every existing measurement stays valid for the sections that still take the
+repair path;
+the translate stage is needed under every option,
 so none of the work is
- wasted.
+wasted.
 
 Cons:
- needs a coverage threshold,
+needs a coverage threshold,
 which is a number someone has to defend,
 and
- choosing one is the question the user rejected as an X/Y problem;
- the boundary is where the damage is worst,
+choosing one is the question the user rejected as an X/Y problem;
+the boundary is where the damage is worst,
 since a section just above the line
- gets the omission-storm treatment;
- says nothing about pair 7.
+gets the omission-storm treatment;
+says nothing about pair 7.
 
 ### Option B: translate every slice, then select against the existing text
 
@@ -335,97 +335,97 @@ The existing translation joins as one more candidate.
 The judges already built for candidate selection choose per slice.
 
 Pros:
- no threshold anywhere,
+no threshold anywhere,
 so nothing has to be defended at a boundary;
- one mechanism covers absent,
+one mechanism covers absent,
 partial,
 wrong and good input alike,
 which is
- exactly the decided goal;
- good human translation survives by WINNING selection rather than by not being
- touched,
+exactly the decided goal;
+good human translation survives by WINNING selection rather than by not being
+touched,
 so preservation becomes a measured outcome instead of an assumption;
- handles pair 7 without special-casing:
+handles pair 7 without special-casing:
 a fresh translation competes with an
- overlong one,
+overlong one,
 and the translate prompt already carries the user's decision that
- accurate translator additions are kept;
- selection,
+accurate translator additions are kept;
+selection,
 judging and the apply gate already exist and are already measured.
 
 Cons:
- most expensive by far,
+most expensive by far,
 a full translation per slice per editor model;
- risks discarding good human translation whenever judges are weak,
+risks discarding good human translation whenever judges are weak,
 and judge
- quality has never been measured on this question;
- loses the minimal-edit property that makes a repair auditable,
+quality has never been measured on this question;
+loses the minimal-edit property that makes a repair auditable,
 since every
- slice is rewritten by construction;
- the introduced-defect differential needs a BEFORE text,
+slice is rewritten by construction;
+the introduced-defect differential needs a BEFORE text,
 and a from-scratch
- translation has none,
+translation has none,
 so that instrument would need rebuilding.
 
 ### Option C: fill coverage gaps first, then repair the completed draft
 
 Two phases.
 A coverage check finds source content represented nowhere in the
- target and translates it into place.
+target and translates it into place.
 The existing repair loop then runs over
- the completed draft.
+the completed draft.
 
 Pros:
- the trigger is a question about TEXT,
+the trigger is a question about TEXT,
 not a ratio,
 so no threshold has to be
- defended;
- the repair loop and every measurement built around it survive intact;
- degrades gracefully,
+defended;
+the repair loop and every measurement built around it survive intact;
+degrades gracefully,
 since a missed gap leaves a section exactly as it is
- today;
- the second phase sees a complete draft,
+today;
+the second phase sees a complete draft,
 which is the state all its instruments
- assume.
+assume.
 
 Cons:
- the coverage check is the cross-lingual absence question,
+the coverage check is the cross-lingual absence question,
 and that is precisely
- what produced five of round three's eight false positives,
+what produced five of round three's eight false positives,
 so the pipeline's
- correctness would rest on the hardest unsolved sub-problem in it;
- two model passes over everything;
- says nothing about pair 7.
+correctness would rest on the hardest unsolved sub-problem in it;
+two model passes over everything;
+says nothing about pair 7.
 
 ## Ranking
 
 B > C > A.
 
 **B over C** because C builds on the sub-problem that has already defeated this
- project once.
+project once.
 Deciding whether source content is represented anywhere in a
- translation is the same judgement that made five accepted issues false
- positives,
+translation is the same judgement that made five accepted issues false
+positives,
 and a coverage check that misses is invisible:
 the section simply
- stays untranslated and nothing reports it.
+stays untranslated and nothing reports it.
 B never asks that question.
 It
- replaces detection with selection,
+replaces detection with selection,
 and selection is built,
 measured,
 and
- auditable through its own telemetry.
+auditable through its own telemetry.
 
 **C over A** because C's trigger is a question about text and A's is a number.
- A's threshold has to be defended at exactly the boundary where misrouting costs
- most,
+A's threshold has to be defended at exactly the boundary where misrouting costs
+most,
 and the user has already rejected reasoning in those terms.
 C also fails
- softly where A fails loudly:
+softly where A fails loudly:
 a missed gap under C leaves today's behaviour,
- while a misclassified section under A sends a mostly-good translation into a
- stage that rewrites it wholesale.
+while a misclassified section under A sends a mostly-good translation into a
+stage that rewrites it wholesale.
 
 ## What has to be settled before any of this is built
 
@@ -468,7 +468,7 @@ a missed gap under C leaves today's behaviour,
 ## What the prototype did, run against pair 3
 
 `translate-probe` was run over the section whose entire English side is the
- heading.
+heading.
 All three editor models rendered it:
 
 ```text
@@ -481,57 +481,57 @@ hf:zai-org/GLM-4.7-Flash   14534 chars produced
 ```
 
 The output is a memorial essay in fluent English that preserves the structure
- the original carries:
+the original carries:
 the `其二：铃语` heading,
 `<h3 align = "center">`,
- `<p style="text-align: center;">`,
+`<p style="text-align: center;">`,
 `<Hexagon>`,
 `<details>`,
 `<summary>`,
 and
- `<DottedNumber n="二"/>` with its Chinese numeral intact as a component prop.
+`<DottedNumber n="二"/>` with its Chinese numeral intact as a component prop.
 Three voices of three were heard,
 and they agree closely on length.
 
 That is the thing the repair loop cannot produce at all.
 It is not evidence the
- output is GOOD:
+output is GOOD:
 nobody has read it against the original,
 the three renderings
- differ (`铃语` came back as both "Lingyu" and "The Bell's Whisper"),
+differ (`铃语` came back as both "Lingyu" and "The Bell's Whisper"),
 and one
- sample proves nothing about the corpus.
+sample proves nothing about the corpus.
 
 ### Two findings the run produced by failing first
 
 The FIRST attempt asked one call for the whole section and lost two voices of
- three,
+three,
 one to a six-minute timeout and one to schema-invalid output,
 then died
- on an uncaught deadline.
+on an uncaught deadline.
 Editors in this pipeline work on regions of median 75
- characters and at most 562,
+characters and at most 562,
 so that call was eight times larger than anything
- the stage has ever been asked for.
+the stage has ever been asked for.
 The second attempt succeeded on the same
- size,
+size,
 so the limit is load-dependent rather than hard,
 and a translate stage
- has to treat a large unit as a risk to manage rather than a size to assume.
+has to treat a large unit as a risk to manage rather than a size to assume.
 
 More structurally:
 `subdivideChunkPair` returned ONE slice for this section.
 Slicing is driven by the pairing,
 and with a single 22-character target block
- there is nothing to subdivide against,
+there is nothing to subdivide against,
 so the whole 4641-character section
- arrives as one unit precisely where the work is largest.
+arrives as one unit precisely where the work is largest.
 A translate stage
- needs subdivision driven by the SOURCE side.
+needs subdivision driven by the SOURCE side.
 This is a concrete requirement
- under every option,
+under every option,
 and it is invisible from the repair path because a section
- with a real translation always subdivides.
+with a real translation always subdivides.
 
 ### Read against the Chinese
 
@@ -586,8 +586,8 @@ What does not hold up:
 
 So the prototype clears the bar that matters most and fails on a name,
 which is
- the same class the declared-names rule already handles for subjects and does
- not yet handle for contributors.
+the same class the declared-names rule already handles for subjects and does
+not yet handle for contributors.
 
 ## The section aligner turned out to need this decision too
 
@@ -597,18 +597,18 @@ after `#71`'s aligner was measured against the pin.
 The aligner works.
 On `XingZ60` it pairs every section correctly,
 anchored by
- three headings whose Latin names match outright,
+three headings whose Latin names match outright,
 and it reports the two
- genuinely untranslated sections as UNPAIRED rather than placing them somewhere.
+genuinely untranslated sections as UNPAIRED rather than placing them somewhere.
 Today's proportional fallback slides all of that by two.
 
 Wiring it in is nonetheless blocked,
 and on this document's question rather than
- on any remaining code.
+on any remaining code.
 The pairable sections improve unambiguously.
 The unpaired ones need a destination,
 and both destinations available today are
- ones the pipeline handles badly:
+ones the pipeline handles badly:
 
 -   Pairing an unpaired section with an EMPTY target survives.
     `subdivideChunkPair` was run on exactly that and returned ONE slice carrying
@@ -631,41 +631,41 @@ and both destinations available today are
 
 Under option B both disappear,
 because an unpaired section is simply a slice
- whose existing translation is empty,
+whose existing translation is empty,
 and every slice is translated regardless.
 Under option C the coverage check is what fills it.
 Under option A the section is exactly the sparse case the classifier routes.
 
 So the aligner is a reason to settle this document sooner,
 not a separate
- decision.
+decision.
 The measurement is durable either way:
 it is recorded in `#71` and the
- tie-break defect it exposed is fixed and tested.
+tie-break defect it exposed is fixed and tested.
 
 ## What exists already
 
 `translate-wire.ts` and the `translate-probe` task are committed,
 called by
- nothing,
+nothing,
 and carry both policies the user settled on 2026-08-12:
 accurate
- translator additions are kept,
+translator additions are kept,
 and declared names are authoritative.
 The prompt
- offers the existing translation as evidence and as wording worth keeping where
- it is right,
+offers the existing translation as evidence and as wording worth keeping where
+it is right,
 never as the thing being corrected,
 which is the anchoring the
- introduced-defect probe was moved to the same day.
+introduced-defect probe was moved to the same day.
 
 ## The contributor-name gap, sized
 
 Added 2026-08-13.
 The prototype above fails on `铃语`,
 the essay's author,
- because the identity block declares the SUBJECT's names and not a
- contributor's.
+because the identity block declares the SUBJECT's names and not a
+contributor's.
 That gap is worth sizing before it is designed around.
 
 Searching the corpus for the pattern the prototype hit:
@@ -677,17 +677,17 @@ Searching the corpus for the pattern the prototype hit:
 
 The detection is pattern-specific,
 so a contributor named some other way would
- not be counted.
+not be counted.
 Taken as a lower bound,
 the exposure is one or two entries and
- roughly ten names.
+roughly ten names.
 
 So the gap is real and NARROW.
 It does not block option B:
 extending the
- declared-names block to contributors,
+declared-names block to contributors,
 or a rule that a heading of the form
- `其N：NAME` names a person rather than a topic,
+`其N：NAME` names a person rather than a topic,
 would cover the observed cases.
 
 ## `XingZ60` is carrying most of the hard cases at once
@@ -707,36 +707,36 @@ That single entry is:
     against 1.
 
 A fix aimed at `XingZ60` therefore addresses a disproportionate share of the
- known hard cases,
+known hard cases,
 which makes it attractive.
 
 The same fact is the warning:
 a design validated ONLY against `XingZ60` is
- fitted to one document.
+fitted to one document.
 `XIEPT2` is the useful second case,
 since it pairs
- correctly while still carrying genuine coverage gaps of 24 against 1,
+correctly while still carrying genuine coverage gaps of 24 against 1,
 18
- against 1 and 18 against 2,
+against 1 and 18 against 2,
 so it exercises the translate path without the
- alignment defect confounding it.
+alignment defect confounding it.
 
 ## What option B actually costs
 
 Measured 2026-08-13 over the 10 entries `pass13` had settled,
 by re-deriving
- slices with `subdivideChunkPair` at the pinned corpus SHA and reading the
- editor envelopes out of the artifacts.
+slices with `subdivideChunkPair` at the pinned corpus SHA and reading the
+editor envelopes out of the artifacts.
 
 The premise that needed checking is in option B's con list,
 "most expensive by
- far,
+far,
 a full translation per slice per editor model",
 and in the settle-first
- bullet,
+bullet,
 "B multiplies generation by the editor roster over every slice".
 Both
- read as though the editor is idle today.
+read as though the editor is idle today.
 It is not.
 
 ```text
@@ -759,95 +759,95 @@ It is not.
 
 So B costs 1.56 times the editor calls,
 each producing about 4.6 times more
- text,
+text,
 for 3.9 times the editor output volume.
 That is a real increase and it is
- nothing like a multiplication of the run.
+nothing like a multiplication of the run.
 
 The reason is that the current pipeline is ALREADY mostly-rewriting.
 The editor
- fires on 64% of slices,
+fires on 64% of slices,
 and those slices hold 75% of all slice text,
 so B's
- "every slice" adds 35 slices carrying a quarter of the text.
+"every slice" adds 35 slices carrying a quarter of the text.
 
 The 3.9x output figure is where B's real cost sits,
 and it comes from the SIZE
- of what is generated rather than from how often:
+of what is generated rather than from how often:
 a full slice averages 334
- characters against a repair envelope's 72.
+characters against a repair envelope's 72.
 
 ### What this does not measure
 
 Only the editor stage.
 The critic stage fans out to a six-model roster on every
- slice,
+slice,
 which is 582 calls over the same 97 slices,
 against the editor's 186.
 Panel,
 refiner and probe calls were not counted.
 So the editor is a MINORITY of
- pipeline calls,
+pipeline calls,
 and adding 117 of them is a small fraction of total traffic
- rather than 67% of it.
+rather than 67% of it.
 
 The 60% figure comes from 10 settled entries,
 which skew small:
 `Dethelly` at 24
- slices is the largest and the corpus contains much larger documents.
+slices is the largest and the corpus contains much larger documents.
 The slice
- counts are exact,
+counts are exact,
 the ratio is a sample.
 
 ### An unasked question that could invert the ranking
 
 Option B says the judges "choose per slice" among candidates,
 with the existing
- translation as one candidate.
+translation as one candidate.
 If selection decides quality per slice,
 it is not
- obvious the CRITIC stage is still needed at all:
+obvious the CRITIC stage is still needed at all:
 critics exist to find defects
- for an editor to repair,
+for an editor to repair,
 and B repairs nothing.
 
 Dropping critics would remove 582 calls and add 105,
 making B CHEAPER than the
- pipeline it replaces rather than more expensive.
+pipeline it replaces rather than more expensive.
 The redesign note does not say
- whether critics survive B,
+whether critics survive B,
 and the answer moves B from "most expensive by far"
- to "least expensive".
+to "least expensive".
 This should be settled before the cost con is weighed.
 
 It is a genuine open question rather than a recommendation:
 critics may still be
- wanted to inform the judges,
+wanted to inform the judges,
 and the transcribed-image class is a reason to keep
- a stage that reasons about the source,
+a stage that reasons about the source,
 since selection alone would have no
- evidence for preferring a translation that carries image-borne content.
+evidence for preferring a translation that carries image-borne content.
 
 ## The premise this note was written on does not hold
 
 Written 2026-08-14,
 after calibrating the coverage measure.
 This section CORRECTS "The options" and "Ranking",
- which were argued from a corpus that was believed to be widely untranslated.
+which were argued from a corpus that was believed to be widely untranslated.
 
 The block-count gap that opened this note counts a stub and a reformatted
- paragraph identically.
+paragraph identically.
 Of the 84 block-count gaps,
 68 carry a full translation,
 so the metric was
- measuring formatting as much as coverage.
+measuring formatting as much as coverage.
 
 Character ratio replaces it,
 and the corpus supplies its own band rather than
- taking the assumed zh-to-en range of 1.5 to 2.5,
+taking the assumed zh-to-en range of 1.5 to 2.5,
 which was wrong:
 a Chinese
- character carries roughly an English word.
+character carries roughly an English word.
 Measured over 254 aligned pairs with at least 80 source characters:
 
 ```text
@@ -872,77 +872,77 @@ which is 2.4%:
 The extreme stubs are one entry,
 but `cheonwoomaeng` is not,
 so this is not a
- single bad page.
+single bad page.
 The next four pairs sit at 1.32 to 1.42 and read as ordinary variation.
 
 That leaves a MEASURED GAP between 0.74 and 1.32 with nothing in it,
 which is
- what turns the threshold from a tuned number into a described one:
+what turns the threshold from a tuned number into a described one:
 a ratio of
- 1.0 says the translation carries fewer characters than the original,
+1.0 says the translation carries fewer characters than the original,
 and for a
- language pair whose median expansion is 2.94 that is a statement about text
- rather than a knob.
+language pair whose median expansion is 2.94 that is a statement about text
+rather than a knob.
 Half the median,
 1.47,
 would have been the natural line and is the wrong one:
- it sits above four pairs that are fine.
+it sits above four pairs that are fine.
 
 The expanded tail resolved too.
 Seventeen of the 18 pairs above 4x are in entries with no structure-mismatch
- finding,
+finding,
 several with identical block counts on both sides,
 so the ">4" bucket
- was an artifact of the guessed band.
+was an artifact of the guessed band.
 Five pairs do stand clear and remain unread:
 `Zha_Ke` 16.8x,
 `Mio` 10.5x,
- `shihai4h` 9.8x,
+`shihai4h` 9.8x,
 `zheermao101` 7.6x,
 `MizuharaNagisa` 6.6x.
 
 ### Revised ranking: A > C > B
 
 The ranking inverts because the thing being served shrank from "most of the
- corpus" to 2.4% of it,
+corpus" to 2.4% of it,
 while every option's cost stayed where it was.
 
 **A over C** because A's trigger is arithmetic on two character counts,
 computed
- at alignment time before any model call,
+at alignment time before any model call,
 and C's trigger is the cross-lingual
- absence question that produced five of round three's eight false positives.
+absence question that produced five of round three's eight false positives.
 A costs nothing and cannot be wrong about a section it does not route;
 C spends
- a model pass over the whole corpus to find six sections,
+a model pass over the whole corpus to find six sections,
 and a coverage check
- that misses is invisible,
+that misses is invisible,
 since the section simply stays untranslated.
 A's original con was that its threshold is a number someone has to defend.
 The measured gap answers it:
 any line between 0.74 and 1.32 routes exactly the
- same six sections,
+same six sections,
 so the choice inside that interval changes nothing.
 
 **C over B** because C keeps the repair loop and every instrument built around
- it,
+it,
 while B removes the BEFORE text that the introduced-defect differential
- needs and stakes the whole corpus on judges preferring good human translation
- to fluent machine translation,
+needs and stakes the whole corpus on judges preferring good human translation
+to fluent machine translation,
 which nothing has measured.
 Retranslating 248 sections that are already translated to serve 6 is the wrong
- trade at this ratio,
+trade at this ratio,
 and it is the trade B makes by construction.
 
 B keeps one advantage worth naming:
 it is the only option that answers a section
- whose translation is present,
+whose translation is present,
 fluent and WRONG,
 since detection by ratio and
- detection by absence both see such a section as covered.
+detection by absence both see such a section as covered.
 Nothing in the corpus has been shown to be that,
 so it is a hazard rather than a
- finding.
+finding.
 
 ### What A actually is, concretely
 
@@ -971,15 +971,15 @@ so it is a hazard rather than a
 
 The percentiles were computed under the forced aligner on 2026-08-13,
 and the
- aligner has changed since:
+aligner has changed since:
 `#74` corrected its scoring and its handling of
- asymmetric preambles.
+asymmetric preambles.
 Section pairing decides which characters are compared,
 so the band and the six
- under-covered pairs should be recomputed against the current pipeline before
- the line is written into code.
+under-covered pairs should be recomputed against the current pipeline before
+the line is written into code.
 The shape of the finding is unlikely to move,
 since the stubs are stubs under
- any pairing,
+any pairing,
 but the four near-line pairs are exactly the ones a pairing change
- could shift across it.
+could shift across it.

@@ -6,7 +6,7 @@ which lists every file of this record.
 ## What the ambiguous sections actually cost
 
 The blocker has been stated as "unpaired sections need a destination" without a
- size attached,
+size attached,
 which made it sound larger than it is.
 Measured:
 
@@ -25,12 +25,12 @@ Measured:
 
 So the destination decision governs 2.78% of the corpus,
 concentrated in three
- entries,
+entries,
 two of which the pipeline would decline entirely.
 
 That is small enough to change how blocked this is.
 The three candidate
- destinations can be ranked on their own merits rather than deferred to `#70`:
+destinations can be ranked on their own merits rather than deferred to `#70`:
 
 -   REPORT ONLY,
     doing no critic work on an ambiguous section.
@@ -73,31 +73,31 @@ Ranking:
 ROUTE > REPORT > POSITIONAL.
 
 ROUTE over REPORT because the goal document already decided that absent or
- broken input should still yield a translation,
+broken input should still yield a translation,
 and REPORT leaves two entries
- unserved when a translate stage would serve them.
+unserved when a translate stage would serve them.
 The gap between them is
- conditional rather than absolute:
+conditional rather than absolute:
 REPORT wins outright if no translate stage
- is built,
+is built,
 which is why this ranking is contingent on `#70` and the earlier
- blocking was not wrong,
+blocking was not wrong,
 only oversized.
 
 REPORT over POSITIONAL because POSITIONAL reintroduces exactly the defect under
- repair.
+repair.
 It guesses hardest where evidence is weakest,
 and `#71` recorded that a
- wrong pairing is worse than no pairing because it manufactures issues rather
- than skipping work.
+wrong pairing is worse than no pairing because it manufactures issues rather
+than skipping work.
 
 ## Attempt seven: the preamble as an empty-labelled unit, which now works
 
 Prototyped 2026-08-13 after the asymmetric-preamble finding.
 This SUPERSEDES
- the blast-radius figures in the correction of [attempt six](wire-the-heading-aligner-attempt-six-lexicographic-scoring.md),
+the blast-radius figures in the correction of [attempt six](wire-the-heading-aligner-attempt-six-lexicographic-scoring.md),
 which were measured with a
- naive offset adapter.
+naive offset adapter.
 
 ### The adapter
 
@@ -105,27 +105,27 @@ Build the alignable unit list as `(preamble ? [''] : []) ++ headings`.
 
 That makes UNIT INDEX EQUAL CHUNK INDEX by construction,
 because
- `chunkByHeadings` emits the preamble as chunk 0 and then one chunk per
- heading.
+`chunkByHeadings` emits the preamble as chunk 0 and then one chunk per
+heading.
 There is no offset arithmetic left to get wrong,
 and offset
- arithmetic is exactly what the previous adapter got wrong.
+arithmetic is exactly what the previous adapter got wrong.
 
 The preamble carries an EMPTY label.
 `headingAffinity` returns `0` against
- everything for it,
+everything for it,
 including against another empty label,
 and it returns a
- finite `0` rather than dividing by a zero token count,
+finite `0` rather than dividing by a zero token count,
 which was checked
- rather than assumed.
+rather than assumed.
 
 This is attempt TWO of [attempts one to five](wire-the-heading-aligner-prototype-attempts-one-to-five.md),
 which failed under scoring
- that could not withhold a pairing.
+that could not withhold a pairing.
 Attempt six can,
 and that is what makes the
- same adapter work now.
+same adapter work now.
 
 ### Blast radius, against production
 
@@ -142,71 +142,71 @@ and that is what makes the
 `Hangmster`,
 `yingying`,
 `interrgned` and `noname` now match production
- EXACTLY,
+EXACTLY,
 where the naive adapter reported all four as changed.
 That is the
- adapter defect gone rather than a scoring change.
+adapter defect gone rather than a scoring change.
 
 The reason is worth stating because it validates the design.
 `interrgned` and
- `noname` have UNEQUAL heading counts,
+`noname` have UNEQUAL heading counts,
 5v4 and 4v3,
 which is why aligning on
- headings alone refused everything.
+headings alone refused everything.
 Their CHUNK counts are equal,
 5v5 and 4v4,
- because the preamble makes up the difference.
+because the preamble makes up the difference.
 With equal unit counts and no
- evidence anywhere,
+evidence anywhere,
 the aligner pairs by position,
 which is what production
- does,
+does,
 so they agree.
 
 `Hangmster` is the case that a preamble-pairs-only-with-preamble rule would
- have lost:
+have lost:
 one heading-led Chinese chunk against one preamble English chunk.
 As units they are `['## ...']` against `['']`,
 one against one,
 so the pairing
- is forced and it is correct.
+is forced and it is correct.
 
 ### What it still refuses, and whether that is right
 
 `XIEPT2` is the whole remaining cost:
 8 source units against 9 target units,
- zero shared Latin tokens anywhere,
+zero shared Latin tokens anywhere,
 so nothing is forced and all 17 units come
- back ambiguous.
+back ambiguous.
 Production pairs its 8 sections and,
 per the inspection
- recorded in [the finding, options and ranking](wire-the-heading-aligner-the-finding-options-and-ranking.md),
+recorded in [the finding, options and ranking](wire-the-heading-aligner-the-finding-options-and-ranking.md),
 pairs them CORRECTLY.
 
 So the aligner refuses 8 pairings a human can verify are right.
 The affinity
- function cannot see it,
+function cannot see it,
 because the headings are translations rather than
- shared names,
+shared names,
 and the aligner is honest about that.
 
 Whether the refusal is a loss depends on what `XIEPT2` is.
 It is a PARTIAL
- TRANSLATION:
+TRANSLATION:
 6 of its sections have an empty target body.
 Pairing it
- "correctly" therefore hands the critics Chinese prose against bare English
- headings,
+"correctly" therefore hands the critics Chinese prose against bare English
+headings,
 which produces omission claims for content that genuinely was never
- translated.
+translated.
 That is the work `#69` decided should be a TRANSLATION rather than
- a repair.
+a repair.
 
 Read that way,
 refusing to pair `XIEPT2` and routing it to a translate stage is
- the right outcome rather than a regression,
+the right outcome rather than a regression,
 and it argues for ROUTE over
- REPORT in the destination ranking.
+REPORT in the destination ranking.
 
 ### Revised cost of the destination decision
 
@@ -214,7 +214,7 @@ The earlier sizing said 3 entries,
 20 sections,
 2 entries zeroed.
 With the
- preamble adapter it is 2 entries,
+preamble adapter it is 2 entries,
 21 units,
 and only `XIEPT2` reduced to zero.
 `XingZ60` keeps 12 of its 13 pairs and loses only the one that was wrong.
@@ -222,33 +222,33 @@ and only `XIEPT2` reduced to zero.
 ### `XIEPT2` settled: refusing it costs nothing
 
 The cost of attempt seven was stated as "refuses 8 pairings production gets
- right",
+right",
 hedged with "arguably".
 The hedge is removable,
 and this document has
- said two things about `XIEPT2` that needed reconciling:
+said two things about `XIEPT2` that needed reconciling:
 that it "pairs
- correctly",
+correctly",
 and that its figures are "not quotable".
 Both are true and they
- are about different questions.
+are about different questions.
 
 PRODUCTION PAIRS IT CORRECTLY.
 Dumped pair by pair,
 all eight are genuine
- translations of each other:
+translations of each other:
 经历 with Experience,
 遇见 with Meeting,
 阴影 with
- Shadow,
+Shadow,
 事故 with Accident,
 送行 with Farewell,
 未来？ with Future?,
 梦醒 with
- Fact,
+Fact,
 and the postscript with Postscript.
 The `sections-merged` finding folded
- the target preamble into pair 0,
+the target preamble into pair 0,
 and everything after it lines up.
 
 AND EVERY ONE OF THOSE PAIRS IS EMPTY ON THE ENGLISH SIDE:
@@ -266,24 +266,24 @@ AND EVERY ONE OF THOSE PAIRS IS EMPTY ON THE ENGLISH SIDE:
 
 The two pairs that technically carry target text carry 7 characters,
 which is a
- to-do marker,
+to-do marker,
 and 75,
 which is a contributor credit.
 The entry is 6994 source
- characters against 82 target characters.
+characters against 82 target characters.
 
 So `XIEPT2` is not a translation with alignment trouble.
 It is an UNTRANSLATED
- document with headings.
+document with headings.
 Every one of its eight correct pairings would hand the
- critics Chinese prose against nothing and collect omission claims for content
- that was never written,
+critics Chinese prose against nothing and collect omission claims for content
+that was never written,
 which is exactly the work `#69` decided should be a
- translation rather than a repair.
+translation rather than a repair.
 
 REFUSING IT THEREFORE COSTS NOTHING.
 The coverage the aligner gives up is
- coverage that produces noise.
+coverage that produces noise.
 
 That removes the last hedge from attempts six and seven together:
 
@@ -294,9 +294,9 @@ That removes the last hedge from attempts six and seven together:
 
 The destination decision still stands,
 because with no translate stage
- `XIEPT2` gets nothing rather than getting translated.
+`XIEPT2` gets nothing rather than getting translated.
 But the decision is now
- about ONE untranslated document,
+about ONE untranslated document,
 not about losing correct work,
 and it argues
- ROUTE over REPORT more strongly than before.
+ROUTE over REPORT more strongly than before.

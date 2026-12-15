@@ -16,7 +16,7 @@ Its cursor documents the intent directly
 (`package/forbidden-strings/core/src/parse/cursor.rs`,
 `skip_ignorable`):
 "verbose mode is always on,
- so a rule may span many lines and carry
+so a rule may span many lines and carry
 first-column comment lines."
 The rule file format was the only thing preventing exactly that:
 `parse_patterns` (`package/forbidden-strings/cli/src/rule/frx/format.rs`)
@@ -42,7 +42,7 @@ and per-alternative comments inside a large alternation were impossible.
 ## The format
 
 Outside a block,
- classification is unchanged with one addition:
+classification is unchanged with one addition:
 
 - Blank line,
    or line whose first non-whitespace byte is `#`:
@@ -130,7 +130,7 @@ Order is therefore:
 3.  Only then rewrite any live rule file in block form.
 
 Until step 3,
- block form must not appear in any live rule file.
+block form must not appear in any live rule file.
 
 ## Payoff and relationships
 

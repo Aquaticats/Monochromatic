@@ -1,10 +1,10 @@
 # Run the Garage bisync when files change: design in progress
 
 Status:
- agent-drafted during a grilling session that started 2026-11-25T17:04:57-05:00;
- not reviewed,
- not approved by the owner,
- not final.
+agent-drafted during a grilling session that started 2026-11-25T17:04:57-05:00;
+not reviewed,
+not approved by the owner,
+not final.
 Nothing in this file is decided until the owner answers the open questions it lists.
 
 ## Current design, as settled at 2026-11-25T20:41:14-05:00

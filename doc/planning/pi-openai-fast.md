@@ -4,17 +4,17 @@
 
 Design interview requested with `/grill-me`.
 The user answered "Confirm."
- to the complete design and request-only backend contract.
+to the complete design and request-only backend contract.
 Implementation and verified global replacement are now authorized.
 This document tracks the accepted requirements,
- evidence,
- and implementation progress.
+evidence,
+and implementation progress.
 
 An additional `/grill-me` interview requested support for the non-legacy `openai` sign-in.
 The original confirmation applies to the delivered Codex extension.
 The user subsequently answered "Yes."
- to Q9,
- confirming the minimal additive design and authorizing the additional native provider mapping.
+to Q9,
+confirming the minimal additive design and authorizing the additional native provider mapping.
 
 ## Requested behavior
 
@@ -24,11 +24,11 @@ The user subsequently answered "Yes."
 - Correct misunderstandings about pi before implementing.
 
 Virtual models mean pi's native `pi.registerVirtualModel()` entries,
- not just a physical provider with companion model IDs.
+not just a physical provider with companion model IDs.
 Each selection ultimately uses an existing upstream Codex model ID.
 The user accepted Codex-login-only authentication,
- opt-in fast companions,
- and global replacement of the incumbent extension after verification.
+opt-in fast companions,
+and global replacement of the incumbent extension after verification.
 
 ## Existing environment
 
@@ -66,16 +66,16 @@ Read-only research completed in separate evidence notes:
 [provider research](pi-openai-fast-provider-research.md)
 and [service research](pi-openai-fast-service-research.md).
 The main agent inspected the incumbent source and relevant native types and implementations,
- corrected physical-versus-virtual terminology,
- and ran disposable fixture probes.
+corrected physical-versus-virtual terminology,
+and ran disposable fixture probes.
 
 ## Interview frontier
 
 ### Accepted round-one answers
 
 The user answered `Q1 A`,
- `Q2 A`,
- and `Q3 A`.
+`Q2 A`,
+and `Q3 A`.
 
 - Authentication:
    reuse the existing Codex login;
@@ -89,13 +89,13 @@ The user answered `Q1 A`,
    Check migration implications and competing hooks before replacement.
 
 These answers settle requirements,
- not the complete implementation design.
+not the complete implementation design.
 The user subsequently confirmed shared understanding of the complete design in Q7.
 
 ### Accepted round-two answers
 
 The user answered `Q4 A` and `Q5 A`,
- with a correction to the registration proposal.
+with a correction to the registration proposal.
 
 - Leave `enabledModels` unchanged during installation.
 - Register fast companions for every base Codex model pi registers,
@@ -116,11 +116,11 @@ The user answered Q6:
 "Don't need any."
 
 Do not add selection indicators,
- footer widgets,
- request-status notifications,
- or a served-tier reporting UI.
+footer widgets,
+request-status notifications,
+or a served-tier reporting UI.
 The virtual models still need distinct selectable identities,
- but no additional feedback feature is requested.
+but no additional feedback feature is requested.
 Normal internal logging requirements remain in effect.
 
 ## Local selection evidence
@@ -136,9 +136,9 @@ A disposable fixture probe called the real `resolveModelPatterns()` implementati
 The probe also called the real `scoreModelSpeed()` from
 `package/pi-shared/model-selection/src/speed-signals.ts`.
 The ordinary fixture scored `0`;
- the fixture with a `-fast` suffix and `Fast` display-name suffix scored `90`.
+the fixture with a `-fast` suffix and `Fast` display-name suffix scored `90`.
 These scores are local name heuristics,
- not measured backend speed.
+not measured backend speed.
 `package/pi-plugin/auto-mode/src/budget-model.ts` uses that scoring to sort eligible automatic judge candidates.
 
 The first-round wording that opt-in always requires explicit selection was incomplete:
@@ -147,19 +147,19 @@ Scope inclusion and auxiliary-selection eligibility must also be considered.
 No aliases have been implemented or added to the user's scope.
 
 Independent Advisor review identified the same boundary and highlighted session migration,
- transport preservation,
- authentication refresh,
- and requested-versus-served tier observability.
+transport preservation,
+authentication refresh,
+and requested-versus-served tier observability.
 
 ## Verified pi distinctions
 
 The incumbent `pi-openai-codex-fast@0.0.17` registers physical companions,
- not native virtual models,
- and uses a manually maintained allowlist.
+not native virtual models,
+and uses a manually maintained allowlist.
 Native virtual routing returns physical model,
- thinking level,
- and optional state;
- it has no request-options return channel.
+thinking level,
+and optional state;
+it has no request-options return channel.
 Pi resolves the physical target from the catalog and discards changes to a cloned route target.
 
 A disposable `ModelRuntime` fixture verified:
@@ -170,14 +170,14 @@ A disposable `ModelRuntime` fixture verified:
 - A cloned target's changed API and an extra route `serviceTier` value do not reach the resolved request.
 
 A second probe invoked the real native Codex adapter,
- with synthetic authentication and a payload callback that stopped before networking.
+with synthetic authentication and a payload callback that stopped before networking.
 The full native stream constructed `service_tier: "priority"`.
 Native `streamSimple` discarded an extra top-level `serviceTier` value during option conversion.
 The exported `buildBaseOptions()` preserved the abort signal,
- `transport: "auto"`,
- and session ID.
+`transport: "auto"`,
+and session ID.
 These are offline construction and routing probes,
- not a completed extension or live backend verification.
+not a completed extension or live backend verification.
 
 ## Accepted implementation design
 
@@ -212,22 +212,22 @@ These are offline construction and routing probes,
    then replace the incumbent globally without loading conflicting physical and virtual identities together.
 
 The filter probe establishes availability-list exclusion,
- not invisibility in every registry API or host display.
+not invisibility in every registry API or host display.
 Provider composition,
- OAuth reuse,
- request dispatch,
- refresh synchronization,
- session recovery,
- reasoning,
- tool calls,
- accounting,
- and transport behavior need candidate verification.
+OAuth reuse,
+request dispatch,
+refresh synchronization,
+session recovery,
+reasoning,
+tool calls,
+accounting,
+and transport behavior need candidate verification.
 Independent Advisor review required those checks and warned against global mutable fast-state tagging.
 
 ## Backend contract and remaining evidence gaps
 
 The extension's intended guarantee is requesting `service_tier: "priority"`,
- not guaranteed acceleration or confirmed priority execution.
+not guaranteed acceleration or confirmed priority execution.
 Do not silently fall back to a different model or tier after a rejection.
 A server-side outcome is distinct from client fallback.
 
@@ -235,10 +235,10 @@ A server-side outcome is distinct from client fallback.
 A [pi maintainer comment][pi-fast-comment] questioned Fast effectiveness in non-Codex harnesses.
 Neither source establishes this login's current backend behavior through pi.
 Actual acceptance,
- served-tier interpretation,
- latency,
- entitlement,
- and quota consumption have not been measured here.
+served-tier interpretation,
+latency,
+entitlement,
+and quota consumption have not been measured here.
 The user does not want a reporting UI or compatibility catalog to manage those uncertainties.
 
 ## Verification obligations after confirmation
@@ -272,8 +272,8 @@ The user does not want a reporting UI or compatibility catalog to manage those u
 ## Design-stage verification
 
 The scoped `mise run lint:markdown` command passed for this plan,
- both research notes,
- and [the troubleshooting record](../troubleshooting/pi-virtual-priority-options.md).
+both research notes,
+and [the troubleshooting record](../troubleshooting/pi-virtual-priority-options.md).
 Local renderer tests passed for those documents and confirmed that the embedded troubleshooting harnesses
 match the executed scratch programs.
 The routing and native-adapter fixture tests passed without live inference.
@@ -281,10 +281,10 @@ The routing and native-adapter fixture tests passed without live inference.
 Independent reviews were used to check selection-consent boundaries
 and the proposed native virtual routing architecture.
 At the design-stage checkpoint,
- no extension source,
- global settings,
- default model,
- or enabled-model scope had been changed.
+no extension source,
+global settings,
+default model,
+or enabled-model scope had been changed.
 Implementation began only after Q7 confirmation.
 
 ## Implementation progress
@@ -322,69 +322,69 @@ Implementation began only after Q7 confirmation.
    Commit `a2b216772` records that dependency prerequisite and the authorization.
 
 The initial package build passed;
- subsequent test-fixture typing and assertion issues were corrected.
+subsequent test-fixture typing and assertion issues were corrected.
 The current build,
- type check,
- complete offline suite,
- lint,
- and extension-host verification all pass against pi `1.0.0`.
+type check,
+complete offline suite,
+lint,
+and extension-host verification all pass against pi `1.0.0`.
 Native adapter readiness now uses an explicit side-effect-free auth check.
 Host investigation found that provider-scoped availability does not populate its auth snapshot,
- and availability-only refresh can be superseded by registration-triggered cached refreshes.
+and availability-only refresh can be superseded by registration-triggered cached refreshes.
 The fixture now awaits `ModelRuntime.refresh({ allowNetwork: false })`,
- matching real CLI initialization.
+matching real CLI initialization.
 That readiness control passed and native request,
- auth,
- history,
- tool,
- and overflow-recognition scenarios reached their intended boundaries.
+auth,
+history,
+tool,
+and overflow-recognition scenarios reached their intended boundaries.
 Independent review corrected catalog inventories,
- native wrapper reference identity,
- and raw-code-versus-message assertions without weakening the request contract.
+native wrapper reference identity,
+and raw-code-versus-message assertions without weakening the request contract.
 
 The guarded `verify:live` task passed through the real pi CLI for ordinary and fast Luna selections.
 Both returned the expected marker.
 Captured native request metadata used the original `gpt-6-luna` ID,
- with priority only for the fast selection.
+with priority only for the fast selection.
 The verifier used disposable settings and the existing access token through an environment override,
- without copying or refreshing the real credential store.
+without copying or refreshing the real credential store.
 This proves live request intent and response handling,
- not acceleration or live OAuth refresh.
+not acceleration or live OAuth refresh.
 The recursion-rejection control also emitted the expected `LiveVerificationError` before credential access.
 Allowed/rejected disposable fixtures and a removed-guard scratch control passed,
- showing the guard assertion depends on the guard.
+showing the guard assertion depends on the guard.
 
 Global replacement has been performed using the native pi package commands.
 The old `npm:pi-openai-codex-fast` declaration and npm package were removed.
 The repository replacement is now declared as a native relative local path.
 The installation task's non-package settings comparison passed.
 Its initial absolute-path assertion then failed before comparing unrelated package declarations;
- that assertion was corrected using native source/path semantics.
+that assertion was corrected using native source/path semantics.
 Do not claim that the interrupted comparison verified the original unrelated-package baseline.
 
 Native npm uninstall reported changing 80 packages and removing the incumbent.
 Its log identifies affected active npm extensions,
- including process management,
- provider integrations,
- Radius,
- subagents,
- and BTW.
+including process management,
+provider integrations,
+Radius,
+subagents,
+and BTW.
 This is dependency reconciliation,
- not proof that versions remained unchanged.
+not proof that versions remained unchanged.
 No `npm audit fix` was run.
 The reported audit summary was 14 vulnerabilities:
- 1 low,
- 2 moderate,
- and 11 high.
+1 low,
+2 moderate,
+and 11 high.
 
 The installed replacement passed ordinary and fast Luna requests through native package discovery.
 A subsequent probe preserved package filters and exercised a rebased relative declaration.
 Disposable installation controls passed for string and versioned filtered-object incumbents.
 They retained non-package settings and unrelated package declarations.
 Relative native discovery controls passed for allowed,
- disabled,
- wrong,
- and missing package declarations.
+disabled,
+wrong,
+and missing package declarations.
 All active affected npm package factories loaded without extension errors in credential-free offline state.
 This does not constitute complete behavioral testing of those other extensions.
 
@@ -392,21 +392,21 @@ This does not constitute complete behavioral testing of those other extensions.
 
 The user reported that pi updated to `1.0` before global installation.
 Installed package probes found coding-agent and pi-ai `1.0.0`,
- and the new package's peer links now point to those versions.
+and the new package's peer links now point to those versions.
 The native virtual routing,
- custom-provider,
- and extension contracts remain present in the installed 1.0 documentation and declarations.
+custom-provider,
+and extension contracts remain present in the installed 1.0 documentation and declarations.
 The current package build,
- type check,
- and complete offline tests passed on pi `1.0.0` without a source compatibility change.
+type check,
+and complete offline tests passed on pi `1.0.0` without a source compatibility change.
 Lint completed with zero warnings and zero errors across 46 files.
 Both ordinary and fast live probes passed on `1.0.0`,
- including native installed-package discovery.
+including native installed-package discovery.
 The original model ID was retained;
- only fast requests supplied priority.
+only fast requests supplied priority.
 This does not establish acceleration.
 Earlier `0.99.2` evidence is historical,
- not proof for the updated host.
+not proof for the updated host.
 
 A fresh `pnpm-lock.yaml` modification appeared with the upgrade and is concurrent work.
 Do not stage it as an extension source change.
@@ -415,11 +415,11 @@ Do not stage it as an extension source change.
 
 An unsupported usage estimate was retracted after the user's correction.
 Task completion is determined by accepted requirements and verification,
- not an unmeasured token or context count.
+not an unmeasured token or context count.
 
 Proposed `AGENTS.md` tightening:
- replace `QJ1` with the following wording,
- retaining its measurement requirement and adding an explicit completion boundary:
+replace `QJ1` with the following wording,
+retaining its measurement requirement and adding an explicit completion boundary:
 
 > QJ1:
 > Measure sizes,
@@ -444,21 +444,21 @@ Proposed `AGENTS.md` tightening:
 
 Implementation and global replacement are complete on pi `1.0.0`.
 Build,
- types,
- lint,
- offline tests,
- native extension verification,
- live ordinary/priority probes,
- and disposable installation/discovery controls passed.
+types,
+lint,
+offline tests,
+native extension verification,
+live ordinary/priority probes,
+and disposable installation/discovery controls passed.
 Rendered documentation and the exact embedded installation reproduction also passed.
 The scoped Markdown check passed after semantic line-wrap corrections.
 
 Restart pi to load the replacement,
- then select `openai-codex-fast/<model-id>` in its normal model picker.
+then select `openai-codex-fast/<model-id>` in its normal model picker.
 Defaults and exact enabled-model scope were retained.
 Native npm removal reconciled other dependencies;
- affected active factories loaded successfully,
- but their complete behavior was not audited.
+affected active factories loaded successfully,
+but their complete behavior was not audited.
 The verification limits remain explicit.
 
 ## Non-legacy OpenAI sign-in interview
@@ -468,17 +468,17 @@ The verification limits remain explicit.
 The user requested that the existing extension also map the new OpenAI provider sign-in.
 Treat this as additive:
 retain `openai-codex-fast/<model-id>` routing to its original legacy provider,
- and propose `openai-fast/<model-id>` routing to the native `openai` provider.
+and propose `openai-fast/<model-id>` routing to the native `openai` provider.
 Do not silently repoint saved legacy selections or copy credentials between providers.
 
 Retain the accepted native virtual-model design,
- unchanged defaults and model scopes,
- original-provider authentication ownership,
- no extra selection UI,
- no compatibility allowlist,
- and no model or tier fallback.
+unchanged defaults and model scopes,
+original-provider authentication ownership,
+no extra selection UI,
+no compatibility allowlist,
+and no model or tier fallback.
 The guarantee remains requesting priority,
- not demonstrated acceleration or confirmed served priority.
+not demonstrated acceleration or confirmed served priority.
 
 ### Installed-source evidence
 
@@ -504,11 +504,11 @@ Within `package/pi-plugin/openai-fast/node_modules/@earendil-works/pi-ai/dist/`:
    not backend priority support through the new sign-in.
 
 The extension currently hardcodes the legacy source,
- companion namespace,
- and Codex transport in `src/constants.ts`,
- `src/original-dispatch.ts`,
- `src/priority-target.ts`,
- and `src/priority-stream.ts`.
+companion namespace,
+and Codex transport in `src/constants.ts`,
+`src/original-dispatch.ts`,
+`src/priority-target.ts`,
+and `src/priority-stream.ts`.
 Changing only the provider string would not preserve the new native request path.
 
 ### Accepted authentication-scope answer
@@ -521,18 +521,18 @@ The user answered `Q8 B`:
 
 Both native ChatGPT sign-in and API-key authentication may back `openai-fast` requests.
 Delegate to the native provider without authentication-method restrictions,
- copied credentials,
- billing logic,
- or a separate API-key verification campaign.
+copied credentials,
+billing logic,
+or a separate API-key verification campaign.
 
 The subscription-only recommendation is rejected.
 The suggestion that supporting both methods requires dedicated API-key billing verification is superseded
 by the user's explicit constraint.
 Normal scoped build,
- lint,
- type,
- test,
- and consumer-host checks remain part of implementation verification.
+lint,
+type,
+test,
+and consumer-host checks remain part of implementation verification.
 
 ### Confirmed minimal additive design
 
@@ -557,7 +557,7 @@ Normal scoped build,
 
 Independent Advisor review confirmed that final shared-understanding confirmation was the sole remaining frontier.
 The user answered "Yes."
- to Q9 and authorized this design.
+to Q9 and authorized this design.
 The original provider identity must survive dispatch.
 Ordinary regression checks do not require a separate live API-key or billing campaign.
 
@@ -585,40 +585,40 @@ Ordinary regression checks do not require a separate live API-key or billing cam
 
 The scoped `mise run lint:markdown -- doc/planning/pi-openai-fast.md` check passed.
 A local `marked` render confirmed the interview headings,
- companion identity code spans,
- preserved reference link,
- and absence of unintended emphasis or tables in the added section.
+companion identity code spans,
+preserved reference link,
+and absence of unintended emphasis or tables in the added section.
 The initial provider mapping is committed in `1ed0a2517`.
 Its package-scoped build and type check passed before the new native-provider regression fixture was added.
 The additional fixture exercises native request construction,
- source-bound authentication delegation,
- equal upstream IDs across providers,
- caller overrides,
- and ordinary/priority separation without external HTTP.
+source-bound authentication delegation,
+equal upstream IDs across providers,
+caller overrides,
+and ordinary/priority separation without external HTTP.
 The first full test run passed the new native dispatch and direct-stream checks,
- plus the existing legacy scenarios.
+plus the existing legacy scenarios.
 The configured-catalog test failed because its exact-equality assertion
 did not account for native optional-property normalization.
 It now compares the configured model's declared metadata after resolving its identity.
 The first lint run reported declaration,
- foreign-boundary,
- documentation,
- and formatting findings;
- these are being corrected without rule changes.
+foreign-boundary,
+documentation,
+and formatting findings;
+these are being corrected without rule changes.
 A disposable CLI startup check now exercises the built default factory rather than manual registration.
 Installed `openai-responses.js:177` confirms that native simple streaming uses `buildBaseOptions`,
- passes through `toolChoice`,
- and converts clamped reasoning into `reasoningEffort`.
+passes through `toolChoice`,
+and converts clamped reasoning into `reasoningEffort`.
 The shared priority bridge retains that conversion;
- the new host assertions check serialized high reasoning and exact default/scope preservation.
+the new host assertions check serialized high reasoning and exact default/scope preservation.
 The rebuilt package type check passed.
 Source lint then passed with zero warnings and zero errors across 48 files.
 The native catalog inventory found 44 `openai` chat models,
- all using `openai-responses`,
- and 9 legacy models,
- all using `openai-codex-responses`.
+all using `openai-responses`,
+and 9 legacy models,
+all using `openai-codex-responses`.
 This verifies the installed default catalog,
- not arbitrary user overrides.
+not arbitrary user overrides.
 
 The CLI startup fixture discovered both namespaces but also exposed the repository logger's warning:
 `3328 startup records dropped before a backend verified (buffer cap 10000)`.
@@ -627,21 +627,21 @@ Its startup buffer holds records until asynchronous sink verification settles.
 The default extension factory now awaits its tagged logger's existing `flush()` before synchronous catalog registration.
 This retains logging rather than suppressing stderr or raising the buffer limit.
 The committed fixture failed before this lifecycle correction;
- the corrected startup result is pending.
+the corrected startup result is pending.
 
 A reasoning assertion was corrected to check the exact `reasoning.effort` property,
- without rejecting native `reasoning.summary: "auto"`.
+without rejecting native `reasoning.summary: "auto"`.
 The corrected package-scoped build,
- type check,
- complete offline suite,
- and source lint passed.
+type check,
+complete offline suite,
+and source lint passed.
 The real CLI startup check now discovers both companion namespaces without stderr diagnostics.
 Scoped Markdown lint and local rendered-document checks passed.
 A read-only global settings probe confirmed that the installed relative declaration
 still resolves to this local package.
 No reinstall,
- real authentication change,
- or personal settings edit was needed.
+real authentication change,
+or personal settings edit was needed.
 The final `mise run //package/pi-plugin/openai-fast:verify:extension` task also passed.
 The rebuilt installed local package is ready for pi reload or restart.
 No live new-provider verification has been performed.
@@ -650,7 +650,7 @@ No live new-provider verification has been performed.
 
 The user reported that a fast virtual provider remains visible when its own base provider is unconfigured.
 This is a defect in the extension's readiness declaration,
- not a request to restrict authentication methods or change billing behavior.
+not a request to restrict authentication methods or change billing behavior.
 
 A committed CLI matrix in `d60df7fae` reproduces the symptom in disposable homes:
 
@@ -664,8 +664,8 @@ A committed CLI matrix in `d60df7fae` reproduces the symptom in disposable homes
    both fast providers incorrectly appear.
 
 The reproduction command rebuilds the package,
- checks types,
- and runs `startup.unit.test.ts` through the scoped task.
+checks types,
+and runs `startup.unit.test.ts` through the scoped task.
 Inherited provider credentials are excluded from the child environment.
 
 Installed pi-ai `dist/models.js:262` authenticates providers before applying availability filters.
@@ -675,8 +675,8 @@ Fresh CLI homes disprove stale user cache as the cause of the startup symptom.
 
 The correction will make adapter availability depend on a fresh native source-only check.
 Startup will use pi's native authentication/configuration handling;
- after session binding,
- the active registry will own that check.
+after session binding,
+the active registry will own that check.
 Request authentication remains in the original provider.
 No fast credential will be copied or stored.
 
@@ -692,42 +692,42 @@ Readiness gating is committed in `bea0d23af`.
 The original CLI matrix now passes all configured/unconfigured cases.
 Both startup and bound-session checks query source-only chat availability using native authentication handling.
 The startup check uses the original native auth path;
- the bound check uses the active registry,
- so custom in-memory credentials and runtime configuration remain host-owned.
+the bound check uses the active registry,
+so custom in-memory credentials and runtime configuration remain host-owned.
 Metadata-only catalog bootstrap stays credential-free.
 
 The expanded fixtures cover stored OAuth,
- stored API keys,
- environment keys,
- configuration keys,
- command-backed keys without execution,
- and source logout/reconfiguration.
+stored API keys,
+environment keys,
+configuration keys,
+command-backed keys without execution,
+and source logout/reconfiguration.
 The expanded CLI matrix passed stored OAuth,
- stored API keys,
- environment keys,
- configuration keys,
- and command-backed keys without executing the command or changing auth-file bytes.
+stored API keys,
+environment keys,
+configuration keys,
+and command-backed keys without executing the command or changing auth-file bytes.
 The full suite exposed a stale logout assertion:
- after availability is correctly removed,
- pi rejects the stale virtual route with `which has no credentials`
- before reaching original-provider request authentication.
+after availability is correctly removed,
+pi rejects the stale virtual route with `which has no credentials`
+before reaching original-provider request authentication.
 The assertion now checks that native routing diagnostic and still forbids dispatch or fallback.
 Lint findings were resolved with native callback return-type aliases,
- explicit fixture scope,
- literal-space parsing of CLI columns,
- and declaration formatting,
- without suppressions or rule changes.
+explicit fixture scope,
+literal-space parsing of CLI columns,
+and declaration formatting,
+without suppressions or rule changes.
 The fresh rebuilt package type check,
- complete offline suite,
- and source lint passed.
+complete offline suite,
+and source lint passed.
 The bound-session tests verify disappearance after source logout,
- independent native/legacy visibility,
- and reappearance after source credentials are restored.
+independent native/legacy visibility,
+and reappearance after source credentials are restored.
 The final extension-host task also passed.
 The source-configuration visibility correction is complete.
 Scoped Markdown lint and rendered checks passed for the package README,
- planning record,
- and troubleshooting record.
+planning record,
+and troubleshooting record.
 The source trace and verified credential matrix are documented in
 [the troubleshooting record](../troubleshooting/pi-virtual-priority-options.md#pi-10-fast-providers-remain-visible-without-source-configuration).
 

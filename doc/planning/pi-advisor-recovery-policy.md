@@ -2,14 +2,14 @@
 
 Status:
 options A to D accepted for issue tracking;
- option F refined and confirmed during the #413 design interview;
- option E rejected.
+option F refined and confirmed during the #413 design interview;
+option E rejected.
 
 ## Goal
 
 Increase review completion across variable providers without silently replacing an explicit model,
- imposing a global context cap,
- or giving each retry a fresh deadline.
+imposing a global context cap,
+or giving each retry a fresh deadline.
 
 ## Constraints
 
@@ -23,7 +23,7 @@ Increase review completion across variable providers without silently replacing 
 
 The continued-session Qwen request tokenized to `172314` input tokens.
 Adding the configured `16384` output reserve produced `188698`,
- below the documented `262144` context.
+below the documented `262144` context.
 That one HTTP 400 does not establish a stable context ceiling.
 The same session also had larger successful Luna and Spark requests than later failed requests.
 
@@ -167,12 +167,12 @@ No implementation issue should be opened.
 Advisor retains Pi's model-aware compaction context instead of guessing which evidence belongs to the current task.
 
 The rejected policy would have sent the latest compaction summary,
- current task evidence,
- relevant diff,
- and recent messages instead of the complete compacted session.
+current task evidence,
+relevant diff,
+and recent messages instead of the complete compacted session.
 Its possible relevance and input savings do not outweigh the risk of omitting a requirement,
- earlier decision,
- or cross-task dependency.
+earlier decision,
+or cross-task dependency.
 A trustworthy evidence packet would require provenance that the current session model does not provide.
 
 ## Option F: Delayed default reviews with bounded collection
@@ -232,10 +232,10 @@ Ranking:
 A > B > C > D > F.
 
 A ranks over B because same-model recovery helps explicit and default calls,
- while B helps only default selection.
+while B helps only default selection.
 B ranks over C because observed provider variability caused manual switching even when requests fit documented windows.
 C ranks over D because correct context negotiation can prevent failures,
- while D primarily exposes them.
+while D primarily exposes them.
 D ranks over F because attempt evidence
 and progress improve every review without the duplicate provider spend of hedging.
 
@@ -249,8 +249,8 @@ and progress improve every review without the duplicate provider spend of hedgin
 6.  Keep overlap opt-in and use recorded attempt evidence before tuning launch or collection timing.
 
 Accepted work is tracked by the attempt ledger and usage issue (`#408`),
- health-aware selection (`#409`),
- context negotiation (`#410`),
- progress rendering (`#411`),
- failure-aware same-model recovery (`#412`),
- and opt-in hedging (`#413`).
+health-aware selection (`#409`),
+context negotiation (`#410`),
+progress rendering (`#411`),
+failure-aware same-model recovery (`#412`),
+and opt-in hedging (`#413`).

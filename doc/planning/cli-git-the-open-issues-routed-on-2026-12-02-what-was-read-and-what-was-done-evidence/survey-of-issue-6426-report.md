@@ -1,11 +1,11 @@
 # Report: what `main` does for each finding of issue 6426
 
 Status:
- unapproved,
- non-final.
+unapproved,
+non-final.
 The owner declares completion.
 This round read only:
- no file of the repository was changed,
+no file of the repository was changed,
 nothing was built,
 no test was run,
 and no guest,
@@ -17,7 +17,7 @@ and the reading below is the one that was in hand at the pause,
 rechecked against `main` as it stands after the merge.
 
 Worktree:
- `pi-survey-what-main-does-for-each-finding-of-issue-6426-on-held-push-and-landing-branches`,
+`pi-survey-what-main-does-for-each-finding-of-issue-6426-on-held-push-and-landing-branches`,
 branch `docs/survey-what-main-does-for-each-finding-of-issue-6426-on-held-push-and-landing-branches`,
 merged to `origin/main` at `dd69785fda6d15d4b3c0c6618b4358345e81b6d1`
 (2026-12-02T09:56:31-05:00).
@@ -25,7 +25,7 @@ The reading was taken at `main` `22fbd921e8989592023498933777bc5b9684f594`
 (2026-12-02T08:03:56-05:00),
 and the merge brought 32 commits and then four more.
 A diff of the folders and files every verdict here rests on,
- from the reading to the merge,
+from the reading to the merge,
 prints two files,
 `worktree_clone_forced_removal/the_holders_a_forced_removal_hands_over.rs` and
 `landing/service_index_machine_tests.rs`,
@@ -267,29 +267,29 @@ as the comment itself said it had not covered each path.
 - `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6426-report.md`
 
 The measures and logs a reader of these needs are in the same `keep/` folder:
- `issue-6426-body.md`
- (the issue's body as `gh` printed it),
- `issue-6426-comment.md`
- (its one comment),
- `issue-6426.txt`
- (`gh issue view 6426 --comments`),
- `issue-6426.json`
- (its title,
- dates,
- state,
- labels and comment count),
- `branch-52701-tests.rs`
- (the branch's control file read whole),
- `check-quotes.py`
- (the script that checks every quotation and cited line of `table.md` against its file;
- its last run,
- after the merge,
- is `check-quotes-output.txt` and reported `{"checked": 149, "failures": []}`),
- `check-quotes-output.txt`,
- `fix-line-breaks.py`
- (the script that joined the line pairs the linter's `markdown/semantic-line-breaks-at-no-boundary` warnings named),
- and `rules-every-pi-brief-carries-on-origin-main-2026-12-02.md`
- (the rules file as `origin/main` holds it after the merge).
+`issue-6426-body.md`
+(the issue's body as `gh` printed it),
+`issue-6426-comment.md`
+(its one comment),
+`issue-6426.txt`
+(`gh issue view 6426 --comments`),
+`issue-6426.json`
+(its title,
+dates,
+state,
+labels and comment count),
+`branch-52701-tests.rs`
+(the branch's control file read whole),
+`check-quotes.py`
+(the script that checks every quotation and cited line of `table.md` against its file;
+its last run,
+after the merge,
+is `check-quotes-output.txt` and reported `{"checked": 149, "failures": []}`),
+`check-quotes-output.txt`,
+`fix-line-breaks.py`
+(the script that joined the line pairs the linter's `markdown/semantic-line-breaks-at-no-boundary` warnings named),
+and `rules-every-pi-brief-carries-on-origin-main-2026-12-02.md`
+(the rules file as `origin/main` holds it after the merge).
 
 ## What I chose that the brief did not decide
 

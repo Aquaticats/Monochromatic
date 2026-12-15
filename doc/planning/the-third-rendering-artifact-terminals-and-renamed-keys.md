@@ -13,18 +13,18 @@ which lists every file of this record.
 ## The settlement that cannot be counted, and the two opposite verdicts it hides
 
 `#165` asked for a count before deciding whether the consolidation should buy a
- second judging the way the translate lane does.
+second judging the way the translate lane does.
 Taking that count found something that outranks it.
 
 `consolidate-settle.ts` assigns `terminal: 'slate-kept-standing'` on a single
- condition,
+condition,
 `decided.origin !== 'fresh'`.
 That condition is true in two opposite cases.
 It is true when the panel could not agree,
 or rejected every candidate,
 and the slice keeps its standing text because nobody chose anything.
 It is also true when the panel deliberately read the standing text as the best
- rendering on the slate and picked it.
+rendering on the slate and picked it.
 One says the judges failed.
 The other says the judges succeeded and the archive won.
 The record calls both the same thing.
@@ -108,15 +108,15 @@ the artifact field,
 then the terminal split,
 then the log line.
 The field beats the split because it leaves the terminal vocabulary alone while
- adding the fact that is actually missing,
+adding the fact that is actually missing,
 and because it carries which decline it was rather than only that there was one.
 The split beats the log line because it puts the distinction in the durable
- record where consumers read it,
+record where consumers read it,
 while a log file is deleted with the run.
 
 This is not only a measurement gap.
 A consumer deciding what to show a reader cannot currently tell a passage the
- judges endorsed from one they could not rule on,
+judges endorsed from one they could not rule on,
 which puts it in `#166`'s scope as well as `#165`'s.
 
 ## What `slate-kept-standing` actually merges
@@ -148,14 +148,14 @@ The capture holds this case live on `Zha_Ke`.
 Judges heard a slate and refused it.
 `decision` is `declined-indecision` or `declined-rejection`,
 which `translate-judge.ts:439` assigns when the panel could not agree or rejected
- what it saw.
+what it saw.
 `Acheron` slice 0 took this path,
 its winner short of the minimum vote weight.
 
 ### Why the count cannot be taken
 
 A tally of `slate-kept-standing` adds an endorsement of the archive to a slice
- where no judge spoke and a slice where the judges refused to speak.
+where no judge spoke and a slice where the judges refused to speak.
 Those answer opposite questions about roster quality.
 A roster that endorses the archive is working;
 a roster that cannot agree is not;
@@ -172,15 +172,15 @@ The settlement collapses them one call later.
 Reading the surrounding code reverses that.
 
 `consolidate-settle.ts:424` already splits the gate side of the same question
- into three named terminals,
+into three named terminals,
 `consolidated`,
 `wrap-erased-difference` and `gate-kept-standing`,
 under a comment saying they are kept apart because they answer different
- questions about the roster.
+questions about the roster.
 Splitting the slate side the same way is the design this file already states,
 not a new mechanism.
 An artifact field would record the discriminator beside a terminal that still
- reports one state for three.
+reports one state for three.
 
 The split is three terminals in place of one,
 distinguished by the `decision` the judge already produced.
@@ -203,7 +203,7 @@ Five tasks are queued behind the source freeze,
 and three of them change the same artifact contract.
 Landing them one at a time would migrate the schema three times,
 and would write `#166`'s shipped-text reader against a terminal vocabulary
- `#165` is about to change.
+`#165` is about to change.
 
 The order,
 decided rather than left to whichever is picked up first.
@@ -261,7 +261,7 @@ Moved on 2026-10-18 from `package/module/translation-repair/src/document-prepara
 to `package/translation-repair/adjudication/src/document-preparation.ts`.
 
 `alignment structure-mismatch (pair 0: ...)` is byte-identical whatever the
- TypeScript field is called.
+TypeScript field is called.
 The field name never reaches an artifact.
 So the rename is a rename,
 and it is free.
@@ -271,17 +271,17 @@ and it is free.
 Two producers write that word over two different numbering spaces.
 
 `chunk-document.ts:385` sets `pairIndex` to `step.sourceIndex` or
- `step.targetIndex` for a refusal,
+`step.targetIndex` for a refusal,
 which is an index on the refused chunk's own side.
 `chunk-document.ts:290` sets it to zero for a whole-document observation.
 Both render as `structure-mismatch (pair N: ...)`.
 
 `document-preparation.ts:300` renders `target-unclaimed (pair N: ...)` from the
- loop at `document-preparation.ts:242`,
+loop at `document-preparation.ts:242`,
 where N is a real pair index.
 
 So a reader meeting `(pair 0: ...)` cannot tell which numbering space the zero
- lives in,
+lives in,
 and the two families are told apart only by the kind word beside it.
 Changing that word is what the settled artifacts would notice.
 
@@ -296,7 +296,7 @@ The heads are `structure-mismatch (pair 0` five times,
 
 A first probe reported 0 of 164 for the version 1 side,
 because it looked for a key whose name mentions alignment and these are prose
- strings inside a findings array.
+strings inside a findings array.
 No key in any of the 56 mentions alignment at all.
 
 ### What this changes
@@ -309,7 +309,7 @@ The field rename is free and needs no migration.
 The rendered word is the part that costs comparability,
 and it is worth paying,
 because a refusal reporting a side index as a pair index is the reading that
- sends someone to the wrong section.
+sends someone to the wrong section.
 
 Queued behind the source freeze.
 
@@ -361,7 +361,7 @@ Artifacts outlive pipeline digests.
 Caches do not.
 
 `openNamespacedCache` returns an empty resume map and discards the namespace
- whenever the generation stored beside it differs from the running digest,
+whenever the generation stored beside it differs from the running digest,
 and `openConsolidateCache` is handed the pipeline digest as that generation.
 So no consolidate cache entry written before this change can ever be resumed,
 which is why the producer union and the cache guard carry only the new names
@@ -387,8 +387,8 @@ It does not,
 and the reason is worth recording so a later session does not retry it.
 
 `slate-declined-standing` covers both the two declines a second panel might
- change and the settled `no-candidate-backed` recorded after that second panel
- has already run.
+change and the settled `no-candidate-backed` recorded after that second panel
+has already run.
 Those get opposite answers,
 so the terminal alone cannot decide them.
 The other four terminals now decide by name,
@@ -403,7 +403,7 @@ and doing it separately would rewrite that type and its reader twice.
 
 `ConsolidationSettlement` carried no findings field,
 so the produce half's findings reached a reader only where a judged round or a
- gate round happened to run.
+gate round happened to run.
 The two terminals that end before either,
 `no-standing-text` and `incumbent-only`,
 dropped them on EVERY run rather than only on a resume.
@@ -456,7 +456,7 @@ the same fixture rendered `(pair 1: ...)` under the previous code,
 where the 1 was a source-side index.
 
 Both blockers the task recorded against this rename were checked and refuted
- before it was made.
+before it was made.
 No scorecard renders the field,
 and renaming a TypeScript field could not have changed any stored string,
 because the template interpolates the value and writes the word itself.
@@ -483,7 +483,7 @@ because it is the one a reader asking about shipping wants.
 ### The reader takes either spelling, and that was verified on the archive
 
 Refusing the retired key would have made every settled artifact unreadable
- to buy a name,
+to buy a name,
 so the reader accepts either,
 and refuses a row carrying both rather than resolving it.
 
@@ -512,7 +512,7 @@ A third field spelled `verdict` sits at
 holding `same` or `different`.
 It is nested rather than a sibling,
 so a reader reaches it through a name that already says which question it
- answers,
+answers,
 and it was left alone deliberately rather than missed.
 
 ## The archive read was one level below the boundary it claimed
@@ -521,32 +521,32 @@ The rename check read `parseComparisonRowV2` per row.
 That covers the comparison half and nothing else.
 The terminal half of the same batch had only its declaration:
 `slate-kept-standing` sat in the reader's allowed names with a comment saying
- the archive stays readable,
+the archive stays readable,
 and no test anywhere carried the string,
 because the split had moved every fixture onto the three new names.
 
 `parseSettledArtifactV2` is the real boundary.
 It runs `assertRecordedComparisonMatches` over the whole artifact and reads the
- consolidation beside it,
+consolidation beside it,
 so it is the only entry point that exercises a retired terminal at all.
 Reading all of it through that function reports
 47 version 2 artifacts,
 271 comparison rows,
 271 of them under the retired relation spelling,
 11 consolidation rows under the retired terminal across 9 artifact files
- spanning 4 entries,
+spanning 4 entries,
 and zero refusals.
 
 The 11 rows and the 4 entries reconcile with the census this batch recorded
- earlier.
+earlier.
 The distinct-slice count is smaller than 11,
 because `vub-run1-20260821` keeps a second copy of its artifacts and one entry
- appears only in that copy.
+appears only in that copy.
 
 ### The probe reproduced the defect it was checking
 
 The first run of that read reported zero legacy terminal rows while `rg` found
- the string in four files.
+the string in four files.
 The probe asked for `artifact.consolidate.slices`.
 The artifact writes `artifact.consolidation.slices`.
 A wrong key on a JSON object returns `undefined`,
@@ -557,4 +557,4 @@ That is the same failure this batch renamed two fields to prevent,
 committed in the instrument built to measure it,
 and it was caught only because a second measurement disagreed.
 A count that reads as an answer is worth nothing without something independent
- saying the same number.
+saying the same number.

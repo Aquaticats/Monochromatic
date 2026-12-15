@@ -1,13 +1,13 @@
 # How this repository actually uses Mise for tasks
 
 Read-only study,
- 2026-09-17,
+2026-09-17,
 of `/var/home/user/Monochromatic` at `7bb4d1ec5`.
 Scope:
- task definition,
- composition,
- naming,
- and execution.
+task definition,
+composition,
+naming,
+and execution.
 Tool provisioning appears only where it changes how tasks behave.
 
 Nothing here is adopted.
@@ -57,7 +57,7 @@ or Unverified.
 ### Where definitions live
 
 Verified (`rg --files . --glob 'mise*.toml'`,
- plus `wc -l`):
+plus `wc -l`):
 
 - 182 active Mise configuration files:
    `mise.toml`,
@@ -181,7 +181,7 @@ Verified (`files.ts`):
    and `package/logger/core/mise.toml`.
 
 Verified (`files.ts`,
- extends-target tally):
+extends-target tally):
 the distribution is long-tailed toward lint and build.
 `lint:oxlint` 143,
 `lint:types` 143,
@@ -327,7 +327,7 @@ Verified (`analyze.ts`):
    These never appear in a Linux `mise tasks --json` dump.
 
 Verified (`analyze.ts`,
- first word of each run line):
+first word of each run line):
 the top entries are `{{vars.fanout}}` 564,
 `{{vars.dispatch_workspace_node}}` 432,
 `rolldown` 244,
@@ -386,12 +386,12 @@ with the benchmark recorded there.
 ### The parallel systems beside Mise (rule `EVL`)
 
 Layer 1,
- the tool itself:
+the tool itself:
 covered by the Field census,
 Run bodies and Inline Node scripts sections.
 
 Layer 2,
- parallel systems.
+parallel systems.
 Verified:
 
 - `package.json` scripts:
@@ -416,7 +416,7 @@ Verified:
    each invoked as `run = "node src/mise.verify-extension.ts"` or similar.
 
 Layer 3,
- what is inside those parallel systems.
+what is inside those parallel systems.
 Verified:
 
 - CI does not run the repository task graph.
@@ -445,19 +445,19 @@ Verified:
    the configuration is the artifact under test."
 
 Layer 4,
- inline annotations.
+inline annotations.
 Verified:
 two `TODO` markers in all Mise configuration
 (`mise.toml:1104` and its source line).
 No `FIXME`,
- `HACK`,
- or `XXX`.
+`HACK`,
+or `XXX`.
 The debt is not annotated inline;
 it is written up instead.
 17 files match `doc/troubleshooting/mise-*.md`.
 
 Layer 5,
- suppressions and exceptions.
+suppressions and exceptions.
 Verified:
 
 - `mise.toml:2` carries `# harper:ignore`,
@@ -479,7 +479,7 @@ Verified:
    justified in place.
 
 Layer 6,
- stated policies.
+stated policies.
 Verified:
 
 - `AGENTS.md:875-882` (`CM3`):
@@ -576,7 +576,7 @@ which removes an entire class of quoting bug.
 ### Generated root configuration keeps a hand-editable source
 
 Verified (`mise.toml:1`,
- `file-enforcer.config.ts:718-723`):
+`file-enforcer.config.ts:718-723`):
 `mise.no-env.toml` is the file a person edits;
 the machine-derived `[env]` block is appended.
 The seam is clean,
@@ -623,7 +623,7 @@ run = ["mise run build", "mise run test:unit"]
 
 There is no `task_templates.buildAndTest`
 (`rg --line-number '^\[task_templates' mise.toml` lists 19 templates,
- not including it).
+not including it).
 The most duplicated task in the repository is the one template nobody wrote.
 
 ### Each package repeats its description, or has none
@@ -684,7 +684,7 @@ zero tasks declare `sources` or `outputs`.
 Verified (`hyperfine --warmup 1 --runs 5 'mise tasks --all --hidden --json'`):
 223.3 ms plus or minus 8.2 ms per enumeration.
 Verified (`mise.toml:291-307`,
- `:322-347`):
+`:322-347`):
 every fan-out task pays that enumeration once.
 Verified (`doc/decision/mise-task-node-invocations.md`):
 Mise process startup is about 135 ms.
@@ -820,10 +820,10 @@ another tells people to use it.
 Verified (`mise.toml:681-698`):
 the root `test` task,
 described as "Run all tests,
- or pass args to filter unit tests",
+or pass args to filter unit tests",
 spawns `mise run test:unit`,
- `test:browser`,
- and `test:e2e`,
+`test:browser`,
+and `test:e2e`,
 all root-level.
 It does not fan out to packages.
 
@@ -832,7 +832,7 @@ the root `test:unit` extends the template,
 which globs `**/*.unit.test.ts` from the repository root.
 
 Verified (task dump,
- tasks named exactly `<pkg>:test`):
+tasks named exactly `<pkg>:test`):
 23 package-level `test` tasks exist,
 and 15 of them run a native toolchain the glob cannot reach:
 
@@ -859,8 +859,8 @@ Verified (`mise.toml:855-861`):
 so lint reaches these packages and test does not.
 The asymmetry is invisible from either task's name or description.
 `//:validate` (`mise.toml:966-968`) chains `format`,
- `build`,
- `test`,
+`build`,
+`test`,
 so it inherits the gap,
 and `//:buildAndTest` (`mise.toml:792`) calls the same root `test`.
 
@@ -920,7 +920,7 @@ Verified:
 29 tasks set `hide = true`;
 `mise tasks --all --json` returns 1807 and `--hidden` returns 1836.
 Verified (`mise.toml:301`,
- `:342`):
+`:342`):
 both fan-out helpers enumerate with `--hidden`,
 so hidden tasks are still selected and still run.
 `hide` is presentation only.
@@ -936,8 +936,8 @@ Verified (`file-enforcer.config.ts:669-675`):
 the `_.path` list is globbed from `node_modules/.bin` directories present on disk,
 with the comment
 "this list changes with install state:
- a fresh clone,
- a pruned package,
+a fresh clone,
+a pruned package,
 or a pnpm install that adds a dependency all move it."
 Verified:
 43 `node_modules/.bin` entries in the current `mise.toml`.
@@ -947,10 +947,10 @@ and 45 touching `mise.no-env.toml`;
 40 of the 76 touched the generated file without touching its source.
 Verified (`git show 0c43ba6fa`):
 a commit titled "docs(*):
- add SGD singular dir and name path rule"
+add SGD singular dir and name path rule"
 also carries
 "chore(*):
- sync generated mise.toml PATH entries" and a one-line `_.path` addition.
+sync generated mise.toml PATH entries" and a one-line `_.path` addition.
 Tracked as issue #335 per the comment at `file-enforcer.config.ts:674`.
 
 ### `latest` pins turn the lockfile into permanent working-tree noise
@@ -1016,9 +1016,9 @@ Verified:
 the current dump is 1,886,490 bytes,
 and four separate places raise the cap to 16 MiB
 (`mise.toml:299`,
- `:331`,
- `:816`,
- `:1001`).
+`:331`,
+`:816`,
+`:1001`).
 Verified:
 `mise.toml:817` uses `mise tasks ls --all --json`,
 without `--hidden`,
@@ -1037,8 +1037,8 @@ Verified:
 but its TypeScript plugin is disabled at line 39,
 and no oxlint or `tsc` invocation targets `.toml`.
 Rules `TSD`,
- `LG1`,
- `PP4` and the rest of the TypeScript section of `AGENTS.md`
+`LG1`,
+`PP4` and the rest of the TypeScript section of `AGENTS.md`
 apply to none of it.
 Verified:
 the largest single block,
@@ -1099,17 +1099,17 @@ string fragments do not.
 `meow watch` keeping everything up to date,
 plus a content-addressed cache,
 answers the zero-`sources`,
- zero-`outputs`,
- 223-ms-per-enumeration finding.
+zero-`outputs`,
+223-ms-per-enumeration finding.
 The 142-enumeration arithmetic for one `mise run lint` disappears
 when there is one resident process holding the graph.
 
 `meow status` showing failed,
- paused,
- blocked,
- flaky,
- queued,
- and running
+paused,
+blocked,
+flaky,
+queued,
+and running
 replaces `//:lint`'s current behavior of printing one aggregated error string
 listing failed package names
 (`mise.toml:346`).
@@ -1149,7 +1149,7 @@ from `package/jsonc-edit/core-ts`,
 41 root plus that package's 15.
 The design settles target labels
 ("they come from the package a tag selected",
- `:1698-1701`)
+`:1698-1701`)
 but says nothing about what a person or agent sees
 when they are standing in a directory and ask what they can run.
 With no per-package file,
@@ -1237,8 +1237,8 @@ All 41 are intra-package.
 
 The design settles ordering from
 "declared reads,
- writes,
- and explicit `depends_on`" (`:1559-1562`).
+writes,
+and explicit `depends_on`" (`:1559-1562`).
 That is a third model,
 neither today's name-prefix fan-out nor today's `depends`.
 Nothing yet maps the 41 edges onto it,
@@ -1280,12 +1280,12 @@ each turning on preference or authority rather than measurement.
 ### Question 1: what replaces standing in a directory?
 
 Today,
- `mise tasks` inside `package/jsonc-edit/core-ts` shows 56 tasks
+`mise tasks` inside `package/jsonc-edit/core-ts` shows 56 tasks
 instead of 1807.
 One root `meow.hcl` removes the mechanism that produces that.
 
 Option A,
- `meow` infers the package from the process working directory
+`meow` infers the package from the process working directory
 and narrows listings and relative targets to it.
 
 - Pros:
@@ -1298,7 +1298,7 @@ and narrows listings and relative targets to it.
    which the JSON stream will not explain.
 
 Option B,
- no directory inference;
+no directory inference;
 narrowing is explicit,
 for example `meow status //package/module/...`.
 
@@ -1310,7 +1310,7 @@ for example `meow status //package/module/...`.
    loses an affordance that costs nothing today.
 
 Option C,
- directory inference for listing and status only,
+directory inference for listing and status only,
 never for `meow run`.
 
 - Pros:
@@ -1323,7 +1323,7 @@ never for `meow run`.
    not two.
 
 Ranking:
- C > A > B.
+C > A > B.
 C over A because the only real hazard in directory inference
 is running the wrong package's task,
 and C removes exactly that while keeping the benefit.
@@ -1339,7 +1339,7 @@ test-file discovery,
 and platform branching do not have an owner.
 
 Option A,
- repository packages with real `bin` entries,
+repository packages with real `bin` entries,
 invoked as `command = ["node", "package/monorepo-task/core-exec/src/dispatch.ts", ...]`.
 
 - Pros:
@@ -1357,9 +1357,9 @@ invoked as `command = ["node", "package/monorepo-task/core-exec/src/dispatch.ts"
    keeps a Node dependency on paths meow could own.
 
 Option B,
- meow built-ins for the recurring cases
+meow built-ins for the recurring cases
 (prefer-built-output,
- discover-test-files).
+discover-test-files).
 
 - Pros:
    removes the Node hop entirely;
@@ -1373,7 +1373,7 @@ Option B,
    before meow can replace Mise at all.
 
 Option C,
- HCL expressions in `meow.hcl`,
+HCL expressions in `meow.hcl`,
 using the evaluator to pick paths and expand file lists.
 
 - Pros:
@@ -1386,7 +1386,7 @@ using the evaluator to pick paths and expand file lists.
    noted at `:1544-1545`).
 
 Ranking:
- A > B > C.
+A > B > C.
 A over B because A needs no meow feature and makes 1,155 currently unchecked lines
 subject to the repository's own TypeScript rules,
 which is a correctness win available immediately.
@@ -1398,11 +1398,11 @@ which conflicts with the cache-key design the same document settles.
 `mise.toml:625` bans `depends`;
 41 tasks use it;
 the design settles ordering from declared reads,
- writes,
- and `depends_on`.
+writes,
+and `depends_on`.
 
 Option A,
- retire the ban.
+retire the ban.
 meow gets `depends_on`,
 and the 41 edges migrate as-is.
 
@@ -1415,7 +1415,7 @@ and the 41 edges migrate as-is.
    `AGENTS.md` and the root comment both need editing.
 
 Option B,
- keep the ban,
+keep the ban,
 and require every edge to be expressed as reads and writes
 so meow infers the order.
 
@@ -1430,7 +1430,7 @@ so meow infers the order.
    forcing every edge through file declarations may be more ceremony than the ban saved.
 
 Ranking:
- A > B.
+A > B.
 A over B because the ban's stated reason,
 "it's the easiest to understand",
 is already contradicted by 41 counterexamples,
@@ -1447,7 +1447,7 @@ meow's trust model prints every evaluated file and waits for an answer (`:389-41
 An agent cannot answer it.
 
 Option A,
- trust follows repository identity,
+trust follows repository identity,
 so a worktree of an already-trusted repository at the same commit inherits trust.
 
 - Pros:
@@ -1463,7 +1463,7 @@ so a worktree of an already-trusted repository at the same commit inherits trust
    which the design chose deliberately.
 
 Option B,
- a `meow trust --accept-file <path>` non-interactive form
+a `meow trust --accept-file <path>` non-interactive form
 that a caller may use only when it already holds the bytes.
 
 - Pros:
@@ -1475,7 +1475,7 @@ that a caller may use only when it already holds the bytes.
    the security property becomes a convention about who may call it.
 
 Option C,
- leave it interactive and require the human to trust each worktree.
+leave it interactive and require the human to trust each worktree.
 
 - Pros:
    strongest property,
@@ -1485,10 +1485,10 @@ Option C,
    which rule `CB1` says to bridge rather than hand off.
 
 Ranking:
- B > A > C.
+B > A > C.
 B over A because A silently weakens the exact-bytes rule the design settled,
 while B keeps it and moves the decision to an explicit,
- auditable call.
+auditable call.
 A over C because C makes the repository's own mandated workflow
 require a human for every fork,
 which is a cost paid constantly for a risk that arises rarely.

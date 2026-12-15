@@ -1,11 +1,11 @@
 # An unreachable Git directory keeps its push plans until the filesystem proves the repository is gone
 
 Date:
- 2026-11-10.
+2026-11-10.
 Subject:
- an unreachable Git directory keeps its push plans until the filesystem proves the repository is gone.
+an unreachable Git directory keeps its push plans until the filesystem proves the repository is gone.
 Owner's rule this serves:
- "nothing should ever wait forever or indefinitely".
+"nothing should ever wait forever or indefinitely".
 
 ## What was reported
 

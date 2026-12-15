@@ -144,7 +144,7 @@ What is on `main` is the route's add path:
 `run_a_zfs_add` (`worktree_clone_add_route/add_route_run.rs:107`) is called from the wrapper's one add path
 (`worktree_copying/worktree_copy_forward.rs:329`),
 and `package/git-policy/cli/README.md` describes one case:
-  an add at `.claude/worktrees/<name>` on a checkout that is the mount of `monochromatic-git-checkout`.
+an add at `.claude/worktrees/<name>` on a checkout that is the mount of `monochromatic-git-checkout`.
 
 What is not on `main` is the route itself.
 `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -359,12 +359,12 @@ and neither reading compares it with a place:
 What the add does then depends on the source's filesystem and size,
 not on the place:
 `snapshot_refusal` (`worktree/worktree_snapshot_source_cheap_refusals.rs:115`)
-  asks whether the source is a btrfs subvolume
-  and whether the destination's parent is on the same btrfs filesystem,
+asks whether the source is a btrfs subvolume
+and whether the destination's parent is on the same btrfs filesystem,
 and `clone_refusal` (`:160`) asks whether both sides may clone and share one clone domain.
 The clone route is asked only for a destination that is a direct child of `<checkout>/.claude/worktrees`
-  (`worktree_clone_add_route/add_route_gate.rs:171`,
-  `:273`).
+(`worktree_clone_add_route/add_route_gate.rs:171`,
+`:273`).
 
 Measured,
 in a throwaway fixture on this machine's installed wrapper:
@@ -435,7 +435,7 @@ does not exist yet".
 The wrapper still sees the command,
 because `creates` does not depend on the plan:
 `copy_applies_with` (`worktree_copying/worktree_copy_forward.rs:84`)
-  is true for a main checkout that creates a worktree,
+is true for a main checkout that creates a worktree,
 so `CopyFacts` is built with `add_plan: None` and the copy's own destination.
 The copy's reading is the wider one,
 so a form the ladder does not read usually still has a destination the wrapper knows.
@@ -462,7 +462,7 @@ not a route beside it.
 (`worktree/worktree_snapshot_source_cheap_refusals.rs:115`),
 which needs the source to be a btrfs subvolume root and the destination's parent to be on the same btrfs filesystem,
 and then `first_step` (`worktree/worktree_ladder_run.rs:381`)
-  hands Git the person's words with `--no-checkout` inserted.
+hands Git the person's words with `--no-checkout` inserted.
 
 So a refusal that covers a plain add covers the snapshot rung as well:
 the same command,
@@ -485,10 +485,10 @@ and it is asked only when `facts.creates` and `facts.add_plan.is_some()`:
 an add the ladder cannot plan never reaches the route.
 
 `run_a_zfs_add` (`worktree_clone_add_route/add_route_run.rs:107`)
-  calls `the_routes_add` (`worktree_clone_add_route/add_route_gate.rs:260`),
+calls `the_routes_add` (`worktree_clone_add_route/add_route_gate.rs:260`),
 whose first question is the destination's shape:
 `destination_is_the_routes_slot` (`:171`) requires the destination's parent to be `<source>/.claude/worktrees`
-  and its last name to exist,
+and its last name to exist,
 and when it answers false,
 `the_routes_add` returns `Ok(None)` at `:273` and `:274` and the ladder serves the add.
 
@@ -1048,7 +1048,7 @@ and "A no-config invocation therefore runs the built-ins only."
 `package/git-policy/cli/README.md`,
 heading "Policies":
 "Listing one with a severity is the only way to turn it on,
- and a configuration that does not name a policy behaves exactly as it did before the policy shipped."
+and a configuration that does not name a policy behaves exactly as it did before the policy shipped."
 Two fields of a registry row carry that,
 `default_severity` and `off_unless_listed`
 (`policy/policy_registry.rs`),

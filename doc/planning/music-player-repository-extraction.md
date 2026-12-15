@@ -445,7 +445,7 @@ A later action request must authorize them.
 
 Before the first issue transfer,
 rollback means deleting the pre-cutover new repository or replacing its imported branch and continuing development
- in Monochromatic.
+in Monochromatic.
 
 After the first issue transfer,
 rollback requires explicit acceptance that transferred issues receive different numbers when transferred back.
@@ -544,12 +544,12 @@ It also states that branches requiring signed commits reject unsigned pushes,
 which is why protection follows the initial filtered import.[^github-protected-branches]
 
 npm's current documentation requires public access for a scoped public package
- and recommends inspecting package contents
+and recommends inspecting package contents
 before publication.[^npm-scoped-public]
 Cargo's current documentation states that crates.io versions are permanent and recommends package verification
- before upload.[^cargo-publish]
+before upload.[^cargo-publish]
 Maven Central requires controlled coordinates and supports either reverse-DNS
- or GitHub-account namespace verification.[^maven-namespace]
+or GitHub-account namespace verification.[^maven-namespace]
 
 Pi loads context files and skill descriptions at startup,
 and its `/reload` command reloads context files and skills.[^pi-readme][^pi-skills]

@@ -1,16 +1,16 @@
 # Planning: file-enforcer for per-package mise.toml management
 
 Status:
- open,
- not yet complete/polished/approved.
- Investigation paused mid-decision.
+open,
+not yet complete/polished/approved.
+Investigation paused mid-decision.
 
 ## The problem
 
 Many `package/*/*/mise.toml` files are very similar (or could be),
- but each is
+but each is
 hand-maintained.
- Two consequences:
+Two consequences:
 
 1.  Some packages silently lack required tasks (e.g. `lint:types` missing on a
     package that builds TypeScript).
@@ -26,13 +26,13 @@ Prior audit ([`doc/audit/dry.md`](../audit/dry.md),
 written as `AUDIT.dry.md`) called this duplication
 "structural and unavoidable"
 because each package opts into a different subset of root `task_templates`.
- That
+That
 verdict held for the duplication question alone,
- but it did not weigh the
+but it did not weigh the
 missing-task failure mode now surfaced.
 
 The audit is internal;
- churn on that doc is acceptable.
+churn on that doc is acceptable.
 
 ## Mise constraints surfaced
 
@@ -49,7 +49,7 @@ and [`mise.jdx.dev/tasks/monorepo.html`](https://mise.jdx.dev/tasks/monorepo.htm
   these templates" is the documented pattern.
 
 The boilerplate is structural to mise,
- not a configuration we can flip.
+not a configuration we can flip.
 
 ## file-enforcer capabilities surveyed
 
@@ -75,7 +75,7 @@ Current API (`package/file-enforcer/core/src/index.ts`):
   watch utilities
 
 Recently added (`src/pipeline/toml.ts`,
- `src/io/write-toml.ts`):
+`src/io/write-toml.ts`):
 
 - `getTomlProperty({ path, content })`:
   read a value at a structured path
@@ -86,14 +86,14 @@ Recently added (`src/pipeline/toml.ts`,
   same but persisted via `overwrite`
 
 Backed by `@monochromatic-dev/toml-edit-core`,
- which preserves comments and
+which preserves comments and
 unmutated whitespace byte-identically in splice mode and supports path-create,
 inline-table extension,
- array-of-tables emit,
- and `tomlDelete`.
+array-of-tables emit,
+and `tomlDelete`.
 
 This changes the design space;
- the original investigation that predated TOML
+the original investigation that predated TOML
 support is superseded.
 
 ## Options considered
@@ -101,32 +101,32 @@ support is superseded.
 ### A: validator only
 
 `file-enforcer` probes filesystem signals per package,
- asserts the required-task
+asserts the required-task
 set is present,
- fails the build on drift.
- No generation.
+fails the build on drift.
+No generation.
 
 Rejected by the user:
- "file-enforcer is not a validator.
+"file-enforcer is not a validator.
 " File-enforcer's
 purpose is keeping derived files in sync (generation),
- not assertion.
- A separate
+not assertion.
+A separate
 linter would be the right tool for pure validation.
 
 ### B: hybrid generator, a kind block plus `mise.custom.toml`
 
 Generator emits the boilerplate `extends` block per kind;
- per-package custom
+per-package custom
 tasks live in `mise.custom.toml`;
- file-enforcer concatenates them.
+file-enforcer concatenates them.
 
 Problem (pre-TOML-edit):
- TOML disallows duplicate keys.
- If kind emits `[tasks.X]`
+TOML disallows duplicate keys.
+If kind emits `[tasks.X]`
 and custom also declares `[tasks.X]`,
- concatenated output is invalid.
- Required
+concatenated output is invalid.
+Required
 either a non-overlap rule (fragile) or a TOML merger (didn't exist at that
 investigation point).
 
@@ -135,30 +135,30 @@ Largely superseded by D once TOML-edit primitives are available.
 ### C: full central generator with a TS module for customs
 
 Per-package `mise.tasks.ts` exports a typed task object;
- file-enforcer renders
+file-enforcer renders
 `mise.toml` from kind + this module.
- Sidesteps duplicate-key dragon by owning the
+Sidesteps duplicate-key dragon by owning the
 entire task set as data and rendering once.
 
 Cons:
- developers can't `cat package/X/Y/mise.toml` to see custom tasks;
- an
+developers can't `cat package/X/Y/mise.toml` to see custom tasks;
+an
 indirection layer (TS module) sits between developer and the file mise reads;
 comments live in TS,
- not next to the task they describe.
+not next to the task they describe.
 
 Superseded by D once dragon 1 is gone.
 
 ### D: augment in place via `overwriteTomlKey` (current leading candidate)
 
 `file-enforcer.config.ts` walks `package/*/*`,
- probes filesystem signals
+probes filesystem signals
 (`tsdown.browser.config.ts`,
- `Cargo.toml`,
- `bin` field,
- etc.) to classify each
+`Cargo.toml`,
+`bin` field,
+etc.) to classify each
 package by kind,
- then for each task the kind requires calls
+then for each task the kind requires calls
 
 ```ts
 await overwriteTomlKey({
@@ -169,7 +169,7 @@ await overwriteTomlKey({
 ```
 
 Splice mode keeps unmutated regions byte-identical,
- so:
+so:
 
 - Comments survive (`editord/mise.toml`'s 6-line rationale,
    etc.).
@@ -180,7 +180,7 @@ Splice mode keeps unmutated regions byte-identical,
 
 Single source of truth on disk is the `mise.toml` the package developer reads.
 No second file.
- No TS module indirection.
+No TS module indirection.
 
 ## Dragons remaining under D
 
@@ -209,51 +209,51 @@ Kind detection from filesystem signals is ambiguous in real cases:
   Probe must distinguish.
 
 A workable kind set is roughly seven to nine:
- `ts-library`,
- `ts-library-node`,
+`ts-library`,
+`ts-library-node`,
 `ts-library-browser`,
- `ts-library-client`,
- `ts-cli`,
- `ts-webapp`,
- `rust`,
+`ts-library-client`,
+`ts-cli`,
+`ts-webapp`,
+`rust`,
 `empty-fixture`,
- `special` (escape hatch for `file-enforcer` itself,
+`special` (escape hatch for `file-enforcer` itself,
 `forbidden-strings`,
- `test-harness/core`).
- The escape hatch is unavoidable.
+`test-harness/core`).
+The escape hatch is unavoidable.
 
 ### 7. Quoting normalization is constrained by splice mode
 
 `tomlSet` in splice mode preserves existing key quoting.
- Current mix
+Current mix
 (`[tasks.'build:js']` in `module/es` vs `[tasks."build:js"]` in `dom/core`)
 will not normalize via D's incremental edits.
 
 Resolution:
- a dedicated byte-preserving normalizer in `@monochromatic-dev/toml-edit-core`
- (`normalizeTableHeaderKeyQuoting`) rewrites only literal-quoted table-header
- key segments to basic strings.
- `file-enforcer` calls it through `manageMiseManifests` for the hand-authored
- manifests,
+a dedicated byte-preserving normalizer in `@monochromatic-dev/toml-edit-core`
+(`normalizeTableHeaderKeyQuoting`) rewrites only literal-quoted table-header
+key segments to basic strings.
+`file-enforcer` calls it through `manageMiseManifests` for the hand-authored
+manifests,
 and `mise.no-env.toml` is normalized before `generateMiseToml`
- regenerates the root `mise.toml`.
- The `emptyTomlEdit + tomlSet` canonical reparse was rejected because it
- reformats the whole document (comments,
+regenerates the root `mise.toml`.
+The `emptyTomlEdit + tomlSet` canonical reparse was rejected because it
+reformats the whole document (comments,
 spacing,
 ordering),
 while the header
- normalizer touches nothing else.
- The one-time workspace pass landed in `e72b7076`
- (62 manifests,
+normalizer touches nothing else.
+The one-time workspace pass landed in `e72b7076`
+(62 manifests,
 248 headers),
 so splice mode now starts from the canonical
- form and keeps it stable.
+form and keeps it stable.
 
 ### 9. Managed-task tracking on kind shrinkage
 
 If a kind later drops a task,
- the package's `mise.toml` still has it.
- The
+the package's `mise.toml` still has it.
+The
 generator doesn't know whether a leftover task is "kind-owned but stale" or
 "package-custom and intentional.
 "
@@ -279,15 +279,15 @@ Two reasonable resolutions:
 ### 10. Order stability for new task inserts
 
 `tomlSet` on a missing path appends.
- New kind-required tasks land at end of file
+New kind-required tasks land at end of file
 on first generation.
- Cosmetic;
- no functional impact on mise.
+Cosmetic;
+no functional impact on mise.
 
 ### Mise reads `mise.local.toml` too
 
 Generator must explicitly never touch `*/mise.local.toml`.
- Trivial to honor.
+Trivial to honor.
 
 ## Verified-but-not-superseded dragons from earlier rounds
 

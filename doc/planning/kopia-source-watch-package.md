@@ -1,20 +1,20 @@
 # Planning: Kopia source watch package
 
 Status:
- design plan only.
- The earlier per-source systemd unit generator shape is rejected.
- The
+design plan only.
+The earlier per-source systemd unit generator shape is rejected.
+The
 package should be one supervised daemon using Chokidar directly.
 
 Date of plan:
- 2026-05-31.
+2026-05-31.
 
 ## Problem
 
 Kopia supports policy schedules through `kopia server start`,
- but that command starts an
+but that command starts an
 HTTP and gRPC server.
- That is more surface area than needed for local automatic snapshots.
+That is more surface area than needed for local automatic snapshots.
 
 The current operational baseline is a user systemd timer that runs:
 
@@ -23,7 +23,7 @@ kopia snapshot create --all
 ```
 
 That baseline is robust and simple,
- but it has two limitations:
+but it has two limitations:
 
 - Every run rescans all local Kopia sources,
    even when only one source changed.
@@ -80,10 +80,10 @@ Current recursive watch cost estimate:
    0.0 percent.
 
 The watcher cost tracks directory count,
- not file count.
- The expensive action remains the Kopia
+not file count.
+The expensive action remains the Kopia
 snapshot scan,
- so debouncing matters more than watcher overhead for the current source set.
+so debouncing matters more than watcher overhead for the current source set.
 
 ## Package shape
 
@@ -134,7 +134,7 @@ The daemon owns four loops:
 4.  Snapshot worker loop.
 
 The daemon should not ask systemd to represent each source.
- Systemd supervises only the daemon.
+Systemd supervises only the daemon.
 The daemon represents sources as in-memory state:
 
 ```text
@@ -181,9 +181,9 @@ kopia snapshot list --json --max-results=1
 
 The daemon should parse each JSON item and keep entries whose `source.host` and `source.userName`
 match the current client.
- If Kopia's default filtering already restricts output to the current
+If Kopia's default filtering already restricts output to the current
 client,
- the explicit filter still protects future command changes.
+the explicit filter still protects future command changes.
 
 Source candidates must be validated before watching:
 
@@ -210,9 +210,9 @@ Discovery cadence:
   a future integration.
 
 Future enhancement:
- include per-path policies from `kopia policy list --json` when a path policy
+include per-path policies from `kopia policy list --json` when a path policy
 exists before the first snapshot.
- The first implementation can rely on snapshot sources because
+The first implementation can rely on snapshot sources because
 `kopia snapshot create --all` also operates on files or directories previously backed up by this
 user on this computer.
 
@@ -392,7 +392,7 @@ Rationale:
 
 The daemon should still apply its own source-level debounce after Chokidar emits an event.
 Chokidar's `awaitWriteFinish` protects file completeness;
- daemon debounce protects repository and
+daemon debounce protects repository and
 disk load.
 
 ## Systemd integration
@@ -418,7 +418,7 @@ WantedBy=default.target
 ```
 
 This unit can live in package documentation or packaging output.
- It should not be generated once
+It should not be generated once
 per source.
 
 The hourly safety net remains separate:
@@ -441,7 +441,7 @@ The safety net covers:
 ## Debounce and concurrency defaults
 
 Chokidar write-finish threshold:
- 30 seconds.
+30 seconds.
 
 Reasoning:
 
@@ -449,7 +449,7 @@ Reasoning:
 - The daemon still owns source-level backup debounce.
 
 Source backup debounce:
- 10 minutes.
+10 minutes.
 
 Reasoning:
 
@@ -458,7 +458,7 @@ Reasoning:
 - The hourly `--all` timer remains the upper-bound safety net.
 
 Busy behavior:
- queue one rerun per source.
+queue one rerun per source.
 
 Reasoning:
 

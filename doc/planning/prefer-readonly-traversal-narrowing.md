@@ -4,7 +4,7 @@ Decisions grilled and confirmed on 2026-07-15.
 Scope:
 `package/oxlint-plugin/prefer-readonly-parameter-type` and every consuming package.
 Rollout:
- big-bang;
+big-bang;
 the effort is not done until the whole repo is green under the new semantics.
 
 ## Problem evidence
@@ -115,9 +115,9 @@ Rejected alternatives:
 
 A plugin test recomputes the named digests from installed `node_modules` content
 for external package entries (lezer,
- optique,
- turso,
- pi)
+optique,
+turso,
+pi)
 and fails on mismatch,
 so a version bump forces a loud re-audit instead of silently invalidating the audit.
 

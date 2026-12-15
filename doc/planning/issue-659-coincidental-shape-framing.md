@@ -31,10 +31,10 @@ Report on disk:
    no source revision.
 
 Ignore inventory:
- `slopo.ignore.txt` holds 55 unique hash lines under five category headings.
+`slopo.ignore.txt` holds 55 unique hash lines under five category headings.
 
 Tool behaviour,
- read from installed slopo `0.8.0` under
+read from installed slopo `0.8.0` under
 `~/.local/share/mise/installs/pipx-slopo/0.8.0/slopo/lib/python3.13/site-packages/slopo`:
 
 - `config.py:120-121` defaults `ignore_file` to `slopo.ignore.txt`.
@@ -49,33 +49,33 @@ Tool behaviour,
    Cluster ordinals are therefore per-run and are reassigned on every regeneration.
 
 Review ledger:
- `~/temp/agent/slopo-issues/review/ledger.jsonl`,
- 1008 rows.
+`~/temp/agent/slopo-issues/review/ledger.jsonl`,
+1008 rows.
 Fields used here:
- `cluster`,
- `hash`,
- `verdict`,
- `concept`,
- `mode`,
- `evidence`,
- `issue`.
+`cluster`,
+`hash`,
+`verdict`,
+`concept`,
+`mode`,
+`evidence`,
+`issue`.
 
 Sibling issue bodies,
- all OPEN at review time:
+all OPEN at review time:
 `#613`,
- `#619`,
- `#620`,
- `#626`,
- `#627`,
- `#633`,
- `#641`,
- `#644`,
- `#646`,
- `#653`,
+`#619`,
+`#620`,
+`#626`,
+`#627`,
+`#633`,
+`#641`,
+`#644`,
+`#646`,
+`#653`,
 `#656`,
- `#657`,
- `#658`,
- `#660`.
+`#657`,
+`#658`,
+`#660`.
 
 Source spot-checks:
 
@@ -156,31 +156,31 @@ The ledger records C866 (`cssOklch` and `cssOklchFrom`) as `STRUCTURAL-IDIOM`
 and C989 (`cssMin` and `cssMax`) as `BOILERPLATE-TRIVIAL`.
 Both carry the concept `css-value-constructors`,
 and the generator assigned concepts to issues wholesale,
- so both landed here.
+so both landed here.
 The title's count,
- the Summary's "Twenty-two clusters are coincidental shape matches",
+the Summary's "Twenty-two clusters are coincidental shape matches",
 and criterion 2's "under the existing `COINCIDENTAL-SHAPE` heading"
 all file them under a category their own recorded verdict contradicts.
 The body papers over the mismatch with an invented bucket,
- "Constructor families",
+"Constructor families",
 whose rationale ("per-function branding is the point") is a structural-idiom argument.
 A third category is arguable too:
- `slopo.ignore.txt` lists "plain-vs-from constructors"
+`slopo.ignore.txt` lists "plain-vs-from constructors"
 inside its `INTENTIONAL-VARIANT` definition,
- which is literally what C866 pairs.
+which is literally what C866 pairs.
 slopo reads only the hash and ignores comments,
 so the cost is a human record filed under the wrong heading,
- not a suppression that misbehaves.
+not a suppression that misbehaves.
 
 ### 2. The prose describes 23 clusters while the block proposes 22
 
 C293,
- two offset-carrying Rust `Display` impls,
- appears in Current behavior
+two offset-carrying Rust `Display` impls,
+appears in Current behavior
 under "Different enums or vocabularies" with no hash line and no details group.
 The ledger assigns it to `#656` with verdict `BOILERPLATE-TRIVIAL`.
 Its stated rationale,
- that the crates already share the JSONC dependency,
+that the crates already share the JSONC dependency,
 removes an objection to extraction rather than supporting dismissal,
 and neither impl maps an enum to a vocabulary.
 A maintainer reconciling "Twenty-two" against the prose cannot.
@@ -194,20 +194,20 @@ so the distinction that justifies the entry is the part that is missing.
 Criterion 2 requires "a one-line comment naming the two sides and why they are unrelated",
 which the paste-ready block cannot satisfy.
 This matters more here than elsewhere:
- `.slopo.local.dir/` is gitignored
+`.slopo.local.dir/` is gitignored
 and `index.md` records only a timestamp,
 so the ignore-file comment and the issue narrative are the only durable rationale.
 Existing entries are complete short phrases,
- for example
+for example
 `# isPrefix/isStrictPrefix complementary predicates, differing only by <= vs <`.
 The fix is a concise complete sentence per entry,
- not a wider truncation budget.
+not a wider truncation budget.
 
 ### 4. The comments embed per-run cluster ordinals
 
 Each proposed line begins `# C187`,
- `# C295`,
- and so on.
+`# C295`,
+and so on.
 Cluster numbers come from `enumerate(clusters, 1)` at report time,
 so after the next regeneration C187 denotes a different cluster.
 Pasting the block writes 22 ordinals that silently become wrong.
@@ -217,37 +217,37 @@ The durable identifier is the hash plus the two sides named by path and symbol.
 ### 5. No provenance stamp
 
 The body never states the report timestamp,
- the slopo version,
- the embedding model,
+the slopo version,
+the embedding model,
 the thresholds,
- the index root,
- or the source revision,
+the index root,
+or the source revision,
 and `#659` is one of three dismissal issues that never cite
 `doc/troubleshooting/slopo-threshold-tuning.md`.
 The hash is a function of unit paths,
- unit bodies,
- and cluster membership,
+unit bodies,
+and cluster membership,
 so its validity is tied to a specific index.
 `#656` shows the practice this issue omits:
- it cites the threshold-tuning write-up for C959
+it cites the threshold-tuning write-up for C959
 and explains that the cluster re-surfaced with a third unit,
- which is why its hash changed.
+which is why its hash changed.
 
 ### 6. Churn is real but narrower than the file list suggests
 
 Measured at unit level,
- 0 of the 22 clusters share a code unit
+0 of the 22 clusters share a code unit
 (same path,
- overlapping line range) with a cluster owned by another issue,
+overlapping line range) with a cluster owned by another issue,
 and no sibling issue body names any of the 22 symbols.
 `pathSegments`,
- `packageJsonLicenseExpression`,
- `longestFirst`,
- `createLine`,
- `packedLine`,
+`packageJsonLicenseExpression`,
+`longestFirst`,
+`createLine`,
+`packedLine`,
 `fixturePackageRoot`,
- `sourceLine`,
- `wireSearch` and `byOffsetDescending`
+`sourceLine`,
+`wireSearch` and `byOffsetDescending`
 all return no hit across the fetched bodies.
 Two clusters are still exposed:
 
@@ -258,14 +258,14 @@ Two clusters are still exposed:
 
 The general exposure stands regardless of the sibling queue.
 Any edit to a unit body changes the hash,
- and slopo has no dead-entry detection:
+and slopo has no dead-entry detection:
 `load_ignored` returns a set,
- and the only signal is an aggregate count of matching clusters.
+and the only signal is an aggregate count of matching clusters.
 The repo already lived this once,
- when the `packages/` to `package/` rename staled 116 entries,
+when the `packages/` to `package/` rename staled 116 entries,
 and `#656` and `#657` carry explicit "refresh superseded hashes" work.
 `#659` has no equivalent criterion,
- no ordering statement relative to `#613`,
+no ordering statement relative to `#613`,
 and no prune or staleness check.
 
 ### 7. Criterion 3 is not identity-checkable and the subset case is undefined
@@ -275,18 +275,18 @@ so it cannot show that these 22 were the ones ignored,
 and it is not printed at all when the count is zero.
 A count decrease alone also hides unrelated additions and removals.
 A checkable form:
- capture the report's hash set before and after on an otherwise identical index,
+capture the report's hash set before and after on an otherwise identical index,
 and require the removed set to equal exactly the accepted hashes.
 Criterion 2 is correctly conditioned on "For an accepted batch",
- criterion 3 is not conditioned,
+criterion 3 is not conditioned,
 and neither says what "accept a subset" produces.
 
 ### 8. Criterion 2 omits the file's own conventions
 
 The category heading carries a count,
- `# ── COINCIDENTAL-SHAPE (3) ──`,
+`# ── COINCIDENTAL-SHAPE (3) ──`,
 which becomes wrong once entries are added,
- and the issue never mentions updating it.
+and the issue never mentions updating it.
 The block also introduces 20 per-concept headings where the file uses one heading per category,
 and emits `# ── css-value-constructors ──` twice
 because C866 and C989 are separated by four other concepts.
@@ -294,13 +294,13 @@ because C866 and C989 are separated by four other concepts.
 ### 9. The decision is offered without a recommendation or a decision surface
 
 Criterion 1 lists three outcomes with no pros,
- no cons,
- no ranking,
- and no recommendation.
+no cons,
+no ranking,
+and no recommendation.
 It does not say where the decision is recorded:
 an issue comment,
- `doc/decision/`,
- or the ignore file itself.
+`doc/decision/`,
+or the ignore file itself.
 For finding 1 the answer is close to determined by the existing taxonomy,
 so the issue could have adopted and recorded it rather than leaving it open.
 
@@ -308,51 +308,51 @@ so the issue could have adopted and recorded it rather than leaving it open.
 
 "Both stay dismissed here and are recorded in the ledger" refers to
 `~/temp/agent/slopo-issues/review/ledger.jsonl`,
- which lives outside the repository.
+which lives outside the repository.
 The ideas themselves (`compareBy([...keyFns])` and `splitSegments(path)`) survive in the caveat
 text,
- so nothing is lost outright,
- but the pointer is unreachable.
+so nothing is lost outright,
+but the pointer is unreachable.
 The caveat also contradicts the Summary's absolute "there is no common logic to extract"
 for at least two of the 22.
 `#657` handles the same situation better:
- its caveat names the three clusters carrying an open
+its caveat names the three clusters carrying an open
 question,
- and its criterion 3 requires them to be cross-referenced from their own issues
+and its criterion 3 requires them to be cross-referenced from their own issues
 so the dismissal does not hide them.
 
 ### 11. The Summary's inference is stronger than its evidence
 
 "Merging any of these would change behaviour for one side" shows that the current functions
 differ,
- not that no behaviour-preserving abstraction exists.
+not that no behaviour-preserving abstraction exists.
 `SYB` requires encoding for the destination grammar at the interpolation point;
 it does not require independent implementations.
 For C588 and C599 the shared part is `Array.from(value).map(perCharacter).join('')`
 and the differing part is the entire escape table,
 which is a shallow-abstraction argument rather than a grammar argument.
 Both sides live in the same package,
- so the coupling objection does not apply.
+so the coupling objection does not apply.
 For C833 the issue itself proposes the behaviour-preserving split in caveat 1.
 The question that decides these entries is whether a shared abstraction would carry policy
 or only indirection,
- and the body never asks it.
+and the body never asks it.
 
 ### 12. "None re-surfaces an existing entry" is proved only for keys
 
 A dismissed cluster can re-surface under a new key when a path,
- a body,
- or the membership
+a body,
+or the membership
 changes.
- That is the failure mode the threshold-tuning doc documents,
+That is the failure mode the threshold-tuning doc documents,
 and the handover lists roughly 20 such re-surfacings in this same report.
 Comparing the 22 against the 55 existing entry comments produced no counterexample,
 so the claim is probably true,
- but hash absence cannot establish it.
+but hash absence cannot establish it.
 One supporting fact does hold:
- because none of the 55 existing hashes appears in the current
+because none of the 55 existing hashes appears in the current
 report,
- ignore filtering removed nothing from it,
+ignore filtering removed nothing from it,
 so the report is effectively a no-ignore report and the 22 keys are genuinely unreviewed.
 That last step was an inference when this review was first written and is now measured:
 the section "Actions taken on 2026-10-09" records two probe runs on copies of the index which
@@ -389,8 +389,8 @@ Nine clusters in total.
 `#657` is the only one that reconciles them in its body,
 and its criterion 3 turns the reconciliation into a verifiable obligation.
 The other three,
- including `#659`,
- present a category in the title
+including `#659`,
+present a category in the title
 that their own evidence partly contradicts.
 
 ## Verification limits
@@ -464,13 +464,13 @@ that their own evidence partly contradicts.
      and the next agent to work `#659` pastes truncated comments carrying stale ordinals.
 
 Ranking:
- A over B over C.
+A over B over C.
 A beats B because `#659` is the issue under review,
- the correction is bounded,
- and B's extra scope depends on a scratch generator that is not in the repo.
+the correction is bounded,
+and B's extra scope depends on a scratch generator that is not in the repo.
 B beats C because the defect sits at the point of use:
- a planning doc does not intercept a maintainer pasting the block,
- and one generator produced all four issues.
+a planning doc does not intercept a maintainer pasting the block,
+and one generator produced all four issues.
 
 ## Related repository findings surfaced by this review
 
@@ -487,17 +487,17 @@ B beats C because the defect sits at the point of use:
 ## Actions taken on 2026-10-09
 
 The user asked for all the work needed,
- so option B was executed:
- all four dismissal issues were
+so option B was executed:
+all four dismissal issues were
 corrected,
- the convention was recorded once,
- and both related repository findings were fixed.
+the convention was recorded once,
+and both related repository findings were fixed.
 Nothing was written to `slopo.ignore.txt`;
- the accept decision in each issue's criterion 1 is still
+the accept decision in each issue's criterion 1 is still
 the maintainer's.
 
 Issues corrected in place,
- each with a comment recording the change and its measurement basis:
+each with a comment recording the change and its measurement basis:
 
 - `#659`,
    retitled to `chore(slopo): dismiss 22 clusters (20 coincidental-shape, 1 structural-idiom,
@@ -588,7 +588,7 @@ New measurements that were not available when the findings were written:
    discusses.
 
 Still open,
- and not this review's to close:
+and not this review's to close:
 
 - The accept decision in each of the four issues.
 - A home for the three held-back clusters:
@@ -602,8 +602,8 @@ A follow-up investigation asked whether these dismissals are right at all,
 or whether they normalise duplication and miss small shared utilities.
 It is recorded in `doc/planning/slopo-dismissed-cluster-actionability.md`.
 Its bearing on this review:
- eight of the eleven judgement-heavy clusters in `#659` stand,
+eight of the eleven judgement-heavy clusters in `#659` stand,
 three point at an extraction that belongs to an existing issue or to one file's internal helper,
 and the review's method,
- not the tool's threshold,
+not the tool's threshold,
 is what kept a 212-unit idiom family from ever being counted.

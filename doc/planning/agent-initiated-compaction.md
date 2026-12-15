@@ -1,19 +1,19 @@
 # Planning: agent-initiated context compaction
 
 Status:
- design sketch only.
- Blocked on unnamed concerns the user has not yet
+design sketch only.
+Blocked on unnamed concerns the user has not yet
 articulated.
- Do not implement until those concerns are surfaced and resolved.
+Do not implement until those concerns are surfaced and resolved.
 
 Date of sketch:
- 2026-05-11.
+2026-05-11.
 
 ## The problem
 
 Claude Code's `/compact` is owned by the human user (manual trigger) and the
 harness (automatic trigger on context pressure).
- The assistant has no
+The assistant has no
 documented mechanism to initiate compaction:
 
 - `Skill` tool excludes `/compact` from its built-in allowlist.
@@ -42,9 +42,9 @@ documented mechanism to initiate compaction:
 ### Candidate: compaction by handoff via spawn-claude
 
 Rather than triggering `/compact` on the current session,
- spawn a fresh
+spawn a fresh
 sibling whose starting context is a compressed brief.
- The parent is
+The parent is
 abandoned for task work and kept open only for reference and as a
 spawn-point for any branching task that diverges from the main line.
 
@@ -157,11 +157,11 @@ Weaknesses:
 ### Alternative: PTY wrapper
 
 Launch claude-code under a PTY layer (`expect`,
- `script`,
- `socat`,
- or a
+`script`,
+`socat`,
+or a
 custom Node or Python wrapper).
- The wrapper watches the PTY's stdout
+The wrapper watches the PTY's stdout
 stream for a sentinel and writes `/compact\n` to the PTY master.
 
 Strengths:
@@ -193,7 +193,7 @@ Weaknesses:
 ### Alternative: exec self-replacement via resume
 
 A hook collects a hand-crafted summary,
- then `exec claude --resume <id>`
+then `exec claude --resume <id>`
 with the summary injected via a `SessionStart` hook's `additionalContext`.
 
 Strengths:
@@ -221,19 +221,19 @@ Weaknesses:
 ### Alternative: SIGUSR1 to the running claude-code process
 
 `kill -USR1 <claude-pid>` from Bash,
- if the CLI happens to install a
+if the CLI happens to install a
 user-signal handler that triggers compaction.
 
 Status:
- unverified.
- Not documented.
- Would require either `strace -e signal`
+unverified.
+Not documented.
+Would require either `strace -e signal`
 against a running instance or grepping the distributed binary to determine
 whether any such handler exists.
- Until that check is performed,
- this is
+Until that check is performed,
+this is
 speculation.
- Listed for completeness so that future readers know it was
+Listed for completeness so that future readers know it was
 considered and not yet ruled out by evidence (only by absence of
 documentation).
 
@@ -263,13 +263,13 @@ documentation).
 The user expressed a bad feeling about the candidate design but did not
 name the specific concerns in the session that produced this sketch.
 Concerns are unnamed and unresolved.
- Do not proceed to implementation
+Do not proceed to implementation
 until they are surfaced.
 
 Possible categories worth probing when the user is ready to articulate
 them.
- These are speculative;
- they are not the user's stated reasons.
+These are speculative;
+they are not the user's stated reasons.
 
 - Semantic drift between the compressor model's brief and the actual
   transcript content.
@@ -297,6 +297,6 @@ them.
   main differentiator collapses.
 
 These are guesses,
- not the user's reasons.
- The user's reasons remain to
+not the user's reasons.
+The user's reasons remain to
 be named.

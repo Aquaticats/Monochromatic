@@ -24,7 +24,7 @@ Session state:
 
 Everything here is scoped to meow 0.x;
 1.x and later may revisit any of it (user,
- 2026-09-17).
+2026-09-17).
 The user explicitly deferred the publishing subsystem to 1.x during the non-task-model discussion.
 Its future push-to-`main` trigger is recorded in the design,
 not an addition to this implementation plan or a 0.x blocker.

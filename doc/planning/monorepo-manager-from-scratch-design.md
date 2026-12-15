@@ -189,8 +189,8 @@ Stated by the user on 2026-09-16:
 Stated by the user on 2026-09-17,
 answering which diagnostic renderer meow should use:
 "There is no need.
- Emit every line as a json,
- error or warning or not."
+Emit every line as a json,
+error or warning or not."
 
 - Every line meow writes to standard output or standard error is a JSON object:
    logs,
@@ -325,7 +325,7 @@ Answered by the user on 2026-09-17:
 inspection is "A `meow status` command",
 task controls are "CLI commands now",
 and "We don't need specifically a socket or a separate client,
- ever."
+ever."
 
 - `meow watch`:
    the daemon,
@@ -456,7 +456,7 @@ and "We don't need specifically a socket or a separate client,
 
 Answered by the user on 2026-09-17:
 "Prompt inline with the full contents of the .hcl file.
- Like how AUR helpers do it."
+Like how AUR helpers do it."
 
 - Running a command that loads an untrusted configuration shows that configuration in full,
    then asks whether to trust it,
@@ -547,7 +547,7 @@ Stated by the user on 2026-09-17,
 answering whether meow should mirror `@monochromatic-dev/logger-core` inside its own binary
 or port it as a package:
 "Everything that could possibly be modular should be reusable package/library.
- This includes not just the ported logger."
+This includes not just the ported logger."
 
 - meow is composed of reusable repository packages,
    not one crate with private modules.
@@ -578,7 +578,7 @@ or port it as a package:
 Stated by the user on 2026-09-16,
 answering whether configuration edits may need the Rust toolchain:
 "What are we doing here,
- now that we're determined to take on this huge project,
+now that we're determined to take on this huge project,
 that implies we have no objections of writing much more code
 therefore eliminate the turing-complete requirement of the config language.
 File-enforcer was written under the constraints of time."
@@ -1122,7 +1122,7 @@ the executable was 144 MiB
 (`~/temp/agent/sea-tla-probe-2026-09-16`).
 ECMAScript module entry points landed in `nodejs/node#61813`,
 "sea:
- support ESM entry point in SEA",
+support ESM entry point in SEA",
 merged 2026-02-18 with a `backport-open-v24.x` label;
 before it,
 single executable entry scripts were CommonJS,
@@ -1697,7 +1697,7 @@ Each follows from recorded decisions:
 
 Answered by the user on 2026-09-17:
 "Hand-maintained file,
- and we're obviously going to build meow in a new worktree."
+and we're obviously going to build meow in a new worktree."
 
 - Clarified by the user the same day:
    "mise.toml:
@@ -3048,7 +3048,7 @@ Usage rules and risks if XXH3-128 is adopted:
 
 Reframed on 2026-09-17 by the user:
 "We don't need specifically a socket or a separate client,
- ever."
+ever."
 and the socket is "Private plumbing for now".
 
 - The user interface is meow's own commands ("User interface");

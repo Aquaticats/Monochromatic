@@ -585,7 +585,7 @@ Process `proc_0007` completed with exit 0 and no memory kill.
 The saved result is `result-initial.json` in the private probe directory,
 SHA-256 `d896795583fd6e518b72dab6562f93d9f70917e65cddda2d3351c4c4f6f98101`.
 Built image:
- `d7b110379a8d597f52b3388cfe4fd62f1e2e4b5554cde6740a8a5a975fb4182b`.
+`d7b110379a8d597f52b3388cfe4fd62f1e2e4b5554cde6740a8a5a975fb4182b`.
 
 The actual forward input contained all 12,756 state tokens and 64 question-prefix tokens,
 12,820 tokens in total.
@@ -639,9 +639,9 @@ No repeat-run timing band was measured,
 so do not claim a quantified BF16 speedup or numerical parity from the separate runs.
 
 Image:
- `89a15652172b2008f4552ee81f08e587e33bae60c68a8a6edff39a23d092bf90`.
+`89a15652172b2008f4552ee81f08e587e33bae60c68a8a6edff39a23d092bf90`.
 Result artifact SHA-256:
- `34774def995db9765894893eb81b7b0eb458912e305edbaf0ba504c4550e8245`.
+`34774def995db9765894893eb81b7b0eb458912e305edbaf0ba504c4550e8245`.
 This is configuration-specific runtime evidence,
 not a held-out safety qualification or a rejection of other Laya paths.
 No further inference is currently scheduled.
@@ -1052,7 +1052,7 @@ Q16 B leaves the inherited directive valid after the originating session resets.
 ### Q16: Revoking inherited directives
 
 Settled:
- B.
+B.
 An ordinary session-scoped directive is human-confirmed in session A
 and inherited by verified fork B.
 Resetting A leaves that inherited directive valid in B;

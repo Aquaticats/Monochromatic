@@ -1,8 +1,8 @@
 # Plan: package category rebalance
 
 Status:
- decided roadmap,
- partially executing.
+decided roadmap,
+partially executing.
 The `current-time-context` shared formatter path move has landed under
 `package/agent-harness-shared/current-time-context`.
 Remaining package moves are recorded as decisions and sequencing.
@@ -10,20 +10,20 @@ Remaining package moves are recorded as decisions and sequencing.
 Superseded in part on 2026-10-29 by
 [the generic category elimination plan](generic-category-elimination.md):
 `cli`,
- `module`,
- `shim`,
- `stub`,
- `build-tool`,
- `dev-script`,
- `desktop-app`,
- `desktop-daemon`,
- `rust-module`,
- `webapp-productivity`,
- and `git` are eliminated,
+`module`,
+`shim`,
+`stub`,
+`build-tool`,
+`dev-script`,
+`desktop-app`,
+`desktop-daemon`,
+`rust-module`,
+`webapp-productivity`,
+and `git` are eliminated,
 so Rule 4 ("keep broad utility buckets broad"),
- Rule 6 (package renames staged separately),
- Phase 7 (forbidden-strings stays in `cli`),
- and the MVM core-first order no longer apply.
+Rule 6 (package renames staged separately),
+Phase 7 (forbidden-strings stays in `cli`),
+and the MVM core-first order no longer apply.
 Paths in this plan are as of its writing;
 that plan's per-category mapping gives current locations.
 
@@ -41,8 +41,8 @@ package/<category>/<project>
 
 The important word is **category**.
 The first segment is not always an artifact type such as `cli`,
- `module`,
- or `webapp`.
+`module`,
+or `webapp`.
 It can also be a product or subsystem owner when several buildable units share one product identity.
 
 That means this is good:
@@ -147,9 +147,9 @@ The package layout currently mixes two category styles:
 Both styles are valid.
 The problem appears when a product spans several artifact types.
 The `music-player` product has a desktop app,
- an Android app,
- Rust engine code,
- Kotlin logic,
+an Android app,
+Rust engine code,
+Kotlin logic,
 and obvious shared native-code opportunities.
 If the desktop and Android apps lived under separate artifact categories,
 shared code would have to live somewhere distant and artificial.
@@ -157,10 +157,10 @@ shared code would have to live somewhere distant and artificial.
 The plan below treats a category as the **ownership boundary** for code sharing.
 Use artifact-type categories only when packages are genuinely unrelated except for artifact type.
 Use product or subsystem categories when packages are adapters,
- variants,
- plugins,
- fixtures,
- or shared cores for
+variants,
+plugins,
+fixtures,
+or shared cores for
 one product or host.
 
 ## Rush precedent
@@ -168,12 +168,12 @@ one product or host.
 This layout is based on Rushstack's category-folder model.
 The primary source is `microsoft/rushstack` at commit `0e46b84a4f62134298365f49bbe03b609ab09f7e`.
 In `rush.json`,
- Rushstack recommends that buildable project folders be exactly two levels below the repository root;
+Rushstack recommends that buildable project folders be exactly two levels below the repository root;
 the parent folder acts as the category.
 It gives examples such as `apps`,
- `libraries`,
- `tools`,
- and `prototypes`.
+`libraries`,
+`tools`,
+and `prototypes`.
 The same file sets:
 
 ```json
@@ -195,20 +195,20 @@ The key lesson is not the literal folder name `packages`.
 Rush measures depth from the repository root;
 this repository's enforced shape is `package/` plus a fixed two-level category and project model.
 The lesson is that depth stays fixed,
- and category names are periodically rebalanced through discussion.
+and category names are periodically rebalanced through discussion.
 At the cited commit,
 Rushstack's category set includes `apps`,
- `libraries`,
- `build-tests`,
- `heft-plugins`,
- `rush-plugins`,
+`libraries`,
+`build-tests`,
+`heft-plugins`,
+`rush-plugins`,
 `rigs`,
- `vscode-extensions`,
- and others.
+`vscode-extensions`,
+and others.
 That proves the first segment can be a product area,
- a plugin host,
- a test family,
- or a tool family.
+a plugin host,
+a test family,
+or a tool family.
 
 ## Current repository constraints
 
@@ -228,8 +228,8 @@ Current measured state from the active tree:
 Important nuance:
 not every `package/*/*` directory is an npm workspace package.
 Some are Rust,
- Gradle,
- or tooling islands with `mise.toml` but no `package.json`.
+Gradle,
+or tooling islands with `mise.toml` but no `package.json`.
 Those are still active project roots for this repository.
 
 The active non-`package.json` project roots are:
@@ -296,8 +296,8 @@ The repository has separate trees for package lifecycle state:
   packages intentionally removed from active workspace and task fanout.
 
 Do not solve status by inventing category names such as `old`,
- `paused`,
- or `deprecated` under `package/`.
+`paused`,
+or `deprecated` under `package/`.
 Use the status trees.
 
 ## Category ownership reference
@@ -307,9 +307,9 @@ This list is the per-category explanation the acceptance criteria require;
 keep it current whenever a category is added or removed.
 
 Product,
- host,
- domain,
- and subsystem categories:
+host,
+domain,
+and subsystem categories:
 
 - `claude-code-plugin`:
   the Claude Code plugin host cluster;
@@ -401,7 +401,7 @@ Artifact-type and utility categories:
   minimal stand-in implementations for dependency management.
 
 Planned new categories,
- created by this plan and not present yet:
+created by this plan and not present yet:
 
 - `mvm`,
    `oxlint`,
@@ -428,46 +428,46 @@ The first segment under `package/`.
 It is the ownership and grouping boundary.
 Examples:
 `music-player`,
- `claude-code-plugin`,
- `module`,
- `config`,
- `mvm`,
- `oxlint`.
+`claude-code-plugin`,
+`module`,
+`config`,
+`mvm`,
+`oxlint`.
 
 ### Project
 
 The second segment under `package/`.
 It is a buildable or task-addressable unit.
 It may be an npm package,
- a Rust crate,
- a Gradle project,
- a fixture package,
- or a mise-only tool root.
+a Rust crate,
+a Gradle project,
+a fixture package,
+or a mise-only tool root.
 
 ### Adapter
 
 A project that exposes a shared core through one host or interface.
 Examples:
 CLI adapter,
- MCP adapter,
- Pi extension,
- Claude Code plugin shim,
- Android app shell.
+MCP adapter,
+Pi extension,
+Claude Code plugin shim,
+Android app shell.
 
 ### Core
 
 A project that owns shared logic consumed by multiple adapters or apps.
 Examples:
 `claude-code-plugin/source`,
- future `music-player/native-core`,
- future `mvm/core`.
+future `music-player/native-core`,
+future `mvm/core`.
 
 ### Variant
 
 A project that implements the same product against a different framework,
- renderer,
- build pipeline,
- or experiment.
+renderer,
+build pipeline,
+or experiment.
 Example:
 `done-postcss` is a PostCSS comparison variant of `done`.
 
@@ -491,9 +491,9 @@ they belong under the same category even if they produce different artifacts.
 ### Rule 2: product clusters beat artifact buckets
 
 Use a product category when a product has multiple adapters,
- platforms,
- variants,
- or shared internals.
+platforms,
+variants,
+or shared internals.
 
 Good:
 
@@ -662,7 +662,7 @@ package/music-player/
 
 This is already the right category shape.
 Both roots are project roots with `mise.toml`,
- but neither is an npm package.
+but neither is an npm package.
 `desktop-app` is a Rust plus Slint app.
 `android-app` is a Gradle plus Kotlin app with a nested Rust `cdylib` crate at `android-app/rust`.
 
@@ -730,7 +730,7 @@ Settled from the current crates:
 there is no root Cargo workspace,
 `desktop-app` is a standalone crate (edition 2024),
 and `android-app/rust` is its own isolated workspace (empty `[workspace]`,
- edition 2021).
+edition 2021).
 
 - Make `native-core` a standalone crate consumed through a `path` dependency,
   not a Cargo workspace member;
@@ -929,17 +929,17 @@ Do not fold it into `pi`.
 the category holds reusable Pi-extension infrastructure that is not itself a Pi extension,
 must be intended for at least two Pi packages,
 and must expose APIs that make sense outside one extension command,
- renderer,
- or config surface.
+renderer,
+or config surface.
 Actual Pi extensions stay under `package/pi-plugin/`.
 
 The boundary is by kind,
- not by consumer count.
+not by consumer count.
 `model-selection` is a library with tiered subpath exports (`/core`,
- `/scope`,
- `/cost`,
- `/budget`,
- `/pi-coding-agent`)
+`/scope`,
+`/cost`,
+`/budget`,
+`/pi-coding-agent`)
 and documented consumer boundaries;
 folding it under `pi/` would put a shared library among deployable extensions and erase that distinction.
 That only Pi packages consume it today does not make it an extension.
@@ -947,19 +947,19 @@ That only Pi packages consume it today does not make it an extension.
 This corrects an earlier draft that recommended collapsing `pi-shared` into `pi`.
 That reasoning used consumer count as the criterion;
 the right criterion is kind,
- extension versus infrastructure.
+extension versus infrastructure.
 
 #### When the category would change
 
 If a non-Pi host consumes `model-selection`,
 for example a Claude Code plugin,
- a standalone CLI,
- or a generic LLM provider package,
+a standalone CLI,
+or a generic LLM provider package,
 the category may instead be too narrow,
 and a broader name such as `llm` or `agent-runtime` would fit,
 but only after real consumers exist.
 Until then,
- `pi-shared` stays.
+`pi-shared` stays.
 
 ### MVM
 
@@ -1040,7 +1040,7 @@ Step 1 fixes the dependency direction;
 step 2 moves the paths.
 
 Step 1:
- extract a core.
+extract a core.
 
 1.  Extract backend logic into internal source modules inside the existing `package/cli/mvm` package first,
     not a new third-level project.
@@ -1050,7 +1050,7 @@ Step 1:
 4.  Add core-level contract tests against a mocked or disposable backend before moving any destructive behavior.
 
 Step 2:
- move the paths.
+move the paths.
 
 1.  Create `package/mvm/{cli,mcp,core}` and `git mv` each project once the dependency direction is clean.
 2.  Make `core` its own package consumed by both adapters.
@@ -1096,16 +1096,16 @@ The plugin READMEs point at matching fixture packages.
 This is a subsystem cluster split across three first-level categories.
 The split is understandable historically:
 config packages under `config`,
- plugins under `oxlint-plugin`,
- fixtures under `test-fixture`.
+plugins under `oxlint-plugin`,
+fixtures under `test-fixture`.
 But ownership is now oxlint-specific.
 
 #### Target shape
 
 Oxlint is a near-term go.
 Move the config,
- plugins,
- and fixtures into one subsystem cluster:
+plugins,
+and fixtures into one subsystem cluster:
 
 ```text
 package/oxlint/
@@ -1203,7 +1203,7 @@ package/done/
 ```
 
 Leave room for more members later (`variant-tailwind`,
- `fixture-data`),
+`fixture-data`),
 but only `app` and `variant-postcss` move now.
 Use `app` for the canonical shipped product because the category name is the product name.
 Do not call the canonical project `done` under `package/done/done`.
@@ -1211,7 +1211,7 @@ Do not call the canonical project `done` under `package/done/done`.
 `done-postcss` stays.
 `doc/audit/dry.md` already records it as an intentional fork:
 `done` is canonical,
- and `done-postcss` is a CSS-pipeline comparison and lint blueprint that `done` mirrors.
+and `done-postcss` is a CSS-pipeline comparison and lint blueprint that `done` mirrors.
 
 #### What belongs in the cluster
 
@@ -1231,8 +1231,8 @@ Does not belong there:
 - generic page-weight or build tooling.
 
 Those stay in `build-tool`,
- `module`,
- or `dev-script`.
+`module`,
+or `dev-script`.
 
 #### Migration sketch
 
@@ -1357,7 +1357,7 @@ The same holds for other concepts that appear once per host.
 `statusline` and `terminal-title` each exist under both `pi/` and `claude-code-plugin/`,
 and `spawn` appears as `pi/spawn` and `claude-code-plugin/claude-spawn`.
 They share a concept but no code,
- and they bind to different host APIs,
+and they bind to different host APIs,
 so each stays under its host cluster.
 Extract an `agent-harness-shared/` package only if real shared agent-harness logic emerges,
 as it did for `current-time-context`.
@@ -1385,11 +1385,11 @@ because MVM owns it.
 Keep `package/config/*` broad for host-neutral tool presets.
 Examples:
 TypeScript,
- tsdown,
- dprint,
- stylelint,
- cosign,
- tofu.
+tsdown,
+dprint,
+stylelint,
+cosign,
+tofu.
 
 Exception:
 `config/oxlint` moves into the `oxlint` subsystem because its config is tightly coupled to local oxlint plugin
@@ -1499,16 +1499,16 @@ Honor the preconditions:
 no platform or UI dependencies in the core,
 its own `cargo test`,
 and an Android native build across the Gradle,
- cargo,
- and NDK boundary.
+cargo,
+and NDK boundary.
 
 ### Phase 3: Affirm `pi-shared`
 
 No move.
 `pi-shared` stays as an extension-versus-infrastructure boundary.
 Update any stale prose,
- including this plan's earlier draft,
- that suggested folding it into `pi`,
+including this plan's earlier draft,
+that suggested folding it into `pi`,
 and revisit only if a non-Pi host consumes `model-selection`.
 
 ### Phase 4: Build the MVM product cluster
@@ -1691,7 +1691,7 @@ A repository check that rejected stray or third-level project roots was consider
   a passing check would give false confidence about the policy it cannot verify.
 
 So this plan relies on review,
- not a new guardrail.
+not a new guardrail.
 
 ## Non-goals
 

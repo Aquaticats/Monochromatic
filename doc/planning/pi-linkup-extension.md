@@ -1,10 +1,10 @@
 # Planning: Pi Linkup extension
 
 Status:
- resolved implementation plan from grill-me review.
- Revised after GLM review on 2026-06-18.
- Not built.
- Authored 2026-06-18.
+resolved implementation plan from grill-me review.
+Revised after GLM review on 2026-06-18.
+Not built.
+Authored 2026-06-18.
 
 ## Goal
 

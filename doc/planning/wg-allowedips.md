@@ -1,9 +1,9 @@
 # Plan: generate WireGuard AllowedIPs
 
 Status:
- implemented specification.
- Recovered from Pi session `019fa835-e9e8-7523-9746-e9b7a0305a84`,
- simplified and implemented on 2026-07-28.
+implemented specification.
+Recovered from Pi session `019fa835-e9e8-7523-9746-e9b7a0305a84`,
+simplified and implemented on 2026-07-28.
 
 ## Goal
 

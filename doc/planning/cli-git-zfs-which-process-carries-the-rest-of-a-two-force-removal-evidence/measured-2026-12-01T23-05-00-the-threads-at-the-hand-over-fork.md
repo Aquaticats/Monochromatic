@@ -174,11 +174,11 @@ the name `multi_thread` gives every thread of the process's runtime
 The eight are seven workers and one blocking-pool thread.
 Tokio names a blocking-pool thread with the builder's own `thread_name`
 (`tokio-1.54.1`,
- `src/runtime/blocking/pool.rs:514`,
+`src/runtime/blocking/pool.rs:514`,
 `thread::Builder::new().name((self.inner.thread_name)())`),
 and the wait's receipt read is a `spawn_blocking` job
 (`foundation/blocking_job.rs`,
- `run_blocking_job`).
+`run_blocking_job`).
 What tells the seven from the eight is the plan's own words,
 which the runtime printed as "the multi-thread runtime with 7 workers";
 a count alone would not.
@@ -279,79 +279,79 @@ In the order the source makes them,
 from `the_detached_child.rs`:
 
 1.
- `libc::setsid`,
- which is async-signal-safe (`signal-safety(7)`,
- `setsid(2)`).
+`libc::setsid`,
+which is async-signal-safe (`signal-safety(7)`,
+`setsid(2)`).
 2.
- `std::ffi::CString::new`,
- which allocates and is not:
-   no allocation function is in the manual's table.
+`std::ffi::CString::new`,
+which allocates and is not:
+no allocation function is in the manual's table.
 3.
- `libc::chdir`,
- which is async-signal-safe (`chdir(2)`).
+`libc::chdir`,
+which is async-signal-safe (`chdir(2)`).
 4.
- `libc::signal(SIGHUP, SIG_IGN)`,
- which is async-signal-safe (`signal(2)`).
+`libc::signal(SIGHUP, SIG_IGN)`,
+which is async-signal-safe (`signal(2)`).
 5.
- `take_claim_over` (`single_owner_claim.rs`),
-   which opens,
-   reads,
-   writes,
-   renames and flushes a claim file and builds strings.
-   Its syscalls are async-signal-safe
-   (`open`,
-    `write`,
-    `close`,
-    `rename` and `fsync` are all in the table),
-   and what the Rust wrappers do around them allocates and locks,
-   which is not.
+`take_claim_over` (`single_owner_claim.rs`),
+which opens,
+reads,
+writes,
+renames and flushes a claim file and builds strings.
+Its syscalls are async-signal-safe
+(`open`,
+`write`,
+`close`,
+`rename` and `fsync` are all in the table),
+and what the Rust wrappers do around them allocates and locks,
+which is not.
 6.
- `writes_the_session_it_started`
-   (`the_line_the_child_says_its_session_in.rs`),
-   which calls `getpid`,
-   `getpgrp` and `getcwd` (all async-signal-safe),
-   then `format!` and `String` (allocating,
-    therefore not),
-   then `write` (which is).
+`writes_the_session_it_started`
+(`the_line_the_child_says_its_session_in.rs`),
+which calls `getpid`,
+`getpgrp` and `getcwd` (all async-signal-safe),
+then `format!` and `String` (allocating,
+therefore not),
+then `write` (which is).
 7.
- `close(report)`,
- which is async-signal-safe (`close(2)`).
+`close(report)`,
+which is async-signal-safe (`close(2)`).
 8.
- `makes_the_act`,
-   which rereads the plan from its file (`std::fs::read`,
-   `std::fs::read_to_string`,
-   both allocating),
-   reads this process's own `/proc` record
-   (`the_requester_of_this_process`),
-   opens and writes the progress file,
-   and calls the act.
+`makes_the_act`,
+which rereads the plan from its file (`std::fs::read`,
+`std::fs::read_to_string`,
+both allocating),
+reads this process's own `/proc` record
+(`the_requester_of_this_process`),
+opens and writes the progress file,
+and calls the act.
 9.
- The act's `end_here`,
-   which signals the holders the weighing spared
-   (`kill` is async-signal-safe,
-   the reads that decide whom to signal are not),
-   and then the rest of the removal.
+The act's `end_here`,
+which signals the holders the weighing spared
+(`kill` is async-signal-safe,
+the reads that decide whom to signal are not),
+and then the rest of the removal.
 10.
- That rest:
-    the plan's last steps,
-    the pool's destroys,
-    the settle,
-    the registration's removal,
-    and the two files a person reads
-    (`forced_receipt.rs`:
-     `open`,
-     `write`,
-     `fsync` and `rename`,
-    async-signal-safe as calls,
-    over allocating wrappers).
-    Every one of those steps allocates,
-    and none of them is async-signal-safe.
+That rest:
+the plan's last steps,
+the pool's destroys,
+the settle,
+the registration's removal,
+and the two files a person reads
+(`forced_receipt.rs`:
+`open`,
+`write`,
+`fsync` and `rename`,
+async-signal-safe as calls,
+over allocating wrappers).
+Every one of those steps allocates,
+and none of them is async-signal-safe.
 11.
- `end_now`,
- which is `libc::_exit` and is async-signal-safe (`_exit(3)`).
+`end_now`,
+which is `libc::_exit` and is async-signal-safe (`_exit(3)`).
 
 `fork(2)`'s own words,
- at Linux man-pages 6.20,
+at Linux man-pages 6.20,
 are these:
 "After a fork() in a multithreaded program,
 the child can safely call only async-signal-safe functions
@@ -382,7 +382,7 @@ and this record read no glibc source and rests on none of it.
 ## Does the path to the hand-over need a runtime before the fork
 
 Yes,
- at the removal's own unmount step,
+at the removal's own unmount step,
 and the controls show it from both ends.
 
 The order is `complete_the_removal` over `the_ordered_removal`

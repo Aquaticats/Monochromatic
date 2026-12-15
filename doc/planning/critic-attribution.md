@@ -9,46 +9,46 @@ not a ratified decision.
 Taken over `pass13`'s 12 settled entries,
 433 accepted issues,
 reading artifacts
- directly.
+directly.
 Counts and hashes only;
 no corpus text was quoted anywhere in the
- measurement or in this document.
+measurement or in this document.
 
 83.1% of accepted issues rest on exactly ONE deduplicated claim.
 The remainder
- fall away quickly:
+fall away quickly:
 4.2% on two claims,
 3.9% on three,
 and a thin tail to eight.
 
 That number is not what it looks like at first reading,
 and the difference is
- the whole argument.
+the whole argument.
 `aggregateClaims` collapses structurally identical claims
- by deterministic id BEFORE anything downstream counts them,
+by deterministic id BEFORE anything downstream counts them,
 so six critics
- emitting the same claim produce ONE `AggregatedClaim`.
+emitting the same claim produce ONE `AggregatedClaim`.
 A cluster of size one
- therefore does not mean one critic found the defect.
+therefore does not mean one critic found the defect.
 It means one distinct
- claim survived deduplication,
+claim survived deduplication,
 and the artifact cannot say whether that claim
- came from one critic or from the whole roster agreeing exactly.
+came from one critic or from the whole roster agreeing exactly.
 
 So for 83.1% of everything the pipeline accepts,
 the record is silent on the
- question `#65` has to answer.
+question `#65` has to answer.
 
 Exact-place duplicates,
 meaning two accepted issues sharing a chunk,
 a category
- and a span set,
+and a span set,
 account for 13.4% of accepted issues,
 58 across 40 groups.
 
 Both shares survive the concentration guard,
 so both are population signals
- rather than one entry's behavior:
+rather than one entry's behavior:
 
 -   Single-claim:
     83.1% overall,
@@ -61,45 +61,45 @@ so both are population signals
 
 A first version of this measurement reported 81.3% duplicates.
 It was wrong.
- `claims[i]` is an `AggregatedClaim` wrapper of shape `{ claimId, claim, }`,
+`claims[i]` is an `AggregatedClaim` wrapper of shape `{ claimId, claim, }`,
 so
- reading `claims[0].spans` yielded `undefined` for every issue,
+reading `claims[0].spans` yielded `undefined` for every issue,
 the span key
- collapsed to a constant,
+collapsed to a constant,
 and every issue in a chunk with a shared category
- looked identical.
+looked identical.
 A positive control asking how many issues produced an empty
- span key returned all of them,
+span key returned all of them,
 which is what exposed it.
 The corrected reader
- reports zero unusable span keys.
+reports zero unusable span keys.
 
 ## What the fix must not break
 
 Adjudication is provenance-blind by deliberate design.
- `adjudicate-prompt.unit.test.ts` asserts the sheet "keeps proposer identity out
- of the sheet",
+`adjudicate-prompt.unit.test.ts` asserts the sheet "keeps proposer identity out
+of the sheet",
 and `aggregate-claims.ts:17` records the reason:
 a real defect
- can arrive with exactly one proposer,
+can arrive with exactly one proposer,
 and the reference run had
- `gpt-oss-120b` as the sole finder of a planted seed.
+`gpt-oss-120b` as the sole finder of a planted seed.
 Proposer counts must never
- influence acceptance.
+influence acceptance.
 Attribution is for calibration only.
 
 This is why attribution cannot simply be a field on `IssueClaim`.
 It rides
- alongside,
+alongside,
 keyed by the claim id `computeIssueClaimId` already assigns.
 
 ## Shape
 
 Collected as `Map<claimId, Map<modelId, count>>` while resolving,
 converted to
- sorted readonly arrays at the boundary,
+sorted readonly arrays at the boundary,
 because a native `Map` in the outcome
- would not survive `JSON.stringify`:
+would not survive `JSON.stringify`:
 
 ```ts
 // package/module/translation-repair/src/critic-attribution.ts
@@ -118,44 +118,44 @@ to `package/translation-repair/adjudication/src/critic-attribution.ts`.
 The count is not decoration.
 `proposers.length` is independent support,
 how many
- distinct critics found the defect;
+distinct critics found the defect;
 `emissionCount` is self-repetition,
 one
- critic saying the same thing twice in one report.
+critic saying the same thing twice in one report.
 A plain `modelId[]` populated
- by appending conflates them,
+by appending conflates them,
 and `#65` is precisely the question of which of
- the two produces its duplicates.
+the two produces its duplicates.
 
 ## Where it is built and carried
 
 Built in `runCriticStage` inside the resolution loop at
- `repair-stages.ts:181-197`,
+`repair-stages.ts:181-197`,
 immediately after `resolution.resolved` succeeds,
- keyed by `computeIssueClaimId` over the RESOLVED claim.
+keyed by `computeIssueClaimId` over the RESOLVED claim.
 Not over the wire
- claim:
+claim:
 the deterministic id is defined over the resolved form including
- anchored spans.
+anchored spans.
 
 The input is already there.
 `gather.voices` carries `HeardVoice`,
 documented as
- "one heard voice with its speaker",
+"one heard voice with its speaker",
 and `repair-stages.ts:153` maps it to
- `voice.value`,
+`voice.value`,
 discarding `modelId` one line after it arrives.
 
 Carried through `CriticStageResult`,
 then `ChunkCriticPhase`,
 filtered to the
- claims surviving `screenNonTranslationVotes`,
+claims surviving `screenNonTranslationVotes`,
 and kept local in `repairChunk`.
- `aggregateClaims` receives only claims and `runPanelStage` receives only
- clusters,
+`aggregateClaims` receives only claims and `runPanelStage` receives only
+clusters,
 both signatures unchanged.
 Attribution is joined onto accepted issues
- only AFTER the panel returns.
+only AFTER the panel returns.
 
 ## Traps
 
@@ -212,82 +212,82 @@ Attribution is joined onto accepted issues
 
 A change reaches only what is recorded after it lands,
 exactly as the voice-loss
- telemetry does.
+telemetry does.
 At entry granularity that means `pass13`'s artifacts split into
- entries written before attribution existed and entries written after.
+entries written before attribution existed and entries written after.
 Any
- calibration averaged over that directory mixes a population where a large share
- of entries CANNOT contribute,
+calibration averaged over that directory mixes a population where a large share
+of entries CANNOT contribute,
 and "critic X raised nothing in entry Y" reads
- identically to "entry Y predates the map".
+identically to "entry Y predates the map".
 
 That is the same failure the quiet-prober finding in `#68` is about:
 a silent
- stage reads identically to a clean one.
+stage reads identically to a clean one.
 
 So the artifact should record that attribution was AVAILABLE for the entry,
 not
- merely carry the map.
+merely carry the map.
 A reader can then restrict to the eligible population
- instead of inferring absence from an empty map.
+instead of inferring absence from an empty map.
 
 NOT UNRECOVERABLE,
 though an earlier version of this section and of `#76` both
- said so.
+said so.
 Every artifact carries `tip`,
 and `--plan` prints ONE tip for the
- whole process,
+whole process,
 so every entry settled by a single pass shares it and a resumed
- run gets a different one.
+run gets a different one.
 Verified on `pass13`:
 all 13 settled artifacts carry
- the same tip.
+the same tip.
 Entries predating the attribution commit are therefore
- identifiable after the fact by git ancestry on `tip`.
+identifiable after the fact by git ancestry on `tip`.
 
 Build the marker anyway.
 Self-describing beats git archaeology,
 it costs
- nothing,
+nothing,
 and a reader should not need the repository to interpret a run
- directory.
+directory.
 But the reason is ergonomics,
 not data loss.
 
 ## Cost
 
 A change to the cached outcome shape requires bumping `SLICE_CACHE_VERSION`
- (`repair-translation.ts:85`,
+(`repair-translation.ts:85`,
 currently 9),
 and that bump was missed on the very
- commit that added the gate,
+commit that added the gate,
 so it is worth pricing rather than assuming.
 
 Measured:
 `corpus-pass.ts:566` discards an entry's slice cache the moment the
- entry settles,
+entry settles,
 so the cache only ever holds in-flight work.
 On `pass13`,
 12
- settled artifacts against a slice cache holding one entry,
+settled artifacts against a slice cache holding one entry,
 `GLaDOSister`,
 8
- files,
+files,
 216K.
 A bump costs one entry's partial slices.
 
 The bump is also a design lever rather than only a cost.
 If attribution lives in
- the cached outcome,
+the cached outcome,
 every post-bump slice carries it.
 If it does not,
 cache-hit
- slices silently produce no attribution,
+slices silently produce no attribution,
 reproducing the mixed-population
- problem at slice granularity,
+problem at slice granularity,
 where it is far harder to notice.
 It belongs in
- the cached outcome,
+the cached outcome,
 and the version gets bumped.
 
 `runRefinePhase` must preserve the new field wherever it reconstructs outcomes.
@@ -296,42 +296,42 @@ and the version gets bumped.
 
 The path runs from the critic stage to the artifact.
 Each entry artifact now
- carries `chunkCritics`:
+carries `chunkCritics`:
 one record per chunk holding `chunkIndex`,
- `heardCriticIds` and `claimAttributions`.
+`heardCriticIds` and `claimAttributions`.
 `SLICE_CACHE_VERSION` moved to 10.
 
 IT ADDS NO CORPUS TEXT TO THE ARTIFACT,
 which is worth stating because the
- boundary matters and someone will ask.
+boundary matters and someone will ask.
 `claimAttributions` holds claim-id
- hashes and model ids;
+hashes and model ids;
 `heardCriticIds` holds model ids.
 Artifacts already carry
- corpus text elsewhere and are already gitignored,
+corpus text elsewhere and are already gitignored,
 so the new key changes
- nothing about how they may be handled.
+nothing about how they may be handled.
 
 READERS VERIFIED BEFORE THE FIRST ARTIFACT WAS WRITTEN,
 not after.
 A passing
- test suite proved the WRITERS worked and said nothing about whether consumers
- accept an unexpected top-level key,
+test suite proved the WRITERS worked and said nothing about whether consumers
+accept an unexpected top-level key,
 because every reader fixture still
- describes the old shape.
+describes the old shape.
 Checked on a throwaway copy of four settled artifacts
- with a realistic `chunkCritics` injected:
+with a realistic `chunkCritics` injected:
 the draw path built its pools and
- reconciled `acceptedCount`,
+reconciled `acceptedCount`,
 and the probe telemetry reader produced its usual
- figures.
+figures.
 Both parsed real numbers out of those artifacts,
 so neither result is
- a vacuous pass.
+a vacuous pass.
 
 TWO OF THE TRAPS BELOW TURNED OUT MOOT,
 by construction rather than by luck,
- and that is the argument for this shape:
+and that is the argument for this shape:
 
 -   Transitive clustering cannot miscredit anyone,
     because nothing is unioned
@@ -348,24 +348,24 @@ by construction rather than by luck,
 
 Verified by mutation five times over,
 each having left the suite green
- beforehand at least once:
+beforehand at least once:
 deleting the emission push,
 forcing the per-model
- count to one,
+count to one,
 returning unfiltered attributions past the screen,
 emptying the
- chunk records at the driver's return,
+chunk records at the driver's return,
 and emptying the roster at both chunk
- sites.
+sites.
 The last two are the ones that matter most,
 because a change collecting
- attribution perfectly and writing none of it is indistinguishable from never
- having built it.
+attribution perfectly and writing none of it is indistinguishable from never
+having built it.
 
 The eligibility marker was subsumed rather than built.
 A nonempty
- `heardCriticIds` says attribution was available for that chunk AND supplies the
- denominator,
+`heardCriticIds` says attribution was available for that chunk AND supplies the
+denominator,
 so a separate per-entry boolean would be strictly weaker.
 
 ## What has landed, and two defects the building found
@@ -373,18 +373,18 @@ so a separate per-entry boolean would be strictly weaker.
 Landed:
 `177f3e7b3` the collector and the stop to the discard,
 `5b93b5213` the
- wiring guard,
+wiring guard,
 `4009a6da4` the carry through the screen,
 `b9a279ffa` the
- ordering fix.
+ordering fix.
 All cache-neutral,
 so `SLICE_CACHE_VERSION` is still 9 and a
- resumed run cannot be perturbed.
+resumed run cannot be perturbed.
 The artifact carry and its bump remain open.
 
 TWO DEFECTS SURFACED,
 neither predicted by this document when it was written,
- and both about determinism of a value headed for a cached outcome:
+and both about determinism of a value headed for a cached outcome:
 
 -   `localeCompare` for proposer order.
     Locale-dependent,
@@ -404,24 +404,24 @@ neither predicted by this document when it was written,
 
 The second is the instructive one.
 The determinism test that existed could not
- have caught it,
+have caught it,
 because it used a single claim and its outer array therefore
- always had length one.
+always had length one.
 Sorting the inner arrays looked like it settled the
- question and did not.
+question and did not.
 
 THE TESTING LESSON,
 which cost a mutation to learn:
 the fold had tests and the
- WIRING had none.
+WIRING had none.
 Deleting the single `emissions.push` in `runCriticStage` left
- the entire suite green,
+the entire suite green,
 so the exact discard this work exists to fix was
- reintroducible without anything noticing.
+reintroducible without anything noticing.
 Whatever carries attribution to the
- artifact next,
+artifact next,
 delete that line and confirm something fails before believing
- it is guarded.
+it is guarded.
 
 ## Tests the change needs
 
@@ -442,20 +442,20 @@ delete that line and confirm something fails before believing
 
 `mise run //package/module/translation-repair:score-attribution` (moved on 2026-10-18 to
 `//package/translation-repair/probe:score-attribution`) reads a run's
- settled artifacts and prints per-critic calibration.
+settled artifacts and prints per-critic calibration.
 It takes the runs
- directory from `TRANSLATION_REPAIR_RUNS_DIR` exactly as every other reader
- does.
+directory from `TRANSLATION_REPAIR_RUNS_DIR` exactly as every other reader
+does.
 
 It prints no corpus text.
 Claim ids are hashes and model ids are model ids,
 so
- its output is safe to paste where the artifacts themselves are not,
+its output is safe to paste where the artifacts themselves are not,
 including
- into a third-party model.
+into a third-party model.
 That is a deliberate property of the output,
 not an
- accident of the current fixtures.
+accident of the current fixtures.
 
 Shape of what it prints:
 
@@ -480,33 +480,33 @@ Shape of what it prints:
 The rates are RATES,
 not percentages.
 One critic can raise several claims in one
- chunk,
+chunk,
 so claims per chunk heard legitimately exceeds one.
 Rendering them as
- percentages produced readings like `3400%`,
+percentages produced readings like `3400%`,
 and nothing but running the task at
- the user boundary would have caught it:
+the user boundary would have caught it:
 every unit test passed on the numbers
- underneath.
+underneath.
 
 BUILT ALONGSIDE THE WRITER ON PURPOSE.
 The recurring failure this pipeline keeps
- producing is telemetry recorded and never read,
+producing is telemetry recorded and never read,
 which `#71` documents at its
- sharpest:
+sharpest:
 the alignment findings were recorded for the whole corpus and nothing
- consulted them,
+consulted them,
 so a document-wide mispairing survived every stage.
 Shipping a
- data path with no reader would have repeated it.
+data path with no reader would have repeated it.
 Unread data is
- indistinguishable from data never collected.
+indistinguishable from data never collected.
 
 ## Three defects the reader shipped with, and how they were found
 
 Landed the same night,
 before the first real artifact carrying attribution
- existed,
+existed,
 so no measurement was ever taken through the broken join.
 
 -   **`indexProposers` overwrote on a shared claim id.**
@@ -547,30 +547,30 @@ so no measurement was ever taken through the broken join.
 A collision needs two chunks producing identical category,
 severity,
 summary and
- absolute spans,
+absolute spans,
 so the first is latent rather than live.
 It was fixed anyway,
- because it is the same shape as the `claims[0].spans` mistake that produced a
- confident 81.3%:
+because it is the same shape as the `claims[0].spans` mistake that produced a
+confident 81.3%:
 a key that collapses yields a wrong number with no error
- anywhere,
+anywhere,
 and no measurement taken through it looks suspicious.
 
 VERIFIED BY MUTATION,
 each mutation having left the suite green beforehand:
- returning an empty array instead of omitting the key made every entry eligible;
- defaulting a malformed index to zero restored the inflated count;
+returning an empty array instead of omitting the key made every entry eligible;
+defaulting a malformed index to zero restored the inflated count;
 overwriting
- instead of merging dropped one of two critics' accepted hits to zero.
+instead of merging dropped one of two critics' accepted hits to zero.
 
 The wiring-versus-fold hole is now the third instance in one session,
 after the
- deleted `emissions.push` and the emptied `chunkCritics` at the driver return.
- The pattern is consistent enough to state as a rule:
+deleted `emissions.push` and the emptied `chunkCritics` at the driver return.
+The pattern is consistent enough to state as a rule:
 when a value's MEANING
- depends on a decision made outside the function that computes it,
+depends on a decision made outside the function that computes it,
 test the
- decision where it is made,
+decision where it is made,
 not the function.
 
 ## A lint filter that hid its own failures
@@ -578,46 +578,46 @@ not the function.
 Worth recording because it is a measurement failure,
 not a coding one,
 and the
- same shape has now cost time twice.
+same shape has now cost time twice.
 
 The lint run was being classified with `rg -- '-- '`,
 which matches only lines
- containing a literal `-- `.
+containing a literal `-- `.
 It reported no findings outside the ignored rule
- while five `no-function-root-let` errors,
+while five `no-function-root-let` errors,
 one missing TSDoc and eleven
- `chain-per-line` warnings were present in the output the whole time.
+`chain-per-line` warnings were present in the output the whole time.
 The error
- COUNT was right there in the summary line and disagreed with the classification,
- which is what eventually exposed it.
+COUNT was right there in the summary line and disagreed with the classification,
+which is what eventually exposed it.
 
 The replacement counts rule names rather than trusting a substring:
- `rg --only-matching '^\s{0,3}\S{1,2} [a-z@/-]+\([a-z-]+\)' <log> | sort | uniq --count`.
- It reports every diagnostic marker `oxlint` emits,
+`rg --only-matching '^\s{0,3}\S{1,2} [a-z@/-]+\([a-z-]+\)' <log> | sort | uniq --count`.
+It reports every diagnostic marker `oxlint` emits,
 error and warning alike,
 so a
- census that misses a rule is visible as a census that does not sum.
+census that misses a rule is visible as a census that does not sum.
 
 ## The join, verified against a real artifact before the run produced one
 
 The reader's tests all build entries by hand,
 so they prove the fold and say
- nothing about whether the join matches what the pipeline actually writes.
+nothing about whether the join matches what the pipeline actually writes.
 If
- the real issue structure nested claim ids differently,
+the real issue structure nested claim ids differently,
 every rate would read
- zero and nothing would error.
+zero and nothing would error.
 
 Checked on a throwaway copy of `Acheron.json`,
 never the artifact itself.
 The
- real structure is `issues[].issue.claims[].claimId`,
+real structure is `issues[].issue.claims[].claimId`,
 and the reader walks
- exactly that.
+exactly that.
 Its 16 accepted claim ids were injected back as `chunkCritics`
- across two chunks,
+across two chunks,
 including one id deliberately placed in BOTH chunks with a
- different critic in each,
+different critic in each,
 which is the collision case the merge exists for.
 
 Result:
@@ -629,53 +629,53 @@ with both critics carrying nonzero raised and hit counts.
 THE RESULT IS NOT VACUOUS,
 which matters more than the numbers.
 Had the reader
- failed to find claim ids at all,
+failed to find claim ids at all,
 `unattributed` would have been 11 rather than
- 0,
+0,
 since every accepted issue would have joined to nothing.
 And `sole + multi`
- equals 11,
+equals 11,
 which is exactly the artifact's own accepted-issue count,
 so the
- population reconciles against a figure the reader did not compute.
+population reconciles against a figure the reader did not compute.
 
 The artifact also carries a third status,
 `needs-human`,
 alongside `accepted`
- and `rejected`.
+and `rejected`.
 Only `accepted` counts toward hits,
 which is what the reader
- does,
+does,
 but the third value is worth naming:
 a reader written against a
- two-status assumption would have been wrong here without failing.
+two-status assumption would have been wrong here without failing.
 
 ## Second review, on the whole source rather than the diff
 
 The first review read the change.
 A second read the finished files,
 and found
- that tolerance had been applied in the one place it must not be.
+that tolerance had been applied in the one place it must not be.
 Everything
- below was fixed before any artifact carrying attribution existed,
+below was fixed before any artifact carrying attribution existed,
 so no
- measurement was ever taken through any of it.
+measurement was ever taken through any of it.
 
 MALFORMED WAS INDISTINGUISHABLE FROM LEGACY,
 which is the serious one.
 The
- reader omitted `chunkCritics` whenever the value was not an array,
+reader omitted `chunkCritics` whenever the value was not an array,
 so
- `{"chunkCritics": null}` and `{"chunkCritics": "corrupt"}` both read as
- artifacts settled before attribution existed.
+`{"chunkCritics": null}` and `{"chunkCritics": "corrupt"}` both read as
+artifacts settled before attribution existed.
 Corruption moved an artifact into
- the pre-feature population,
+the pre-feature population,
 and that population is what every number divides
- by.
+by.
 Only an ABSENT key means legacy now.
 A present one is decoded strictly by
- `attribution-decode.ts` and throws through the `ArtifactParseError` the repo
- already had,
+`attribution-decode.ts` and throws through the `ArtifactParseError` the repo
+already had,
 naming the artifact and the path.
 
 The same reading applies inside the subtree,
@@ -699,30 +699,30 @@ and each of these now throws:
 
 PARTIAL JOINS WERE COUNTED AS SUPPORT.
 An accepted issue naming one attributed
- claim and one the index does not hold was reported as sole-proposer with zero
- unattributed.
+claim and one the index does not hold was reported as sole-proposer with zero
+unattributed.
 Its support is unknown rather than sole,
 because the missing
- member may have come from a critic nobody credited.
+member may have come from a critic nobody credited.
 Those issues are now held
- out of every count and reported as `partialJoin`,
+out of every count and reported as `partialJoin`,
 so a broken join reads as the
- defect it is instead of as a confident calibration.
+defect it is instead of as a confident calibration.
 
 A zero denominator no longer renders `0.00`.
 That was FALSE rather than merely
- uninformative,
+uninformative,
 and indistinguishable from a critic heard often that raised
- nothing,
+nothing,
 which is the exact conflation the heard roster exists to prevent.
 A
- nonzero numerator over a zero denominator renders `INCONSISTENT`.
+nonzero numerator over a zero denominator renders `INCONSISTENT`.
 
 ### Three tests that could not have failed
 
 Worth recording separately,
 because the suite was green throughout and none of
- these would have gone red no matter how the reader broke.
+these would have gone red no matter how the reader broke.
 
 -   Every reader fixture had empty `claimAttributions` and empty `issues`,
     so
@@ -742,15 +742,15 @@ because the suite was green throughout and none of
 ### One finding handled at the rendering layer on purpose
 
 The reader does not verify that every proposer appears in its chunk's
- `heardCriticIds`.
+`heardCriticIds`.
 The invariant holds by construction,
 since both come from the
- same `gather.voices`,
+same `gather.voices`,
 and enforcing it with a throw would risk losing the whole
- report on real data tonight for a condition that should be impossible.
+report on real data tonight for a condition that should be impossible.
 
 It is surfaced rather than ignored:
 a critic with claims but no heard chunks
- renders `INCONSISTENT` instead of a tidy zero.
+renders `INCONSISTENT` instead of a tidy zero.
 That makes the violation visible
- without letting a telemetry invariant take down a report.
+without letting a telemetry invariant take down a report.

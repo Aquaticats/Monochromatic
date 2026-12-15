@@ -591,7 +591,7 @@ safe because fragments are joined by a blank line),
 so the page carried every word of the definition and ended "below.\n";
 `pageCarriesEveryWording` (`corpus-run/published-page-check.ts`) searched the raw would-ship wording,
 "below.
- ",
+",
 found no such stretch,
 and the entry stopped ERROR.
 The two page-assembly passes of classes ninety-nine and one hundred were silent (no `page assembly:` line),

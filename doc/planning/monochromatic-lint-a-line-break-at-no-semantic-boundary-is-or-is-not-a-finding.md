@@ -1230,7 +1230,7 @@ and it does not clear every finding:
   and this proposal does not rerun the survey.
 
 ## What the records say,
-  and what still stands
+and what still stands
 
 `doc/planning/repository-linter-stays-at-zero.md` records,
 at lines 14 and 16 of the rerun commit:

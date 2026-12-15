@@ -5,7 +5,7 @@ answering "Accept (Recommended)" in the question tool,
 at commit `9137efc5b4`.**
 Written by an agent and revised after a Sonnet gate review
 (32 findings,
- all applied in `55cab4075e`).
+all applied in `55cab4075e`).
 This file puts the accepted design in build order,
 so each step can be handed to one writer as one task and reviewed on its own.
 It adds no decision of its own:
@@ -435,7 +435,7 @@ Step 1's checks all run in a container,
 and nothing is installed on this host.
 That is narrower than the owner's answer of 2026-11-19,
 "Container,
- narrow install (Recommended)",
+narrow install (Recommended)",
 which allowed a narrow host install;
 the plan adopts the narrower route,
 the coordinator records it as adopted and open to the owner's veto,
@@ -451,7 +451,7 @@ which takes Rust and `cargo-nextest` from pacman,
 so the tests (rule `RNQ`) and Clippy run there.
 That base carries the pinned browserslist data that `file-enforcer`'s `browserslist` rule reads
 (`package/git-policy/cli/README.md`,
- "Container base images"),
+"Container base images"),
 so step 1's `file-enforcer write` and `check` need no home mount;
 `mise run //package/git-policy/cli:test:git-image` is how step 1 gets that base.
 Inside it,
@@ -471,7 +471,7 @@ Its row stays in `toolchain.lock.json` for the host install later,
 which still waits for the mpm-shadow change the owner put first on 2026-11-17
 in [handover][]'s new-system section,
 answering "A:
- mpm-shadow change first (Recommended)".
+mpm-shadow change first (Recommended)".
 
 The step merges when its tests and Clippy pass in that container,
 `file-enforcer write` and `check` pass there,
@@ -644,29 +644,29 @@ recorded here because nothing else in the repository carried it:
  so `zfs_a_real_mount_answers_with_its_kind` is a real control there.
 
 The FIEMAP reading the first bullet asks for has no ZFS form:
- a guest ZFS file answers `FIEMAP`
+a guest ZFS file answers `FIEMAP`
 with no physical extent (`filefrag` reports `FIBMAP/FIEMAP unsupported`),
- so the arm asserts the pool's own
+so the arm asserts the pool's own
 `bcloneused` and `bclonesaved` after `zpool sync` instead,
- and its same-dataset reflink,
- its copies and its counter
+and its same-dataset reflink,
+its copies and its counter
 readings are in `doc/troubleshooting/zfs-readings-a-clone-arm-cannot-take.md`.
 
 The host half is measured against a release build of `main` on this ZFS host,
- in throwaway repositories of this
+in throwaway repositories of this
 repository's 24,313 tracked files,
- the arms interleaved and alternating:
+the arms interleaved and alternating:
 a clean source with its data written out took 0.51 to 1.57 times as long as Git's own checkout,
- median 0.69 over
+median 0.69 over
 twenty-three interleaved rounds in five runs,
- once the clones ran in slices,
+once the clones ran in slices,
 where one thread took 1.76 to 2.23 times as long.
 A source with uncommitted changes paid the source checks and then ended in Git's own checkout:
 0.80 to 1.59 times the same build of `main`,
- medians of 1.25,
- 0.93,
- 1.24 and 1.17 in its four runs,
- about 0.2 seconds,
+medians of 1.25,
+0.93,
+1.24 and 1.17 in its four runs,
+about 0.2 seconds,
 which is the cost the dirty-source waiver recorded
 (`doc/decision/cli-git-zfs-clone-rung-dirty-source-waiver.md`).
 That cost ends where the partial clone lands:
@@ -679,10 +679,10 @@ A linked worktree with uncommitted changes still pays the source checks and then
 and step 11's verified dirty restore is still the snapshot's.
 
 The guest arm was written and run on 2026-11-20,
- and the work is **unapproved and not final**.
+and the work is **unapproved and not final**.
 It is the recipe's `wrapper` step
 (`package/zfs/request-to-openzfs-kernel-device/e2e/README.md`,
- "The step 3 arm"),
+"The step 3 arm"),
 which builds the wrapper's tests inside the guest and runs them one at a time:
 
 - The empty-file control runs the sliced engine with no reflink,
@@ -751,49 +751,49 @@ which builds the wrapper's tests inside the guest and runs them one at a time:
  with the pool counting 512 cloned bytes over it.
 
 Each control was shown red first on the committed code with a one-hunk patch:
- the ZFS clone domain refusing every
+the ZFS clone domain refusing every
 pair (the same-dataset control fails),
- and accepting every pair (both data-key arms and the three dataset refusals
+and accepting every pair (both data-key arms and the three dataset refusals
 fail with "the add was not refused"),
- an occupied destination ignored when the clone target is chosen (the
+an occupied destination ignored when the clone target is chosen (the
 mounted-clone slot control fails),
- and a refused `FICLONE` reported as a clone (the block-cloning-off arm fails).
+and a refused `FICLONE` reported as a clone (the block-cloning-off arm fails).
 The gate 7 arms carry their own control,
- the permitted host mount,
- and no patch of ours can make the kernel refuse
+the permitted host mount,
+and no patch of ours can make the kernel refuse
 it.
 
 #### Open items
 
 The clone rung's two limits are borrowed from btrfs measurements of the copy stage and `clone_tree`
- (`PARALLEL_BREAK_EVEN_ENTRIES`,
- `PARALLEL_COPY_MAX_WORKERS`),
- and nothing measures this rung between the break-even and the entry counts those measurements took,
- which is where a small repository sits.
+(`PARALLEL_BREAK_EVEN_ENTRIES`,
+`PARALLEL_COPY_MAX_WORKERS`),
+and nothing measures this rung between the break-even and the entry counts those measurements took,
+which is where a small repository sits.
 An arm of a few hundred entries,
- interleaved against the same control,
- is owed before either limit is treated as measured here.
+interleaved against the same control,
+is owed before either limit is treated as measured here.
 The `worktree_clone_slices.rs` doc of `clone_worker_count` states the borrow.
 
 The btrfs,
- XFS and overlayfs arms the review owed were taken on 2026-11-20 in one throwaway `mvm` guest
- (`--backend libvirt`),
- each filesystem a loop device inside it:
- btrfs and XFS on their own loop devices,
- and an overlay whose lower is a directory on the btrfs loop and whose upper and work are on the XFS one
- (`mkfs.xfs -m reflink=1`).
+XFS and overlayfs arms the review owed were taken on 2026-11-20 in one throwaway `mvm` guest
+(`--backend libvirt`),
+each filesystem a loop device inside it:
+btrfs and XFS on their own loop devices,
+and an overlay whose lower is a directory on the btrfs loop and whose upper and work are on the XFS one
+(`mkfs.xfs -m reflink=1`).
 The guest's Git is `2.43.0`,
- its kernel `6.8.0-147-generic`,
- and it has four cores.
+its kernel `6.8.0-147-generic`,
+and it has four cores.
 Each shape is a fixture of small text files in ten directories,
- committed and repacked;
- each filesystem is the branch's release build against `main`'s,
- fifteen rounds,
- three arms per round in a rotating order (`branch`,
- `main`,
- `main`),
- the second `main` a same-binary control,
- and every ratio below is to that round's `main` pair.
+committed and repacked;
+each filesystem is the branch's release build against `main`'s,
+fifteen rounds,
+three arms per round in a rotating order (`branch`,
+`main`,
+`main`),
+the second `main` a same-binary control,
+and every ratio below is to that round's `main` pair.
 Nothing got slower:
 
 - btrfs,
@@ -837,33 +837,33 @@ Nothing got slower:
   control 0.95 to 1.08.
 
 Every branch round recorded `cloneEntries` in its own add record and every `main` round did not:
- `main` clones whole trees on one thread and this branch in slices,
- which is the difference the arms measure.
+`main` clones whole trees on one thread and this branch in slices,
+which is the difference the arms measure.
 The fixtures were copied to each filesystem with `cp --archive`,
- whose new inode and change times the copied index does not hold,
- so one `git status` wrote the copied files' own data back before the rounds and the source was clean for every arm.
+whose new inode and change times the copied index does not hold,
+so one `git status` wrote the copied files' own data back before the rounds and the source was clean for every arm.
 The harness,
- the script the guest ran and every round's record are
- `~/temp/agent/zfs-step-3-waiver-pass-findings-fixed-2026-11-20/keep/`
- (scratch,
- deleted on 2026-11-27;
- what this record uses from it is stated here).
+the script the guest ran and every round's record are
+`~/temp/agent/zfs-step-3-waiver-pass-findings-fixed-2026-11-20/keep/`
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 
 Two more things the integration pass asked for are on this branch.
 `worktree_clone.rs` was over the linter's line limit and its doc comments sat above the wrong functions,
- so it is now four sibling modules over one chain (`worktree_clone_paths.rs`,
- `worktree_clone_entry.rs`,
- `worktree_clone_slices.rs`,
- and `worktree_clone.rs`),
- re-exported from the folder's `mod.rs`,
- with the linter's whitespace-only reflow applied.
+so it is now four sibling modules over one chain (`worktree_clone_paths.rs`,
+`worktree_clone_entry.rs`,
+`worktree_clone_slices.rs`,
+and `worktree_clone.rs`),
+re-exported from the folder's `mod.rs`,
+with the linter's whitespace-only reflow applied.
 And a destination on ZFS whose pool has `zfs_bclone_enabled` at 0 is declined before the source proof
- (`worktree_clone_block_cloning.rs`),
- because every clone there is refused and Git's checkout follows anyway;
- a switch file that cannot be read declines nothing.
+(`worktree_clone_block_cloning.rs`),
+because every clone there is refused and Git's checkout follows anyway;
+a switch file that cannot be read declines nothing.
 The controls that hold both calls,
- and the non-empty clone,
- are described with them in the code.
+and the non-empty clone,
+are described with them in the code.
 
 #### Depends on
 
@@ -935,11 +935,11 @@ until a private setup is verified";
 "H1 gate 5 recheck",
 the flags in `mountinfo` and the setuid and device controls;
 "Test parent adoption after recreation or rollback,
- and refuse it with a link,
- boundary,
- ACL mismatch
+and refuse it with a link,
+boundary,
+ACL mismatch
 or unresolved live/staged binding" (fourth bullet under "Boot,
- shutdown and setup"),
+shutdown and setup"),
 whose decision table this step tests and whose end-to-end arm step 5's mode runs.
 
 #### VM measurements
@@ -1032,12 +1032,12 @@ Both are written.
 
 "Verify the release wrapper starts without OpenZFS and has no CDDL dependency"
 (first bullet under "Binding,
- Git and lifecycle").
+Git and lifecycle").
 The end-to-end arm of
 "Test parent adoption after recreation or rollback,
- and refuse it with a link,
- boundary,
- ACL mismatch
+and refuse it with a link,
+boundary,
+ACL mismatch
 or unresolved live/staged binding",
 through the mode this step wires.
 Otherwise the container gate and the release checks cover it,
@@ -1604,7 +1604,7 @@ group live tasks by `/proc/<pid>/ns/mnt`,
 scan the matching `mountinfo` for each distinct namespace and its ZFS filesystem and exact dataset source,
 exclude new managed attaches with the standing `unmount` intent,
 and return holders and incomplete reads in a fresh,
- nonce- and GUID-bound result.
+nonce- and GUID-bound result.
 Step 16 consumes it before each snapshot-destroy request and before the head destroy,
 and step 18 reports its holders.
 
@@ -1758,13 +1758,13 @@ and "Repeat [VM item 15] with the built handler" in full:
 start "both readers and the confined Pi consumer after attach",
 "Prove a host-only detach with another namespace holding the source blocks the first snapshot request
 and that `doctor` names the holders;
- release them and show normal removal",
+release them and show normal removal",
 "Exercise task churn,
- incomplete scans,
- divergent process roots and pinned
+incomplete scans,
+divergent process roots and pinned
 namespaces without live members;
- bound and document what the deployment can exclude,
- and record how the run
+bound and document what the deployment can exclude,
+and record how the run
 reports the residual the destroy-anyway decision accepts".
 The same bullet's removal half is step 16's.
 "The wrapper's staging cleanup" under "Decided behaviours with no test yet".
@@ -1881,7 +1881,7 @@ the per-add claim record in the Git common directory;
 the account-owned empty slot and Git's `worktree add --no-checkout` registration,
 with the pointer bytes recorded;
 the managed Git lock taken here,
- with that registration,
+with that registration,
 with its recorded reason and its pointer bytes;
 the checkout snapshot and fresh clone,
 with each GUID and `createtxg` recorded as it is confirmed,
@@ -1955,12 +1955,12 @@ and around the origin and clone identity writes.
 Test `ENOSPC` at snapshot and clone" (third bullet).
 "Linked-source refusal" under "Decided behaviours with no test yet".
 "Cover recognized and rejected forms,
- dirty sources and a tracked write between preflight and snapshot
+dirty sources and a tracked write between preflight and snapshot
 that the frozen proof refuses" (second bullet under "Binding,
- Git and lifecycle"),
+Git and lifecycle"),
 for the recognized and rejected forms here,
 and "boundary-safe ignored cleanup,
- nested path omissions" from the same bullet.
+nested path omissions" from the same bullet.
 The owner decided the interim on 2026-11-19,
 answering "Ship step 10 first (Recommended)":
 while step 11 is unlanded,
@@ -1979,16 +1979,16 @@ Runs in the throwaway guest.
 
 Blocked by "The add-time Git lock" and "The dirty-main restore on rung 1".
 The lock lands here,
- in step 10,
+in step 10,
 with the registration it protects:
 "Add and Git registration" step 2 says "Take the decided managed Git lock here,
- with the registration",
+with the registration",
 and VM item 6 measured an unlocked registration pruned at once
 ("Unmounted,
- pruned or moved worktrees").
+pruned or moved worktrees").
 That placement is the plan's suggestion;
 the alternative,
- keeping the shipped add route refusing until step 13 lands,
+keeping the shipped add route refusing until step 13 lands,
 holds the whole route back for nothing it protects,
 so the plan takes the design's own order.
 Step 13 then adds `doctor`'s distinction,
@@ -2232,10 +2232,10 @@ The add section and the removal section both carry the states;
 verify `prune` keeps the registration with the pointer intact" (third bullet under "Binding,
 Git and lifecycle").
 "boundary-safe ignored cleanup,
- nested path omissions and mounted/unmounted `move`" from the second bullet,
+nested path omissions and mounted/unmounted `move`" from the second bullet,
 for the move refusal.
 "Test repair with surviving admin data and already-pruned state,
- with and without backup" (third bullet).
+with and without backup" (third bullet).
 
 #### VM measurements
 
@@ -2264,7 +2264,7 @@ recovery when the pointer is lost,
 and its release only in the authorized registration-cleanup step,
 after clone destruction is proven.
 The write path landed in step 10,
- with the registration.
+with the registration.
 
 #### Design sections
 
@@ -2373,7 +2373,7 @@ Git and lifecycle".
 The arm whose bookmark the rule passes and whose removal then finishes is step 16's;
 the refusal arms are this step's.
 "Repeat the `origin`,
- `createtxg` and transferred-bookmark controls of [VM item 13],
+`createtxg` and transferred-bookmark controls of [VM item 13],
 including reverse promotion" from the same bullet.
 "Test proof invalidation after administrator lineage changes" from the same bullet:
 after a lineage change by an administrator the next removal refuses before its first delete.
@@ -2390,7 +2390,7 @@ Runs in the throwaway guest.
 Blocked in part by step 9's unmount for the order.
 The destruction plan's home and the binding record's home are gaps this plan names.
 The origin-cleanup record belongs to step 16,
- which settles the registration.
+which settles the registration.
 
 #### Depends on
 
@@ -2737,7 +2737,7 @@ and blocks none.
 It reports the deferred-origin check through `clone-origin`,
 which step 15 built,
 and any check it cannot read or prove,
- as unknown.
+as unknown.
 (Amended 2026-11-25 by an agent,
 in a round of its own;
 this note is unapproved and non-final:
@@ -2921,11 +2921,11 @@ shutdown and the checkout's own dataset");
 "Perform an actual reboot and shutdown with idle and busy legacy clones",
 including "Delay or fail import,
 key loading and checkout mounting;
- assert no nested dataset attaches or creates mountpoint folders in the
+assert no nested dataset attaches or creates mountpoint folders in the
 home underlay",
 "Verify direct checkout/home unmount names held clones,
 idle export/import with a clone succeeds and recovers,
- and
+and
 busy export fails without a forced teardown",
 "Record root's exact-version behavior on destroy of a mounted clone in the guest;
 the wrapper must refuse before attempting it regardless of the tool result",
@@ -2935,17 +2935,17 @@ shutdown and setup".
 "Re-applying checkout propagation" under "Decided behaviours with no test yet".
 The ordering and provider-hook arms of "Enable real ZED in the guest and exercise the configured ordering",
 including "replay,
- dropped events with and without a live caller,
- concurrent zedlets,
- stale receipts,
+dropped events with and without a live caller,
+concurrent zedlets,
+stale receipts,
 and pending unmount across restart",
 the "readiness/refusal controls with the handler absent,
- ABI unsupported and ZED stopped",
+ABI unsupported and ZED stopped",
 and the repetition "with a second host's sanoid and ZED configuration in isolation"
 (whose sanoid half step 20 repeats).
 "Test which paths the actual Kopia job can see,
- whether it crosses a ZFS boundary,
- and restoration of
+whether it crosses a ZFS boundary,
+and restoration of
 the checkout and configuration with origins still pinned" from the fourth bullet under "Boot,
 shutdown and setup".
 
@@ -3068,8 +3068,8 @@ retention and performance" asks:
 "Test real dependency preparation after add and after migration.
 Interleave the same-dataset control with the new checkout and mounted clone using the same lockfile and home store".
 "Check queued and inline repair,
- Cargo prewarm and cross-filesystem lock recovery,
- mise and launcher repair,
+Cargo prewarm and cross-filesystem lock recovery,
+mise and launcher repair,
 and watch rebinding in the editor" from the same bullet.
 
 #### VM measurements
@@ -3152,7 +3152,7 @@ retention and performance" and "Open measurements" require:
 and the measurement record's "What this did not show" says a file-backed encrypted pool measures semantics,
 not performance on the host's storage.
 That half names its method before it runs (a read-only measurement,
- or a spare device),
+or a spare device),
 and it is the owner's act on the owner's authorisation,
 never a step's.
 (Amended 2026-11-26:
@@ -3469,7 +3469,7 @@ Step 1 can start today.
 It has no open item of the design's,
 it is its own package,
 and its checks are its own,
- in the container "How it merges" describes,
+in the container "How it merges" describes,
 so the wrapper's container gate is not in its way.
 
 These can run beside it without touching a file it touches:
@@ -3507,7 +3507,7 @@ so each merge waits for the container gate.
 While the two designs are unwritten,
 the steps whose lists name no design are 1 to 5.
 Behind step 6,
- the start probe and the layout checker,
+the start probe and the layout checker,
 sit steps 6 to 23;
 behind step 9's staging interface,
 sit step 9 and steps 14 to 23.

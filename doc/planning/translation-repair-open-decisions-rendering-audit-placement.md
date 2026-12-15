@@ -64,68 +64,68 @@ and that is what the options differ on.
 ### Options
 
 A.
- **Per slice,
+**Per slice,
 inside the translate lane,
 on every slice it renders.**
     -   For:
 every rendering is audited before anything downstream reads it,
 and
-        the findings arrive while that slice's context is still in hand,
+the findings arrive while that slice's context is still in hand,
 so a
-        future gate could act on them without a second pass.
+future gate could act on them without a second pass.
     -   Against:
 it multiplies a corpus pass by the roster width,
 does that on
-        slices nobody has reason to doubt,
+slices nobody has reason to doubt,
 and puts an instrument whose
-        production error rate is unmeasured inside the path that produces the
-        output rather than beside it.
+production error rate is unmeasured inside the path that produces the
+output rather than beside it.
 
 B.
- **Standalone,
+**Standalone,
 over settled version 2 artifacts,
 after a pass.**
     -   For:
 nothing in the producing path changes,
 so a bad audit run cannot
-        cost a pass.
+cost a pass.
 It reads the artifact the pass already wrote,
 and it can be
-        re-run against those same artifacts when the instrument changes,
+re-run against those same artifacts when the instrument changes,
 which
-        is exactly what this week needed and did not have.
+is exactly what this week needed and did not have.
     -   Against:
 it cannot influence what ships without a second pass,
 and it
-        re-reads text the pass already had in memory.
+re-reads text the pass already had in memory.
 
 C.
- **Standalone over a SAMPLE of settled artifacts,
+**Standalone over a SAMPLE of settled artifacts,
 not all of them.**
     -   For:
 the cheapest way to get a RATE rather than a verdict,
 which is what
-        an instrument in shadow mode is for.
+an instrument in shadow mode is for.
 A sample is enough to say how often
-        the lane's renderings carry corroborated defects.
+the lane's renderings carry corroborated defects.
     -   Against:
 it says nothing about any particular entry,
 so it cannot settle
-        a question about one.
+a question about one.
 
 D.
- **Leave it unwired,
+**Leave it unwired,
 and run it by hand when investigating.**
     -   For:
 costs nothing,
 and the sensitivity arms already show it works when
-        pointed at something.
+pointed at something.
     -   Against:
 nothing accumulates.
 Every question about the lane's fidelity
-        would start from zero,
+would start from zero,
 which is how an instrument built at some expense
-        quietly stops being used.
+quietly stops being used.
 
 ### Ranking
 

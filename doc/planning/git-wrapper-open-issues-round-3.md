@@ -1,19 +1,19 @@
 # Git wrapper open issues, third pass
 
 What:
- the open issues that name the Git wrapper in the folders no other agent is changing,
- read against today's code,
- with what held,
- what each fix changed,
- and what is left for someone else.
+the open issues that name the Git wrapper in the folders no other agent is changing,
+read against today's code,
+with what held,
+what each fix changed,
+and what is left for someone else.
 
 Why:
- the first pass
- ([first pass](git-wrapper-open-issues-against-main.md))
- classified the whole list and left the module-doc citation family for one decision,
- and the second pass
- ([second pass](git-wrapper-open-issues-round-2.md))
- took the behaviour and untested-arm reports.
+the first pass
+([first pass](git-wrapper-open-issues-against-main.md))
+classified the whole list and left the module-doc citation family for one decision,
+and the second pass
+([second pass](git-wrapper-open-issues-round-2.md))
+took the behaviour and untested-arm reports.
 This pass works the folders nobody else holds,
 so its commits do not collide with the branches another agent will merge.
 

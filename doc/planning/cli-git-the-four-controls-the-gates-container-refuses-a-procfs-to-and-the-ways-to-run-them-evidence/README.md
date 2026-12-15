@@ -1,18 +1,18 @@
 # What this folder holds, and the commands that made each piece
 
 Unapproved and non-final:
- the owner declares completion.
+the owner declares completion.
 The evidence for
- `doc/planning/cli-git-the-four-controls-the-gates-container-refuses-a-procfs-to-and-the-ways-to-run-them.md`.
+`doc/planning/cli-git-the-four-controls-the-gates-container-refuses-a-procfs-to-and-the-ways-to-run-them.md`.
 
 Every machine named by these files was destroyed before the page was committed,
- and no file here holds a machine that stands.
+and no file here holds a machine that stands.
 Each file was written through one mask:
- an internet address of the form four dotted parts became `<an address>`,
- any identifier of the 8-4-4-4-12 hexadecimal shape became `<an identifier>`,
- and a container digest became `sha256:<a digest>`.
+an internet address of the form four dotted parts became `<an address>`,
+any identifier of the 8-4-4-4-12 hexadecimal shape became `<an identifier>`,
+and a container digest became `sha256:<a digest>`.
 Nothing else was changed,
- and nothing of the home folder was ever listed.
+and nothing of the home folder was ever listed.
 
 ## The scripts, which are the commands
 

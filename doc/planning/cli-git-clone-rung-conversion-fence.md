@@ -526,9 +526,9 @@ and a rung that would have to end at its tree difference steps aside there inste
 so it pays no copy and Git's own checkout writes the worktree.
 The set it compares is the one each rung has at that moment:
 the attributes' converting paths for the clone rung,
-  which is what it has before its copies,
-  and the whole fence's written paths for the snapshot rung,
-  which decides both halves before its snapshot.
+which is what it has before its copies,
+and the whole fence's written paths for the snapshot rung,
+which decides both halves before its snapshot.
 A path only the size proof hands to Git is not in the clone rung's answer,
 and that case keeps the ending after the copies.
 

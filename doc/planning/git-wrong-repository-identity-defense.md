@@ -174,12 +174,12 @@ and GitHub boundaries.
 
 The implementation home is `package/git-policy/cli/src/repository-safety/`.
 The TypeScript wrapper that path belonged to was deleted on 2026-10-13,
- in `642b6d72cb`,
- so the module is a Rust folder in the native wrapper,
- `package/git-policy/cli/src/native/repository_safety/`,
- declared in `package/git-policy/cli/src/native/lib.rs` beside its sibling subsystems,
- with its own `mod.rs` listing the files inside it
- (the source layout `package/git-policy/cli/README.md` documents).
+in `642b6d72cb`,
+so the module is a Rust folder in the native wrapper,
+`package/git-policy/cli/src/native/repository_safety/`,
+declared in `package/git-policy/cli/src/native/lib.rs` beside its sibling subsystems,
+with its own `mod.rs` listing the files inside it
+(the source layout `package/git-policy/cli/README.md` documents).
 It exposes three concepts:
 
 ```ts
@@ -218,22 +218,22 @@ The interface stays small while hiding:
 
 Implement identity checks as cli-git policy and lifecycle modules bundled into the existing single `index.mjs` artifact.
 There is no `index.mjs` in the tree:
- it left with the TypeScript wrapper on 2026-10-13,
- in `642b6d72cb`.
+it left with the TypeScript wrapper on 2026-10-13,
+in `642b6d72cb`.
 The single artifact today is the native executable `monochromatic-git-policy-cli`
- (`[[bin]]` in `package/git-policy/cli/Cargo.toml`,
- built from `package/git-policy/cli/src/native/main.rs`),
- installed as `git` ahead of the real Git on `PATH`,
- with the scanner and the Markdown linter linked into it.
+(`[[bin]]` in `package/git-policy/cli/Cargo.toml`,
+built from `package/git-policy/cli/src/native/main.rs`),
+installed as `git` ahead of the real Git on `PATH`,
+with the scanner and the Markdown linter linked into it.
 Pre-forward checks cover commit-producing commands;
 post-commit checks gate automatic push;
 manual-push checks consume cli-git's Git-native authoritative push updates and candidate ranges.
 All internal Git subprocesses reuse `package/git-policy/cli/src/resolve-git.ts` and a sanitized environment,
 so verification cannot recurse into cli-git.
 That path was deleted on 2026-10-13,
- in `642b6d72cb`;
- the real Git resolution is now `package/git-policy/cli/src/native/invocation/real_git.rs`,
- which never selects this wrapper.
+in `642b6d72cb`;
+the real Git resolution is now `package/git-policy/cli/src/native/invocation/real_git.rs`,
+which never selects this wrapper.
 
 A linked-worktree
 and clean-clone fixture must prove the built shadow `git` resolves from the active package installation

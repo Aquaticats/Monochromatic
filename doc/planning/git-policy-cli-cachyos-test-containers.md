@@ -1,11 +1,11 @@
 # Git policy wrapper test containers on CachyOS latest
 
 Status:
- implemented on branch `build/git-policy-cli-cachyos-test-containers`;
+implemented on branch `build/git-policy-cli-cachyos-test-containers`;
 the tool picks were then replaced by the owner's
- decisions of 2026-11-04 (section "Owner decisions of 2026-11-04",
+decisions of 2026-11-04 (section "Owner decisions of 2026-11-04",
 on branch
- `feat/git-policy-cli-test-images-from-pacman`).
+`feat/git-policy-cli-test-images-from-pacman`).
 Where a bullet of "Picks (agent's pick,
 veto open)" names a source build,
 a checksum or a version pin,
@@ -14,71 +14,71 @@ the owner decisions supersede it.
 ## Why
 
 The gate image (`native:test:container`) started from a content-addressed local image of Debian trixie
- (the official Rust image plus a Git 2.56.0 built on top),
- and the end-to-end image (`test:e2e:concurrent:image`) started from `docker.io/library/node:24.11.0-slim` (Debian)
- with the compile stage in `docker.io/library/rust:1.97-bookworm`.
+(the official Rust image plus a Git 2.56.0 built on top),
+and the end-to-end image (`test:e2e:concurrent:image`) started from `docker.io/library/node:24.11.0-slim` (Debian)
+with the compile stage in `docker.io/library/rust:1.97-bookworm`.
 `doc/decision/container-base-distro.md` makes every image that builds a tool,
 test or development environment start from
- the newest CachyOS image the host CPU runs,
+the newest CachyOS image the host CPU runs,
 on its `latest` tag,
 with no version tag and no digest.
 None of its exceptions apply here:
- these are not release images (nothing shipped is built in them),
- no tool is missing from the CachyOS repositories (`strace` and `cargo-nextest` were already built or downloaded by
- checksum,
+these are not release images (nothing shipped is built in them),
+no tool is missing from the CachyOS repositories (`strace` and `cargo-nextest` were already built or downloaded by
+checksum,
 and Rust,
 the compiler and `ssh-keygen` are packaged),
- and no binary built in the images runs on the host.
+and no binary built in the images runs on the host.
 
 ## The conflict and the options
 
 The decision forbids pinning,
 and the gate image builds without network from a content-addressed base.
 A pin by digest satisfies the second and violates the first;
- a `FROM <latest>` with network satisfies the first and loses the second.
+a `FROM <latest>` with network satisfies the first and loses the second.
 
 Option A:
 resolve `latest` once per run,
 derive a base keyed on what the pull returned.
 Each run pulls the tag with `podman pull --policy=newer`,
- names a derived base `<first digits of the pulled image ID>-<first digits of the Containerfile hash>`,
- builds it with network only when that tag is missing,
- and builds the gate image from the derived base's ID with no network,
+names a derived base `<first digits of the pulled image ID>-<first digits of the Containerfile hash>`,
+builds it with network only when that tag is missing,
+and builds the gate image from the derived base's ID with no network,
 as before.
 Pros:
- follows the rule literally (nothing is pinned,
+follows the rule literally (nothing is pinned,
 a CachyOS republish is picked up on the next run),
- keeps every gate layer offline and cached on the base ID,
- and a run that finds its base spends one registry request.
+keeps every gate layer offline and cached on the base ID,
+and a run that finds its base spends one registry request.
 Cons:
- a CachyOS republish rebuilds the derived base and every gate layer above it once,
- and the first run on a host needs the network.
+a CachyOS republish rebuilds the derived base and every gate layer above it once,
+and the first run on a host needs the network.
 
 Option B:
 `FROM` the CachyOS image inside the gate Containerfile and install packages there with network.
 Pros:
- one Containerfile,
+one Containerfile,
 no derived image.
 Cons:
- every layer that follows is keyed on a base that the pull may have changed,
- the compile layers lose the no-network guarantee that proves the vendored sources are complete,
- and the package step runs wherever the cache key moves.
+every layer that follows is keyed on a base that the pull may have changed,
+the compile layers lose the no-network guarantee that proves the vendored sources are complete,
+and the package step runs wherever the cache key moves.
 
 Option C:
 pin the base by digest or version.
 Pros:
- fully reproducible and offline.
+fully reproducible and offline.
 Cons:
- forbidden by the owner ("Must be latest,
+forbidden by the owner ("Must be latest,
 since if an upstream OS update breaks us,
 we are doing something wrong and we'd
- have to fix it immediately.").
+have to fix it immediately.").
 
 Ranking:
 A > B > C.
 A beats B because it keeps the gate image's offline,
 cached build and costs the same network use as B only when CachyOS
- changed.
+changed.
 B beats C because C is excluded by the owner's directive while B only costs speed.
 
 ## Picks (agent's pick, veto open)
@@ -358,15 +358,15 @@ moved verbatim on 2026-11-23:
   so the base rule does not move it.
 
 Checked on 2026-11-30 against each file's own source:
- the entry for `package/forbidden-strings/cli/bin/snapshot-constants.ts` names the base that file names,
- and the linter's test image and the fuzz sidecar left this list at `49f15b0813`,
- after their own sources had left their Debian bases at `49df95b5cd` and `b12487a0bec8`.
+the entry for `package/forbidden-strings/cli/bin/snapshot-constants.ts` names the base that file names,
+and the linter's test image and the fuzz sidecar left this list at `49f15b0813`,
+after their own sources had left their Debian bases at `49df95b5cd` and `b12487a0bec8`.
 
 ## Measured on 2026-11-04 (this host under its ordinary load, two-CPU containers)
 
 Gate image build with the cache switched off,
 alternating old and new:
- old 293.4 s and 260.6 s,
+old 293.4 s and 260.6 s,
 new 276.3 s and 267.4 s (the spread of the old pair is larger than the difference).
 Gate image build with the cache warm:
 old 27.0 s,
@@ -379,16 +379,16 @@ Gate test run:
 old control 451.8 s (earlier gates of this size:
 442 s to 460 s);
 new 458.4 s when the host was otherwise
- quiet and 511.0 s while lint and type checks ran beside it,
+quiet and 511.0 s while lint and type checks ran beside it,
 so the new image adds no time that the load did not explain.
 Both gates ran 4707 tests with 7 skipped,
 and the lists of passing test names are identical.
 End-to-end suite:
 old and new both run the same 38 scenario runs,
 with the same one failure
- (`sigkill-service-during-work`,
+(`sigkill-service-during-work`,
 the service settles no push records within 30 s) on the old and the new containers,
- so that failure is not caused by the base image.
+so that failure is not caused by the base image.
 Its image build:
 compile stage 284 s old,
 277 s new;

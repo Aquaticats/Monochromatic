@@ -2842,9 +2842,9 @@ nothing was ended;
 the namespaces before it were changed,
 a parent made a slave and a directory made,
 and no copy was moved;
-  the directory is removed when it is safe,
-  the parent stays a slave and is reported,
-  and nothing re-shares it;
+the directory is removed when it is safe,
+the parent stays a slave and is reported,
+and nothing re-shares it;
 the report names the change and the directory,
 and no copy was moved (A9).
 The first text,

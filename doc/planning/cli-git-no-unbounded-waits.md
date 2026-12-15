@@ -383,26 +383,26 @@ Status words:
 Built on this branch (2026-11-03):
 36.
 Writes to the caller's own standard error and standard output:
-    every diagnostic level,
-    the command's own words,
-    an error's text,
-    a child's forwarded bytes,
-    and the service's journal lines.
-    Held at the moment of the write:
-    whatever the code that says the line holds,
-    which the survey below names for each path.
-    Bound:
-    `WARNING_WRITE_CEILING` (250 ms) on the caller's thread,
-    paid once per process,
-    and never again after a reader that took no line by then.
-    At the bound:
-    the line waits in a queue of `QUEUED_LINES` (256) for a reader that comes back,
-    the command goes on holding nothing of the reader's,
-    and a line the queue cannot hold is dropped and counted,
-    and the next line that gets through says the count.
-    Built,
-    and the survey with its evidence is in
-    "Writes to the caller's own streams,
+every diagnostic level,
+the command's own words,
+an error's text,
+a child's forwarded bytes,
+and the service's journal lines.
+Held at the moment of the write:
+whatever the code that says the line holds,
+which the survey below names for each path.
+Bound:
+`WARNING_WRITE_CEILING` (250 ms) on the caller's thread,
+paid once per process,
+and never again after a reader that took no line by then.
+At the bound:
+the line waits in a queue of `QUEUED_LINES` (256) for a reader that comes back,
+the command goes on holding nothing of the reader's,
+and a line the queue cannot hold is dropped and counted,
+and the next line that gets through says the count.
+Built,
+and the survey with its evidence is in
+"Writes to the caller's own streams,
 2026-11-15T18:21:02-05:00".
 
 entries 1 to 5,

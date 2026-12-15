@@ -276,61 +276,61 @@ transfers to the gap case.
 ### Options
 
 A.
- Fixed count in run configuration,
+Fixed count in run configuration,
 named and commented,
 e.g.
-    `PRODUCERS_PER_ROLE = 4`.
-    Pros:
+`PRODUCERS_PER_ROLE = 4`.
+Pros:
 says exactly what it means;
 one line to change when the provider
-    changes;
+changes;
 no false derivation.
-    Cons:
+Cons:
 it is the literal you told me not to write,
 and it silently means
-    "all but two" at six models and "half" at eight.
+"all but two" at six models and "half" at eight.
 
 B.
- A share of the roster,
+A share of the roster,
 e.g. two thirds,
 rounded down.
-    Pros:
+Pros:
 tracks the provider with nothing edited,
 which is what you asked for.
-    Cons:
+Cons:
 the fraction is as arbitrary as the count,
 and rounding makes it
-    jump at odd sizes.
+jump at odd sizes.
 
 C.
- Every model produces in every role,
+Every model produces in every role,
 and the discounts carry the whole load.
-    Pros:
+Pros:
 no number at all;
 maximum coverage;
 the simplest rule to state.
-    Cons:
+Cons:
 most candidates per slice,
 so the largest judge prompts and the
-    thinnest ballots;
+thinnest ballots;
 and with every model a producer,
 self-votes and
-    self-certifications are the norm rather than the exception,
+self-certifications are the norm rather than the exception,
 which makes
-    the discounts load-bearing in a way nothing has measured.
+the discounts load-bearing in a way nothing has measured.
 
 D.
- Keep the current three until `#84` measures judge quality,
+Keep the current three until `#84` measures judge quality,
 then widen on
-    evidence.
-    Pros:
+evidence.
+Pros:
 the only option that spends nothing before the measurement that says
-    whether wider slates help;
+whether wider slates help;
 leaves every other decision intact.
-    Cons:
+Cons:
 it is what you already overruled,
 and it delays the coverage you
-    widened for.
+widened for.
 
 RANKING:
 A > D > B > C.

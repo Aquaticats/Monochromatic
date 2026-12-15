@@ -1,40 +1,40 @@
 # Increments for the collection result gate, after two reviews
 
 Proposal,
- not a decision.
+not a decision.
 The decisions this serves are
 `doc/decision/prefer-readonly-result-provenance.md`,
- "Adopted for issue #414",
- and
+"Adopted for issue #414",
+and
 `doc/decision/prefer-readonly-member-channel-authority.md`,
- "The stated trust baseline".
+"The stated trust baseline".
 Issue #414 is the defect;
- issue #415 recorded the baseline question and is closed.
+issue #415 recorded the baseline question and is closed.
 
 The first draft of this plan was five steps:
- admit species-consuming members to the channel authority,
- add a
+admit species-consuming members to the channel authority,
+add a
 container relation,
- resolve it,
- extend `receiverClaimAnswerable`,
- then withdraw the type-shape gate.
+resolve it,
+extend `receiverClaimAnswerable`,
+then withdraw the type-shape gate.
 Two independent reviews found three of those five unsound as written,
- before any of it was built.
+before any of it was built.
 What follows
 is what survives.
 
 ## What already landed
 
 The shorthand provenance defect,
- issue #416,
- found while probing whether observer-return origins could carry
+issue #416,
+found while probing whether observer-return origins could carry
 step 5.
 `effect-expression-provenance.ts` resolved a shorthand property name with `getSymbolAtLocation`,
- which
+which
 answers with the property rather than the local it reads,
- so a returned `{ row }` recorded no origin while
+so a returned `{ row }` recorded no origin while
 `{ row: row }` recorded one,
- and a caller writing through the returned holder kept its read-only offer.
+and a caller writing through the returned holder kept its read-only offer.
 Every other walk in the package already asked for the value symbol.
 
 ## Traps this plan exists to avoid
@@ -138,15 +138,15 @@ Every other walk in the package already asked for the value symbol.
 
 Steps 1 to 4 change no verdict on their own.
 The first verdict change is step 5,
- and by then the element facet and the escape consumption exist to carry it.
+and by then the element facet and the escape consumption exist to carry it.
 
 ## Acceptance
 
 Every table entry keeps its probe,
- per the standard both authority documents already set:
- an entry added
+per the standard both authority documents already set:
+an entry added
 without a passing identity probe is a defect.
 The two measurement scripts in
 `doc/decision/prefer-readonly-result-provenance.md` are the regression check for the decision itself,
- and the
+and the
 fresh-object `map` case is the one that must flip.

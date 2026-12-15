@@ -2226,48 +2226,48 @@ the in-process attribute probe.
 Six files conflicted;
 four were additive and kept both sides:
 the imports of `auto_push_reconcile.rs`,
- the test modules of
+the test modules of
 `binary_tests.rs`,
 the tests of `auto_push_reconcile_tests.rs`,
 and this document
- (the base's decision bullet joined the list
+(the base's decision bullet joined the list
 that ends in "every decision of this proposal is now made",
 and this branch's sections follow it).
 `README.md` kept this branch's "Word-level second merge pass" section between the base's merge subsections
- and its commit
+and its commit
 section,
 and the base's "A conflict" paragraph,
 which said the pass "would plug in" at `merge_tree`,
 now says
- where it runs.
+where it runs.
 The one semantic choice is in `merge_tree` of `src/native/merge_isolation.rs`:
- the base forwards a conflict with a clean index to
+the base forwards a conflict with a clean index to
 native Git (`Some(1) if !staged_work`),
 this branch runs the pass on every conflict.
 Both are kept:
- with another session's staged
+with another session's staged
 work the pass runs from objects and the merge is refused whole if a file does not resolve;
- with a clean index the conflict stays
+with a clean index the conflict stays
 native Git's,
 which stops and writes the markers,
 and the pass then runs on the stopped merge.
- The base's order was kept,
+The base's order was kept,
 not
 "resolve first,
 forward when unresolved",
 because the stopped path finishes through the wrapper's commit path,
- so the repository's
+so the repository's
 commit policies judge the merge commit
- (the finish control `the_ending_commit_is_judged_by_the_repositorys_policies` pins
+(the finish control `the_ending_commit_is_judged_by_the_repositorys_policies` pins
 that for the stopped path);
 whether a merge completed from objects is judged by the same policies was not measured.
- Where the intents truly conflicted the base's behavior won;
+Where the intents truly conflicted the base's behavior won;
 nothing else did.
 The merge left one duplicate import,
 removed in a separate commit;
 compile,
 library
- and binary controls of the touched modules passed.
+and binary controls of the touched modules passed.
 
 ### Autostash and mergeOptions, verified
 
@@ -2276,47 +2276,47 @@ The controls from `8bc4b70b7a` were read and run:
 `merge.autoStash`),
 `a_rebase_autostash_is_applied_when_the_rebase_ends` (flag and `rebase.autoStash`),
 `a_pull_autostash_is_applied_by_the_ending_commit` and `a_merge_options_setting_is_applied_to_the_finish`
- (`--no-commit` and a
+(`--no-commit` and a
 quoted `-m` in `branch.<name>.mergeoptions`).
 They are sound for a stash that applies cleanly.
 One defect they do not reach:
 when the stash conflicts with the merged file,
- Git's apply runs in the commit's scratch repository,
+Git's apply runs in the commit's scratch repository,
 so
 `stash store` writes the scratch repository's private `refs/stash` and the unmerged entries stay in the private index.
- The real
+The real
 repository ends with an empty stash list and the file marked modified,
 where Git ends with `stash@{0}: autostash`
- and the file
+and the file
 unmerged;
 Git's words,
 which the person sees,
 promise the stash.
 The conflict markers are in the worktree file,
- so the lines are not
+so the lines are not
 gone,
 but the stash entry is.
- `a_merge_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it` states Git's result (run
+`a_merge_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it` states Git's result (run
 against real Git on a twin repository) and is `#[ignore]`d with this reason;
 it fails when run with `--run-ignored all`.
 A fix has to copy the stash commit and its objects out of the scratch repository,
 store it in the real reflog,
- and carry the unmerged
+and carry the unmerged
 entries into the real index under the landing's lock;
 that is the commit service's landing path,
- which this branch does not touch.
+which this branch does not touch.
 This is item 3 of the earlier "Needs the owner's decision" lists,
 now with a measured case.
 
 ### Pull
 
 A `git pull` that merges did not go through the isolated merge:
- `run_merge` in `builtin/pull.c` starts `git merge ... FETCH_HEAD` as
+`run_merge` in `builtin/pull.c` starts `git merge ... FETCH_HEAD` as
 a child of Git (`cmd.git_cmd = 1`),
 so the merge never reached the wrapper,
 and the control
 `a_pull_that_merges_is_completed_over_staged_work_and_equals_native_gits` was red before the build (native Git:
- "Your local changes to
+"Your local changes to
 the following files would be overwritten by merge ... Merge with strategy ort failed.",
 status 2).
 `src/native/pull_isolation.rs` now splits a pull that is stated to merge and read exactly into the fetch and the merge
@@ -2326,14 +2326,14 @@ the isolated merge reads `FETCH_HEAD` for its head and its message
 (`read_fetch_head` in `merge_isolation.rs`).
 The decisions of `cmd_pull` that are mirrored:
 the unmerged-index
- and mid-operation
+and mid-operation
 refusals (left to native Git),
 `orig_head` against `curr_head` after the fetch (`read-tree -u -m`,
- as `checkout_fast_forward`),
+as `checkout_fast_forward`),
 the
 head count of `FETCH_HEAD`,
 `rebase_unspecified` with no `--ff`/`--no-ff` (Git's advice stays Git's),
- and `GIT_REFLOG_ACTION`.
+and `GIT_REFLOG_ACTION`.
 Whether the settings state a merge is Git's own reading,
 asked with `git config --bool --get` for `branch.<name>.rebase` and then `pull.rebase`
 (branch note of 2026-11-11T13:35:00-05:00,
@@ -2357,36 +2357,36 @@ What is left to native Git's whole pull and why:
 a rebase (a separate machine,
 not in scope),
 `--ff-only`
- (its refusal text),
+(its refusal text),
 `--autostash`
 and `pull.autostash` (the stash round trip around the merge),
 `pull.ff` (Git rewrites it when `--no-rebase` is typed),
- submodules
+submodules
 (`update_submodules` after the merge),
 a refspec with a destination,
 every option not spelled exactly,
 detached
- and unborn heads.
+and unborn heads.
 Controls,
 each equal to native Git on a clean copy in output,
 diagnostics,
 tree,
 parents and message:
- over staged work,
+over staged work,
 into a clean
 index,
 the pulls left to native Git (advice,
 `--ff-only`,
 `--rebase`,
 an abbreviation),
- and a fetch that moves the checked-out branch.
+and a fetch that moves the checked-out branch.
 The guard that carries the working tree along was removed once and the last control failed,
 then restored.
 Not measured:
 the cost of the extra Git starts of the split (a `config`,
 a `symbolic-ref`,
 two `rev-parse`,
- an `ls-files`,
+an `ls-files`,
 the
 `fetch`),
 against one `git pull`;
@@ -2415,20 +2415,20 @@ each open to the owner's veto.
 ### Autostash that would conflict: decline the finish (pick B)
 
 `autostash_blocks_finish` (`merge_second_pass_finish.rs`) tries the apply before the finish commits:
- `write-tree` for the tree the
+`write-tree` for the tree the
 ending commit will have,
 then `merge-tree --write-tree --merge-base=<stash>^1 <tree> <stash>`,
- the three-way merge `git stash apply`
+the three-way merge `git stash apply`
 makes.
 A conflict,
 or any failure to try,
 leaves the merge stopped as Git leaves it,
 with the resolved files staged
- and the work in
+and the work in
 `MERGE_AUTOSTASH`.
 Red before the code:
 `a_merge_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it`
- (the wrapper
+(the wrapper
 finished and exited 0);
 green after,
 with the clean-apply controls (`a_merge_autostash_is_applied_by_the_ending_commit`,
@@ -2436,7 +2436,7 @@ with the clean-apply controls (`a_merge_autostash_is_applied_by_the_ending_commi
 and the unit control
 `an_autostash_that_would_conflict_or_cannot_be_tried_blocks_the_finish`.
 Carry-back A is not built
- (the commit service's landing code
+(the commit service's landing code
 is being rewritten);
 its control
 `a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it` failed on the empty
@@ -2444,7 +2444,7 @@ stash list before it was ignored,
 with the reason "fixed by carry-back A,
 queued after the index writer's third round".
 The dry run is not exact where the working tree holds other unsaved changes to files the stash touches
- (Git's apply refuses
+(Git's apply refuses
 those differently);
 that case is not covered.
 
@@ -2452,20 +2452,20 @@ that case is not covered.
 
 `pull_step` waits for the commit service's hold and for any holder of `index.lock` (bounded,
 naming it)
- before `read-tree -u -m`.
+before `read-tree -u -m`.
 Red before:
 `a_pull_whose_fetch_moved_the_branch_waits_for_a_held_index_lock` ended with status 128.
- The lock harness moved from
+The lock harness moved from
 `binary_merge_never_fails_tests.rs` to the shared `binary_held_lock_support.rs`.
 
 ### Measurement of the split against native Git
 
 Debug build of the wrapper (the test profile),
 nine rounds in turns on fresh copies of one repository,
- each with a remote of its own
+each with a remote of its own
 (a first run without that was wrong:
 the wrapper pushes a merge it completes,
- which turned the later pulls into fast-forwards),
+which turned the later pulls into fast-forwards),
 on a
 host with a load average of 9 to 11.
 Times in milliseconds,
@@ -2475,23 +2475,23 @@ Merging pull:
 native first 13 to 16 (median 16),
 native second 14 to 16 (14),
 wrapper split 340 to 380 (367),
- wrapper leaving the
+wrapper leaving the
 pull to native Git (`--autostash`) 91 to 122 (105),
 the wrapper's typed `git merge origin/main` 223 to 493 (302).
 Fast-forwarding pull:
 native first 12 to 14 (12),
 native second 11 to 13 (11),
 wrapper split 118 to 140 (128),
- wrapper leaving it to
+wrapper leaving it to
 native 24 to 57 (42),
 the typed merge 72 to 106 (89).
 The spread of one arm on unchanged input (native first against native second) is 2 ms or less,
- so every difference above is real.
+so every difference above is real.
 The split costs about 350 ms more than native Git for a merging pull and about 115 ms more for a fast-forward,
- in a debug build,
+in a debug build,
 far
 under the 5 s bound the owner named but 20 and 10 times native Git's time.
- The merging pull's cost is the isolated merge itself
+The merging pull's cost is the isolated merge itself
 (the typed merge costs 302 ms) plus about 65 ms for the fetch and the pull's queries;
 the fast-forward's 86 ms over the
 wrapper's native route is the queries (`config`,
@@ -2499,10 +2499,10 @@ wrapper's native route is the queries (`config`,
 three `rev-parse`,
 `ls-files`,
 `merge-base`),
- which an in-process
+which an in-process
 reader could answer without a Git start.
 A fast-forward or a merge of nothing now skips the isolated attempt
- (it was 166 ms before
+(it was 166 ms before
 `merge-base` told them apart).
 A release build was not measured.
 
@@ -2517,24 +2517,24 @@ A release build was not measured.
 Seen live in the shipped 0.5.27:
 a path resolved by editing and not staged,
 committed by name during a merge,
- was reported as
+was reported as
 still holding conflict markers although the committed blob had none,
 and the remedy given (another commit of the path)
- never
+never
 finishes the merge.
 `conflict_markers.rs` now reads the committed blob and the `conflict-marker-size` attribute
- (seven by
+(seven by
 default) and claims markers only for a blob that has a line of equal `<`
- or `>` characters of that size followed by white
+or `>` characters of that size followed by white
 space,
 as Git's `is_conflict_marker` reads it (a line of `=` alone underlines a heading and is not a claim).
- A commit of named
+A commit of named
 paths that leaves a merge or a cherry-pick open now says so in one line with the commands that finish it,
 whether
- or not markers
+or not markers
 were committed.
 Red before the code:
- `a_resolved_but_unstaged_path_committed_by_name_makes_no_marker_claim_and_says_how_to_finish`,
+`a_resolved_but_unstaged_path_committed_by_name_makes_no_marker_claim_and_says_how_to_finish`,
 `a_path_committed_by_name_with_marker_lines_keeps_the_claim_and_says_the_merge_is_open` and
 `the_claim_follows_the_conflict_marker_size_attribute`;
 green after,
@@ -2545,28 +2545,28 @@ with the five existing controls of
 
 Git's apply of a merge's autostash runs inside the commit's scratch repository.
 When it conflicts,
- its `git stash store` writes the
+its `git stash store` writes the
 scratch repository's `refs/stash` and the conflict stages stay in the commit's private index.
- The scratch repository writes its
+The scratch repository writes its
 objects into the real object store,
 so nothing is copied:
 `autostash_carry.rs` stores the stash in the repository
- (once,
+(once,
 with the
 `autostash` message) from `remove_conclusion_state`,
 and puts the stages into the index the landing installs,
- in `follow_up`,
+in `follow_up`,
 under
 the lock the landing holds.
 `a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it` was red
- (empty stash
+(empty stash
 list,
 `M` for `UU`) and is green with its ignore removed;
 removing either half fails it (the stash list,
- then the status).
+then the status).
 The finish's own decline of a conflicting autostash (pick B) is kept:
 with carry-back it could be retired,
- and the finish would
+and the finish would
 then end like Git's,
 which is the owner's choice to make.
 
@@ -2574,47 +2574,47 @@ which is the owner's choice to make.
 
 The coordinator's pick under the owner's delegation (veto open),
 because of "Auto merging should never fail.":
- with carry-back A
+with carry-back A
 the finish needs no dry run.
 `autostash_blocks_finish`
- and its unit control are removed from `merge_second_pass_finish.rs`,
+and its unit control are removed from `merge_second_pass_finish.rs`,
 `merge_second_pass_worktree.rs` and `merge_second_pass_finish_tests.rs`;
 nothing else used the dry run.
 Red first,
 with B in place:
 `a_merge_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it` and
 `a_pull_autostash_that_conflicts_on_apply_keeps_the_work_as_git_keeps_it`,
- rewritten to compare the end state with a twin
+rewritten to compare the end state with a twin
 repository on which real Git stops,
 the resolution is made as the word pass makes it,
 and `git commit` concludes
- (stash list,
+(stash list,
 status,
 merged file,
 the second file,
 and the commit's exit status);
 the wrapper had left the merge stopped (status 1,
- not the
+not the
 commit's 0).
 Green after the removal,
- with `a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it` and
+with `a_commit_that_applies_a_conflicting_autostash_keeps_the_stash_as_git_keeps_it` and
 the clean-apply controls unchanged.
 The case B's dry run did not model,
 unsaved changes in the worktree to a file the stash touches,
 is compared with Git in
 `a_commit_over_unsaved_changes_to_a_stash_file_keeps_the_stash_as_git_keeps_it`:
- a file the stash touches is written again after
+a file the stash touches is written again after
 the merge stopped,
 Git's apply refuses and keeps the whole stash,
 and the wrapper's commit ends identically.
- That control passed
+That control passed
 before the removal too,
 because it goes through the person's commit,
 which carry-back A already covered;
- the finish makes the same
+the finish makes the same
 commit,
 so it is the same end.
- A finish cannot meet such unsaved changes unless another program writes the file in the moment
+A finish cannot meet such unsaved changes unless another program writes the file in the moment
 between the pass and the commit;
 that interleaving is not constructed.
 

@@ -55,7 +55,7 @@ The number is not even writable down across environments.
 
 The redaction invariant only constrains the sensitive local rules:
 codenames,
- customer or partner identifiers,
+customer or partner identifiers,
 and politically charged literals in the gitignored appendix.
 The 259 builtin baseline rules are public:
 they are generated into the checked-in
@@ -71,26 +71,26 @@ The binary embeds only the compiled baseline automaton
 and the port stripped every betterleaks description.
 So given a baseline match at index `i`,
 the running binary has no name,
- no description,
+no description,
 and (unless the engine's serialization retains the source strings,
 which is worth confirming) no pattern text to report.
 That information was discarded at build time.
 
 Local rules are the exception:
 the scanner reads their text at scan time,
- so it still holds them.
+so it still holds them.
 
 Consequence:
 any scheme that resolves,
- names,
- or hashes a baseline rule
+names,
+or hashes a baseline rule
 needs an identity artifact embedded at build time,
- aligned to the compiled set.
+aligned to the compiled set.
 The `build.rs` step already parses `builtin-rules.txt`,
 so emitting an aligned sidecar
 (source patterns,
- per-rule hashes,
- or names)
+per-rule hashes,
+or names)
 next to the `.bin` blob is a small addition.
 Local-rule resolution needs no embed.
 
@@ -105,14 +105,14 @@ is ever added (none exists today).
 
 Two caveats temper it.
 First,
- a plaintext hash of a low-entropy sensitive local rule is a membership oracle:
+a plaintext hash of a low-entropy sensitive local rule is a membership oracle:
 anyone who reads a CI log can hash a guess
 and confirm whether that term is on the deny-list.
 Closing that needs a keyed hash
 (an HMAC under a per-repo secret the developer and CI hold but outsiders do not),
 which adds a key to manage.
 Second,
- a baseline hash still has to be precomputed and embedded,
+a baseline hash still has to be precomputed and embedded,
 so it does not dodge the identity constraint above.
 
 Because the baseline is public and its names are public,
@@ -149,7 +149,7 @@ Keep `rule=N` unchanged;
 add `explain N` reading the same loaded sources.
 Pros:
 no format change,
- covers both sources.
+covers both sources.
 Cons:
 the number stays opaque until the command runs,
 and it still drifts across environments.
@@ -173,7 +173,7 @@ document that a developer maps `rule=N`
 by counting non-comment lines and subtracting the local-rule offset.
 Pros:
 zero work,
- redaction stays pristine.
+redaction stays pristine.
 Cons:
 the gap and the drift both remain.
 
@@ -221,7 +221,7 @@ Activating it in CI needs a 0.2.1 release,
 because CI downloads the version-matched release binary.
 Whatever rule-identity option lands should be cut in the same 0.2.1 release
 so there is one publish,
- not two.
+not two.
 That release will also turn the index.html full-tree finding green,
 since that finding is the same short-literal base64 collision
 the word-boundary gating resolves.

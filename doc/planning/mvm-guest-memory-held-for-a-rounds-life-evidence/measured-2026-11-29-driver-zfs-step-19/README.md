@@ -236,7 +236,7 @@ read from the machine itself after its `prepare`:
   as the create's own line printed it.
 
 The size of the two `b3-8-flex` machines,
-  whole:
+whole:
 
 ```text
 b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk),
@@ -246,7 +246,7 @@ b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB
 Their `MemTotal` read 7,937,932 kB on the first machine,
 7,937,936 kB on the second and 7,937,928 kB on the third.
 The size of the bigger machine,
-  whole:
+whole:
 
 ```text
 b3-16-flex (4 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk),
@@ -262,7 +262,7 @@ The driver's arms are library tests of the crate,
 run one by one by its own steps,
 and each is judged by the marker lines it prints
 (`e2e/step-19-guest-arms/fixture.ts`,
-  the four `expected*Markers` lists).
+the four `expected*Markers` lists).
 Two of them cannot pass on any machine at this commit,
 and this round found both:
 
@@ -287,7 +287,7 @@ So `arms-passed` is `no` in every line of `summary.tsv`.
 That is the state of the driver at the commit measured and not a difference between the routes.
 
 The markers that were read,
-  arm by arm:
+arm by arm:
 
 - `units`:
   all seven,
@@ -364,7 +364,7 @@ Every build is the driver's own words (`e2e/step-19-guest-arms/build.ts`):
 `cargo build --release --locked --bins`,
 and `cargo test --release --locked --lib --features test-only-switches --no-run`,
 at the driver's crate path `/opt/git-policy-cli-step19`,
-  in the release profile.
+in the release profile.
 
 - `inside-standing`,
   the driver's own build step at `CARGO_BUILD_JOBS=1` in the guest:
@@ -434,7 +434,7 @@ which `summary.tsv`'s last two columns hold:
   which is 0.96 of the control's 1,563 s.
 
 The two runs of `inside-standing` themselves spread 3,807 s against 2,746 s,
-  which is 39 percent,
+which is 39 percent,
 and the whole of that gap is run 1's two own faults named in "What this round got wrong".
 The container build's figure has the widest spread of anything here:
 442 s in the measured run and 619 s in the other attempt of the same words on the same input,
@@ -466,13 +466,13 @@ with thirty-two rounds alive,
 and 2.47 (one minute) and 34 GiB available at 2026-11-30T05:12:55-05:00.
 The two container builds ran between those readings.
 Four jobs of this crate's build in that image fit in 10 GiB both times,
-  at 9.79 and 9.36 GiB,
+at 9.79 and 9.36 GiB,
 and neither was ended by its memory bound.
 
 ## What each route stores for good and gives up
 
 Stated for the driver as it would run every day,
-  and not as this round ran it.
+and not as this round ran it.
 
 ### The build inside the standing size
 
@@ -522,9 +522,9 @@ Stated for the driver as it would run every day,
 ## The steps table's own names
 
 `steps.tsv` holds one line a step,
-  with the brief's columns.
+with the brief's columns.
 Besides the brief's names,
-  this round's own steps are:
+this round's own steps are:
 
 - `wait-for-room`:
   this round's script reading every region's quota until one holds the size,
@@ -563,11 +563,11 @@ Besides the brief's names,
   A run's window is read from the steps that stand.
 
 `summary.tsv` holds one line an arm and run,
-  with the brief's columns.
+with the brief's columns.
 `billed-seconds` runs from a machine's create being issued to its destroy returning.
 `wall-seconds` runs from the arm's first wait,
-  a wait for room or a slot included,
-  to its last result.
+a wait for room or a slot included,
+to its last result.
 `build-seconds` is the build's own step.
 `build-peak-kib` is the guest's `AnonPages` peak inside the build's window for an arm whose build is in the guest,
 and the container's own `memory.peak` for the arm whose build is not:
@@ -606,7 +606,7 @@ The attempts that made no machine are in `steps.tsv` and have no line in `summar
 ## The machines this round made
 
 Four machines,
-  one alive at a time,
+one alive at a time,
 each destroyed by its own name by the run that made it:
 
 - `yp-z19-i1`,
@@ -625,7 +625,7 @@ each destroyed by its own name by the run that made it:
 After the last destroy a listing of the project showed none of the four:
 its `yp-` lines were zero,
 and its machine lines were 3,
-  all of them other rounds'.
+all of them other rounds'.
 
 ## What was not measured, and why
 
@@ -700,10 +700,10 @@ and its machine lines were 3,
 
 Every log here was rewritten by this round's own masking script before it was committed:
 all IPv4 addresses,
-  every UUID,
-  every run of 32 hexadecimal digits,
+every UUID,
+every run of 32 hexadecimal digits,
 any name with `.ovh` in it,
-  SSH-fingerprint markers,
-  SSH key material and `ephemeral-` names.
+SSH-fingerprint markers,
+SSH key material and `ephemeral-` names.
 The branch was then searched,
-  and the report holds the commands and their counts.
+and the report holds the commands and their counts.

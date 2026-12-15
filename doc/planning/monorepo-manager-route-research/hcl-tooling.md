@@ -3,9 +3,9 @@
 Design appendix to `doc/planning/monorepo-manager-from-scratch-design.md`,
 section "Open questions",
 item "The HCL evaluator,
- function library,
- formatter,
- and language server,
+function library,
+formatter,
+and language server,
 given the gaps in `hcl-rs` and `hcl-edit`".
 
 Deliberation only.
@@ -24,7 +24,7 @@ first raised by the cache key hash vet.
 The `tree-sitter-hcl` exit stands on accepting 5 invalid files.
 
 Every decision it feeds applies to meow 0.x only (user,
- 2026-09-17).
+2026-09-17).
 
 ## How to read the evidence labels
 
@@ -48,8 +48,8 @@ Every factual claim carries one of two labels.
 Verified (`~/temp/agent/hcl-evaluator-2026-09-17/scripts/run-box.ts`,
 and the per-run record in `~/temp/agent/hcl-evaluator-2026-09-17/data/logs/executions.jsonl`):
 every build,
- benchmark,
- and third-party test suite ran through one runner that always executes
+benchmark,
+and third-party test suite ran through one runner that always executes
 
 ```sh
 podman run --rm --init --memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 \
@@ -63,12 +63,12 @@ podman run --rm --init --memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=409
 ```
 
 Verified (`executions.jsonl`,
- field `digest`):
+field `digest`):
 the image is `localhost/hashvet-rusttest:2`,
 digest `sha256:efe5b287e1875e44129878945b0a2cbc630bec17eec0b9b063fbf5e37822c3bf`,
 with no network,
- no credentials,
- and no repository mount.
+no credentials,
+and no repository mount.
 Verified:
 the runner recorded 68 executions with identical bounds
 (`memory=2g cpus=2 pids=512 nofile=4096`).
@@ -105,13 +105,13 @@ Verified (`~/temp/agent/hcl-evaluator-2026-09-17/scripts/make-corpus.ts`,
 2246 files,
 1317750 bytes,
 every `.tf`,
- `.tofu`,
- `.hcl`,
- and `.tfvars` file in the `opentofu`,
- `hcl`,
- `hcl-rs`,
- `tofu-ls`,
- and `hcl-lang`
+`.tofu`,
+`.hcl`,
+and `.tfvars` file in the `opentofu`,
+`hcl`,
+`hcl-rs`,
+`tofu-ls`,
+and `hcl-lang`
 clones,
 plus three local files:
 
@@ -138,8 +138,8 @@ plus three local files:
 
 Verified:
 `corpus/hetzner-x37.tf`,
- 1024529 bytes,
- is `hetzner.tf` repeated 37 times,
+1024529 bytes,
+is `hetzner.tf` repeated 37 times,
 used only for throughput measurement.
 
 ## Probe results
@@ -158,8 +158,8 @@ node scripts/run-box.ts roundtrip-hcl-edit localhost/hashvet-rusttest:2 none /w 
 ```
 
 Verified (`data/go-validate.jsonl`,
- `data/roundtrip-hcl-edit.jsonl`,
- `data/probe-others.jsonl`):
+`data/roundtrip-hcl-edit.jsonl`,
+`data/probe-others.jsonl`):
 
 - `hclsyntax.ParseConfig` accepts 2185 of 2246 files and rejects 61.
 - `hcl-edit` 0.9.7 `parse_body` rejects exactly the same 61 files and accepts exactly the same 2185.
@@ -180,7 +180,7 @@ parsing with `hcl-edit` and printing the tree back reproduces the input byte for
 and changes 32.
 
 Verified (`data/roundtrip-hcl-edit-diffs.txt`,
- classified by `scripts/classify-diffs.ts`):
+classified by `scripts/classify-diffs.ts`):
 the 32 changed files reduce to two upstream defects.
 
 - 1 file loses comment markers:
@@ -273,33 +273,33 @@ Verified (`data/logs/semantics-checked.log`):
 rebuilt with `overflow-checks = true` and `debug-assertions = true`,
 the same binary panics on 4 of those cases instead of returning a wrong value:
 remainder by zero,
- `assertion failed: value.is_finite()`,
- add overflow,
- multiply overflow.
+`assertion failed: value.is_finite()`,
+add overflow,
+multiply overflow.
 The wrong values in the release profile are therefore wrapping and saturation,
 not a deliberate numeric model.
 
 Verified (`doc/troubleshooting/hcl-rs-eval-arithmetic-and-iteration-order.md`):
 a prototype patch in a disposable clone
 (checked arithmetic with a float fallback,
- a divisor-zero error,
- a finite-range guard,
- sorted object iteration)
+a divisor-zero error,
+a finite-range guard,
+sorted object iteration)
 makes a new 12-case conformance test pass and leaves the upstream workspace suite green.
 
 Verified (`rg 'span' hcl-rs/crates/hcl-rs/src/` returns no matches):
 `hcl-rs` evaluation errors carry an owned cloned `Expression`
 (`crates/hcl-rs/src/eval/error.rs` line 168,
- `expr: Option<Expression>`)
+`expr: Option<Expression>`)
 and no source span,
 so a diagnostic built from them cannot point at a line,
- a column,
- or a file.
+a column,
+or a file.
 
 Verified (`hcl-rs/crates/hcl-edit/src/repr.rs` lines 91 to 94):
 `hcl-edit` exposes `fn span(&self) -> Option<Range<usize>>` on `Spanned`,
- `Decorated`,
- and `Formatted`,
+`Decorated`,
+and `Formatted`,
 documented as "a zero-based start and end byte offset in the input from which this object was parsed".
 
 ### Nesting depth and process abort
@@ -311,20 +311,20 @@ each case in a child process so an abort is observed from outside.
 
 Verified (`data/logs/depth-hcl.log`):
 `hcl-edit` parses nested parentheses,
- arrays,
- objects,
- calls,
- and unary operators at depth 1000
+arrays,
+objects,
+calls,
+and unary operators at depth 1000
 (6386 to 8323 microseconds)
 and dies with `signal=Some(6)` at depth 5000 for every shape,
- in both the parse and the evaluate phase.
+in both the parse and the evaluate phase.
 
 Verified (`data/logs/go-deep.log`,
 `node scripts/run-box.ts go-deep localhost/hashvet-rusttest:2 none /w
 -- /t/go-oracle/oracle validate /w/corpus/list-deep.txt`):
 the Go reference parses the same shapes at depth 1000,
- 5000,
- and 20000,
+5000,
+and 20000,
 and dies at depth 100000 with
 `runtime: goroutine stack exceeds 1000000000-byte limit` followed by `fatal error: stack overflow`.
 
@@ -332,7 +332,7 @@ Verified (`rg 'depth|recursion|MAX_' hcl-rs/crates/hcl-edit/src/parser/*.rs` ret
 the only `depth` match under `hcl/hclsyntax/*.go` is in `walk.go`):
 neither implementation has a configurable nesting limit.
 The difference is about twentyfold,
- and in kind neither is safe on hostile input without an explicit limit.
+and in kind neither is safe on hostile input without an explicit limit.
 
 ### Adversarial robustness of the alternative front ends
 
@@ -340,7 +340,7 @@ Command,
 Verified:
 `node scripts/run-box.ts robust-run localhost/hashvet-rusttest:2 none /w -- /t/probe-others/release/robust`,
 7 shapes times 4 sizes per engine,
- each in a child process with a 20 second wall clock cap.
+each in a child process with a 20 second wall clock cap.
 
 Verified (`data/logs/robust-run.log`):
 
@@ -384,7 +384,7 @@ Verified (`data/logs/format-hcl-rs.log`):
   and reports `idempotent=false`.
 
 Verified (`data/go-format/`,
- `data/go-validate.jsonl`):
+`data/go-validate.jsonl`):
 `hclwrite.Format` changes 676 of the 2185 valid files,
 leaves 1509 unchanged,
 and is idempotent on 2185 of 2185.
@@ -413,9 +413,9 @@ none of which apply to meow's block set.
 ### Speed
 
 Verified (`data/logs/bench-hcl.log`,
- `data/logs/bench-go.log`,
+`data/logs/bench-go.log`,
 7 runs each,
- median and full band recorded per rule QNB):
+median and full band recorded per rule QNB):
 
 - `corpus/meow-inventory.hcl`,
    12618 bytes:
@@ -446,15 +446,15 @@ Command,
 Verified:
 `cargo build --locked --offline --release --target x86_64-unknown-linux-musl --no-default-features --features <one>`
 with `opt-level = 3`,
- `lto = true`,
- `codegen-units = 1`,
- `strip = true`,
- `panic = "abort"`,
+`lto = true`,
+`codegen-units = 1`,
+`strip = true`,
+`panic = "abort"`,
 one feature per library,
 each linking a minimal program that actually calls the library.
 
 Verified (`data/sizes.jsonl`,
- bytes of the stripped static-pie executable):
+bytes of the stripped static-pie executable):
 
 - baseline with `serde` and `serde_json` only: 455424.
 - `hcl-edit` 0.9.7:
@@ -500,7 +500,7 @@ Verified (`data/sizes.jsonl`,
   `miette` 7 with `fancy` at 762656 (307232 added).
 
 Verified (`data/sizes.jsonl` first `tower-lsp-server` row,
- status 101):
+status 101):
 the first `tower-lsp-server` build failed with `E0063` for a missing `offset_encoding` field in
 `InitializeResult`;
 the `tower-lsp-server` 0.23.0 measurement is the successful rebuild using `..InitializeResult::default()`.
@@ -513,34 +513,34 @@ Verified (`doc/planning/monorepo-manager-from-scratch-design.md`,
 sections "Declarative configuration" and "Configuration";
 `doc/planning/monorepo-manager-route-research/stack-declarative-config.md`):
 the configuration is HCL,
- OpenTofu shaped,
- with the full language allowed,
+OpenTofu shaped,
+with the full language allowed,
 including author-defined functions and recursion,
 blocks for `absent`,
- `file`,
- `mirror`,
- `toml_keys`,
- `task`,
- and `check`,
+`file`,
+`mirror`,
+`toml_keys`,
+`task`,
+and `check`,
 a per-user configuration outside any repository,
 and managed edits that must preserve comments.
 
 Verified (`file-enforcer.config.ts`):
 the incumbent TypeScript configuration reads files,
 globs,
- stats paths,
- parses JSON and TOML,
- hashes with SHA-256,
- renders a YAML template in a loop,
+stats paths,
+parses JSON and TOML,
+hashes with SHA-256,
+renders a YAML template in a loop,
 joins,
- sorts,
- dedupes,
- maps,
- filters,
- and spawns an external scanner.
+sorts,
+dedupes,
+maps,
+filters,
+and spawns an external scanner.
 The evaluator therefore needs real data types,
- real iteration,
- and a real function table,
+real iteration,
+and a real function table,
 not a key-value reader.
 
 ### Options considered
@@ -556,16 +556,16 @@ evaluate with `Context`.
 Pros:
 smallest amount of meow code;
 published,
- maintained,
- 1923525 all-time downloads
+maintained,
+1923525 all-time downloads
 (Verified,
- `data/crate-meta.jsonl`);
+`data/crate-meta.jsonl`);
 already understands blocks,
- attributes,
- `for`,
- conditionals,
- templates,
- and function calls.
+attributes,
+`for`,
+conditionals,
+templates,
+and function calls.
 
 Cons,
 each Verified in "Evaluator conformance measured against `go-cty`":
@@ -573,24 +573,24 @@ each Verified in "Evaluator conformance measured against `go-cty`":
 including four that return a silently wrong number
 and one that aborts the process;
 evaluation errors carry no span,
- so meow cannot satisfy rule DGT with them;
+so meow cannot satisfy rule DGT with them;
 numbers are `u64`,
- `i64`,
- or `f64`
+`i64`,
+or `f64`
 (Verified,
- `hcl-primitives/src/number.rs` lines 34 to 42),
+`hcl-primitives/src/number.rs` lines 34 to 42),
 so the specification's 256-bit integers and infinities cannot be represented at all;
 the function table is `Func = fn(...)`,
- a bare function pointer,
+a bare function pointer,
 so an author-defined HCL function,
- which must capture its body and its closure environment,
+which must capture its body and its closure environment,
 cannot be installed;
 `Evaluate` is a sealed trait,
- so meow cannot extend evaluation without a fork.
+so meow cannot extend evaluation without a fork.
 
 Disqualifying problem:
 silently wrong numbers and a process abort on `% 0` are correctness defects,
- not feature gaps,
+not feature gaps,
 and the missing spans make rule DGT unreachable.
 
 #### Option 1B: fork `hcl-rs` and fix it in the fork
@@ -604,17 +604,17 @@ replace the function table with closures.
 
 Pros:
 starts from working `for`,
- template,
- and conditional code;
+template,
+and conditional code;
 the three prototype patches are Verified to work and to keep the upstream suite green.
 
 Cons:
 the changes that matter are exactly the ones that touch every type:
 `hcl::Expression` is a value tree with no place to put a span,
 and adding one changes every constructor,
- every `From` impl,
- every serde impl,
- and the public API;
+every `From` impl,
+every serde impl,
+and the public API;
 Verified (`rg 'span' hcl-rs/crates/hcl-rs/src/` returns no matches) there is nothing to build on;
 the fork then owns a large serde surface meow does not use
 (`hcl-rs` exists mainly to serialize and deserialize Rust types to HCL);
@@ -624,25 +624,25 @@ Disqualifying problem:
 none that is fatal,
 but the part being kept (block and expression walking) is the small part,
 and the part being rewritten (values,
- numbers,
- functions,
- diagnostics) is the large part.
+numbers,
+functions,
+diagnostics) is the large part.
 
 #### Option 1C: own evaluator over the `hcl-edit` tree
 
 Design:
 depend on `hcl-edit` for lexing,
- parsing,
- and the comment-preserving tree;
+parsing,
+and the comment-preserving tree;
 walk `Body`,
- `Structure`,
- `Attribute`,
- and `Expression` from that tree;
+`Structure`,
+`Attribute`,
+and `Expression` from that tree;
 carry `span()` on every node into meow's own value and diagnostic types;
 own the number type,
- the function table,
- the scope model,
- and the traversal rules;
+the function table,
+the scope model,
+and the traversal rules;
 re-read numeric literals from the source bytes named by `span()`
 so the `u64`/`i64`/`f64` limitation of `hcl-edit` numbers never reaches meow's values.
 
@@ -651,34 +651,34 @@ Pros:
 spans are Verified present on every decorated node;
 the same tree is already what managed edits and the formatter need,
 so meow keeps one parse of one file for evaluation,
- editing,
- formatting,
- and the language server;
+editing,
+formatting,
+and the language server;
 344064 bytes added to a static musl binary,
- Verified;
+Verified;
 meow owns the semantics that were Verified wrong in `hcl-rs`,
 so conformance is a test suite meow can drive to zero divergences.
 
 Cons:
 meow must write everything above the tree:
 values,
- numbers,
- function table,
- `for`,
- conditionals,
- templates,
- splats,
- index and traversal rules,
+numbers,
+function table,
+`for`,
+conditionals,
+templates,
+splats,
+index and traversal rules,
 plus the whole diagnostic layer;
 Verified,
- `hcl-edit` has no error recovery
+`hcl-edit` has no error recovery
 (`rg 'recover' hcl-rs/crates/hcl-edit/src/parser/` returns no matches),
 so an unparseable file yields one error and no tree,
- which is weaker than the reference for an editor;
+which is weaker than the reference for an editor;
 Verified,
- `hcl-edit` aborts the process at nesting depth 5000 and offers no depth knob,
+`hcl-edit` aborts the process at nesting depth 5000 and offers no depth knob,
 so meow must either pre-scan for depth before handing bytes to the parser,
- or vendor a patched parser;
+or vendor a patched parser;
 two Verified data-loss defects in write-back must be carried as a patched vendor until upstream fixes them.
 
 #### Option 1D: own lexer, parser, tree, and evaluator
@@ -686,42 +686,42 @@ two Verified data-loss defects in write-back must be carried as a patched vendor
 Design:
 port the `hclsyntax` grammar to Rust,
 own the token stream,
- the CST with trivia,
- error recovery,
- a depth limit,
- and the evaluator.
+the CST with trivia,
+error recovery,
+a depth limit,
+and the evaluator.
 
 Pros:
 every property meow wants is reachable:
 recovery,
- depth limits,
- spans everywhere,
- exact numbers,
- closures,
- deterministic iteration;
+depth limits,
+spans everywhere,
+exact numbers,
+closures,
+deterministic iteration;
 no dependency can lose a comment on write-back;
 Verified reference sizes to match:
- `hclsyntax` is 14291 lines of Go plus 13561 lines of tests,
+`hclsyntax` is 14291 lines of Go plus 13561 lines of tests,
 `hclwrite` is 3168 plus 7109.
 
 Cons:
 the reference suite is the only way to know the port is right,
 and the corpus plus the `specsuite` is the only oracle;
 the work is strictly larger than option 1C by the size of a correct,
- recovering HCL parser;
+recovering HCL parser;
 Unverified:
- how long that takes.
+how long that takes.
 No estimate is offered here,
- per rule QJ1.
+per rule QJ1.
 
 #### Option 1E: port `hcl/v2` and `go-cty` wholesale
 
 Design:
 translate `hclsyntax`,
- the `hcl` core,
- `ext/userfunc`,
- `cty`,
- and `cty/function/stdlib` to Rust.
+the `hcl` core,
+`ext/userfunc`,
+`cty`,
+and `cty/function/stdlib` to Rust.
 
 Pros:
 maximum fidelity;
@@ -730,19 +730,19 @@ the Go tests port with the code.
 Cons:
 Verified line counts to translate:
 `hclsyntax` 14291,
- `hcl` core 2747,
- `hcl/ext` 2882,
- `cty` 20355,
- `cty/function/stdlib` 5960,
+`hcl` core 2747,
+`hcl/ext` 2882,
+`cty` 20355,
+`cty/function/stdlib` 5960,
 so about 46000 lines of Go before tests,
- and about 55000 lines of Go tests;
+and about 55000 lines of Go tests;
 `cty` carries capsule types,
- marks,
- unknowns,
- and type conversion machinery
+marks,
+unknowns,
+and type conversion machinery
 that exist for Terraform providers and have no meow consumer;
 Unverified but structural:
- a hand port of that size drifts from upstream immediately.
+a hand port of that size drifts from upstream immediately.
 
 Disqualifying problem:
 the majority of the ported surface has no meow consumer.
@@ -752,54 +752,54 @@ the majority of the ported surface has no meow consumer.
 Design:
 parse with `tree-sitter` 0.27.0 plus grammar 1.1.0,
 walk the CST,
- evaluate from node text.
+evaluate from node text.
 
 Pros:
 Verified best-in-probe robustness:
 survives every adversarial shape at every size tested,
- including issue 49's input;
+including issue 49's input;
 error recovery is native,
- which is what a language server wants;
+which is what a language server wants;
 smallest measured addition of any front end,
- 184384 bytes.
+184384 bytes.
 
 Cons:
 Verified,
- it reports zero `ERROR` nodes on 5 files the reference rejects,
+it reports zero `ERROR` nodes on 5 files the reference rejects,
 so it accepts invalid HCL and cannot be meow's validator;
 a `tree-sitter` grammar has no semantic model,
- so every literal,
- escape,
- and heredoc rule is meow's work anyway;
+so every literal,
+escape,
+and heredoc rule is meow's work anyway;
 it is a C library compiled by `cc`,
 which is a build-system dependency for the aarch64 musl static-pie target that the all-Rust decision avoids;
 Verified (`doc/decision/monorepo-manager-all-rust.md`) the all-Rust rule exists precisely to keep C toolchains out;
 Verified maintenance risk on the crate:
- crates.io publishes 1.1.0 while the repository tags v1.2.0,
+crates.io publishes 1.1.0 while the repository tags v1.2.0,
 and open issues 77 and 78 describe scanner serialization and a host-dependent `CHAR_MAX` in the external scanner.
 
 Disqualifying problem:
 a C dependency in a decision record that forbids C,
- plus acceptance of invalid input.
+plus acceptance of invalid input.
 
 #### Option 1G: adopt `hashicorp-configuration-language-rs`
 
 Verified:
 0 stars,
- 0 releases,
- 1 contributor,
- 4 commits,
- not on crates.io
+0 releases,
+1 contributor,
+4 commits,
+not on crates.io
 (`crates.io/api/v1/crates/hashicorp-configuration-language-rs` returns 404),
 85 valid files rejected,
- 1 panic,
+1 panic,
 process abort by stack overflow at nesting depth 20000,
 a byte-range panic on nested interpolations at depth 10,
 and a formatter that differs from `hclwrite` on 1444 of 2185 files and is non-idempotent on those.
 
 Disqualifying problem:
 process aborts on inputs a user can type,
- and no published artifact.
+and no published artifact.
 
 #### Option 1H: adopt `babbel_hcl`
 
@@ -807,8 +807,8 @@ Verified:
 14 all-time downloads,
 199 of 2185 valid files rejected,
 repository `clockworkengineer/babbel` with 1 star,
- 1 contributor,
- and no releases.
+1 contributor,
+and no releases.
 
 Disqualifying problem:
 rejects one valid file in eleven.
@@ -819,7 +819,7 @@ Verified:
 `DanielMSchmidt/rust-hcl` contains 280 `todo!()` bodies and `rust-cty` 365;
 neither is published to crates.io;
 they would have to be git dependencies,
- which the single-file release build cannot take from crates.io.
+which the single-file release build cannot take from crates.io.
 
 Disqualifying problem:
 unimplemented and unpublished.
@@ -828,7 +828,7 @@ unimplemented and unpublished.
 
 Design:
 ship the Go `hcl` library compiled to Wasm and run it in `wasmtime`,
- or link it through cgo.
+or link it through cgo.
 
 Pros:
 perfect semantics by construction.
@@ -919,8 +919,8 @@ Adjacent-pair reasons.
 Recommendation:
 option 1C.
 meow depends on `hcl-edit` for lexing,
- parsing,
- and the comment-preserving tree,
+parsing,
+and the comment-preserving tree,
 and owns everything above it.
 Until the two Verified write-back defects are fixed upstream,
 meow carries `hcl-edit` as a patched vendored crate with the two prototype patches already built and verified.
@@ -928,35 +928,35 @@ meow carries `hcl-edit` as a patched vendored crate with the two prototype patch
 #### Values and numbers
 
 Unverified design,
- following `hcl/spec.md` lines 232 to 250:
+following `hcl/spec.md` lines 232 to 250:
 meow's value type is `Null`,
- `Bool`,
- `Number`,
- `String`,
- `Tuple`,
- `Object`,
+`Bool`,
+`Number`,
+`String`,
+`Tuple`,
+`Object`,
 where `Number` is an arbitrary-precision decimal or rational with explicit positive and negative infinity
 and no NaN.
 Integers must hold at least 256 bits,
 and a literal that cannot be represented exactly must raise an error rather than round.
 Verified as the reason:
 `hcl-edit` numbers are `u64`,
- `i64`,
- or `f64`,
+`i64`,
+or `f64`,
 so meow re-reads the literal's bytes through `span()` and parses them itself.
 The comparison and equality rules follow the reference,
 where `1` and `1.0` compare equal
 (Verified:
- both implementations already agree on that case).
+both implementations already agree on that case).
 
 #### Diagnostics, spans, and rule DGT
 
 Unverified design:
 one `Diagnostic` type with a severity,
- a primary span,
- zero or more secondary spans,
- a summary,
- and a detail body.
+a primary span,
+zero or more secondary spans,
+a summary,
+and a detail body.
 Every span is a byte range into a named source file,
 obtained from `hcl-edit`'s `span()` and never discarded.
 Rule DGT requires naming the affected input and the calls plainly,
@@ -966,28 +966,28 @@ the chain of block labels and attribute names that leads to it
 (the reference does this as "EVAL DIAGNOSTICS for outer.label.inner",
 Verified in `data/logs/go-oracle-eval.log`),
 and,
- for a failure inside a `for` or a function call,
+for a failure inside a `for` or a function call,
 the bound values that produced it
 (the reference prints "with s as \"a\"",
- Verified in the same log).
+Verified in the same log).
 Rule DNL applies to the wording:
 name the operation and the evidence,
- never characterize the author.
+never characterize the author.
 
 Renderer choice:
 Verified sizes are 57344 bytes for `codespan-reporting`,
- 77824 for `ariadne`,
+77824 for `ariadne`,
 176128 for `annotate-snippets`,
- 307232 for `miette` with `fancy`.
+307232 for `miette` with `fancy`.
 No recommendation is made here because meow's terminal output layer is not designed yet;
 this is recorded as a deferred choice,
- not a silent one,
- and no vet report is opened for it.
+not a silent one,
+and no vet report is opened for it.
 
 #### Determinism
 
 Unverified design,
- Verified requirement:
+Verified requirement:
 object and map iteration is a lexicographic sort of the keys
 (`hcl/hclsyntax/spec.md` line 467),
 which meow implements by sorting at the iteration boundary rather than by choosing an ordered map,
@@ -999,7 +999,7 @@ and the daemon can cache on the recorded reads.
 #### Cycles, recursion, and limits
 
 Unverified design,
- Verified motivation:
+Verified motivation:
 both `hcl-edit` and the Go reference abort the process on deep nesting,
 at depth 5000 and depth 100000 respectively,
 so meow imposes its own limits before either can be reached.
@@ -1029,9 +1029,9 @@ so meow imposes its own limits before either can be reached.
 
 Unverified design:
 lazy per attribute,
- eager within an attribute.
+eager within an attribute.
 An attribute's value is computed when something asks for it,
- memoized after,
+memoized after,
 and the dependency edges recorded during that computation are what the daemon caches on.
 Reasons:
 a repository configuration that declares many `file` and `mirror` blocks should not read every managed file
@@ -1039,8 +1039,8 @@ to answer a question about one of them;
 laziness is also what makes the reference's `&&` short circuit correct,
 which is one of the 12 Verified divergences in `hcl-rs`.
 Blocks,
- by contrast,
- are enumerated eagerly,
+by contrast,
+are enumerated eagerly,
 because meow must know the full set of declared files before it can report a file that is present but undeclared.
 
 ## Question 2: the function library
@@ -1048,8 +1048,8 @@ because meow must know the full set of declared files before it can report a fil
 ### What the incumbent configuration actually does
 
 Verified (`file-enforcer.config.ts`,
- 2329 lines,
- counted with `rg --only-matching ... | sort | uniq --count`):
+2329 lines,
+counted with `rg --only-matching ... | sort | uniq --count`):
 `toml` appears 24 times,
 `map` 21,
 `every` 12,
@@ -1086,7 +1086,7 @@ Verified (line 1791):
 one YAML file is rendered from a template.
 Verified (line 115 and the `Cargo.toml` glob):
 TOML reading is a property lookup in manifests,
- which is what the `toml_keys` block exists for.
+which is what the `toml_keys` block exists for.
 
 Three of those operations are not function work at all.
 Verified by their names:
@@ -1094,19 +1094,19 @@ Verified by their names:
 and `spawn` runs an external scanner.
 Unverified design:
 these belong to the `file`,
- `task`,
- and `check` blocks,
+`task`,
+and `check` blocks,
 where the daemon can schedule them,
- sandbox them,
- and report them,
+sandbox them,
+and report them,
 and a configuration language function must never perform them.
 
 ### Reference sets measured
 
 Verified (`rg --only-matching '^var ([A-Za-z0-9]+)Func = function.New' go-cty/cty/function/stdlib/*.go | wc --lines`):
 the HCL standard library,
- meaning `go-cty`'s `function/stdlib`,
- defines 80 functions.
+meaning `go-cty`'s `function/stdlib`,
+defines 80 functions.
 
 Verified (`rg --count-matches '^\t\t"[a-z_0-9]+":' opentofu/internal/lang/functions.go`):
 OpenTofu's base table has 133 entries,
@@ -1116,12 +1116,12 @@ listed in full in `data/` and reproduced here by name:
 Verified (`opentofu/internal/lang/functions.go` lines 23 to 28):
 OpenTofu marks exactly three functions impure:
 `bcrypt`,
- `timestamp`,
- `uuid`.
+`timestamp`,
+`uuid`.
 
 Verified (`opentofu/internal/lang/funcs/filesystem.go` line 74 and `ErrorTemplateRecursionLimit`):
 `templatefile` may call itself,
- bounded at a default depth of 1024.
+bounded at a default depth of 1024.
 
 ### Options considered
 
@@ -1133,133 +1133,133 @@ the "OpenTofu-shaped" promise is kept literally.
 
 Cons:
 Verified,
- the table contains `bcrypt`,
- `uuid`,
- `timestamp`,
- `plantimestamp`,
- `rsadecrypt`,
+the table contains `bcrypt`,
+`uuid`,
+`timestamp`,
+`plantimestamp`,
+`rsadecrypt`,
 the `cidr*` family,
- the `assume*` family,
- `sensitive`,
- `nonsensitive`,
- `issensitive`,
+the `assume*` family,
+`sensitive`,
+`nonsensitive`,
+`issensitive`,
 and `ephemeralasnull`,
 none of which has a meow consumer;
 three are impure by OpenTofu's own list,
- and an impure function makes a cached evaluation unreproducible.
+and an impure function makes a cached evaluation unreproducible.
 
 #### Option 2B: a curated OpenTofu-named set plus meow additions
 
 Design:
 take every OpenTofu name whose semantics meow can implement exactly and that a meow configuration can use,
 drop the provider,
- Terraform,
- and impure families,
+Terraform,
+and impure families,
 add the few functions the meow blocks need,
 and keep every retained name and signature identical to OpenTofu's.
 
 Retained by category,
 all Verified to exist in the OpenTofu table:
 strings (`chomp`,
- `endswith`,
- `format`,
- `formatlist`,
- `indent`,
- `join`,
- `lower`,
- `replace`,
- `split`,
+`endswith`,
+`format`,
+`formatlist`,
+`indent`,
+`join`,
+`lower`,
+`replace`,
+`split`,
 `startswith`,
- `strcontains`,
- `strrev`,
- `substr`,
- `title`,
- `trim`,
- `trimprefix`,
- `trimspace`,
- `trimsuffix`,
+`strcontains`,
+`strrev`,
+`substr`,
+`title`,
+`trim`,
+`trimprefix`,
+`trimspace`,
+`trimsuffix`,
 `upper`,
- `regex`,
- `regexall`),
+`regex`,
+`regexall`),
 collections (`alltrue`,
- `anytrue`,
- `chunklist`,
- `coalesce`,
- `coalescelist`,
- `compact`,
- `concat`,
- `contains`,
+`anytrue`,
+`chunklist`,
+`coalesce`,
+`coalescelist`,
+`compact`,
+`concat`,
+`contains`,
 `distinct`,
- `element`,
- `flatten`,
- `index`,
- `keys`,
- `length`,
- `lookup`,
- `matchkeys`,
- `merge`,
- `one`,
- `range`,
+`element`,
+`flatten`,
+`index`,
+`keys`,
+`length`,
+`lookup`,
+`matchkeys`,
+`merge`,
+`one`,
+`range`,
 `reverse`,
- `setintersection`,
- `setproduct`,
- `setsubtract`,
- `setunion`,
- `slice`,
- `sort`,
- `sum`,
- `transpose`,
+`setintersection`,
+`setproduct`,
+`setsubtract`,
+`setunion`,
+`slice`,
+`sort`,
+`sum`,
+`transpose`,
 `values`,
- `zipmap`),
+`zipmap`),
 numbers (`abs`,
- `ceil`,
- `floor`,
- `log`,
- `max`,
- `min`,
- `parseint`,
- `pow`,
- `signum`),
+`ceil`,
+`floor`,
+`log`,
+`max`,
+`min`,
+`parseint`,
+`pow`,
+`signum`),
 encodings (`base64decode`,
- `base64encode`,
- `csvdecode`,
- `jsondecode`,
- `jsonencode`,
- `textdecodebase64`,
+`base64encode`,
+`csvdecode`,
+`jsondecode`,
+`jsonencode`,
+`textdecodebase64`,
 `textencodebase64`,
- `urldecode`,
- `urlencode`,
- `yamldecode`,
- `yamlencode`),
+`urldecode`,
+`urlencode`,
+`yamldecode`,
+`yamlencode`),
 hashes (`base64sha256`,
- `base64sha512`,
- `md5`,
- `sha1`,
- `sha256`,
- `sha512`),
+`base64sha512`,
+`md5`,
+`sha1`,
+`sha256`,
+`sha512`),
 paths (`abspath`,
- `basename`,
- `dirname`,
- `pathexpand`),
+`basename`,
+`dirname`,
+`pathexpand`),
 type conversion (`tobool`,
- `tolist`,
- `tomap`,
- `tonumber`,
- `toset`,
- `tostring`,
- `try`,
- `can`),
+`tolist`,
+`tomap`,
+`tonumber`,
+`toset`,
+`tostring`,
+`try`,
+`can`),
 and the declared-read family (`file`,
- `filebase64`,
- `fileexists`,
- `fileset`,
- `filemd5`,
- `filesha1`,
+`filebase64`,
+`fileexists`,
+`fileset`,
+`filemd5`,
+`filesha1`,
 `filesha256`,
- `filesha512`,
- `filebase64sha256`,
- `filebase64sha512`,
- `templatefile`).
+`filesha512`,
+`filebase64sha256`,
+`filebase64sha512`,
+`templatefile`).
 
 Added for meow,
 Unverified because they do not exist upstream:
@@ -1285,37 +1285,37 @@ Unverified because they do not exist upstream:
 Dropped,
 each with a Verified reason:
 `bcrypt`,
- `uuid`,
- `timestamp`,
- `plantimestamp` because they are impure and break reproducible evaluation;
+`uuid`,
+`timestamp`,
+`plantimestamp` because they are impure and break reproducible evaluation;
 `rsadecrypt`,
- `sensitive`,
- `nonsensitive`,
- `issensitive`,
- `ephemeralasnull` because they serve Terraform state;
+`sensitive`,
+`nonsensitive`,
+`issensitive`,
+`ephemeralasnull` because they serve Terraform state;
 the `cidr*` family because no meow block takes a network;
 the `assume*` family because it exists for OpenTofu's static type assertions;
 `convert` and `type` because they expose `cty`'s type system,
- which meow does not have.
+which meow does not have.
 
 Pros:
 every retained name behaves exactly as an OpenTofu author expects;
 the set is small enough to test exhaustively against `go-cty`'s own test vectors
 (Verified:
- 8229 lines of stdlib tests exist to port assertions from);
+8229 lines of stdlib tests exist to port assertions from);
 determinism is a property of the whole table rather than a caveat.
 
 Cons:
 four meow-only names diverge from OpenTofu,
- so the promise is "shaped like" and not "identical to";
+so the promise is "shaped like" and not "identical to";
 `try` and `can` require the evaluator to catch a diagnostic and continue,
- which constrains the error type.
+which constrains the error type.
 
 #### Option 2C: the minimal set the incumbent needs
 
 Pros:
 smallest surface,
- fastest to prove correct.
+fastest to prove correct.
 
 Cons:
 meow serves other repositories too (settled requirement),
@@ -1329,11 +1329,11 @@ uses the settled allowance for author-defined functions.
 
 Cons:
 `sort`,
- `format`,
- `regex`,
- and the encodings cannot be written in HCL at all;
+`format`,
+`regex`,
+and the encodings cannot be written in HCL at all;
 Verified,
- the reference implementations of those live in 5960 lines of Go.
+the reference implementations of those live in 5960 lines of Go.
 
 #### Option 2E: depend on an existing Rust port of the function library
 
@@ -1398,7 +1398,7 @@ Unverified design,
 Verified motivation
 (the daemon needs to know when a cached evaluation is stale,
 and OpenTofu's own answer is a list of impure names,
- which is coarser than meow needs):
+which is coarser than meow needs):
 
 - Every function is declared pure or declared-read.
   A pure function receives only its arguments.
@@ -1432,14 +1432,14 @@ and OpenTofu's own answer is a list of impure names,
 ### What the reference formatter does, measured
 
 Verified (`data/go-format/` produced by `oracle formatall`,
- tallied from `data/go-validate.jsonl`):
+tallied from `data/go-validate.jsonl`):
 `hclwrite.Format` changes 676 of the 2185 valid corpus files,
 leaves 1509 byte identical,
 is idempotent on 2185 of 2185,
 and every output still parses.
 
 Verified (`data/comments.tofu-fmt.hcl` against `corpus/comments.hcl`,
- and `cmp` of two successive runs):
+and `cmp` of two successive runs):
 on the comment-heavy fixture it aligns the `=` of consecutive body attributes,
 does not align object constructor items,
 reduces runs of spaces before a trailing comment to one space,
@@ -1450,8 +1450,8 @@ and is idempotent.
 Verified (`opentofu/internal/command/fmt.go` lines 328 to 366):
 `tofu fmt` is that same formatting plus three Terraform-specific normalizations
 (unwrapping a provable single `"${ ... }"`,
- normalizing a `variable` block `type`,
- re-setting block labels),
+normalizing a `variable` block `type`,
+re-setting block labels),
 none of which applies to meow's block set.
 So "match `tofu fmt`" and "match `hclwrite`" are the same target for meow.
 
@@ -1469,22 +1469,22 @@ so meow's formatter is correct when it reproduces those bytes and is idempotent 
 
 Pros:
 one parse serves evaluation,
- formatting,
- managed edits,
- and the language server's formatting request;
+formatting,
+managed edits,
+and the language server's formatting request;
 comments are nodes in the tree,
- so "preserve comments" is structural rather than best effort;
+so "preserve comments" is structural rather than best effort;
 Verified,
- `hcl-edit` prints back 2153 of 2185 files byte identically today,
+`hcl-edit` prints back 2153 of 2185 files byte identically today,
 so the starting point for a formatter is a correct printer.
 
 Cons:
 Verified,
- two upstream defects currently lose comments and heredoc introducers,
+two upstream defects currently lose comments and heredoc introducers,
 so the formatter is only safe on a patched `hcl-edit`;
 decoration is stored as raw strings
 (Verified:
- `hcl-edit` `Decor` holds raw prefix and suffix text),
+`hcl-edit` `Decor` holds raw prefix and suffix text),
 so alignment work means rewriting those strings rather than laying out a token stream,
 which is more awkward than the reference's approach.
 
@@ -1493,10 +1493,10 @@ which is more awkward than the reference's approach.
 Design:
 follow `hclwrite`:
 lex to tokens,
- compute the format in terms of tokens and columns,
- print.
+compute the format in terms of tokens and columns,
+print.
 Verified reference size:
- `hclwrite` is 3168 lines of Go with 7109 lines of tests.
+`hclwrite` is 3168 lines of Go with 7109 lines of tests.
 
 Pros:
 the algorithm to copy is exactly the reference algorithm;
@@ -1504,7 +1504,7 @@ alignment is natural in a token model.
 
 Cons:
 it requires meow to own the lexer,
- which is option 1D's cost;
+which is option 1D's cost;
 two representations of the same file then exist unless the evaluator also moves to the token model.
 
 #### Option 3C: use `hcl-rs`'s `hcl::format`
@@ -1550,7 +1550,7 @@ and this makes formatting depend on an OpenTofu installation that meow does not 
 Pros:
 nothing to get wrong;
 managed edits still preserve comments because that is the tree's property,
- not the formatter's.
+not the formatter's.
 
 Cons:
 the language server cannot answer `textDocument/formatting`,
@@ -1639,26 +1639,26 @@ results in `data/lsp-consumer-*.json`):
 all four frameworks answered `initialize`,
 published diagnostics after `didOpen`,
 and answered `textDocument/completion`,
- `hover`,
- `definition`,
- `formatting`,
- and `shutdown`,
+`hover`,
+`definition`,
+`formatting`,
+and `shutdown`,
 then exited 0.
 Seven messages each,
- exit code 0 each.
+exit code 0 each.
 So none of them is disqualified by failing to speak the protocol.
 
 Verified sizes,
- static musl,
- stripped,
- over a 455424-byte baseline:
+static musl,
+stripped,
+over a 455424-byte baseline:
 `lsp-server` with `lsp-types` adds 274544;
 `async-lsp` with `tokio` and `tower` adds 786560;
 `tower-lsp-server` with `tokio` adds 1499280;
 `tower-lsp` with `tokio` adds 1671312.
 
 Verified upstream suites,
- run in the container:
+run in the container:
 
 - `tower-lsp-server` `a6ab04d`:
    44 tests pass with `runtime-tokio`,
@@ -1709,20 +1709,20 @@ Verified maintenance:
 Verified source surface (`scripts/lsp-source-audit.ts`):
 `lsp-server` is 1129 lines in 6 files with 10 tests and zero `unsafe`;
 `async-lsp` is 2954 lines in 11 files with 3 tests,
- 3 `unsafe`,
- and 3 `catch_unwind`;
+3 `unsafe`,
+and 3 `catch_unwind`;
 `tower-lsp` is 5403 lines with 14 tests;
 `tower-lsp-server` is 5949 lines with 14 tests.
 Verified for all four:
 zero matches for `position_encoding`,
- `positionEncoding`,
- or `PositionEncoding`,
+`positionEncoding`,
+or `PositionEncoding`,
 so UTF-16 position conversion is meow's work whichever framework is chosen.
 Verified:
 `cancelRequest` appears 11 times in `tower-lsp-server`,
- 9 in `tower-lsp`,
- 3 in `async-lsp`,
- and 0 in `lsp-server`,
+9 in `tower-lsp`,
+3 in `async-lsp`,
+and 0 in `lsp-server`,
 so cancellation is also meow's work if `lsp-server` is chosen.
 
 ### Options considered
@@ -1736,31 +1736,31 @@ the way rust-analyzer does.
 
 Pros:
 Verified smallest addition of the four,
- 274544 bytes;
+274544 bytes;
 Verified maintained inside a repository that releases weekly;
 Verified smallest source surface,
- 1129 lines,
- which meow can read in full;
+1129 lines,
+which meow can read in full;
 no async runtime enters the binary,
- so the single binary keeps one execution model.
+so the single binary keeps one execution model.
 
 Cons:
 Verified,
- no `cancelRequest` support,
- so meow writes cancellation;
+no `cancelRequest` support,
+so meow writes cancellation;
 Verified,
- the published crate's tests and examples do not build standalone;
+the published crate's tests and examples do not build standalone;
 the types crate is a separate decision
 (Verified sizes:
- `lsp-types` 0.97.0 alone 758528,
- `ls-types` 0.0.6 alone 770816,
+`lsp-types` 0.97.0 alone 758528,
+`ls-types` 0.0.6 alone 770816,
 `gen-lsp-types` 0.11.0 alone 824064),
 and Verified,
- `lsp-types` upstream is `gluon-lang/lsp-types` whose last commit in the clone is 2024-06-04,
+`lsp-types` upstream is `gluon-lang/lsp-types` whose last commit in the clone is 2024-06-04,
 with `ls-types` and `gen-lsp-types` as the maintained successors.
 That sub-decision is settled rather than asked,
 in `doc/audit/tech-meow-language-server-framework-vet-2026-09-17.md`,
- "Protocol types":
+"Protocol types":
 `gen-lsp-types` 0.11.0,
 because rust-analyzer depends on it beside `lsp-server`
 and it was regenerated against the specification 12 times in the past year
@@ -1770,24 +1770,24 @@ while `lsp-types` has had no release since 2024-06-04.
 
 Pros:
 Verified most active of the frameworks,
- 44 tests passing on both runtimes;
+44 tests passing on both runtimes;
 Verified most `cancelRequest` handling;
 a trait-based server is the least code for meow to write.
 
 Cons:
 Verified largest practical cost after `tower-lsp`,
- 1499280 bytes,
- because it brings `tokio`;
+1499280 bytes,
+because it brings `tokio`;
 an async runtime in a tool whose other subcommands are synchronous.
 
 #### Option 4C: `async-lsp`
 
 Pros:
 Verified middle size,
- 786560 bytes;
+786560 bytes;
 tower layers give cancellation,
- concurrency,
- and tracing as composable middleware.
+concurrency,
+and tracing as composable middleware.
 
 Cons:
 Verified 3 tests in the whole crate and a single maintainer;
@@ -1812,11 +1812,11 @@ an unmaintained dependency that does not build from source is one meow cannot fi
 Pros:
 zero dependency;
 Verified as small in principle:
- `lsp-server` does the whole job in 1129 lines.
+`lsp-server` does the whole job in 1129 lines.
 
 Cons:
 meow would rewrite exactly those 1129 lines,
- with 10 fewer tests than they have.
+with 10 fewer tests than they have.
 
 #### Option 4F: a separate `meow-lsp` binary
 
@@ -1830,12 +1830,12 @@ syntax highlighting already exists in editors that bundle `tree-sitter-hcl`.
 
 Cons:
 no diagnostics,
- no completion of meow's block schema,
- no go-to-definition;
+no completion of meow's block schema,
+no go-to-definition;
 Verified,
- `tofu-ls` cannot stand in:
+`tofu-ls` cannot stand in:
 it is 27675 lines built on `hcl-lang`'s 17375-line schema layer,
- both shaped for Terraform's schema,
+both shaped for Terraform's schema,
 not meow's blocks.
 
 ### Ranking for question 4
@@ -2029,13 +2029,13 @@ Three troubleshooting documents were written in the main worktree and left uncom
 per the task instruction,
 each following the `troubleshooting-doc` skill
 (symptom,
- root cause with cited source excerpts,
- verification,
- verified workarounds,
- what does not work,
+root cause with cited source excerpts,
+verification,
+verified workarounds,
+what does not work,
 upstream filing decision against the six constraints,
- duplicate search,
- prototype fix with verification,
+duplicate search,
+prototype fix with verification,
 and a draft issue in a fenced block):
 
 - `doc/troubleshooting/hcl-edit-binary-operator-decor.md`:
@@ -2075,7 +2075,7 @@ because each was an artifact of my own harness rather than a defect a meow user 
 Two vet reports were written under `doc/audit/` following the `choosing-technology` skill,
 and only those two files were committed,
 with explicit pathspecs,
- per rule GCE and rule CLG:
+per rule GCE and rule CLG:
 
 - `doc/audit/tech-meow-hcl-front-end-vet-2026-09-17.md`,
    subject "meow HCL front end",
@@ -2087,19 +2087,19 @@ with explicit pathspecs,
 
 A tension exists and is recorded in both reports.
 Verified (`.claude/skills/choosing-technology/SKILL.md`,
- "Existing tools before custom implementation"):
+"Existing tools before custom implementation"):
 the skill allows a custom implementation only when every existing tool fails a named hard constraint.
 Verified (task statement):
 the user's settled requirement is that library gaps are not disqualifiers by themselves.
 The reports resolve it by making the hard constraints things that were measured,
 namely data loss on write-back,
- process aborts,
- conformance failures against the reference,
+process aborts,
+conformance failures against the reference,
 and the C-toolchain build constraint,
 and by never treating a missing feature as a gate.
 The evaluator,
- the function library,
- and the formatter are then meow code by design,
+the function library,
+and the formatter are then meow code by design,
 which is what the settled requirement already decided,
 and the vetted libraries are the parse layer and the protocol layer underneath that code.
 
@@ -2121,12 +2121,12 @@ and the vetted libraries are the parse layer and the protocol layer underneath t
 ## Questions for the user
 
 Each question in `Questions for the user` has options,
- pros,
- cons,
- and my ranking.
+pros,
+cons,
+and my ranking.
 Every other choice in this document was settled by measurement or by an existing decision,
 and is recorded rather than asked,
- per rule QGR.
+per rule QGR.
 
 ### Question A: carry a patched `hcl-edit`, or own the parser
 
@@ -2167,7 +2167,7 @@ Options.
   which contradicts the settled requirement that managed edits preserve comments.
 
 My ranking:
- A1 > A2 > A3.
+A1 > A2 > A3.
 A1 over A2 because the parser is the one component whose correctness is already Verified against the reference,
 and A2 spends the project's first effort re-proving it.
 A2 over A3 because A2 is more work but keeps the settled comment guarantee,
@@ -2204,11 +2204,11 @@ Options.
   a function that exists in one block and not another is a rule authors have to learn.
 
 My ranking:
- B1 > B3 > B2.
+B1 > B3 > B2.
 B1 over B3 because a uniform rule is simpler to explain than a per-block rule,
 and no measured need for these functions exists in the incumbent configuration
 (Verified:
- `file-enforcer.config.ts` calls none of them).
+`file-enforcer.config.ts` calls none of them).
 B3 over B2 because a cache cliff that depends on which function an author happened to call
 is harder to reason about than a boundary drawn at a block type.
 
@@ -2245,7 +2245,7 @@ Options.
   the rename lands in user configurations later.
 
 My ranking:
- C2 > C1 > C3.
+C2 > C1 > C3.
 C2 over C1 because the language is deliberately OpenTofu shaped,
 so making the non-portable parts visible costs a prefix and prevents a surprise.
 C1 over C3 because C3 is C1 with a rename scheduled for the worst possible moment.
@@ -2301,7 +2301,7 @@ with Verified sizes added to a static musl baseline of 455424 bytes.
    and they are what these crates solve.
 
 My ranking:
- D1 > D3 > D2 > D5 > D4.
+D1 > D3 > D2 > D5 > D4.
 D1 over D3 because the extra 118784 bytes buys a `rustc` look that meow has no reason to imitate.
 D3 over D2 because a familiar layout beats a distinctive one for a tool people meet through error messages.
 D2 over D5 because Unicode width and tab handling are solved there and are tedious to get right.
@@ -2314,11 +2314,11 @@ and because the choice is about how meow's output should look.
 ### Question E: upstream filing, once the freeze lifts
 
 The task instruction was explicit:
- no upstream filing or commenting during this work,
+no upstream filing or commenting during this work,
 and that was followed.
 Three defects now have root causes,
- prototype fixes,
- and draft issues ready in the troubleshooting documents.
+prototype fixes,
+and draft issues ready in the troubleshooting documents.
 
 Options.
 
@@ -2348,7 +2348,7 @@ Options.
   meow carries patches forever.
 
 My ranking:
- E1 > E2 > E3.
+E1 > E2 > E3.
 E1 over E2 because the evaluator report costs nothing extra to file now that it is written,
 and filing it does not oblige meow to use the evaluator.
 E2 over E3 because the two write-back defects are the ones meow's vendored patch exists for,

@@ -472,7 +472,7 @@ all of one family:
 the unload of one worktree's units turned a manager that was slow,
 or a service that was still landing,
 into a
- failed commit,
+failed commit,
 where the design's own handling elsewhere let the commit go on.
 Its reproduction is a crate that calls `provision_with` with a scripted `Manager`,
 built from the reviewed source;

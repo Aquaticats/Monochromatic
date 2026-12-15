@@ -1,30 +1,30 @@
 # Git wrapper open issues, second pass
 
 What:
- the open issues that name the Git wrapper,
- read again against this branch's base,
- with what today's code does,
- what changed,
- and what is left for someone else.
+the open issues that name the Git wrapper,
+read again against this branch's base,
+with what today's code does,
+what changed,
+and what is left for someone else.
 
 Why:
- the first pass (`doc/planning/git-wrapper-open-issues-against-main.md`)
- classified 427 issues,
- verified some of them only by a surviving quote,
- and left six untested-arm reports plus one lossy-path audit for a fresh reading.
+the first pass (`doc/planning/git-wrapper-open-issues-against-main.md`)
+classified 427 issues,
+verified some of them only by a surviving quote,
+and left six untested-arm reports plus one lossy-path audit for a fresh reading.
 
 ## Method
 
 Each issue was read with `gh issue view <number> --json title,body`,
- and its claim was checked against the code at `761a2ece55`,
- this branch's base,
- by reading the named module
- and the controls that are supposed to cover it.
+and its claim was checked against the code at `761a2ece55`,
+this branch's base,
+by reading the named module
+and the controls that are supposed to cover it.
 `origin/main` has moved on to `c6a356670b` since then,
- and this branch merges nothing into it.
+and this branch merges nothing into it.
 A claim that no longer matches a module was checked with `git log -S` for the commit that
- removed it,
- so "gone" names the commit rather than only the absence of the text.
+removed it,
+so "gone" names the commit rather than only the absence of the text.
 Every new control was proved by removing its guard and quoting the failure
 (`AGENTS.md` `GFP`).
 
@@ -33,39 +33,39 @@ Every new control was proved by removing its guard and quoting the failure
 ### `#4576` duplicate names, one lookup per manifest
 
 Held:
- the first pass's line number was right;
- `duplicate_name` compared each manifest with every earlier one.
+the first pass's line number was right;
+`duplicate_name` compared each manifest with every earlier one.
 Fixed in `97d0e4ef77`:
 `src/native/dependent_version/dependent_version_states.rs` builds a table from name to the
- first state that declared it,
- so one manifest costs one lookup and the whole workspace is read once (`RG2`).
+first state that declared it,
+so one manifest costs one lookup and the whole workspace is read once (`RG2`).
 The entry is never replaced,
- so the reported pair is still the first later state whose name an earlier one declared.
+so the reported pair is still the first later state whose name an earlier one declared.
 
 ### `#4563` one dependency field, one lookup per member
 
 Held:
- `dependency_names` tested each name against every name the field had already contributed,
- at `src/native/dependent_version/dependent_version_manifest.rs`.
+`dependency_names` tested each name against every name the field had already contributed,
+at `src/native/dependent_version/dependent_version_manifest.rs`.
 Fixed in `5b028c6c00` with a set created per field,
- which keeps the existing rule that two different fields may both declare one name
- (`["b", "c", "b"]` in
- `dependent_version::dependent_version_manifest::tests::keeps_dependency_names_unique_within_a_field`).
+which keeps the existing rule that two different fields may both declare one name
+(`["b", "c", "b"]` in
+`dependent_version::dependent_version_manifest::tests::keeps_dependency_names_unique_within_a_field`).
 
 ### `#6003` one object's keys, one lookup per member
 
 Held:
- `member_keys` used `keys.contains(&key)`,
- at `src/native/config/config_values.rs`.
+`member_keys` used `keys.contains(&key)`,
+at `src/native/config/config_values.rs`.
 Fixed in `5236c0cd95` with a set companion.
 Keys are still decoded and judged one at a time,
- so a repeated key before an undecodable one still reports the repeat.
+so a repeated key before an undecodable one still reports the repeat.
 
 ### `#2135` four `expect(true).toBe(true)` suites
 
 Held:
- all four sites were still there,
- and the Windows-only case reported a pass for a body that never ran.
+all four sites were still there,
+and the Windows-only case reported a pass for a body that never ran.
 Fixed in `aa04adecdc` and `6ef1dcbcf2`:
 
 - `e2e/process-fixture.unit.test.ts` records uncaught exceptions during the grace window and
@@ -85,44 +85,44 @@ Fixed in `aa04adecdc` and `6ef1dcbcf2`:
 ### `#2108` two `pub fn quote`
 
 Held:
- both functions are still there,
- at `src/native/foundation/json_record.rs` (serde) and
- `src/native/dependent_version/dependent_version_fixture_json.rs` (UTF-16 units).
+both functions are still there,
+at `src/native/foundation/json_record.rs` (serde) and
+`src/native/dependent_version/dependent_version_fixture_json.rs` (UTF-16 units).
 Fixed in `1fc2cd75d4` with the arrangement the first pass recommended:
- the fixture side owns the byte-for-byte `JSON.stringify` spelling of fixture output,
- because a fixture string can hold a lone surrogate and Rust `&str` cannot,
- and the release path keeps `serde_json`.
+the fixture side owns the byte-for-byte `JSON.stringify` spelling of fixture output,
+because a fixture string can hold a lone surrogate and Rust `&str` cannot,
+and the release path keeps `serde_json`.
 No code changed.
 
 ### `#4530` an inherited `SIG_IGN`, untested arm
 
 Held:
- `install_one` returns `Ok(None)` for a signal the parent ignores,
- at `src/native/process/signal_relay.rs`,
- and no control reached it.
+`install_one` returns `Ok(None)` for a signal the parent ignores,
+at `src/native/process/signal_relay.rs`,
+and no control reached it.
 Fixed in `643462a0ae`:
 `process::signal_relay::tests::an_inherited_ignore_is_not_replaced_by_the_guard` sets
 `SIGHUP` ignored and asserts the disposition is still `SIG_IGN` while the guard lives and
- after the drop.
+after the drop.
 
 ### `#4585` `locate_hooks`, bare-repository fallback
 
 Held:
- the fallback arm `Ok(_) | Err(_) => PathBuf::from(git_directory)` at
- `src/native/health/doctor.rs` had no bare-repository control.
+the fallback arm `Ok(_) | Err(_) => PathBuf::from(git_directory)` at
+`src/native/health/doctor.rs` had no bare-repository control.
 Fixed in `1aa121149b`:
 `health::doctor::tests::a_relative_hooks_path_in_a_bare_repository_resolves_against_the_git_directory`
 makes a bare repository,
 sets a relative `core.hooksPath`,
- and asserts both the common directory and the resolved path.
+and asserts both the common directory and the resolved path.
 
 ### `#4514` untested empty shared-path listing
 
 Not as filed:
 `decide_shared_paths` and its empty-candidates early return are gone,
- with `replay_capture_history.rs` in `72e0534cca`.
+with `replay_capture_history.rs` in `72e0534cca`.
 Its successor `list_shared_paths` (`src/native/shadow/replay_shared_paths.rs`) always lists
- both sides and can still return nothing.
+both sides and can still return nothing.
 The empty answer is now pinned in `77b8fd4039` by
 `shadow::replay_shared_paths::tests::sides_that_changed_different_paths_share_none`.
 
@@ -133,15 +133,15 @@ The empty answer is now pinned in `77b8fd4039` by
 Not as filed:
 `recovery_contradiction.rs` and its controls were deleted in `72e0534cca`.
 The record set it contradicted (`preparing.json`,
- `landing-1.json`,
- `ref-updated.json`) is gone with that commit;
+`landing-1.json`,
+`ref-updated.json`) is gone with that commit;
 `src/native/transaction/transaction_journal.rs` says so in its module doc.
 The decision it guarded survives as `landed_below` in
 `src/native/landing/service_land_finish.rs` (exit status 1 is "not below",
- any other failure is no answer),
- and the no-answer arm is covered by
+any other failure is no answer),
+and the no-answer arm is covered by
 `landing::service_land::finish_git_failure_tests::a_failed_ancestry_question_keeps_the_batch_and_a_clean_no_drops_it`
- and
+and
 `landing::service_land::finish_git_failure_tests::a_git_that_fails_does_not_make_a_landed_batch_look_unmoved`.
 
 ### `#4515` `first_commit_touching`, unborn-base arm
@@ -149,10 +149,10 @@ The decision it guarded survives as `landed_below` in
 Not as filed:
 `first_commit_touching` was deleted in `681791822c`
 ("the code left unreachable"),
- together with its controls.
+together with its controls.
 The merge step now asks `git merge-tree --write-tree` for a tree and reports the conflicting
- paths and stages (`src/native/shadow/replay_merge.rs`),
- so no history listing runs and there is no unborn-base exclusion arm to cover.
+paths and stages (`src/native/shadow/replay_merge.rs`),
+so no history listing runs and there is no unborn-base exclusion arm to cover.
 
 ### `#4516` `live_holder`, dead-holder arm
 
@@ -160,12 +160,12 @@ Not as filed:
 `replay_reservation.rs` and its controls were deleted in `72e0534cca`.
 The live-or-dead read it exposed survives as `classify_transaction_owner` and
 `classify_transaction_owner_record` in `src/native/transaction/transaction_owner.rs`,
- whose dead arm is covered by
+whose dead arm is covered by
 `transaction::transaction_owner::tests::dead_owners_are_dead`
- (a reused PID,
- an exited process,
- a zombie)
- and whose other-namespace arm is covered by
+(a reused PID,
+an exited process,
+a zombie)
+and whose other-namespace arm is covered by
 `an_owner_of_another_namespace_is_alive_until_its_record_expires`.
 
 ## `#6005` lossy path conversions against strict reads
@@ -173,16 +173,16 @@ The live-or-dead read it exposed survives as `classify_transaction_owner` and
 The lease pair the issue names is gone:
 `index_writer_coordination.rs` was deleted in `72e0534cca` and
 `transaction_lease.rs` in `681791822c`,
- and `CLI_GIT_LANDING_LEASE` and `CLI_GIT_PREPARATION_LEASE` now appear only in three
- controls (`src/native/invocation/wrapped_command_tests.rs` and
+and `CLI_GIT_LANDING_LEASE` and `CLI_GIT_PREPARATION_LEASE` now appear only in three
+controls (`src/native/invocation/wrapped_command_tests.rs` and
 `src/native/binary/binary_frontier_tests.rs`),
- never in production code.
+never in production code.
 The writing side is gone,
- so nothing writes a lease the strict read `lock_directory.to_str()` could miss.
+so nothing writes a lease the strict read `lock_directory.to_str()` could miss.
 
 The pattern itself survives once,
- in `landing/`,
- and it is left for the agent that owns that folder:
+in `landing/`,
+and it is left for the agent that owns that folder:
 
 - writer:
   `src/native/landing/service_handoff.rs` writes
@@ -208,28 +208,28 @@ The pattern itself survives once,
 ## `#6005` fixed on `fix/git-policy-cli-service-work-items-keep-path-bytes`
 
 The work-item pair above is fixed,
- and so is every other record in `src/native/` that kept a path as text and read it back as a path,
- compared it,
- hashed it,
- or passed it to Git.
+and so is every other record in `src/native/` that kept a path as text and read it back as a path,
+compared it,
+hashed it,
+or passed it to Git.
 The one idiom is `foundation/path_bytes_in_records.rs`:
- a field written twice,
- `gitDir` as plain text and `gitDirHex` as the path's bytes,
- with the bytes read first and the plain text kept for a record an earlier release wrote.
+a field written twice,
+`gitDir` as plain text and `gitDirHex` as the path's bytes,
+with the bytes read first and the plain text kept for a record an earlier release wrote.
 It is applied in `work_item.rs`,
- `push_retry_store.rs`,
- `service_scratch_ref_marker_of_a_batch.rs`,
- `merge_isolation_journal.rs`,
- `service_journal_intent_text_and_parse.rs`,
- `service_units_of_removed_worktrees.rs`,
- `worktree_removal_rescue.rs`,
- `service_protocol_encode_messages_to_lines.rs` and
- `service_protocol_decode_lines_to_messages.rs`.
+`push_retry_store.rs`,
+`service_scratch_ref_marker_of_a_batch.rs`,
+`merge_isolation_journal.rs`,
+`service_journal_intent_text_and_parse.rs`,
+`service_units_of_removed_worktrees.rs`,
+`worktree_removal_rescue.rs`,
+`service_protocol_encode_messages_to_lines.rs` and
+`service_protocol_decode_lines_to_messages.rs`.
 `WorkItem::repository` and `WorkItem::git_dir` are `PathBuf` now,
- so no call site can compare text with a path again.
+so no call site can compare text with a path again.
 
 Still lossy,
- with the reason each is not fixed here:
+with the reason each is not fixed here:
 
 - `src/native/worktree_copying/`:
   the four roots a journal names are `PathBuf` and each is written with a `Hex` field,
@@ -276,12 +276,12 @@ Still lossy,
   which keeps the bytes.
 
 One defect of another shape was found on the way:
- a commit's changed paths (`Change::path`) travel the socket as JSON strings,
- so a file whose name is not UTF-8 cannot be committed through the service at all.
+a commit's changed paths (`Change::path`) travel the socket as JSON strings,
+so a file whose name is not UTF-8 cannot be committed through the service at all.
 That is a path inside a commit,
- not a repository path,
- and it needs the protocol's change list to carry bytes;
- it is not fixed here.
+not a repository path,
+and it needs the protocol's change list to carry bytes;
+it is not fixed here.
 
 ## What was run
 

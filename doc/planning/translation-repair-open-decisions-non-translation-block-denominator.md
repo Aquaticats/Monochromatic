@@ -71,59 +71,59 @@ question's.
 ### Options
 
 A.
- Read the ratio over the DOCUMENT,
+Read the ratio over the DOCUMENT,
 so the block means "most of this
-    translation is not a translation".
-    Pros:
+translation is not a translation".
+Pros:
 matches what every reader of a whole-document refusal will assume it
-    measured,
+measured,
 and stops an entry whose examined part is all non-translation but
-    whose bulk was never sliced from blocking the whole document.
-    Cons:
+whose bulk was never sliced from blocking the whole document.
+Cons:
 an entry can then hide non-translation behind unsliced bulk,
 since
-    the majority it needs is now over text nothing inspected.
+the majority it needs is now over text nothing inspected.
 It also makes the
-    block quieter the worse the slicing gets,
+block quieter the worse the slicing gets,
 which is the wrong direction for
-    a signal.
+a signal.
 
 B.
- Read it over the SLICES,
+Read it over the SLICES,
 as today,
 and say so in the contract.
-    Pros:
+Pros:
 every character in the ratio was actually examined,
 so the block
-    never rests on text no model read;
+never rests on text no model read;
 costs one documentation pass,
 which is
-    already half done.
-    Cons:
+already half done.
+Cons:
 the refusal's name promises more than it measures,
 and a document
-    that is mostly unsliced cannot reach the block however bad the part that
-    was examined.
+that is mostly unsliced cannot reach the block however bad the part that
+was examined.
 
 C.
- Keep B's denominator and add a coverage floor:
+Keep B's denominator and add a coverage floor:
 refuse to DECIDE on a
-    document whose sliced fraction falls below it.
-    Pros:
+document whose sliced fraction falls below it.
+Pros:
 the only option that gives `XIEPT2` an honest outcome,
 which is
-    neither clean nor blocked but unexaminable;
+neither clean nor blocked but unexaminable;
 the floor is one number and the
-    measured slice coverage says where it would sit.
-    Cons:
+measured slice coverage says where it would sit.
+Cons:
 a third terminal outcome to represent,
 and `#96` says the artifact
-    cannot express "unknown" yet,
+cannot express "unknown" yet,
 so this one waits on that.
 It also needs a
-    number picked from 92 entries,
+number picked from 92 entries,
 and 2 of them are the whole population it
-    would catch.
+would catch.
 
 RANKING:
 C > B > A.

@@ -1,15 +1,15 @@
 # Open Git wrapper issues checked against `main`
 
 What:
- the open GitHub issues that name the Git wrapper,
- checked against the code at
- `cf63cacad8`,
- and which of them still hold.
+the open GitHub issues that name the Git wrapper,
+checked against the code at
+`cf63cacad8`,
+and which of them still hold.
 
 Why:
- several were fixed by work that never closed its issue,
- and the tree has moved under the rest,
- so the path an issue names is often gone while the defect lives on elsewhere.
+several were fixed by work that never closed its issue,
+and the tree has moved under the rest,
+so the path an issue names is often gone while the defect lives on elsewhere.
 
 ## How the list was built
 
@@ -32,10 +32,10 @@ Two mechanical passes ran over all 427:
 
 Those passes only say where to look.
 Every issue classified in the sections below was then read in full and checked by reading the
- code it names,
- or by running the wrapper.
+code it names,
+or by running the wrapper.
 Issues whose named module is gone but whose behaviour is not were marked
- "not as filed" rather than fixed or closed.
+"not as filed" rather than fixed or closed.
 
 ## Fixes made on this branch
 
@@ -396,8 +396,8 @@ and three samples were checked line by line:
  `dependent-version-bump-policy.ts:178-235`.
 
 They need the one decision named above:
- delete the citation and state the behaviour in the module's own words,
- or keep the citation with a `WR6` in-place move note.
+delete the citation and state the behaviour in the module's own words,
+or keep the citation with a `WR6` in-place move note.
 
 ## Paused by the owner
 
@@ -517,28 +517,28 @@ with counts:
 ## The duplicate-code campaigns, checked 2026-11-08T23:14:28-05:00 against `b942a2f9dd`
 
 What:
- the open `refactor(*)` duplicate campaigns numbered between 611 and 680,
- plus #358,
+the open `refactor(*)` duplicate campaigns numbered between 611 and 680,
+plus #358,
 #573,
 #994 and #6102,
- each read in full and checked by reading the code it names.
+each read in full and checked by reading the code it names.
 
 Why:
- the earlier sections left these groups unread,
- and the tree has moved under both the paths and the quotes they carry.
+the earlier sections left these groups unread,
+and the tree has moved under both the paths and the quotes they carry.
 
 Scope note:
- the tracker holds more than 5000 open issues,
- so `gh issue list --state open --limit 5000` returned no number between 611 and 680,
- and every number here was read directly with `gh issue view` and the GraphQL API.
- Issues #661,
+the tracker holds more than 5000 open issues,
+so `gh issue list --state open --limit 5000` returned no number between 611 and 680,
+and every number here was read directly with `gh issue view` and the GraphQL API.
+Issues #661,
 #662,
 #675,
 #676,
 #677 and #678 lie inside the same numbering block but are not
- duplication campaigns;
- #661 and #662 were read and are listed,
- #675,
+duplication campaigns;
+#661 and #662 were read and are listed,
+#675,
 #676,
 #677 and #678 were not read.
 
@@ -1104,21 +1104,21 @@ and they are the reason a missing path is not a missing defect:
 ## The five citation issues and the three rebuilt records, checked 2026-11-10T16:53:37-05:00 against `e498914475`
 
 What:
- issues 1907,
- 1911,
- 4408,
- 5933 and 4103,
- which each report a document naming a path,
- function or task the tree no longer holds,
- and issues 4132,
- 4133 and 4134,
- which report three troubleshooting records that commit `5ac11cf09e` rebuilt on 2026-11-10.
+issues 1907,
+1911,
+4408,
+5933 and 4103,
+which each report a document naming a path,
+function or task the tree no longer holds,
+and issues 4132,
+4133 and 4134,
+which report three troubleshooting records that commit `5ac11cf09e` rebuilt on 2026-11-10.
 
 Why:
- four of the five issues name one of two decision records,
- which this branch may not edit,
- so those entries carry the exact note that would fix the citation and wait for the owner,
- while 4103 and the three rebuilt records only needed a re-check against `main`.
+four of the five issues name one of two decision records,
+which this branch may not edit,
+so those entries carry the exact note that would fix the citation and wait for the owner,
+while 4103 and the three rebuilt records only needed a re-check against `main`.
 
 - `#1907`:
   the document is a decision record,
@@ -1361,14 +1361,14 @@ Why:
 ## Issue 655 checked, 2026-11-30T19:45:18-05:00 against `7b65943b5b`
 
 What:
- issue 655,
- the one campaign issue the duplicate-code campaigns section still records as partly true,
- and whether any of its nine clusters survives in the tree.
+issue 655,
+the one campaign issue the duplicate-code campaigns section still records as partly true,
+and whether any of its nine clusters survives in the tree.
 
 Why:
- its halves were answered by commits that carry no `Closes` line,
- so the tracker still holds the issue open,
- and the two survivors the `#655` entry names were removed a day after it was written.
+its halves were answered by commits that carry no `Closes` line,
+so the tracker still holds the issue open,
+and the two survivors the `#655` entry names were removed a day after it was written.
 
 - `#655`:
  answered on `main`,
@@ -1377,21 +1377,21 @@ Why:
 The three clusters it centres on are gone with the code,
 not refactored.
 The commit `a3955898f1` deleted the four trusted-temp files on 2026-10-17,
- with the subject `refactor(pi-plugin-auto-mode): remove superseded extension pipeline`.
+with the subject `refactor(pi-plugin-auto-mode): remove superseded extension pipeline`.
 They are `src/trusted-agent-temp-paths.ts`,
- `src/trusted-agent-temp-glob-paths.ts`,
- `src/trusted-agent-temp-glob-paths-helpers.ts` and `src/path-signals.ts`.
+`src/trusted-agent-temp-glob-paths.ts`,
+`src/trusted-agent-temp-glob-paths-helpers.ts` and `src/path-signals.ts`.
 The commit `7ac15b19b4` removed the rest of the source on 2026-10-19 and left
- `package/pi-plugin/auto-mode/src/index.ts` as a documented placeholder
- for the ground-up rebuild in `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md`.
+`package/pi-plugin/auto-mode/src/index.ts` as a documented placeholder
+for the ground-up rebuild in `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md`.
 The names `realpathOrUnavailable`,
- `REALPATH_UNAVAILABLE` and `tryRealpath` therefore stand nowhere in the code,
- and neither the trusted-directory containment test nor either trusted-temp decision has a surviving copy.
+`REALPATH_UNAVAILABLE` and `tryRealpath` therefore stand nowhere in the code,
+and neither the trusted-directory containment test nor either trusted-temp decision has a surviving copy.
 Three of the issue's criteria ask for a shape the tree no longer has:
- one realpath helper imported by every call site,
- one containment test,
- and a recorded choice between one function with explicit gates
- and two thin entry points over one shared core.
+one realpath helper imported by every call site,
+one containment test,
+and a recorded choice between one function with explicit gates
+and two thin entry points over one shared core.
 The replacement plugin is the rebuild plan's to settle.
 
 Two more commits answer the rest.

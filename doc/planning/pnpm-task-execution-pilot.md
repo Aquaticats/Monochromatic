@@ -1,11 +1,11 @@
 # pnpm task-execution pilot for the Mise task slice
 
 Purpose:
- answer whether pnpm can replace Mise's task discovery and execution,
+answer whether pnpm can replace Mise's task discovery and execution,
 the option the user chose on 2026-10-28
 ("Run disposable pnpm pilot"),
 by measuring the parity gates that the September record left open:
- graph reshaping,
+graph reshaping,
 declaration compilation,
 paths with spaces,
 missing optional scripts,
@@ -14,7 +14,7 @@ The failure-semantics gate was already measured in
 [`pnpm-recursive-no-bail-semantics.md`](../troubleshooting/pnpm-recursive-no-bail-semantics.md).
 
 Status:
- pilot complete,
+pilot complete,
 recommendation conditional,
 no adoption performed.
 
@@ -62,7 +62,7 @@ per [workspace-task-orchestration, selected](https://pnpm.io/workspace-task-orch
   (they would need new `package.json` edges).
 
 Consequences of `^name` over-approximation are semantic:
- extra tasks run,
+extra tasks run,
 and a failure in an unrelated dependency now blocks the dependent,
 which the parity gate's failure-tolerance items forbid.
 
@@ -198,7 +198,7 @@ plan-only):
 ## Ranking
 
 Under the parity gate as written:
- meow > pnpm 12.16 with adapters > keep Mise.
+meow > pnpm 12.16 with adapters > keep Mise.
 
 - meow beats pnpm because 38 task edges need reshaping and the
   failure-tolerance gate fails at the scheduler level,
@@ -215,7 +215,7 @@ Conditional ranking if the user accepts three semantic shifts
 (new `package.json` edges for the 5 unreachable targets,
 `^name` over-approximation,
 and failure tolerance inside single task bodies):
- pnpm 12.16 with a file-enforcer compiler > meow > keep Mise,
+pnpm 12.16 with a file-enforcer compiler > meow > keep Mise,
 because pnpm works today and adds caching.
 
 Risks:
@@ -228,6 +228,6 @@ Risks:
   a full audit of template bodies is still open.
 
 Next action:
- the three semantic shifts are a flagged choice;
+the three semantic shifts are a flagged choice;
 adoption waits for explicit acceptance
 (`doc/decision/` per `DRR`).

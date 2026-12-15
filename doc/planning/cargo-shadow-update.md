@@ -6,24 +6,24 @@ The earlier options (pass through,
 shadow-owned update,
 run-then-check with rollback,
 refuse and redirect) are superseded;
- the cross-vendor review of them,
+the cross-vendor review of them,
 if it returned,
 is in the commit history of this file.
 
 The rule:
 `cargo update` under the shadow behaves like `pnpm update`,
 pnpm's own policy-aware command
- ([pnpm update][pnpm-update],
+([pnpm update][pnpm-update],
 read 2026-11-03),
 and `cargo generate-lockfile` like `pnpm install --lockfile-only`
- ([pnpm install][pnpm-install]).
+([pnpm install][pnpm-install]).
 Cargo's resolver never chooses freely:
 the release-age and trust policy of `rust-catalog.toml` applies while versions are chosen.
 
 The flag mapping lives in `package/cargo-shadow/cli/src/update_plan.rs` and the README of the package.
 pnpm has no counterpart for `--breaking` as a cargo-resolved update,
 and none for a dry run of `update`;
- the nearest pnpm behavior was taken for each (README,
+the nearest pnpm behavior was taken for each (README,
 "Mapping `cargo update` to `pnpm update`").
 
 [pnpm-update]: https://pnpm.io/cli/update
@@ -71,7 +71,7 @@ if the pinned toolchain has it) is the open improvement.
 
 Each follows from words the owner said;
 pnpm references are to the sources of pnpm 12.16.1 (the installed version,
- cloned at tag `v12.16.1`,
+cloned at tag `v12.16.1`,
 commit `c7b46ae`).
 
 - The package exists,
@@ -242,11 +242,11 @@ From lines 49074 to 49078 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-  "PnPM doesn't have the reconcile keyword.
-  Our Rust catalog tooling should follow pnpm and shouldn't have that keyword too."
-  (2026-11-03T04:30:37-05:00).
-  These live on the unmerged cargo-shadow branch;
-  `doc/decision/rust-dependency-catalog.md` records the catalog rules.
+"PnPM doesn't have the reconcile keyword.
+Our Rust catalog tooling should follow pnpm and shouldn't have that keyword too."
+(2026-11-03T04:30:37-05:00).
+These live on the unmerged cargo-shadow branch;
+`doc/decision/rust-dependency-catalog.md` records the catalog rules.
 
 From lines 49079 to 49085 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),

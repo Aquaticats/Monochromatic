@@ -167,7 +167,7 @@ which names no `readonly-member-channel-invalid.ts` or `readonly-overload-invali
 So the whole of the difference between 1932 and 1941 is procedural,
 which is a cleaner statement than the one it replaces:
 the two numbers were never comparable,
- and nothing of mine is mixed into the gap.
+and nothing of mine is mixed into the gap.
 What the sweep does answer:
 offers stand at 32,
 the same count as before the change,

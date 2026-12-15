@@ -1,16 +1,16 @@
 # Planning: a run cannot power this machine off, reboot it, halt it or put it to sleep
 
 Status:
- the guard's four names are built and measured.
- The polkit rule is decided by the owner,
- and its three files are in this repository,
- under `package/pi-shared/subagent-driver/polkit/`,
- waiting for the coordinating session to place them with `sudo`.
- The sandbox below is still a proposal and nothing of it is installed.
- Authored 2026-11-30T03:16:29-05:00,
- amended 2026-11-30T20:14:17-05:00 for the owner's four answers.
- Unapproved and non-final;
- the owner declares completion.
+the guard's four names are built and measured.
+The polkit rule is decided by the owner,
+and its three files are in this repository,
+under `package/pi-shared/subagent-driver/polkit/`,
+waiting for the coordinating session to place them with `sudo`.
+The sandbox below is still a proposal and nothing of it is installed.
+Authored 2026-11-30T03:16:29-05:00,
+amended 2026-11-30T20:14:17-05:00 for the owner's four answers.
+Unapproved and non-final;
+the owner declares completion.
 
 ## What this is about
 

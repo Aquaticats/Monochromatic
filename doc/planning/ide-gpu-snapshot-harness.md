@@ -127,33 +127,33 @@ Commands that were run,
 in order:
 
 1.
-  `vulkaninfo --summary` on the host:
-  three devices,
-  RADV on the RX 7600 (discrete),
-  RADV on the Raphael GPU
-   (integrated),
-   and `llvmpipe` (CPU),
-   Mesa 26.2.4.
+`vulkaninfo --summary` on the host:
+three devices,
+RADV on the RX 7600 (discrete),
+RADV on the Raphael GPU
+(integrated),
+and `llvmpipe` (CPU),
+Mesa 26.2.4.
 2.
-  `podman run --rm --device /dev/dri localhost/monochromatic/ide sh -c '...'` in the unchanged image:
-   there was no `libvulkan` and no ICD directory (`/usr/share/vulkan/icd.d` does not exist),
-   only `mesa-dri-drivers` (OpenGL).
-   So wgpu's Vulkan backend would find nothing there.
+`podman run --rm --device /dev/dri localhost/monochromatic/ide sh -c '...'` in the unchanged image:
+there was no `libvulkan` and no ICD directory (`/usr/share/vulkan/icd.d` does not exist),
+only `mesa-dri-drivers` (OpenGL).
+So wgpu's Vulkan backend would find nothing there.
 3.
-  The same command with `dnf install --assumeyes vulkan-loader mesa-vulkan-drivers vulkan-tools` first,
-  then
-   `vulkaninfo --summary`:
-   `AMD Radeon RX 7600 (RADV NAVI33)` (discrete),
-   `AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)`
-   (integrated) and `llvmpipe (LLVM 19.1.7)` (CPU),
-   Mesa 25.0.7.
-   `/dev/dri/renderD128` and `renderD129` are mode 0666 on this host,
-   so the rootless container could use them
-   without extra groups.
+The same command with `dnf install --assumeyes vulkan-loader mesa-vulkan-drivers vulkan-tools` first,
+then
+`vulkaninfo --summary`:
+`AMD Radeon RX 7600 (RADV NAVI33)` (discrete),
+`AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)`
+(integrated) and `llvmpipe (LLVM 19.1.7)` (CPU),
+Mesa 25.0.7.
+`/dev/dri/renderD128` and `renderD129` are mode 0666 on this host,
+so the rootless container could use them
+without extra groups.
 4.
-  wgpu inside the container,
-  through the harness:
-  `GPU snapshot adapter: AMD Radeon RX 7600 (RADV NAVI33)`.
+wgpu inside the container,
+through the harness:
+`GPU snapshot adapter: AMD Radeon RX 7600 (RADV NAVI33)`.
 
 So the hardware path needs three changes,
 all made in `package/ide/app`:

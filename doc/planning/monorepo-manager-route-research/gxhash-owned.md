@@ -230,15 +230,15 @@ With `n` the input length:
 ### Long inputs, `compress_many` and `compress_8`
 
 `compress_many` (`mod.rs:129-150`):
- the remaining bytes are a whole number of 16-byte blocks,
- `m` blocks.
+the remaining bytes are a whole number of 16-byte blocks,
+`m` blocks.
 The first `m % 8` blocks are absorbed one at a time,
- `h = aesenc(h, block)`.
+`h = aesenc(h, block)`.
 The rest go to `compress_8` in groups of 8 blocks.
 
 `compress_8`,
- non-hybrid (`x86.rs:68-107`,
- `arm.rs:73-110`):
+non-hybrid (`x86.rs:68-107`,
+`arm.rs:73-110`):
 
 1.  `t1 = t2 = 0`,
      `lane1 = lane2 = h`.
@@ -266,7 +266,7 @@ Two consequences follow from the definition of `aesenclast`
   This is the structure behind the OneByte collisions in "Quality and collision resistance".
 
 The length enters only here and only as `n mod 2^32`,
- added bytewise without carry.
+added bytewise without carry.
 
 ### Seed, finalization, and outputs
 
@@ -368,8 +368,8 @@ Used only when `1 <= n <= 16`:
 ### Stability promise
 
 README `Hashes Stability` (`README.md:42-43`):
- "All generated hashes for a given major version of GxHash are stable,
- meaning that for a given input the output hash will be the same across all supported platforms."
+"All generated hashes for a given major version of GxHash are stable,
+meaning that for a given input the output hash will be the same across all supported platforms."
 Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 
 ### Reimplementation check
@@ -447,13 +447,13 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 ## Upstream issues and pull requests
 
 Status as of 2026-09-16,
- from `gh issue list` and `gh pr list --state all` (Verified);
+from `gh issue list` and `gh pr list --state all` (Verified);
 quotes come from the thread dumps in `scratchpad/gxhash/threads/`.
 Upstream activity:
- last commit `55bde47` on 2025-05-18,
- last release `3.5.0` (commit `6438a7b`,
- 2025-03-12) (Verified,
- `git log`).
+last commit `55bde47` on 2025-05-18,
+last release `3.5.0` (commit `6438a7b`,
+2025-03-12) (Verified,
+`git log`).
 
 ### Debug-assertions panic and undefined behavior
 
@@ -913,7 +913,7 @@ Cons:
    not clean-room (Unverified legal reading).
 
 Disqualifying problems found:
- none.
+none.
 
 ### Option B: fork of upstream in the repository
 
@@ -960,13 +960,13 @@ Cons:
    upstream's last commit is 2025-05-18 and its v4 branch (#89) has been open since 2024-06-12.
 
 Disqualifying problems found:
- kept as upstream code,
- it cannot satisfy MXR and RDC (MXR and RDC:
+kept as upstream code,
+it cannot satisfy MXR and RDC (MXR and RDC:
 retired from `AGENTS.md` 2026-09-29;
 `rust/max-lines`,
 `rust/require-rustdoc` and `MXL` now);
- conformed,
- it becomes Option A with more code to remove.
+conformed,
+it becomes Option A with more code to remove.
 
 ### Option C: stay on the published crate with workarounds
 
@@ -1009,8 +1009,8 @@ Cons:
    ... so we are doing it."
 
 Disqualifying problems found:
- conflicts with the user's decision,
- and short-input undefined behavior for content hashing that the wrapper removes only under Tree Borrows.
+conflicts with the user's decision,
+and short-input undefined behavior for content hashing that the wrapper removes only under Tree Borrows.
 
 ### Option D: a different stable hash for content hashing
 
@@ -1037,8 +1037,8 @@ Cons:
 - A second hash family in the repository.
 
 Disqualifying problems found:
- conflicts with the user's decision;
- included only because the benchmark bears on its premise.
+conflicts with the user's decision;
+included only because the benchmark bears on its premise.
 
 ### Complement, not an alternative: contributing upstream
 
@@ -1113,15 +1113,15 @@ A > B > C > D.
 
 Not decided here.
 There are two separable decisions:
- the output of the monorepo manager's cache keys,
- and the output of the music player's fingerprint.
+the output of the monorepo manager's cache keys,
+and the output of the music player's fingerprint.
 An owned crate can serve both with versioned modules,
- as `rapidhash` does with `rapidhash::v1`,
- `v2`,
- `v3`
- ("These are stable functions whose output will not change between crate versions",
- `rapidhash-4.5.1/README.md`,
- Verified).
+as `rapidhash` does with `rapidhash::v1`,
+`v2`,
+`v3`
+("These are stable functions whose output will not change between crate versions",
+`rapidhash-4.5.1/README.md`,
+Verified).
 
 ### Keeping gxhash 3 output bit for bit
 
@@ -1326,10 +1326,10 @@ so these matter only if the owned crate also offers `HashMap` support.
 All numbers are Verified outputs of `scratchpad/gxhash/analyze.ts` over `results.tsv` (first series)
 and `results-r2.tsv` (second series).
 x86_64 only:
- QEMU user mode translates aarch64 instructions on the x86_64 host,
- so its timings would describe the emulator,
- not NEON hardware (Unverified that no host acceleration applies;
- not attempted).
+QEMU user mode translates aarch64 instructions on the x86_64 host,
+so its timings would describe the emulator,
+not NEON hardware (Unverified that no host acceleration applies;
+not attempted).
 
 ### Setup
 
@@ -1419,9 +1419,9 @@ x86_64 only:
 ### Run-to-run band on one unchanged build
 
 Series `band`:
- `gxhash64` alone,
- baseline build,
- 3 container runs of 10 rounds each.
+`gxhash64` alone,
+baseline build,
+3 container runs of 10 rounds each.
 
 - `fp`:
    median 6.665 ns per hash,
@@ -1434,14 +1434,14 @@ Series `band`:
 
 Bands in the comparison series ranged from about 1% to 28%;
 in the wide ones the minimum stays close to the median while the maximum jumps,
- which reads as occasional slow rounds rather than drift (Unverified interpretation).
+which reads as occasional slow rounds rather than drift (Unverified interpretation).
 
 ### Fingerprint material, 70 to 242 bytes
 
 Second series (restructured prototype),
- median ns per hash,
- [minimum to maximum],
- band:
+median ns per hash,
+[minimum to maximum],
+band:
 
 - `baseline_aes_sse2`:
   - `owned64` 5.111 [5.045 to 5.323] 5.4%
@@ -1496,11 +1496,11 @@ Reading:
 ### 64-bit against 128-bit output width
 
 Measured as asked,
- separately on each workload.
+separately on each workload.
 The algorithm does the same work for both;
 the 128-bit result only adds the extraction of the upper 64 bits
 (`_mm_unpackhi_epi64` plus `_mm_cvtsi128_si64` in the prototype,
- a pointer read in upstream).
+a pointer read in upstream).
 
 - `fp`,
    `gxhash128` against `gxhash64`:
@@ -1536,8 +1536,8 @@ the 128-bit result only adds the extraction of the upper 64 bits
 ### File contents
 
 Second series,
- median ns per file (GiB/s),
- band:
+median ns per file (GiB/s),
+band:
 
 - `baseline_aes_sse2`:
    `candidate128_extra_round` 372.087 (46.95) 12.5%,
@@ -1583,8 +1583,8 @@ Second series,
 ### Cache-resident 16 KiB buffer
 
 Second series,
- median ns per hash (GiB/s),
- band:
+median ns per hash (GiB/s),
+band:
 
 - `baseline_aes_sse2`:
    `owned128` 215.026 (70.96),
@@ -1637,12 +1637,12 @@ Second series,
 ### Runtime detection cost
 
 `nofeat-probe`:
- the second-shape owned hash behind a cached `is_x86_feature_detected!` check,
- built without any `target-feature` flag (`runtime_detect_no_aes_flag`,
- entry called out of line)
- and with `+aes,+sse2` (`compile_time_aes_flag`,
- entry inlined),
- 3 container runs each.
+the second-shape owned hash behind a cached `is_x86_feature_detected!` check,
+built without any `target-feature` flag (`runtime_detect_no_aes_flag`,
+entry called out of line)
+and with `+aes,+sse2` (`compile_time_aes_flag`,
+entry inlined),
+3 container runs each.
 
 - `fp`:
    `checked64` 7.633 [7.559 to 9.432] 24.5% against 5.452 [5.385 to 5.832] 8.2%,
@@ -1661,8 +1661,8 @@ Second series,
 ### Candidate checks
 
 OneByte collisions,
- bounded container,
- `lab/src/bin/onebyte.rs` (Verified):
+bounded container,
+`lab/src/bin/onebyte.rs` (Verified):
 
 - `candidate128_chained`:
    0 at 4096 bytes with zero base,
@@ -1693,7 +1693,7 @@ OneByte collisions,
 ## Open questions for the user
 
 Each question is separable;
- answering one does not settle another.
+answering one does not settle another.
 
 1.  Cache-key output for the monorepo manager:
     gxhash 3 bit for bit (keeps the oracle and parallel evaluation,

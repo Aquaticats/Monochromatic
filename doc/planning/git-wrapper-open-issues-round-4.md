@@ -16,16 +16,16 @@ and "The fix this pass named" records where the pointer fix landed.
 Everything else is the pass as written.
 
 What:
- the 15 oldest open issues that name the Git wrapper,
- read in full with their comments and checked against `package/git-policy/cli` at `aca920cdf4`,
- with the verdict for each.
+the 15 oldest open issues that name the Git wrapper,
+read in full with their comments and checked against `package/git-policy/cli` at `aca920cdf4`,
+with the verdict for each.
 
 Why:
- the earlier passes took the behaviour reports and the citation family,
- and left behind the feature requests and the sentences that live in `doc/decision/`.
- This pass reads the next 15 in the same order the earlier ones used,
- so the next agent does not read them again,
- and so the owner sees which of them need an answer rather than a patch.
+the earlier passes took the behaviour reports and the citation family,
+and left behind the feature requests and the sentences that live in `doc/decision/`.
+This pass reads the next 15 in the same order the earlier ones used,
+so the next agent does not read them again,
+and so the owner sees which of them need an answer rather than a patch.
 
 ## Method
 

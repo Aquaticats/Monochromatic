@@ -1,12 +1,12 @@
 # Plan: resource-limited Pi command execution
 
 Status:
- confirmed implementation plan from grill-me review.
- Not built.
- Authored 2026-08-29.
+confirmed implementation plan from grill-me review.
+Not built.
+Authored 2026-08-29.
 
 Tracking issue:
- [#470](https://github.com/Aquaticat/Monochromatic/issues/470).
+[#470](https://github.com/Aquaticat/Monochromatic/issues/470).
 
 ## Goal
 
@@ -922,7 +922,7 @@ Cons:
 - The user explicitly selected visible degradation and continued execution.
 
 Ranking:
- whole-session hierarchy with fixed child profiles > known-path interception > Bash-only extension.
+whole-session hierarchy with fixed child profiles > known-path interception > Bash-only extension.
 The hierarchy ranks first because it covers both current and future subprocess surfaces.
 Known-path interception ranks above Bash-only because it covers more of the confirmed scope,
 but both leave direct extension spawns unbounded.

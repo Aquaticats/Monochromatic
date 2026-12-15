@@ -1,8 +1,8 @@
 # What the wrapper leaves behind, and the cleanup it now does itself
 
 Work on `package/git-policy/cli` (crate `monochromatic-git-policy-cli`),
- branch `fix/git-policy-cli-cleans-up-after-its-own-worktrees`,
- worktree `.claude/worktrees/pi-wrapper-cleans-up-after-its-own-worktrees`.
+branch `fix/git-policy-cli-cleans-up-after-its-own-worktrees`,
+worktree `.claude/worktrees/pi-wrapper-cleans-up-after-its-own-worktrees`.
 Started 2026-11-10T19:02:11-05:00.
 
 The owner's words,
@@ -10,13 +10,13 @@ in order,
 on 2026-11-10:
 "I believe I just found another wrapper defect.
 It seems to be keeping all the snapshots,
- to a point where my 4TB drive is nearly full.",
+to a point where my 4TB drive is nearly full.",
 "You're the coordinator and you're supposed to remove finished worktrees automatically.",
 "If you're wondering about something in something we control,
- that something is already proven bad.
+that something is already proven bad.
 Potentially confusing behaviors,
- when intentional,
- should still be documented in a way that would make end users not be confused.",
+when intentional,
+should still be documented in a way that would make end users not be confused.",
 "And in this specific case it's a more buggy bug fix.
 The wrapper should have cleaned up after itself automatically deterministically."
 
@@ -38,7 +38,7 @@ quoted with their paths:
 ## What was measured on the live repository, read-only
 
 Every command below only reads:
- `ls`,
+`ls`,
 `stat`,
 `du`,
 `btrfs filesystem du`,
@@ -102,7 +102,7 @@ at the repository top level:
 
 Measurements of 2026-11-10T19:13:17-05:00,
 on one live finished worktree
- (`.claude/worktrees/add-explains-slow-route/`):
+(`.claude/worktrees/add-explains-slow-route/`):
 
 ```txt
      Total   Exclusive  Set shared  Filename
@@ -110,21 +110,21 @@ on one live finished worktree
 ```
 
 This is the coordinator's reading confirmed:
- one finished worktree holds 26.63 GiB of blocks it can reach,
- owns only 591 MiB of them,
- and shares 13.52 GiB with the checkout it was snapshotted from.
+one finished worktree holds 26.63 GiB of blocks it can reach,
+owns only 591 MiB of them,
+and shares 13.52 GiB with the checkout it was snapshotted from.
 No single snapshot owns the space,
- and `du` on the source does not show it either,
- which is why it stayed invisible until the volume filled.
+and `du` on the source does not show it either,
+which is why it stayed invisible until the volume filled.
 
 ## The inventory: what the wrapper creates and what removes it
 
 Every item below was read from the source,
- with the file and function that creates it,
- the one that removes it,
- and the event that triggers that removal.
+with the file and function that creates it,
+the one that removes it,
+and the event that triggers that removal.
 "Nothing" means no code removes it,
- which is the defect this work closes where it can.
+which is the defect this work closes where it can.
 
 ### The worktrees themselves
 
@@ -384,56 +384,56 @@ Every item below was read from the source,
 
 `src/native/worktree/worktree_added_by_the_wrapper.rs`.
 The add that Git accepted writes one small file beside the worktree's registration,
- `monochromatic-git-policy-cli-worktree-added`,
- holding the worktree's path.
+`monochromatic-git-policy-cli-worktree-added`,
+holding the worktree's path.
 The registration's directory is deleted with the worktree,
 so the record needs no removal of its own.
 Why it is needed at all:
- every automatic removal must be able to prove the wrapper made that worktree,
- because `git worktree remove` deletes what Git ignores,
- and a person's own worktree can hold ignored work of theirs.
+every automatic removal must be able to prove the wrapper made that worktree,
+because `git worktree remove` deletes what Git ignores,
+and a person's own worktree can hold ignored work of theirs.
 Nothing on disk proved it before:
- `worktree_add_binding.rs` writes its copy owner only when Git refused an existing destination,
- and the ignored-state copy removes its journal when it finishes.
+`worktree_add_binding.rs` writes its copy owner only when Git refused an existing destination,
+and the ignored-state copy removes its journal when it finishes.
 The record is written without a flush:
- a record a power loss takes back only keeps one worktree that nobody then removes,
- and a record that cannot be written is a warning,
+a record a power loss takes back only keeps one worktree that nobody then removes,
+and a record that cannot be written is a warning,
 never a failed add.
 
 ### The removal on the merge that lands a branch
 
 `src/native/worktree/worktree_landed_removal.rs` (the sweep,
 the conditions and the removal),
- `src/native/worktree/worktree_landed_registrations.rs` (the registrations and their branches,
+`src/native/worktree/worktree_landed_registrations.rs` (the registrations and their branches,
 from file reads only),
- `src/native/worktree/worktree_landed_after_a_merge.rs` (the two heads and the printing),
- `src/native/worktree/worktree_landed_sweep_notice.rs` (the words),
- `src/native/worktree/worktree_process_inside.rs` (the process table read).
+`src/native/worktree/worktree_landed_after_a_merge.rs` (the two heads and the printing),
+`src/native/worktree/worktree_landed_sweep_notice.rs` (the words),
+`src/native/worktree/worktree_process_inside.rs` (the process table read).
 
 The trigger is the event that ends a worktree's use:
- a `git merge` run through this wrapper that ended with status 0 and moved the branch.
+a `git merge` run through this wrapper that ended with status 0 and moved the branch.
 `lock/index_writer_forward.rs` `run_coordinated_forward` reads the branch before the merge,
- sweeps after it,
- and does so from all three ways a merge can end:
- the isolated merge,
- native Git's own,
- and the word-level second pass of a resolved conflict.
+sweeps after it,
+and does so from all three ways a merge can end:
+the isolated merge,
+native Git's own,
+and the word-level second pass of a resolved conflict.
 A merge that moved nothing sweeps nothing and costs one string comparison.
 
 The set of candidates is the branches this merge brought in:
- every branch contained in the new head and not contained in the head before the merge,
- from one `git for-each-ref --merged` per head.
+every branch contained in the new head and not contained in the head before the merge,
+from one `git for-each-ref --merged` per head.
 That keeps a worktree whose branch merely sat on an older commit of the landed branch,
- which is not work this merge brought in,
- and it never considers a branch with no commits of its own.
+which is not work this merge brought in,
+and it never considers a branch with no commits of its own.
 The candidates are also limited to the worktrees the repository registered before the merge ran,
- which `window` reads in one directory read beside the branch it already reads before Git starts.
+which `window` reads in one directory read beside the branch it already reads before Git starts.
 Another cross-vendor review found the hole:
 the registrations were read after the merge commit existed,
- so a worktree a command added in that window was in the candidate set
- and a merge that landed before it existed removed it.
+so a worktree a command added in that window was in the candidate set
+and a merge that landed before it existed removed it.
 A registration that was not there when the merge started is no work this merge ended,
- so the sweep does not examine it at all.
+so the sweep does not examine it at all.
 
 A candidate is removed only when all of these hold,
 each one a control:
@@ -565,100 +565,100 @@ that Git would remove the worktree without `--force`,
 is Git's own to decide.
 The sweep does not pre-judge cleanliness:
 an earlier draft called `worktree_clean.rs` `check_clean` first and refused more than Git does,
- because a freshly checked-out worktree has files as new as its index until something refreshes it,
- which is the state every worktree this program makes is in.
+because a freshly checked-out worktree has files as new as its index until something refreshes it,
+which is the state every worktree this program makes is in.
 Instead the removal runs and Git's refusal is what the person reads.
 
 The removal is `worktree_remove.rs` `remove_subvolume_worktree` first,
- which is one ioctl on btrfs and what actually gives the shared blocks back,
- and real `git worktree remove` when that answers `LeftToGit`:
- a filesystem that is not btrfs,
- a mount without `user_subvol_rm_allowed`,
- or a case Git must word itself.
+which is one ioctl on btrfs and what actually gives the shared blocks back,
+and real `git worktree remove` when that answers `LeftToGit`:
+a filesystem that is not btrfs,
+a mount without `user_subvol_rm_allowed`,
+or a case Git must word itself.
 Git's refusal words are what a kept worktree reports,
- so the wrapper keeps exactly Git's line:
- it deletes what Git ignores and refuses what Git would keep.
+so the wrapper keeps exactly Git's line:
+it deletes what Git ignores and refuses what Git would keep.
 The branch is kept in every case;
- only the checked-out copy goes.
+only the checked-out copy goes.
 
 Those ignored files are the one hole in Git's own line,
- and a cross-vendor review found it:
+and a cross-vendor review found it:
 `git worktree remove` deletes the files Git ignores without a word,
- and the btrfs destroy takes the whole directory,
- so a file the person wrote there after the add,
- a `.env` covered by a committed ignore rule,
- went with the worktree and the merge exited 0.
+and the btrfs destroy takes the whole directory,
+so a file the person wrote there after the add,
+a `.env` covered by a committed ignore rule,
+went with the worktree and the merge exited 0.
 The owner's rule is that no command of this program discards a person's data,
- so the sweep now asks Git for the worktree's ignored entries (`worktree_landed_ignored_files.rs`)
- and compares every file and link among them with the worktree the merge ran in,
- by kind,
- mode and bytes (`worktree_copy_compare.rs` `entry_matches`).
+so the sweep now asks Git for the worktree's ignored entries (`worktree_landed_ignored_files.rs`)
+and compares every file and link among them with the worktree the merge ran in,
+by kind,
+mode and bytes (`worktree_copy_compare.rs` `entry_matches`).
 A file this repository's own worktree holds identically came from the add or from the repository,
- and removing this worktree takes a copy and nothing else;
- a file it does not hold,
- or holds with other bytes,
- may be the person's,
- so the worktree stays and the file is named in the reason.
+and removing this worktree takes a copy and nothing else;
+a file it does not hold,
+or holds with other bytes,
+may be the person's,
+so the worktree stays and the file is named in the reason.
 Ignored directories are never read:
- a build writes them into the worktree alone,
- which is the state this sweep exists to give back,
- and reading every file below them would cost the tree on every merge;
- the removal line says the ignored files went because the merge's own worktree holds every one of them,
- and it says a directory Git ignores went with the worktree unread,
- so a person who kept something inside one learns it is not in the worktree the merge ran in.
+a build writes them into the worktree alone,
+which is the state this sweep exists to give back,
+and reading every file below them would cost the tree on every merge;
+the removal line says the ignored files went because the merge's own worktree holds every one of them,
+and it says a directory Git ignores went with the worktree unread,
+so a person who kept something inside one learns it is not in the worktree the merge ran in.
 The comparison is a stat and a bounded byte read per ignored file Git lists,
- and this repository's own worktree measured 136 such files against 468 ignored directories,
- so the sweep keeps the space it was written for.
+and this repository's own worktree measured 136 such files against 468 ignored directories,
+so the sweep keeps the space it was written for.
 A query or a comparison that cannot be made keeps the worktree and says why,
- because nothing proves the files are not the person's.
+because nothing proves the files are not the person's.
 
 A commit a reference lock holds in a landed worktree lives in that worktree's own Git directory
- and on the per-worktree reference `refs/worktree/cli-git-service/<batch>`,
- and the removal deletes both,
- so the sweep keeps it on `refs/cli-git/kept/<batch>` of the common Git directory before it examines a candidate,
- through the same `worktree_removal_held_commits.rs` `keep_held_commits` the ordinary removal uses.
+and on the per-worktree reference `refs/worktree/cli-git-service/<batch>`,
+and the removal deletes both,
+so the sweep keeps it on `refs/cli-git/kept/<batch>` of the common Git directory before it examines a candidate,
+through the same `worktree_removal_held_commits.rs` `keep_held_commits` the ordinary removal uses.
 Another cross-vendor review found that the sweep skipped this
- and that `git gc --prune=now` then took the commit.
+and that `git gc --prune=now` then took the commit.
 The held lines are printed before the removal lines,
- so a person reads where the commit is before reading that the worktree went.
+so a person reads where the commit is before reading that the worktree went.
 
 Every merge that lands a branch prints one line per worktree it removed,
- left,
- or could not prove it made,
- naming the path,
- the branch,
- the branch that received the commits,
- the reason,
- and the `git worktree remove` line that removes what the wrapper left.
+left,
+or could not prove it made,
+naming the path,
+the branch,
+the branch that received the commits,
+the reason,
+and the `git worktree remove` line that removes what the wrapper left.
 Nothing is removed in silence.
 
 Nothing in the sweep can fail the merge:
- every failure is a line on standard error,
- and standard error only,
- because standard output carries the merge's own report.
+every failure is a line on standard error,
+and standard error only,
+because standard output carries the merge's own report.
 
 ## What a worktree added before this change looks like
 
 The 368 worktrees measured at 2026-11-10T19:13:03-05:00 carry no record.
 They are never removed by the wrapper,
- and the new sweep names each one whose branch lands,
- with the `git worktree remove` line that removes it,
- so a person can act on it.
+and the new sweep names each one whose branch lands,
+with the `git worktree remove` line that removes it,
+so a person can act on it.
 Writing a record for them by inference would defeat the only proof that keeps a person's own
- worktree safe,
+worktree safe,
 so this change does not.
 
 ## Tests
 
 `src/native/worktree/worktree_landed_removal_tests.rs`,
- `worktree_added_by_the_wrapper_tests.rs`,
- `worktree_process_inside_tests.rs`,
- `worktree_landed_sweep_notice_tests.rs`.
+`worktree_added_by_the_wrapper_tests.rs`,
+`worktree_process_inside_tests.rs`,
+`worktree_landed_sweep_notice_tests.rs`.
 
 The suite's summary line,
 run 2026-11-10T19:37:00-05:00:
 `20 tests run: 20 passed, 6289 skipped`
- (the exact line is in the commit message).
+(the exact line is in the commit message).
 
 The three the brief asks for,
 each on a real repository and a real merge:
@@ -674,7 +674,7 @@ each on a real repository and a real merge:
    and the line names the reason with that process id.
 
 Plus `a_landed_worktree_this_program_cannot_prove_it_made_is_left` and
- `a_branch_that_merely_sat_on_an_older_commit_is_no_candidate`.
+`a_branch_that_merely_sat_on_an_older_commit_is_no_candidate`.
 
 The suites the brief names,
 run on the host at 2026-11-10T19:46:00-05:00:
@@ -687,10 +687,10 @@ run on the host at 2026-11-10T19:46:00-05:00:
   `850 tests run: 850 passed, 5459 skipped`.
 
 Each condition is proved by planting its removal and watching the test that names it fail,
- then restoring the file.
+then restoring the file.
 The four runs below were made against the committed code with
- `node ${HOME}/temp/agent/planted-controls-20261110/planted-controls.ts`,
- whose last line is `restored: true`:
+`node ${HOME}/temp/agent/planted-controls-20261110/planted-controls.ts`,
+whose last line is `restored: true`:
 
 - the authorship record ignored:
    `1 test run: 0 passed, 1 failed, 6308 skipped` for
@@ -726,14 +726,14 @@ The four runs below were made against the committed code with
 ## The merge of main, and the final run
 
 `main` was merged into this branch at 2026-11-10T19:58:00-05:00 in merge commit `b4e1da36ac`,
- which brought `AGENTS.md`,
- `CLAUDE.md`,
- the wrapper handover,
- `package/crate-release/cli/bin/native-release-host-controls.ts` and its unit test,
- and a `pnpm-lock.yaml` catalog refresh.
+which brought `AGENTS.md`,
+`CLAUDE.md`,
+the wrapper handover,
+`package/crate-release/cli/bin/native-release-host-controls.ts` and its unit test,
+and a `pnpm-lock.yaml` catalog refresh.
 Nothing in the crate's Rust changed in that merge,
- so the only risk to this change was a semantic one,
- and the suites were run again after it:
+so the only risk to this change was a semantic one,
+and the suites were run again after it:
 
 - `native:clippy` (the gate's Clippy flags,
   warnings denied):
@@ -749,36 +749,36 @@ Nothing in the crate's Rust changed in that merge,
 
 The package's `lint` task is red on this branch for findings this work did not add.
 Every one of them is in a file whose diff against `main` is empty,
- which was checked file by file:
- `package/git-policy/cli/SPEC.md`,
- `src/native/service/service_server_connection_handling_tests.rs`,
- `src/native/worktree/idle_io_priority.rs`,
- `src/native/worktree/worktree_trash_hand_over.rs`,
- `src/native/worktree/worktree_trash_dispose.rs` and
- `src/native/worktree/worktree_trash_entries.rs`.
+which was checked file by file:
+`package/git-policy/cli/SPEC.md`,
+`src/native/service/service_server_connection_handling_tests.rs`,
+`src/native/worktree/idle_io_priority.rs`,
+`src/native/worktree/worktree_trash_hand_over.rs`,
+`src/native/worktree/worktree_trash_dispose.rs` and
+`src/native/worktree/worktree_trash_entries.rs`.
 The `lint:oxlint` and `lint:types` children of the same task also fail;
- this change holds no TypeScript and no generated file,
- so neither failure can be this branch's.
+this change holds no TypeScript and no generated file,
+so neither failure can be this branch's.
 
 ## The continuation run: the review's reproductions and the whole suite
 
 An earlier run of this work was stopped while it rewrote the removal line,
- and the rewrite it left behind put the ignored-files module in
- `worktree_landed_sweep_notice.rs`,
- so the crate did not compile.
+and the rewrite it left behind put the ignored-files module in
+`worktree_landed_sweep_notice.rs`,
+so the crate did not compile.
 That file was taken back from `HEAD`,
- and the move the rewrite was for was made with a control first:
- the removal line promised nothing about a directory Git ignores,
- though `worktree_landed_ignored_files.rs` never reads one and its own doc says the line says so.
+and the move the rewrite was for was made with a control first:
+the removal line promised nothing about a directory Git ignores,
+though `worktree_landed_ignored_files.rs` never reads one and its own doc says the line says so.
 `a_removed_worktree_says_an_ignored_directory_went_unread` fails on the line as it stood,
- and passes on the line that now says a directory Git ignores went with the worktree unread.
+and passes on the line that now says a directory Git ignores went with the worktree unread.
 
 Each of the review's four findings was reproduced again through the wrapper this worktree built,
- in a throwaway repository with its own `HOME` and `XDG_RUNTIME_DIR` under the run folder,
- and read twice:
- on this branch,
- and with the base's behaviour,
- which for findings 1 and 2 was a build of `ee545033ad` and for findings 3 and 4 the base's own rule planted back.
+in a throwaway repository with its own `HOME` and `XDG_RUNTIME_DIR` under the run folder,
+and read twice:
+on this branch,
+and with the base's behaviour,
+which for findings 1 and 2 was a build of `ee545033ad` and for findings 3 and 4 the base's own rule planted back.
 
 - Finding 1,
  an ignored `.env` written after the add:
@@ -833,12 +833,12 @@ Each of the review's four findings was reproduced again through the wrapper this
   and that nothing shows it started before the worktree was made.
 
 The whole suite was run once on the finished branch
- (`native:test:host -- --no-fail-fast`):
- `6564 tests run: 6556 passed (24 slow), 8 failed, 19 skipped` in 2442 seconds.
+(`native:test:host -- --no-fail-fast`):
+`6564 tests run: 6556 passed (24 slow), 8 failed, 19 skipped` in 2442 seconds.
 Where each red test belongs,
- measured against the wrapper handover's own record of the integration's red tests,
- in its section at 2026-11-10T20:56:59-05:00
- (`doc/handover/cli-git-rust-implementation.md`):
+measured against the wrapper handover's own record of the integration's red tests,
+in its section at 2026-11-10T20:56:59-05:00
+(`doc/handover/cli-git-rust-implementation.md`):
 
 - Four stage-container tests
   (`worktree::worktree_convert::tests::a_stage_container_left_in_the_old_tree_does_not_keep_it`,
@@ -864,50 +864,50 @@ Where each red test belongs,
   which is the spread between one full run and the next.
 
 The modules this branch touches,
- run again on the finished branch:
- `worktree_landed` `27 tests run: 27 passed`,
- `worktree_process_inside` `10 tests run: 10 passed` and
- `index_writer_forward` `10 tests run: 10 passed`;
- `native:clippy` clean;
- and both test targets build,
- the binary one with `965 tests` known to it.
+run again on the finished branch:
+`worktree_landed` `27 tests run: 27 passed`,
+`worktree_process_inside` `10 tests run: 10 passed` and
+`index_writer_forward` `10 tests run: 10 passed`;
+`native:clippy` clean;
+and both test targets build,
+the binary one with `965 tests` known to it.
 This document held seven `markdown/semantic-line-breaks` findings in prose an earlier run of this change wrote,
- in the process list after `(measured 2026-11-11:`,
- in `by kind, mode and bytes`,
- and in the four suite bullets of the merge section;
- `monochromatic-lint --fix` plus one leading space on a continuation line leaves the file clean.
+in the process list after `(measured 2026-11-11:`,
+in `by kind, mode and bytes`,
+and in the four suite bullets of the merge section;
+`monochromatic-lint --fix` plus one leading space on a continuation line leaves the file clean.
 
 ## The removal off the merge's waiting path, 2026-11-11
 
 Work on `package/git-policy/cli`,
- branch `fix/git-policy-cli-landed-sweep-spares-a-new-worktree-and-never-holds-the-merge`,
- worktree `.claude/worktrees/pi-landed-sweep-spares-a-new-worktree-and-never-holds-the-merge`,
- based on `3b94069dbf`.
+branch `fix/git-policy-cli-landed-sweep-spares-a-new-worktree-and-never-holds-the-merge`,
+worktree `.claude/worktrees/pi-landed-sweep-spares-a-new-worktree-and-never-holds-the-merge`,
+based on `3b94069dbf`.
 
 ### What was measured, and the two defects behind it
 
 The coordinator's integration pass 12 merged finished branches with the installed wrapper
- 0.6.1-alpha.10 from `.claude/worktrees/integrate-jam-fixes-after-alpha-9`.
+0.6.1-alpha.10 from `.claude/worktrees/integrate-jam-fixes-after-alpha-9`.
 Two of those merges printed,
- at 2026-11-11T20:19:13Z and 20:20:06Z
- (`/var/home/user/temp/agent/pi-runs/integrate-jam-fixes-after-alpha-9.jsonl`):
+at 2026-11-11T20:19:13Z and 20:20:06Z
+(`/var/home/user/temp/agent/pi-runs/integrate-jam-fixes-after-alpha-9.jsonl`):
 
 ```text
 monochromatic-git-policy-cli: still waiting for git worktree remove /var/mnt/.../pi-kimi-review-alpha-10-audit-sweep-keeps-an-unmerged-held-commit-round-210, a bulk step (process 253135) after 20 seconds; it is a step that may not be run twice, so it is waited for as long as it lives (CLI_GIT_CHILD_WAIT_SECONDS changes this).
 ```
 
 That worktree had been added seconds earlier,
- on a branch `test/kimi-review-...` at the tip of the branch being merged,
- for a review that had not started:
- the merge made that tip a landed commit,
- the sweep counted its branch,
- and the merge waited for the removal.
+on a branch `test/kimi-review-...` at the tip of the branch being merged,
+for a review that had not started:
+the merge made that tip a landed commit,
+the sweep counted its branch,
+and the merge waited for the removal.
 
 Both halves were reproduced in a throwaway repository
- (its own `HOME` and `XDG_RUNTIME_DIR`,
- its own commit services started from the wrapper's own service mode,
- and a stand-in real Git whose only slowness is a `sleep` in front of one `worktree remove`),
- with the installed 0.6.1-alpha.10 and with this branch's build:
+(its own `HOME` and `XDG_RUNTIME_DIR`,
+its own commit services started from the wrapper's own service mode,
+and a stand-in real Git whose only slowness is a `sleep` in front of one `worktree remove`),
+with the installed 0.6.1-alpha.10 and with this branch's build:
 
 - the fresh worktree,
   on a branch at the very commit it was made at,
@@ -925,31 +925,31 @@ Both halves were reproduced in a throwaway repository
   `... is not proven clean (feature.md is as new as the index, so its stat fields prove nothing); Git decides`.
 
 The owner's binding words:
- "never discard user data",
- "Agents should never wait on each other on commits or merges.",
- "nothing should ever wait forever or indefinitely",
- and "The wrapper should have cleaned up after itself automatically deterministically."
+"never discard user data",
+"Agents should never wait on each other on commits or merges.",
+"nothing should ever wait forever or indefinitely",
+and "The wrapper should have cleaned up after itself automatically deterministically."
 `doc/decision/cli-git-concurrent-commits.md` lines 220 to 222 record that no wait between
- commits is unbounded;
- the landed sweep's wait was,
- because a step that may not be run twice is never ended.
+commits is unbounded;
+the landed sweep's wait was,
+because a step that may not be run twice is never ended.
 
 ### A process that works in the worktree from elsewhere
 
 The brief's second item and the coordinator's follow-up name a worktree a process is working in.
 `worktree_process_inside.rs` read only each process's working folder,
- so a program that opened a file in the worktree and went on,
- an editor,
- a pager,
- or a build started with `-C` from another directory,
- was invisible and the sweep removed the worktree with the file open
- (the audit's finding 2,
- reproduced with a `tail -f` of a file in the worktree whose working folder was the fixture root).
+so a program that opened a file in the worktree and went on,
+an editor,
+a pager,
+or a build started with `-C` from another directory,
+was invisible and the sweep removed the worktree with the file open
+(the audit's finding 2,
+reproduced with a `tail -f` of a file in the worktree whose working folder was the fixture root).
 
 `process_working_inside` now reads each process's descriptors too (`/proc/<pid>/fd`),
- and a descriptor into the worktree keeps it with its own reason:
- "process N has a file open in it,
- though its working folder is elsewhere".
+and a descriptor into the worktree keeps it with its own reason:
+"process N has a file open in it,
+though its working folder is elsewhere".
 Two bounds keep that from keeping everything:
 
 - a descriptor into the worktree's own Git directory does not count,
@@ -961,68 +961,68 @@ Two bounds keep that from keeping everything:
   because the file the program still reads was in the worktree.
 
 Cost:
- one listing and one link read per descriptor of every process,
- measured at 137.7,
- 113.4,
- 108.0,
- 97.7 and 95.5 ms over five rounds on this host with 1 567 processes,
- paid once per worktree a merge considers removing.
+one listing and one link read per descriptor of every process,
+measured at 137.7,
+113.4,
+108.0,
+97.7 and 95.5 ms over five rounds on this host with 1 567 processes,
+paid once per worktree a merge considers removing.
 That figure is the descriptor read alone:
- the read of each process's working folder in the same scan,
- one link read per process,
- was not timed,
- and no page states the two together.
+the read of each process's working folder in the same scan,
+one link read per process,
+was not timed,
+and no page states the two together.
 A kernel has no reverse lookup from a directory to the processes holding it open,
- so a scan is what the truth costs.
+so a scan is what the truth costs.
 
 ### What changed
 
 `worktree_landed_removal.rs` `remove_here_or_hand_over`:
- the subvolume destroy is asked for first,
- exactly as before,
- and the answer `LeftToGit` no longer runs `git worktree remove` here.
- It writes a `subvolume-delete` work item whose reference is
- `worktree_remove_hand_over.rs` `WORKTREE_REMOVAL_REFERENCE`,
- keyed by a SHA-1 of the worktree's path and of the registration's own identity
- (its device,
- its inode and its change time),
- and wakes the commit service of the repository's common Git directory.
- The identity is in the key because a `done` record is never removed:
- keyed by the path alone,
- a worktree added again at the same path and landed again would be taken for the one that went,
- and nothing would remove it.
- The record's `repository` is that common Git directory too,
- because the service refuses a record whose `repository` is no directory,
- and the worktree the merge ran in can itself be removed by a later merge.
- The merge's own thread does one record write and one greeting,
- and its line names the record,
- where `done` means the worktree is gone and `failed` means Git kept it.
+the subvolume destroy is asked for first,
+exactly as before,
+and the answer `LeftToGit` no longer runs `git worktree remove` here.
+It writes a `subvolume-delete` work item whose reference is
+`worktree_remove_hand_over.rs` `WORKTREE_REMOVAL_REFERENCE`,
+keyed by a SHA-1 of the worktree's path and of the registration's own identity
+(its device,
+its inode and its change time),
+and wakes the commit service of the repository's common Git directory.
+The identity is in the key because a `done` record is never removed:
+keyed by the path alone,
+a worktree added again at the same path and landed again would be taken for the one that went,
+and nothing would remove it.
+The record's `repository` is that common Git directory too,
+because the service refuses a record whose `repository` is no directory,
+and the worktree the merge ran in can itself be removed by a later merge.
+The merge's own thread does one record write and one greeting,
+and its line names the record,
+where `done` means the worktree is gone and `failed` means Git kept it.
 
 `worktree_remove_hand_over.rs` `delete_subvolume_of`:
- a record that names the worktree removal runs real `git worktree remove` in the service,
- with Git's own refusal as the verdict,
- clears the shadow pool the removed worktree's commits filled
- (read from the worktree's own `.git` before Git deletes it),
- and answers `Done` for a path that is already gone.
- The Git it starts is resolved from the service's own environment,
- because the handler of a record is handed the record alone;
- the overlay of a command does not apply there,
- and the hooks are off for the whole service process (`hooks_off::activate`).
+a record that names the worktree removal runs real `git worktree remove` in the service,
+with Git's own refusal as the verdict,
+clears the shadow pool the removed worktree's commits filled
+(read from the worktree's own `.git` before Git deletes it),
+and answers `Done` for a path that is already gone.
+The Git it starts is resolved from the service's own environment,
+because the handler of a record is handed the record alone;
+the overlay of a command does not apply there,
+and the hooks are off for the whole service process (`hooks_off::activate`).
 
 The commit service of the **common Git directory** performs it,
- which is the instance a person's own `git worktree remove` records its subvolume delete for:
- the merge's instance then stays free for the push that follows the merge.
+which is the instance a person's own `git worktree remove` records its subvolume delete for:
+the merge's instance then stays free for the push that follows the merge.
 That was measured,
- not assumed:
- with the record naming the merge's own worktree's Git directory,
- the merge ended in 7 008 ms and the merge's own push trigger waited out its
- `SHORT_EXTRA_WAIT` for the service that was busy removing;
- with the record naming the common directory,
- the same fixture ended the merge in 1 617 ms while the removal took 25 s in that service.
+not assumed:
+with the record naming the merge's own worktree's Git directory,
+the merge ended in 7 008 ms and the merge's own push trigger waited out its
+`SHORT_EXTRA_WAIT` for the service that was busy removing;
+with the record naming the common directory,
+the same fixture ended the merge in 1 617 ms while the removal took 25 s in that service.
 
 What the four runs of the same fixture measured,
- all on this host under the load it had,
- with the same stand-in real Git (a `sleep` in front of one `worktree remove`):
+all on this host under the load it had,
+with the same stand-in real Git (a `sleep` in front of one `worktree remove`):
 
 - installed 0.6.1-alpha.10,
   25 s stand-in:
@@ -1061,21 +1061,21 @@ What the four runs of the same fixture measured,
 ### The controls, and the build
 
 `native:test:host`:
- `worktree_landed` `40 tests run: 40 passed`,
- `worktree_process_inside` `15 tests run: 15 passed`,
- and `worktree_remove` `53 tests run: 53 passed`.
+`worktree_landed` `40 tests run: 40 passed`,
+`worktree_process_inside` `15 tests run: 15 passed`,
+and `worktree_remove` `53 tests run: 53 passed`.
 `native:clippy` clean,
- and both test targets build
- (`native:test:host -- --no-run` and `native:test:binary:host -- --no-run`).
+and both test targets build
+(`native:test:host -- --no-run` and `native:test:binary:host -- --no-run`).
 `monochromatic-lint --max-warnings 0` is clean on every file this branch touched;
- its remaining findings are in files whose diff against `3b94069dbf` is empty
- (`worktree_copying/`,
- `worktree_landed_ignored_files.rs`,
- `worktree_snapshot_ahead_job.rs`).
+its remaining findings are in files whose diff against `3b94069dbf` is empty
+(`worktree_copying/`,
+`worktree_landed_ignored_files.rs`,
+`worktree_snapshot_ahead_job.rs`).
 
 Each rule was planted back,
- then watched fail,
- then restored:
+then watched fail,
+then restored:
 
 - the hand-over replaced by the inline `git worktree remove`:
   `a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by_the_merge`

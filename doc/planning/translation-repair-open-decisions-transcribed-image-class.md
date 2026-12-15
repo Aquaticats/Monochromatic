@@ -160,62 +160,62 @@ that finds it without catching ordinary growth.
 ### Options
 
 A.
- Protect the class structurally:
+Protect the class structurally:
 keep every target-only block out of
-    translation and splice it back unchanged,
+translation and splice it back unchanged,
 and add the paired-quote ratio
-    guard for the one merged case.
-    Pros:
+guard for the one merged case.
+Pros:
 the transcription cannot be lost by any model decision;
 cheap;
 no
-    model has to be told anything;
+model has to be told anything;
 now measurable rather than hypothetical,
-    since the population it protects is enumerated under the Measured overnight,
+since the population it protects is enumerated under the Measured overnight,
 and it changes the options heading.
-    Cons:
+Cons:
 rests on the aligner,
 the component with the worst track record in
-    this pipeline,
+this pipeline,
 and the aligner is being rebuilt under `#74`.
 It also
-    protects the 87 alignment-slop paragraphs,
+protects the 87 alignment-slop paragraphs,
 which simply are not
-    retranslated;
+retranslated;
 at 165 characters each that is a small amount of text left
-    exactly as it stands.
+exactly as it stands.
 
 B.
- Supply the image to the translators and judges,
+Supply the image to the translators and judges,
 so the text has a source.
-    Pros:
+Pros:
 the only option where the translation of that text can be CHECKED
-    rather than preserved;
+rather than preserved;
 would also catch a bad existing transcription;
 and
-    the component naming the image file is right there in the markdown,
+the component naming the image file is right there in the markdown,
 so
-    finding the asset is a path resolution rather than a new corpus reader.
-    Cons:
+finding the asset is a path resolution rather than a new corpus reader.
+Cons:
 needs image transport and models that read images,
 which this
-    provider roster may not have;
+provider roster may not have;
 and OCR of handwritten Chinese letters is its
-    own failure surface.
+own failure surface.
 
 C.
- Licence it as evidence:
+Licence it as evidence:
 pass the incumbent's target-only blocks to the
-    judges as "verified additions the archive keeps",
+judges as "verified additions the archive keeps",
 without asking anyone to
-    reproduce them.
-    Pros:
+reproduce them.
+Pros:
 no new machinery;
 judges stop reading the omission as correct.
-    Cons:
+Cons:
 tells the judges what to believe rather than letting them check,
 and
-    the incumbent's additions are exactly what nobody has verified.
+the incumbent's additions are exactly what nobody has verified.
 
 RANKING:
 A > C > B,

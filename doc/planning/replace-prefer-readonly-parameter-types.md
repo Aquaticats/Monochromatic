@@ -1,12 +1,12 @@
 # Replace `prefer-readonly-parameter-types` with a project rule
 
 Status:
- replacement implementation,
- migration,
- and migration-specific verification complete.
+replacement implementation,
+migration,
+and migration-specific verification complete.
 
 Last updated:
- 2026-07-14.
+2026-07-14.
 
 ## Implementation progress
 
@@ -837,7 +837,7 @@ Oxlint 1.73 does not supply its JavaScript plugins with TypeScript type informat
 The installed `@oxlint/plugins` declaration says parser services are unavailable,
 and a disposable probe run with `--type-aware` observed an empty `context.sourceCode.parserServices` object.
 Oxlint's source separately runs the regular linter,
- which hosts JavaScript plugins,
+which hosts JavaScript plugins,
 and the tsgolint type-aware linter.
 
 The source trace and runnable probe are recorded in
@@ -1145,7 +1145,7 @@ or cheaper to build.
 ### Corrected during investigation
 
 The initial plan incorrectly treated absent Oxlint parser services as proof that a replacement could not reproduce
- type-aware semantics.
+type-aware semantics.
 The verified fact is narrower:
 Oxlint does not supply type information to JavaScript plugins.
 Independent analysis was therefore investigated.

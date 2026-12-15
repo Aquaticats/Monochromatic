@@ -13,22 +13,22 @@ This record keeps the names of its time.
 
 Grilling session started 2026-09-25.
 Status:
- design in progress;
- nothing implemented.
+design in progress;
+nothing implemented.
 Note 2026-11-09T01:14:06-05:00:
- superseded on 2026-09-25,
- when the owner accepted the design
- (`doc/decision/cli-git-concurrent-commits.md`,
+superseded on 2026-09-25,
+when the owner accepted the design
+(`doc/decision/cli-git-concurrent-commits.md`,
 "Status"),
- and implemented in `cefcee148e`,
- `a50d674d7d` and `f7e501a685` (2026-09-25 to 26):
- preparation in a shadow repository,
- serial landing,
- and replay of a commit that lost a landing race.
- The replay modules sit under
- `package/git-policy/cli/src/native/shadow/`,
- and the landing ones under
- `package/git-policy/cli/src/native/landing/`.
+and implemented in `cefcee148e`,
+`a50d674d7d` and `f7e501a685` (2026-09-25 to 26):
+preparation in a shadow repository,
+serial landing,
+and replay of a commit that lost a landing race.
+The replay modules sit under
+`package/git-policy/cli/src/native/shadow/`,
+and the landing ones under
+`package/git-policy/cli/src/native/landing/`.
 
 ## Goal
 
@@ -140,7 +140,7 @@ the durable write-ups are
 and
 [`git-private-admin-dir-hook-environment.md`](../troubleshooting/git-private-admin-dir-hook-environment.md).
 Handover:
- [`doc/handover/cli-git-concurrent-commits.md`](../handover/cli-git-concurrent-commits.md).
+[`doc/handover/cli-git-concurrent-commits.md`](../handover/cli-git-concurrent-commits.md).
 
 - No plain invocation gives hooks an absolute `GIT_WORK_TREE`:
   Git rewrites `--work-tree` and `GIT_WORK_TREE` to `.` for hooks.
@@ -364,7 +364,7 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
 ## Recommendation calibration
 
 Owner,
- 2026-09-25:
+2026-09-25:
 engineering budget is not a constraint;
 recommend the most correct and performant option,
 never the cheapest to build.
@@ -473,7 +473,7 @@ update `package/git-policy/cli/SPEC.md`,
 and open the implementation issue.
 No implementation before confirmation.
 Note 2026-11-09T01:14:06-05:00:
- the plan became `doc/decision/cli-git-concurrent-commits.md` on 2026-09-25,
- `package/git-policy/cli/SPEC.md` states the landing order and the replay refusal,
- and the implementation landed in `cefcee148e`,
- `a50d674d7d` and `f7e501a685`.
+the plan became `doc/decision/cli-git-concurrent-commits.md` on 2026-09-25,
+`package/git-policy/cli/SPEC.md` states the landing order and the replay refusal,
+and the implementation landed in `cefcee148e`,
+`a50d674d7d` and `f7e501a685`.

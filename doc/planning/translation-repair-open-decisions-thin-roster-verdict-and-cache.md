@@ -62,58 +62,58 @@ single model in `#73` and `#77`.
 ### Options
 
 A.
- Cache only a slice where EVERY stage met quorum;
+Cache only a slice where EVERY stage met quorum;
 re-buy the rest next
-    attempt.
-    Pros:
+attempt.
+Pros:
 what resumes is then work done at full strength,
 and nothing thin
-    survives into an artifact by being cached first.
-    Cons:
+survives into an artifact by being cached first.
+Cons:
 the cache is per SLICE,
 so a refiner that lost quorum re-buys the
-    critics,
+critics,
 the panel,
 the editor,
 the judges and the checkers with it,
 to
-    retry one optional lane.
+retry one optional lane.
 And it can loop:
 the refiner's silence has a known
-    chronic cause,
+chronic cause,
 so those slices may never cache at all.
 
 B.
- Cache anything that was examined at all,
+Cache anything that was examined at all,
 which is the rule as it now stands:
-    zero voices is not cached,
+zero voices is not cached,
 one voice is.
-    Pros:
+Pros:
 matches what the stages already decided to do,
 since a stage short of
-    quorum deliberately proceeds with findings rather than failing;
+quorum deliberately proceeds with findings rather than failing;
 costs
-    nothing to keep.
-    Cons:
+nothing to keep.
+Cons:
 a slice decided by a thin roster resumes forever with no way to tell
-    it apart from one decided at full strength,
+it apart from one decided at full strength,
 unless a reader goes looking in
-    the findings.
+the findings.
 
 C.
- Cache it,
+Cache it,
 but RECORD that it was thin,
 and let a later pass re-buy only
-    those slices.
-    Pros:
+those slices.
+Pros:
 keeps the budget while making the population addressable;
 the record
-    already exists in `findings` and would only need a field a reader can filter
-    on.
-    Cons:
+already exists in `findings` and would only need a field a reader can filter
+on.
+Cons:
 a schema field,
 a version bump and a reader for a population that is
-    34 slices in 7 entries today.
+34 slices in 7 entries today.
 
 RANKING:
 B > C > A.

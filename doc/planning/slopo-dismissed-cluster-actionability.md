@@ -1,9 +1,9 @@
 # Are the dismissed clusters really non-actionable?
 
 Written to answer one question about the four dismissal issues (#656,
- #657,
- #658,
- #659):
+#657,
+#658,
+#659):
 are the matched clusters really non-actionable,
 or does dismissing them normalise duplication and miss shared utilities that are small but real?
 
@@ -40,14 +40,14 @@ A sample of what the floor excludes argues for keeping it.
 `hyperscript/core/src/css/values.constructors.ts` has 33 exported constructors.
 At threshold 13 the index holds 8 of them;
 the other 25 are 8-node one-liners such as `cssRem`,
- `cssEm`,
- `cssPercent`,
- `cssFr`,
- `cssLh`,
- `cssCh`,
- `cssVi`,
- `cssVb`,
- `cssCqi` and `cssCqb`.
+`cssEm`,
+`cssPercent`,
+`cssFr`,
+`cssLh`,
+`cssCh`,
+`cssVi`,
+`cssVb`,
+`cssCqi` and `cssCqb`.
 Those are a named API surface where each function is the documentation of one CSS unit,
 not waste.
 A generic `cssUnit('rem', n)` would shorten the file and destroy the interface.
@@ -58,9 +58,9 @@ The genuine cases below the floor are smaller than they look.
 so one predicate exists in two spellings at 28 sites.
 `{ chunks.push(chunk,); }` appears at 16 sites across 4 packages as the callbacks
 `collect`,
- `collectChunk`,
- `collectStdout`,
- `collectStderr` and `onData`.
+`collectChunk`,
+`collectStdout`,
+`collectStderr` and `onData`.
 Extracting either would not shorten any call site:
 `isNonEmptyLine(line)` is longer than `line !== ''`.
 What they cost is consistency,
@@ -71,7 +71,7 @@ One configuration note,
 not a change made here:
 `slopo.conf.yaml` justifies the value with
 "We're writing strict TypeScript,
- increased from default 10 until no bad reports remain",
+increased from default 10 until no bad reports remain",
 but slopo `0.8.0` defaults `body_node_count_threshold` to 20
 (`slopo/config.py:151-152`).
 The comment describes a `0.4.0` default,
@@ -178,15 +178,15 @@ the family the pair belongs to.
 ## What I read, and what it showed
 
 Two kinds of evidence,
- because reading 147 clusters by hand is not what was missing.
+because reading 147 clusters by hand is not what was missing.
 
 Mechanical,
- over all 147 proposed entries.
+over all 147 proposed entries.
 The report grammar puts one body-hash group per `### ______ N ______` section,
 so a single-section cluster means every unit has byte-identical body text.
 Bodies were then tokenised with identifiers and literals normalised to placeholders,
 so "same skeleton,
- different names" separates from "structurally different".
+different names" separates from "structurally different".
 
 - 9 clusters have one body shared by every unit:
    8 with 2 units and 1 with 11 units.
@@ -195,8 +195,8 @@ so "same skeleton,
    and 6 of those differ only by `async` and `await` plus names.
 
 Hand reads,
- 50 clusters,
- chosen as the largest and the highest-risk families.
+50 clusters,
+chosen as the largest and the highest-risk families.
 
 - 24 deliberate-mirror clusters in #657 (`sync-async-twins`,
    `complementary-predicate-twins`,
@@ -230,7 +230,7 @@ Hand reads,
    read against their source.
 
 Among the clusters whose bodies differ,
- the hand reads found no counterexample.
+the hand reads found no counterexample.
 Every counterexample is in the identical-body group.
 
 ## Nine proposed dismissals are byte-identical copies
@@ -306,9 +306,9 @@ Bodies quoted exactly as indexed.
 
 The last four are one-line bodies where extraction saves nothing and the dismissal stands.
 C13,
- C15,
- C617,
- C639 and C665 are the ones whose recorded reasoning does not match their evidence,
+C15,
+C617,
+C639 and C665 are the ones whose recorded reasoning does not match their evidence,
 and C13 is the one with a real remedy.
 
 ## Retractions from the first pass of this investigation
@@ -438,7 +438,7 @@ The first two groups were read individually.
 ## Verdicts on the 34 clusters with a function-sized shared part
 
 Held back,
- because the recorded reason does not survive the measurement:
+because the recorded reason does not survive the measurement:
 
 - Seven i18n clusters in #658:
    C327 (168 of 169 tokens shared across 8 units),
@@ -502,7 +502,7 @@ Held back,
    The batch form can share a core with the single form even though their public contracts differ.
 
 Kept dismissed,
- because the variance is the point of the code:
+because the variance is the point of the code:
 
 - C744,
    376 of 406 tokens shared,
@@ -601,9 +601,9 @@ Normalising identifiers and literals collapses every one-expression template ret
 skeleton,
 which produced a spurious 127-unit family across 40 packages for four unrelated clusters
 (C342,
- C706,
- C731,
- C999 and C994).
+C706,
+C731,
+C999 and C994).
 The reliable instrument is a targeted pattern per idiom,
 which is how the numbers in `Families behind the dismissals, measured by pattern` were produced.
 
@@ -669,11 +669,11 @@ which is how the numbers in `Families behind the dismissals, measured by pattern
 ## Why family size was also the wrong test
 
 Family size is a magnitude,
- and the question is generative.
+and the question is generative.
 A pattern instantiated twice is a template for the third copy,
 so a family of 2 and a family of 210 have the same implication:
 if nobody owns the pattern,
- it keeps being copied.
+it keeps being copied.
 This repository is the evidence.
 The error-name constructor was 2 sites when it was first written and is 210 today;
 `attachShadow` is 22;
@@ -899,8 +899,8 @@ what stops the next copy.
 ## Judgements adopted
 
 These are calls,
- not options,
- and each is recorded here so it can be vetoed rather than rediscovered.
+not options,
+and each is recorded here so it can be vetoed rather than rediscovered.
 
 1.  Hold 80 of the 147 proposed entries,
      the 40 in bucket A and the 40 in bucket B,
@@ -1076,7 +1076,7 @@ What was applied:
    commit.
 
 What was not done,
- deliberately:
+deliberately:
 no production source changed.
 Implementation of the eight owners belongs to the issues that now track them.
 

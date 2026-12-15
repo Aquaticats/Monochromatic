@@ -26,38 +26,38 @@ number.
 ### Options
 
 A.
- A half,
+A half,
 matching the selection discount.
-    Pros:
+Pros:
 one number to explain,
 one to tune;
 visibly consistent.
-    Cons:
+Cons:
 consistency is the only argument for it.
 
 B.
- Zero weight,
+Zero weight,
 meaning a self-certifier's verdict is recorded but not counted.
-    Pros:
+Pros:
 keeps the record while never letting a model certify itself;
 closest
-    to the old exclusion without refusing the roster.
-    Cons:
+to the old exclusion without refusing the roster.
+Cons:
 with every model producing,
 a claim could end up with no counted
-    verdict at all,
+verdict at all,
 which reads as unproven rather than as unchecked.
 
 C.
- Weighted by measured agreement:
+Weighted by measured agreement:
 a checker's verdict on its own work counts
-    at the rate its verdicts agree with disinterested checkers elsewhere.
-    Pros:
+at the rate its verdicts agree with disinterested checkers elsewhere.
+Pros:
 the only option grounded in evidence.
-    Cons:
+Cons:
 needs a measurement nobody has taken,
 and it cannot be taken until
-    the new shape has run.
+the new shape has run.
 
 RANKING:
 A > B > C.

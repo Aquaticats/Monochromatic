@@ -2334,7 +2334,7 @@ before a session starts there is no registry,
 and Pi reads provider catalogs with no session in at least one path
 (`--list-models`:
 `dist/main.js` line 326 and lines 810 to 813,
- then `dist/cli/list-models.js` prints `context` and `max-out` for each model).
+then `dist/cli/list-models.js` prints `context` and `max-out` for each model).
 So the pre-bind catalog needs a number from somewhere,
 and the only sources are Pi's own default,
 a recording,

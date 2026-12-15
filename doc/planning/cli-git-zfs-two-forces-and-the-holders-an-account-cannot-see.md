@@ -500,11 +500,11 @@ This page names the five by their program's own word and names no other account'
 > so two processes whose tables share no number stand in different mount namespaces,
 > and the folder at a path in one of them is not the folder at that path in the other.
 
-  Measured at `2026-11-30T15:38:42-05:00`:
-  of the 6 mount namespaces this account could read,
-  15 pairs of tables were compared,
-  and 0 pairs shared a mount number.
-  No table that differs from this account's own shares a number with it either.
+Measured at `2026-11-30T15:38:42-05:00`:
+of the 6 mount namespaces this account could read,
+15 pairs of tables were compared,
+and 0 pairs shared a mount number.
+No table that differs from this account's own shares a number with it either.
 - A `/proc` mounted with `hidepid=1` refuses everything inside another account's `/proc/<pid>`,
   both files and subdirectories,
   so the table read fails there as well as the link,

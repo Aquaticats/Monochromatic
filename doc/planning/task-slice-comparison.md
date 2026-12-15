@@ -1,37 +1,37 @@
 # Task-slice candidate comparison
 
 Purpose:
- join every measured task-execution pilot the user directed
- ("Pilot and compare with Pants first",
- "Pilot and compare Poe the Poet,
- projen,
- Buck2 too",
- "Pilot and compare Please too",
- "Pilot and compare Tilt too")
- with the recorded pnpm and Nadle pilots
- and the selected owner,
- meow,
- so the task-slice contract question can be asked with every candidate measured.
+join every measured task-execution pilot the user directed
+("Pilot and compare with Pants first",
+"Pilot and compare Poe the Poet,
+projen,
+Buck2 too",
+"Pilot and compare Please too",
+"Pilot and compare Tilt too")
+with the recorded pnpm and Nadle pilots
+and the selected owner,
+meow,
+so the task-slice contract question can be asked with every candidate measured.
 
 Status:
- all eight pilots complete 2026-10-29
- (pnpm 12.16,
- Nadle 0.6.1,
- Poe the Poet 0.49.0,
- Buck2 2026-10-14,
- Pants 2.33.1,
- projen 0.104.19,
- Please 17.34.0,
- Tilt 0.37.8);
- the ranking below is refrozen over every candidate
- on the capability axis
- the user set 2026-10-29
- (parity with the current status quo
- is a poor scoring axis;
- assume unlimited refactors),
- with migration and shape cost excluded from score;
- contract choice still open,
- no adoption performed.
+all eight pilots complete 2026-10-29
+(pnpm 12.16,
+Nadle 0.6.1,
+Poe the Poet 0.49.0,
+Buck2 2026-10-14,
+Pants 2.33.1,
+projen 0.104.19,
+Please 17.34.0,
+Tilt 0.37.8);
+the ranking below is refrozen over every candidate
+on the capability axis
+the user set 2026-10-29
+(parity with the current status quo
+is a poor scoring axis;
+assume unlimited refactors),
+with migration and shape cost excluded from score;
+contract choice still open,
+no adoption performed.
 
 ## Candidates and evidence
 
@@ -154,16 +154,16 @@ Invalid build label: //pkgs/lib:build:js:node
   but invocation labels change to `--filter` and `<project>#<script>`.
 
 Consequences:
- Nadle,
- Buck2,
- Pants,
- and Please each need a name-mangling compiler over 1,811 task names,
- 603 `depends` edges,
- `CM5` addressing,
- and every call site.
+Nadle,
 Buck2,
- Pants,
- and Please preserve more of the shape than Nadle
+Pants,
+and Please each need a name-mangling compiler over 1,811 task names,
+603 `depends` edges,
+`CM5` addressing,
+and every call site.
+Buck2,
+Pants,
+and Please preserve more of the shape than Nadle
 (`build.js.node` keeps its separators in all three;
 Nadle allows only letters,
 numbers,
@@ -179,16 +179,16 @@ and Tilt makes the loss explicit in its name validator.
 
 Formerly "Parity gate results".
 The measurements stay
- as evidence of what each engine does.
+as evidence of what each engine does.
 Since 2026-10-29 they are not a scoring axis:
- parity with the current status quo
- is a poor axis,
- the refactor budget is unlimited,
- and shape results
- (names,
- labels)
- score nothing
- and are recorded as implementation notes.
+parity with the current status quo
+is a poor axis,
+the refactor budget is unlimited,
+and shape results
+(names,
+labels)
+score nothing
+and are recorded as implementation notes.
 
 ### Package namespaces and labels
 
@@ -227,19 +227,19 @@ Since 2026-10-29 they are not a scoring axis:
 ### Partial invocation
 
 All eight measured candidates pass:
- one package,
- one task,
- one invocation.
+one package,
+one task,
+one invocation.
 
 ### Paths containing spaces
 
 All eight pass;
 every pilot ran its whole probe catalog from a spaced fixture root.
 Two quoting caveats are measured:
- Poe the Poet word-splits unquoted `${VAR}` expansions,
- and Please word-splits unquoted `$OUT` and `$SRCS`
- (the `build_rules` example idiom breaks verbatim),
- so both compilers must quote.
+Poe the Poet word-splits unquoted `${VAR}` expansions,
+and Please word-splits unquoted `$OUT` and `$SRCS`
+(the `build_rules` example idiom breaks verbatim),
+so both compilers must quote.
 
 ### Sequential and parallel groups
 
@@ -537,13 +537,13 @@ and Tilt.
   naive double-quoted compilation exits 0 with the body gone.
 
 Measured body:
- `hello world quote=it's fine dolar=literal-${x}`,
- reproduced byte-exact by Poe the Poet `cmd`,
- Buck2 `escape-quoted`,
- Pants `adhoc_tool`,
- Please `escape_safe`,
- Tilt argv-list,
- and projen `execArgs`.
+`hello world quote=it's fine dolar=literal-${x}`,
+reproduced byte-exact by Poe the Poet `cmd`,
+Buck2 `escape-quoted`,
+Pants `adhoc_tool`,
+Please `escape_safe`,
+Tilt argv-list,
+and projen `execArgs`.
 
 ## Caching, watch, and affected selection
 
@@ -597,28 +597,28 @@ Measured body:
 ## Maintenance and documentation drift
 
 Maintenance:
- Pants is org-maintained
- (18 maintainers,
- stable 2.33.1),
- Buck2 is Meta-backed
- (4,503 stars,
- bi-monthly pre-releases,
- no stable tag),
- pnpm is a large ecosystem,
- projen is org-owned with about two main humans behind heavy automation,
- Please is single-maintainer-leaning
- (Peter Ebden 22 of 28 recent human commits,
- active releases),
- Tilt is concentrated
- (top human contributor about 3.5 times the second,
- monthly releases),
- Poe the Poet is single-maintainer
- (`nat-n`,
- 2,093 stars,
- active releases),
- Nadle is single-maintainer
- (36 stars,
- about 107 weekly downloads).
+Pants is org-maintained
+(18 maintainers,
+stable 2.33.1),
+Buck2 is Meta-backed
+(4,503 stars,
+bi-monthly pre-releases,
+no stable tag),
+pnpm is a large ecosystem,
+projen is org-owned with about two main humans behind heavy automation,
+Please is single-maintainer-leaning
+(Peter Ebden 22 of 28 recent human commits,
+active releases),
+Tilt is concentrated
+(top human contributor about 3.5 times the second,
+monthly releases),
+Poe the Poet is single-maintainer
+(`nat-n`,
+2,093 stars,
+active releases),
+Nadle is single-maintainer
+(36 stars,
+about 107 weekly downloads).
 
 Documentation drift,
 the class that culled Nadle in
@@ -678,10 +678,10 @@ reproduces in every measured candidate:
   generated markers say `.projenrc.js` where `.projenrc.ts` is generated.
 
 Decision 2026-10-29 (drift weight):
- documentation drift is a scored deduction this session,
- never a cull.
+documentation drift is a scored deduction this session,
+never a cull.
 Unacknowledged contradictions deduct harder than acknowledged ones,
- where upstream is already fixing the text.
+where upstream is already fixing the text.
 This replaces the earlier plan to cull unacknowledged drift outright.
 
 ### Upstream acknowledgement audit
@@ -752,17 +752,17 @@ This replaces the earlier plan to cull unacknowledged drift outright.
 ## Scoring axis
 
 The user corrected the axis on 2026-10-29:
- parity with the current status quo is a poor scoring axis,
+parity with the current status quo is a poor scoring axis,
 and the refactor budget is unlimited.
 Migration and shape cost therefore score nothing.
 
 What scores is intrinsic capability
- for the slice's job at 222 packages.
+for the slice's job at 222 packages.
 
 ### Requirements that stay
 
 The slice must still deliver
- the behavior the acceptance boundary and the corpus demand:
+the behavior the acceptance boundary and the corpus demand:
 
 - partial invocation of one package's one task,
 - paths containing spaces,
@@ -787,12 +787,12 @@ The slice must still deliver
   target-generation layers.
 
 Each remains an implementation note,
- and none is charged against a candidate.
+and none is charged against a candidate.
 
 ### Criteria
 
 Weight 1 each,
- because the user named no priority.
+because the user named no priority.
 
 - A,
   edge fidelity:
@@ -824,36 +824,36 @@ Weight 1 each,
 
 Documentation trust is not a criterion.
 It is a scored deduction of `4 - trust` points,
- per the drift policy set this session:
- unacknowledged drift deducts points,
- it never culls.
+per the drift policy set this session:
+unacknowledged drift deducts points,
+it never culls.
 
 Thresholds used while scoring:
- F counts as covered at 2 or more,
- D counts as covered at 3 or more,
- and B is scored on the best measured safe form
- while naming the naive form's failure mode.
+F counts as covered at 2 or more,
+D counts as covered at 3 or more,
+and B is scored on the best measured safe form
+while naming the naive form's failure mode.
 Where evidence is thin the cell is marked low-signal.
 
 Two of the requirements that stay
- (partial invocation,
- paths containing spaces)
- are shared-pass gates:
-  all eight measured candidates satisfy them,
- so they separate nobody
- and carry no cell.
+(partial invocation,
+paths containing spaces)
+are shared-pass gates:
+all eight measured candidates satisfy them,
+so they separate nobody
+and carry no cell.
 Groups do separate the field
- and are read through A
- (exact edges carry the ordering),
- since every candidate expresses order
- as edges or as one body.
+and are read through A
+(exact edges carry the ordering),
+since every candidate expresses order
+as edges or as one body.
 The measurements remain
- in the Capability measurements section.
+in the Capability measurements section.
 
 ### Ratings
 
 Format is A B C D E F G H I,
- then the total.
+then the total.
 
 - Pants 2.33.1:
   4 4 3 2 4 4 4 4 3,
@@ -920,35 +920,35 @@ Format is A B C D E F G H I,
   and one missing reference poisons every run.
 
 Low-signal cells:
- Keep Mise B is inferred from corpus bodies
- rather than probed,
- so its total spans 23 to 25;
- Nadle H rests on fixture pilots only;
- projen H and Poe H rest on single-project pilots;
- Pants H,
- Please H,
- Buck2 H,
- and Tilt H
- are category judgments
- (monorepo-grade build systems,
- flat namespace)
- rather than probes at 222 packages,
- since only pnpm and Keep Mise were run at that size;
- Buck2 B could read 3
- if the typed `ctx.actions.run` hatch
- replaces `genrule` bodies,
- which would break the Buck2 and Please tie upward.
+Keep Mise B is inferred from corpus bodies
+rather than probed,
+so its total spans 23 to 25;
+Nadle H rests on fixture pilots only;
+projen H and Poe H rest on single-project pilots;
+Pants H,
+Please H,
+Buck2 H,
+and Tilt H
+are category judgments
+(monorepo-grade build systems,
+flat namespace)
+rather than probes at 222 packages,
+since only pnpm and Keep Mise were run at that size;
+Buck2 B could read 3
+if the typed `ctx.actions.run` hatch
+replaces `genrule` bodies,
+which would break the Buck2 and Please tie upward.
 
 ## Ranking for the task slice
 
 Capability ranking,
- equal weights,
- ordered on the A to I totals.
+equal weights,
+ordered on the A to I totals.
 Documentation trust is the scored deduction
- the session asked for
- (unacknowledged drift deducts points),
- so it breaks ties here
- and is reported beside each total.
+the session asked for
+(unacknowledged drift deducts points),
+so it breaks ties here
+and is reported beside each total.
 
 1.  Pants 2.33.1
 2.  Please 17.34.0
@@ -963,42 +963,42 @@ Documentation trust is the scored deduction
     not scorable
 
 Capability totals
- (A to I):
- Pants 32,
- Please 26,
- Buck2 26,
- Nadle 25,
- Keep Mise 24,
- Tilt 21,
- pnpm 19,
- projen 13,
- Poe the Poet 12.
+(A to I):
+Pants 32,
+Please 26,
+Buck2 26,
+Nadle 25,
+Keep Mise 24,
+Tilt 21,
+pnpm 19,
+projen 13,
+Poe the Poet 12.
 
 Totals after the trust deduction
- (`4 - trust` points):
- Pants 29,
- Please 24,
- Buck2 23,
- Nadle 22,
- Tilt 17,
- pnpm 16,
- projen 11,
- Poe the Poet 11.
+(`4 - trust` points):
+Pants 29,
+Please 24,
+Buck2 23,
+Nadle 22,
+Tilt 17,
+pnpm 16,
+projen 11,
+Poe the Poet 11.
 Keep Mise is not in the audit,
- so its deduction is unknown;
- at the field's median trust (1 of 4)
- it lands 21,
- still fifth,
- and at 3 of 4 it lands 23,
- level with Buck2.
+so its deduction is unknown;
+at the field's median trust (1 of 4)
+it lands 21,
+still fifth,
+and at 3 of 4 it lands 23,
+level with Buck2.
 So the trust deduction
- does not move Keep Mise out of fifth
- unless its upstream acknowledgement
- turns out better than the field's median,
- in which case it challenges Buck2
- and leaves the fourth slot unchanged.
+does not move Keep Mise out of fifth
+unless its upstream acknowledgement
+turns out better than the field's median,
+in which case it challenges Buck2
+and leaves the fourth slot unchanged.
 Each adjacent pair below
- names which axis decides it.
+names which axis decides it.
 
 ### Why each adjacent pair
 
@@ -1254,8 +1254,8 @@ Each adjacent pair below
 ### What the axis change moved
 
 Scoring capability instead of incumbent fidelity
- reordered the field's middle
- and its bottom.
+reordered the field's middle
+and its bottom.
 
 - Please rises from fourth to second.
   Its old penalty was the rename
@@ -1442,7 +1442,7 @@ it does not cull),
 and the ranking is refrozen with per-pair justifications and flip conditions.
 
 Contract question answered 2026-10-29:
- the user chose Pants 2.33.1 as the task-slice owner,
+the user chose Pants 2.33.1 as the task-slice owner,
 and chose the `OPT` tightening
 ("Score capability for the target workload,
 never fidelity to incumbents.")
@@ -1450,18 +1450,18 @@ for the scoring failure mode.
 Neither answer started migration.
 
 The reopened vet for the chosen candidate
- is closed with no disqualifying finding
- in
+is closed with no disqualifying finding
+in
 [`doc/audit/tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md).
 The adoption answer came 2026-10-29:
- "2,
+"2,
 and we're still going to migrate off pants to meow later when we have capacity."
 So Pants is an interim owner,
- `meow` stays the endpoint,
- and the plan is written before the decision record:
+`meow` stays the endpoint,
+and the plan is written before the decision record:
 [`doc/planning/task-slice-pants-migration.md`](task-slice-pants-migration.md).
 That plan is the remaining gate;
- reading it unlocks the `doc/decision/` record
- and the migration of the task names,
+reading it unlocks the `doc/decision/` record
+and the migration of the task names,
 the `depends` edges,
 and the `//package/<path>:<task>` call sites.

@@ -5,19 +5,19 @@ whose single rule `require-eventual-artifact` bans test files from importing the
 instead of the built artifact that package ships.
 
 Status:
- implemented and registered.
+implemented and registered.
 The package,
- its rule,
- its fixture package,
- and its unit tests are in the tree,
+its rule,
+its fixture package,
+and its unit tests are in the tree,
 and `@monochromatic-dev/config-oxlint` enables the rule at `error`.
 Migration of the sites the rule reports is under way:
- the rule found 228 left on 2026-11-09,
- down from the 697 of its landing run
- (measurement under "Migration progress").
+the rule found 228 left on 2026-11-09,
+down from the 697 of its landing run
+(measurement under "Migration progress").
 
 One decision changed during implementation,
- on measurement rather than preference:
+on measurement rather than preference:
 the `**/*-helpers.ts` and `**/*-harness.ts` fixture globs were removed from the default allowlist.
 The reasoning is recorded under "Fixture allowlist".
 
@@ -26,8 +26,8 @@ The reasoning is recorded under "Fixture allowlist".
 `.claude/skills/testing-practices/SKILL.md` states that unit tests import package behavior from built `dist`,
 never from sibling source files,
 so that tests exercise the artifact users consume and catch export-map,
- build,
- and bundling errors.
+build,
+and bundling errors.
 No automated check enforces this.
 
 Measured against active `package/**` (paused and deprecated trees are already out of lint scope
@@ -59,18 +59,18 @@ An import target is eventual when either condition holds.
 The bare-root exclusion matters because `package/typeface/aquaticat` declares `./dist/Aquaticat-Regular.otf`.
 Taking its containing directory literally would make all of `dist/**` eventual for that package,
 including `dist/temp/**`,
- which is the intermediate output this rule exists to reject.
+which is the intermediate output this rule exists to reject.
 
 Discarding `src/` targets is required because 30 packages currently declare entries pointing into source.
 Without that clause the rule would bless exactly the imports it exists to ban.
 The repo position is that `/ts` is the sanctioned source channel per ST3,
 so a package's `main`,
 `bin`,
- or default `exports` entry should never point at `src/`.
+or default `exports` entry should never point at `src/`.
 
 Directory granularity,
- rather than exact-file matching,
- is what admits the Electron packages:
+rather than exact-file matching,
+is what admits the Electron packages:
 `package/file-manager/variant-electron` declares `main: dist/app/main.mjs`,
 so `dist/app/**` is eventual and its tests may import `../dist/app/strip.js`.
 
@@ -80,7 +80,7 @@ Applies to files matching `**/*.{test,bench}.ts`,
 the same glob the existing test override already uses at `package/config/oxlint/src/overrides.ts`.
 
 For each static `import` declaration,
- including `import type`:
+including `import type`:
 
 -   Relative specifier resolving inside an eventual directory:
      allowed.
@@ -106,7 +106,7 @@ and the 537 `@monochromatic-dev/test-harness-core/ts` harness imports.
 
 A configurable rule option holds globs for test-only helpers that are not package behavior.
 Default list,
- derived from conventions actually in use:
+derived from conventions actually in use:
 
 ```text
 **/fixture.*
@@ -126,7 +126,7 @@ on measurement rather than preference.
 Because an allowlist match both exempts a module as an import target and puts that module under the rule,
 a glob catching package behavior fails in both directions at once:
 it exempts real behavior from tests,
- and it reports ordinary source for importing its own siblings.
+and it reports ordinary source for importing its own siblings.
 Of the 23 files in this repository carrying those two suffixes,
 22 are imported by package behavior and none are test-only.
 `cli-helpers.ts` is imported by `cli.ts`,
@@ -134,26 +134,26 @@ Of the 23 files in this repository carrying those two suffixes,
 `tasks-helpers.ts` by three database modules.
 Keeping the globs produced 19 files of reported production code that had done nothing wrong.
 The suffix describes what a module does,
- not who may load it.
+not who may load it.
 
 The earlier claim that the list "covers the 38 helper import sites found across 11 inconsistent naming
 conventions" counted names without checking whether those helpers were package behavior.
- They are.
+They are.
 The option remains configurable,
- so restoring either glob is a one-line config change.
+so restoring either glob is a one-line config change.
 
 Allowlisted helper modules are themselves subject to the same source-import restriction.
 Without that,
- a test can import a permitted helper that re-exports directly from source,
+a test can import a permitted helper that re-exports directly from source,
 bypassing the rule without any change to the test's own import.
 Matching runs against canonical resolved target paths,
- never raw specifier text.
+never raw specifier text.
 
 ### Packages that build nothing
 
 A package defining no build task in its `mise.toml` is exempt entirely.
 Such a package produces no artifact,
- so the rule is vacuous there rather than merely inconvenient,
+so the rule is vacuous there rather than merely inconvenient,
 and the exemption self-heals:
 adding a build task re-arms the rule automatically.
 
@@ -164,9 +164,9 @@ mostly satellites whose purpose is exercising another package
 `jsonc-edit.conformance`,
 `test-fixture/*`),
 plus `config/rolldown`,
- which ships source through `/ts` by design,
+which ships source through `/ts` by design,
 and `claude-code-plugin/source`,
- whose `exports` and `bin` point entirely at `./src/**`.
+whose `exports` and `bin` point entirely at `./src/**`.
 
 The criterion is deliberately "defines no build task" rather than "has no `src/index.ts`".
 The latter keys on an accident of file layout;
@@ -197,7 +197,7 @@ or by an exemption in the rule itself.
 
 Dynamic `import()`,
 `require()`,
- and `export ... from` are out of scope by decision.
+and `export ... from` are out of scope by decision.
 Consequence to accept knowingly:
 `await import('./toml-set.ts')` remains a legal bypass,
 and 3 such sites exist today in `package/toml-edit/core/src/toml-get-raw.unit.test.ts`,
@@ -239,9 +239,9 @@ Where a package's tests now reach it through a bare self-reference,
 its sites are gone:
 `file-enforcer/core`,
 `toml-edit/core`
- and the `git-policy/cli` TypeScript tests
- (the package is Rust now)
- are no longer in the report.
+and the `git-policy/cli` TypeScript tests
+(the package is Rust now)
+are no longer in the report.
 
 Current concentrations,
 by violating file count:
@@ -262,17 +262,17 @@ mise exec -- oxlint -c oxlint.config.ts -A all \
 ```
 
 The `-A prefer-readonly-parameter-type/...` argument keeps the semantic bridge out of the run;
- this rule reads the AST and the owning manifest,
- never type evidence,
+this rule reads the AST and the owning manifest,
+never type evidence,
 so dropping that rule changes nothing it reports
- and lets the sweep finish in minutes.
+and lets the sweep finish in minutes.
 
 Stage-one categorization below predates implementation and is retained
 as the shape of the work rather than as a current count.
 
 Stage one,
- before any exemption,
- found 721 sites in three exhaustive categories:
+before any exemption,
+found 721 sites in three exhaustive categories:
 
 -   259 target a module already reachable from the package's public entry,
      so the fix is a path rewrite.
@@ -293,14 +293,14 @@ Consequently no internal module exists as a separate file under `dist/final`,
 and exporting the symbol from the bundle entry is the only route to it.
 
 Agreed sequence:
- land the rule at `error` first,
- then migrate,
+land the rule at `error` first,
+then migrate,
 using the rule's own output as the worklist.
 No allowlist and no `warn` stage;
 a `warn` parking lot would conflict with oxlint `denyWarnings`.
 Staged registration,
- holding the rule out of standard lint until the tree passes,
- was raised and declined.
+holding the rule out of standard lint until the tree passes,
+was raised and declined.
 
 Each symbol widened to satisfy the rule carries a TSDoc `@internal` tag.
 The repo already uses that tag in 13 files
@@ -337,7 +337,7 @@ which shows the artifact import bites rather than merely satisfying the rule.
 ### Why internal modules are in scope at all
 
 The policy is empirical,
- not aesthetic.
+not aesthetic.
 Defects have previously survived the test suite by existing only in built output.
 An internal module tested through source therefore proves nothing about what ships.
 This is why proposals to let internal unit tests import source were declined:
@@ -351,15 +351,15 @@ which affects anyone running the standard verification loop.
 Type imports resolve declarations alongside the artifact for relative specifiers,
 with no `exports` `types` condition required.
 Measured across every package having a build task:
- 80 emit both code and declarations,
- 5 emit code only.
+80 emit both code and declarations,
+5 emit code only.
 Those 5 are `kwin/key-helper`,
 `ssg/aquati.cat`,
 `done/app`,
 `done/variant-postcss`,
- and `wc/app`.
+and `wc/app`.
 Only 4 type-import sites are actually at risk,
- all in `ssg/aquati.cat`;
+all in `ssg/aquati.cat`;
 they have no compliant form until that package emits declarations.
 
 Relative artifact imports prove that an emitted file is importable by path.
@@ -370,9 +370,9 @@ so claims about catching export-map errors apply to that form alone.
 ## Naming
 
 Package `package/oxlint-plugin/test-import`,
- published as `@monochromatic-dev/oxlint-plugin-test-import`.
+published as `@monochromatic-dev/oxlint-plugin-test-import`.
 Rule `require-eventual-artifact`,
- so diagnostics render as `test-import/require-eventual-artifact`.
+so diagnostics render as `test-import/require-eventual-artifact`.
 
 Both segments are clear of `forbidden-strings.append.txt` and `forbidden-strings.append.local.txt`,
 and unused elsewhere in the repo.
@@ -415,23 +415,23 @@ accepted because it is the established local term for the artifact a package eve
 ## External review outcomes
 
 An external model reviewed this design.
- Its findings resolved as follows.
+Its findings resolved as follows.
 
 Sustained and folded into this document:
 count reconciliation into exhaustive categories;
 normalized path matching in place of `dist/final` substring matching;
 subjecting allowlisted helper modules to the same restriction,
- closing the re-export laundering path;
+closing the re-export laundering path;
 scoping the declaration-availability claim to measurement;
 and dropping the claim that relative artifact imports validate the export map.
 
 Raised and declined by the owner,
- with reasons recorded here:
+with reasons recorded here:
 letting internal unit tests import source,
- and emitting a private test artifact,
+and emitting a private test artifact,
 both rejected because defects have previously survived tests by living only in built output;
 staged registration,
- rejected in favour of immediate enforcement.
+rejected in favour of immediate enforcement.
 
 Rebutted with measurement:
 
@@ -447,7 +447,7 @@ Rebutted with measurement:
     the single apparent match is text inside a template literal.
 
 Open for implementation,
- not design:
+not design:
 precise resolution semantics for conditional and wildcard exports,
 `bin` string versus object forms,
 symlinks,
@@ -480,20 +480,20 @@ This settles the review's concern that diagnostics could depend on whether a bui
 The rule gates itself on `context.filename` and is registered globally rather than through an override.
 Two reasons.
 Allowlisted modules are not `.test.ts` files,
- yet must be checked,
+yet must be checked,
 so an override keyed on the test glob could not reach them.
 And oxlint resolves overrides last-match-wins with options replaced,
 so a generated block would be position sensitive.
 
 Package identity,
- build-task presence,
- and artifact directories are memoized per directory.
+build-task presence,
+and artifact directories are memoized per directory.
 They are properties of a package rather than of the file under lint,
 so unlike per-file visitor state they must not be cleared between files.
 
 The 30 packages declaring `src/` entries never collide with the own-bare-name allowance in practice:
 measured across every test file,
- no bare self-reference occurs in a package whose `.` export points into `src/`.
+no bare self-reference occurs in a package whose `.` export points into `src/`.
 
 ## Shapes that satisfy the effect rule
 
@@ -503,7 +503,7 @@ which covers `Object.keys`,
 `Object.entries`,
 `Array.prototype.filter`,
 `Map.prototype.set`,
- and every Oxlint host method.
+and every Oxlint host method.
 These shapes in this package exist for that reason and should not be flattened back:
 
 -   `readFixturePatterns` narrows through `isUnknownArray` rather than bare `Array.isArray`.
@@ -529,11 +529,11 @@ These shapes in this package exist for that reason and should not be flattened b
     and `owningPackage` writes its verdict to the cache in place rather than through a helper.
 
 Measured after these changes:
- zero findings from every configured rule in the package,
+zero findings from every configured rule in the package,
 and the repo-wide report was unchanged at 697 sites across 357 files
- (the count measured at the rule's landing;
- it has fallen since,
- see "Migration progress").
+(the count measured at the rule's landing;
+it has fallen since,
+see "Migration progress").
 Old and new shipping-target derivation were compared across all 165 package manifests in the repo with no mismatch,
 so the restructure is behavior-neutral.
 
@@ -541,19 +541,19 @@ so the restructure is behavior-neutral.
 and is not covered by the self-hosting override
 in `package/config/oxlint/src/overrides.ts`.
 Measured breakdown:
- 23 name the `context` parameter and reach only `context.*` methods,
- which is exactly the shape `ForeignHostCapability` cleared here;
+23 name the `context` parameter and reach only `context.*` methods,
+which is exactly the shape `ForeignHostCapability` cleared here;
 the remaining 12 do not,
- so the `loc` change is no help there.
+so the `loc` change is no help there.
 Those 12 reach bodyless callables,
 `functionNodes.set`,
- and `fixer` methods,
- each needing its own remedy.
+and `fixer` methods,
+each needing its own remedy.
 The shape match has not been confirmed by applying the marker in that package.
 
 ## Next action
 
 Migrate the 228 sites the rule still reports,
- using its own output as the worklist
- (command under "Migration progress").
+using its own output as the worklist
+(command under "Migration progress").
 Widened exports carry a TSDoc `@internal` tag.

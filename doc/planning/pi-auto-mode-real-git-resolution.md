@@ -1,7 +1,7 @@
 # Consolidate real-Git executable resolution for Pi auto-mode
 
 Status:
- implemented.
+implemented.
 The user confirmed common-platform-path priority and then authorized implementation.
 
 ## Outcome
@@ -314,7 +314,7 @@ and authorization behavior remains unchanged.
 ## Ranking
 
 Ranking:
- shared package > git-policy-cli subpath > local auto-mode repair > log suppression.
+shared package > git-policy-cli subpath > local auto-mode repair > log suppression.
 
 The shared package beats the subpath because it places the seam at executable infrastructure rather than a policy CLI.
 The subpath beats local repair because one owner is more valuable than preserving duplicated implementation.

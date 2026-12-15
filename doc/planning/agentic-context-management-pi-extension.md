@@ -1,9 +1,9 @@
 # Planning: agentic context management pi extension
 
 Status:
- draft for grill-me review.
- Not built.
- Authored 2026-06-15.
+draft for grill-me review.
+Not built.
+Authored 2026-06-15.
 
 ## Goal
 
@@ -1019,7 +1019,7 @@ or all-prior target scopes.
 Every active rule scans all eligible provider-context text until disabled or expired by compaction.
 User answered this on 2026-06-15:
 "Why do we even have previous_* and recent_* ?
- Don't the rules apply to everything?
+Don't the rules apply to everything?
 "
 Then the user chose the all-eligible model.
 
@@ -1108,7 +1108,7 @@ empty strings are valid,
 and the marker renders that escaped string between `<omitted>` and `</omitted>`.
 User clarified this on 2026-06-15:
 "It's just a string models pass to the toolcall.
- And in js/json strings can be empty.
+And in js/json strings can be empty.
 "
 
 Pros:
@@ -1808,20 +1808,20 @@ Question 19 is resolved:
 adding an already active normalized matcher replaces the prior active rule.
 Question 20 is resolved:
 exact normalized matcher means `kind`,
- exact `value`,
- and sorted unique regex `flags`.
+exact `value`,
+and sorted unique regex `flags`.
 Question 21 is resolved:
 shorthand keys parse as slash-regex when they start with `/`,
- otherwise as literals.
+otherwise as literals.
 Question 22 is resolved:
 `substitute` and `disable` tool result content include compact matcher summaries without snippets.
 Question 23 is resolved:
 ACM defines no custom caps for descriptions,
- literals,
- patterns,
- inspected text,
- replacements,
- or active rules.
+literals,
+patterns,
+inspected text,
+replacements,
+or active rules.
 Question 24 is resolved:
 ACM makes no load-order guarantee relative to other context-mutating extensions.
 Before implementation,

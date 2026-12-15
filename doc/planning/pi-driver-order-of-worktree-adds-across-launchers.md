@@ -671,7 +671,7 @@ and a slow add could still come within a tenth of its bound with almost no crowd
 which is why the bound on silence was offered as an option.
 The owner chose it on 2026-11-29
 ("How a slow `git worktree add` is judged:
-  a bound on silence"),
+a bound on silence"),
 and `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it,
 so an add is now waited for while it shows work and ended only after a whole window without any.
 
@@ -768,7 +768,7 @@ on an add whose wait is the per-entry copy of the checkout's ignored files.
 The owner's recorded answer to that wait is the copy the ZFS clone replaces,
 decided in outline on 2026-11-18
 ("A:
- Own dataset (Recommended)",
+Own dataset (Recommended)",
 [the ZFS route record](../planning/cli-git-zfs-worktree.md),
 "Owner's answers of 2026-11-18") and made the agent's act on 2026-11-26
 ([the host-setup decision](../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md)).
@@ -1798,7 +1798,7 @@ it removes the cost instead of ordering it,
 which is the only option here that makes thirty starts faster;
 it is the owner's own answer to the checkout's size and the wait,
 recorded as "A:
- Own dataset (Recommended)",
+Own dataset (Recommended)",
 and the hold's record names the same copy as what step 10's clone replaces;
 it removes the stage folders and the owed copies a kill leaves,
 once the reaping is in a release;
@@ -2140,7 +2140,7 @@ so what is left of that con is that F answers no part of question 4.
 The owner chose this option on 2026-11-29
 ("Bound on silence (Recommended)",
 "How a slow `git worktree add` is judged:
-  a bound on silence"),
+a bound on silence"),
 and `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it.
 The text below is the option as it was put,
 which offered to keep the add's fifteen minutes as a backstop:
@@ -2537,7 +2537,7 @@ and what the code does now.
 The bound half was answered on 2026-11-29:
 "Bound on silence (Recommended)",
 "How a slow `git worktree add` is judged:
-  a bound on silence",
+a bound on silence",
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`.
 `f5b16c52ba` (2026-11-29T22:45:28-05:00) built it,
 and the second attempt stays as it was,

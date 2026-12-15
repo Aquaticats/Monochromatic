@@ -1,21 +1,21 @@
 # Planning: preventing the "remove before replacement verified" mistake
 
 Status:
- open.
- Picking back up another day.
+open.
+Picking back up another day.
 
 ## The problem
 
 Previous session was extracting the logger out of `package/module/es` into a new
 `package/logger/core`.
- Claude started modifying `module/es` before
+Claude started modifying `module/es` before
 `logger/core` was verified end-to-end and committed as a standalone addition.
 When interrupted,
- Claude's reflex was to shim `module/es` rather than revert it.
+Claude's reflex was to shim `module/es` rather than revert it.
 
 User's framing:
- **basic git hygiene**.
- The correct order is
+**basic git hygiene**.
+The correct order is
 
 1.  Land the replacement as an additive,
      verified,
@@ -26,7 +26,7 @@ User's framing:
 
 Prose rules buried in `AGENTS.md` / `CLAUDE.md` (already ~50k tokens) are not reliable
 enough to prevent this.
- We want a mechanical guardrail.
+We want a mechanical guardrail.
 
 ## Options considered and rejected
 
@@ -34,19 +34,19 @@ enough to prevent this.
 
 The previous session had access to existing commit guidelines and still made the
 mistake.
- More prose in a long file will not change the outcome.
+More prose in a long file will not change the outcome.
 
 ### Reject: block `git commit` on a red tree (PreToolUse on Bash)
 
 User's objection:
- Claude can sidestep this by bundling the additive change,
- the
+Claude can sidestep this by bundling the additive change,
+the
 consumer migration,
- and the deletion into one giant edit sweep.
- Final tree is
+and the deletion into one giant edit sweep.
+Final tree is
 green,
- commit passes,
- but there was never an additive-first checkpoint.
+commit passes,
+but there was never an additive-first checkpoint.
 
 ### Partially reject: PostToolUse `:lint` hook on Edit/Write
 
@@ -60,26 +60,26 @@ green,
 > `mise run //package/<path>:lint:types` manually after editing TypeScript.
 
 Extended idea:
- run `:lint` (not just `:lint:types`;
- user asked for oxlint too) on
+run `:lint` (not just `:lint:types`;
+user asked for oxlint too) on
 the edited package **plus all dependents** via pnpm workspace filter,
- so removing
+so removing
 logger from `module/es` immediately surfaces `ssg-test` typecheck errors.
 
 **Real value:
 ** catches refactor regressions mid-session.
 **Limitation:
 ** does not actually enforce commit sequencing.
- A careful edit sweep
+A careful edit sweep
 that updates both ends simultaneously stays green the whole time,
- never trips the
+never trips the
 hook,
- and still bundles into one commit.
- Same anti-pattern the commit-gate failed
+and still bundles into one commit.
+Same anti-pattern the commit-gate failed
 to prevent.
 
 So this is worth building,
- but must be scoped as "catch regressions" and not sold
+but must be scoped as "catch regressions" and not sold
 as "enforce git hygiene.
 "
 
@@ -87,11 +87,11 @@ as "enforce git hygiene.
 
 Small hook that prepends a one-line sequencing reminder when the user prompt
 contains extract / split / move / rename / refactor keywords.
- Advisory,
- not
+Advisory,
+not
 mechanical.
- Low complexity.
- Hits the exact situation where the mistake happens.
+Low complexity.
+Hits the exact situation where the mistake happens.
 
 ## Empirical findings (worth keeping)
 
@@ -117,9 +117,9 @@ Empirically verified in this repo (pnpm 11.0.0-rc.
 ### `:lint` task timings
 
 Repo deletes `.tsbuildinfo` on every `tsgo` invocation,
- so every measurement is
+so every measurement is
 cold-run.
- No warm/cold variance to reason about.
+No warm/cold variance to reason about.
 
 - Single package (`module/es` or `ssg-test`):
    ~1.2s wall.
@@ -137,14 +137,14 @@ cold-run.
 
 Running `:lint` on `module/es + 39 dependents` in parallel is well under the 12s
 full-workspace number.
- Perf is not a blocker,
- and there's no hidden slow-path on
+Perf is not a blocker,
+and there's no hidden slow-path on
 the first invocation of the session.
 
 ## Open question (unanswered)
 
 The user was asked:
- which direction to take?
+which direction to take?
 
 - Option A:
    build the PostToolUse hook,
@@ -159,7 +159,7 @@ The user was asked:
    treat the previous session as a one-off that self-corrected.
 
 User paused to sleep before answering.
- Resume here.
+Resume here.
 
 ## Critical files if we do implement
 
@@ -210,6 +210,6 @@ User paused to sleep before answering.
 
 The detailed plan file from the planning session lives at
 `~/.claude/plans/in-the-previous-session-zazzy-cupcake.md`.
- Still accurate for
+Still accurate for
 the hook-implementation details;
- just missing the final direction choice.
+just missing the final direction choice.

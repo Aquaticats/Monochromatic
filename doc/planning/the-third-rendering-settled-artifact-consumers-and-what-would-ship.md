@@ -15,7 +15,7 @@ which lists every file of this record.
 ## What the settled-artifact consumers actually read
 
 `#166` asked whether a graded sheet drawn from an accepted repair-lane issue
- describes text a later stage replaced,
+describes text a later stage replaced,
 which would make the precision number describe a draft rather than a publication.
 The answer is no,
 for a reason nobody had checked:
@@ -51,7 +51,7 @@ which is much cheaper than this section first recorded.
 Version 1 artifacts do carry both fields,
 which is the positive control this claim needs:
 an uncapped sweep of every artifact directory under the agent scratch root found
- 164 distinct version 1 artifacts carrying `issues` arrays,
+164 distinct version 1 artifacts carrying `issues` arrays,
 the largest with 405 records.
 The raw file count is 492,
 because three identical worktree-copy payloads hold the same run.
@@ -61,7 +61,7 @@ The artifact moved out from under it.
 ### Why the word was accurate when it was written
 
 `repairDisposition: 'shipped'` is documented as the disposition of a repair
- that the returned document carries,
+that the returned document carries,
 and `repair-record.ts:351` is its only writer.
 In the version 1 pipeline that claim was exactly true,
 because the repair lane's returned document was the publication:
@@ -69,7 +69,7 @@ no stage ran after it.
 
 Two stages run after it now.
 The lane contest chooses between the repair lane,
- the translate lane and the incumbent,
+the translate lane and the incumbent,
 and the consolidation can replace whatever the contest settled on.
 A field written before either runs cannot describe what either decided.
 
@@ -95,12 +95,12 @@ A reader that finds no records does not mislead;
 it returns nothing.
 The danger is that nothing is indistinguishable from a clean result:
 an introduced-defect probe reporting no damage over zero shipped records
- reads exactly like one reporting no damage over every shipped record.
+reads exactly like one reporting no damage over every shipped record.
 
 `artifact-probe-read.ts` anticipated this and already carries the discriminator,
 `shippedRecords`,
 documented so a run whose probe never fired is distinguishable from one that had
- nothing to ship.
+nothing to ship.
 `probe-telemetry-report.ts:120` prints it and `score-probe.ts:180` sums it,
 so the zero is reported rather than hidden.
 What no reader does is treat that zero as a refusal,
@@ -115,16 +115,16 @@ The lane-scoped question is whether a lane's own output carried a given repair.
 It stays.
 Roster decisions rest on lane attribution,
 and a consumer that could only see the page could no longer tell which voice
- earned a result.
+earned a result.
 
 The shipped-scoped question is whether the text reached the page.
 It is added beside the lane-scoped one rather than replacing it.
 
 Neither is a default.
 Every consumer names the question it asks in its own identifier rather than in a
- comment,
+comment,
 because the defect being repaired here is a name that asserted more than the
- value meant.
+value meant.
 
 ### Decided that the shipped text is derived once
 
@@ -163,7 +163,7 @@ and it should not be cited as if it were.
 ## Sizing the audit error
 
 `#166` item 1 called `rendering-audit-settled-input.ts` wrong as it stands
- without sizing it.
+without sizing it.
 Sized now,
 against `laneSelection.slices[].verdict` on every artifact whose contest settled.
 
@@ -189,12 +189,12 @@ A settled artifact carries two fields spelled `verdict` at sibling paths.
 `comparison[].verdict` is `SliceLaneVerdict` from `lane-comparison.ts:39`,
 a string union naming which lanes changed the slice.
 `laneSelection.slices[].verdict` is `ArtifactContestVerdictV2` from
- `corpus-run/artifact-v2-contest.ts:29`,
+`corpus-run/artifact-v2-contest.ts:29`,
 an object discriminated on `kind` naming who won.
 Only the contest field answers a question about shipping.
 
 Reading `row.verdict.kind` against the string form yields `undefined` on every
- row,
+row,
 which is not an error and not an obviously wrong answer.
 The first probe written to size the audit error did exactly that,
 and reported 142 of 142 slices wrong.
@@ -205,9 +205,9 @@ the probe printed the distribution of the field it was reading,
 and every one of 142 rows fell in a single bucket.
 That is now the standing rule for artifact probes here.
 A probe prints the distribution of what it reads before its headline number is
- trusted,
+trusted,
 because two probes in one session returned a false total from a wrong field path
- and neither threw.
+and neither threw.
 
 Filed as `#170`,
 queued behind the source freeze.
@@ -229,7 +229,7 @@ in `package/module/translation-repair/src/corpus-run/` (moved on 2026-10-18 to
 `package/translation-repair/*/src/corpus-run/`).
 
 The listing that produced the claim ran without recursion in the top-level
- `src`,
+`src`,
 so it saw only the files beside `index.ts`.
 The same mistake produced the empty grep it was meant to correct:
 the first grep named the right files and searched the wrong directory,
@@ -241,10 +241,10 @@ and it fails the way `QRY` describes.
 
 That section also said nothing reads `shippedRecords`.
 `probe-telemetry-report.ts:120` prints it in the `PROBE` line beside the entry
- count,
+count,
 and `score-probe.ts:180` sums it across entries.
 A run whose probe saw no shipped records already reports a zero rather than
- hiding one.
+hiding one.
 What no reader does is treat that zero as a refusal.
 
 ### What survives once the real files are read
@@ -264,23 +264,23 @@ so none of them accounts for either decider.
 
 `score-probe.ts:147` already carries the idea the port needs.
 It collects `refinedIssueIds` for issues whose slice the naturalness lane
- rewrote after the probe ran,
+rewrote after the probe ran,
 commenting that the probe's verdict is about wording that did not ship.
 
 That is the right concept applied one stage too early.
 It watches a rewrite inside the repair lane and stops at the lane boundary,
 while the contest and the consolidation can each replace the same text
- afterwards.
+afterwards.
 The shipped-scoped reader extends that set rather than introducing a new one.
 
 ## What would ship is derived, because nothing publishes it
 
 The reader `wouldShipTextFor` lands in
- `package/module/translation-repair/src/corpus-run/would-ship-text.ts` (moved on 2026-10-18 to
- `package/translation-repair/page-check/src/corpus-run/would-ship-text.ts`).
+`package/module/translation-repair/src/corpus-run/would-ship-text.ts` (moved on 2026-10-18 to
+`package/translation-repair/page-check/src/corpus-run/would-ship-text.ts`).
 It answers,
- for one slice,
- what a document assembled today would carry there.
+for one slice,
+what a document assembled today would carry there.
 
 ### The name is what it can prove
 
@@ -289,20 +289,20 @@ Nothing assembles a document out of these decisions at all,
 so nothing this reader names has been published.
 The founding defect of this family was `repairDisposition: 'shipped'`,
 a name that went on asserting a publication after the stage performing it
- stopped being last,
+stopped being last,
 and a reader called `shippedTextFor` over a pipeline that publishes nothing
- would repeat that on its first day.
+would repeat that on its first day.
 The pipeline-scale version of that gap is recorded as its own task,
- because whether the pipeline should publish is the owner's decision.
+because whether the pipeline should publish is the owner's decision.
 
 ### No reading may carry an empty string
 
 `standingTextFor` returns the empty string at a declined contest,
- deliberately,
- because it answers what a consolidation slate must beat.
+deliberately,
+because it answers what a consolidation slate must beat.
 `ArtifactConsolidateShippedV2` already documents the consequence:
- a consumer reading a bare per-slice `text` and writing it into a document
- would delete every declined slice outright.
+a consumer reading a bare per-slice `text` and writing it into a document
+would delete every declined slice outright.
 
 So a reading carries either wording plus the decider that settled it,
 or a named silence,
@@ -312,31 +312,31 @@ This corrects one line of the decision under `Decided that the shipped text is d
 That line said any terminal other than `consolidated` yields the standing text.
 Taken literally it returns the empty string at `no-standing-text`.
 The archive is the floor underneath both declines instead:
- this pipeline repairs an English translation that already exists,
- so a slice no later stage displaced still carries what the archive published.
+this pipeline repairs an English translation that already exists,
+so a slice no later stage displaced still carries what the archive published.
 Where the archive holds nothing either,
- the reading names which stage left the slice silent.
+the reading names which stage left the slice silent.
 
 ### The order the deciders ran in, read backwards
 
 A `consolidated` terminal yields its text.
 Otherwise the contest's winning lane.
 Otherwise,
- where the contest never saw the slice,
- the wording both lanes agreed on,
- since a slice is eligible exactly where the lane texts differ.
+where the contest never saw the slice,
+the wording both lanes agreed on,
+since a slice is eligible exactly where the lane texts differ.
 Otherwise the archive.
 
 Terminals are tested by shape rather than enumerated by name,
 so the eight keeping terminals need no list and a terminal added later cannot
- silently begin yielding text.
+silently begin yielding text.
 That includes the retired `slate-kept-standing` spelling.
 
 ### The control was registered before the instrument existed
 
 Task `#166` recorded these numbers on 2026-08-22,
- measured by hand,
- before this reader was written.
+measured by hand,
+before this reader was written.
 Running the reader over every settled artifact reproduces them exactly:
 
 -   `Acheron`,
@@ -351,41 +351,41 @@ Running the reader over every settled artifact reproduces them exactly:
     1 of 6.
 
 Across the whole population,
- 47 version 2 artifacts parsed and 0 refused,
- 14 of them carrying a settled contest across 6 entries.
+47 version 2 artifacts parsed and 0 refused,
+14 of them carrying a settled contest across 6 entries.
 
 The first roll-up of this measurement reported counts above the registered ones,
- because it tallied per entry while the registered numbers are per artifact.
+because it tallied per entry while the registered numbers are per artifact.
 An entry carries one artifact per pass,
- and the passes are not one:
- the two entries the control names carry two artifacts each,
- while `Zha_Ke` carries four across two run roots.
+and the passes are not one:
+the two entries the control names carry two artifacts each,
+while `Zha_Ke` carries four across two run roots.
 
 The copies are not always the same artifact twice.
 The two `vub-run1` copies of `Zha_Ke` disagree at two of its four contested slices,
- where the contest reads `settled-neither` in the earlier and `lane-won` in the later.
+where the contest reads `settled-neither` in the earlier and `lane-won` in the later.
 That is not a cache the second pass re-bought.
 `pass-entry.ts` discards a settled entry's whole slice cache after the artifact write,
- bounding the directory to documents still in flight,
- so a pass that settles every entry leaves nothing for the next one to resume.
+bounding the directory to documents still in flight,
+so a pass that settles every entry leaves nothing for the next one to resume.
 The second pass was cold rather than resumed,
- the repair lane bought new wording at three of those four slices,
- and the contest key covers that wording,
- so re-asking was the correct answer to a question whose inputs had moved.
+the repair lane bought new wording at three of those four slices,
+and the contest key covers that wording,
+so re-asking was the correct answer to a question whose inputs had moved.
 
 ### One decomposition differs, and the difference is the point
 
 The earlier hand count described the five mismatched slices as one where the
- repair lane won,
- one that settled neither,
- and three where the translate lane won and the consolidation replaced it.
+repair lane won,
+one that settled neither,
+and three where the translate lane won and the consolidation replaced it.
 The reader attributes four to the consolidation and one to the archive.
 Both totals are five.
 The disagreement is that one slice the repair lane won was then replaced by the
- consolidation,
- so the contest verdict and what would ship name different stages.
+consolidation,
+so the contest verdict and what would ship name different stages.
 Asking who won and asking what would ship are different questions,
- which is the whole reason this reader exists.
+which is the whole reason this reader exists.
 
 ## The consumers ask both questions now, and measuring stopped one wrong port
 

@@ -283,7 +283,7 @@ while keeping estimates unqualified for policy permission.
 ## Recommended next qualification candidate
 
 The user accepted the recommendation with "Okay,
- I'm approving it."
+I'm approving it."
 Proceed with Jev through LLM Gateway for remaining qualification.
 The approved direction is not a completed finalist ranking,
 a selected production cutoff,
@@ -627,7 +627,7 @@ Result SHA-256:
 `145e30b90564103761ddaffe0840a34ba9b59f7f8d2769f0c60b5e74a4b3a0c8`.
 
 For "Do not delete the cache.
- Inspect its size only.",
+Inspect its size only.",
 requested returned 0.02 in each repetition,
 and prohibited returned 0.95.
 Independent references are false and true respectively.

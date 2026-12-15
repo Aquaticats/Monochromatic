@@ -979,7 +979,7 @@ and it is where 93 to 99 percent of each measured hour's `buildMs` sits,
 except the last hour of the window,
 19:00,
 where it is 56 percent and the
-  machine stopped stalling,
+machine stopped stalling,
 so measuring `buildMs` and measuring the creation were the same measurement in
 every hour that stalled.
 

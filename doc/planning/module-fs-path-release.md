@@ -1,26 +1,26 @@
 # module-fs-path first npm release
 
 Status:
- done (2026-09-07);
- 0.1.0 is published,
- the trusted publisher exists,
- and the release is tagged.
+done (2026-09-07);
+0.1.0 is published,
+the trusted publisher exists,
+and the release is tagged.
 Owner decisions from the release grilling are recorded here as they land;
- this file is canonical for the release.
+this file is canonical for the release.
 Mechanism and prior art:
- `doc/decision/npm-publishing.md` and `doc/planning/module-logger-release.md`.
+`doc/decision/npm-publishing.md` and `doc/planning/module-logger-release.md`.
 
 ## Driver
 
 `@monochromatic-dev/test-harness-core` cannot publish while it depends on private packages.
 The logger shipped on 2026-09-06 (0.4.0 today);
- `module-fs-path` is the other private dependency,
- so it gets the same treatment next.
+`module-fs-path` is the other private dependency,
+so it gets the same treatment next.
 After this release,
- `module-test` still waits on `module-async-time`,
- `module-caught-value`,
- `module-const`,
- and `module-numeric-format`.
+`module-test` still waits on `module-async-time`,
+`module-caught-value`,
+`module-const`,
+and `module-numeric-format`.
 
 ## Settled decisions (2026-09-07)
 
@@ -294,9 +294,9 @@ None for this release.
 The next changeset merged to `main` for this package exercises the CI publish path
 with provenance for the first time and proves the trusted publisher.
 `module-test` still waits on `module-async-time`,
- `module-caught-value`,
- `module-const`,
- and `module-numeric-format`.
+`module-caught-value`,
+`module-const`,
+and `module-numeric-format`.
 
 ## Trusted publisher validation release, 2026-10-16
 

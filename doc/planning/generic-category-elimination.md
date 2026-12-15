@@ -1,37 +1,37 @@
 # Plan: eliminate generic package categories
 
 Status:
- grilling in progress (started 2026-10-29),
- executing per category as each category's mapping settles.
+grilling in progress (started 2026-10-29),
+executing per category as each category's mapping settles.
 
 ## Request
 
 The user asked to eliminate these first-level categories under `package/`:
 `cli`,
- `module`,
- `shim`,
- `stub`,
- `build-tool`,
- `dev-script`,
- `desktop-app`,
- `desktop-daemon`,
- `rust-module`,
- `webapp-productivity`,
- `git`.
+`module`,
+`shim`,
+`stub`,
+`build-tool`,
+`dev-script`,
+`desktop-app`,
+`desktop-daemon`,
+`rust-module`,
+`webapp-productivity`,
+`git`.
 Reason given:
- the words are too generic,
- and products should be owned by a product category.
+the words are too generic,
+and products should be owned by a product category.
 
 This supersedes the "keep broad utility buckets broad" decision
 (Rule 4 and the `module`,
- `dev-script`,
- `shim`,
- `stub` entries)
+`dev-script`,
+`shim`,
+`stub` entries)
 in [the package category rebalance plan](package-category-rebalance.md).
 That plan's other rules still apply:
- category means ownership boundary,
- exactly `package/<category>/<project>`,
- adapter to core to neutral utility dependency direction.
+category means ownership boundary,
+exactly `package/<category>/<project>`,
+adapter to core to neutral utility dependency direction.
 
 ## Decisions
 
@@ -39,14 +39,14 @@ That plan's other rules still apply:
 
 Only the eleven listed categories for now.
 `config`,
- `mcp`,
- `test-fixture`,
- `linter`,
- `runtime-error`,
- and `learning` were offered;
+`mcp`,
+`test-fixture`,
+`linter`,
+`runtime-error`,
+and `learning` were offered;
 the user will handle them later.
 Consequence:
- a product cluster created here may start without its members from those categories
+a product cluster created here may start without its members from those categories
 (for example `mvm` gets `cli` now while `mcp/mvm` stays until the later wave).
 
 ### Product versus host
@@ -61,27 +61,27 @@ Host categories outside the eleven are out of scope for this wave.
 
 A library moves into the product that is its main consumer.
 With no main consumer,
- it joins a domain family category (for example `async`,
- `test`).
+it joins a domain family category (for example `async`,
+`test`).
 It becomes its own category only when no family fits.
 
 ### Project names
 
 The second segment is an artifact role:
- `core` (library),
- `cli`,
- `mcp`,
- `app`,
- `daemon`,
- `plugin-*`,
- `fixture-*`,
- `variant-*`.
+`core` (library),
+`cli`,
+`mcp`,
+`app`,
+`daemon`,
+`plugin-*`,
+`fixture-*`,
+`variant-*`.
 A language suffix (`core-ts`,
- `core-rust`) appears only when two implementations coexist.
+`core-rust`) appears only when two implementations coexist.
 Never repeat the product name (`package/done/done`).
 npm names follow the path per `AGENTS.md` rule SGD;
 Rust crate names stay unchanged,
- as in [the singular dir name plan](singular-dir-name-invariant.md).
+as in [the singular dir name plan](singular-dir-name-invariant.md).
 
 ### Execution
 
@@ -139,11 +139,11 @@ Do not move these until the named session reports them idle.
 
 Uncommitted main-worktree changes owned by none of these peers:
 `toolchain.lock.json`,
- `mpm.managers.toml`,
- `mpm.packages.toml`,
- `.projenrc.ts`,
- `package/dev-script/file-enforcer/src/toolchain/plan.artifacts.ts`,
- `package/dev-script/file-enforcer/src/toolchain/plan.tools.ts`.
+`mpm.managers.toml`,
+`mpm.packages.toml`,
+`.projenrc.ts`,
+`package/dev-script/file-enforcer/src/toolchain/plan.artifacts.ts`,
+`package/dev-script/file-enforcer/src/toolchain/plan.tools.ts`.
 Leave them alone.
 
 ## Measured facts
@@ -228,9 +228,9 @@ full report and raw data in `~/temp/agent/package-category-elimination/blast-rad
 ## Per-category mapping
 
 Research reports:
- `~/temp/agent/package-category-elimination/` (`apps-and-tools.md`,
- `modules.md`,
- `blast-radius.md`).
+`~/temp/agent/package-category-elimination/` (`apps-and-tools.md`,
+`modules.md`,
+`blast-radius.md`).
 
 ### `cli` (settled 2026-10-29)
 
@@ -274,39 +274,39 @@ Research reports:
 ### `shim` and `stub` (settled 2026-10-29)
 
 All seven are owned by one mechanism (workspace dependency overrides),
- so they form one family:
+so they form one family:
 `shim/<name>` to `pnpm-override/shim-<name>`
- (`katex`,
- `node-domexception`,
- `proper-lockfile`,
- `readable-stream`,
- `ungap-structured-clone`)
+(`katex`,
+`node-domexception`,
+`proper-lockfile`,
+`readable-stream`,
+`ungap-structured-clone`)
 and `stub/<name>` to `pnpm-override/stub-<name>` (`silent`,
- `throwing`).
+`throwing`).
 The `link:` overrides in `pnpm-workspace.yaml` and the names in `.pnpmfile.mjs`,
- `.pnpmfile.policies.json`,
- and `.changeset/config.json` move in the same commit.
+`.pnpmfile.policies.json`,
+and `.changeset/config.json` move in the same commit.
 After the move,
- tell the translation-repair session so it can annotate its katex ledger lines.
+tell the translation-repair session so it can annotate its katex ledger lines.
 
 Published names (`shim-node-domexception`,
- `shim-ungap-structured-clone`,
- `stub-silent`,
- `stub-throwing`)
+`shim-ungap-structured-clone`,
+`stub-silent`,
+`stub-throwing`)
 rename with their paths.
 The user first said the task is only to move,
- then confirmed (2026-10-29) that deprecating the old names on npm is fine.
+then confirmed (2026-10-29) that deprecating the old names on npm is fine.
 So:
- after the user's manual first publish of each new name
- (trusted publishing needs it,
- `doc/decision/npm-publishing.md`),
- the old names get `npm deprecate` pointing to the new ones;
- the user runs the npm-authenticated steps.
+after the user's manual first publish of each new name
+(trusted publishing needs it,
+`doc/decision/npm-publishing.md`),
+the old names get `npm deprecate` pointing to the new ones;
+the user runs the npm-authenticated steps.
 Nothing is paused.
 
 ### `webapp-productivity`,
- `desktop-daemon`,
- `build-tool` (settled 2026-10-29)
+`desktop-daemon`,
+`build-tool` (settled 2026-10-29)
 
 - `webapp-productivity/done` to `done/app`;
   `webapp-productivity/done-postcss` to `done/variant-postcss`.
@@ -324,8 +324,8 @@ Nothing is paused.
 ### `git` (settled 2026-10-29)
 
 `git/executable` to `git-executable/core`:
- nothing in `git-policy` imports it,
- and finding the real git binary is useful to any repo tool.
+nothing in `git-policy` imports it,
+and finding the real git binary is useful to any repo tool.
 
 ### `module` and `rust-module` (settled 2026-10-29)
 
@@ -347,7 +347,7 @@ Rules the user set in this round:
    a single-library product uses `core`.
 
 Mapping (sidecars follow their subject,
- for example `logger.fuzz` to `logger/core.fuzz`):
+for example `logger.fuzz` to `logger/core.fuzz`):
 
 - Own products with leaf `core`:
    `logger`,
@@ -479,71 +479,71 @@ Publishing consequences:
 These batches run after the `cli` batch lands.
 
 The uncommitted toolchain refactor in main
- (`file-enforcer/src/toolchain`,
- `toolchain.lock.json`,
- `mpm.*.toml`,
- `.projenrc.ts`,
- `pnpm-workspace.yaml`,
- `pnpm-lock.yaml`,
- two `dsh-plugin` manifests)
+(`file-enforcer/src/toolchain`,
+`toolchain.lock.json`,
+`mpm.*.toml`,
+`.projenrc.ts`,
+`pnpm-workspace.yaml`,
+`pnpm-lock.yaml`,
+two `dsh-plugin` manifests)
 belongs to the user,
 who allowed committing it as-is so the batch can regenerate the lockfile.
 
 Correction:
- commit `56178d85ed` says it holds the user's toolchain refactor,
- but only `src/toolchain/plan.artifacts.ts` and `plan.tools.ts` do;
- the other 25 files are an accidental oxlint autofix from the `monochromatic-fb` session
- (a corrective GitHub commit comment is posted).
+commit `56178d85ed` says it holds the user's toolchain refactor,
+but only `src/toolchain/plan.artifacts.ts` and `plan.tools.ts` do;
+the other 25 files are an accidental oxlint autofix from the `monochromatic-fb` session
+(a corrective GitHub commit comment is posted).
 Known break the user chose to fix later:
- `package/dev-script/file-enforcer/src/toolchain/update.ts:632-633` TS7006
- fails that package's `lint:types`;
- batch verification treats this as preexisting.
+`package/dev-script/file-enforcer/src/toolchain/update.ts:632-633` TS7006
+fails that package's `lint:types`;
+batch verification treats this as preexisting.
 That package moved to `package/file-enforcer/core` on 2026-10-29,
- in `592d78b143`,
- and the TypeScript core was deleted on 2026-10-31,
- in `e7b5130459`;
- `src/toolchain/update.ts` has no successor in the Rust rewrite (`package/file-enforcer/core-rust`),
- so the break it records cannot recur.
+in `592d78b143`,
+and the TypeScript core was deleted on 2026-10-31,
+in `e7b5130459`;
+`src/toolchain/update.ts` has no successor in the Rust rewrite (`package/file-enforcer/core-rust`),
+so the break it records cannot recur.
 
 `monochromatic-fb` released Rust crate moves after `fd0bd03540`.
 It also approved path-only edits in `check-mode.ts`,
- `cargo/catalog/*.ts`,
- `file-enforcer.config.ts`,
- `package/dev-script/file-enforcer/mise.toml`,
- `mise.no-env.toml`,
- `.github/workflows/advisory-core.yml`,
- and `rust-catalog.toml` comments,
+`cargo/catalog/*.ts`,
+`file-enforcer.config.ts`,
+`package/dev-script/file-enforcer/mise.toml`,
+`mise.no-env.toml`,
+`.github/workflows/advisory-core.yml`,
+and `rust-catalog.toml` comments,
 and wants a message when the move commit lands.
 `package/dev-script/file-enforcer/src/cargo/catalog/types.ts` is left out of the batch commit:
- `monochromatic-fb` commits its path edit together with its own fix.
+`monochromatic-fb` commits its path edit together with its own fix.
 
 ### Commit guard blocks the scanner rename
 
 The first batch commit was refused by `security/forbidden-strings`:
 renaming `package/cli/forbidden-strings` re-stages the scanner's own data,
- and 19 lines self-match
- (`data/builtin-rules.txt:118`,
- the vendored `data/betterleaks-default-config.toml`,
- `src/port-betterleaks-relaxations.ts:141`).
+and 19 lines self-match
+(`data/builtin-rules.txt:118`,
+the vendored `data/betterleaks-default-config.toml`,
+`src/port-betterleaks-relaxations.ts:141`).
 The policy has no escape hatch,
- and merges of pre-move branches would be refused the same way.
+and merges of pre-move branches would be refused the same way.
 User decision:
- teach the guard to skip scanning a path whose blob already exists in a parent commit's tree,
- then land the whole batch.
+teach the guard to skip scanning a path whose blob already exists in a parent commit's tree,
+then land the whole batch.
 That guard change is being built in a separate worktree;
 the staged batch waits in the main worktree index until it lands.
 Its notes for crate moves:
- `file-enforcer.config.ts` discovers crates via `package/*/*/Cargo.toml` and `package/*/*/*/Cargo.toml`;
- rewrite relative `path` dependencies and let the catalog sync re-derive versions;
- afterwards run `mise run sync:files`,
- `node package/dev-script/file-enforcer/src/cli.ts --check`,
- and `cargo metadata --locked --offline` per crate.
+`file-enforcer.config.ts` discovers crates via `package/*/*/Cargo.toml` and `package/*/*/*/Cargo.toml`;
+rewrite relative `path` dependencies and let the catalog sync re-derive versions;
+afterwards run `mise run sync:files`,
+`node package/dev-script/file-enforcer/src/cli.ts --check`,
+and `cargo metadata --locked --offline` per crate.
 
 ## Next action
 
 Every category's mapping is settled.
 Execution queue,
- in order:
+in order:
 
 1.   `cli` batch:
      staged in the main worktree index

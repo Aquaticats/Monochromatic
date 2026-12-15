@@ -51,38 +51,38 @@ placed where the stage is requested rather than where its roster is read.
 ### Options
 
 A.
- Drop critics from the translate path.
-    Pros:
+Drop critics from the translate path.
+Pros:
 cheapest;
 removes the blocking behaviour by removing the stage;
-    the judges already compare against the source.
-    Cons:
+the judges already compare against the source.
+Cons:
 loses the only stage that names WHY a passage is wrong,
 which is what
-    every grading sheet has been built on.
+every grading sheet has been built on.
 
 B.
- Keep critics as evidence for the judges,
+Keep critics as evidence for the judges,
 with every early return removed.
-    Pros:
+Pros:
 keeps the diagnosis and the sheets;
 judges get named defects rather
-    than only two texts.
-    Cons:
+than only two texts.
+Cons:
 pays for a stage whose output no longer decides anything,
 and the
-    numbers that would justify it do not exist until `#83` lands.
+numbers that would justify it do not exist until `#83` lands.
 
 C.
- Keep critics only where the incumbent is substantial,
+Keep critics only where the incumbent is substantial,
 and skip them where
-    it is thin.
-    Pros:
+it is thin.
+Pros:
 spends the calls where a critic can see something.
-    Cons:
+Cons:
 "substantial" is a threshold,
 which is the kind of number you
-    rejected when it was called a coverage ratio.
+rejected when it was called a coverage ratio.
 
 RANKING:
 B > A > C.

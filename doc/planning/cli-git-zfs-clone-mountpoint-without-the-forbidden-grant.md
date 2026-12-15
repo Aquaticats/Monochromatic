@@ -946,17 +946,17 @@ for one property whose value inheritance already gives.
 #### Set the property after creation with `ZFS_IOC_SET_PROP`
 
 The same `mountpoint` delegation is checked
-  (`zfs_check_settable`,
-  `zfs_secpolicy_setprop`),
-  so it fails for the same reason as A.
-  The design's existing fallback sentence
-  ("If the path refuses and inspection proves no clone exists,
-  create it without `props`,
-  then set the local property with `ZFS_IOC_SET_PROP`",
-  "Add and Git registration" item 3)
-  covers the local desired-state user property,
-  whose permission `userprop` is granted,
-  not `mountpoint`.
+(`zfs_check_settable`,
+`zfs_secpolicy_setprop`),
+so it fails for the same reason as A.
+The design's existing fallback sentence
+("If the path refuses and inspection proves no clone exists,
+create it without `props`,
+then set the local property with `ZFS_IOC_SET_PROP`",
+"Add and Git registration" item 3)
+covers the local desired-state user property,
+whose permission `userprop` is granted,
+not `mountpoint`.
 
 ## What a person or `zfs mount -a` does with a clone before the handler attaches
 

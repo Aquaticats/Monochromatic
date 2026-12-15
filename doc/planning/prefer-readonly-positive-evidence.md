@@ -1,13 +1,13 @@
 # Separate readonly replacement evidence from unresolved effect auditing
 
 Status:
- proposal from the investigation of [issue #422](https://github.com/Aquaticat/Monochromatic/issues/422).
+proposal from the investigation of [issue #422](https://github.com/Aquaticat/Monochromatic/issues/422).
 
 Investigated:
- 2026-08-13.
+2026-08-13.
 
 Scope:
- `package/oxlint-plugin/prefer-readonly-parameter-type` and its shared Oxlint configuration.
+`package/oxlint-plugin/prefer-readonly-parameter-type` and its shared Oxlint configuration.
 
 ## Question
 
@@ -94,7 +94,7 @@ It also skips template functions because all instantiations cannot be known
 ([documentation](https://clang.llvm.org/extra/clang-tidy/checks/misc/const-correctness.html)).
 
 Clang's `readability-non-const-parameter` check states that it warns only
- when constness makes the function interface safer.
+when constness makes the function interface safer.
 It withholds a warning when nested pointer writes could make the const declaration misleading
 ([documentation](https://clang.llvm.org/extra/clang-tidy/checks/readability/non-const-parameter.html)).
 Both checks prefer reduced recall over an unproved const replacement.
@@ -121,7 +121,7 @@ when configured,
 observed property modification
 ([documentation](https://eslint.org/docs/latest/rules/no-param-reassign)).
 JetBrains' `AssignmentToMethodParameter` similarly reports assignment or modification
- and supplies a local-variable rewrite
+and supplies a local-variable rewrite
 ([documentation](https://www.jetbrains.com/help/inspectopedia/AssignmentToMethodParameter.html)).
 These inverse rules report positive mutation evidence rather than unresolved possibilities.
 
@@ -133,7 +133,7 @@ and report stale suppression entries for pruning
 ([documentation](https://eslint.org/docs/latest/use/suppressions)).
 If this project retains an acceptance mechanism,
 a site-specific manifest with stable fingerprints
- and stale-entry enforcement is stronger than unstructured inline prose.
+and stale-entry enforcement is stronger than unstructured inline prose.
 It is still weaker than not producing a nonactionable preference finding.
 
 ## Prototype measurement
@@ -197,7 +197,7 @@ not a cross-environment release reproduction.
 
 The four `super(..., { cause })` sites pass a primitive message and a fresh ordinary options object.
 ECMA-262 specifies that `InstallErrorCause` reads `cause` from the options object and installs the value
- as a data property on the new Error.
+as a data property on the new Error.
 It does not inspect the cause value
 ([specification](https://tc39.es/ecma262/2026/multipage/fundamental-objects.html#sec-installerrorcause)).
 
@@ -353,7 +353,7 @@ Do not say “or accept it” unless the message links to the exact acceptance m
   and warning volume can normalize ignoring output.
 
 Ranking:
- split > narrow > manifest > warning.
+split > narrow > manifest > warning.
 Splitting beats narrowing because it preserves the uncertainty audit under an sound name.
 Narrowing beats a manifest because positive evidence avoids exception debt.
 A manifest beats a blanket warning because each accepted site is explicit and can become stale.

@@ -4627,11 +4627,11 @@ audit exists in [Candidate ledger](#candidate-ledger).
 81. redoubtful 0.0.1 (sandbox runner, not a parser)
 ```
 
-  No new parser candidate came from the rows the first version did not read:
-  `padlock-cli` is the
-  padlock analyzer's command,
-  and the remaining rows are eBPF tooling and unrelated crates,
-  tagged as such in the listing.
+No new parser candidate came from the rows the first version did not read:
+`padlock-cli` is the
+padlock analyzer's command,
+and the remaining rows are eBPF tooling and unrelated crates,
+tagged as such in the listing.
 - Class 2,
   the repository host,
   the queries at schedule items 4,

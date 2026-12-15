@@ -1,7 +1,7 @@
 # Nadle task-execution pilot and comparison
 
 Purpose:
- the user directed "Pilot and compare with <https://nadle.dev/> first"
+the user directed "Pilot and compare with <https://nadle.dev/> first"
 before choosing the task-slice contract,
 so this measures Nadle 0.6.1 against the same parity gates as
 [`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md)
@@ -9,7 +9,7 @@ and compares both with the selected owner,
 meow.
 
 Status:
- pilot complete,
+pilot complete,
 comparison complete,
 contract choice still open.
 
@@ -52,7 +52,7 @@ the whole vocabulary would become dash names
 which also removes the `:` separator's ambiguity
 (`packages/kernel/src/task-identifier.ts:4-12` splits references on the last colon).
 Cost:
- every task name,
+every task name,
 the 603 measured `depends` edges,
 `CM5` addressing,
 README and CI call sites,
@@ -140,7 +140,7 @@ Everything ran under the spaced fixture path,
 so "paths containing spaces" passes.
 
 One CLI hazard:
- ambiguous names autocorrect across workspaces
+ambiguous names autocorrect across workspaces
 (`app-test2` silently resolved to `root:app-test`,
 with the mapping printed).
 CI should pass exact ids.
@@ -240,7 +240,7 @@ Risks:
   but the migration cost is unmeasured.
 
 Next action:
- the contract is a flagged choice;
+the contract is a flagged choice;
 adoption waits for explicit acceptance and would reopen the vet
 for the chosen candidate.
 The four disposable probes the user then directed

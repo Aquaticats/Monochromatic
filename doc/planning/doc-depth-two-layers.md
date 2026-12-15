@@ -15,16 +15,16 @@ This is a plan,
 not an execution.
 Nothing under `doc/` has been moved by this document.
 It prepares the migration that makes every tracked file under `doc/` sit at
- `doc/<layer1>/<layer2>/<file>`,
- records the assumptions the request leaves open,
- and carries a decision tree that resolves to a complete execution plan
- whichever branch is picked at review time.
+`doc/<layer1>/<layer2>/<file>`,
+records the assumptions the request leaves open,
+and carries a decision tree that resolves to a complete execution plan
+whichever branch is picked at review time.
 
 The request,
 in its own words:
- move `doc/troubleshooting/optique-readonly-argument-effects.md` to
- `doc/troubleshooting/optique/readonly-argument-effects.md`,
- and do the same for every file under `doc/`.
+move `doc/troubleshooting/optique-readonly-argument-effects.md` to
+`doc/troubleshooting/optique/readonly-argument-effects.md`,
+and do the same for every file under `doc/`.
 Acceptance of this plan is what unlocks the migration (rule `DRR`).
 
 ## What the invariant says
@@ -46,7 +46,7 @@ The example fixes three things:
 
 The invariant this plan targets,
 stated once:
- every tracked file under `doc/` matches `doc/*/*/file`,
+every tracked file under `doc/` matches `doc/*/*/file`,
 with no file deeper.
 
 ## Measured inventory
@@ -73,7 +73,7 @@ measured as `git ls-files doc/ | awk -F/ '{print NF-1}'`:
      This is over-deep under a strict reading.
 
 Families at one directory layer
- (`git ls-files doc/ | awk -F/ 'NF-1==2 {print $2}' | sort | uniq -c`):
+(`git ls-files doc/ | awk -F/ 'NF-1==2 {print $2}' | sort | uniq -c`):
 
 -  troubleshooting 727,
    planning 436,
@@ -252,7 +252,7 @@ Say so at review.
 
 The request's example is ambiguous in one place:
 `optique` is a single-word
- subject,
+subject,
 so "first hyphen segment" and "longest subject prefix" agree on it.
 They disagree on 2,095 other hyphenated names.
 Worked examples use real files.
@@ -295,7 +295,7 @@ yields 553 target directories,
 
 Split at the longest known subject prefix;
 bare or sentence-style names fall
- back to whole-stem directory with a `README.md` leaf.
+back to whole-stem directory with a `README.md` leaf.
 
 -  `doc/planning/translation-repair-package-split.md`
      to `doc/planning/translation-repair/package-split.md`.
@@ -311,10 +311,10 @@ Pros:
 keeps subjects whole,
 matches the request on its example,
 one curated
- table covers the 20 dominant prefixes.
+table covers the 20 dominant prefixes.
 Cons:
 the table needs curation and a maintenance rule for new subjects;
- sentence-style audit names still become one-file directories.
+sentence-style audit names still become one-file directories.
 
 ### Option C, whole-stem directory for everything
 
@@ -330,15 +330,15 @@ collision-free.
 Cons:
 contradicts the request's leaf shape,
 turns all 2,154 files into
- directories,
+directories,
 and re-creates exactly the "directory holding one file" outcome
- `doc/philosophy/documentation.md` objected to.
+`doc/philosophy/documentation.md` objected to.
 
 ### Option D, subject table with first-segment fallback
 
 Option B's table,
 but unmatched names fall back to Option A rather than to a
- stem directory.
+stem directory.
 
 Pros:
 complete without inventing subjects for the tail.
@@ -348,12 +348,12 @@ keeps Option A's stop-word directories for 151 files.
 Ranking:
 B > D > A > C,
 because B and D agree on the 20 dominant subjects and
- part on the tail,
+part on the tail,
 where `the/critics-...` is worse than a stem directory,
- so B beats D;
+so B beats D;
 D beats A because the subject table fixes
- `translation-repair` and `cli-git` for 491 files where A alone garbles them;
- A beats C because C contradicts the request's example outright.
+`translation-repair` and `cli-git` for 491 files where A alone garbles them;
+A beats C because C contradicts the request's example outright.
 
 ### Leaf naming for bare stems
 
@@ -361,7 +361,7 @@ Once layer 2 exists,
 `bash.md` has no prefix to split.
 Options,
 with
- `doc/troubleshooting/bash.md` and its future sibling `bash-history.md`:
+`doc/troubleshooting/bash.md` and its future sibling `bash-history.md`:
 
 -  `README.md` leaf:
    `doc/troubleshooting/bash/README.md`,
@@ -381,12 +381,12 @@ with
 Ranking:
 `README.md` > self-named > `index.md` > curated parent,
 because
- `README.md` is this repo's established hub name and GitHub renders it when
- browsing the topic directory;
+`README.md` is this repo's established hub name and GitHub renders it when
+browsing the topic directory;
 self-named keeps `rg` basenames unique and
- keeps patch sidecars sharing their doc's stem;
+keeps patch sidecars sharing their doc's stem;
 `index.md` has no precedent
- here;
+here;
 curated parent reintroduces judgment the split rule already answered.
 
 ## Decision tree
@@ -407,7 +407,7 @@ Q10 enforcement   guard test | rule only
 Each question in `Decision tree` lists options,
 consequences,
 and the exact
- execution delta so any leaf resolves without re-planning.
+execution delta so any leaf resolves without re-planning.
 
 ### Q1, depth semantics
 
@@ -423,11 +423,11 @@ and the exact
 Execution delta:
 one `git mv` versus none;
 one line in the depth check
- (`NF != 4` versus `NF < 4`).
+(`NF != 4` versus `NF < 4`).
 Recommendation:
 exactly 2,
 matching the
- request's wording.
+request's wording.
 
 ### Q2, layer-2 naming
 
@@ -435,10 +435,10 @@ Options and ranking live in `Naming options for layer 2`.
 
 Execution delta:
 Option B needs a curated subject table (20 to 40 rows,
- derived from the measured prefix counts) checked into the mapping step;
- A and D run pure regex;
+derived from the measured prefix counts) checked into the mapping step;
+A and D run pure regex;
 C needs no table but rewrites every leaf to
- `README.md`.
+`README.md`.
 Recommendation:
 B.
 
@@ -449,19 +449,19 @@ Options and ranking live in `Leaf naming for bare stems`.
 Execution delta:
 only the 59 bare names change target;
 5 stems are
- sidecar groups (`oxlint.md` plus `oxlint.patch`),
+sidecar groups (`oxlint.md` plus `oxlint.patch`),
 and under `README.md`
- leaves both rename to `README.md` and `README.patch`,
+leaves both rename to `README.md` and `README.patch`,
 so the sibling rule
- in `doc/philosophy/documentation.md` survives either way.
+in `doc/philosophy/documentation.md` survives either way.
 Recommendation:
- `README.md`.
+`README.md`.
 
 ### Q4, family hubs
 
 The request says "every file",
 which literally includes the four
- `doc/<family>/README.md` hubs.
+`doc/<family>/README.md` hubs.
 
 -  Exempt hubs:
    hubs stay at `doc/<family>/README.md`,
@@ -476,15 +476,15 @@ which literally includes the four
 
 Execution delta:
 exempt means `DL1` keeps its hub clause and only spoke text
- changes;
+changes;
 relocate means `DL1` and root `README.md` links move and GitHub
- stops rendering a family landing page;
+stops rendering a family landing page;
 dissolve is a rewriting project of its
- own for 1,066 hub lines.
+own for 1,066 hub lines.
 Ranking:
 exempt > relocate > dissolve,
 because the
- hub is the map of the family,
+hub is the map of the family,
 not a spoke,
 and `DL1` already carves it out.
 
@@ -508,15 +508,15 @@ Two files sit directly in `doc/`.
 
 Execution delta:
 two target rows in the mapping plus their rewrite entries.
- Recommendation:
+Recommendation:
 attach to the sibling topic where one names the subject
- (secrets),
+(secrets),
 `doc/misc/<stem>/README.md` otherwise.
 
 ### Q6, dotted compound names
 
 `performance.build.md` sits beside `performance.md` in both `doc/todo/` and
- `doc/troubleshooting/`;
+`doc/troubleshooting/`;
 `performance.logging.bench.mjs` is a script sidecar.
 
 -  Split at the first separator,
@@ -533,20 +533,20 @@ Execution delta:
 pure mapping rule text.
 Ranking:
 split at first separator >
- stem directory > keep flat,
+stem directory > keep flat,
 because the first option turns the `performance.*`
- cluster into a topic directory with a hub,
+cluster into a topic directory with a hub,
 which is the hub-and-spoke model
- already in use;
+already in use;
 and it revises the "second dotted segment stays flat" line in
- `doc/philosophy/documentation.md` explicitly.
+`doc/philosophy/documentation.md` explicitly.
 
 ### Q7, existing topic directories
 
 13 directories hold the 176 conforming files,
 e.g.
- `doc/audit/tech-monorepo-manager-vet-2026-09-16/` (17 files),
- `doc/decision/ios-iphone-x-vet-report/` (19).
+`doc/audit/tech-monorepo-manager-vet-2026-09-16/` (17 files),
+`doc/decision/ios-iphone-x-vet-report/` (19).
 
 -  Keep names:
    they are already `doc/<family>/<topic>/<file>`.
@@ -557,17 +557,17 @@ e.g.
 
 Execution delta:
 zero moves versus roughly 200 more moves and one more
- collision surface.
+collision surface.
 Ranking:
 keep > normalize,
 because normalization buys
- naming taste and costs link churn in finished records.
+naming taste and costs link churn in finished records.
 
 ### Q8, reference rewriting
 
 `AGENTS.md` `WR6` governs moved identifiers in historical records:
 original
- text stays,
+text stays,
 an in-place note gives the current value and the move date.
 
 -  Rewrite-all:
@@ -599,29 +599,29 @@ an in-place note gives the current value and the move date.
 Execution delta:
 rewrite-all is one script pass;
 `WR6` hybrid adds a note
- pass over the historical families;
+pass over the historical families;
 the central-note variant bounds note
- volume.
+volume.
 Ranking:
 WR6 hybrid > rewrite-all,
 because `WR6` is binding and
- rewrite-all silently deletes the record of where things lived;
+rewrite-all silently deletes the record of where things lived;
 central note
- beats per-mention notes only where a record cites dozens of moved paths.
- One sub-question rides here:
+beats per-mention notes only where a record cites dozens of moved paths.
+One sub-question rides here:
 in historical records a Markdown link cannot
- both keep its old href and resolve.
+both keep its old href and resolve.
 Options:
 keep old href and add a note
- with the new path (`WR6` literal),
+with the new path (`WR6` literal),
 or fix the href and note the old path.
- Flagged as open question `OQ-1`.
+Flagged as open question `OQ-1`.
 
 Evidence archives stay frozen under every branch (assumption 8).
 The pinned
- GitHub blob URLs inside them (e.g.
- `blob/main/doc/audit/depot-source-identity-controls-2026-10-17.evidence.json`)
- will 404 after the move;
+GitHub blob URLs inside them (e.g.
+`blob/main/doc/audit/depot-source-identity-controls-2026-10-17.evidence.json`)
+will 404 after the move;
 the companion `.md` carries the note.
 
 ### Q9, batching
@@ -647,12 +647,12 @@ the companion `.md` carries the note.
 Execution delta:
 commit shape only,
 but it decides whether any commit leaves
- dangling cross-family links.
+dangling cross-family links.
 Ranking:
 atomic > per-family > two-wave,
 because
- atomic keeps every commit's link graph whole and matches the recorded
- precedent;
+atomic keeps every commit's link graph whole and matches the recorded
+precedent;
 two-wave leaves dangling links between waves.
 
 ### Q10, enforcement
@@ -670,15 +670,15 @@ Execution delta:
 one test file or none.
 Ranking:
 guard test > rule only,
- because depth is mechanically checkable while the philosophy doc's deferral
- covered placement taste,
+because depth is mechanically checkable while the philosophy doc's deferral
+covered placement taste,
 not arithmetic.
 
 ## Execution plan
 
 Phases are numbered for reference from the tree deltas;
 run them in order
- after acceptance.
+after acceptance.
 
 1.  Freeze the picks.
     Fill one row per question `Q1` to `Q10` in this doc's
@@ -841,7 +841,7 @@ each is answered by picking a branch.
 This file,
 `doc/planning/doc-depth-two-layers.md`,
 is itself one layer deep
- and migrates under its own plan:
+and migrates under its own plan:
 
 -  Option B:
    `doc/planning/doc-depth/two-layers.md`.

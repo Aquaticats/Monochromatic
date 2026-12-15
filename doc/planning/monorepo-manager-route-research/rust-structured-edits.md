@@ -1,7 +1,7 @@
 # Comment-preserving JSONC, TOML, and XML edits in Rust
 
 Merged into "Managed file editing" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17,
- where the user later dropped the untouched-bytes and CRLF rules defined here.
+where the user later dropped the untouched-bytes and CRLF rules defined here.
 Later troubleshooting docs corrected these readings,
 listed under "Research notes" in that design section:
 `jsonc-parser` defaults are a loose set rather than JSON5,
@@ -206,7 +206,7 @@ and the Biome JSON crates need three exact pins rather than seven.
 ### Incumbent guarantees
 
 TOML,
- from `module-toml-edit` and file-enforcer tests (Verified):
+from `module-toml-edit` and file-enforcer tests (Verified):
 
 - Unedited documents round-trip byte for byte (`TE/fixtures.unit.test.ts:75` over 91 fixtures),
    except that CRLF becomes LF (`package/toml-edit/core/README.md:39-46`).
@@ -241,7 +241,7 @@ TOML,
    `:41`).
 
 JSONC,
- from `module-jsonc-edit` (Verified):
+from `module-jsonc-edit` (Verified):
 
 - The write model is canonical,
    not splice:
@@ -267,7 +267,7 @@ JSONC,
    `:57`).
 
 XML,
- from file-enforcer (Verified):
+from file-enforcer (Verified):
 
 - Entries and options are found by decoded attribute values regardless of quote style,
    spacing,
@@ -696,7 +696,7 @@ All four leading crates are pure Rust and built statically without a C compiler 
    `quick-xml` and `roxmltree` declare `#![forbid(unsafe_code)]` (`src/lib.rs:47` and `src/lib.rs:17`).
 
 Stripped release sizes in bytes,
- and the increase over a baseline that reads a file and prints it (Verified by `ls -l` under `TGT/size/`):
+and the increase over a baseline that reads a file and prints it (Verified by `ls -l` under `TGT/size/`):
 
 - `x86_64-unknown-linux-musl`:
    baseline 300,920;
@@ -1259,7 +1259,7 @@ Repository Rust incumbents (Verified by `rg` over tracked `Cargo.toml` and `Carg
 ## Rankings
 
 Separate rankings,
- because each format is an independent choice (rule `QSP`).
+because each format is an independent choice (rule `QSP`).
 
 ### TOML
 

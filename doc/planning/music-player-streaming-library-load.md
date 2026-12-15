@@ -1,13 +1,13 @@
 # Streaming library load and a resume-persistence fix for the Android music player
 
 Status:
- implemented (production code and host-JVM tests landed;
- on-device verification is the remaining step,
- driven by the user).
+implemented (production code and host-JVM tests landed;
+on-device verification is the remaining step,
+driven by the user).
 Audience:
- someone seeing this product for the first time.
+someone seeing this product for the first time.
 It introduces the app,
- then proposes one focused change with two interlocking parts.
+then proposes one focused change with two interlocking parts.
 
 This revision folds in review feedback:
 the original plan was correct in shape but under-specified three real edge cases
@@ -23,8 +23,8 @@ This plan replaces that with a list that fills in as the scan discovers tracks,
 so you see music almost immediately.
 
 While investigating that,
- we found a second,
- separate bug:
+we found a second,
+separate bug:
 the app erases its own "resume where you left off" state on every launch.
 The two are caused by code in the same area and share one fix,
 so this plan folds them together.
@@ -63,25 +63,25 @@ plus A to Z pages for loose files at the root,
 plus a single catch-all page for digits and symbols.
 You tap a row to play it.
 The seek bar,
- volume slider,
- shuffle control,
- and repeat toggle sit above the track list
+volume slider,
+shuffle control,
+and repeat toggle sit above the track list
 and are usable at all times.
 
 The app remembers where you left off
 (the selected track,
- its playback position,
- and your volume,
- shuffle,
- and repeat settings)
+its playback position,
+and your volume,
+shuffle,
+and repeat settings)
 and restores that on the next launch.
 It also re-scans the source when you bring the app back to the foreground,
 so files added,
- removed,
- or renamed since last time self-correct.
+removed,
+or renamed since last time self-correct.
 
 For deeper background,
- see the existing notes:
+see the existing notes:
 
 - [Android port decision](../decision/music-player-android-port.md)
 - [Live-update rescan decision](../decision/music-player-live-update-rescan.md)
@@ -103,14 +103,14 @@ collects every track,
 sorts them,
 and only then hands the finished list to the screen.
 Until that finishes,
- the track area shows a spinner and nothing else.
+the track area shows a spinner and nothing else.
 On a real device with a library of about 3,600 tracks,
 the prior on-device logs showed that scan completing several seconds after launch.
 
 The user's framing:
 if the folder holds artists Ado,
- Bruno,
- and Charon,
+Bruno,
+and Charon,
 the screen should show each as it is read,
 not make you wait for the full scan before showing anything.
 
@@ -119,17 +119,17 @@ not make you wait for the full scan before showing anything.
 On every cold start,
 the saved "where you left off" state
 (selected track,
- position,
- volume,
- shuffle,
- repeat)
+position,
+volume,
+shuffle,
+repeat)
 is overwritten with blank defaults
 before it is ever read back.
 The library itself still loads,
 but the per-session resume is lost on each launch.
 
 This is an ordering bug,
- walked through under the "How resume state is persisted" heading.
+walked through under the "How resume state is persisted" heading.
 
 ## How the relevant parts work today
 
@@ -159,7 +159,7 @@ through one of three entry points:
   which preserves the currently playing track by its URI and does not show a loading state.
 
 The controller then rebuilds a single immutable snapshot,
- `PlayerUiState`,
+`PlayerUiState`,
 which Compose observes and repaints from.
 
 ### How the UI decides what to show
@@ -205,13 +205,13 @@ Two ordering details matter:
 ### How resume state is persisted
 
 The controller has a persist callback,
- `onPersist`,
+`onPersist`,
 invoked only at the end of `refresh()`
 (`PlayerController.kt:1684`).
 The service wires that callback in `onCreate`,
 and then,
- a few lines later,
- starts the load:
+a few lines later,
+starts the load:
 
 ```kotlin
 // package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlaybackService.kt
@@ -221,10 +221,10 @@ ensureLibraryLoaded()                      // line 527
 ```
 
 `ensureLibraryLoaded` sets `libraryLoaded = true`,
- then calls `controller.beginLoad()`,
+then calls `controller.beginLoad()`,
 which sets the loading flag and repaints.
 That repaint fires `onPersist`,
- which calls `saveSession()`:
+which calls `saveSession()`:
 
 ```kotlin
 // package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PlaybackService.kt
@@ -236,8 +236,8 @@ fun saveSession() {
 
 At that instant the controller is still empty,
 so `currentSession()` reports nothing selected,
- position zero,
- and default volume.
+position zero,
+and default volume.
 `SessionStore.save` writes those blanks unconditionally,
 erasing the real saved values.
 Only after the multi-second scan does the load coroutine call `SessionStore.load`,
@@ -246,17 +246,17 @@ so the restore restores nothing.
 
 The guard's intent is right:
 do not save before a library is loaded,
- so startup cannot overwrite a good session.
+so startup cannot overwrite a good session.
 But `libraryLoaded` flips at load start,
- not at load delivery,
+not at load delivery,
 so the guard passes too early to protect anything.
 
 ### Which fields persist, and how (audit)
 
 `onPersist` fires only from `refresh()`,
- and not every change calls `refresh()`.
+and not every change calls `refresh()`.
 This matters for the mid-load cases,
- so it is spelled out:
+so it is spelled out:
 
 - Selected track:
    persists when you tap a row
@@ -279,21 +279,21 @@ This matters for the mid-load cases,
 The takeaway used below:
 the terminal restore cannot assume "the user changed nothing during the load",
 because the controls were live,
- and a mid-load volume change in particular leaves no `onPersist` trace.
+and a mid-load volume change in particular leaves no `onPersist` trace.
 
 ## The plan
 
 ### Part one: stream the cold-start load
 
 Make the scan emit the library in growing,
- already-sorted batches
+already-sorted batches
 instead of one final list.
 Each source gains an optional progress callback;
 when it has accumulated a threshold of new tracks (around 128),
 it sorts what it has so far and emits that.
 
 The emit decision is one shared,
- count-based gate.
+count-based gate.
 Tracking the last emitted size is what keeps it from firing on every iteration after the first threshold:
 
 ```kotlin
@@ -312,11 +312,11 @@ not only between directories.
 This is a correction to the first draft.
 
 The MediaStore source reads one cursor,
- so the gate goes inside that cursor loop.
+so the gate goes inside that cursor loop.
 
 The SAF source walks directories,
- and each directory's rows are read inside a helper,
- `scanDirectory`,
+and each directory's rows are read inside a helper,
+`scanDirectory`,
 which today swallows exceptions.
 Emitting only between directories (the first draft's approach) would not stream a flat library
 or a single large artist folder at all,
@@ -352,13 +352,13 @@ it adopts the new track set,
 re-points the playing track by its URI if one is set,
 leaves the loading flag untouched,
 and does not touch shuffle,
- repeat,
- or volume.
+repeat,
+or volume.
 A subtle point makes this safe:
 on a cold start nothing is selected until you tap a row,
 and a row you can tap is,
- by definition,
- already discovered,
+by definition,
+already discovered,
 so it is present in every later batch.
 The "track is gone" branch in `reconcileLibrary` therefore never fires on a real selection during streaming.
 
@@ -380,9 +380,9 @@ fun saveSession() {
 
 `libraryLoaded` stays as it is for its other jobs
 (keeping the load to a single run,
- and gating the foreground re-scan).
+and gating the foreground re-scan).
 Now `beginLoad`'s repaint,
- and every streaming batch's repaint,
+and every streaming batch's repaint,
 find `sessionRestored` still false and skip the write,
 so the saved session survives untouched until it is read.
 
@@ -406,7 +406,7 @@ controller.beginLoad()                  // isLoading = true; repaint
 ```
 
 When the scan finishes,
- finalize.
+finalize.
 The terminal restore reselects only the track and its position,
 never the settings (those were applied early and may have been changed since):
 
@@ -452,26 +452,26 @@ confirmed in `rust/src/engine.rs:949`).
 So if persistence were enabled during the restore branch's repaint,
 it would write position `0.0` over the real saved position.
 Flipping `sessionRestored` after `finishLoad`,
- and not saving on the restore path,
+and not saving on the restore path,
 leaves the on-disk position intact;
 the engine seeks shortly after,
- and the next ordinary save records the real position.
+and the next ordinary save records the real position.
 The kept-tap path is safe to save immediately because that track has been playing for seconds,
 so its position is already real.
 
 ### How the parts interlock
 
 Part one makes the list interactive during the load,
- which creates three ways a terminal restore could
+which creates three ways a terminal restore could
 stomp on the user:
 overwrite a tapped track,
- overwrite a changed setting,
- or overwrite the saved position with a not-yet-seeked `0.0`.
+overwrite a changed setting,
+or overwrite the saved position with a not-yet-seeked `0.0`.
 Part two's single delivery flag,
- the early settings application,
- and the kept-tap branch
+the early settings application,
+and the kept-tap branch
 close all three,
- and also neutralize the pre-existing cold-start clobber.
+and also neutralize the pre-existing cold-start clobber.
 That shared `saveSession` path is why these belong in one change rather than two.
 
 ## Design choices and trade-offs
@@ -597,28 +597,28 @@ That shared `saveSession` path is why these belong in one change rather than two
 ### Known limitation: mid-load setting change, no-tap path, immediate kill
 
 There is one deliberately accepted gap,
- called out so it is not a surprise.
+called out so it is not a surprise.
 On the no-tap path the terminal step intentionally does not save
 (saving there would read the not-yet-seeked engine position and write `0.0`,
- the very clobber this avoids).
+the very clobber this avoids).
 So a setting changed during the load is applied live but reaches storage only at the next save trigger
 (any later refresh-firing change,
- or the `onStop` save when the app is backgrounded),
+or the `onStop` save when the app is backgrounded),
 not the instant the load finishes.
 A swipe-kill in the sub-second window between the load finishing and any further interaction
 would lose that one mid-load setting change and restore the previously saved value next launch.
 The tap path does not have this gap (it saves immediately,
- and a tapped track's position is already real).
+and a tapped track's position is already real).
 Closing it for settings too would mean persisting a session composed from the saved position
 rather than the engine's,
- which is more machinery than this edge warrants;
+which is more machinery than this edge warrants;
 it is recorded here instead.
 
 ## Tests
 
 There are no automated tests today for `PlayerController`,
- `PlaybackService`,
- or the two sources;
+`PlaybackService`,
+or the two sources;
 existing coverage is the pure `core` package (host JVM) and the native bridge (instrumented).
 This change adds ordering-sensitive behaviour that a single on-device pass will not pin down,
 so it should land with regression tests at the layer each concern lives in:
@@ -659,14 +659,14 @@ so it should land with regression tests at the layer each concern lives in:
 Implementation status:
 the first two layers landed as host-JVM JUnit tests
 (`BatchEmitGateTest` for the emit gate;
- `PlayerControllerTest` plus a `FakeAudioEngine` for the
+`PlayerControllerTest` plus a `FakeAudioEngine` for the
 controller logic,
- including the page-by-label preservation),
- and pass under `mise run //package/music-player/android-app:test:unit`.
+including the page-by-label preservation),
+and pass under `mise run //package/music-player/android-app:test:unit`.
 The third layer (Robolectric persistence gating and source-walk cancellation) is deliberately deferred:
 it is the only layer needing new test infrastructure (`Context`,
- `SharedPreferences`,
- a fake content provider),
+`SharedPreferences`,
+a fake content provider),
 and its core logic (the `sessionRestored` boolean gate and the `CancellationException` rethrow) is exercised
 indirectly by the controller tests and held to the on-device pass below.
 

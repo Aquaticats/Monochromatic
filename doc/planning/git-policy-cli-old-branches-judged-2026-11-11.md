@@ -1,30 +1,30 @@
 # Old wrapper branches judged against the jam-fix integration, 2026-11-11T12:17:25-05:00
 
 What:
- the four local wrapper branches held out of
- `integrate/git-policy-cli-jam-fixes-after-alpha-9`,
- with each branch's own commits grouped,
- a verdict for every group,
- and a proposal for each branch.
+the four local wrapper branches held out of
+`integrate/git-policy-cli-jam-fixes-after-alpha-9`,
+with each branch's own commits grouped,
+a verdict for every group,
+and a proposal for each branch.
 
 Why:
- the integration takes every finished wrapper branch,
- and these four were left out because nobody had judged them.
- An unjudged branch is work at risk:
- the coordinator cannot merge it,
- and nobody knows whether the integration already does what it does.
+the integration takes every finished wrapper branch,
+and these four were left out because nobody had judged them.
+An unjudged branch is work at risk:
+the coordinator cannot merge it,
+and nobody knows whether the integration already does what it does.
 
 How to read it:
- every verdict is one of three.
- "Carries the intent" means the integration has the same change or a later design that
- replaces it,
- and the commit or file that does is named.
- A group whose commits serve two designs can be carried in part,
- and each part then carries its own verdict.
- "Still wanted and missing" names the reason it is wanted.
- "Unclear" names what would settle it,
- and no group needed it.
- Each branch section ends with a proposal for the coordinator.
+every verdict is one of three.
+"Carries the intent" means the integration has the same change or a later design that
+replaces it,
+and the commit or file that does is named.
+A group whose commits serve two designs can be carried in part,
+and each part then carries its own verdict.
+"Still wanted and missing" names the reason it is wanted.
+"Unclear" names what would settle it,
+and no group needed it.
+Each branch section ends with a proposal for the coordinator.
 
 ## How the verdicts were reached
 
@@ -56,36 +56,36 @@ How to read it:
 ## The four branches, measured
 
 `fix/git-policy-cli-commits-never-fail`:
- tip `1fc759ba80` (2026-11-04T15:51:04-05:00),
- 114 commits ahead of the integration and 8988 behind it,
- merge base `5c0b660c27` (2026-11-03T06:44:08-05:00),
- 17 files,
- 6108 insertions and 166 deletions.
+tip `1fc759ba80` (2026-11-04T15:51:04-05:00),
+114 commits ahead of the integration and 8988 behind it,
+merge base `5c0b660c27` (2026-11-03T06:44:08-05:00),
+17 files,
+6108 insertions and 166 deletions.
 
 `feat/git-policy-cli-commit-protocol-models`:
- tip `11829f62e5` (2026-11-04T17:57:09-05:00),
- 225 commits (2 of them merges) ahead and 7691 behind,
- merge base `ab40458516` (2026-11-04T17:30:30-05:00),
- 120 files and 37422 insertions:
- 76 under `src/native/model/`,
- 39 under `src/native/commit/`,
- one in `src/native/service/`,
- one in `doc/handover/`,
- and `Cargo.toml`,
- `mise.toml` and `README.md`.
+tip `11829f62e5` (2026-11-04T17:57:09-05:00),
+225 commits (2 of them merges) ahead and 7691 behind,
+merge base `ab40458516` (2026-11-04T17:30:30-05:00),
+120 files and 37422 insertions:
+76 under `src/native/model/`,
+39 under `src/native/commit/`,
+one in `src/native/service/`,
+one in `doc/handover/`,
+and `Cargo.toml`,
+`mise.toml` and `README.md`.
 
 `refactor/git-policy-cli-source-layout`:
- tip `671eb1c6d1` (2026-11-04T16:59:41-05:00),
- one commit ahead and 7720 behind,
- merge base `c3f6209fa8` (2026-11-04T16:25:47-05:00),
- 2 files and 2136 insertions.
+tip `671eb1c6d1` (2026-11-04T16:59:41-05:00),
+one commit ahead and 7720 behind,
+merge base `c3f6209fa8` (2026-11-04T16:25:47-05:00),
+2 files and 2136 insertions.
 
 `fix/git-policy-cli-open-issues-next-batch`:
- tip `c2fe2c649a` (2026-11-10T03:17:31-05:00),
- 4 commits ahead and 3240 behind,
- merge base `aca920cdf4` (2026-11-09T14:21:53-05:00),
- 2 files,
- 339 insertions and 2 deletions.
+tip `c2fe2c649a` (2026-11-10T03:17:31-05:00),
+4 commits ahead and 3240 behind,
+merge base `aca920cdf4` (2026-11-09T14:21:53-05:00),
+2 files,
+339 insertions and 2 deletions.
 
 The distance matters for one part of the judgement and no other:
 what a rebase or a port costs.
@@ -138,9 +138,9 @@ removing each environmental exit of `git commit` by construction".
 ### Group 1, the design record: still wanted and missing
 
 Verdict:
- **still wanted and missing**,
- and blocked by a sequencing the owner set,
- not by anything in the integration.
+**still wanted and missing**,
+and blocked by a sequencing the owner set,
+not by anything in the integration.
 
 Evidence:
 
@@ -196,53 +196,53 @@ Evidence:
   in shapes the record does not describe.
 
 Proposal:
- keep the branch.
- Do not merge the record now and do not delete it.
- When the tokio commit-path step lands,
- resume with the comparison the owner asked for,
- and carry the 108 commits in one go:
- they touch only `doc/planning` paths the integration lacks,
- so they apply without a conflict,
- and the one edit they need is an in-place note,
- in the record's "What exists on the branch from before the correction" and its
- "Item 1" and "Item 3" headings,
- recording that those two intents landed in the integration as
- `src/native/transaction/transaction_git.rs` and the SPEC section
- "Git steps,
- tools and checks end only on no progress".
- Retire the branch only after that resume,
- or on the owner's word that the design is dead.
+keep the branch.
+Do not merge the record now and do not delete it.
+When the tokio commit-path step lands,
+resume with the comparison the owner asked for,
+and carry the 108 commits in one go:
+they touch only `doc/planning` paths the integration lacks,
+so they apply without a conflict,
+and the one edit they need is an in-place note,
+in the record's "What exists on the branch from before the correction" and its
+"Item 1" and "Item 3" headings,
+recording that those two intents landed in the integration as
+`src/native/transaction/transaction_git.rs` and the SPEC section
+"Git steps,
+tools and checks end only on no progress".
+Retire the branch only after that resume,
+or on the owner's word that the design is dead.
 
 ### Group 2, the owner's decisions in `SPEC.md`: partly carried, five missing
 
 Verdict:
- **carries the intent in part**,
- and the rest is **still wanted and missing**.
+**carries the intent in part**,
+and the rest is **still wanted and missing**.
 
 Evidence,
 carried:
- the integration's SPEC section "Merges and commits never fail" and the section
- "Git steps,
- tools and checks end only on no progress" hold these of the branch's
- decisions,
- reworded by later commits of their own:
- the correction `never fail doesn't primarily mean retries!`,
- the list of causes outside our control (and the person's editor added to it),
- the refusals that stay,
- the conflicted-path rule,
- "Stack on the new head",
- "Save on a side ref" for a live foreign ref lock,
- "Same as the ref lock" for a live foreign `index.lock`,
- "Allowed refusals" for hooks and filters,
- "Carry edits forward" for a merge over unsaved edits,
- and "End Git,
- hold hooks" for a stuck step.
+the integration's SPEC section "Merges and commits never fail" and the section
+"Git steps,
+tools and checks end only on no progress" hold these of the branch's
+decisions,
+reworded by later commits of their own:
+the correction `never fail doesn't primarily mean retries!`,
+the list of causes outside our control (and the person's editor added to it),
+the refusals that stay,
+the conflicted-path rule,
+"Stack on the new head",
+"Save on a side ref" for a live foreign ref lock,
+"Same as the ref lock" for a live foreign `index.lock`,
+"Allowed refusals" for hooks and filters,
+"Carry edits forward" for a merge over unsaved edits,
+and "End Git,
+hold hooks" for a stuck step.
 
 Evidence,
 missing:
- five of the branch's decisions are absent from the integration's SPEC under any wording
- I could construct,
- checked in the whitespace-normalized copy:
+five of the branch's decisions are absent from the integration's SPEC under any wording
+I could construct,
+checked in the whitespace-normalized copy:
 
 - a branch a foreign program keeps moving,
   "Save on the side ref",
@@ -269,23 +269,23 @@ the decisions arrive with this branch,
 not before it.
 
 Proposal:
- do not port these five separately.
- The recorded plan puts them in the same merge as the design record,
- and a separate insert would duplicate text that merge would then add again,
- for the coordinator to resolve.
- If the owner wants the decisions in the tree sooner,
- the insertion point is the SPEC section "Merges and commits never fail",
- and the text to insert is what `9ea50d6641`,
+do not port these five separately.
+The recorded plan puts them in the same merge as the design record,
+and a separate insert would duplicate text that merge would then add again,
+for the coordinator to resolve.
+If the owner wants the decisions in the tree sooner,
+the insertion point is the SPEC section "Merges and commits never fail",
+and the text to insert is what `9ea50d6641`,
 `5f49bd57b1`,
 `d09c58e7d1` and
- `2c61abcb77` already write.
+`2c61abcb77` already write.
 
 ### Group 3, the red controls and the retry attempt: carried, direction superseded
 
 Verdict:
- **carries the intent**,
- and the retry direction inside it is **superseded by a later design** that the owner's
- correction forced.
+**carries the intent**,
+and the retry direction inside it is **superseded by a later design** that the owner's
+correction forced.
 
 Evidence:
 
@@ -328,10 +328,10 @@ Evidence:
   and a stall of a step safe to rerun is reported once rather than retried for ever.
 
 Proposal:
- nothing to port.
- The branch's attempt is the specimen if the owner ever wants a retry beyond one rerun;
- today's design says one rerun and a named failure,
- and the reader's ceiling follows the same rule.
+nothing to port.
+The branch's attempt is the specimen if the owner ever wants a retry beyond one rerun;
+today's design says one rerun and a named failure,
+and the reader's ceiling follows the same rule.
 
 ### Proposal for `fix/git-policy-cli-commits-never-fail`
 
@@ -436,9 +436,9 @@ Evidence:
   which the branch's handover says nothing in it does.
 
 Proposal:
- keep the branch,
- do not merge it,
- do not delete it.
+keep the branch,
+do not merge it,
+do not delete it.
 It is the implementation half of the paused protocol and the owner has already
 ordered the comparison that decides what of it ports.
 When the tokio commit-path step lands,
@@ -531,8 +531,8 @@ so the path back to it stays visible.
 ### Group 1, the two pointer fixes: carries the intent
 
 Verdict:
- **carries the intent**,
- by a later and wider commit.
+**carries the intent**,
+by a later and wider commit.
 
 Evidence:
 
@@ -554,12 +554,12 @@ Evidence:
   so the two commits are carried in substance and superseded in text.
 
 Proposal:
- nothing to port from these two commits.
+nothing to port from these two commits.
 
 ### Group 2, the fourth open-issues pass: still wanted and missing, and still accurate
 
 Verdict:
- **still wanted and missing**.
+**still wanted and missing**.
 
 Evidence that it is wanted:
 
@@ -645,20 +645,20 @@ with the three the tree has resolved since named in their own place:
   and the comment asks the owner which surface carries the check.
 
 What the pass can no longer claim without edit:
- its line numbers for `#1332`,
- its Method line ("returned 89 issues on 2026-11-10";
- 77 open wrapper issues on 2026-11-11),
- its heading "The one fix this branch carries",
- because the fix landed as `aeb87871b3` and the branch's own two commits are not
- carried,
- the two verdicts whose issues closed after it,
- the `#1332` and `#4487` verdicts the tree has resolved,
- and the `#1768` triage whose link name is stale.
+its line numbers for `#1332`,
+its Method line ("returned 89 issues on 2026-11-10";
+77 open wrapper issues on 2026-11-11),
+its heading "The one fix this branch carries",
+because the fix landed as `aeb87871b3` and the branch's own two commits are not
+carried,
+the two verdicts whose issues closed after it,
+the `#1332` and `#4487` verdicts the tree has resolved,
+and the `#1768` triage whose link name is stale.
 
 Proposal:
- port the pass,
- with the header note and the corrections this record lists,
- on a new branch from the integration.
+port the pass,
+with the header note and the corrections this record lists,
+on a new branch from the integration.
 That is the port this session made,
 recorded in the section "The port this session made".
 
@@ -695,8 +695,8 @@ with these edits:
 
 Build,
 Clippy and tests:
- the port changes one Markdown file and no Rust source,
- so the crate's build and its tests are untouched by it.
+the port changes one Markdown file and no Rust source,
+so the crate's build and its tests are untouched by it.
 The repository's only Markdown gate is `monochromatic-lint`,
 run as `mise run lint:monochromatic-lint -- <paths>`,
 and the ported file is clean under it.
