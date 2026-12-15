@@ -2,8 +2,9 @@
  Pure sort for directory listings crossing the bridge.
  
  Mirrors `sort_entries` in `package/file-manager/app/src/fs.rs`:
- directories first, then case-insensitive by name, so the Electron prototype
- and the GTK original render identical listings for the same fixture.
+ directories first, then case-insensitive by name. JavaScript compares UTF-16
+ code units here while Rust compares code points, so the two orders differ
+ for names holding astral characters.
  
  @example
  ```ts
@@ -34,8 +35,9 @@ function isDirectoryEntry({ entry, }: { readonly entry: BridgeFileEntry; },): bo
 
 /**
  Compares two entries directories-first, then case-insensitively by name
- using plain code-unit order, matching the Rust original's
- `to_lowercase().cmp()` so both apps show one deterministic order.
+ using plain UTF-16 code-unit order; the Rust original's
+ `to_lowercase().cmp()` orders by code point, so an astral character sorts
+ below U+E000 to U+FFFF here and above them there.
  
  @param left - First entry.
  

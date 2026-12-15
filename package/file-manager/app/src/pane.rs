@@ -8,7 +8,7 @@
 //!  which the strip turns into a spawned child pane,
 //!  and holding Ctrl forces a duplicate.
 //!  A close button in the header explicitly closes the pane.
-//!  Real previews come with the thumbnail milestone.
+//!  Image previews decode a thumbnail; other files show a typed icon.
 
 /// What:
 ///  imports the single-slot interior-mutability cell.
@@ -376,7 +376,7 @@ fn bind_row(
 ///  map an `EntryKind` to a freedesktop icon-theme name.
 /// Why:
 ///  uses the OS icon theme for a real,
-///  cheap glyph per kind until the thumbnail milestone adds per-file previews.
+///  cheap glyph per kind in listing rows.
 fn icon_name(kind: EntryKind) -> &'static str {
     match kind {
         EntryKind::Directory => return "folder",

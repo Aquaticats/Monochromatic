@@ -33,8 +33,8 @@ so its preview panes show a typed icon plus filename only.
 
 ## Interaction model
 
-- Up/Down move the list selection inside the focused pane;
-   Enter (or a single click) opens the selected entry:
+- Up/Down move row focus inside the focused pane;
+   Enter (or a single click) activates the focused row:
    directories descend,
    files open a preview pane.
    Ctrl forces a duplicate pane.

@@ -8,7 +8,8 @@ and collision avoidance in a 400-plus-line layout engine.
 This prototype renders the same pane model as normal-flow HTML and lets two CSS declarations
 (`overflow: auto` on the strip,
 `position: sticky` on each pane) do all of that work.
-No script runs during scrolling.
+No script does layout work during scrolling;
+a passive scroll listener only mirrors state.
 
 The full derivation and the behavioral differences against the original are recorded in
 `doc/audit/file-manager-sticky-flow.md`.
