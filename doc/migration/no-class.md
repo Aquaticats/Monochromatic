@@ -1,12 +1,12 @@
 # Migrate classes to factory functions
 
 Tracks the migration to `no-restricted-syntax/no-class`.
- The rule is shipped
+The rule is shipped
 at severity `'warn'` so the current footprint shows in lint output without
 blocking CI.
- After every file in this document has been migrated or
+After every file in this document has been migrated or
 justified,
- flip the severity to `'error'` in
+flip the severity to `'error'` in
 `package/config/oxlint/src/rule/restriction.ts`.
 
 ## Rule summary
@@ -18,9 +18,9 @@ A `class` declaration or expression passes when **either**:
 - The class's own name ends with a configured suffix.
 
 Default suffixes:
- `Error`,
- `Element`.
- They cover:
+`Error`,
+`Element`.
+They cover:
 
 - Direct `extends Error` (the global ends in `Error`).
 - Direct `extends HTMLElement` / `extends LitElement` (both end in `Element`).
@@ -30,7 +30,7 @@ Default suffixes:
    no runtime).
 
 Anything else is forbidden.
- Replace with a factory function returning a
+Replace with a factory function returning a
 frozen object.
 
 ## Migration recipe: stateful coordinator
@@ -110,7 +110,7 @@ Notes:
 
 `Symbol.dispose` and `Symbol.asyncDispose` belong as keys on the returned
 literal.
- The `using` syntax does not require class membership.
+The `using` syntax does not require class membership.
 
 Before:
 
@@ -143,11 +143,11 @@ The same shape works for `AsyncDisposable` with
 
 Each file below contains at least one class flagged by the rule under the
 default suffix list.
- Migrate one file per commit,
- following the per-file
+Migrate one file per commit,
+following the per-file
 recipe in the section above.
- Group A is production code;
- group B is test
+Group A is production code;
+group B is test
 fixtures.
 
 ### Group A: stateful coordinators (production)
@@ -186,14 +186,14 @@ Migrated on 2026-05-20:
 ## Lint blind spot
 
 `package/figma/kiwi` does not declare a `lint:oxlint` mise task;
- its
+its
 `mise.toml` only wires up `build`,
- `watch:build`,
- `lint`,
- and `lint:types`.
+`watch:build`,
+`lint`,
+and `lint:types`.
 The class in `src/index.ts` (`BinaryReader`) is therefore not caught by the
 no-class rule today.
- Two options:
+Two options:
 
 - Migrate `BinaryReader` to a factory manually and verify by reading the
   source,
@@ -202,7 +202,7 @@ no-class rule today.
   package's `mise.toml` and let lint catch it.
 
 Choose during migration;
- either way the class needs to go.
+either way the class needs to go.
 
 ## Per-file workflow
 
@@ -231,7 +231,7 @@ For each file:
 
 When a class genuinely cannot be migrated (e.g. a third-party API mandates
 a class shape via decorator metadata),
- wrap the declaration with a scoped
+wrap the declaration with a scoped
 disable plus justification:
 
 ```ts
@@ -243,15 +243,15 @@ export class Surface extends ThirdPartyBase {
 ```
 
 The disable applies to the literal next physical line only;
- place it
+place it
 immediately above the `class` keyword,
- not above the TSDoc block.
+not above the TSDoc block.
 
 ## Verified scope
 
 Counts produced by running `mise run //<pkg>:lint:oxlint` against each
 package below,
- sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
+sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
 
 - `package/watch-restart/cli`:
    5 (`Watcher`,
@@ -280,7 +280,7 @@ package below,
 
 Existing `*Error` classes in `package/toml-edit/core/src/errors.ts` pass
 via the suffix allowlist and are not in scope.
- The 32 web-component
+The 32 web-component
 classes across `editord` and `webapp-productivity` pass via `Element`
 on the superclass name.
 
@@ -305,7 +305,7 @@ disable comment:
 
 If a future case needs an additional allowlist suffix (e.g. a project
 adopts `EventTarget` subclassing as a pattern),
- override the rule's
+override the rule's
 options in `package/config/oxlint/src/rule/restriction.ts`:
 
 ```ts

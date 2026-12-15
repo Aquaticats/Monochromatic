@@ -1,16 +1,16 @@
 # Migration: zod to valibot
 
 Status:
- decided 2026-05-09.
- Migration not started.
+decided 2026-05-09.
+Migration not started.
 
 ## Decision
 
 New schemas use [valibot][valibot] starting today.
 Existing zod schemas migrate as files are touched for other reasons;
- no big-bang rewrite.
+no big-bang rewrite.
 When the last consumer of zod is removed,
- drop zod from the catalog.
+drop zod from the catalog.
 
 [valibot]: https://valibot.dev
 
@@ -23,22 +23,22 @@ Two findings combine into a single concern.
 **Maintainer focus shifted.
 **
 colinhacks' X bio reads "building @pullfrogai,
- the Zod guy";
- LinkedIn lists Pullfrog as employer.
+the Zod guy";
+LinkedIn lists Pullfrog as employer.
 Zod is sponsorship-funded side work;
- 67 sponsors at 64% of his stated "enough to live on" goal.
+67 sponsors at 64% of his stated "enough to live on" goal.
 
 **Bot owns the rejection lane.
 **
 `dosubot` autoclose is ~2% of all closures,
- but **92% of `NOT_PLANNED` closures**
+but **92% of `NOT_PLANNED` closures**
 (391 of 423 in the last 12 months).
 colinhacks only NOT_PLANNED-closes 5%.
 When a request gets rejected,
- the bot does it,
- often without the maintainer ever responding.
+the bot does it,
+often without the maintainer ever responding.
 Issue [#3751][#3751] (TypeScript `isolatedDeclarations` support) is the pattern,
- not the exception:
+not the exception:
 bradzacher (TypeScript-ESLint maintainer) pushed back "still very relevant",
 altano provided a workaround,
 the bot pinged colinhacks who never responded,
@@ -49,12 +49,12 @@ Mikescops commented "still an issue" 35 minutes after autoclosure with no reopen
 
 Bus factor on Zod is 1.
 colinhacks authored 491 of 772 commits in the last 12 months;
- the next contributor sits at 12.
+the next contributor sits at 12.
 The project ships actively today
 (164M weekly downloads,
- 5.3x year-over-year growth,
- v4.4.3 released 2026-05-04,
- 64 PRs merged in last 30 days),
+5.3x year-over-year growth,
+v4.4.3 released 2026-05-04,
+64 PRs merged in last 30 days),
 but the rejection-lane governance and the maintainer's stated focus on a separate startup are forward risks.
 
 ### Valibot health
@@ -106,17 +106,17 @@ but the rejection-lane governance and the maintainer's stated focus on a separat
 We trade Zod's "huge but governance-rotting" risk for Valibot's "small but single-maintainer" risk.
 The primary reason this is acceptable is Standard Schema:
 if Valibot stalls,
- our consumers (h3 routes,
- frontmatter parsers) keep working
+our consumers (h3 routes,
+frontmatter parsers) keep working
 against any other Standard-Schema-implementing library,
- and a second migration is mechanical.
+and a second migration is mechanical.
 
 ## Alternatives considered and rejected
 
 ### Reject: stay on Zod
 
 Cheapest option,
- and our local pattern (`zod/mini` + concrete `z.ZodMini*` annotations under `isolatedDeclarations`) works.
+and our local pattern (`zod/mini` + concrete `z.ZodMini*` annotations under `isolatedDeclarations`) works.
 Rejected because the rejection-lane governance pattern is unlikely to improve
 while colinhacks' attention is on Pullfrog,
 and writing the migration off as "later" tends to mean "much later" once download volume keeps growing the lock-in.
@@ -158,34 +158,34 @@ Rejected because:
 ## Caveats from the due-diligence pass
 
 A targeted "funny business" sweep on 2026-05-09 (code samples,
- issue triage,
- PR responsiveness,
- sponsor list,
+issue triage,
+PR responsiveness,
+sponsor list,
 security advisories,
- org-transfer integrity,
- RFCs) returned a `minor concerns` verdict.
+org-transfer integrity,
+RFCs) returned a `minor concerns` verdict.
 The substantive finding worth pinning here:
 
 ### Standard Schema result-shape violation (Valibot [#1343][#1343])
 
 Valibot's `safeParse` and the `~standard.validate` adapter return `{typed, success, output, issues}` unconditionally.
 When validation partially succeeds,
- both `output` (a.
+both `output` (a.
 k.
 a.
- `value` under the StandardSchemaV1 contract) and `issues` are populated.
+`value` under the StandardSchemaV1 contract) and `issues` are populated.
 The Standard Schema spec requires they be mutually exclusive.
 Fabian acknowledged the spec violation on 2025-12-14 but deferred the fix because it would add ~100 bytes
 to the headline 500-byte string-schema budget;
- milestoned for v1.5,
- no commitment date.
+milestoned for v1.5,
+no commitment date.
 
 [#1343]: https://github.com/open-circle/valibot/issues/1343
 
 **Practical guidance for the 13 migration sites:
 **
 discriminate on `'issues' in result` (per Fabian's recommendation),
- not `'value' in result`,
+not `'value' in result`,
 when consuming Standard Schema results from Valibot.
 Watch milestone v1.5 for the upstream fix and remove the workaround once shipped.
 
@@ -215,40 +215,40 @@ but does not affect our trade-off.
 ### Bot-autoclose pattern looks like Zod's but is not
 
 `dosubot` closes ~93% of Valibot's `NOT_PLANNED` issues,
- mirroring the Zod ratio that triggered this whole exercise.
+mirroring the Zod ratio that triggered this whole exercise.
 Drill-down on four samples (#1180,
- #1183,
- #1196,
- #1232) shows the opposite dynamic:
+#1183,
+#1196,
+#1232) shows the opposite dynamic:
 in every case Fabian engaged constructively first (asked for repro,
- accepted feature,
- explained tradeoff)
+accepted feature,
+explained tradeoff)
 and the bot only stale-closed months later when reporters did not respond.
 The ratio is the same;
- the substance is not.
- Recorded so future health checks do not flag this as new.
+the substance is not.
+Recorded so future health checks do not flag this as new.
 
 ### Code-quality signals are clean
 
 Zero runtime dependencies,
- MIT.
+MIT.
 `parse.ts` 33 lines,
- `safeParse.ts` 35 lines,
- `_getStandardProps.ts` 43 lines.
+`safeParse.ts` 35 lines,
+`_getStandardProps.ts` 43 lines.
 No `as any`,
- no `eval`/`Function()`,
- no network calls,
- no `process.env` reads,
- no hardcoded credentials.
+no `eval`/`Function()`,
+no network calls,
+no `process.env` reads,
+no hardcoded credentials.
 EMOJI_REGEX explicitly credits `emoji-regex-xs` v1.0.0 MIT.
 Two `@ts-expect-error` in `string.ts` are scoped,
- intentional internal narrowing of the dataset discriminated union.
+intentional internal narrowing of the dataset discriminated union.
 
 ## Migration approach
 
 Big-bang executed on 2026-05-10 after the touch-based plan was overtaken by the
 decision to drop zod entirely.
- All 14 zod consumers were migrated in a single
+All 14 zod consumers were migrated in a single
 commit and zod was removed from the catalog.
 
 The zod-mini to valibot translation map below applied uniformly across the surface.
@@ -278,9 +278,9 @@ The zod-mini to valibot translation map below applied uniformly across the surfa
 
 **Coerce.
 ** Valibot has no `coerce` namespace;
- build a pipe that takes `unknown`,
+build a pipe that takes `unknown`,
 transforms with the target constructor,
- then validates the post-transform type:
+then validates the post-transform type:
 
 ```ts
 v.parse(
@@ -294,7 +294,7 @@ v.parse(
 ```
 
 For `z.coerce.date()`,
- prefer a typed input union over `v.unknown()` to avoid
+prefer a typed input union over `v.unknown()` to avoid
 `no-unsafe-type-assertion` lint warnings on the transform parameter:
 
 ```ts
@@ -309,7 +309,7 @@ const coerceDateSchema = v.pipe(
 
 **URL with constraints.
 ** `v.url()` only validates parseability.
- Add a
+Add a
 `v.check()` callback for protocol/host constraints:
 
 ```ts
@@ -328,7 +328,7 @@ v.pipe(
 
 **Async pipe.
 ** When a transform is async (e.g. prompts the user),
- use
+use
 `v.parseAsync` with `v.pipeAsync` and `v.transformAsync`:
 
 ```ts
@@ -349,7 +349,7 @@ await v.parseAsync(
 **Schema with coerced output type.
 ** Annotate `v.GenericSchema<TInput, TOutput>`
 with explicit,
- distinct TInput and TOutput when the schema coerces (e.g. dates):
+distinct TInput and TOutput when the schema coerces (e.g. dates):
 
 ```ts
 export const postFrontmatterSchema: v.GenericSchema<
@@ -361,22 +361,22 @@ export const postFrontmatterSchema: v.GenericSchema<
 **Result-shape difference.
 ** `v.safeParse` returns `{success, output, issues}`,
 not zod's `{success, data, error}`.
- Update result consumers accordingly.
- Per
+Update result consumers accordingly.
+Per
 Standard Schema [#1343][#1343],
- both `output` and `issues` may be populated when
+both `output` and `issues` may be populated when
 validation partially succeeds;
- discriminate on `'issues' in result`,
- not
+discriminate on `'issues' in result`,
+not
 `'output' in result`.
 
 **No `coerce` namespace,
- no `regexes` namespace.
+no `regexes` namespace.
 ** Valibot exposes regex constants
 as top-level:
- `v.DOMAIN_REGEX`,
- `v.EMAIL_REGEX`,
- etc.
+`v.DOMAIN_REGEX`,
+`v.EMAIL_REGEX`,
+etc.
 
 ## Status updates
 
