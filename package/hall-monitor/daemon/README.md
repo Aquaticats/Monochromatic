@@ -32,8 +32,6 @@ no data leaves the machine.
 
 ## Requirements
 
-- [Bun][]:
-   runtime and bundler
 - **ffmpeg**:
    image capture and downscaling
 - **Spectacle** (KDE):
@@ -53,8 +51,10 @@ no data leaves the machine.
 
 ## Setup
 
+From the repository root:
+
 ```bash
-bun install
+pnpm install
 ```
 
 Edit the paths at the top of `src/analyze/llama.ts` to match your system:
@@ -74,7 +74,7 @@ hf download LiquidAI/LFM2.5-VL-1.6B-GGUF --include "*Q4_0*" "*mmproj*Q8_0*" --lo
 ```
 
 If you don't use distrobox or don't need `HSA_OVERRIDE_GFX_VERSION`,
-adjust the `Bun.spawn` call in the same file to invoke `llama-server` directly.
+adjust the `cpSpawn` call in `spawnWrappedServer` in the same file to invoke `llama-server` directly.
 
 ## Usage
 
@@ -91,7 +91,7 @@ mise run build
 ```
 
 `build` runs two children:
-`build:binary` compiles the standalone `hall-monitor` binary above,
+`build:binary` compiles the standalone `hall-monitor` binary above with [Bun][],
 and `build:js` bundles `src/testing.ts` to `dist/final/node/testing.mjs`.
 The suites import that bundle rather than sibling source,
 so `test:unit` and `lint:types` build it first.
