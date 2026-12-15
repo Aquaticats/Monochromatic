@@ -5,8 +5,9 @@
  memory, page-cache, and most file-system block sizes. SI decimal prefixes
  (KB, MB, GB, TB) are powers of 1000 and describe storage marketing
  capacity, network throughput, and any other context where SI is the
- convention. The two are not interchangeable; mixing them produces
- approximately 7% error per binary order of magnitude.
+ convention. The two are not interchangeable; mixing them produces an
+ error that compounds across binary orders of magnitude: about 2.4% at
+ KiB, 4.9% at MiB, 7.4% at GiB, and 10.0% at TiB.
  
  Reference: IEC 80000-13:2008 / NIST SP 811.
  
