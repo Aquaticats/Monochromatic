@@ -62,10 +62,12 @@ The container had two CPUs,
 no network,
 and no host mounts.
 
-The executable output was:
+The task's assertions covered these three phases and outputs:
+the task prints them as JSON objects
+and also prints the `cargo --version --verbose` banner and a `stat` line:
 
 ```text
-# cargo-cache-repro task output
+# summary of the assertions the cargo-cache-repro task proves
 first change: changed source
 second change with old mtime: Hello, world!
 package invalidation: changed source

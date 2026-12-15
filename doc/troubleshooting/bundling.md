@@ -1,5 +1,20 @@
 # tsdown client bundles preserve `node:` dynamic imports inside try-catch, leaking CORS errors to the browser console
 
+Note 2026-12-15T17:47:38-05:00:
+tsdown was replaced by raw rolldown on 2026-07-15
+(`doc/planning/tsdown-removal.md`,
+merge `3a5fe22e6`).
+The client config is now `@monochromatic-dev/config-rolldown`:
+`package/config/rolldown/src/index.client.ts` defines `CLIENT_ALWAYS_BUNDLE` with `@monochromatic-dev/**`,
+and `package/config/rolldown/src/package-externals.ts` keeps matching dependencies out of `external`
+and `node:` builtins in `external`.
+The historical `config-tsdown/.client.ts` and `module-es` paths below are gone:
+`module-es` is paused at `package-paused/module/es`,
+and `t sink/t file` was a type-taxonomy path inside that package.
+The logger file sink is now `package/logger/core/src/sink/file.ts`,
+which imports `node:fs/promises` statically,
+and `package/logger/core/src/default-sinks.neutral.ts` leaves it out of the neutral artifact.
+
 ## Symptom
 
 A browser running a client bundle produced by `config-tsdown/.client.ts` logs CORS errors to the console even
@@ -24,9 +39,14 @@ browser bundle because the default factory statically imports every sink.
 
 ## Root cause
 
-The client tsdown config (`config-tsdown/.client.ts`) declares
-`deps.alwaysBundle: [/^@monochromatic-dev\//]` so workspace
-packages are inlined into the output rather than left as external imports.
+The client rolldown config (`@monochromatic-dev/config-rolldown`;
+`package/config/rolldown/src/index.client.ts`) passes `CLIENT_ALWAYS_BUNDLE`,
+which includes `@monochromatic-dev/**`,
+as `alwaysBundle` to `packageExternals`
+(`package/config/rolldown/src/package-externals.ts`),
+so workspace packages are inlined into the output rather than left as external imports.
+The tsdown config (`config-tsdown/.client.ts`) declared the same behavior as
+`deps.alwaysBundle: [/^@monochromatic-dev\//]` before tsdown was removed on 2026-07-15.
 When an inlined module contains a dynamic `import('node:fs/promises')` (even inside a try/catch),
 the bundler preserves the dynamic import as-is in the emitted JS.
 
@@ -52,16 +72,18 @@ any module that
      even inside try/catch.
 
 The module-es logger file sink (`t sink/t file`) was the first instance.
-It uses `await import('node:fs/promises')` inside `verify()` and `$()`,
+At the time of this incident it used `await import('node:fs/promises')` inside `verify()` and `$()`,
 both wrapped in try/catch.
-The default logger factory statically imports all sinks including the file sink,
-so the file sink ends up in any client bundle that uses the logger.
+At that time the default logger factory statically imported all sinks including the file sink,
+so the file sink ended up in any client bundle that used the logger.
 
 ## Verification
 
 Version under test:
 
 - tsdown bundler as pinned via `@monochromatic-dev/config-tsdown` at workspace HEAD
+  (removed on 2026-07-15;
+  the current client config is `@monochromatic-dev/config-rolldown`)
 - Chromium 126+ (the error wording above is Chrome's;
    Firefox and Safari emit equivalent errors)
 
@@ -82,7 +104,9 @@ export async function verify(): Promise<boolean> {
 ```
 
 Statically import `module-a` from a client entry point,
-bundle with `config-tsdown/.client.ts`,
+bundle with the client rolldown config
+(`@monochromatic-dev/config-rolldown`;
+formerly `config-tsdown/.client.ts`),
 load the page,
 and observe the CORS error in the browser console even though `verify()` returns
 `false` (no thrown exception in user code).

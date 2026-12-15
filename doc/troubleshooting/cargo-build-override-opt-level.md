@@ -10,7 +10,8 @@ even though the release profile asks for `opt-level = 3`.
 took about seven minutes on a 16-core machine,
 almost all of it in `forbidden-strings`' `build.rs`,
 which compiles the embedded 259-rule baseline through the `forbidden-regex` build-dependency
-(`package/forbidden-strings/cli/build.rs:89`).
+(`package/forbidden-strings/cli/build.rs:33` imports `RegexSet`,
+and `:109` calls `RegexSet::new`).
 Nothing in the output says the build script is unoptimized:
 the `Finished` line reads `` `release` profile [optimized] ``,
 and the release profile in `package/forbidden-strings/cli/Cargo.toml` sets `opt-level = 3`.

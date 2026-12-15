@@ -6,7 +6,7 @@
 The breakdown:
 
 ```text
-# du -x -h -d2 ~/.cargo | sort -h | tail
+# du -x -h -d1 ~/.cargo | sort -h | tail
 4.0K	/home/user/.cargo/binstall
 38M	/home/user/.cargo/bin
 806M	/home/user/.cargo/git
@@ -65,7 +65,7 @@ against 284 workspace trees.
 
 ## Root cause
 
-The [Cargo Book configuration reference][cargo-config] documents `build.build-dir`:
+The [Cargo Book configuration reference][cargo-config-build-dir] documents `build.build-dir`:
 
 > Type:
 > string (path)
@@ -94,7 +94,7 @@ because the two are decoupled by path.
 Nothing reclaims trees whose workspace path no longer exists.
 
 Cargo's automatic cache cleaning does not cover this.
-The same page documents the global cache behaviour under `[cache]`:
+The [same page][cargo-config-cache] documents the global cache behaviour under `[cache]`:
 
 > When running `cargo` commands,
 > Cargo will automatically track which files you are using within
@@ -139,30 +139,40 @@ Version under test:
 cargo 1.101.0-nightly (29c5daa1a 2026-10-07)
 ```
 
-Documentation read from the live [Cargo Book configuration reference][cargo-config] for the
-`build.build-dir` and `[cache]` sections quoted in "Root cause".
+Documentation read from the live Cargo Book configuration reference for
+[`build.build-dir`][cargo-config-build-dir] and [the cache section][cargo-config-cache] quoted in "Root cause".
 
 Reproduce the accumulation on any system with the setting enabled:
 
 ```sh
 # doc/troubleshooting/cargo-build-dir-workspace-path-hash-unbounded.md
-du -x -h -d2 "${CARGO_HOME:-$HOME/.cargo}" | sort -h | tail -6
+du -x -h -d1 "${CARGO_HOME:-$HOME/.cargo}" | sort -h | tail -6
 find "${CARGO_HOME:-$HOME/.cargo}/build" -maxdepth 2 -mindepth 2 -type d | wc -l
 stat -c '%y %n' "${CARGO_HOME:-$HOME/.cargo}/config.toml"
 ```
 
 Reproduce the path resolution with a throwaway workspace.
-This was run to confirm that an absolute `build-dir` base combined with the template variable is accepted:
+This was run to confirm that an absolute `build-dir` base combined with the template variable is accepted.
+With this `~/.cargo/config.toml`:
+
+```toml
+# ~/.cargo/config.toml
+[build]
+build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"
+```
 
 ```sh
 # doc/troubleshooting/cargo-build-dir-workspace-path-hash-unbounded.md
-cargo new --vcs none --name probe /tmp/probe
-cargo build --manifest-path /tmp/probe/Cargo.toml
-find <configured-build-dir> -maxdepth 3
+build_root=/var/mnt/encrypted/cargo-build
+mkdir --parents "${HOME}/temp/agent"
+chmod 700 "${HOME}/temp/agent"
+probe="$(mktemp --directory "${HOME}/temp/agent/cargo-build-dir-probe.XXXXXXXX")"
+cargo new --vcs none --name probe "${probe}/probe"
+cargo build --manifest-path "${probe}/probe/Cargo.toml"
+find "${build_root}" -maxdepth 3
 ```
 
-With `build-dir = "/var/mnt/encrypted/cargo-build/{workspace-path-hash}"` this produced
-`/var/mnt/encrypted/cargo-build/6a/06592ec01d7168/debug`,
+This produced `/var/mnt/encrypted/cargo-build/6a/06592ec01d7168/debug`,
 confirming that Cargo inserts its own
 two-character shard level beneath the configured base and that the build finished normally.
 
@@ -278,7 +288,7 @@ The tracker was searched and a matching open issue exists:
 [cargo#13136][cargo-13136],
 `Garbage collect whole target/`.
 Reading the thread in full,
-a maintainer comment already covers this exact setting:
+a [maintainer comment][cargo-13136-comment] already covers this exact setting:
 
 > #14125 adds a `build-dir` which we will also want to track and clean up.
 >
@@ -364,5 +374,7 @@ Two caveats for anyone adopting that workaround:
   can be moved.
 ~~~
 
-[cargo-config]: https://doc.rust-lang.org/cargo/reference/config.html
+[cargo-config-build-dir]: https://doc.rust-lang.org/cargo/reference/config.html#:~:text=The%20directory%20where%20intermediate%20build%20artifacts%20will%20be%20stored.
+[cargo-config-cache]: https://doc.rust-lang.org/cargo/reference/config.html#:~:text=When%20running%20cargo%20commands
 [cargo-13136]: https://github.com/rust-lang/cargo/issues/13136
+[cargo-13136-comment]: https://github.com/rust-lang/cargo/issues/13136#issuecomment-2797730670
