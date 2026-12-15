@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/pnpm-override-shim-node-domexception",
-  "description": "API-compatible shim for node-domexception; re-exports globalThis.DOMException so consumers (fetch-blob, node-fetch) keep working after the deprecated upstream is overridden out via pnpm-workspace.yaml.",
+  "description": "API-compatible shim for node-domexception; re-exports globalThis.DOMException after the deprecated upstream is overridden out via pnpm-workspace.yaml. Dormant: no workspace package depends on node-domexception today.",
   "private": false,
   "type": "commonjs",
   "main": "./index.cjs",
