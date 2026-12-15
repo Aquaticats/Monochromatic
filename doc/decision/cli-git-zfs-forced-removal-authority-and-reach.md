@@ -76,7 +76,7 @@ It never falls back to ending every task of the namespace.
 Note added 2026-12-06T08:08:15-05:00:
 two forces changed this sentence,
 by the owner's answer of 2026-11-28,
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1106-1107`,
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1100-1101`,
 which records the processes of such a namespace as ended:
 "the processes of a locked mount namespace that is not the person's own service are ended,
 which frees the copy;".
@@ -117,13 +117,13 @@ telling the person to run the removal as a child of the process that wants it.
 Note added 2026-12-06T08:08:15-05:00:
 two forces changed this,
 by the owner's answer of 2026-11-28,
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:306-307`,
+`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:302-303`,
 the answer's section on how far force reaches,
 which says:
 "Two force does everything.
 One force - you pick."
 The text of the option that answer was offered says what two forces do,
-at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:329-332`:
+at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:325-328`:
 "force also ends processes of your own session and the command's own ancestors when they hold the clone,
 and is accepted under the service manager.
 The command can then end the shell it runs in before it has finished,

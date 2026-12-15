@@ -1360,7 +1360,7 @@ const AMENDED = [
     rule: 'It never falls back to ending every task of the namespace.',
     answers: [
       {
-        lines: '1106-1107',
+        lines: '1100-1101',
         quoted:
           "the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;",
       },
@@ -1379,11 +1379,11 @@ const AMENDED = [
       "a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.",
     answers: [
       {
-        lines: '306-307',
+        lines: '302-303',
         quoted: 'Two force does everything. One force - you pick.',
       },
       {
-        lines: '329-332',
+        lines: '325-328',
         quoted:
           "force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.",
       },
