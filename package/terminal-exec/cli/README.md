@@ -189,7 +189,7 @@ Config files are read in descending priority order:
 `$XDG_CONFIG_HOME` first,
 then each `$XDG_CONFIG_DIRS` entry,
 then `$XDG_DATA_DIRS`.
-The first file naming an entry ID decides that ID's execarg default and its exclusion marker,
+The first file naming an entry ID decides that ID's execarg default and its exclusion or inclusion marker,
 so a file under `/etc/xdg` or `/usr/share` never overrides your own setting.
 
 Use the desktop-entry filename installed on the target system.
@@ -203,6 +203,28 @@ Prefix an entry ID with `-` to prevent it from appearing in the fallback scan:
 ```text
 -vscodium-pod-shell.desktop
 ```
+
+### Including entries from fallback
+
+Prefix an entry ID with `+` to keep it in the fallback scan:
+
+```text
++vscodium-pod-shell.desktop
+```
+
+The first `+` or `-` marker naming an ID decides its fallback status;
+later markers for the same ID are ignored.
+
+### Default execarg
+
+A line of the form `/execarg_default:<entry ID>:<argument>` supplies a default
+`X-TerminalArgExec` value for an entry that declares none:
+
+```text
+/execarg_default:org.xterm:-e
+```
+
+The first file naming an entry ID with a directive decides its default.
 
 ## Desktop entry X-TerminalArg fields
 
