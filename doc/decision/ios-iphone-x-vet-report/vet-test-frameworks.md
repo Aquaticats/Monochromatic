@@ -22,8 +22,7 @@ the Kotlin/Native test runner,
 the PITest gap on native) are the point.
 
 This matches the Android depth deliberately.
-The Android `vet-test-frameworks.md` ran kotlin.
-test and Kotest in a Podman container (host-side),
+The Android `vet-test-frameworks.md` ran kotlin.test and Kotest in a Podman container (host-side),
 not on the device;
 only the e2e vet was device-bound.
 So running these host-side or on the simulator target IS the Android depth,
@@ -153,8 +152,7 @@ whose shared logic compiles to Kotlin/Native for iOS.
 The Compose gate project (`/Volumes/MacData/ios-vet/composegate`,
 Kotlin 2.4.0,
 the same Kotlin the Android vet used) gained a `commonTest` source set with the iOS-mirrored color logic,
-a kotlin.
-test unit test,
+a kotlin.test unit test,
 and a kotest-property `checkAll`,
 run on the `iosSimulatorArm64` target:
 
@@ -173,8 +171,7 @@ and both passed
   <testcase name="propRgbRoundtrip[iosSimulatorArm64]" classname="ColorTest" .../>
 ```
 
-So kotlin.
-test (the JetBrains assertion + annotation layer the Android vet recommended) runs on the iOS target
+So kotlin.test (the JetBrains assertion + annotation layer the Android vet recommended) runs on the iOS target
 via the Kotlin/Native test runner,
 and kotest-property's `checkAll` with its `Arb` generators runs natively in the simulator,
 the same property framework cleared on the JVM in the Android vet,
@@ -188,14 +185,17 @@ now proven on iOS.
    via mise) and point Gradle at it.
    The Android vet likewise used Temurin 17/21
   for Gradle.
+   Note 2026-12-15:
+   the sibling `vet-test-frameworks.md` ran Gradle with Temurin JDK 21.0.11 from `eclipse-temurin:21-jdk`;
+   Temurin JDK 17 for Gradle and Temurin JDK 21 for Maestro are from `vet-android-e2e.md`,
+   where JDK 21 hosts Maestro and not Gradle.
 - Duplicate konan distributions:
    two Kotlin/Native prebuilt dists coexist on this Mac (`~/.konan` and `/Volumes/MacData/konan`),
    and Kotlin 2.4.0 defaults to `deny` on duplicate platform-klib `unique_name`s.
    Add `-Xklib-duplicated-unique-name-strategy=allow-first-with-warning` to the compiler options.
 - Suspend bridge:
    kotest-property's `checkAll` is a suspend function,
-   so a kotlin.
-  test `@Test` must wrap it in
+   so a kotlin.test `@Test` must wrap it in
   `runBlocking` (pulling `kotlinx-coroutines-core` into `commonTest`) and the test function must return Unit
   (use a block body,
    not an expression body whose value is the `PropertyContext`).
@@ -267,8 +267,8 @@ not the device.
 ## Bottom-ranked tracks (tooling posture, not run)
 
 Effort is matched to ranking.
-The two lowest tracks are documented at the posture level rather than spending Flutter-SDK or .
-NET-workload setup plus device time on full suites for frameworks already at the bottom of the combined ranking.
+The two lowest tracks are documented at the posture level rather than spending Flutter-SDK
+or .NET-workload setup plus device time on full suites for frameworks already at the bottom of the combined ranking.
 
 - Flutter/Dart (bottom of the allowed-and-non-allowed combined ranking):
    `flutter_test` is the in-framework unit/widget layer and is mature;
@@ -277,14 +277,12 @@ NET-workload setup plus device time on full suites for frameworks already at the
    A Flutter stack would lean its generative and mutation coverage on the shared Rust core,
    with `flutter_test` for widget behavior.
    Consistent with the synthesis doc's note that Dart mutation testing is weak.
-- .
-  NET/C# (MAUI,
+- .NET/C# (MAUI,
    Avalonia,
    Uno;
    ruled out as the kopia host by the Go-plus-Mono device finding):
    xUnit/NUnit
-  plus FsCheck (property) plus Stryker.
-  NET (mutation) is a mature stack on the JVM-like CLR,
+  plus FsCheck (property) plus Stryker.NET (mutation) is a mature stack on the JVM-like CLR,
    but the track is last,
    so it is recorded as posture only.
 
@@ -297,15 +295,13 @@ NET-workload setup plus device time on full suites for frameworks already at the
    the 2 missed being provable equivalent mutants.
    The full Rust QA stack runs for iOS.
 - Kotlin/Native (Compose MP):
-   kotlin.
-  test and kotest-property both run green on `iosSimulatorArm64`;
+   kotlin.test and kotest-property both run green on `iosSimulatorArm64`;
    mutation has a real gap on native (PITest is JVM-only).
 - JS/TS:
    fast-check property plus shrinking proven;
    Stryker mutation already owner-vetted and container-run.
 - Bottom tracks (Flutter/Dart,
-   .
-  NET) documented at posture level.
+   .NET) documented at posture level.
 
 The testing axis is now run,
 not just enumerated as a stage-2 roadmap,

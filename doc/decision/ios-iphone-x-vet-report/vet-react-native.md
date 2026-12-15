@@ -19,23 +19,16 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    Managed JS engine running AHEAD-OF-TIME bytecode in a pure interpreter,
    no JIT.
    Default engine is Hermes:
-   JS is compiled to Hermes Bytecode (.
-  hbc) at build time by hermesc on the Mac,
+   JS is compiled to Hermes Bytecode (.hbc) at build time by hermesc on the Mac,
    shipped in the bundle,
    and the on-device Hermes VM deserializes and interprets that bytecode (Hermes `Design.md`:
    "At runtime,
    the VM will deserialize the bytecode from the file and interpret it").
-   Hermes ships as a vendored prebuilt binary framework (hermes-engine.
-  podspec:
-   spec.
-  ios.
-  vendored_frameworks = "destroot/Library/Frameworks/ios/hermesvm.
-  framework";
-   subspec Pre-built vendors hermesvm.
-  xcframework).
+   Hermes ships as a vendored prebuilt binary framework (hermes-engine.podspec:
+   spec.ios.vendored_frameworks = "destroot/Library/Frameworks/ios/hermesvm.framework";
+   subspec Pre-built vendors hermesvm.xcframework).
    The alternative engine,
-   JavaScriptCore (ReactCommon/jsc/JSCRuntime.
-  cpp),
+   JavaScriptCore (ReactCommon/jsc/JSCRuntime.cpp),
    runs in-process on iOS with its JIT disabled (Apple forbids non-Apple in-process code from writing executable memory;
    MAP_JIT needs the dynamic-codesigning entitlement only the out-of-process WKWebView holds),
    so it degrades to JSC's bytecode interpreter.
@@ -44,13 +37,9 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    Native UI is real UIKit views driven over JSI;
    native logic is plain AOT-compiled native code.
 - Minimum iOS deployment:
-   iOS 15.1 (hermes-engine.
-  podspec:
-   spec.
-  platforms { :
-  ios => "15.1" });
-   RN core min iOS deployment is set per the React podspecs' min_supported_versions and tracks the same 15.
-  x floor
+   iOS 15.1 (hermes-engine.podspec:
+   spec.platforms { :ios => "15.1" });
+   RN core min iOS deployment is set per the React podspecs' min_supported_versions and tracks the same 15.x floor
 - Gate expectation:
    expected-pass
 - Confidence:
@@ -60,17 +49,10 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    its default engine Hermes is a no-JIT ahead-of-time-BYTECODE interpreter (so app code needs no executable memory,
    wall-2 PASS,
    source:
-   hermes-engine.
-  podspec vendored hermesvm.
-  framework + hermesc build-time .
-  hbc + Hermes `Design.md`),
-   and its TurboModule/JSI bridge is a pure C++ jsi:
-  :
-  HostObject layer (TurboModule.
-  h:
+   hermes-engine.podspec vendored hermesvm.framework + hermesc build-time .hbc + Hermes `Design.md`),
+   and its TurboModule/JSI bridge is a pure C++ jsi::HostObject layer (TurboModule.h:
   46,
-   ObjCTurboModule in RCTTurboModule.
-  h:
+   ObjCTurboModule in RCTTurboModule.h:
   52,
    React-jsi dependency) that links and calls a Go/Rust staticlib directly,
    which means BOTH kopia (linked c-archive/staticlib)
@@ -87,13 +69,10 @@ no-jit-needed
 
 React Native does not need JIT or executable memory on iOS.
 The default engine Hermes is a pure bytecode INTERPRETER over AHEAD-OF-TIME compiled bytecode:
-hermesc compiles JS to .
-hbc at build time (hermes.
-dev docs:
+hermesc compiles JS to .hbc at build time (hermes.dev docs:
 'compile JavaScript to Hermes Bytecode during build time'),
 and the device VM deserializes-and-interprets it (Hermes `Design.md`).
-This is the iOS twin of Flutter Dart-AOT and is exactly why RN defaults to Hermes (reactnative.
-dev/docs/hermes:
+This is the iOS twin of Flutter Dart-AOT and is exactly why RN defaults to Hermes (reactnative.dev/docs/hermes:
 'Hermes is used by default by React Native').
 The fallback engine JSC also runs without JIT in-process on iOS:
 only WKWebView (out-of-process) carries the dynamic-codesigning entitlement that mmap checks before granting MAP_JIT,
@@ -102,21 +81,17 @@ No W^X/execmem entitlement is required for app-process code.
 Wall-2 PASS.
 
 Source:
-Hermes `Design.md` (github.
-com/facebook/hermes doc/`Design.md`,
+Hermes `Design.md` (github.com/facebook/hermes doc/`Design.md`,
 'deserialize the bytecode ... and interpret it');
-hermes-engine.
-podspec vendored hermesvm.
-framework + hermesc bytecode build
-(/tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.
-podspec lines 50-80,127-165);
-reactnative.
-dev/docs/hermes (Hermes default,
-.
-hbc at build time);
-JSC in-process JIT-disabled per Apple MAP_JIT/dynamic-codesigning gating (saagarjha.
-com/blog/2020/02/23 jailed-JIT-on-iOS;
-HN 40726948)
+hermes-engine.podspec vendored hermesvm.framework + hermesc bytecode build
+(/tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.podspec lines 50-80,127-165);
+reactnative.dev/docs/hermes (Hermes default,
+.hbc at build time);
+JSC in-process JIT-disabled per Apple MAP_JIT/dynamic-codesigning gating
+(saagarjha.com/blog/2020/02/23 jailed-JIT-on-iOS;
+HN 40726948) (Note 2026-12-15:
+item 40726948's opening comment now contains the quoted claim;
+the adversarial cite-check below records that the original fetch returned HTTP 429.)
 
 ## Wall 1: link and call a Go/Rust static library
 
@@ -124,58 +99,34 @@ Feasible:
 yes
 
 Mechanism:
-A Go gomobile c-archive .
-xcframework or a Rust staticlib (crate-type=staticlib,
+A Go gomobile c-archive .xcframework or a Rust staticlib (crate-type=staticlib,
 cbindgen header) is linked into the iOS app and called via the TurboModule/JSI native-module bridge.
 JSI is a pure C++ interface (React-jsi pod):
-a TurboModule is a C++ jsi:
-:
-HostObject (ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.
-h:
+a TurboModule is a C++ jsi::HostObject (ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.h:
 'class JSI_EXPORT TurboModule :
-public jsi:
-:
-HostObject'),
+public jsi::HostObject'),
 and on iOS the concrete bridge is ObjCTurboModule (a C++ class subclassing TurboModule) plus the RCTTurboModule ObjC
 protocol,
-compiled as ObjC++ .
-mm (React-NativeModulesApple.
-podspec source_files 'ReactCommon/**/*.
-{mm,
-cpp,
-h}',
+compiled as ObjC++ .mm (React-NativeModulesApple.podspec source_files 'ReactCommon/**/*.{mm,cpp,h}',
 depends on React-jsi).
 So app code paths are:
-(1) link the static .
-a/.
-xcframework into the Xcode target,
+(1) link the static .a/.xcframework into the Xcode target,
 (2) declare extern C functions from the Rust/Go header,
 (3) call them directly from the C++/ObjC++ TurboModule body,
-(4) marshal results to jsi:
-:
-Value back to JS.
+(4) marshal results to jsi::Value back to JS.
 No serialization bridge.
-This is the same C++-link-then-call pattern Kotlin/cinterop and dart:
-ffi use,
+This is the same C++-link-then-call pattern Kotlin/cinterop and dart:ffi use,
 exposed here as JSI/TurboModule.
 
 Source:
-/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
-ReactCommon/TurboModule.
-h:
+/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.h:
 46 (TurboModule :
-jsi:
-:
-HostObject);
-ReactCommon/react/nativemodule/core/platform/ios/ ReactCommon/RCTTurboModule.
-h:
+jsi::HostObject);
+ReactCommon/react/nativemodule/core/platform/ios/ ReactCommon/RCTTurboModule.h:
 52 (ObjCTurboModule :
 public TurboModule) and :
 191 (@protocol RCTTurboModule);
-ReactCommon/react/nativemodule/core/platform/ios/React-NativeModulesApple.
-podspec (source_files .
-mm/.
-cpp,
+ReactCommon/react/nativemodule/core/platform/ios/React-NativeModulesApple.podspec (source_files .mm/.cpp,
 dependency React-jsi)
 
 ## Wall 3: background execution
@@ -195,16 +146,13 @@ it must be chunked so transfer is handed to background URLSession and resumed ac
 exactly as on the Kotlin/Android stack but with even tighter iOS budgets.
 
 Source:
-reactnative.
-dev native-module pattern (no core background API;
+reactnative.dev native-module pattern (no core background API;
 bridged via TurboModule);
 community NSURLSession bridges:
-github.
-com/Vydia/react-native-background-upload,
-npmjs.
-com/package/react-native-background-actions;
-Apple BGProcessingTask / background URLSession constraints (72technologies.
-com/blog/react-native-background-tasks-ios-android-2026)
+github.com/Vydia/react-native-background-upload,
+npmjs.com/package/react-native-background-actions;
+Apple BGProcessingTask / background URLSession constraints
+(72technologies.com/blog/react-native-background-tasks-ios-android-2026)
 
 ## In-app HTTP server (kopia S3 target)
 
@@ -223,11 +171,8 @@ Mechanism:
  Loopback servers are permitted in-app on iOS.
 
 Source:
-/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
-ReactCommon/RCTTurboModule.
-h (ObjCTurboModule bridge for native server module);
-same JSI link mechanism as wall1 (TurboModule.
-h:
+/tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.h (ObjCTurboModule bridge for native server module);
+same JSI link mechanism as wall1 (TurboModule.h:
 46)
 
 ## HTTPS streaming client (pCloud)
@@ -249,11 +194,9 @@ but is not the right tool for multi-GB streaming;
 the streaming body belongs in the linked native client or background URLSession.
 
 Source:
-reactnative.
-dev native-module/TurboModule bridging (RCTTurboModule.
-h ObjCTurboModule);
-Apple background URLSession for resumable uploads (72technologies.
-com/blog/react-native-background-tasks-ios-android-2026);
+reactnative.dev native-module/TurboModule bridging (RCTTurboModule.h ObjCTurboModule);
+Apple background URLSession for resumable uploads
+(72technologies.com/blog/react-native-background-tasks-ios-android-2026);
 RN core networking is a native module,
 not a streaming uploader
 
@@ -261,8 +204,8 @@ not a streaming uploader
 
 Decode:
 symphonia 0.6 (+ libopus) reused as-is inside the linked Rust static lib;
-React Native core ships NO audio decoder (repo audio grep over React/ and Libraries/ finds only RCTVibration.
-mm using AudioToolbox for haptics,
+React Native core ships NO audio decoder
+(repo audio grep over React/ and Libraries/ finds only RCTVibration.mm using AudioToolbox for haptics,
 not playback).
 
 Output:
@@ -278,9 +221,8 @@ and session persistence stay in the Rust core.
 Rust core reuse:
 REUSED via FFI,
 not rewritten on AVAudioEngine.
-The entire symphonia+cpal core compiles to a Rust staticlib and is called from a C++/ObjC++ TurboModule (jsi:
-:
-HostObject) exactly as in wall 1;
+The entire symphonia+cpal core compiles to a Rust staticlib and is called from a C++/ObjC++ TurboModule
+(jsi::HostObject) exactly as in wall 1;
 cpal already routes to CoreAudio on Apple targets,
 so the audio engine itself needs no rewrite.
 React Native contributes only the React/UIKit UI shell,
@@ -292,15 +234,10 @@ the music-player Rust core ports essentially unchanged behind a TurboModule.
 Source:
 Audio absence in core:
 rg over /tmp/agent/react-native-audit-20260612/packages/react-native/React
-and Libraries (only Libraries/Vibration/RCTVibration.
-mm).
+and Libraries (only Libraries/Vibration/RCTVibration.mm).
 FFI path:
-TurboModule.
-h:
-46 (jsi:
-:
-HostObject) + RCTTurboModule.
-h:
+TurboModule.h:
+46 (jsi::HostObject) + RCTTurboModule.h:
 52 (ObjCTurboModule).
 cpal CoreAudio backend:
 cpal crate src/host/coreaudio (Apple target) per cpal docs.
@@ -327,22 +264,18 @@ or if the app is killed for an execmem/JIT violation.
 
 Toolchain:
 macOS with Xcode + iOS SDK and a provisioning profile/dev cert (device build);
-Node.
-js + npm/yarn and the React Native community CLI;
+Node.js + npm/yarn and the React Native community CLI;
 CocoaPods (Ruby) for pod install;
 Watchman (recommended) and Metro bundler;
 the Rust toolchain with the aarch64-apple-ios target (`rustup target add aarch64-apple-ios`) plus cargo + cbindgen
-and lipo/xcodebuild -create-xcframework to package the staticlib (or Go + gomobile for a c-archive .
-xcframework).
+and lipo/xcodebuild -create-xcframework to package the staticlib (or Go + gomobile for a c-archive .xcframework).
 hermesc runs on the Mac at build time (no extra install;
 bundled via hermes-engine pod / hermes-compiler npm).
 
 ## Supporting-stack vets this framework drags in
 
 - JSI/TurboModule FFI binding vet:
-   Rust/Go staticlib -> cbindgen/gomobile header -> C++ jsi:
-  :
-  HostObject TurboModule,
+   Rust/Go staticlib -> cbindgen/gomobile header -> C++ jsi::HostObject TurboModule,
    including threading (CallInvoker/JS thread vs native method-call invoker) and large-buffer marshaling without copies
 - In-app loopback HTTP/S3 server vet:
    embed kopia/Rust server in the linked lib bound to 127.0.0.1,
@@ -353,8 +286,7 @@ bundled via hermes-engine pod / hermes-compiler npm).
    resumable multi-GB uploads,
    BGProcessingTask scheduling under idle/charging
 - kopia static-lib packaging vet:
-   Go gomobile c-archive .
-  xcframework (or Rust staticlib) for aarch64-apple-ios,
+   Go gomobile c-archive .xcframework (or Rust staticlib) for aarch64-apple-ios,
    symbol-stripping,
    bitcode/codesign,
    fat-vs-xcframework device+sim slices
@@ -381,65 +313,45 @@ bundled via hermes-engine pod / hermes-compiler npm).
 - Hermes ships as a vendored prebuilt binary framework,
    not source linked into the app,
    and is built from JS via hermesc at build time:
-   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.
-  podspec (spec.
-  ios.
-  vendored_frameworks hermesvm.
-  framework line ~50;
-   Pre-built subspec hermesvm.
-  xcframework;
+   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.podspec
+   (spec.ios.vendored_frameworks hermesvm.framework line ~50;
+   Pre-built subspec hermesvm.xcframework;
    hermesc bytecode build lines 50-80,127-165)
 - Hermes is a bytecode interpreter over ahead-of-time compiled bytecode (no JIT):
-   github.
-  com/facebook/hermes doc/`Design.md` ('At runtime,
+   github.com/facebook/hermes doc/`Design.md` ('At runtime,
    the VM will deserialize the bytecode from the file and interpret it');
-   reactnative.
-  dev/docs/hermes ('Hermes is used by default';
+   reactnative.dev/docs/hermes ('Hermes is used by default';
    compile to Hermes Bytecode at build time)
 - In-process JSC on iOS has JIT disabled;
    only out-of-process WKWebView holds the dynamic-codesigning entitlement gating MAP_JIT:
-   saagarjha.
-  com/blog/2020/02/23/jailed-just-in-time-compilation-on-ios/;
+   saagarjha.com/blog/2020/02/23/jailed-just-in-time-compilation-on-ios/;
    Hacker News 40726948 ('JavaScriptCore doesn't use a JIT when used in your own apps');
-   JSC runtime exists at /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.
-  cpp
-- TurboModules are C++ jsi:
-  :
-  HostObjects exposed over JSI (a pure C++ interface),
+   JSC runtime exists at /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.cpp (Note 2026-12-15:
+   item 40726948's opening comment now contains the quoted sentence;
+   the adversarial cite-check below records HTTP 429 when it fetched this item,
+   so the quote came from a search result.)
+- TurboModules are C++ jsi::HostObjects exposed over JSI (a pure C++ interface),
    giving a direct FFI path to linked native static libs:
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
-   ReactCommon/TurboModule.
-  h:
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.h:
   46
 - On iOS the concrete native-module bridge is ObjCTurboModule (C++ subclass) + RCTTurboModule protocol,
    compiled as ObjC++ and depending on React-jsi:
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
-   ReactCommon/RCTTurboModule.
-  h:
-  52,191 and React-NativeModulesApple.
-  podspec (source_files .
-  mm/.
-  cpp,
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.h:
+  52,191 and React-NativeModulesApple.podspec (source_files .mm/.cpp,
    dependency React-jsi)
 - React Native core ships no audio decoder or playback engine (only haptics via AudioToolbox),
    so symphonia+cpal must be supplied as a native module and is reusable via FFI:
    rg over /tmp/agent/react-native-audit-20260612/packages/react-native/React and Libraries:
-   only Libraries/Vibration/RCTVibration.
-  mm references AudioToolbox
+   only Libraries/Vibration/RCTVibration.mm references AudioToolbox
 - Background transfer must use iOS background URLSession + BGProcessingTask;
    no foreground-service equivalent;
    community bridges NSURLSession via native modules:
-   github.
-  com/Vydia/react-native-background-upload;
-   npmjs.
-  com/package/react-native-background-actions;
-   72technologies.
-  com/blog/react-native-background-tasks-ios-android-2026
+   github.com/Vydia/react-native-background-upload;
+   npmjs.com/package/react-native-background-actions;
+   72technologies.com/blog/react-native-background-tasks-ios-android-2026
 - Minimum iOS deployment for the Hermes engine pod is iOS 15.1:
-   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.
-  podspec (spec.
-  platforms { :
-  ios => '15.1' })
+   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.podspec
+   (spec.platforms { :ios => '15.1' })
 
 ## Adversarial cite-check
 
@@ -454,12 +366,10 @@ bundled via hermes-engine pod / hermes-compiler npm).
 
 1) SOURCE MISLABEL (quote correct,
     attribution off):
-    The audit's wall-2 attributes "compile JavaScript to Hermes Bytecode during build time" to "hermes.
-   dev docs".
+    The audit's wall-2 attributes "compile JavaScript to Hermes Bytecode during build time" to "hermes.dev docs".
     The verbatim sentence
     ("This will compile JavaScript to Hermes Bytecode during build time
-which will improve your app's startup speed on device") actually lives on reactnative.
-   dev/docs/hermes,
+which will improve your app's startup speed on device") actually lives on reactnative.dev/docs/hermes,
     which the audit also separately cites.
     The quote is accurate;
     only the doc name is loose.
@@ -469,10 +379,8 @@ which will improve your app's startup speed on device") actually lives on reactn
     `Design.md` confirms verbatim "At runtime,
     the VM will deserialize the bytecode from the file and interpret it" but does NOT itself name hermesc
     or describe build-time compilation;
-    that half ("hermesc compiles JS to .
-   hbc at build time") is supported by reactnative.
-   dev/docs/hermes and the hermes-engine.
-   podspec (HERMES_CLI_PATH -> hermesc,
+    that half ("hermesc compiles JS to .hbc at build time") is supported by reactnative.dev/docs/hermes
+    and the hermes-engine.podspec (HERMES_CLI_PATH -> hermesc,
     lines 74/134),
     not by `Design.md`.
     Both halves are sourced correctly elsewhere,
@@ -480,8 +388,7 @@ which will improve your app's startup speed on device") actually lives on reactn
 
 3) URL SLUG (post exists):
     The saagarjha citation slug "jailed-JIT-on-iOS" is a paraphrase;
-    real post is saagarjha.
-   com/blog/2020/02/23/jailed-just-in-time-compilation-on-ios/.
+    real post is saagarjha.com/blog/2020/02/23/jailed-just-in-time-compilation-on-ios/.
     Content confirms the load-bearing claim:
     "Just-in-time compilation on iOS normally requires applications to possess the dynamic-codesigning entitlement,
     a privilege that Apple uniquely awards to system processes"
@@ -489,8 +396,8 @@ which will improve your app's startup speed on device") actually lives on reactn
     so in-app JSC runs JIT-disabled.
 
 4) SHORTHAND (substantively correct):
-    Audit says "only WKWebView (out-of-process) carries the dynamic-codesigning entitlement.
-   " The entitlement is held by Apple system processes (Safari/WebContent);
+    Audit says "only WKWebView (out-of-process) carries the dynamic-codesigning entitlement."
+   The entitlement is held by Apple system processes (Safari/WebContent);
     WKWebView's out-of-process WebContent is the mechanism third-party apps get JIT JS,
     so "WKWebView" is acceptable shorthand,
     not a fabrication.
@@ -505,48 +412,29 @@ The HN corroborating citation (id 40726948) could not be fetched (HTTP 429 rate-
 but it is secondary;
 the primary saagarjha source and Apple entitlement docs already confirm the JSC-JIT-gating claim.
 - Sources checked:
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/
-   ReactCommon/TurboModule.
-  h (line 46:
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/ReactCommon/TurboModule.h (line 46:
    class JSI_EXPORT TurboModule :
-   public jsi:
-  :
-  HostObject - CONFIRMED verbatim);
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
-   ReactCommon/RCTTurboModule.
-  h (line 52:
+   public jsi::HostObject - CONFIRMED verbatim);
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/ReactCommon/RCTTurboModule.h (line 52:
    class JSI_EXPORT ObjCTurboModule :
    public TurboModule;
    line 191:
    @protocol RCTTurboModule <RCTModuleProvider> - both CONFIRMED verbatim);
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/
-   React-NativeModulesApple.
-  podspec (line 37:
-   source_files ReactCommon/**/*.
-  {mm,
-  cpp,
-  h};
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/react/nativemodule/core/platform/ios/React-NativeModulesApple.podspec
+   (line 37:
+   source_files ReactCommon/**/*.{mm,cpp,h};
    line 44:
-   s.
-  dependency React-jsi - CONFIRMED);
-   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.
-  podspec (line 51:
-   ios.
-  vendored_frameworks hermesvm.
-  framework;
+   s.dependency React-jsi - CONFIRMED);
+   /tmp/agent/react-native-audit-20260612/packages/react-native/sdks/hermes-engine/hermes-engine.podspec (line 51:
+   ios.vendored_frameworks hermesvm.framework;
    line 62:
-   subspec Pre-built vendors hermesvm.
-  xcframework;
+   subspec Pre-built vendors hermesvm.xcframework;
    lines 74/134:
    hermesc path / HERMES_CLI_PATH - CONFIRMED);
-   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.
-  cpp (exists,
-   includes JavaScriptCore/JavaScript.
-  h,
+   /tmp/agent/react-native-audit-20260612/packages/react-native/ReactCommon/jsc/JSCRuntime.cpp (exists,
+   includes JavaScriptCore/JavaScript.h,
    class JSCRuntime :
-   public jsi:
-  :
-  Runtime - CONFIRMED engine path);
+   public jsi::Runtime - CONFIRMED engine path);
    rg over package/react-native for useJIT|MAP_JIT|dynamic-codesigning|allow-jit - ZERO hits
    (JIT-gating is correctly sourced externally,
    not from repo);
@@ -564,8 +452,11 @@ the primary saagarjha source and Apple entitlement docs already confirm the JSC-
    WebSearch corroboration (HN 18429757,
    Apple allow-jit entitlement docs):
    dynamic-codesigning gates MAP_JIT,
-   only Safari/Apple apps permitted -> JavaScriptCore.
-  framework cannot JIT locally in third-party apps;
+   only Safari/Apple apps permitted -> JavaScriptCore.framework cannot JIT locally in third-party apps;
    <https://news.ycombinator.com/item?id=40726948> (secondary corroborating citation - NOT fetched,
    HTTP 429 rate-limit;
-   primary sources already confirm the claim)
+   primary sources already confirm the claim) (Note 2026-12-15:
+   HN 18429757 is a different thread,
+   whose opening comment is about dynamic-codesigning gating MAP_JIT;
+   the quoted sentence is in HN 40726948's opening comment,
+   fetched on 2026-12-15.)

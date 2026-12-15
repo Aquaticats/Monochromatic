@@ -24,17 +24,10 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    Onsen UI ships NO runtime and NO native code of its own;
    it is purely a DOM-manipulation library.
    Source:
-   the entire repo is pure JS/CSS built to UMD+ESM via rollup (onsenui/`package.json` main=js/onsenui.
-  js,
-   module=esm/index.
-  js);
-   platform.
-  js operates only on window/navigator/document/window.
-  screen/HTMLElement (onsenui/esm/ons/platform.
-  js:
-  19,83,98,117) and detects the shell via window.
-  cordova (platform.
-  js:
+   the entire repo is pure JS/CSS built to UMD+ESM via rollup (onsenui/`package.json` main=js/onsenui.js,
+   module=esm/index.js);
+   platform.js operates only on window/navigator/document/window.screen/HTMLElement (onsenui/esm/ons/platform.js:
+  19,83,98,117) and detects the shell via window.cordova (platform.js:
   83 isWebView()).
    Engine = JavaScriptCore inside WKWebView.
 - Minimum iOS deployment:
@@ -44,6 +37,14 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    Cordova similarly.
    Onsen UI's own code is plain DOM/Custom Elements with no iOS-version floor of its own.
    Effective minimum = whatever the chosen Capacitor/Cordova version requires (iOS 13+ for current Capacitor).
+   Note 2026-12-15:
+   Capacitor's support policy
+   (`capacitorjs.com/docs/main/reference/support-policy`) lists minimum iOS 13.0 for Capacitor 6,
+   14.0 for Capacitor 7,
+   15.0 for Capacitor 8,
+   and 16.0 for Capacitor 9;
+   the floor in this audit belongs to Capacitor 6,
+   the other sibling reports' floors of 14.0 and 15.0 belong to Capacitor 7 and Capacitor 8.
 - Gate expectation:
    expected-pass
 - Confidence:
@@ -53,9 +54,7 @@ the cross-cutting decision is in `../ios-iphone-x-music-player-kopia-stack.md`.
    no native code,
    and no FFI of its own (repo-wide grep for native/FFI/audio tokens is empty;
    `package.json` builds only UMD/ESM JS;
-   platform.
-  js only touches window/document and detects window.
-  cordova).
+   platform.js only touches window/document and detects window.cordova).
    It is a WKWebView UI layer that inherits ALL three iOS walls
    and ALL functional requirements (kopia static-lib linking,
    in-app HTTP server,
@@ -86,10 +85,8 @@ Onsen never asks the app process for execmem.
 
 Source:
 App-code-is-JS-in-WebView:
-onsenui/esm/ons/platform.
-js (DOM-only APIs,
-window.
-cordova detection at line 83) + onsenui/`package.json` (rollup UMD/ESM,
+onsenui/esm/ons/platform.js (DOM-only APIs,
+window.cordova detection at line 83) + onsenui/`package.json` (rollup UMD/ESM,
 no native artifact).
 iOS JIT-entitlement-restricted-to-WKWebView-WebContent:
 Apple docs <https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-jit>
@@ -105,15 +102,11 @@ partial
 Mechanism:
 Indirect,
 substrate-provided.
-Onsen UI itself has ZERO FFI capability (repo-wide grep for .
-framework/xcframework/staticlib/dart:
-ffi/gomobile/JSI/TurboModule/cinterop returns nothing).
-kopia as a Go gomobile c-archive .
-xcframework or a Rust staticlib must be linked into a Capacitor/Cordova NATIVE plugin (Swift/ObjC),
+Onsen UI itself has ZERO FFI capability (repo-wide grep for .framework/xcframework/staticlib/dart:ffi/gomobile/JSI/TurboModule/cinterop returns nothing).
+kopia as a Go gomobile c-archive .xcframework or a Rust staticlib must be linked into a Capacitor/Cordova NATIVE plugin
+(Swift/ObjC),
 which links the static lib at the Xcode/CocoaPods/SwiftPM level
-and is exposed to the JS UI via the WKWebView message bridge (window.
-cordova / Capacitor.
-Plugins).
+and is exposed to the JS UI via the WKWebView message bridge (window.cordova / Capacitor.Plugins).
 JS app code calls the plugin by serialized messages;
 it cannot do C ABI FFI directly.
 Bulk data (e.g. the S3/HTTP bytes kopia needs) crosses the bridge as JSON/base64,
@@ -125,10 +118,8 @@ Source:
 Zero-FFI in Onsen:
 repo-wide rg over /tmp/agent/onsen-audit-20260612 (excluding node_modules) for native/FFI tokens returned empty.
 Substrate dependency:
-onsenui/esm/ons/platform.
-js:
-83 (window.
-cordova),
+onsenui/esm/ons/platform.js:
+83 (window.cordova),
 official guide <https://onsen.io/v2/guide/hybrid/cordova.html> (Onsen provides no native code;
 all native via Cordova plugins).
 
@@ -146,8 +137,7 @@ No Onsen API touches this.
 
 Source:
 Onsen core has no background/service code (rg over onsenui/esm found only foreground DOM/event APIs;
-platform.
-js is detection-only).
+platform.js is detection-only).
 Background capability is a native-plugin/substrate concern per <https://onsen.io/v2/guide/hybrid/cordova.html>.
 
 ## In-app HTTP server (kopia S3 target)
@@ -221,10 +211,8 @@ not provided by Onsen.
 ## Gate probe and toolchain
 
 Minimal app:
-a Capacitor (or Cordova) iOS shell whose WKWebView loads a single page importing onsenui (js/onsenui.
-min.
-js + css/onsenui.
-`min.css`) with a couple of components,
+a Capacitor (or Cordova) iOS shell whose WKWebView loads a single page importing onsenui
+(js/onsenui.min.js + css/onsenui.min.css) with a couple of components,
 e.g. ons-navigator with two ons-page screens,
 an ons-button,
 and an ons-list.
@@ -242,8 +230,7 @@ which belong to the substrate vet.
 
 Toolchain:
 macOS with Xcode (+ Command Line Tools) and an iOS Simulator/device toolchain;
-Node.
-js + npm to fetch the onsenui package;
+Node.js + npm to fetch the onsenui package;
 the substrate CLI (Capacitor:
 @capacitor/core + @capacitor/cli + @capacitor/ios,
 OR Cordova CLI) to generate and build the iOS WKWebView shell;
@@ -260,8 +247,7 @@ plus cargo-lipo/xcframework tooling.
    bridge perf,
    plugin authoring model
 - kopia static-lib plugin:
-   link Go gomobile c-archive .
-  xcframework or Rust staticlib into a Swift/ObjC Capacitor plugin and call it
+   link Go gomobile c-archive .xcframework or Rust staticlib into a Swift/ObjC Capacitor plugin and call it
 - In-app HTTP/S3 server plugin (GCDWebServer-style) bound to 127.0.0.1 for kopia to target
 - Streaming HTTPS + background transfer plugin over URLSession (foreground + background) and BGProcessingTask scheduling
 - Rust audio plugin:
@@ -279,40 +265,23 @@ plus cargo-lipo/xcframework tooling.
    framework-agnostic,
    no native code:
    /tmp/agent/onsen-audit-20260612/onsenui/`README.md`
-   ("core library is written in pure Javascript on top of Web Components") + onsenui/`package.json` (main=js/onsenui.
-  js,
-   module=esm/index.
-  js,
+   ("core library is written in pure Javascript on top of Web Components") + onsenui/`package.json` (main=js/onsenui.js,
+   module=esm/index.js,
    rollup build)
 - App code is DOM JS that detects and runs inside a Cordova/WKWebView shell;
    no runtime of its own:
-   /tmp/agent/onsen-audit-20260612/onsenui/esm/ons/platform.
-  js:
+   /tmp/agent/onsen-audit-20260612/onsenui/esm/ons/platform.js:
   83 isWebView() returns !
   !
-  (window.
-  cordova||window.
-  phonegap||window.
-  PhoneGap);
-   lines 19,98,117 use window.
-  HTMLElement/navigator.
-  userAgent/window.
-  screen only
+  (window.cordova||window.phonegap||window.PhoneGap);
+   lines 19,98,117 use window.HTMLElement/navigator.userAgent/window.screen only
 - Onsen UI has zero native iOS source and zero FFI/audio/server code:
-   find over /tmp/agent/onsen-audit-20260612 for *.
-  swift/*.
-  m/*.
-  mm/*.
-  h/*.
-  pbxproj/Podfile returned nothing;
-   repo-wide rg for .
-  framework|xcframework|staticlib|dart:
-  ffi|gomobile|JSI|TurboModule|cinterop|AVAudioEngine|CoreAudio returned nothing
+   find over /tmp/agent/onsen-audit-20260612 for *.swift/*.m/*.mm/*.h/*.pbxproj/Podfile returned nothing;
+   repo-wide rg for .framework|xcframework|staticlib|dart:ffi|gomobile|JSI|TurboModule|cinterop|AVAudioEngine|CoreAudio returned nothing
 - Onsen provides no native code;
    all native functionality comes from Cordova/Capacitor plugins:
    <https://onsen.io/v2/guide/hybrid/cordova.html> (official guide:
-   include cordova.
-  js for native features;
+   include cordova.js for native features;
    Onsen is the UI layer only)
 - On iOS the JIT/execmem entitlement is functional only for WebKit's out-of-process WebContent process;
    third-party app processes cannot allocate executable memory:
@@ -331,39 +300,20 @@ plus cargo-lipo/xcframework tooling.
    substance still correct):
    The audit attributes the iOS restriction "the JIT entitlement is functional only for WebKit's out-of-process content
    renderer;
-   third-party app processes cannot allocate executable memory" to Apple's page com.
-  apple.
-  security.
-  cs.
-  allow-jit.
+   third-party app processes cannot allocate executable memory" to Apple's page com.apple.security.cs.allow-jit.
    That page is a macOS HARDENED RUNTIME entitlement;
    it does not govern iOS and does not state the WKWebView/iOS restriction attributed to it.
    (The Mozilla platform-tilt issue #3 explicitly frames allow-jit as the *macOS* model that iOS does NOT extend
 to third parties.
-  ) The actual iOS mechanism is the private dynamic-codesigning entitlement (plus com.
-  apple.
-  private.
-  verified-jit / com.
-  apple.
-  security.
-  cs.
-  single-jit) carried by the WebContent process.
+  ) The actual iOS mechanism is the private dynamic-codesigning entitlement
+  (plus com.apple.private.verified-jit / com.apple.security.cs.single-jit) carried by the WebContent process.
    Verified in primary source WebKit/Source/JavaScriptCore/`entitlements.plist`
    (<https://github.com/WebKit/WebKit/blob/main/Source/JavaScriptCore/entitlements.plist>),
-   which lists dynamic-codesigning=true and verified-jit=true and where com.
-  apple.
-  security.
-  cs.
-  allow-jit is ABSENT.
+   which lists dynamic-codesigning=true and verified-jit=true and where com.apple.security.cs.allow-jit is ABSENT.
    Cross-confirmed by HN thread 18429757 (dynamic-codesigning gates MAP_JIT,
    used by MobileSafari),
    saagarjha "Jailed JIT on iOS",
-   and the newosxbook iOS entitlement DB for com.
-  apple.
-  WebKit.
-  WebContent.
-  xpc.
-   NET:
+   and the newosxbook iOS entitlement DB for com.apple.WebKit.WebContent.xpc.NET:
    the verdict's underlying FACT (WebContent process is the one process granted JIT;
    third-party app process gets no execmem;
    Onsen runs only AOT-native plugins in the app process) is TRUE and is the INVERSE of NativeScript's DENY_EXECMEM,
@@ -377,53 +327,31 @@ to third parties.
    or iOS entitlements,
    so it does not independently support the entitlement sub-claim.
    MINOR (wall-1):
-   the cited Onsen Cordova guide (onsen.
-  io/v2/guide/hybrid/cordova.
-  html) does not state in words "Onsen provides no native code;
+   the cited Onsen Cordova guide
+   (onsen.io/v2/guide/hybrid/cordova.html) does not state in words "Onsen provides no native code;
    all native via Cordova plugins";
-   it documents placing .
-  js/.
-  css in the Cordova www folder with cordova.
-  js as the bridge,
+   it documents placing .js/.css in the Cordova www folder with cordova.js as the bridge,
    which is consistent with the claim,
    and the repo-evidence (zero native artifacts) independently establishes it,
    so wall-1 stands.
 - Sources checked:
-   /tmp/agent/onsen-audit-20260612/onsenui/esm/ons/platform.
-  js (verified lines 19 window.
-  HTMLElement,
-   83 window.
-  cordova||phonegap||PhoneGap isWebView,
-   98 navigator.
-  userAgent,
-   117 window.
-  screen.
-  width:
+   /tmp/agent/onsen-audit-20260612/onsenui/esm/ons/platform.js (verified lines 19 window.HTMLElement,
+   83 window.cordova||phonegap||PhoneGap isWebView,
+   98 navigator.userAgent,
+   117 window.screen.width:
    all exactly as cited,
    DOM-only);
-   /tmp/agent/onsen-audit-20260612/onsenui/`package.json` (verified main=js/onsenui.
-  js,
-   module=esm/index.
-  js,
+   /tmp/agent/onsen-audit-20260612/onsenui/`package.json` (verified main=js/onsenui.js,
+   module=esm/index.js,
    build:
   umd=rollup,
    no gypfile/native artifact,
    keywords phonegap/cordova/web-components);
-   repo-wide rg for .
-  xcframework/staticlib/dart:
-  ffi/gomobile/JSI/TurboModule/cinterop/.
-  framework over /tmp/agent/onsen-audit-20260612 excluding node_modules+lockfile:
+   repo-wide rg for .xcframework/staticlib/dart:ffi/gomobile/JSI/TurboModule/cinterop/.framework over /tmp/agent/onsen-audit-20260612 excluding node_modules+lockfile:
    EMPTY (sanity-checked:
    rg for 'cordova' returns 10+ files,
    so tooling valid);
-   find for *.
-  node/*.
-  a/*.
-  so/*.
-  dylib/binding.
-  gyp/*.
-  xcframework/*.
-  framework + rg gypfile:
+   find for *.node/*.a/*.so/*.dylib/binding.gyp/*.xcframework/*.framework + rg gypfile:
    none present;
    <https://webkit.org/blog/10300/speculation-in-javascriptcore/> (confirms 4 JIT tiers LLInt/Baseline/DFG/FTL;
    explicitly does NOT mention WKWebView or iOS entitlements);
@@ -432,26 +360,17 @@ to third parties.
    substance obtained from better primary source below);
    <https://github.com/WebKit/WebKit/blob/main/Source/JavaScriptCore/entitlements.plist> (PRIMARY:
    dynamic-codesigning=true,
-   com.
-  apple.
-  private.
+   com.apple.private.
   verified-jit=true,
-   com.
-  apple.
-  security.
-  cs.
+   com.apple.security.cs.
   single-jit=true;
    allow-jit ABSENT);
    WebSearch:
    dynamic-codesigning gates MAP_JIT/MobileSafari (HN 18429757),
-   newosxbook WebContent.
-  xpc entitlement DB,
+   newosxbook WebContent.xpc entitlement DB,
    saagarjha Jailed-JIT,
    Mozilla platform-tilt issue #3 (allow-jit is the macOS model iOS does not give third parties);
    <https://github.com/mozilla/platform-tilt/issues/3> (iOS makes JIT exception only for Safari/WebKit;
    third-party browsers blocked at mmap MAP_JIT level);
-   <https://onsen.io/v2/guide/hybrid/cordova.html> (Onsen = .
-  js/.
-  css in Cordova www folder + cordova.
-  js bridge;
+   <https://onsen.io/v2/guide/hybrid/cordova.html> (Onsen = .js/.css in Cordova www folder + cordova.js bridge;
    does not verbatim state 'no native code' but consistent)

@@ -69,6 +69,12 @@ Facts that constrain the design:
   a dated nightly.
   The IDE builds in a container whose Rust is the stable toolchain,
   and nothing in the package builds it with that nightly.
+  (Note 2026-12-15:
+  `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
+  the lock moved to `toolchain.lock.json` that day and to `chromapm.lock.json` on 2026-12-14 in `f6f0e0ef8b`.
+  Since 2026-10-29 the release image takes the Rust toolchain from `ARG RUST_TOOLCHAIN`,
+  which the tasks read from `tools.rust.version` of the current lock,
+  so the release container no longer builds with floating `stable`.)
 
 ## Decision
 
@@ -190,6 +196,15 @@ so each release names its compiler.
 This conflicts with the instruction to read the toolchain from `mise.lock` as the music player job does,
 and the conflict is resolved for the tested flow:
 changing the container's toolchain changes what every developer builds with and belongs to its own decision.
+(Note 2026-12-15:
+the release image is `package/terminal/app/Containerfile.release`,
+whose `ARG RUST_TOOLCHAIN` is passed by the build tasks from `tools.rust.version` of `chromapm.lock.json`
+and becomes the `--default-toolchain "${RUST_TOOLCHAIN}"` line.
+`mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
+its pins moved to `toolchain.lock.json` that day and to `chromapm.lock.json` on 2026-12-14 in `f6f0e0ef8b`.
+The workflow's task-cli setup now supplies node from `.tools.node.version` of `chromapm.lock.json`,
+and the music player job also installs the toolchain pinned there,
+so the conflict described here no longer exists.)
 
 ### Gates before upload
 
@@ -715,6 +730,10 @@ with the reason:
   so `mise install node` in the workflow resolves on the ARM64 runner.
   The pinned mise 2026.10.9 publishes a `linux-arm64` binary (`gh release view v2026.10.9 --repo jdx/mise`);
   that `jdx/mise-action` installs it on the runner is not proven until the dry run.
+  (Note 2026-12-15:
+  `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
+  `chromapm.lock.json` holds node at 26.15.0 with a `linux-arm64` artifact,
+  and the workflow's task-cli setup reads `.tools.node.version` from it.)
 - The IDE `Containerfile` installs Fedora packages (`gcc-c++`,
   `ripgrep`,
   `vulkan-loader`,
@@ -872,7 +891,9 @@ and the host is not Ubuntu.
   but the image is rebuilt on the day with whatever the Fedora 41 packages and `stable` Rust then were.
   (Resolved by the dry runs on the Ubuntu 24.04 release image:
   40877021793 and 40887621364 measured the newest glibc symbol at 2.39 on both runners.
-  The Rust toolchain is now the nightly pinned in `toolchain.lock.json`.)
+  The Rust toolchain is now the nightly pinned in `toolchain.lock.json`,
+  renamed `chromapm.lock.json` on 2026-12-14 in `f6f0e0ef8b`,
+  which keeps the nightly under `tools.rust.version`.)
 - That the `--version` smoke test,
   the archive check and `desktop-file-validate` run on that runner.
 - Attestation,
@@ -962,9 +983,18 @@ and the host is not Ubuntu.
   so those two no longer move on their own",
   with the version written into the Containerfile (0.15.2).
   Pinning the rest changes what developers build with and is a separate decision.
+  (Note 2026-12-15:
+  the lock is `chromapm.lock.json` since 2026-12-14 in `f6f0e0ef8b`;
+  the tasks read both `tools.rust.version` and the Zig row from it,
+  so neither value is kept in step by hand.)
   (Until 2026-10-29 the list also named Fedora 41 and floating `stable` Rust.)
 - The Rust toolchain of a release is not the `mise.lock` nightly.
   Each release names its compiler in the notes.
+  (Note 2026-12-15:
+  since 2026-10-29 the release image takes the nightly pinned in the lock through `ARG RUST_TOOLCHAIN`,
+  so the release Rust is that nightly;
+  `mise.lock` was deleted on 2026-10-26 in `4cb480344f`
+  and the lock is `chromapm.lock.json` since 2026-12-14 in `f6f0e0ef8b`.)
 - The release job's checks open no window.
   A program that builds and passes every gate but cannot start on a GPU would still ship.
   The runbook asks for a start of the dry run's archive on the Wayland machine first.
@@ -991,6 +1021,9 @@ and the host is not Ubuntu.
   and it has never been run for this package.
   (Written when the image was Fedora 41,
   where it needed Ubuntu equivalents of the Fedora packages.)
+  (Note 2026-12-15:
+  `mise.lock` was deleted on 2026-10-26 in `4cb480344f`;
+  the toolchain is the one `chromapm.lock.json` records since 2026-12-14 in `f6f0e0ef8b`.)
 - Building the executable once in a separate job and checking it in another:
   there is one platform and one build,
   and a second job would repeat the container image build.
