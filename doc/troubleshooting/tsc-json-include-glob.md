@@ -28,6 +28,18 @@ In this repo it surfaced when tofu external-data caches (raw comma-joined CIDR s
 written as `writeFile(CACHE_FILE, result)` in `package/config/tofu/src/fetch_ips.ts:418`) were relocated under `src/`,
 where the shared include glob matched them for the first time.
 
+Note,
+2026-12-15T17:48:40-05:00:
+this paragraph records the write before the ASN cache moved.
+Today `package/config/tofu/src/fetch_ips.ts:101` passes `cacheDirectory: import.meta.dirname` to `lookupAsnNetworks`.
+`package/wg/core-allowedips/src/asn-networks.ts:183` joins the networks as
+`text: networks.join(',',)` and calls `writeAsnCache`,
+whose `await writeFile(` at `package/wg/core-allowedips/src/asn-cache.ts:241`
+writes a temporary file renamed to the `cache_${targetAsn}.txt` path.
+`package/config/tofu/src/fetch_tor_relays.ts:380` separately writes its raw
+comma-joined cache as `await writeFile(` with `CACHE_FILE` at line 381,
+which is `cache_tor_relays.txt` from line 67.
+
 ## Root cause
 
 Two conditions combine.
@@ -55,7 +67,7 @@ Second,
 `resolveJsonModule` is on:
 
 ```jsonc
-// package/config/typescript/tsconfig.options.json:67
+// package/config/typescript/tsconfig.options.json:71
 "resolveJsonModule": true,
 ```
 
