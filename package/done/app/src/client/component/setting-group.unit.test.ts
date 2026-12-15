@@ -65,11 +65,11 @@ function createFakeElement(tagName: string,): FakeElement {
 }
 
 /**
- Element instance the DOM base-class stand-in creates for the custom elements.
+ Element instance fields the DOM base-class stand-in installs on each custom element.
  */
 type FakeDomElementInstance = {
-  readonly attributes: Map<string, string>;
-  readonly shadowChildren: unknown[];
+  attributes: Map<string, string>;
+  shadowChildren: unknown[];
   attachShadow: () => {
     readonly replaceChildren: (...children: unknown[]) => void;
   };
@@ -77,47 +77,42 @@ type FakeDomElementInstance = {
   setAttribute: (name: string, value: string,) => void;
   hasAttribute: (name: string,) => boolean;
   removeAttribute: (name: string,) => void;
-  connectedCallback: () => void;
 };
 
 /**
  Constructor stand-in for the DOM base class the custom elements extend.
 
- @returns element stand-in carrying the attribute and shadow-root state the component uses
+ Installs its state and helpers on the subclass instance so the subclass's own
+ prototype methods, such as `connectedCallback`, stay reachable.
  */
-function FakeDomElement(): FakeDomElementInstance {
+function FakeDomElement(this: FakeDomElementInstance,): void {
   const attributes = new Map<string, string>();
   const shadowChildren: unknown[] = [];
-  return {
-    attributes,
-    shadowChildren,
-    attachShadow: function attachShadow() {
-      return {
-        replaceChildren: (...children: unknown[]): void => {
-          shadowChildren
-            .splice(0, shadowChildren.length, ...children,);
-        },
-      };
-    },
-    getAttribute: function getAttribute(name: string,): string {
-      return attributes.get(name,)
-        ?? '';
-    },
-    setAttribute: function setAttribute(name: string, value: string,): void {
-      attributes.set(
-        name,
-        value,
-      );
-    },
-    hasAttribute: function hasAttribute(name: string,): boolean {
-      return attributes.has(name,);
-    },
-    removeAttribute: function removeAttribute(name: string,): void {
-      attributes.delete(name,);
-    },
-    connectedCallback: function connectedCallback(): void {
-      // The base class has no rendering of its own.
-    },
+  this.attributes = attributes;
+  this.shadowChildren = shadowChildren;
+  this.attachShadow = function attachShadow() {
+    return {
+      replaceChildren: (...children: unknown[]): void => {
+        shadowChildren
+          .splice(0, shadowChildren.length, ...children,);
+      },
+    };
+  };
+  this.getAttribute = function getAttribute(name: string,): string {
+    return attributes.get(name,)
+      ?? '';
+  };
+  this.setAttribute = function setAttribute(name: string, value: string,): void {
+    attributes.set(
+      name,
+      value,
+    );
+  };
+  this.hasAttribute = function hasAttribute(name: string,): boolean {
+    return attributes.has(name,);
+  };
+  this.removeAttribute = function removeAttribute(name: string,): void {
+    attributes.delete(name,);
   };
 }
 
@@ -208,13 +203,20 @@ const SettingGroup = page.definitions.get('setting-group',);
 if (SettingGroup === undefined)
   throw new Error('setting-group did not register its element',);
 
+/**
+ Setting group instance type with the component lifecycle hook the stand-in base class omits.
+ */
+type SettingGroupElement = FakeDomElementInstance & {
+  connectedCallback: () => void;
+};
+
 await describe({
   name: 'setting-group',
   children: [
     it({
       name: 'labels a button-mode action slot with the action it connects',
       fn: async function runButtonMode() {
-        const element = new SettingGroup();
+        const element = new SettingGroup() as SettingGroupElement;
         element.setAttribute('label', 'System calendar',);
         element.setAttribute(
           'description',
@@ -235,7 +237,7 @@ await describe({
     it({
       name: 'renders a toggle switch in the default toggle mode',
       fn: async function runToggleMode() {
-        const element = new SettingGroup();
+        const element = new SettingGroup() as SettingGroupElement;
         element.setAttribute('label', 'Dark theme',);
         element.setAttribute('on', '',);
 
