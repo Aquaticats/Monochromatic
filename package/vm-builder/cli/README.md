@@ -9,7 +9,7 @@ and imports it as a libvirt VM accessible from virt-manager.
 Install these on the host before running:
 
 ```sh
-sudo dnf install podman libvirt-client virt-install
+sudo dnf install podman libvirt-client
 sudo usermod -aG libvirt $USER   # re-login after this
 ```
 
@@ -236,9 +236,9 @@ VM defaults (edit `src/dev-vm.ts` to change):
    grown from 40 GiB root) as the build artifact,
   and `/var/lib/libvirt/images/monochromatic-dev.qcow2` as the copy QEMU opens
 - Network:
-   `default` (NAT via libvirt)
+   QEMU user-mode networking (`<interface type='user'>`)
 - Display:
-   SPICE + QXL
+   SPICE graphics with a virtio video model and 3D acceleration
 
 Disk layout is controlled by `disk_config/disk.toml`.
 See the TODO comments in that file for ZFS encryption status.
