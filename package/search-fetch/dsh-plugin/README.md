@@ -64,7 +64,7 @@ the host's own Node,
 so the spawn does not depend on `PATH` resolution.
 The single `args` entry resolves the built server entry point through this
 bundle's own `package.json` with `createRequire(baseUrl)`,
-then walks to `../../mcp/search-fetch/dist/final/node/index.mjs`.
+then walks to `../mcp/dist/final/node/index.mjs` from the bundle directory.
 That keeps the wiring relative to the checkout instead of hardcoding a workspace location or a username.
 
 ## Credentials

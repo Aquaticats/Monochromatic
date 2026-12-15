@@ -184,11 +184,11 @@ function recordStaticReplacements({
  
  @example
  ```ts
- const result = transformImportAttributes(
-   "import x from './file.sql' with { type: 'text' }",
-   'main.ts',
- );
- // result.code: "import x from './file.sql?attr=text'"
+ const result = transformImportAttributes({
+   code: "import x from './file.sql' with { type: 'text' }",
+   id: 'main.ts',
+ });
+ // result.code: "import x from './file.sql?__importattr=text'"
  ```
  */
 export function transformImportAttributes({
