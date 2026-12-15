@@ -1762,3 +1762,53 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     let now = fs::read_to_string(the_record(state.path())).expect("protection");
     assert!(!now.contains(digest), "{now}");
 }
+
+/// What:
+///  Let another writer hold the one mount-record claim during a real update attempt.
+/// Why:
+///  A process that read an older copy cannot overwrite a newer protection or confirmation.
+///  A released file descriptor must leave the claim available without a PID check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withMountRecordLock(() => expect(writeAgain()).toReportBusy())
+/// expect(writeAgain()).toKeepBothPoints()
+/// ```
+#[test]
+fn a_contending_mount_writer_keeps_the_previous_file_and_reports_the_skipped_update() {
+    let state = scratch();
+    let first = state.path().join("seen earlier");
+    let next = state.path().join("mounted now");
+    fs::create_dir(&first).expect("first");
+    fs::create_dir(&next).expect("second");
+    let update = |point: &PathBuf| {
+        return super::remember_for_run(state.path(), std::slice::from_ref(point), "", false);
+    };
+    assert!(update(&first).is_empty());
+    let original = fs::read(the_record(state.path())).expect("mount history");
+    let guard = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(state.path().join("lean-mount-points.lock"))
+        .expect("writer");
+    guard.try_lock().expect("claim");
+    let notes = update(&next);
+    assert!(
+        notes
+            .iter()
+            .any(|line| return line.contains("another pass")),
+        "{notes:?}"
+    );
+    assert_eq!(
+        fs::read(the_record(state.path())).expect("unchanged"),
+        original
+    );
+    drop(guard);
+    assert!(update(&next).is_empty());
+    assert_eq!(
+        read_apart(Some(state.path())).points,
+        BTreeSet::from([first, next])
+    );
+}
