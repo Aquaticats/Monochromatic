@@ -57,6 +57,20 @@ let it finish and run the check again while any new mount is still online.
 The kernel releases the mount-record lock even after a process dies.
 Do not unlink the lock file to clear a wait.
 
+If Cargo cannot open or lock `lean-mount-points.lock`,
+it reports that the update was skipped.
+Existing lines stay protected but this pass cannot record a newly mounted filesystem.
+Use the checkout account to inspect the state directory and lock file.
+Check that the directory belongs to that account and the lock is a writable regular file.
+After correcting any ownership or permission problem,
+run a dry run while the mount is online and confirm the mount line was written.
+
+A report naming an empty parent directory is a separate hold.
+Keep a managed `.claude/worktrees` parent intact.
+The ZFS handler records its identity.
+Removing that directory to silence Cargo can prevent the next managed mount.
+Check the exact blocker in the grouped report instead.
+
 ### Local OpenZFS rehearsal on December 15, 2026
 
 Codex ran the two clients against OpenZFS 2.4.4 in an isolated local guest.
@@ -79,6 +93,11 @@ A real pass removed just that mount and its comment and left all 40 earlier entr
 A second pass left the same bytes.
 Another test put a different filesystem at the old pathname and then took it offline.
 The path stayed protected even with the earlier receipt present.
+
+A dry run in a second mount namespace originally erased two live observations.
+After the correction the isolated pass kept the same bytes and the original namespace retired its own completed clone.
+A second landing of a previously refused clone left separate failed and completed queue records.
+The doctor recognized the receipts alongside the live bindings.
 
 A fixture build ledger below one removed worktree blocked three pin checks.
 After confirmation a dry run found one old test compiler eligible.
