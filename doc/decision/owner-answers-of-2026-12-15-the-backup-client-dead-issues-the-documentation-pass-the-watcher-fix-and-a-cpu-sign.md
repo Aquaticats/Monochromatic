@@ -462,3 +462,20 @@ and keeps what stands nowhere else.
 Programs that still run are left running:
 the message says whose the work is,
 not that anything is to be stopped.
+
+## Translation repair is paused, and the slowdowns are to be fixed
+
+The owner wrote on 2026-12-15,
+recorded 2026-12-15T18:18:52-05:00:
+"Put any translation repair work in package-paused.
+And fix the slowdowns."
+
+- The 36 packages of `package/translation-repair/` moved to `package-paused/translation-repair/` by the steps of `package-paused/README.md`,
+  which lists what waits for them when they come back.
+  The session read the sentence as being about the packages and the work on them:
+  the family's plans,
+  audits and handovers stay under `doc/`,
+  and no new round starts on them.
+- The slowdowns are those of making worktrees,
+  which the session had reported just before:
+  issue 6974 and what it names.

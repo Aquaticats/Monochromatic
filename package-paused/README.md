@@ -88,3 +88,15 @@ Name it in the report instead of installing it.
 - `pi-plugin/morph-compact/`
 - `stylesheet/` (`monochromatic`)
 - `desktop-daemon/editord/`
+- `translation-repair/` (36 packages),
+  since 2026-12-15T18:18:33-05:00,
+  by the owner's word:
+  "Put any translation repair work in package-paused."
+  Records under `doc/` that name `package/translation-repair/` mean this folder.
+  Two things wait for it when it comes back.
+  `typography/src/semantic-wrap-binary-constants.ts` pins `monochromatic-lint` 0.5.2-alpha.31,
+  the project installs a newer release,
+  and the wrapping rule changed between them,
+  so compare the two over the pinned pages before the pin moves.
+  `.changeset/config.json` had `"@monochromatic-dev/translation-repair-*"` in its `ignore` list,
+  and `package/config/pnpr/config.yaml` takes the packages' names again from its `generate:config` task.

@@ -1,5 +1,10 @@
 # Translation repair session handover
 
+Note 2026-12-15T18:18:52-05:00:
+this work is paused by the owner's word,
+and its packages stand in `package-paused/translation-repair/`.
+[What waits for its return](../../package-paused/README.md#currently-paused).
+
 ## Trial handover to MiMo, from 2026-10-03
 
 From 2026-10-03 the owner is away for about 48 hours,
@@ -35,7 +40,7 @@ sections on the fifth to twenty-third defect classes follow,
 the later classes being in the [OpenRouter pass log](../planning/translation-repair-openrouter-2026-09-03.md);
 and "What to do next" carries the state each session left and the next launch.
 Since 2026-09-27 the work has been the owner's audit of the whole package,
-recorded finding by finding in the family's [audit ledger](../../package/translation-repair/doc/audit-ledger.md).
+recorded finding by finding in the family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md).
 The 2026-09-04 snapshot,
 [`translation-repair-handover-2026-09-04.md`](translation-repair-handover-2026-09-04.md),
 still carries the four earlier classes,
@@ -64,7 +69,7 @@ and never read its page as readiness evidence.
 When the fix is known before the launch,
 land it first and launch once.
 The rule is written in the family's
-[`package/translation-repair/doc/configuration.md`](../../package/translation-repair/doc/configuration.md)
+[`package/translation-repair/doc/configuration.md`](../../package-paused/translation-repair/doc/configuration.md)
 ("A source change while a pass is in flight means kill and relaunch") and in the runbook's launch and restore steps;
 it is deliberately not a root `AGENTS.md` rule.
 
@@ -200,7 +205,7 @@ Keep credentials,
 image bytes,
 and raw requests and responses private.
 Documentation wording redaction is deferred while the package remains unfinished and not production-ready.
-The [family redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [family redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 makes redaction a required readiness gate before a finished or production-ready declaration.
 
 ### Spent-prompt boundary

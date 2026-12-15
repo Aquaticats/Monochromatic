@@ -20,11 +20,11 @@ It is not production ready.
 
 Since 2026-09-27 the work has been the owner's audit of the whole package
 ("audit the whole translation-repair pkg for all the mistakes we've made and fix all of them").
-The family's [audit ledger](../../package/translation-repair/doc/audit-ledger.md)
+The family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md)
 holds every finding with its measurement,
 its fix and its guard,
 and every mistake made while fixing;
-[`mistake-prevention.md`](../../package/translation-repair/doc/mistake-prevention.md)
+[`mistake-prevention.md`](../../package-paused/translation-repair/doc/mistake-prevention.md)
 holds the rule that prevents each family of mistakes.
 Open work is every ledger entry whose status reads open or recurring.
 The first pass of 2026-10-15,
@@ -59,7 +59,7 @@ so the finalist extension was not exercised,
 both Bedrock Gemma seats were dead all run on an expired token,
 and the Synthetic meter was unreadable in every reading.
 The owner's answers it serves are in the family's
-[design commitments](../../package/translation-repair/doc/design-commitments.md) under 2026-10-11.
+[design commitments](../../package-paused/translation-repair/doc/design-commitments.md) under 2026-10-11.
 The latest passes,
 of 2026-10-22,
 are filed in the
@@ -92,10 +92,10 @@ Start with:
     its "Where the work stands" opens with dated checkpoints,
     newest first,
     and its "What to do next" carries the state each session left and the next launch;
-2.  the family's [audit ledger](../../package/translation-repair/doc/audit-ledger.md)
-    and [`mistake-prevention.md`](../../package/translation-repair/doc/mistake-prevention.md)
+2.  the family's [audit ledger](../../package-paused/translation-repair/doc/audit-ledger.md)
+    and [`mistake-prevention.md`](../../package-paused/translation-repair/doc/mistake-prevention.md)
     for the audit in progress,
-    and the [family README](../../package/translation-repair/README.md)'s "Where the rest lives"
+    and the [family README](../../package-paused/translation-repair/README.md)'s "Where the rest lives"
     for the family docs on configuration,
     the roster,
     the providers and the seats;
@@ -307,7 +307,7 @@ keep that tracker's numbers under a note saying whose they are.
 
 ## Redaction timing
 
-The [family redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [family redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 records the standing instruction:
 documentation redaction is deferred while the package remains unfinished and not production-ready.
 The split preserves historical corpus,

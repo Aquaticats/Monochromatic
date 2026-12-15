@@ -177,7 +177,8 @@ catalog:
   'rehype-parse': '>=9.0.1'
   'rehype-slug-custom-id': '>=2.0.0'
   'remark-gfm': '>=4.0.1'
-  # translation-repair mirrors the site it publishes to, whose scripts/mdx.ts
+  # translation-repair (package-paused/ since 2026-12-15; the entry waits for
+  # it) mirrors the site it publishes to, whose scripts/mdx.ts
   # compiles every page with remark-math ^6 (one-among-us/data package.json);
   # a later major could read `$` differently from the site, so this stays on 6.
   'remark-math': '^6.0.0'
@@ -406,7 +407,8 @@ overrides:
   # Keep katex out of the install for GHSA-238p-pmpm-9mq7 / CVE-2026-103923:
   # >=0.11.0 <0.18.2 lets existing prototype pollution bypass its trust
   # restrictions. Its sole consumer is micromark-extension-math@3.1.0 (via
-  # remark-math@6 in package/translation-repair/document-structure), whose
+  # remark-math@6 in package-paused/translation-repair/document-structure, so
+  # nothing in the active workspace asks for it since 2026-12-15), whose
   # latest release still asks for `katex: ^0.16.0`, so the fix cannot be reached
   # in range. The import must still resolve: that package's root re-exports
   # `mathHtml` from `lib/html.js`, which runs `import katex from 'katex'` when

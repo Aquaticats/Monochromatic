@@ -753,7 +753,7 @@ these are the ones the code here trips most.
   each family of mistakes,
   its rule,
   and "Before a run launches".
-- [The package README](../../package/translation-repair/README.md),
+- [The package README](../../package-paused/translation-repair/README.md),
   "Where the rest lives":
   configuration,
   roster,
@@ -917,6 +917,6 @@ and its commit.
   The owner may veto and restore the rethrow,
   which returns the stretch to T8's open count.
 
-[ledger]: ../../package/translation-repair/doc/audit-ledger.md
-[ledger-areas]: ../../package/translation-repair/doc/audit-ledger-areas-of-the-audit-and-the-files-filed-under-each.md
-[prevent]: ../../package/translation-repair/doc/mistake-prevention.md
+[ledger]: ../../package-paused/translation-repair/doc/audit-ledger.md
+[ledger-areas]: ../../package-paused/translation-repair/doc/audit-ledger-areas-of-the-audit-and-the-files-filed-under-each.md
+[prevent]: ../../package-paused/translation-repair/doc/mistake-prevention.md

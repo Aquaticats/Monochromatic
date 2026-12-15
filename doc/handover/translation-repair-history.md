@@ -170,7 +170,7 @@ the document map's "Task numbers in these documents" says how to read them.
 
 ## Redaction timing
 
-The [package-local redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [package-local redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 defers documentation redaction while the package remains unfinished and not production-ready.
 The historical files preserve corpus,
 review,

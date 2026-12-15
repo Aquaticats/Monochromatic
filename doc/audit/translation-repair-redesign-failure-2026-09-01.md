@@ -600,7 +600,7 @@ not merely a missing prompt formulation.
 ## Evidence boundaries
 
 Documentation wording redaction is deferred while the package remains unfinished and not production-ready.
-The [package-local redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [package-local redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 makes redaction a required readiness gate before the package may be declared finished or production-ready.
 Until that gate,
 preserve corpus,

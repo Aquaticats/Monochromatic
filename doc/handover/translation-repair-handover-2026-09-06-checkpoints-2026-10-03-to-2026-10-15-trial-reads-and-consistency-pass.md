@@ -399,7 +399,7 @@ Times are UTC.
   with a check read back from systemd right after launch.
 - THE OWNER'S ANSWERS.
   Two batches,
-  each in the package's [design commitments](../../package/translation-repair/doc/design-commitments.md)
+  each in the package's [design commitments](../../package-paused/translation-repair/doc/design-commitments.md)
   under 2026-10-11:
   a majority of flawed contest ballots runs the slate off and forfeits an eligible standing past an undecided gate;
   a tie the standing drew no ballot in is run off among the tied;
