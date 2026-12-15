@@ -120,8 +120,8 @@ The hand-roll is justified by three Intl gaps that compose:
    Stripping the space post-format is locale-fragile.
 2. Narrow suffixes are locale data,
     not constants:
-    `週` and `日` in Japanese,
-    `세` and `일` in Korean.
+    `周` and `天` in Chinese,
+    `주` and `일` in Korean.
    The app wants ASCII single-letter suffixes everywhere so chip widths stay predictable
    and the visual scan does not depend on locale.
 3. The decomposition uses 30 days per month and 365 days per year.

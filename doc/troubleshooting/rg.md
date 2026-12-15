@@ -6,16 +6,16 @@ Listing test files with rg returns far fewer results than expected,
 and the missing files appear correlated with spaces in directory paths:
 
 ```bash
-# Returns 3 files -- all in paths without spaces
+# Returns the few files whose text holds ".test."
 rg --glob '*.test.ts' -l '\.test\.' package/
 
-# Returns 81 files -- including paths with spaces
+# Returns every test file, paths with spaces included
 rg --files --glob '*.test.ts' package/
 ```
 
 The spaces are a red herring;
 rg handles spaces in paths correctly.
-The real reason the first command returns three results is documented below.
+The real reason the first command returns so few is in the section "Root cause".
 
 ## Root cause
 
@@ -26,10 +26,10 @@ The real reason the first command returns three results is documented below.
 - `-l '\.test\.'` runs a regex content search for the pattern `\.test\.`
   and lists files whose contents match.
 
-The three files that survived `-l '\.test\.'` happen to contain the
-literal four-character sequence `.test.` somewhere in their text
+The files that survive `-l '\.test\.'` happen to contain the
+literal text `.test.`
 (typically in an import path like `'./foo.test.ts'` or a comment).
-The other 78 test files contain the word `test` (from test imports,
+The other test files contain the word `test` (from test imports,
 `it(...)` calls,
 describe titles) but never the dotted form `.test.`.
 

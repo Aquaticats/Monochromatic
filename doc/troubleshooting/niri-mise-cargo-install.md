@@ -231,8 +231,12 @@ Use this when a session is allowed to mutate the host package layer:
 
 ```sh
 rpm-ostree install --apply-live --assumeyes --idempotent niri
-niri --version
+/usr/bin/niri --version
 ```
+
+Ask the packaged program by its full path:
+a bare `niri` can still be the mise shim an earlier `mise install cargo:niri@latest` left first on `PATH`,
+and that shim prints an error whether or not the package was installed.
 
 Tradeoff:
 this is a system-wide overlay,

@@ -30,7 +30,7 @@ with only a seconds-long ready window.
    Keep the ready window seconds long;
     there is no need to wait for the review itself while ready.
    Expected outcome:
-    `gh pr view <n> --json isDraft` shows `"isDraft": true`.
+    `gh pr view <n> --json isDraft` prints `{"isDraft":true}`.
 4. Poll until the review posts (took ~2 minutes on the verified run):
    `gh api repos/<owner>/<repo>/pulls/<n>/reviews --jq 'length'` flips nonzero,
    or `.../pulls/<n>/comments --jq 'length'` for inline comments.
