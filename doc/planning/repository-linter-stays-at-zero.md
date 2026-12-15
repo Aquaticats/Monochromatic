@@ -594,7 +594,7 @@ on the owner's words of that day:
 There are many many md linting issues across the whole repo. Fix them.
 ```
 
-This report cites no owner acceptance.
+The owner chose to land it on 2026-12-15.
 It is the second and the third round of
 `doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
 "The rounds that build the class",
@@ -615,11 +615,12 @@ What cleared them:
 - `--fix-content`,
   which joins a break at no boundary since this round,
   over 3,138 files.
-- `monochromatic-lint-skip-rustdoc` on 27 fences of seven records that quote code out of its file.
-- The class reports nothing inside a fenced listing any more,
-  as `markdown/semantic-line-breaks` already did:
-  62 findings named a flag that joins nothing there.
-  That is this round's pick with the veto open.
+- Two blocks of `monochromatic-lint.config.jsonc`,
+  by the owner's rule for text that must not change
+  (`doc/decision/owner-answers-of-2026-12-15-on-the-markdown-lint-sweep.md`):
+  61 breaks in quoted doc comments and 55 missing rustdocs in quoted Rust are no findings any more,
+  in the files the blocks name and nowhere else.
+  One more break stood in an example of our own and was joined by hand.
 
 Every changed file was compared with its text before the pass,
 by its `pandoc --from=gfm --to=html5` rendering and by its word stream.
