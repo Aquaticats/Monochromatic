@@ -1057,7 +1057,8 @@ pub fn remember_what_is_mounted(state: Option<&Path>) -> Vec<String> {
 
 /// A real maintenance pass may retire an exact,
 /// completed clone.
-/// A dry run only records observations.
+/// A dry run reports confirmed candidates and can record a live observation.
+/// It keeps every protected path.
 pub(crate) fn remember_for_pass(
     state: Option<&Path>,
     dry_run: bool,
@@ -1090,9 +1091,8 @@ pub(crate) fn remember_for_pass(
         Err(why) => why.clone(),
     };
     return match &mounted {
-        // What: the record is kept with the mount points this pass read, and nothing of it is dropped.
-        // Why: a line is the one fact that keeps a path below an unmounted file system from reading as gone, and a
-        // person removes a line when nothing will be mounted there again.
+        // What: compare recorded observations with the current mounts before remembering additions.
+        // Why: an ordinary missing path stays protected. Only a proved Git retirement can remove a line.
         //
         // In TS you'd write (pseudocode):
         // ```ts

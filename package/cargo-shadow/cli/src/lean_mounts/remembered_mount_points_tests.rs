@@ -1668,7 +1668,7 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     let live = Observations {
         boot,
         lines: &lines,
-        declared: &[],
+        declared: Some(&[]),
         unique: &unique,
         dry_run: false,
     };
@@ -1723,17 +1723,32 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
         lines: &checkout_only,
         ..live
     };
+    let preview = Observations {
+        dry_run: true,
+        ..gone
+    };
+    assert!(run(&preview).is_empty(), "no claim without a receipt");
     run(&gone);
     assert!(protects(), "no receipt");
     fs::write(&receipt, expected.replace(" 902 ", " 903 ")).expect("a different mount");
+    assert!(
+        run(&preview).is_empty(),
+        "a stale receipt cannot predict retirement"
+    );
     run(&gone);
     assert!(protects(), "a stale receipt");
     fs::write(&receipt, &expected).expect("completion");
+    let proposal = run(&preview);
+    assert_eq!(proposal.len(), 1, "{proposal:?}");
+    assert!(
+        proposal[0].contains(&format!("mount record: would retire {target:?}")),
+        "{proposal:?}"
+    );
+    assert_eq!(
+        fs::read_to_string(the_record(state.path())).expect("dry run retained both lines"),
+        observed
+    );
     for guarded in [
-        Observations {
-            dry_run: true,
-            ..gone
-        },
         Observations {
             lines: &[],
             ..gone
@@ -1743,7 +1758,11 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             ..gone
         },
         Observations {
-            declared: std::slice::from_ref(&target),
+            declared: None,
+            ..gone
+        },
+        Observations {
+            declared: Some(std::slice::from_ref(&target)),
             ..gone
         },
         Observations {
@@ -1751,6 +1770,13 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
             ..gone
         },
     ] {
+        assert!(
+            run(&Observations {
+                dry_run: true,
+                ..guarded
+            })
+            .is_empty()
+        );
         run(&guarded);
         assert!(protects());
     }
@@ -1760,6 +1786,14 @@ fn a_missing_clone_needs_the_exact_completion_and_a_live_checkout() {
     fs::remove_file(&binding).expect("finished");
     let report = run(&gone);
     assert!(!protects(), "{report:?}");
+    assert!(
+        report.iter().any(|line| return line.contains("next pass")),
+        "{report:?}"
+    );
+    assert!(
+        run(&preview).is_empty(),
+        "a completed retirement is not announced again"
+    );
     assert!(
         report
             .iter()

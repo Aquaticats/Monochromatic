@@ -3028,6 +3028,12 @@ Six mechanisms
   A pass in a different mount namespace cannot replace the original checkout's observation.
   A pass during unmount keeps the observation while the same binding still accounts for the empty folder.
   A plain line that already existed stays plain.
+  A dry run reports `mount record: would retire` only for a complete proof.
+  It preserves the mount.
+  If the declaration list is unreadable,
+  neither a preview nor a retirement is allowed.
+  A real pass that reports `mount record: retired` still uses its starting mount table for pin checks.
+  The next pass sees the change.
   Follow the [worktree removal guide][retired-mount] for older or ambiguous entries.
 
   Updated writers coordinate through `lean-mount-points.lock` beside the record.
