@@ -186,25 +186,27 @@ and merges it.
 ### What stays open on purpose
 
 - Their remedy is code,
-  a test or a choice of behaviour:
-  2081,
-  2088,
-  2249,
-  2313,
-  2727,
+  a test or a choice of behaviour.
+  As of 2026-12-15T17:56:18-05:00,
   2994,
-  3027,
-  3039,
-  3628,
   3878,
   3881,
-  3885,
   3982,
   4743,
   5193,
-  5205,
   5284,
-  5289 and 5401.
+  5289 and 5401 are repaired and closed.
+- In the hands of a round each:
+  2081,
+  2088,
+  2313,
+  2727,
+  3027,
+  3039,
+  3628 and 3885.
+- With the owner,
+  in `doc/handover/questions-for-the-owner.md`:
+  2249 and 5205.
 - They name documents of several rounds,
   so the last of those rounds closes them:
   1930,
