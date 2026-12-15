@@ -1,5 +1,4 @@
-//! Bounded structured `Arbitrary` generators for the scanner's format-driven fuzz
-//! targets.
+//! Bounded structured `Arbitrary` generators for the scanner's format-driven fuzz targets.
 //!
 //! The engine swap (#383/#384/#385) reshaped the scanner's rule surface into the
 //! two-form file format (`compile_from_text` in `rule/frx`):
@@ -7,22 +6,18 @@
 //! a `/PATTERN/FLAGS` regex whose trailing run is all ASCII-lowercase (with `m`/`x`
 //! accepted as no-ops and every other letter a hard load error),
 //!  a `#` comment,
-//!  or a
-//! blank.
-//!  This module produces that shape plus a content buffer seeded from the rules'
-//! own match bytes,
+//!  or a blank.
+//!  This module produces that shape plus a content buffer seeded from the rules' own match bytes,
 //!  so `fuzz_ruleset_scan_invariants` and `fuzz_scan_format` exercise
 //! the strict loader and the columnless scan path on inputs that actually match instead
 //! of rejecting almost every iteration.
 //!
 //! Bounds keep the search space small enough for coverage-guided fuzzing (an unbounded
-//! `derive(Arbitrary)` would burn the byte budget on length and never reach scan
-//! coverage):
+//! `derive(Arbitrary)` would burn the byte budget on length and never reach scan coverage):
 //!  rules per file,
 //!  literal/body byte widths,
 //!  content lines,
-//!  and total
-//! content size are all capped.
+//!  and total content size are all capped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -79,8 +74,7 @@ pub const MAX_CONTENT_BYTES: usize = 4096;
 ///
 /// The strict loader accepts an empty run and `m`/`x` (both engine no-ops) and fails
 /// closed on any other lowercase letter.
-///  `Bad` carries one such letter so a target can
-/// exercise the hard-error path;
+///  `Bad` carries one such letter so a target can exercise the hard-error path;
 ///  the letter stays ASCII-lowercase so the line still
 /// classifies as a regex (a non-lowercase trailing run would reclassify as a literal).
 #[derive(Debug)]
@@ -105,12 +99,10 @@ pub enum FlagRun {
 /// One ASCII-lowercase flag letter the strict loader rejects.
 ///
 /// A closed set drawn from letters that are neither `m` nor `x`,
-///  so rendering one always
-/// produces a genuine `UnsupportedFlag`.
+///  so rendering one always produces a genuine `UnsupportedFlag`.
 ///  `derive(Arbitrary)` is sound:
 ///  finite,
-///  no
-/// recursion,
+///  no recursion,
 ///  one byte per value.
 #[derive(Debug, Arbitrary)]
 pub enum BadFlag {
@@ -190,8 +182,7 @@ impl FlagRun {
 /// Each variant renders to exactly one line the loader classifies deterministically:
 /// `Literal` to an escaped literal rule,
 ///  `Regex` to a `/body/flags` rule,
-///  `Comment` to a
-/// skipped `#` line,
+///  `Comment` to a skipped `#` line,
 ///  `Blank` to a skipped empty line.
 #[derive(Debug)]
 pub enum RuleLine {
@@ -286,12 +277,9 @@ impl RuleLine {
 /// The alphabet is alphanumerics,
 ///  spaces,
 ///  and the escapable metacharacters,
-///  so the
-/// literal escaper has real work (escaping `.`/`#`/space/backslash and friends) while
-/// the bytes stay valid UTF-8 (all ASCII) and free of `\n`/`\r` (which would split the
-/// rendered rule across lines).
-///  The first and last bytes are forced alphanumeric so a
-/// literal never begins with `#` (comment),
+///  so the literal escaper has real work (escaping `.`/`#`/space/backslash and friends) while
+/// the bytes stay valid UTF-8 (all ASCII) and free of `\n`/`\r` (which would split the rendered rule across lines).
+///  The first and last bytes are forced alphanumeric so a literal never begins with `#` (comment),
 ///  `/` (regex),
 ///  or whitespace (trimmed away),
 /// keeping its classification and its match bytes stable.
@@ -366,8 +354,7 @@ impl SafeBytes {
 /// A non-empty ASCII-alphanumeric run used as a regex body.
 ///
 /// Alphanumerics compile to a plain literal pattern that matches themselves,
-///  so a regex
-/// rule always compiles (never an empty-matchable or dialect error) and its match bytes
+///  so a regex rule always compiles (never an empty-matchable or dialect error) and its match bytes
 /// are predictable for content seeding.
 #[derive(Debug)]
 pub struct AlnumBytes(pub Vec<u8>);
@@ -459,8 +446,7 @@ impl RuleFile {
     ///
     /// When true,
     ///  the loader fails closed regardless of line order,
-    ///  so a target can
-    /// predict a load error without re-implementing the loader.
+    ///  so a target can predict a load error without re-implementing the loader.
     pub fn has_bad_flag(&self) -> bool {
         return self
             .lines
@@ -487,8 +473,7 @@ impl RuleFile {
 
 /// A rule file paired with a content buffer seeded from the rules' match bytes.
 ///
-/// The seeded content plants each rule's match bytes on their own lines amid random
-/// filler and blank lines,
+/// The seeded content plants each rule's match bytes on their own lines amid random filler and blank lines,
 ///  so the scan path finds real hits (exercising the columnless
 /// `PATH:LINE rule=N` format) instead of scanning noise that never matches.
 #[derive(Debug)]
@@ -520,13 +505,10 @@ impl<'a> Arbitrary<'a> for RuleFileAndContent {
 ///
 /// Each line is one of:
 ///  a planted match literal (optionally with filler around it),
-///  a
-/// random filler line,
+///  a random filler line,
 ///  or an empty line.
-///  Blank and comment-skipping paths in the scan
-/// stay exercised by the empty lines.
-///  A few post-hoc single-byte mutations perturb the
-/// buffer to reach near-miss edges.
+///  Blank and comment-skipping paths in the scan stay exercised by the empty lines.
+///  A few post-hoc single-byte mutations perturb the buffer to reach near-miss edges.
 ///  The result is capped at `MAX_CONTENT_BYTES`.
 fn synth_content(
     literals: &[Vec<u8>],
@@ -591,10 +573,8 @@ fn push_filler(
 /// Fingerprints content as a length and SHA-256 for a redacted crash message.
 ///
 /// A fuzz crash must never paste raw content (it can carry secret-shaped bytes);
-///  this
-/// returns the reproducer shape the README prescribes,
-///  a length plus lowercase hex
-/// digest,
+///  this returns the reproducer shape the README prescribes,
+///  a length plus lowercase hex digest,
 ///  which uniquely identifies the input without echoing it.
 pub fn redacted_fingerprint(content: &[u8]) -> String {
     let mut hasher = Sha256::new();
