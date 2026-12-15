@@ -197,6 +197,11 @@ pub enum WhatThePlanCouldNotDo {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RemovalStop {
+    /// A worktree check under the claim kept the clone before any unmount.
+    WorktreeKept {
+        /// The check's own account of the files, program or registration that kept it.
+        reason: String,
+    },
     /// The add's binding record for this slot could not be read.
     NoBinding {
         /// The slot the record is filed under.

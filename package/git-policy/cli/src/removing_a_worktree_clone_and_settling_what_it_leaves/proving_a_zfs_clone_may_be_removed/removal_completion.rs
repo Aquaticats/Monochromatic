@@ -107,8 +107,7 @@ pub(crate) fn complete_after_check(
     let mut claim: RemovalClaim =
         take_the_removals_claim(input.entry.common_dir, input.entry.slot)?;
     check().map_err(|reason| {
-        return RemovalStop::DoesNotAnswer {
-            object: String::from("the queued worktree removal"),
+        return RemovalStop::WorktreeKept {
             reason,
         };
     })?;
