@@ -767,8 +767,13 @@ index cb2ac67..abca254 100644
 ```
 
 All six constraints hold.
-The filing artifact below is fileable,
-but no external issue or pull request was posted from this repository session.
+The draft below has not been filed and is not marked fileable:
+the dated trust-system search required before a fileable mark was not run,
+and no external issue or pull request was posted from this repository session.
+Filing upstream would put the poster's account in front of strangers:
+maintainers can close or lock reports from unvouched users,
+and trust or blocklist systems can follow a person to other projects.
+Filing is the poster's decision.
 
 ### Draft upstream issue
 

@@ -26,6 +26,12 @@ Its documentation bundle at `https://hyper.charm.land/docs/llms-full.txt` lists:
 - `GET /v1/models`;
 - `GET /v1/credits`.
 
+Note added 2026-12-15T17:53:09-05:00:
+the record keeps no saved copy,
+byte count,
+or SHA-256 for the bundle fetched on 2026-08-31,
+so these route claims cannot be checked against the bundle as fetched that day.
+
 The documented response `usage` objects report tokens only after generation.
 The Anthropic-compatible page says all standard Anthropic parameters are accepted,
 but it does not document Anthropic's separate `POST /v1/messages/count_tokens` route.
@@ -147,6 +153,10 @@ and 32,000 for MiniMax.
 Live exchange audit did not retain `max_tokens`,
 so this control establishes client behavior but not exact field in retained live request body.
 Private control output is retained at `~/temp/agent/candidate-h-chatjson-max-tokens-control-20260831.log`.
+Note added 2026-12-15T17:53:09-05:00:
+that control output was not present at this path on 2026-12-15,
+and the record names no script or repository path that produced it,
+so the three ceilings cannot be re-checked from retained artifacts.
 The live runner used no transport retries and recorded exactly six HTTP 200 exchanges.
 
 Author responses reported:

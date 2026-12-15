@@ -85,9 +85,10 @@ including the request id this repo's earlier tap recorded (`server-discover-prob
 so the client is genuinely dual-era.
 It simply does not reach that code path while the gate is off.
 
-An earlier reading in `doc/planning/mcp-stdio-2026-07-28-upgrade.md` concluded that
-"Claude Code 2.1.233 probes `server/discover` first".
-That reading was correct when taken and is wrong as a general statement:
+The planning record `doc/planning/mcp-stdio-2026-07-28-upgrade.md` says
+"The scope was first chosen while Claude Code appeared to probe `server/discover` first."
+It also says Claude Code does so only while a remote feature gate is on.
+That observation was correct when taken and is wrong as a general statement:
 it observed the gate while it happened to be on.
 
 ## Verification
@@ -96,7 +97,15 @@ Client version 2.1.233,
 build `f8d57569aaf350fe25dc4dfa10cad59db8ea4d45`,
 extracted with `tweakcc@4.3.3`.
 
-Tap a disposable registration so the exchange is visible rather than inferred:
+Tap a disposable registration so the exchange is visible rather than inferred.
+Create a private scratch folder,
+save the tap below as `${HOME}/temp/agent/tap.mjs`,
+and run the registration from the repository root:
+
+```sh
+mkdir --parents "${HOME}/temp/agent"
+chmod 700 "${HOME}/temp/agent"
+```
 
 ```js
 // tap.mjs
@@ -111,8 +120,11 @@ child.on('exit', c => process.exit(c ?? 0));
 ```
 
 ```sh
+SCRATCH="${HOME}/temp/agent"
 claude mcp add --scope local mvmtap \
-  --env TAP_LOG=/tmp/tap.log --env TAP_BIN=/abs/path/to/server.mjs -- node /abs/path/to/tap.mjs
+  --env TAP_LOG="$SCRATCH/tap.log" \
+  --env TAP_BIN="$PWD/package/mcp/mvm/dist/final/node/index.mjs" \
+  -- node "$SCRATCH/tap.mjs"
 claude mcp get mvmtap
 claude mcp remove mvmtap -s local
 ```

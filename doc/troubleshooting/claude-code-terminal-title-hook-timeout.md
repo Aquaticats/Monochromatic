@@ -103,6 +103,17 @@ This incident produced the notice in "Symptom".
     );
     ```
 
+    Note added 2026-12-15T17:53:09-05:00:
+    the path and lines above are the 2026-09-27 tree.
+    The excerpt describes the stale bundle's older probe code,
+    which at bundle commit `ece5b7553` lived in `package/module/logger/src/sink/file.ts:207-233`.
+    The probe moved on 2026-10-22 (commit `277955cff8`) into `probeLogDirectory` in `file-open.ts`;
+    that package path moved to `package/logger/core` on 2026-10-29 (commit `592d78b143`),
+    where `package/logger/core/src/sink/file-open.ts:60-118` writes a temporary `.probe.tmp` file.
+    It uses `flag: 'ax'`,
+    removes that file,
+    and the sink creates its log file lazily on the first record.
+
 4.  `/var/home` is Btrfs (`bazzite_bazzite`,
     UUID `1bb3d23e-ec16-473a-b932-0deb3c450b94`) with qgroups on:
     `/sys/fs/btrfs/<uuid>/qgroups/` reports `enabled=1`,

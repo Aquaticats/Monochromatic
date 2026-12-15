@@ -139,7 +139,7 @@ so the comparison is not a selected subset:
    33 characters,
    with turns like `finish the migration` and `Let's split the model.`
 - `claude-opus-5`,
-   15-turn session:
+   14-turn session:
    75 characters
 - `claude-opus-4-8`,
    62-turn session:
@@ -156,7 +156,7 @@ so the comparison is not a selected subset:
 
 Session sizes here are model-attributed.
 The gap between the bases is large for the second Opus 5 session,
-which is 15 turns model-attributed and 82 whole-session,
+which is 14 turns model-attributed and 82 whole-session,
 so these sessions were heavily multi-model
 and the medians describe the model-attributed slice rather than the session as a whole.
 
@@ -982,7 +982,7 @@ the criteria now say an announced step "does not depend on any running agent,
 command,
 build,
 or report" and that a background wait includes "steps it will take only after they report".
-Measured on the 44 logged stops plus the 63-stop unbiased sample (108 messages),
+Measured on the 44 logged stops plus the 63-stop unbiased sample (107 messages),
 run to run identical across six repeats:
 
 - This stop:
