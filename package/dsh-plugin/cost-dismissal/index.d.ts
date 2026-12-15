@@ -3,6 +3,7 @@
  The implementation is plain JavaScript with JSDoc;
  this declaration exists so TypeScript consumers and the test resolve it.
  */
+import type { z, } from 'zod';
 
 /**
  One detection inside one assistant prose block: a hash and sentence index,
@@ -55,6 +56,7 @@ export declare function findSizeDismissal(
 export declare const costDismissalProjection: {
   readonly key: string;
   readonly stateVersion: number;
+  readonly stateSchema: z.ZodType<DismissalState>;
   readonly init: () => DismissalState;
   readonly apply: (
     state: DismissalState,

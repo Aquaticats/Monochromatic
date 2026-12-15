@@ -147,7 +147,7 @@ export function findSizeDismissal(block) {
 const SHADOW_LOG_ENV = 'MONOCHROMATIC_COST_DISMISSAL_LOG';
 
 /**
- * Resolves the shared shadow log path; the same file the Claude Code `cctd`
+ * Resolves the shared shadow log path; the same file the Claude Code `cccd`
  * hook writes, so one log covers both agent runtimes.
  *
  * @param {NodeJS.ProcessEnv} env - environment to read the override from
