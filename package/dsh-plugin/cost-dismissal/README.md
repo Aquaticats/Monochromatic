@@ -1,6 +1,6 @@
 # cost-dismissal (DeepSeek Harness)
 
-DeepSeek Harness plugin that shadow-records cost dismissals found in session thinking blocks,
+DeepSeek Harness plugin that shadow-records cost dismissals found in session reasoning and visible text blocks,
 at `tools/pre-execute`,
 `tools/result`,
 and `agent/turn-stopping`.
@@ -26,13 +26,13 @@ Each event sees a part of the turn the others miss:
 ## How it reads thinking
 
 A `ctx.sessionProjections` unit folds every committed `assistant/message` event,
-one pass per event over its `reasoning` blocks.
+one pass per event over its `reasoning` and visible `text` blocks.
 Detection flags the sentences that carry algorithmic cost and a dismissal together;
 the record carries a block hash,
 a sentence index,
 a pattern id,
 and on the tool events the tool name and call id.
-Never reasoning text,
+Never the block text,
 so the log is safe to keep.
 
 The hook only records.
