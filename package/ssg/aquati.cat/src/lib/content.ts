@@ -7,8 +7,8 @@
  Filesystem paths give `lang` and `name` directly; no string splitting needed.
  
  Uses a custom frontmatter parser instead of `gray-matter` because `gray-matter`
- pulls in a large dependency tree, which is unnecessary for trusted YAML-only
- frontmatter.
+ pulls in a large dependency tree and runs a block fenced as `---js` through
+ `eval` (its `lib/engines.js`), and YAML-only frontmatter needs neither.
  */
 import { readFile, } from 'node:fs/promises';
 import {

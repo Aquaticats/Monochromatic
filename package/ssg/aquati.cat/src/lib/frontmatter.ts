@@ -6,7 +6,7 @@
  and the closing side, so a longer thematic break never opens a block.
  
  Uses a hand-written scanner instead of `gray-matter` because that dependency
- tree is large.
+ tree is large and its JavaScript engine uses `eval`.
  */
 
 import { parse as parseYaml, } from 'yaml';
