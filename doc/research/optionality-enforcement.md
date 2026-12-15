@@ -1,23 +1,23 @@
 # Optionality enforcement
 
 How to further reduce "fake optionality" mistakes in this monorepo:
- encodings that smuggle an absent
+encodings that smuggle an absent
 value into a typed slot instead of using one of the accepted forms.
- This is a research note;
- it changes
+This is a research note;
+it changes
 no source.
- It surveys what the existing lint rules can and cannot catch,
- what the type system can add,
+It surveys what the existing lint rules can and cannot catch,
+what the type system can add,
 whether a single helper would remove the temptation,
- and how comparable strict-TypeScript projects
+and how comparable strict-TypeScript projects
 enforce the same discipline.
- Recommendations are ranked at the end.
+Recommendations are ranked at the end.
 
 `doc/research/` did not exist before this file;
- it is a new doc family of one,
- created because the task
+it is a new doc family of one,
+created because the task
 named the path.
- Doc-placement conventions in `AGENTS.md` allow per-family directories under `doc/`.
+Doc-placement conventions in `AGENTS.md` allow per-family directories under `doc/`.
 
 ## Problem statement
 
@@ -41,19 +41,19 @@ The accepted ways to model an optional or absent value in this repo are exactly 
        or an empty array.
 
 Agents repeatedly dodge the rules along a predictable ladder,
- each rung evading the previous ban:
+each rung evading the previous ban:
 `| undefined` becomes `| null`,
- which becomes a `[value]` / `[]` tuple-as-maybe,
- which becomes a
+which becomes a `[value]` / `[]` tuple-as-maybe,
+which becomes a
 disguised-empty sentinel such as `''` or `0`.
- The first two rungs are now banned by `no-nullish-union`.
+The first two rungs are now banned by `no-nullish-union`.
 The question is how far down the ladder static enforcement can reach,
- and what closes the rest.
+and what closes the rest.
 
 ## Verified repo state
 
 Facts below come from reading the tree on 2026-05-25,
- not from the task brief.
+not from the task brief.
 
 - `exactOptionalPropertyTypes: true`,
    `strict: true`,
@@ -108,43 +108,43 @@ Facts below come from reading the tree on 2026-05-25,
 ## Why the oxlint plugin is syntax-only
 
 The detectability ceiling is set by one fact.
- The `@oxlint/plugins` type definition states,
- verbatim,
+The `@oxlint/plugins` type definition states,
+verbatim,
 "Oxlint does not offer any parser services" and types `parserServices` as
 `Readonly<Record<string, unknown>>`
 (`node_modules/.pnpm/@oxlint+plugins@1.58.0/node_modules/@oxlint/plugins/index.d.ts:3383` to `:3387`).
 A rule receives the ESTree AST,
- the scope manager,
- comments,
- and source text,
- but no TypeScript
+the scope manager,
+comments,
+and source text,
+but no TypeScript
 type-checker and no type-flow information.
 
 The consequence:
- a rule can read what is written (the type annotation,
- the literal token) but cannot read
+a rule can read what is written (the type annotation,
+the literal token) but cannot read
 what a value's declared type is,
- nor whether a given literal is being used to mean "absent".
- The AST
+nor whether a given literal is being used to mean "absent".
+The AST
 exposes the relevant nodes (`TSUnionType`,
- `TSVoidKeyword`,
- `TSTupleType`,
- `TSOptionalType`,
+`TSVoidKeyword`,
+`TSTupleType`,
+`TSOptionalType`,
 `TSArrayType`,
- `StringLiteral`,
- `NumericLiteral`,
- `ArrayExpression`,
- all present in the exported node
+`StringLiteral`,
+`NumericLiteral`,
+`ArrayExpression`,
+all present in the exported node
 list at `index.d.ts:1136`),
- so type-position syntax is reachable;
- semantic intent is not.
+so type-position syntax is reachable;
+semantic intent is not.
 
 ## Escape-hatch taxonomy: detectable versus not
 
 The decisive split is type position versus value position.
- A type annotation is a fixed AST shape a
+A type annotation is a fixed AST shape a
 syntactic rule can match.
- A runtime value is an ordinary expression whose "absent" meaning lives in a
+A runtime value is an ordinary expression whose "absent" meaning lives in a
 human convention the AST does not record.
 
 ### Statically detectable (type-position syntax)
@@ -167,9 +167,9 @@ human convention the AST does not record.
    Detectable.
 
 These are exactly the shapes a proposed `no-optional-escape` rule would target:
- it operates entirely in
+it operates entirely in
 type position,
- where the AST is faithful.
+where the AST is faithful.
 
 ### Not statically detectable by the oxlint plugin
 
@@ -204,45 +204,45 @@ type position,
   stays unenforceable.
 
 The general rule:
- the lower three rungs of the ladder (`''`,
- `0`,
- array-as-maybe) are semantic,
- not
+the lower three rungs of the ladder (`''`,
+`0`,
+array-as-maybe) are semantic,
+not
 syntactic.
- Even a fully type-aware linter cannot decide "is this empty string a sentinel",
- because
+Even a fully type-aware linter cannot decide "is this empty string a sentinel",
+because
 emptiness-as-absence is a convention,
- not a type.
- Static enforcement stops at the type-annotation
+not a type.
+Static enforcement stops at the type-annotation
 boundary;
- everything past it is closed by type-system design,
- helpers,
- and instructions,
- not by a rule.
+everything past it is closed by type-system design,
+helpers,
+and instructions,
+not by a rule.
 
 ### Scope note on banning `void` in a union
 
 `no-nullish-union.ts:42` to `:45` excludes `void` on purpose,
- so the proposed `no-optional-escape` would
+so the proposed `no-optional-escape` would
 expand scope.
- The expansion is defensible but should be justified rather than inherited:
- a function whose
+The expansion is defensible but should be justified rather than inherited:
+a function whose
 return annotation is `: void` is fine and common,
- but `T | void` in a value position is the same fake
+but `T | void` in a value position is the same fake
 optionality as `T | undefined` (`void` is assignable from `undefined`).
- The rule should therefore match
+The rule should therefore match
 `void` only as a `TSUnionType` member,
- never the bare `: void` return annotation,
- mirroring how
+never the bare `: void` return annotation,
+mirroring how
 `no-nullish-union` matches nullish keywords only inside a union.
 
 ## TypeScript type-system levers
 
 These make some fake-optional encodings ill-typed at a chosen boundary.
- None is a global enforcer;
- each is
+None is a global enforcer;
+each is
 opt-in at the point a value enters typed code,
- and none is checkable by the syntax-only lint plugin.
+and none is checkable by the syntax-only lint plugin.
 Verified against the TypeScript template-literal-types and conditional-types documentation
 (<https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html> and
 <https://www.typescriptlang.org/docs/handbook/2/conditional-types.html>).
@@ -276,7 +276,7 @@ Verified against the TypeScript template-literal-types and conditional-types doc
   common source of accidental `undefined` that agents would otherwise paper over with a sentinel.
 
 There is no tsconfig flag that surfaces "this literal is a disguised-absent sentinel";
- that judgment is
+that judgment is
 semantic and lives outside the type system.
 
 ## Codebase remedy survey
@@ -284,43 +284,43 @@ semantic and lives outside the type system.
 ### `omitUndefined` (exists)
 
 `omit-undefined.ts` is the right shape and should be promoted,
- not replaced.
- It removes the single most
+not replaced.
+It removes the single most
 common reason an agent reaches for `T | undefined`:
- building a record where some fields may be absent
+building a record where some fields may be absent
 under `exactOptionalPropertyTypes`.
- Spreading `...omitUndefined({ a, b })` keeps `undefined` out of the
+Spreading `...omitUndefined({ a, b })` keeps `undefined` out of the
 typed slot while still omitting the missing fields,
- and the mapped return type re-narrows each key to
+and the mapped return type re-narrows each key to
 `Exclude<T[K], undefined>`.
- Cost:
- one `no-unsafe-type-assertion` disable (justified inline at
+Cost:
+one `no-unsafe-type-assertion` disable (justified inline at
 `omit-undefined.ts:34`),
- unavoidable because `Object.fromEntries` widens.
- Limitation:
- it lives in a
+unavoidable because `Object.fromEntries` widens.
+Limitation:
+it lives in a
 dev-script package,
- so it is not a shared utility yet.
- If it is to be the canonical answer,
- it belongs in
+so it is not a shared utility yet.
+If it is to be the canonical answer,
+it belongs in
 a shared module (for example a `@monochromatic-dev/module-*` package) so every package can import it.
 
 ### A tagged Option or Maybe type (reject)
 
 A proper `Option<T>` (effect Option,
- fp-ts `Option`,
- neverthrow's `Result`,
- ts-belt) is the textbook
+fp-ts `Option`,
+neverthrow's `Result`,
+ts-belt) is the textbook
 answer in functional TypeScript,
- and the libraries are real and maintained to varying degrees:
- effect is
+and the libraries are real and maintained to varying degrees:
+effect is
 the official successor to fp-ts with fp-ts's author now on the team
 (<https://effect.website/docs/additional-resources/effect-vs-fp-ts/>),
- while neverthrow is simpler but no
+while neverthrow is simpler but no
 longer actively maintained (<https://npm-compare.com/fp-ts,neverthrow,ts-results,ts-toolbelt>).
 
 It should still be rejected here,
- for two repo-specific reasons:
+for two repo-specific reasons:
 
 - It contradicts an existing documented stance.
    `AGENTS.md:412` reads "throw over error codes/null/result
@@ -336,32 +336,32 @@ It should still be rejected here,
 
 The idiomatic answer this repo already has is the pairing of `omitUndefined` (for object construction) and
 `nonNullishOrThrow` (for "should be present,
- fail loud if not"),
- plus the `if`-guard and `Symbol`
+fail loud if not"),
+plus the `if`-guard and `Symbol`
 sentinel forms.
- Making that explicit in `AGENTS.md` is more valuable than importing a library.
+Making that explicit in `AGENTS.md` is more valuable than importing a library.
 
 ### Guard helpers (extend)
 
 `nonNullishOrThrow` already covers the "throw at the boundary" form.
- The gap is non-empty and non-zero
+The gap is non-empty and non-zero
 boundaries.
- Small throwing constructors (`requireNonEmpty`,
- `requirePositive`) in the same module family
+Small throwing constructors (`requireNonEmpty`,
+`requirePositive`) in the same module family
 would give the `''` / `0` rungs a one-line,
- in-philosophy remedy,
- so an agent tempted to use a
+in-philosophy remedy,
+so an agent tempted to use a
 disguised-empty sentinel has an obvious,
- shorter alternative.
+shorter alternative.
 
 ## Process levers
 
 ### AGENTS.md wording (proposed, exact)
 
 Add a subsection under "Type system" (after `AGENTS.md:392`),
- because that is where related type-shape
+because that is where related type-shape
 rules already live and where a future session looks first.
- Proposed text:
+Proposed text:
 
 ```md
 #### Modeling optional and absent values
@@ -386,38 +386,38 @@ construction with optional fields, spread `omitUndefined(...)` rather than widen
 ### Child-prompt wording
 
 When spawning a child session that will write TypeScript,
- include one line in the prompt so the rung
+include one line in the prompt so the rung
 ladder is named before code is written,
- for example:
- "Optional or absent values:
- use `foo?: T`,
- an
+for example:
+"Optional or absent values:
+use `foo?: T`,
+an
 `if`-guard,
- `nonNullishOrThrow`,
- or a real `Symbol`/domain sentinel.
- Never `| undefined`,
- `| null`,
+`nonNullishOrThrow`,
+or a real `Symbol`/domain sentinel.
+Never `| undefined`,
+`| null`,
 `| void`,
- an optional or empty tuple,
- or `''` / `0` / `[]` as a stand-in for absent.
+an optional or empty tuple,
+or `''` / `0` / `[]` as a stand-in for absent.
 " Naming the
 undetectable rungs explicitly matters more in a child prompt than in the lint config,
- precisely because
+precisely because
 the lint cannot catch them.
 
 ### no-disable-* companions (warranted)
 
 The codebase pattern is unambiguous:
- every syntax rule has a paired `no-disable-*` built from
+every syntax rule has a paired `no-disable-*` built from
 `banDisableRule`.
- `no-nullish-union` is currently the only syntax rule without one.
- Add
+`no-nullish-union` is currently the only syntax rule without one.
+Add
 `no-disable-no-nullish-union` now,
- and `no-disable-no-optional-escape` alongside the new rule,
- both from
+and `no-disable-no-optional-escape` alongside the new rule,
+both from
 the existing factory,
- both registered in the ban-disable `//region` of `index.ts`.
- Without the companion,
+both registered in the ban-disable `//region` of `index.ts`.
+Without the companion,
 the entire ladder is reopened by a single `// oxlint-disable-next-line no-restricted-syntax/no-nullish-union`.
 
 ## How comparable strict-TypeScript projects enforce this
@@ -467,18 +467,18 @@ the entire ladder is reopened by a single `// oxlint-disable-next-line no-restri
    and adopting one would convert "no escape hatch" into "one blessed escape hatch".
 
 Net:
- the type-aware ecosystem catches the coercion and assertion sites,
- never the disguised-sentinel
+the type-aware ecosystem catches the coercion and assertion sites,
+never the disguised-sentinel
 intent;
- the functional ecosystem reifies absence rather than banning it.
- Neither closes the lower rungs
+the functional ecosystem reifies absence rather than banning it.
+Neither closes the lower rungs
 for free,
- which is why the remedy here is type-position lint plus boundary constructors plus instructions.
+which is why the remedy here is type-position lint plus boundary constructors plus instructions.
 
 ## Ranked recommendations
 
 Ordered by value-to-effort,
- each with the next concrete step.
+each with the next concrete step.
 
 1.    Ship `no-optional-escape` and the two `no-disable-*` companions.
       Highest value:
@@ -526,6 +526,6 @@ Ordered by value-to-effort,
       brand from the type-system section.
 
 Explicitly not recommended:
- introducing an `Option`/`Maybe`/`Result` type.
- It contradicts `AGENTS.md:412`
+introducing an `Option`/`Maybe`/`Result` type.
+It contradicts `AGENTS.md:412`
 and would itself become the next escape hatch.

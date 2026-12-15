@@ -51,7 +51,7 @@ the binary and the official documentation are primary.
 The changelog is primary but curated by Anthropic,
 so absence of an entry is not absence of a change,
 and an entry saying a defect was fixed is evidence about the past,
- not the present.
+not the present.
 Issue-tracker material is the weakest evidence here:
 titles are unverified reporter allegations,
 no report was reproduced,
@@ -81,7 +81,7 @@ function md(){
 
 The user-facing condition is the documented opt-in:
 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`,
- or the undocumented `--agent-teams` argument.
+or the undocumented `--agent-teams` argument.
 
 The other condition is a feature-flag lookup.
 `rt(name, fallback)` resolves through `fkr` to `eY().getFeatureValueWithSource(name, fallback)`,
@@ -90,8 +90,8 @@ defaulting its API host to `https://cdn.growthbook.io`,
 with a startup span named `growthbook_init`
 and a refresh interval read from `tengu_gb_refresh_interval_minutes`
 (default 360 minutes,
- clamped to the range 5 to 360,
- jittered).
+clamped to the range 5 to 360,
+jittered).
 So `tengu_amber_flint` is eligible for remote override through that evaluator,
 its observed fallback is `true`,
 and the CLI argument does not bypass it.
@@ -148,7 +148,7 @@ The documentation page opens with a warning that the feature is
 and closes with a section headed "Limitations" that begins
 "Agent teams are experimental."
 Those limitations,
- quoted from the [Agent teams documentation page][agent-teams-docs],
+quoted from the [Agent teams documentation page][agent-teams-docs],
 sort into classes.
 Some read as unfinished work and some as deliberate design constraints;
 the documentation does not say which are which.
@@ -198,7 +198,7 @@ so a missed completion stalls the team rather than slowing it.
   because a teammate's background work can't outlive the lead's process."
 
 Both are stated with a rationale,
- which reads as design rather than as unfinished work.
+which reads as design rather than as unfinished work.
 
 ### Environment and permission limits
 
@@ -245,9 +245,9 @@ The [cost management documentation page][costs-docs] provides a quantified figur
 > because each teammate maintains its own context window and runs as a separate Claude instance."
 
 That is token usage,
- not spend;
+not spend;
 per-token pricing varies by model,
- so the two do not convert one to one.
+so the two do not convert one to one.
 The figure is also scoped to plan mode,
 and no source gathered here establishes how often teammates run in plan mode.
 
@@ -317,7 +317,7 @@ The documentation confirms the layout as `~/.claude/teams/{team-name}/inboxes/{a
 **Interpretation caveat:**
 an error string proves that a condition is represented and handled.
 It does not prove that the condition is frequent,
- severe,
+severe,
 or the reason Anthropic withholds general availability.
 No extracted text states a general-availability criterion.
 
@@ -349,14 +349,14 @@ The first entry sets the baseline:
 >  requires setting `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`)"
 
 npm published 2.1.32 on 2026-02-05 and 2.1.233 on 2026-08-14,
- which is 190 days.
+which is 190 days.
 Counting `## ` headings in the changelog,
- 160 releases shipped after 2.1.32.
+160 releases shipped after 2.1.32.
 
 **These entries describe defects Anthropic reports as fixed,
 in releases preceding the v2.1.233 binary examined here.
 They are evidence of sustained stabilization work,
- not of current behavior.**
+not of current behavior.**
 Grouped by what broke:
 
 - Memory retention:
@@ -389,18 +389,18 @@ Grouped by what broke:
 Several of these are attributed to Agent Teams by the changelog wording
 but plausibly belong to shared machinery that teams exercise:
 provider environment propagation,
- permission dialogs,
- compaction,
- and non-interactive exit handling
+permission dialogs,
+compaction,
+and non-interactive exit handling
 are not team-specific subsystems.
 The team-specific entries are the roster,
- mailbox,
- and nested-spawn ones.
+mailbox,
+and nested-spawn ones.
 
 The interface also changed under existing users mid-preview.
 Release 2.1.178,
- published 2026-06-15,
- removed the `TeamCreate` and `TeamDelete` tools entirely,
+published 2026-06-15,
+removed the `TeamCreate` and `TeamDelete` tools entirely,
 replaced explicit teams with one implicit team per session,
 and left `team_name` "still accepted but ignored".
 The documentation still carries a compatibility note about that change.
@@ -426,7 +426,7 @@ with the exact query strings:
 - `repo:anthropics/claude-code is:issue is:open in:title teammate`: 63.
 
 **Data quality note:**
- the unrestricted queries match comment text as well as titles,
+the unrestricted queries match comment text as well as titles,
 overlap each other heavily,
 and have no denominator,
 so they cannot establish defect density or unusual instability.
@@ -482,9 +482,9 @@ with no duplicate detection applied.
    #85954).
 
 Message delivery and result reporting is the largest cluster in this sample,
- at 8 of 30.
+at 8 of 30.
 Reporters in that cluster allege,
- in their own words,
+in their own words,
 that an in-process teammate's final text "is discarded on idle"
 leaving the coordinator a "payload-less `idle_notification`" (#84527),
 that `SendMessage` to `team-lead` "false-succeeds into an orphaned inbox" (#85949),
@@ -510,7 +510,7 @@ which remains an open question about the feature.
 This repository records a finding about adjacent delegation mechanisms.
 `doc/decision/general-purpose-subagent-ban.md` states that
 "Programmatic steering via `SendMessage` is unreliable;
- in the last test it did not work
+in the last test it did not work
 even though it is documented to",
 and that `spawn-claude` result forwarding "is unreliable and needs manual monitoring".
 The generated `CLAUDE.md` preamble repeated the `SendMessage` finding to every session until 2026-10-29,
@@ -562,14 +562,14 @@ not Anthropic's stated reasoning.
 Anthropic has not publicly identified a blocker or a general-availability criterion for Agent Teams.
 
 Reading the material as a whole,
- "experimental" here appears to cover three separable things.
+"experimental" here appears to cover three separable things.
 
 The first is a set of documented behaviors that require human intervention.
 Task status lags and blocks dependents,
 resume leaves the lead addressing teammates that no longer exist,
 and the documented remedies are for the operator to notice and correct by hand.
 These are current,
- vendor-stated behaviors in the documentation for this version,
+vendor-stated behaviors in the documentation for this version,
 which is the strongest evidence in this note.
 
 The second is delegation semantics.
@@ -587,21 +587,21 @@ and it argues against enabling by default regardless of stability.
 Separating the evidence by tense matters for the reliability question,
 because it is easy to overstate.
 Currently documented:
- task-status lag,
- resume gaps,
- output-less idle notifications.
+task-status lag,
+resume gaps,
+output-less idle notifications.
 Reported fixed before this version:
- false `Message sent` on inbox write failure,
+false `Message sent` on inbox write failure,
 the mailbox crash loop,
- duplicate idle notifications,
- memory retention.
+duplicate idle notifications,
+memory retention.
 Currently alleged but unreproduced:
- batched deliveries,
- orphaned inboxes,
+batched deliveries,
+orphaned inboxes,
 discarded final text,
- registry entries that outlive their agents.
+registry entries that outlive their agents.
 Deliberate semantics rather than failure:
- the idle notification carrying no output.
+the idle notification carrying no output.
 
 Those four categories all touch the mailbox and lifecycle layer,
 which is the narrowest description of the feature's weak point that the evidence supports.
@@ -610,14 +610,14 @@ and several changelog entries and issue reports grouped under Agent Teams
 plausibly belong to shared subsystems that teams merely exercise.
 What can be said is that message delivery and lifecycle state
 are where the documented limitations,
- the fix history,
- and the current reports converge,
+the fix history,
+and the current reports converge,
 and that no public source shows that convergence resolved.
 
 ## What this means for this repository
 
 Recorded as context,
- not as a decision.
+not as a decision.
 
 Measured local state on 2026-08-16,
 so the points that follow are conditional on a change nobody has made:

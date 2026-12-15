@@ -1440,13 +1440,13 @@ and it distinguishes "subtracts" from "does nothing":
 ["chrome 156","op_mob 80","samsung 30"]
 ```
 
-  This is the unit-level test vector for "dead expansion plus set subtraction":
-  inputs are the strings before `not dead`,
-  the output keeps exactly the non-dead strings,
-  and the check that `op_mob 80` and `samsung 30` survive guards against over-removing.
-  The sort puts `op_mob 80` before `op_mob 12.1` because versions descend numerically (80 is greater than 12.1 as a
-  number;
-  as strings `12.1` would sort first).
+This is the unit-level test vector for "dead expansion plus set subtraction":
+inputs are the strings before `not dead`,
+the output keeps exactly the non-dead strings,
+and the check that `op_mob 80` and `samsung 30` survive guards against over-removing.
+The sort puts `op_mob 80` before `op_mob 12.1` because versions descend numerically (80 is greater than 12.1 as a
+number;
+as strings `12.1` would sort first).
 - The guard that proves the harness can see a difference:
   any test of the subtraction must fail when `not dead` is removed from the vector,
   because `["chrome 156","op_mob 80","samsung 30"]` differs from the 14-string vector.

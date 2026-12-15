@@ -165,9 +165,9 @@ but does not change the answer:
 ### Watch mode and live inspection
 
 Clones:
- `~/temp/agent/bazel-2026-09-16` at `8e90a0d`,
- `~/temp/agent/bazel-watcher-2026-09-16` at `ed00d96`,
- `~/temp/agent/aspect-cli-2026-09-16`.
+`~/temp/agent/bazel-2026-09-16` at `8e90a0d`,
+`~/temp/agent/bazel-watcher-2026-09-16` at `ed00d96`,
+`~/temp/agent/aspect-cli-2026-09-16`.
 
 - Bazel core has no watch-and-rebuild command.
   `--watchfs` only swaps per-file scanning for the operating system's file-watch service when the next command
@@ -234,9 +234,9 @@ The user raised Bazel's community as an advantage over Mise.
 
 The user expects a good monorepo manager to remove the need for warm whole-repo oxlint sweeps.
 Any correct affected-only cache must key each package's lint on its own sources,
- the TypeScript sources it imports through `/ts`,
- the shared TypeScript and oxlint configuration,
- and the oxlint plugin sources.
+the TypeScript sources it imports through `/ts`,
+the shared TypeScript and oxlint configuration,
+and the oxlint plugin sources.
 
 - Direct workspace dependents,
    a lower bound on invalidation fan-out:
@@ -260,20 +260,20 @@ Any correct affected-only cache must key each package's lint on its own sources,
 
 The user reported that CI is being added.
 A CI workflow sharing a remote cache with local runs raises the value of a mature remote cache,
- which Bazel has.
+which Bazel has.
 The Mise content-hash cache is experimental;
- remote cache support in `pnpm pipeline` was not checked.
+remote cache support in `pnpm pipeline` was not checked.
 
 ### Hard requirements stated afterwards
 
 The user then set requirements for any monorepo manager:
- full file-enforcer functionality,
- and a watch mode with an RPC or IPC inspection channel.
+full file-enforcer functionality,
+and a watch mode with an RPC or IPC inspection channel.
 They are recorded in `doc/planning/mise-removal-coverage.md`,
- section "Monorepo manager hard requirements".
+section "Monorepo manager hard requirements".
 Bazel core meets neither natively:
- it has no watch command and no status query,
- and file generation would come from rulesets or repository-owned rules.
+it has no watch command and no status query,
+and file generation would come from rulesets or repository-owned rules.
 
 ### Bending Bazel to the requirements
 

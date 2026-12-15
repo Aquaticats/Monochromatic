@@ -47,7 +47,7 @@ costing 171 of 184 warm seconds in a whole-repo lint.
 Paths are repo-relative to those commits.
 Nx page URLs are derived from the docs' own internal links;
 `nx.dev` returned 404 to the fetcher,
- so the `.mdoc` sources are the cited evidence.
+so the `.mdoc` sources are the cited evidence.
 
 ## Vue core
 
@@ -311,29 +311,29 @@ Nx page URLs are derived from the docs' own internal links;
 ### Single root program with `paths` to source
 
 Vue core;
- Vitest (with a condition too).
+Vitest (with a condition too).
 Sibling source is checked once,
- in the one program.
+in the one program.
 Lint in these repos is not type-aware;
- a type-aware linter over the same program would see source.
+a type-aware linter over the same program would see source.
 Cost:
- one process holds the whole repo,
- the profile Nx measured at 6.14 GB.
+one process holds the whole repo,
+the profile Nx measured at 6.14 GB.
 
 ### Custom source condition plus compiled default
 
 Vitest exports,
- Babel `imports`,
- Nx `@myorg/source`.
+Babel `imports`,
+Nx `@myorg/source`.
 Editors,
- bundlers,
- and tests opt into source by naming the condition;
+bundlers,
+and tests opt into source by naming the condition;
 `default` consumers get `dist`.
 Checked once with a root program (Vitest),
 or once per referenced project with references (Nx,
- Babel).
+Babel).
 Type-aware lint sees whatever its resolver picks;
- under references it reads declarations.
+under references it reads declarations.
 
 ### Source exports in-repo, compiled on publish
 
@@ -341,18 +341,18 @@ Effect.
 Runtime and editor resolve `./src/*.ts`;
 `publishConfig.exports` swaps to `dist`.
 Checking is by references,
- so sibling source is checked once and consumers read declarations.
+so sibling source is checked once and consumers read declarations.
 Lint is not type-aware.
 
 ### Per-package programs over sibling declarations
 
 typescript-eslint,
- Effect,
- Babel,
- Sentry,
- Nx's recommended layout.
+Effect,
+Babel,
+Sentry,
+Nx's recommended layout.
 Each package is one program;
- siblings enter as `.d.ts` (references or built `types`).
+siblings enter as `.d.ts` (references or built `types`).
 Sibling source is checked once.
 Type-aware lint (`projectService` or oxlint `--type-aware`) sees declarations,
 which is why Sentry orders `lint` after `^build:types` and Babel runs `tscheck` before ESLint.
@@ -360,12 +360,12 @@ which is why Sentry orders `lint` after `^build:types` and Babel runs `tscheck` 
 ### Compiled-only with build ordering
 
 Vite `plugin-legacy`,
- Sentry runtime,
- typescript-eslint tests.
+Sentry runtime,
+typescript-eslint tests.
 Everything below a consumer must be built first;
 `dependsOn: ["^build"]` or a documented `pnpm run build` supplies the order.
 Checked once;
- lint and tests see declarations and JS.
+lint and tests see declarations and JS.
 
 ### Per-package programs over source
 

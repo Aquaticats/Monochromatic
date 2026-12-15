@@ -5,29 +5,29 @@
 This note compares the current `package/module/translation-repair` (moved on 2026-10-18 to the packages under
 `package/translation-repair`) worktree with primary sources:
 standards,
- published papers,
- and first-party project documentation.
+published papers,
+and first-party project documentation.
 It is an architecture survey,
- not a patent search or proof of novelty.
+not a patent search or proof of novelty.
 A missing match means only that no match appeared in the sources reviewed here.
 
 The package is not a new task category.
 Automatic post-editing,
- error-guided LLM refinement,
- fine-grained translation error detection,
+error-guided LLM refinement,
+fine-grained translation error detection,
 multi-agent evaluation,
- conservative candidate selection,
- and perturbation-based evaluation all have direct precedent.
+conservative candidate selection,
+and perturbation-based evaluation all have direct precedent.
 A particularly close published precedent is [MQM-APE](https://aclanthology.org/2025.coling-main.374/),
 which assigns LLMs evaluator,
- post-editor,
- and pairwise-verifier roles to retain only error annotations whose repairs
+post-editor,
+and pairwise-verifier roles to retain only error annotations whose repairs
 improve a translation.
 [TEaR](https://aclanthology.org/2025.findings-naacl.218/) is another close match through its
 translate,
- estimate,
- refine,
- and improvement-selection stages.
+estimate,
+refine,
+and improvement-selection stages.
 
 What appears unusual is the package's conservative composition:
 provenance-blind critic adjudication feeds mechanically derived editable envelopes;
@@ -70,13 +70,13 @@ The comparison follows the contract in `package/module/translation-repair/README
 
 The central distinction is ownership of decisions.
 Models propose evidence,
- judgments,
- edits,
- and verdicts.
+judgments,
+edits,
+and verdicts.
 Code validates anchors,
- derives edit scope,
- applies patches,
- and selects according to fixed ordering rules.
+derives edit scope,
+applies patches,
+and selects according to fixed ordering rules.
 
 ## Direct translation precedents
 
@@ -104,8 +104,8 @@ Several LLM systems also use the same critique-to-repair shape:
   and a pairwise verifier filters errors that do not produce an improvement.
 
 These precedents make it unsafe to claim that critique,
- post-edit,
- and verification are new.
+post-edit,
+and verification are new.
 The package differs in treating accepted evidence as authority for a hard edit boundary,
 rather than supplying feedback to an otherwise free-form generator.
 
@@ -113,26 +113,26 @@ rather than supplying feedback to an otherwise free-form generator.
 
 [TransRepair](https://doi.org/10.1145/3377811.3380420) combines mutation and metamorphic testing to find
 translation inconsistencies,
- then performs black-box or grey-box repairs from translations of related mutants.
+then performs black-box or grey-box repairs from translations of related mutants.
 Its candidate ranking includes the original translation and leaves it untouched when it outranks repair sources.
 Its local replacement procedure also uses word alignment,
- numeric-type checks,
- parsing checks,
+numeric-type checks,
+parsing checks,
 and a post-repair consistency test.
 This is direct precedent for the name,
- test-and-repair framing,
- unchanged candidate,
- and constrained local repair.
+test-and-repair framing,
+unchanged candidate,
+and constrained local repair.
 It targets context-similar lexical inconsistency,
- not general MQM-like document repair.
+not general MQM-like document repair.
 
 Document repair also predates this package.
 [Context-Aware Monolingual Repair](https://aclanthology.org/D19-1081/) post-edits sequences of sentence translations
 for contextual consistency,
 while [Lexical Translation Inconsistency-Aware Document-Level Translation Repair][ltidtr]
 locates inconsistent items,
- supplies candidates,
- and repairs document translations.
+supplies candidates,
+and repairs document translations.
 Their repair scope is narrower and their controls are learned rather than mechanically evidence-bounded.
 
 ## Adjacent component precedents
@@ -141,12 +141,12 @@ Their repair scope is narrower and their controls are learned rather than mechan
 
 The [MQM error typology](https://themqm.org/error-types-2/typology/) organizes translation defects into hierarchical
 dimensions including accuracy,
- terminology,
- linguistic conventions,
- style,
- locale conventions,
+terminology,
+linguistic conventions,
+style,
+locale conventions,
 audience appropriateness,
- and design or markup.
+and design or markup.
 The package's taxonomy is MQM-derived and adds pipeline states rather than reproducing MQM exactly.
 
 Error localization by models is also established.
@@ -162,14 +162,14 @@ the evidence object as an enforced patch capability is not present in these metr
 
 [M-MAD](https://aclanthology.org/2025.acl-long.351/) decomposes MQM-style evaluation into dimensions,
 uses multi-agent debate,
- and synthesizes dimension-specific results into a final MT judgment.
+and synthesizes dimension-specific results into a final MT judgment.
 This is direct precedent for multi-agent translation evaluation and aggregation.
 MQM-APE supplies a closer precedent for a separate verifier after editing.
 
 The package's fixed panel,
- removal of critic provenance before panel review,
+removal of critic provenance before panel review,
 quorum retry behavior,
- and separate checker roster appear to be implementation-specific choices.
+and separate checker roster appear to be implementation-specific choices.
 Different model families and separate calls do not by themselves prove statistically independent errors,
 so the architecture should be described as ensemble-checked rather than independently verified.
 
@@ -191,9 +191,9 @@ and TransRepair explicitly lets the original translation defeat mutant-derived r
 The package's unusual part is therefore not retaining a no-op candidate.
 It is the exact deterministic policy:
 integrity first,
- then confirmed high-severity fixes,
- regression count,
- preservation,
+then confirmed high-severity fixes,
+regression count,
+preservation,
 and finally an unchanged-wins-ties rule.
 
 ### Non-translation, hallucination, and derivability
@@ -212,13 +212,13 @@ standing votes block the whole document only when they dominate its target chara
 and anchored content critique can deterministically contradict a block vote.
 The reviewed sources establish pair validity and source-grounding detection,
 but not this combination of ensemble voting,
- contradiction screening,
- and local-versus-document control flow.
+contradiction screening,
+and local-versus-document control flow.
 
 The benchmark's derivability probe is adjacent to source-grounding work but serves a different purpose.
 It attributes a missed planted restoration to underivable source information instead of an editor failure.
 That is an evaluation-accounting rule,
- not a hallucination detector,
+not a hallucination detector,
 and no direct counterpart appeared in the reviewed repair systems.
 
 ### Seeded errors and challenge sets
@@ -233,11 +233,11 @@ TransRepair likewise generates mutations to test and repair consistency.
 The package's seeded omissions therefore have direct methodological precedent.
 Its narrower distinction is end-to-end repair accounting:
 it knows the planted region,
- tests detection and restoration,
+tests detection and restoration,
 and records where the critic,
- adjudicator,
- editor,
- or derivability decision lost the seed.
+adjudicator,
+editor,
+or derivability decision lost the seed.
 Seeded performance establishes behavior on the chosen corruption distribution;
 it does not establish precision or safety on naturally occurring errors without human-graded evaluation.
 
@@ -246,34 +246,34 @@ it does not establish precision or safety on naturally occurring errors without 
 Established CAT and translation QA tooling already combines deterministic and configurable checks.
 [Okapi CheckMate](https://www.okapiframework.org/wiki/index.php/CheckMate) checks bilingual documents for missing
 translations,
- code differences,
- length anomalies,
- whitespace,
- patterns,
- corrupted characters,
- and repeated words.
+code differences,
+length anomalies,
+whitespace,
+patterns,
+corrupted characters,
+and repeated words.
 Its [configuration](https://okapiframework.org/wiki/index.php/CheckMate_-_Quality_Check_Configuration) also supports
 terminology,
- blacklists,
- severity,
- false-warning handling,
- and reports.
+blacklists,
+severity,
+false-warning handling,
+and reports.
 
 Translate Toolkit's [pofilter][pofilter]
 runs checks over PO,
- XLIFF,
- and TMX files,
- emits failing units for correction,
+XLIFF,
+and TMX files,
+emits failing units for correction,
 and can apply automatic corrections where supported.
 Its [test catalogue](https://docs.translatehouse.org/projects/translate-toolkit/en/latest/commands/pofilter_tests.html)
 includes variables,
- format strings,
- tags,
- numbers,
- whitespace,
- unchanged text,
- untranslated text,
- and terminology-like
+format strings,
+tags,
+numbers,
+whitespace,
+unchanged text,
+untranslated text,
+and terminology-like
 must-translate or must-not-translate checks.
 These tools are direct precedent for deterministic integrity gates and issue reports,
 but not for open-ended semantic repair by model ensembles.
@@ -301,9 +301,9 @@ The strongest analogues for the package's guarded-edit machinery come from annot
   SARIF records these fields but does not require a consumer to enforce the package's hash-and-envelope gate.
 
 These standards mean exact anchors,
- hashes,
- regions,
- and guarded patches are established engineering techniques.
+hashes,
+regions,
+and guarded patches are established engineering techniques.
 What appears unusual in translation repair is binding them together so model evidence determines edit authority
 and deterministic application code revalidates that authority.
 
@@ -339,14 +339,14 @@ Unusual as a combined architecture:
 
 The defensible positioning is:
 **a conservative composition of established MT error annotation,
- automatic post-editing,
- ensemble evaluation,
+automatic post-editing,
+ensemble evaluation,
 and perturbation benchmarking,
- augmented with software-style evidence-bound patch application and an explicit
+augmented with software-style evidence-bound patch application and an explicit
 unchanged-baseline safety policy.
 **
 Claims that it is the first translation-repair system,
- that model-family diversity provides independence,
+that model-family diversity provides independence,
 or that seeded benchmarks prove real-world safety would exceed the evidence reviewed here.
 
 [ltidtr]: https://aclanthology.org/2023.findings-acl.791/
