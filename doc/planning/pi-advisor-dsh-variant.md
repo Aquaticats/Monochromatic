@@ -1,5 +1,16 @@
 # Pi advisor DSH variant design
 
+Note 2026-12-15T18:55:06-05:00:
+This plan has landed.
+`package/dsh-plugin/advisor` is in the tree,
+and the `Completion status (2026-10-20)` section records it implemented,
+fixture-verified,
+and installed in the live `web` profile.
+The sentence `This is a design-only document; implementation follows in a later series.`
+describes the plan before that implementation.
+The repository does not hold the commit `40eef920` cited under `Build order`
+as the shared-core series' fork point.
+
 Purpose:
 the implementation plan for `package/dsh-plugin/advisor`,
 the in-process DSH adapter of the pi advisor on the shared core `package/agent-harness-shared/advisor`.

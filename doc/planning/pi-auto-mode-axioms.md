@@ -73,6 +73,13 @@ It does not authorize repeating a completed study or selecting a cutoff.
 The [handover](../handover/pi-auto-mode-axiom-evaluation.md#policy-freshness-checkpoint)
 records this freshness boundary separately from the accepted product decisions.
 
+Note 2026-12-15T18:55:06-05:00:
+`Task #76` names an item of the drafting session's task tracker,
+not GitHub issue #76,
+which is an unrelated webapp task.
+The [handover](../handover/pi-auto-mode-axiom-evaluation.md#policy-freshness-checkpoint)
+records Task #76's intake evidence.
+
 ## Hosted input authorization update
 
 The user subsequently declined dashboard access,
@@ -966,6 +973,16 @@ The user clarified that only the average USD 0.001 per judgment cost limit is re
 The five-second preparation-inclusive deadline remains.
 The historical three-call and five-second decisions in this section describe the superseded design
 where they conflict with this update.
+
+Note 2026-12-15T18:55:06-05:00:
+The `Authority and current status` section records that on 2026-10-15 the user raised the
+preparation-inclusive assessment budget to 15 seconds and superseded the five-second deadline;
+the five-second statements in the `Q10a`,
+`Q11`,
+and `Three-call ceiling and parallel batched axioms` sections are historical.
+The [semantic admission decision](../decision/pi-auto-mode-semantic-admission.md#current-luna-decision)
+records that on 2026-10-16 the user clarified that fifteen seconds is an implementation guideline,
+not an enforced review deadline.
 
 On 2026-10-01,
 the user allowed at most three decision-model calls per eventual decision

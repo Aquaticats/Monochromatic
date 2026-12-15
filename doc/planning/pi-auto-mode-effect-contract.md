@@ -23,6 +23,24 @@ Do not silently expand guard coverage or describe existing unflagged tools as ne
 Additional unsupported reviewed actions may require manual approval,
 as already accepted by the user.
 
+Note 2026-12-15T18:55:06-05:00:
+The implementation this contract inventories has been retired.
+Commit `a3955898f1` on 2026-10-17 removed the superseded extension pipeline,
+including `src/signals.ts`,
+`src/context.ts`,
+`src/command-parser.ts`,
+`src/path-signals.ts`,
+and `src/content-signals.ts`;
+commit `7ac15b19b4` on 2026-10-19 removed the remaining legacy source,
+including `src/constants.ts`,
+`src/tool-helpers.ts`,
+`src/system-prompt.ts`,
+and `src/ask-user.ts`.
+`package/pi-plugin/auto-mode/src/index.ts` is now an export-free placeholder while the ground-up rebuild is reviewed,
+and the shared analyzer's `visit-word.ts` remains at
+`package/agent-harness-shared/shell-command-analyzer/src/visit-word.ts`.
+The present-tense descriptions of these files and behaviors in this contract record the retired implementation.
+
 ## Original complete-group scheduling and estimated application
 
 The private dispatcher now publishes its actual group-wide scheduling decision
@@ -88,6 +106,14 @@ with later bounded coverage recorded separately.
 A changed on-disk policy is not proof that an already-running harness refreshed its loaded instructions.
 The collector must keep those source versions and observations distinct.
 See the [freshness checkpoint](../handover/pi-auto-mode-axiom-evaluation.md#policy-freshness-checkpoint).
+
+Note 2026-12-15T18:55:06-05:00:
+The hash `1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`
+was the observed policy hash when the finite SDK phase `proc_d94d` ran,
+not a current `AGENTS.md` hash.
+`AGENTS.md` has since changed and no longer hashes to that value;
+rerun `sha256sum AGENTS.md` for the current policy hash.
+Treat the hashes in the `Policy epoch admission` section as historical policy epochs.
 
 ## Measured SDK collection constraints
 
@@ -802,6 +828,12 @@ including all calls and chargeable retries.
 This is not yet measured or guaranteed;
 report if measured costs project above it rather than weakening required evidence.
 
+Note 2026-12-15T18:55:06-05:00:
+The `Authority and current status` section of [the axiom assessment](pi-auto-mode-axioms.md)
+records that on 2026-10-15 the user clarified that only the average USD 0.001 per judgment cost limit is removed.
+The cost target and reporting requirement recorded in the `Decision and finalization interface` section are historical,
+not a current requirement.
+
 The total model-assessment wait is five seconds,
 including preparation and finalization.
 On 2026-10-01,
@@ -812,6 +844,19 @@ transport retries consume the same slots,
 and the existing at-most-one automatic transport retry remains.
 Gateway-internal retries remain separately accepted by Q11,
 so this is not an end-to-end physical-inference cap.
+
+Note 2026-12-15T18:55:06-05:00:
+On 2026-10-15 the user raised the preparation-inclusive assessment budget to 15 seconds,
+superseding the five-second deadline,
+and replaced the three-call ceiling with at most three sequential call bundles of at most three parallel calls each,
+up to nine calls within three sequential bundles
+(`doc/planning/pi-auto-mode-axioms.md`,
+`Authority and current status`
+and `Three-call ceiling and parallel batched axioms`).
+The [semantic admission decision](../decision/pi-auto-mode-semantic-admission.md#current-luna-decision)
+records that on 2026-10-16 the user clarified that fifteen seconds is an implementation guideline,
+not an enforced review deadline.
+The five-second wait and three-call ceiling in the `Decision and finalization interface` section are historical.
 
 Batch independent semantic axioms rather than assigning one call per source or predicate.
 The user clarified that Drex questions within a call evaluate in parallel without affecting one another.

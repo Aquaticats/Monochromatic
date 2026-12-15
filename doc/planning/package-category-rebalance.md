@@ -214,6 +214,13 @@ or a tool family.
 
 Current measured state from the active tree:
 
+Note 2026-12-15T18:55:06-05:00:
+These counts are the measurements from the plan's writing,
+not a current inventory.
+`packages/` was renamed to `package/` on 2026-07-15 in commit `ece5b7553f`;
+the commands in `Inventory provenance` still name the old directory,
+so rerun them against `package/` for current counts.
+
 - `package/` contains 27 direct category directories,
   but one (`package/android-app/`) is an empty directory that shadows the `music-player/android-app` project name,
   so the live category count is effectively 26;
@@ -281,6 +288,12 @@ so reverify them before acting on this plan.
 - Dependency direction:
   each package's `package.json` `dependencies`,
   plus Rust `Cargo.toml` `path` dependencies.
+
+Note 2026-12-15T18:55:06-05:00:
+The counts in `Workspace and task roots` were measured while `packages/` was still the directory name.
+Commit `ece5b7553f` renamed `packages/` to `package/` on 2026-07-15;
+for the current tree,
+run the recorded commands with `package/` in place of `packages/`.
 
 ### Status trees
 
@@ -685,6 +698,11 @@ Measured line totals across the desktop and Android copies were:
    1,122 lines.
 - `engine.rs`:
    1,805 lines.
+
+Note 2026-12-15T18:55:06-05:00:
+These totals are the measurements taken when this plan was written and are historical.
+The desktop and Android copies have changed since;
+rerun `wc --lines` on the named files for current totals.
 
 The product glossary already recognizes the shared product language:
 
