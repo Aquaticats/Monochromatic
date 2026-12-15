@@ -281,24 +281,36 @@ Version and source checks:
   `https://github.com/browserslist/browserslist.git` at `7cc569488762ed453b68f874402687ae2bae6422` under
   `/tmp/agent/browserslist-deno-root-read-20260626`.
 
+The commands below ran on 2026-06-26.
+`$REPO` stands for the absolute path of the checkout:
+write the path itself,
+because the quoted here-document expands nothing.
+
+Note 2026-12-15T18:05:51-05:00:
+the package is now at `$REPO/node_modules/browserslist`,
+a link into pnpm's shared store,
+so a run today also needs read access to that store.
+Nobody has run these commands on 4.29.6:
+the round of 2026-12-15 that looked at this page reports that it could not run them under the host's AppArmor profile for Deno.
+
 Failing catalog:
 
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store,/home/user,/home \
+  --allow-read=$REPO,$HOME,/var/home,/var \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/home/user/Monochromatic/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/home/user/Monochromatic' });
+browserslist(undefined, { path: '$REPO' });
 TS
 ```
 
 Observed failure on 2026-06-26 on `4.28.4`,
-with `/var/home/user/Monochromatic` abbreviated to `$REPO` in stack paths
+with the checkout abbreviated to `$REPO` in stack paths
 (in `4.29.6` the same calls are at `node.js:51`,
 `:75`,
 `:110`,
@@ -324,14 +336,14 @@ and `getStat` still searches ancestors:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store,/home/user,/home \
+  --allow-read=$REPO,$HOME,/var/home,/var \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/home/user/Monochromatic/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { config: '/home/user/Monochromatic/.browserslistrc' });
+browserslist(undefined, { config: '$REPO/.browserslistrc' });
 TS
 ```
 
@@ -346,7 +358,7 @@ XDG_CONFIG_HOME=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626/xdg
   --no-prompt \
   --allow-env \
   --allow-sys=homedir \
-  --allow-read=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626,/var/home/user/Monochromatic/node_modules \
+  --allow-read=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626,$REPO/node_modules \
   --allow-write=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626 \
   file-enforcer.config.ts
 ```
@@ -361,17 +373,17 @@ c41308d4c1442e25524d0d1732ea3472cf0ac8ddc82e72b3dbf9e6d76c4e79cc  .browserslistr
 Working catalog for the upstream-provided environment boundary:
 
 ```sh
-BROWSERSLIST_ROOT_PATH=/home/user/Monochromatic \
+BROWSERSLIST_ROOT_PATH=$REPO \
   DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store \
+  --allow-read=$REPO \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/home/user/Monochromatic/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/home/user/Monochromatic' });
+browserslist(undefined, { path: '$REPO' });
 TS
 ```
 
@@ -382,14 +394,14 @@ Passing empty stats also bypasses stats-file discovery:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/home/user/Monochromatic,/home/user/.local/share/pnpm/store \
+  --allow-read=$REPO \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/home/user/Monochromatic/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/home/user/Monochromatic', stats: {} });
+browserslist(undefined, { path: '$REPO', stats: {} });
 TS
 ```
 
@@ -432,7 +444,7 @@ It is safe only while this repo's `.browserslistrc` avoids `my stats` queries.
 
 ## What does not work
 
-Passing only `config: '/home/user/Monochromatic/.browserslistrc'` does not stop the prompt.
+Passing only `config: '$REPO/.browserslistrc'` does not stop the prompt.
 Browserslist still calls `prepareOpts`,
 still defaults `opts.path`,
 and still calls `getStat`.
