@@ -9,8 +9,7 @@
 //! so every path it reads and writes is relative to the home directory
 //!  (`.config/JetBrains/<product>/options/...`).
 //!  Like the retired TypeScript policy it does nothing when the IDE,
-//! its settings files or the base Harper server
-//! are absent,
+//! its settings files or the base Harper server are absent,
 //! and says so in a warning.
 //!  The rewriting of the settings text lives in `kind_jetbrains_harper_settings.rs`,
 //! and the rule here decides when it runs.

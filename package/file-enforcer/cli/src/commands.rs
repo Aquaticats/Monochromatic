@@ -3,8 +3,7 @@
 //! or run the server itself.
 //! Why:
 //!  Every command except the hidden `serve` is a client of the per-worktree (or per-user) server,
-//! which starts on
-//!  demand and exits when idle.
+//! which starts on demand and exits when idle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -399,8 +398,7 @@ fn dispatch_user(
 /// Why:
 ///  Started detached by the first client;
 /// any failure to start is an `error` event on a stream nobody reads,
-/// so the
-///  client sees it as the server exiting before it listens.
+/// so the client sees it as the server exiting before it listens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

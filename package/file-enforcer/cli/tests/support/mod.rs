@@ -3,8 +3,7 @@
 //! Why:
 //!  Every test that starts a server owns its end:
 //! servers get a short idle time,
-//! and a drop guard stops any that
-//!  remain,
+//! and a drop guard stops any that remain,
 //! so nothing outlives the test and nothing lands in the real `$XDG_RUNTIME_DIR`.
 //!
 //! In TS you'd write (pseudocode):

@@ -42,8 +42,7 @@ use std::path::PathBuf;
 /// `string | undefined`).
 /// Why:
 ///  `--config` picks the repository config;
-/// without it the nearest `file-enforcer.config.jsonc` above the current
-///  directory is used.
+/// without it the nearest `file-enforcer.config.jsonc` above the current directory is used.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

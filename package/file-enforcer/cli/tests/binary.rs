@@ -6,8 +6,7 @@
 //! Why:
 //!  The command line,
 //! the server lifecycle and the JSON-lines contract only exist in the built executable,
-//! so these
-//!  tests start it as a user would,
+//! so these tests start it as a user would,
 //! in a scratch worktree with its own runtime directory.
 //!
 //! In TS you'd write (pseudocode):

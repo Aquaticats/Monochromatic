@@ -2,8 +2,7 @@
 //!  Find the repository config and the worktree root it implies.
 //! Why:
 //!  The worktree root is the directory holding `file-enforcer.config.jsonc`;
-//! commands run from any subdirectory find
-//!  the nearest one above,
+//! commands run from any subdirectory find the nearest one above,
 //! and `--config` names one explicitly.
 //!
 //! In TS you'd write (pseudocode):

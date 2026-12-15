@@ -3,8 +3,7 @@
 //! version and parse errors into events.
 //! Why:
 //!  Every line standard output receives is one JSON object with a per-process sequence number,
-//! including the lines
-//!  clap would normally print as prose.
+//! including the lines clap would normally print as prose.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -85,8 +84,7 @@ impl EventSink for LinePrinter {
 /// Why:
 ///  `--help` and `--version` are successes (exit 0,
 /// event types `help` and `version`);
-/// anything else is a usage
-///  error (exit 2).
+/// anything else is a usage error (exit 2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
