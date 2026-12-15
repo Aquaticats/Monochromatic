@@ -5058,7 +5058,8 @@ fn the_class_at_no_boundary_reports_nothing_inside_a_fenced_listing() {
     let listing: &str = "```rust\n/// the longest\n/// self-released wait with a margin of five,\npub const WAIT_CEILING: u8 = 0;\n```\n";
     fixture.write(
         "quoted.md",
-        format!("The runner keeps its record in the folder\n`keep/` holds it.\n\n{listing}").as_str(),
+        format!("The runner keeps its record in the folder\n`keep/` holds it.\n\n{listing}")
+            .as_str(),
     );
     let reported: Run = run(&fixture.path, &["quoted.md"], b"");
     assert_eq!(

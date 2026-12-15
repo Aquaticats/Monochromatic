@@ -33,6 +33,7 @@ use crate::{
         markdown_rule_settings,
     },
     markdown_semantic_breaks,
+    markdown_semantic_breaks_at_no_boundary,
     markdown_source::MarkdownSource,
     processors::{
         ProcessorLanguage,
@@ -262,9 +263,15 @@ impl<'run> HostChecker<'run> {
         source: &str,
         findings: &mut Vec<Diagnostic>,
     ) {
-        // A listing quotes source word for word: the rule's subject is this document's own prose,
-        //  so a fenced listing reports no finding of it and loses nothing to a fix.
-        if input.is_inside_fence() && finding.code == markdown_semantic_breaks::ID {
+        // A listing quotes source word for word: the subject of both line-break rules is this document's own prose,
+        //  so a fenced listing reports no finding of either and loses nothing to a fix.
+        if input.is_inside_fence()
+            && [
+                markdown_semantic_breaks::ID,
+                markdown_semantic_breaks_at_no_boundary::RULE,
+            ]
+            .contains(&finding.code.as_str())
+        {
             return;
         }
         // A listing quotes source word for word; its other findings are reported and never rewritten.
