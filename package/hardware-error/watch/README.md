@@ -141,6 +141,34 @@ so a line printed hours before this start reads as the hours-earlier time it was
 so that time can be up to a second earlier than the moment,
 and a buffer line the command prints without a stamp is dated by the read instead.
 
+### The kernel's ring buffer at every counter pass
+
+At every start and every counter pass (every 60 seconds),
+the watcher runs the command the unit named for the kernel's ring buffer,
+with a deadline of 10 seconds (`KERNEL_BUFFER_COMMAND_DEADLINE_MS` in `src/constants.ts`).
+A command that does not answer inside the deadline is ended,
+said once on the watcher's own journal as `SOURCES-FAILED kernel-buffer` with its reason,
+and never treated as a clean reading;
+the next pass tries again.
+The counter findings are recorded before this read runs,
+so a buffer command that waits cannot delay them.
+
+Each pass reads the whole buffer and hands each line to the same stamp-and-text key as the journal's
+copies,
+so a line both sources hold is one finding,
+a line the kernel really wrote twice at two stamps stays two findings,
+and a restart inside one boot does not record the buffer's lines again.
+The kernel's ring buffer is a ring, so a line pushed out by later lines between two passes is never read and only a line still in the buffer at the next pass is recorded.
+
+The cost beside the 10 second bound:
+measured with the tests' stand-in command on 2026-12-15,
+ten runs printing one recorded ring line took 41.1 to 67.6 ms (worst 67.6 ms).
+This workstation's real `sudo --non-interactive dmesg --color=never` prints a larger buffer and was not
+measured by the round that added this read,
+because it ran no `sudo`;
+the coordinating session measures it on the workstation after the merge
+(`doc/runbook/hardware-error-watch-on-this-machine.md`).
+
 ### The measurement behind that split (2026-11-29, this machine)
 
 The measurement runs this machine's real journal through the watcher's own reader beside the pattern a person would grep for,
@@ -533,11 +561,15 @@ the source document names the kernel page or command behind it.
   so an account gets Permission denied,
   and this kernel keeps pstore in RAM only (`PSTORE_RAM=m`,
   and EFI pstore is disabled by default).
-- The kernel ring buffer:
+- The kernel ring buffer without the optional command:
   `dmesg_restrict` is 1,
-  so `dmesg` answers `read kernel buffer failed: Operation not permitted`.
-  The journal holds the kernel's lines instead,
-  from about twenty seconds after userspace starts onward,
+  so an account's `dmesg` answers `read kernel buffer failed: Operation not permitted`.
+  The watcher reads the buffer only through the command the unit names
+  (`HARDWARE_ERROR_WATCH_KERNEL_BUFFER_COMMAND`, `sudo --non-interactive dmesg --color=never` on this
+  workstation),
+  at every start and every counter pass;
+  without that command it sees no line the journal never stored.
+  The journal holds the kernel's lines from about twenty seconds after userspace starts onward,
   capped at the journal's own 50 MB.
 - The firmware error tables:
   the ACPI tables folder lists 33 tables on this machine and none of them is BERT,
@@ -598,8 +630,9 @@ Environment=HARDWARE_ERROR_WATCH_POOL_ERROR_COUNTERS_COMMAND=zpool status --x zp
   no rule reads them,
   because every drive and pool prints its own format.
 
-A command named here runs once at every start;
-whose output is read is decided by the file the command names,
+The kernel-buffer command runs at every start and every counter pass;
+the drive and pool commands run once at every start.
+Whose output is read is decided by the file the command names,
 never by the watcher's privileges.
 Since the commands are for root-only files,
 they only work when something the watcher runs can read those files,
@@ -619,6 +652,7 @@ its counter pass reads the interrupt rows,
 the machine-check
 counters,
 the PCIe AER counters,
+the kernel's ring buffer through the command the unit names,
 the pool health line and the Btrfs error counts.
 No second unit is shipped,
 because the installed watcher already returns after a boot with no session starting it,
@@ -664,9 +698,15 @@ and the only thing lost is the ability to date a reset before that start.
   so a boot storm or a recursive fault costs seconds rather than minutes.
 - Counters:
   every 60 seconds,
-  including the pool health line and the Btrfs error counts;
+  including the kernel's ring buffer through its optional command,
+  the pool health line and the Btrfs error counts;
   a counter does not depend on what the journal kept,
   so the poll is what still sees an error the retention dropped.
+- Kernel-buffer command:
+  a 10 second deadline at every start and counter pass;
+  the command is killed when it passes the deadline,
+  the failure is said once,
+  and the next pass tries again.
 - Heartbeat:
   every 30 seconds,
   which bounds the window a freeze leaves unexplained.
@@ -716,6 +756,21 @@ and reads no notification at all and three counted records in the log;
 `src/since-boot.unit.test.ts` reads the count the owner is left with,
 its `(counted, not shown)` marking,
 and the closing sentence that gives the number and the log's path.
+
+The kernel buffer at every counter pass has controls red before issue 6970 was fixed,
+in `src/kernel-buffer.unit.test.ts`:
+a running watcher given a buffer line only the buffer holds records it at its next counter pass with no
+restart;
+two kernel stamps of one text stay two findings;
+a restart inside the boot does not record the buffer's lines again;
+a line the journal and the buffer both hold stays one finding when the buffer line arrives at a later
+pass;
+and a buffer command that never exits is ended at its deadline,
+the rising counter is recorded before it,
+the failure is said once,
+and a later pass reads the buffer.
+The stand-in command in `src/fixtures/kernel-buffer-stand-in.ts` says it is a stand-in,
+and no claim about `dmesg` rests on it.
 
 The reset verdict has controls red before issue 6967 was fixed:
 `src/watch.unit.test.ts` gives the watcher a previous boot whose journal returns a short tail first and the
@@ -802,4 +857,20 @@ installed nothing,
 started no unit,
 restarted no unit,
 and put no notification on this machine's screen.
+Unapproved and non-final.
+
+The round for issue 6970 made the watcher read the kernel's ring buffer at every start and every counter
+pass,
+under a 10 second deadline,
+so a line journald never stored is recorded within one pass with no restart.
+It ran the package's unit tests and both linters,
+rendered this file and the runbook,
+and measured the tests' stand-in buffer command in ten runs (worst 67.6 ms);
+it installed nothing,
+started no unit,
+restarted no unit,
+read neither the installed unit's state folder nor its journal,
+put no notification on this machine's screen,
+and ran no `sudo`,
+so the real buffer command's cost and the installed restart remain for the coordinating session.
 Unapproved and non-final.

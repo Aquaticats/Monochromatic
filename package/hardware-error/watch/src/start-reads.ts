@@ -5,22 +5,19 @@
 // the answers, and `src/classify.ts` says what any line means.
 
 import {
+  commandFailureReason,
   commandPath,
   runCommand,
-  type CommandResult,
 } from './commands.ts';
 import {
-  classifyRecord,
   keptLine,
 } from './classify.ts';
-import { readBufferLine, } from './buffer-lines.ts';
-import { bootInstantIso, } from './clock.ts';
-import { MAX_SHOWN_LINE_CHARS, } from './constants.ts';
 import {
   found,
   NOT_FOUND,
   type Found,
 } from './found.ts';
+import { readKernelBuffer, } from './kernel-buffer.ts';
 import {
   bootTailFlags,
   type JournalReader,
@@ -46,45 +43,6 @@ export const OPTIONAL_SOURCE_ORDER: readonly OptionalSourceId[] = [
   'drive-error-log',
   'zfs-pool-errors',
 ];
-
-/**
- Says why one command did not answer, with the first line of what it printed.
- 
- @param output - the command's result, which says it did not answer
- 
- @returns the reason, with the command's own words when it printed any
-
- @example
- ```ts
- whyNoAnswer({ ok: false, why: 'it exited 1', text: 'read kernel buffer failed: Operation not permitted\n' },);
- ```
- */
-function whyNoAnswer(output: Extract<CommandResult, { ok: false }>,): string {
-  /**
-   What the command printed.
-   */
-  const raw = output.text;
-  /**
-   That output, without the blank line commands end with.
-   */
-  const text = raw.trim();
-  /**
-   That output, one line at a time.
-   */
-  const printed = text.split('\n',);
-  /**
-   The first line it printed, which is the line that says what went wrong.
-   */
-  const [first] = printed;
-  /**
-   That line, cut to what a log line holds.
-   */
-  const said = (first ?? '').slice(
-    0,
-    MAX_SHOWN_LINE_CHARS,
-  );
-  return said === '' ? output.why : `${output.why}: ${said}`;
-}
 
 /**
  Reads the tail of one boot's journal.
@@ -165,150 +123,6 @@ export async function machineCheckCpuCount({
 }
 
 /**
- Places one line the buffer command printed: the text the classifier reads, the time the line is dated with,
- and the kernel's own stamp when the line carries one.
- 
- @param line - one line as the command printed it
- 
- @param fallbackAt - the time to date a line that carries no stamp with
- 
- @param bootTimeSeconds - the boot's start, which turns a stamp into a wall-clock time
- 
- @returns the text, the time, and the stamp when there is one
-
- @example
- ```ts
- placeBufferLine({ line: '[ 2550.381148] clocksource: x', fallbackAt: at, bootTimeSeconds, },);
- ```
- */
-function placeBufferLine({
-  line,
-  fallbackAt,
-  bootTimeSeconds,
-}: Readonly<{
-  line: string;
-  fallbackAt: string;
-  bootTimeSeconds: number;
-}>): Readonly<{
-  text: string;
-  at: string;
-  kernelStampUsec?: number;
-}> {
-  /**
-   The line's stamp and the text after it, or the absence when the command printed it without one.
-   */
-  const read = readBufferLine(line,);
-  if (!read.found) {
-    return {
-      text: line,
-      at: fallbackAt,
-    };
-  }
-  /**
-   The stamp's microseconds, which the line is dated by.
-   */
-  const { sinceBootUsec, } = read.value;
-  /**
-   The text the kernel stamped, which the classifier reads.
-   */
-  const { text, } = read.value;
-  /**
-   The wall-clock time that stamp names, or an empty string when the boot time is unknown.
-   */
-  const stamped = bootInstantIso({
-    bootTimeSeconds,
-    sinceBootUsec,
-  },);
-  return {
-    text,
-    at: stamped === '' ? fallbackAt : stamped,
-    kernelStampUsec: sinceBootUsec,
-  };
-}
-
-/**
- Reads the command the unit named for the kernel's ring buffer, and hands the text after each line's own stamp
- to the same classifier the journal reader uses, because a ring-buffer line is the kernel's own text.
- 
- Each line keeps the kernel's stamp it was printed with, so the line is dated by the kernel's own clock rather
- than by the moment this start ran the command, and so the journal's record of the same line is recognised as
- the same line.
- 
- @param words - the command and its arguments
- 
- @param at - ISO 8601 time of the read, which a line with no stamp of its own is dated with
- 
- @param bootTimeSeconds - the boot's start, which turns a line's stamp into a wall-clock time
- 
- @returns the findings the buffer held, or why the command did not answer
-
- @example
- ```ts
- await readKernelBuffer({ words: ['dmesg'], at, bootTimeSeconds, },);
- ```
- */
-export async function readKernelBuffer({
-  words,
-  at,
-  bootTimeSeconds,
-}: Readonly<{
-  words: readonly string[];
-  at: string;
-  bootTimeSeconds: number;
-}>): Promise<OptionalRead> {
-  /**
-   What the command printed.
-   */
-  const output = await runCommand({
-    words,
-    signal: new AbortController().signal,
-  },);
-  if (!output.ok) {
-    return {
-      answered: false,
-      why: whyNoAnswer(output,),
-    };
-  }
-  /**
-   The findings the buffer's lines held.
-   */
-  const findings: Finding[] = [];
-  for (const line of output.text
-    .split('\n',)) {
-    /**
-     The line's text, the time it is dated with, and the kernel's stamp when it carries one.
-     */
-    const placed = placeBufferLine({
-      line,
-      fallbackAt: at,
-      bootTimeSeconds,
-    },);
-    /**
-     What the classifier made of one buffer line, which the kernel wrote.
-     */
-    const classification = classifyRecord({
-      message: placed.text,
-      transport: 'kernel',
-      at: placed.at,
-    },);
-    if ((!classification.found) || (classification.value
-      .verdict
-      === 'lookalike')) continue;
-    findings.push({
-      ...classification.value,
-      at: placed.at,
-      message: keptLine(placed.text,),
-      source: 'kernel-buffer',
-      ...(placed.kernelStampUsec === undefined ? {} : { kernelStampUsec: placed.kernelStampUsec, }),
-    },);
-  }
-  return {
-    answered: true,
-    findings,
-  };
-}
-
-/**
  Reads one optional command whose output the watcher does not decode, so a person can read what it printed.
  
  @param words - the command and its arguments
@@ -339,7 +153,7 @@ export async function readCommandOutput({
   if (!output.ok) {
     return {
       answered: false,
-      why: whyNoAnswer(output,),
+      why: commandFailureReason(output,),
     };
   }
   if (output.text

@@ -496,3 +496,61 @@ On the merged tree `test:unit`,
 `hardware-error-watch-counters.service` was then stopped at 2026-12-15T16:08:34-05:00,
 and `hardware-error-watch.service` is the one unit that remains.
 The start after the next boot has not been seen yet.
+
+## The kernel buffer is read at every counter pass, 2026-12-15T16:36:59-05:00
+
+Unapproved and non-final.
+Written at 2026-12-15T16:36:59-05:00 for the session that merges issue 6970's branch.
+The older sections stay as the record they are.
+
+The installed watcher now reads the kernel's ring buffer at every start and every counter pass
+(every 60 seconds),
+under `KERNEL_BUFFER_COMMAND_DEADLINE_MS` (10 seconds).
+A line journald never stored is recorded at the next pass with no restart;
+a line both the journal and the buffer hold is one finding keyed by kernel stamp and text,
+two lines of one text at two stamps stay two findings,
+and a restart inside one boot does not record the buffer's lines again.
+The counter findings are recorded before the buffer read runs,
+and a buffer command that does not answer inside 10 s is ended and said once.
+
+What a session on this workstation must do once the branch is merged into `main`:
+
+1.  Confirm the installed unit file is still the repository's copy:
+    `mise run //package/hardware-error/watch:check:installed-unit`.
+    The unit file itself did not change in this round.
+2.  Restart the installed watcher so it runs the merged source from the main checkout:
+    `systemctl --user restart hardware-error-watch.service`.
+3.  Measure the real buffer command's cost (the drop-in names
+    `sudo --non-interactive dmesg --color=never`):
+    run it ten times, record each run's wall time and its output size,
+    and compare the worst against 10 s.
+    ```sh
+    # doc/runbook/hardware-error-watch-on-this-machine.md: measure the installed watcher's buffer command
+    for run in 1 2 3 4 5 6 7 8 9 10; do
+      /usr/bin/time -f "%e s" sudo --non-interactive dmesg --color=never > /dev/null
+    done
+    sudo --non-interactive dmesg --color=never | wc --bytes
+    ```
+    The round that added this read measured only the tests' stand-in command:
+    ten runs printing one recorded ring line took 41.1 to 67.6 ms (worst 67.6 ms).
+    If the real command's worst run is close to 10 s, or a `SOURCES-FAILED kernel-buffer` line naming
+    `did not answer within 10 s` appears, change `KERNEL_BUFFER_COMMAND_DEADLINE_MS` in
+    `package/hardware-error/watch/src/constants.ts` beside the new measurement and record it there and here.
+4.  Read the start's own lines:
+    `journalctl --user --unit hardware-error-watch.service --lines 40 --no-pager`.
+    `SOURCES-READ` names `kernel-buffer`, and no `SOURCES-FAILED kernel-buffer` line names it.
+5.  After at least one counter pass (a minute), read the last counters in
+    `~/.local/state/hardware-error-watch/state.json`:
+    `lastCounters.kernelBuffer.lastReadAt` holds a recent ISO 8601 time and there is no
+    `lastCounters.kernelBuffer.unreadable` field.
+    Wait another minute and read it again:
+    `lastReadAt` moves to a later time, which shows the buffer command runs at every pass with no restart.
+    If the buffer command fails, `lastCounters.kernelBuffer.unreadable` carries its reason,
+    `lastReadAt` keeps the last time it worked,
+    and the watcher's own journal carries one `SOURCES-FAILED kernel-buffer` line with that reason.
+    A kernel line that only the buffer holds now appears in `matches.jsonl` within one pass,
+    and the same line in the journal and the buffer stays one entry there.
+
+Nothing in this round starts,
+stops or restarts a unit,
+and no session has run these steps yet.

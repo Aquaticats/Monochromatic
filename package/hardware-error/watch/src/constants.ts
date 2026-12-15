@@ -17,6 +17,18 @@ export const COUNTER_INTERVAL_MS = 60_000;
 export const POOL_COMMAND_DEADLINE_MS = 10_000;
 
 /**
+ How long the kernel-buffer command may run at a start or a counter pass before the pass ends it and says
+ that the buffer did not answer.
+ Measured with the tests' stand-in command on 2026-12-15, ten consecutive runs printing one recorded ring
+ line (65 bytes) and exiting 0 took 67.6, 43.1, 53.8, 48.4, 59.4, 46.5, 54.0, 47.4, 58.4 and 41.1 ms
+ (worst 67.6 ms). The workstation's real `sudo --non-interactive dmesg --color=never` prints a larger
+ buffer and was not measured here because this run runs no `sudo`; the coordinating session measures it
+ against this bound after the merge. 10 seconds is well under the 60 second counter interval, so a buffer
+ command that never returns cannot hold the counter pass past the next one.
+ */
+export const KERNEL_BUFFER_COMMAND_DEADLINE_MS = 10_000;
+
+/**
  How often the heartbeat file is rewritten.
  The next start reads it to say whether the machine went down without a clean shutdown, so the file
  must be newer than the last thing the watcher did: half a minute bounds the window it cannot explain,

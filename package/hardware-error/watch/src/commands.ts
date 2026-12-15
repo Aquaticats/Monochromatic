@@ -15,6 +15,7 @@ import {
 } from 'node:path';
 import {
   MAX_COMMAND_OUTPUT_BYTES,
+  MAX_SHOWN_LINE_CHARS,
   MILLISECONDS_PER_SECOND,
 } from './constants.ts';
 import {
@@ -44,6 +45,39 @@ export type CommandResult = {
       why: string;
     }>
 );
+
+/**
+ Says why one command did not answer, with the first line it printed.
+ 
+ @param output - the command's result, which says it did not answer
+ 
+ @returns the reason, with the command's own words when it printed any
+
+ @example
+ ```ts
+ commandFailureReason({ ok: false, why: 'it exited 1', text: 'read kernel buffer failed: Operation not permitted\n' },);
+ ```
+ */
+export function commandFailureReason(output: Extract<CommandResult, { ok: false }>,): string {
+  /**
+   What the command printed, without the blank line commands end with.
+   */
+  const text = output.text
+    .trim();
+  /**
+   The first line it printed, which is the line that says what went wrong.
+   */
+  const [first] = text.split('\n',);
+  /**
+   That line, cut to what a log line holds.
+   */
+  const said = (first ?? '')
+    .slice(
+    0,
+    MAX_SHOWN_LINE_CHARS,
+    );
+  return said === '' ? output.why : `${output.why}: ${said}`;
+}
 
 /**
  Finds a command on a search path, the way `command -v` does.
