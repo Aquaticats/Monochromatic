@@ -2,8 +2,7 @@
 //!  The readiness directory and the results directory,
 //!  against root ownership and the modes the design fixes.
 //! Why:
-//!  A waiting caller reads a readiness record and a receipt through these
-//!  directories,
+//!  A waiting caller reads a readiness record and a receipt through these directories,
 //!  so a folder this account cannot traverse silently starves every waiter,
 //!  one another account can write lets that account answer for root,
 //!  and the first receipt creates its folder on demand.
@@ -36,10 +35,8 @@ use super::handler_checks_paths_and_modes::{
 ///  The readiness directory and the results directory,
 ///  with the modes the design fixes.
 /// Why:
-///  The wrapper reads a readiness record and a receipt through these
-///  directories,
-///  so the directories must be traversable by the account and writable by
-///  root alone,
+///  The wrapper reads a readiness record and a receipt through these directories,
+///  so the directories must be traversable by the account and writable by root alone,
 ///  and only the first receipt can create a missing results folder.
 ///
 /// In TS you'd write (pseudocode):

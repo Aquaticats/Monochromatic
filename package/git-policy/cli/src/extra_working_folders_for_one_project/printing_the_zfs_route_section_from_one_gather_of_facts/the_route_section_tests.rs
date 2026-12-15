@@ -6,8 +6,7 @@
 //!  the commands a check holds printed as that check worded them,
 //!  and the one line that says which group this build gathers nothing for.
 //! Why:
-//!  Plan step 18's acceptance test asks that `doctor` report a partial read and
-//!  the decided setup's commands,
+//!  Plan step 18's acceptance test asks that `doctor` report a partial read and the decided setup's commands,
 //!  and that it report an unreadable or unproven check as unknown
 //!  (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 18,
@@ -99,10 +98,8 @@ fn the_gathers_own_shape() -> MachineRouteFacts {
 ///  then one line per check in the order the checks answer,
 ///  then the line for the clone group this build gathered nothing for.
 /// Why:
-///  A person reads the route's report as one block whose order never moves
-///  between two runs,
-///  and a control finds the block's edge by the marker rather than by the
-///  absence of a line.
+///  A person reads the route's report as one block whose order never moves between two runs,
+///  and a control finds the block's edge by the marker rather than by the absence of a line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -136,8 +133,7 @@ fn a_machine_at_the_design_s_state_prints_one_line_per_check_under_one_marker() 
 ///  and never a pass over the list the failed read left empty.
 /// Why:
 ///  The store's four checks read one listing,
-///  and a listing this account could not open leaves an empty list every one
-///  of them would pass;
+///  and a listing this account could not open leaves an empty list every one of them would pass;
 ///  a person who read that pass would believe a store was proved.
 ///  A check whose line the report prints and one whose line it does not,
 ///  a slot's identity below an empty store,
@@ -201,10 +197,8 @@ fn a_read_the_machine_refused_answers_unknown_and_never_pass() {
 ///  character for character,
 ///  so the section has no second spelling of a root-once command.
 /// Why:
-///  Plan step 18's acceptance test reads the tested root-once commands from
-///  `doctor`,
-///  and a command the section re-typed could drift from the one the check
-///  proved;
+///  Plan step 18's acceptance test reads the tested root-once commands from `doctor`,
+///  and a command the section re-typed could drift from the one the check proved;
 ///  a person would then run a command no check of this build accepts.
 ///
 /// In TS you'd write (pseudocode):

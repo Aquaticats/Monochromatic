@@ -197,8 +197,7 @@ fn each_snapdir_line_follows_its_dataset() {
 }
 
 /// A checkout dataset that lost its `snapdir` moves exactly the snapdir line,
-/// so the setting this step adds is judged on its own and not folded into the
-/// dataset check.
+/// so the setting this step adds is judged on its own and not folded into the dataset check.
 #[test]
 fn a_container_that_can_show_its_snapshots_moves_one_answer() {
     let mut facts: RouteFacts = healthy_route_facts();
@@ -365,8 +364,7 @@ fn the_report_is_built_from_facts_alone() {
 }
 
 /// The Sanoid line is the coverage comparison's own answer,
-/// so a drift the comparison found is the line a person reads rather than an
-/// unknown standing in its place.
+/// so a drift the comparison found is the line a person reads rather than an unknown standing in its place.
 #[test]
 fn the_sanoid_line_is_the_coverage_answer() {
     let mut facts: RouteFacts = healthy_route_facts();
@@ -389,8 +387,7 @@ fn the_sanoid_line_is_the_coverage_answer() {
     assert_eq!(facts.sanoid.lines, vec![correction]);
 }
 
-/// A dataset under the checkout left `canmount`-mounted moves the boot
-/// setup's line and nothing else,
+/// A dataset under the checkout left `canmount`-mounted moves the boot setup's line and nothing else,
 /// so the property V4 decided is judged on its own.
 #[test]
 fn a_dataset_under_the_checkout_moves_one_answer() {

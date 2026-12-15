@@ -8,8 +8,7 @@
 //!  The gather is one body that reads every fact in the design's order,
 //!  so a control must show that every fact arrives,
 //!  that one failed read costs its own checks and no other,
-//!  and that a machine whose layout cannot be named answers the sentence
-//!  instead of a report about names nobody read.
+//!  and that a machine whose layout cannot be named answers the sentence instead of a report about names nobody read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,7 +53,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CheckOutcome,
     CheckReport,
 };
-/// One dataset's role, its name and what its read answered.
+/// One dataset's role,
+/// its name and what its read answered.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,
@@ -170,8 +170,7 @@ fn gathered(
 ///  and only the checks a fixture cannot prove are reported as unknown.
 /// Why:
 ///  The report prints these facts under the checks' own names,
-///  so one fact left at a placeholder would answer a check nobody could
-///  explain.
+///  so one fact left at a placeholder would answer a check nobody could explain.
 ///  The slot's walk opens the store under root control,
 ///  which a fixture's folder cannot answer,
 ///  so that one check answers unknown here and the guest arm proves its pass.
@@ -302,8 +301,7 @@ fn one_failed_read_answers_its_own_checks_and_no_other() {
 ///  A layout the gather cannot name answers the refusal naming the file,
 ///  and no value at all.
 /// Why:
-///  Without the checkout's path and the two datasets no route fact can be
-///  named,
+///  Without the checkout's path and the two datasets no route fact can be named,
 ///  and a report over invented names would send a person to the wrong datasets.
 ///  The configuration file is the fixture's own read,
 ///  and the table a control hands names no dataset the design's leaf name matches,
@@ -640,8 +638,7 @@ fn taking_the_checkout_record_away_changes_exactly_its_own_line() {
 }
 
 /// What:
-///  A missing Sanoid file leaves its own name and the failed read in the
-///  report the caller receives.
+///  A missing Sanoid file leaves its own name and the failed read in the report the caller receives.
 /// Why:
 ///  An unconditional unknown also passes a count of unknown checks.
 ///  Only a reason from this fixture can prove the gather looked at its file.
@@ -687,13 +684,11 @@ const THE_CLAIM_S_NONCE: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
 ///  and the claim,
 ///  the folder and the record stand exactly as the fixture wrote them after it.
 /// Why:
-///  The design has `doctor` read the claims and the staged-folder records and
-///  settle none
+///  The design has `doctor` read the claims and the staged-folder records and settle none
 ///  (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
 ///  "The staging claim").
 ///  A row that only passed would prove no claim was read,
-///  and a control that read the files itself would prove nothing about the
-///  release's own reader,
+///  and a control that read the files itself would prove nothing about the release's own reader,
 ///  so this one writes a claim through the claim's own text,
 ///  gathers,
 ///  and finds the row that names it.

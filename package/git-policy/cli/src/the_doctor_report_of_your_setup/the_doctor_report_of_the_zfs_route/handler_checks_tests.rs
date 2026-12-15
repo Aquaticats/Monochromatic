@@ -348,8 +348,7 @@ fn both_folders_at_the_designs_modes_pass() {
     ));
 }
 
-/// An absent results folder on a ready boot no clone may ask through is the
-/// state the handler makes itself,
+/// An absent results folder on a ready boot no clone may ask through is the state the handler makes itself,
 /// so the check explains it and faults nothing.
 #[test]
 fn an_absent_results_folder_a_ready_boot_has_not_needed_passes() {
@@ -369,8 +368,7 @@ fn an_absent_results_folder_a_ready_boot_has_not_needed_passes() {
     );
 }
 
-/// A results folder absent while a clone may ask for work is a finding naming
-/// the folder.
+/// A results folder absent while a clone may ask for work is a finding naming the folder.
 #[test]
 fn an_absent_results_folder_a_clone_may_ask_through_is_a_finding() {
     let mut facts: FolderFacts = healthy_folders();
@@ -386,8 +384,7 @@ fn an_absent_results_folder_a_clone_may_ask_through_is_a_finding() {
     assert!(detail.contains(RESULTS_DIRECTORY), "{detail}");
 }
 
-/// A results folder absent on a boot whose readiness does not admit an attach
-/// is a finding:
+/// A results folder absent on a boot whose readiness does not admit an attach is a finding:
 /// the facts do not support a ready route.
 #[test]
 fn an_absent_results_folder_on_a_boot_that_is_not_ready_is_a_finding() {
@@ -406,8 +403,7 @@ fn an_absent_results_folder_on_a_boot_that_is_not_ready_is_a_finding() {
     assert_eq!(field, "folder");
 }
 
-/// An absent readiness folder is a finding even beside an absent results
-/// folder,
+/// An absent readiness folder is a finding even beside an absent results folder,
 /// because no readiness record can be read through it.
 #[test]
 fn an_absent_readiness_folder_is_a_finding_beside_an_absent_results_folder() {
