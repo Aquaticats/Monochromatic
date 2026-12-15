@@ -4,8 +4,7 @@
 //! Why:
 //!       Real callers hand this crate truncated files,
 //!  stray commas and broken escapes.
-//!  The
-//!           contract is a returned `JsoncParseError`,
+//!  The contract is a returned `JsoncParseError`,
 //!  not an abort,
 //!  an overflow or an infinite loop,
 //!           and mutated valid documents reach those paths far more often than random bytes do.
@@ -41,8 +40,7 @@ use libfuzzer_sys::fuzz_target;
 ///      Import both parser entry points.
 /// Why:
 ///       Acceptance versus rejection is the property under test,
-/// and the span-reporting parse
-///           must accept and reject exactly what the plain parse does.
+/// and the span-reporting parse must accept and reject exactly what the plain parse does.
 use monochromatic_jsonc_edit::{
     parse_jsonc,
     parse_jsonc_with_spans,

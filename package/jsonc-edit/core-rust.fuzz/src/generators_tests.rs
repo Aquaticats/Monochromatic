@@ -2,20 +2,16 @@
 //!      Unit tests for the structured generators.
 //! Why:
 //!       A fuzz campaign is only as trustworthy as its generator:
-//!  if the generator emits
-//!           documents the contract rejects,
+//!  if the generator emits documents the contract rejects,
 //!  every campaign measures the wrong thing.
-//!  These tests
-//!           pin the generator's guarantees,
-//!  including that its own depth bookkeeping agrees with the
-//!           independent measurement in `invariants`.
+//!  These tests pin the generator's guarantees,
+//!  including that its own depth bookkeeping agrees with the independent measurement in `invariants`.
 
 /// What:
 ///      Import the `Arbitrary` trait and the unstructured-input type.
 /// Why:
 ///       Tests drive generators from explicit byte buffers instead of a fuzzer,
-///  and the trait
-///           supplies the constructor.
+///  and the trait supplies the constructor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,8 +41,7 @@ use crate::generators::{
 /// What:
 ///      Import the independent depth measurement.
 /// Why:
-///       The generator's own counter is only trustworthy if it agrees with a second
-///           implementation.
+///       The generator's own counter is only trustworthy if it agrees with a second implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

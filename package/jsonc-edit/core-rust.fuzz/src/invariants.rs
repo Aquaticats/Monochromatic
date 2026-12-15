@@ -1,8 +1,7 @@
 //! What:
 //!      Property checks shared by every fuzz target in this sidecar.
 //! Why:
-//!       The contract the unit and fixture suites assert is the same contract fuzzing must
-//!           assert,
+//!       The contract the unit and fixture suites assert is the same contract fuzzing must assert,
 //!  so it is written once here and every target calls it.
 
 /// What:

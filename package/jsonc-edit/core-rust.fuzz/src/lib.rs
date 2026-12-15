@@ -2,8 +2,7 @@
 //!      Shared support for the `monochromatic-jsonc-edit` fuzz sidecar.
 //! Why:
 //!       Every target needs the same structured generator and the same invariant checks,
-//!  so they
-//!           live here once instead of being copied into each harness.
+//!  so they live here once instead of being copied into each harness.
 //!
 //! Raw bytes almost never form valid JSONC,
 //!  so the generator builds documents from unstructured

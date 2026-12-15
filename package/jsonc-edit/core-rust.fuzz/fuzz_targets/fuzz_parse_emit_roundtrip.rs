@@ -7,8 +7,7 @@
 //!  so it is the first property fuzzing should attack:
 //!           canonical output must be a fixed point,
 //!  comments must survive it,
-//!  and the parsed tree
-//!           must respect the published nesting bound.
+//!  and the parsed tree must respect the published nesting bound.
 
 #![no_main]
 

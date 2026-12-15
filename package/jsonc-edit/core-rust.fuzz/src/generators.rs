@@ -1,11 +1,9 @@
 //! What:
 //!      Structured JSONC document generators driven by `arbitrary`.
 //! Why:
-//!       Fuzzing a parser with random bytes wastes nearly every execution on inputs that fail at
-//!           the first character;
+//!       Fuzzing a parser with random bytes wastes nearly every execution on inputs that fail at the first character;
 //!  generating documents that are valid,
-//!  or valid except for one
-//!           deliberate mutation,
+//!  or valid except for one deliberate mutation,
 //!  spends the budget on the interesting boundaries.
 
 /// What:
@@ -27,16 +25,14 @@ use arbitrary::{
 ///      Cap on generated container nesting for ordinary documents.
 /// Why:
 ///       Documents stay small enough for fast execution while still exercising nesting;
-///           the depth-envelope target builds exact depths separately through
-///           `nested_document`.
+///           the depth-envelope target builds exact depths separately through `nested_document`.
 const GEN_DEPTH_CAP: usize = 4;
 
 /// What:
 ///      Line terminators the generator mixes between tokens.
 /// Why:
 ///       Bare CR,
-///  LF and CRLF each take a different branch in the scanner and in comment
-///           ownership,
+///  LF and CRLF each take a different branch in the scanner and in comment ownership,
 ///  so all three must appear.
 const TERMINATORS: [&str; 3] = ["\n", "\r\n", "\r"];
 
@@ -46,8 +42,7 @@ const TERMINATORS: [&str; 3] = ["\n", "\r\n", "\r"];
 /// Why:
 ///       A small closed set keeps duplicate keys out,
 ///  which the contract rejects,
-///  while still
-///           covering non-ASCII and digit-leading names.
+///  while still covering non-ASCII and digit-leading names.
 const KEYS: [&str; 5] = ["a", "b", "key", "long-key-name", "ünïcøde"];
 
 /// What:
@@ -133,11 +128,9 @@ pub struct GeneratedDocument {
 /// Why:
 ///       Duplicate keys are rejected by contract,
 ///  so the generator must never emit one.
-///  The retry
-///           count is bounded because `Unstructured::choose` returns the first choice rather than an
+///  The retry count is bounded because `Unstructured::choose` returns the first choice rather than an
 ///           error once the byte budget is empty:
-///  an unbounded retry on exhausted input would spin
-///           forever,
+///  an unbounded retry on exhausted input would spin forever,
 ///  which is exactly the hang this helper replaced.
 ///
 /// In TS you'd write (pseudocode):
@@ -382,8 +375,7 @@ impl<'a> Arbitrary<'a> for GeneratedDocument {
 /// * `depth` - Open containers to nest,
 ///   where the innermost holds `0`.
 /// * `malformed` - When true,
-///   omit every closing bracket so the input is both over depth and
-///   syntactically incomplete.
+///   omit every closing bracket so the input is both over depth and syntactically incomplete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -437,8 +429,7 @@ pub fn mutated(
 ///      Import the crate's model and number identity for building replacement values.
 /// Why:
 ///       The edit target needs a value to write,
-///  and its spelling must come from the same
-///           difficult set the document generator uses.
+///  and its spelling must come from the same difficult set the document generator uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,10 +5,8 @@
 //! Why:
 //!       The crate promises that edits return new documents and leave the previous one usable,
 //!           that comments stay owned by the address they were attached to,
-//!  and that emission stays
-//!           a fixed point after any edit.
-//!  Those promises are exactly what a fuzzer should attack
-//!           with random addresses and random replacement values.
+//!  and that emission stays a fixed point after any edit.
+//!  Those promises are exactly what a fuzzer should attack with random addresses and random replacement values.
 
 #![no_main]
 
@@ -26,8 +24,7 @@ use jsonc_edit_fuzz::generators::replacement_value;
 ///      Import the shared invariants and address selection.
 /// Why:
 ///       Edits are only meaningful at addresses that resolve,
-///  and only checkable against the
-///           same properties the other targets assert.
+///  and only checkable against the same properties the other targets assert.
 use jsonc_edit_fuzz::{
     GeneratedDocument,
     assert_canonical_stability,

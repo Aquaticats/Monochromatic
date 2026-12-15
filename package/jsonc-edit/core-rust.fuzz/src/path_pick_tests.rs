@@ -2,8 +2,7 @@
 //!      Unit tests for fuzzer-driven address selection.
 //! Why:
 //!       The edit target only exercises edits if the addresses it draws actually resolve.
-//!  A
-//!           picker that returned mostly missing addresses would turn that campaign into a
+//!  A picker that returned mostly missing addresses would turn that campaign into a
 //!           not-found test and hide the interesting failures.
 
 /// What:

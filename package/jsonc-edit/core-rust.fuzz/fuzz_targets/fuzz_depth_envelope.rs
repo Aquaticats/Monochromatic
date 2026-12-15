@@ -3,12 +3,10 @@
 //!  the published nesting boundary must hold on both sides.
 //! Why:
 //!       The limit is the crate's protection against stack exhaustion,
-//!  and it is the boundary a
-//!           fuzzer is most likely to find a hole in.
+//!  and it is the boundary a fuzzer is most likely to find a hole in.
 //!  This target asserts the exact accepted depth,
 //!           the exact rejected depth,
-//!  and that malformed over-deep input is refused rather than
-//!           overflowing.
+//!  and that malformed over-deep input is refused rather than overflowing.
 
 #![no_main]
 
@@ -44,8 +42,7 @@ use monochromatic_jsonc_edit::{
 
 /// The contract's accepted container count,
 ///  duplicated here on purpose:
-///  the target must fail if the
-/// crate's bound moves without the shared fixtures and this assertion moving with it.
+///  the target must fail if the crate's bound moves without the shared fixtures and this assertion moving with it.
 const ACCEPTED_DEPTH: usize = 512;
 
 /// Deepest generated nesting,

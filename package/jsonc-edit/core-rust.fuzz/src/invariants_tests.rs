@@ -2,20 +2,17 @@
 //!      Unit tests for the shared invariant checks.
 //! Why:
 //!       An invariant that cannot fail is not an invariant.
-//!  Each check here is proven in both
-//!           directions:
+//!  Each check here is proven in both directions:
 //!  a positive control where it must hold,
 //!  and a deliberately broken input
 //!           where it must panic,
-//!  so a fuzz campaign that reports nothing is evidence rather than
-//!           silence.
+//!  so a fuzz campaign that reports nothing is evidence rather than silence.
 
 /// What:
 ///      Import the panic-capture helpers.
 /// Why:
 ///       The negative controls assert that a check panics,
-///  and the default hook would print a
-///           backtrace for every one of them.
+///  and the default hook would print a backtrace for every one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,8 +47,7 @@ use crate::invariants::{
 ///      Import the crate's model and parse entry point.
 /// Why:
 ///       Negative controls need trees that the parser would never produce,
-///  which means building
-///           them directly.
+///  which means building them directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -69,8 +65,7 @@ use monochromatic_jsonc_edit::{
 ///  without printing the panic.
 /// Why:
 ///       Negative controls intentionally trip assertions,
-///  and their output would bury the real
-///           test results.
+///  and their output would bury the real test results.
 fn panics<F>(body: F) -> bool
 where
     F: FnOnce() + std::panic::UnwindSafe,

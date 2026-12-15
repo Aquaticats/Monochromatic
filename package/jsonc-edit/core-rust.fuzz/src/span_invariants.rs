@@ -39,8 +39,7 @@ use monochromatic_jsonc_edit::{
 /// a discriminated union).
 /// Why:
 ///  Pre-order puts a member's key before its value,
-/// and the walk keeps its own stack so a 512-deep
-///  document cannot exhaust the call stack.
+/// and the walk keeps its own stack so a 512-deep document cannot exhaust the call stack.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
