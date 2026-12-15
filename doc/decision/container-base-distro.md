@@ -23,7 +23,7 @@ The resolver lives in `package/test-harness/core-matrix`
 image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
 Without the `CACHYOS_IMAGE` argument the plain image builds,
 which runs on every x86-64 CPU.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 not every tracked Containerfile takes its base through a build argument,
 so the "Where it applies" bullet about every Containerfile building a tool,
 test,
@@ -81,7 +81,7 @@ and `package/upstream-fork/deepmerge-ts.fuzz/container/mutation.Containerfile` s
    official Node.js Linux builds need glibc,
    so an Alpine container installs Node.js from `apk`
    (see the `node` handling in `package/test-harness/core-matrix/src/distro.ts`).
-  Corrected 2026-12-15T17:35:00-05:00:
+  Corrected 2026-12-15T17:41:49-05:00:
   the cited resolver does not install Node.js on Alpine.
   `runtimeDependencyCommand` in `package/test-harness/core-matrix/src/distro.ts`
   throws for the `node` runtime with the `apk` package manager,

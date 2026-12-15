@@ -209,7 +209,7 @@ but the caches that existed did little.
   and every run log says `mise cache not found` and never `Saving mise cache`.
   A working mise cache would also not hold the Rust toolchain,
   because mise links `installs/rust/<version>` to `~/.cargo/bin` and keeps the toolchain under `~/.rustup`.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   no workflow contains a `jdx/mise-action` step since 2026-10-25 (`38cb13b4d1`);
   the tool setup steps are the local composite actions under `.github/actions/`
   (`task-cli-setup`,
@@ -257,7 +257,7 @@ but the caches that existed did little.
   nothing.
   Their mise cache is inert (see "mise-action cache") and stays as it is in this change;
   a working one would save about 4 s of Node and pnpm installation per job.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   since 2026-10-25 (`38cb13b4d1`) none of these workflows has a `jdx/mise-action` step or a mise cache;
   they use `.github/actions/task-cli-setup` for Node and pnpm,
   and `npm-release.yml` also uses `.github/actions/rust-toolchain-setup` for the Rust toolchain.
@@ -303,7 +303,7 @@ but the caches that existed did little.
    both `jdx/mise-action` steps:
    pinned to mise 2026.10.9 without `minimum_release_age`,
    so they make no GitHub API call to resolve the version (a 403 from that call failed two jobs of run 38688512043).
-   Noted 2026-12-15T17:35:00-05:00:
+   Noted 2026-12-15T17:41:49-05:00:
    since 2026-10-25 (`38cb13b4d1`) this workflow has no `jdx/mise-action` step;
    it uses `.github/actions/task-cli-setup` for Node and pnpm and `.github/actions/repo-tools-setup` for repository tools.
 
@@ -647,7 +647,7 @@ one sample each.
   no save ever.
   Rust toolchain installation takes 15.5 s and Node plus pnpm 3 to 4 s on Linux.
   The `cache: false` set in `cargo-publish.yml` removes the inert restore.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   these are 2026-10-15 measurements.
   No workflow has a `jdx/mise-action` step since 2026-10-25 (`38cb13b4d1`),
   so no workflow sets `install: false` or `cache: false` and no `mise-v1-*` cache exists.
@@ -672,7 +672,7 @@ one sample each.
 - `cache-prune.yml` has not run on GitHub as of its merge,
   because a new workflow file cannot be dispatched before it exists on `main`;
   its first dry-run dispatch is recorded in the handover.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   no tracked file under `doc/handover/` mentions `cache-prune`;
   the handover this sentence named is gone.
   The workflow's delete path ran for real in run `39109951532`,
@@ -685,7 +685,7 @@ one sample each.
 - `kotlin-linter-publish.yml` does not set `MISE_AUTO_INSTALL: 'false'`,
   so `mise run` installs the whole root toolset;
   the 2026-08-16 run spent 472 s in that step.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   `8a203c8f39` set `MISE_AUTO_INSTALL: 'false'` on 2026-10-15,
   and since 2026-10-25 (`38cb13b4d1`) the workflow uses `.github/actions/task-cli-setup` and no workflow contains a mise step.
 - `cargo-publish.yml` used one concurrency group and one pending slot for every ref.

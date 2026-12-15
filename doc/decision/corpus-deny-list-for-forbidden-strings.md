@@ -105,7 +105,7 @@ and `{{config_root}}` is the worktree root.
 The two live worktrees already carry different generated rules files,
 10652 bytes against 12635,
 so this is observed rather than assumed.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 `.config/mise/conf.d/20-env.toml` sets `FORBIDDEN_STRINGS_RULES` to
 `{{config_root}}/forbidden-strings.append.txt,{{config_root}}/forbidden-strings.append.local.txt?`,
 pointing at the two appendix files directly since `ad9fe75d05` (2026-10-30).
@@ -161,7 +161,7 @@ not once per rule change.
 
 This is a wiring gap rather than a documentation gap.
 
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 the blocker was fixed on 2026-08-25.
 Commit `37fd7136a` shipped the hybrid runtime cache
 and GitHub closed issue `#456` that day
@@ -189,7 +189,7 @@ the owner decided separately that corpus text in commits is not a blocker at all
 and that sanitization happens once at the end under temporarily disabled branch protection.
 A guard that charges two minutes per commit to prevent something already scheduled
 for a single sweep is the wrong trade.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 `#456` is closed and the runtime cache it asked for shipped on 2026-08-25 (`37fd7136a`),
 so the blocker and the two-minute-per-commit cost that `DO NOT INSTALL IT YET` rested on no longer hold;
 no decision to install the deny-list is recorded in this file.
@@ -198,7 +198,7 @@ The natural fix is to compile the appendix once where it is already generated:
 `file-enforcer` writes `.cache/forbidden-strings.rules.txt` when rules change,
 so it could write `.cache/forbidden-strings.rules.bin` beside it,
 and the scanner could prefer the serialized set when it is newer than the text.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 `file-enforcer` no longer writes `.cache/forbidden-strings.rules.txt`;
 the two appendix files are read directly.
 That turns two minutes per commit into two minutes per rule change,

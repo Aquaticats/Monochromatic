@@ -96,7 +96,7 @@ not a reason to disable parts of it.
   cli-git policies re-run only when their recorded reads changed,
   and `pre-commit` re-runs outside the landing lock against the replayed index whenever the replayed tree differs.
   Landing then retries.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   the native wrapper keeps no per-policy read sets or input fingerprints
   and re-runs policies after every retried landing
   (`package/git-policy/cli/SPEC.md`,
@@ -160,7 +160,7 @@ cli-git records each policy's lazy context reads
 Precedent:
 Nx task `inputs`,
 broad when absent.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 this section describes the retired TypeScript wrapper.
 The native executable has no `PolicyInput` or `inputs` declaration
 and keeps no per-policy read sets or input fingerprints;
@@ -267,7 +267,7 @@ the agent-behavior gap is tracked separately.
 - The suite follows the `test:built:trust` precedent:
   a mise task packs the npm tarball
   and runs a consumer script inside `podman` with stated memory and CPU bounds.
-  Noted 2026-12-15T17:35:00-05:00:
+  Noted 2026-12-15T17:41:49-05:00:
   `test:built:trust` was retired on 2026-10-13 (`642b6d72cb`) with the TypeScript wrapper.
   The suite now runs through `mise run //package/git-policy/cli:test:e2e:concurrent:native`,
   which builds the release native executable

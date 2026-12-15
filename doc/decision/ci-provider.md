@@ -47,7 +47,7 @@ that use standard GitHub-hosted runners"
 ([GitHub billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 Every workflow in `.github/workflows/` runs on `ubuntu-latest`,
 a standard hosted runner.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 the workflows also select other standard GitHub-hosted runner labels
 (`ubuntu-24.04`,
 `ubuntu-24.04-arm`,
@@ -60,7 +60,7 @@ every runner they select is still a standard GitHub-hosted runner,
 so the billing conclusion stands.
 There is no monthly budget to run out of;
 question one of the original assessment ("will we hit monthly limits") is moot for minutes.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 that quoted question appears in no tracked document,
 including `doc/audit/2026-05-14-repo-assessment.md`.
 
@@ -101,7 +101,7 @@ The cap binds only if individual jobs become long.
 The repo has about 106 packages (101 `package.json`,
 5 `Cargo.toml`);
 fuzz plus mutation coverage of 50%+ of them means about 55 new workflows.
-Noted 2026-12-15T17:35:00-05:00:
+Noted 2026-12-15T17:41:49-05:00:
 the tree holds 258 `package.json` files under `package/`
 (275 tracked `package.json` files in all) and 44 tracked `Cargo.toml` files;
 the 106-package census and the 55-workflow estimate are the 2026-06-11 measurement.
