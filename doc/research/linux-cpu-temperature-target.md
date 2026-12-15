@@ -184,6 +184,8 @@ so no option reads it.
 The service logs neither its target nor its samples,
 so past targets were recovered from the journal records sudo keeps of each `setMaxCpuTemp` call:
 
+- 2026-12-09T05:49:55-05:00 `off`,
+  followed by two reboots
 - 2026-12-10T18:47:06-05:00 `85`
 - 2026-12-11T11:24:55-05:00 `off`
 - 2026-12-11T12:17:57-05:00 `85`
@@ -249,6 +251,12 @@ and was at or over the target in 6.0% of them.
 At 90 °C the two captures peaked at 92.5 and 97.75 °C on `Tccd1`,
 while `Tctl` peaked at 89.4 and 88.0.
 
+The service barely moves those peaks.
+With the target `off` the highest reading peaked at 95.4 and 95.3 °C in the two control windows,
+against 93.5 °C at a target of 85:
+about two degrees,
+while the median of `Tctl` under load moved nine.
+
 `Tccd1` changed by as much as 31.9 °C between consecutive 100 ms samples.
 `Tctl` changed by at most 3.25 °C in 100 ms and 10.5 °C in 500 ms.
 The service samples every 500 ms,
@@ -265,8 +273,7 @@ From 58 s to 66 s of the second capture it kept repeating one cut from 80 to 70 
 and two restores back to 80 by way of 75.
 In frequency that is 5.31 GHz down to 5.02 and back by way of 5.17,
 while `Tctl` stayed between 82.8 and 85.9 °C against the 90 °C target.
-In the first capture a similar stretch of 15 s moved between 60 and 80 percent
-with `Tctl` at a mean of 84.0 °C.
+In the first capture a similar stretch of 15 s moved between 60 and 80 percent with `Tctl` at a mean of 84.0 °C.
 
 #### The first cuts change nothing
 
@@ -287,14 +294,18 @@ At each lowered ceiling the busy CPUs ran at it:
 4.70 under 4.73.
 This closes the open item on live kernel write verification for this host.
 
-#### A reboot clears the target
+#### No recorded run lost a target to a reboot
 
 The target file lives under `/run`,
 which a boot empties,
 and a missing file reads as `off`.
-After the boot of 2026-12-09T07:04:36-05:00 no target was set until 2026-12-10T18:47:06-05:00,
-35 hours 42 minutes later.
-In that window `Tctl` under load had a median of 83.5 °C,
+In both reboots these records cover,
+the last call before the reboot was already `off`:
+at 2026-12-09T05:49:55-05:00 and at 2026-12-15T07:00:05-05:00.
+The 35 hours 42 minutes without a target after the boot of 2026-12-09T07:04:36-05:00 were therefore the owner's setting,
+and keeping the target across reboots would not have changed them.
+That window serves as a second control arm:
+`Tctl` under load had a median of 83.5 °C,
 and `Tctl` reached 92.5 °C overall.
 
 #### Loop cost and the power counter
@@ -325,6 +336,9 @@ two reads half a second apart gave 96 W.
 - `read_target` in `package/cpu-temperature/cli/src/target.rs` reads a missing file as `off`.
 - `run` in `package/cpu-temperature/cli/src/service.rs` logs errors and recovery only.
 
+That the hold band sets the resting place is read from the code and matches the samples.
+It has not been tested by changing the margin on the running service.
+
 ## Prior art for holding a CPU temperature target
 
 Recorded 2026-12-15T07:48:00-05:00 by the same session,
@@ -340,6 +354,8 @@ The performance level is the previous level less that change,
 clamped to the allowed range.
 The first term reacts to the rate of change and the second to the distance from the target,
 so the level stops moving only when the temperature rests on the target.
+The specification's site answered this session's browser with a bot challenge,
+so the linked sentence was confirmed in the page text a fetch returned and not in a browser.
 [ACPI passive cooling][acpi-passive]
 
 ### The cputemp daemon
@@ -379,15 +395,28 @@ not a component to switch on.
 ### thermald
 
 `thermald` takes every thermal zone as a sensor and acts on cooling devices.
+Its configuration manual carries an example for AMD Ryzen:
+a custom sensor at the hwmon path of `Tctl`,
+a passive trip point,
+the `cpufreq` cooling device with a sampling period of one second,
+and a start with `--ignore-cpuid-check`.
+No session has run it on this host.
 Its developer guide says the loop "runs every few seconds" by design,
 with one-second polling near a trip.
 Its default controller doubles the step on consecutive activations and releases linearly;
 a PID is optional.
 It measures package power from the RAPL energy counters each pass,
 and can start a cut from the measured state instead of from the last limit.
-Its README lists Intel drivers as what it prefers,
-and this host has no thermal zone for it to discover.
-[thermald control loop][thermald-loop] · [thermald PID control][thermald-pid]
+Its README lists Intel drivers as what it prefers.
+[thermald control loop][thermald-loop] · [thermald PID control][thermald-pid] · [thermald configuration manual][thermald-conf]
+
+### The ACPI processor cooling devices
+
+This host exposes one `Processor` cooling device per logical CPU,
+each with four states.
+The kernel defines a state as a cut of 20% of the frequency,
+which is coarser than the ceiling the service already writes.
+[ACPI processor passive cooling][processor-thermal]
 
 ### Control theory applied to thermal management
 
@@ -446,3 +475,5 @@ and the decisions waiting for the owner are in the planning record.
 [skadron-2002]: https://www.cs.virginia.edu/~skadron/Papers/thermal_ct_hpca02.abstract.html#:~:text=This%20cuts%20the%20performance%20loss%20of%20DTM%20by%2065%25
 [intel-tcc]: https://github.com/torvalds/linux/blob/v7.3/drivers/thermal/intel/intel_tcc_cooling.c#L3-L4
 [control-law-plan]: ../planning/cpu-temperature-service-control-law-that-settles-on-its-target.md
+[thermald-conf]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/man/thermal-conf.xml.5
+[processor-thermal]: https://github.com/torvalds/linux/blob/v7.3/drivers/acpi/processor_thermal.c#L32-L40
