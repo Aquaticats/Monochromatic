@@ -22,9 +22,9 @@ They differ in what lands in `node_modules` after the install.
 
 The split is intentional.
 pnpm has a first-class removal primitive;
- reimplementing it would add code without adding capability.
+reimplementing it would add code without adding capability.
 Generic substitution needs a workspace-aware hook,
- since pnpm's overrides cannot point at a workspace package by aliased name in every version.
+since pnpm's overrides cannot point at a workspace package by aliased name in every version.
 Shim substitution uses pnpm's overrides directly because `link:` is a path-based protocol that sidesteps workspace-name
 resolution.
 
@@ -42,16 +42,16 @@ It does not walk `devDependencies` or `peerDependencies`:
    substituting them is a no-op.
 
 Practical consequence:
- a workspace package that adds the blocked dependency to its own `devDependencies` slips past the hook entirely.
+a workspace package that adds the blocked dependency to its own `devDependencies` slips past the hook entirely.
 The policy ban applies to runtime deps and transitive trees,
- not to dev-time-only deps on workspace packages.
+not to dev-time-only deps on workspace packages.
 To police workspace devDeps,
- add a lint rule (e.g. `eslint-plugin-import/no-restricted-paths`,
- or a custom check that greps each `package.json` against the same name set) and run it in CI.
+add a lint rule (e.g. `eslint-plugin-import/no-restricted-paths`,
+or a custom check that greps each `package.json` against the same name set) and run it in CI.
 The substitutions in `pnpm-workspace.yaml`'s `overrides` block (removal,
- parent-scoped removal,
- `link:` shim) are not affected by this scope;
- they apply globally regardless of which dep field a package declares.
+parent-scoped removal,
+`link:` shim) are not affected by this scope;
+they apply globally regardless of which dep field a package declares.
 
 ## Decision rule
 
@@ -98,18 +98,18 @@ Pick the lightest action that surfaces the problem at the right place.
   while removing the unwanted source from `node_modules`.
 
 If you are unsure,
- prefer the throwing stub.
+prefer the throwing stub.
 It collapses to the same observable as removal when importers wrap their `require` in `try/catch`,
- and beats removal when they do not.
+and beats removal when they do not.
 Silent is a deliberate trade-off;
- reach for it only when a loud failure would block work you cannot fix today.
+reach for it only when a loud failure would block work you cannot fix today.
 The shim is the right call when the real API is trivial and the importer cannot tolerate stub semantics.
 
 ## How to add a substitution
 
 Edit the policy table in `.pnpmfile.policies.json`.
 The hook in `.pnpmfile.mjs` imports this file and indexes it by package name;
- you do not touch the hook.
+you do not touch the hook.
 
 ```json
 {
@@ -131,18 +131,18 @@ The hook in `.pnpmfile.mjs` imports this file and indexes it by package name;
 ```
 
 Keys beginning with `//` are comments (an npm package name can never start with `/`);
- the hook drops them when building its lookup table,
- so use them for rationale JSON cannot express as real comments.
+the hook drops them when building its lookup table,
+so use them for rationale JSON cannot express as real comments.
 `reason` is surfaced in the install-time warning to stderr.
 `allowed` is an optional array of consumer workspace-package names;
- matching consumers keep resolving to the real dependency.
+matching consumers keep resolving to the real dependency.
 
 After editing,
- run a clean install (`mise run //:install` or the equivalent) and read stderr for the warnings.
+run a clean install (`mise run //:install` or the equivalent) and read stderr for the warnings.
 Each `(dependent, blocked, action)` tuple warns once per install.
 Because pnpm keys re-resolution off the `.pnpmfile.mjs` checksum and not the imported JSON,
- a data-only edit may not re-trigger resolution on its own;
- see "Verification after adding an entry" for how to force re-resolution.
+a data-only edit may not re-trigger resolution on its own;
+see "Verification after adding an entry" for how to force re-resolution.
 
 ## How to add a global removal
 
@@ -156,13 +156,13 @@ overrides:
 
 Removal is silent.
 If you want a warning printed during install,
- prefer the throwing stub instead.
+prefer the throwing stub instead.
 
 ## Parent-scoped removal
 
 For dropping a specific transitive child only when imported by a specific parent (e.g. `jspdf>canvg`,
- `@earendil-works/pi-ai>@google/genai`),
- keep using the existing `pnpm-workspace.yaml` pattern.
+`@earendil-works/pi-ai>@google/genai`),
+keep using the existing `pnpm-workspace.yaml` pattern.
 The 14 existing parent-scoped entries cover surgical cases where the global mechanisms are too broad.
 See `TROUBLESHOOTING.dependencies.md` for the audit trail behind each one.
 
@@ -197,9 +197,9 @@ overrides:
 ```
 
 pnpm rewrites every transitive edge that resolved `<blocked-name>` to point at the workspace path;
- the real npm package is no longer installed under `node_modules/.pnpm/`.
+the real npm package is no longer installed under `node_modules/.pnpm/`.
 No install-time warning is emitted;
- the substitution is silent.
+the substitution is silent.
 Document the rationale in `TROUBLESHOOTING.dependencies.md` so future readers understand why the shim exists.
 
 ## Worked examples
@@ -216,7 +216,7 @@ Document the rationale in `TROUBLESHOOTING.dependencies.md` so future readers un
 ```
 
 On the next install,
- every package whose manifest declares `array.prototype.flat` produces one stderr line:
+every package whose manifest declares `array.prototype.flat` produces one stderr line:
 
 ```text
 [blocked-dep] eslint-plugin-import@2.32.1 -> array.prototype.flat [throw]:
@@ -225,7 +225,7 @@ On the next install,
 ```
 
 If any consumer evaluates `require('array.prototype.flat')`,
- the stub's `index.cjs` throws an error pointing at this doc.
+the stub's `index.cjs` throws an error pointing at this doc.
 
 ### Silent for a soft migration
 
@@ -240,10 +240,10 @@ If any consumer evaluates `require('array.prototype.flat')`,
 
 Code that does `flagClient.isEnabled('something')` runs without throwing.
 `isEnabled` reads back as the stub Proxy,
- which is callable and returns the stub.
+which is callable and returns the stub.
 Returns are not truthy/falsy in a useful way,
- so feature checks default to "missing";
- verify each call site behaves acceptably before shipping.
+so feature checks default to "missing";
+verify each call site behaves acceptably before shipping.
 
 ### Allowlist a single legacy consumer
 
@@ -258,7 +258,7 @@ Returns are not truthy/falsy in a useful way,
 ```
 
 The legacy webapp keeps the real `moment`;
- every other workspace package and every transitive dep resolves to the throwing stub.
+every other workspace package and every transitive dep resolves to the throwing stub.
 
 ### Global removal of an optional dep
 
@@ -271,7 +271,7 @@ overrides:
 
 Every package whose manifest depends on `fsevents` (chokidar and friends) gets it removed.
 Linux and Windows installs were already skipping it via `os` constraints;
- the override makes the removal explicit and disk-saving.
+the override makes the removal explicit and disk-saving.
 Consumers wrapping `require('fsevents')` in try/catch continue working.
 
 ### Shim for a deprecated package hard-imported by a transitive consumer
@@ -280,7 +280,7 @@ Consumers wrapping `require('fsevents')` in try/catch continue working.
 and uses it as a constructor at `from.js:86`.
 The upstream package is deprecated but its runtime behaviour on Node 17+
 and Bun is `module.exports = globalThis.DOMException`,
- which is trivially reproducible.
+which is trivially reproducible.
 
 The shim package lives at `package/pnpm-override/shim-node-domexception/`.
 Its `index.cjs` is a single line:
@@ -297,30 +297,30 @@ overrides:
 ```
 
 After install,
- every transitive `node-domexception` edge resolves to the workspace shim.
+every transitive `node-domexception` edge resolves to the workspace shim.
 The deprecation warning is gone.
 Consumers (`fetch-blob`,
- `node-fetch`,
- the `@libsql/hrana-client` and `gaxios` subtrees) see the native `DOMException` constructor exactly as before,
- so the `throw new DOMException(...)` paths in `fetch-blob` keep producing real `Error`-derived exceptions.
+`node-fetch`,
+the `@libsql/hrana-client` and `gaxios` subtrees) see the native `DOMException` constructor exactly as before,
+so the `throw new DOMException(...)` paths in `fetch-blob` keep producing real `Error`-derived exceptions.
 
 ### Shim for a multi-class library across two upstream versions
 
 `readable-stream` is a userland mirror of `node:stream` that two consumer chains pull in at different major versions:
 `winston@3.15.0` and `winston-transport@4.9.0` depend on `readable-stream@3.6.2`,
- while `isomorphic-git@1.37.6` depends on `readable-stream@4.7.0`.
+while `isomorphic-git@1.37.6` depends on `readable-stream@4.7.0`.
 Both versions exist purely for back-compat with retired Node releases;
- on Node 22+ the platform's `node:stream` module covers every API both versions expose.
+on Node 22+ the platform's `node:stream` module covers every API both versions expose.
 
 Current state (2026-11-08):
- no workspace package requests `readable-stream` any more,
+no workspace package requests `readable-stream` any more,
 so this example is historical.
 `pnpm why readable-stream` resolves nothing,
 and the override stands as dormant defense in depth.
 The chains above left the workspace with their packages:
- winston and winston-transport through `package-deprecated/mcp/nvim`,
- and isomorphic-git through `package-paused/webapp-forge/server` and `package-paused/webapp-forge/stress`,
- neither tree matching the `package/*/*` workspace glob.
+winston and winston-transport through `package-deprecated/mcp/nvim`,
+and isomorphic-git through `package-paused/webapp-forge/server` and `package-paused/webapp-forge/stress`,
+neither tree matching the `package/*/*` workspace glob.
 The technique below still describes how the shim and its override are wired.
 
 The shim at `package/pnpm-override/shim-readable-stream/` re-exports `node:stream`:
@@ -347,30 +347,30 @@ module.exports.Stream = Stream;
 The pattern uses `Object.defineProperty` per key instead of the more idiomatic `Object.assign(module.exports, Stream)`
 because `Stream.Readable` inherits a getter-only `promises` accessor via its function-prototype chain
 (`Object.getPrototypeOf(Stream.Readable) === Stream`);
- under strict mode (which CommonJS modules run in by default in Node 22+),
- `Object.assign` throws `TypeError: Attempted to assign to readonly property` when it reaches the inherited accessor.
+under strict mode (which CommonJS modules run in by default in Node 22+),
+`Object.assign` throws `TypeError: Attempted to assign to readonly property` when it reaches the inherited accessor.
 `Object.defineProperty` creates a new own data property that shadows the inherited accessor,
- sidestepping the failure.
+sidestepping the failure.
 
 The shim also ships five 3-line files under `lib/_stream_*.cjs` (`_stream_readable.cjs`,
- `_stream_writable.cjs`,
- `_stream_transform.cjs`,
- `_stream_duplex.cjs`,
- `_stream_passthrough.cjs`),
- each re-exporting the matching `node:stream` class.
+`_stream_writable.cjs`,
+`_stream_transform.cjs`,
+`_stream_duplex.cjs`,
+`_stream_passthrough.cjs`),
+each re-exporting the matching `node:stream` class.
 Its `exports` map keeps upstream's `.js` subpaths as keys and points them at those files,
- so `winston-transport@4.9.0/modern.js:4`'s `require('readable-stream/lib/_stream_writable.js')` resolves to
- `lib/_stream_writable.cjs`.
+so `winston-transport@4.9.0/modern.js:4`'s `require('readable-stream/lib/_stream_writable.js')` resolves to
+`lib/_stream_writable.cjs`.
 The package declares `"type": "module"` so its unit test loads as ESM,
- and every file a consumer loads stays CommonJS by its extension.
+and every file a consumer loads stays CommonJS by its extension.
 
 The static repeat after the loop matters for ESM consumers:
- Node builds a CommonJS module's ESM named exports from those static writes alone,
- so without them `import { Readable } from 'readable-stream'` fails at link time while
- `require('readable-stream').Readable` answers.
+Node builds a CommonJS module's ESM named exports from those static writes alone,
+so without them `import { Readable } from 'readable-stream'` fails at link time while
+`require('readable-stream').Readable` answers.
 
 A single override entry covers both upstream versions because `link:` is a path resolver,
- not a semver resolver:
+not a semver resolver:
 
 ```yaml
 overrides:
@@ -378,25 +378,25 @@ overrides:
 ```
 
 After install,
- three transitive `readable-stream` edges (`winston@3.15.0/node_modules/readable-stream`,
- `winston-transport@4.9.0/node_modules/readable-stream`,
- `isomorphic-git@1.37.6/node_modules/readable-stream`) symlinked to the workspace shim.
+three transitive `readable-stream` edges (`winston@3.15.0/node_modules/readable-stream`,
+`winston-transport@4.9.0/node_modules/readable-stream`,
+`isomorphic-git@1.37.6/node_modules/readable-stream`) symlinked to the workspace shim.
 None of those three exists in the tree today (2026-11-08);
- the wiring they demonstrate is unchanged.
+the wiring they demonstrate is unchanged.
 The substitution unifies `instanceof` identity across the workspace (every consumer of `readable-stream` now operates
 on `node:stream`'s classes directly) and makes the transitive `abort-controller` fallback guards inside
 `readable-stream@4`'s `pipeline.js`,
- `duplexify.js`,
- and `operators.js` unreachable,
- formally closing the loop on the earlier `'abort-controller': '-'` removal.
+`duplexify.js`,
+and `operators.js` unreachable,
+formally closing the loop on the earlier `'abort-controller': '-'` removal.
 
 `doc/decision/readable-stream-shim.md` records the full audit,
- including the enumerated consumer surface,
- the verification plan,
- and the behavior risk callouts (default `autoDestroy` flip,
- `_construct` lifecycle,
- `Readable.from` strictness,
- etc.).
+including the enumerated consumer surface,
+the verification plan,
+and the behavior risk callouts (default `autoDestroy` flip,
+`_construct` lifecycle,
+`Readable.from` strictness,
+etc.).
 
 ## Verification after adding an entry
 
