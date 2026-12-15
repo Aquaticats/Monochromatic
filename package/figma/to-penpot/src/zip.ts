@@ -155,7 +155,7 @@ function addPageShapes(
  
  @example
  ```ts
- const bytes = await serializePenpotZip(doc);
+ const bytes = serializePenpotZip(doc);
  ```
  */
 export function serializePenpotZip(doc: PenpotDocument,): Uint8Array {

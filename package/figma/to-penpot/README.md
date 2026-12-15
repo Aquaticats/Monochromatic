@@ -31,10 +31,13 @@ import { writeFile, } from 'node:fs/promises';
 const figmaFile = await parseFigmaFile('input.fig',);
 
 // Convert to Penpot data model
-const penpotDoc = convertFigmaToPenpot(figmaFile, { fileName: 'My Design', },);
+const penpotDoc = convertFigmaToPenpot({
+  figmaFile,
+  options: { fileName: 'My Design', },
+},);
 
 // Serialize to .penpot ZIP
-const zipBuffer = await serializePenpotZip(penpotDoc,);
+const zipBuffer = serializePenpotZip(penpotDoc,);
 
 // Write to file
 await writeFile('output.penpot', zipBuffer,);
@@ -43,7 +46,10 @@ await writeFile('output.penpot', zipBuffer,);
 Or use the convenience function that combines conversion and serialization:
 
 ```ts
-const zipBuffer = await figmaToPenpot(figmaFile, 'output.penpot',);
+const zipBuffer = await figmaToPenpot({
+  figmaFile,
+  outputPath: 'output.penpot',
+},);
 ```
 
 ## CLI
