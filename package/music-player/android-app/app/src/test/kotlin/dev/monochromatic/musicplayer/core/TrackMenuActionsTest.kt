@@ -30,13 +30,13 @@ import org.junit.Test
 /** Verifies the accepted D7 action order, wording, grouping, and destructive marking. */
 class TrackMenuActionsTest {
     // What:     `orderMatchesDecisionD7` compares the list with the enumerated D7 order.
-    // Why:      The menu must show the seven actions in exactly the order the decision lists them.
+    // Why:      The menu must show the six actions in exactly the order the decision lists them.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("order matches D7", () => { ... });
     // ```
-    /** Confirms the action list follows the seven D7 actions in display order. */
+    /** Confirms the action list follows the six D7 actions in display order. */
     @Test
     fun orderMatchesDecisionD7() {
         assertEquals(

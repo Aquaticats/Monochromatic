@@ -307,15 +307,14 @@ class FolderRailTest {
         assertEquals("C", cellLabelOf("Cö shu Nie"))
     }
 
-    // What:     `@Test fun accentedLeadingLetterKeepsItsOwnCellAsTheJsModelDoes()` checks an accented first letter.
-    // Why:      The JS model does not fold accents when bucketing, so `Örjan` gets its own cell. Equal
-    //           primary keys keep first-seen order, so Ö comes before O here.
+    // What:     `@Test fun accentedLeadingLetterSharesItsBaseLetterCell()` checks an accented first letter.
+    // Why:      Folding puts `Örjan` in the `O` cell, and names inside a cell keep first-seen order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("accented leading letter keeps its own cell", () => { /* ... */ });
+    // test("accented leading letter shares its base letter cell", () => { /* ... */ });
     // ```
-    /** Verifies an accented leading letter gets its own cell and ties keep first-seen order. */
+    /** Verifies an accented leading letter shares its base letter's cell and names keep first-seen order. */
     @Test
     fun accentedLeadingLetterSharesItsBaseLetterCell() {
         /** Latin section built from an accented leading name followed by a plain one. */

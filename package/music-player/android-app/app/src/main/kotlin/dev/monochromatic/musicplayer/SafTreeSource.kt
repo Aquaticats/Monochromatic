@@ -97,15 +97,15 @@ import android.provider.DocumentsContract.Document
 import android.util.Log
 
 // What:     `import dev.monochromatic.musicplayer.core.LibraryDeltaGate` imports the app's
-//           own `BatchEmitGate` CLASS from the sibling `.core` package: the pure rule
+//           own `LibraryDeltaGate` CLASS from the sibling `.core` package: the pure rule
 //           that decides when a streaming scan has accumulated enough new tracks to emit
-//           another sorted-so-far batch.
+//           another batch, of the tracks found since the last one, in the order found.
 // Why:      The scan creates one gate per call and asks it, after each appended track,
 //           whether to emit a batch to the screen.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { BatchEmitGate } from "./core/BatchEmitGate";
+// import { LibraryDeltaGate } from "./core/LibraryDeltaGate";
 // ```
 import dev.monochromatic.musicplayer.core.LibraryDeltaGate
 import dev.monochromatic.musicplayer.core.TrackSignatures
@@ -241,8 +241,10 @@ object SafTreeSource {
     //           interface, `MutableList<String>` the growable one). `arrayOf(a, b, c)`
     //           is the stdlib factory that builds an `Array` from the listed elements.
     // Why:      The Android `query` API wants the columns-to-read as an `Array<String>`
-    //           (not a `List`), so we precompute the three columns once: the document
-    //           id, the display name, and the mime type (which flags a directory).
+    //           (not a `List`), so we precompute the five columns once: the document
+    //           id, the display name, and the mime type (which flags a directory),
+    //           plus the file size and the last-modified time that `signatureOfRow`
+    //           combines into the per-row signature the sweep ledger compares against.
     // Gotcha:   `Array<String>` is a true fixed-size array (what the SAF API demands),
     //           distinct from Kotlin's `List`/`MutableList` collection interfaces.
     //
@@ -252,6 +254,8 @@ object SafTreeSource {
     //   Document.COLUMN_DOCUMENT_ID,
     //   Document.COLUMN_DISPLAY_NAME,
     //   Document.COLUMN_MIME_TYPE,
+    //   Document.COLUMN_SIZE,
+    //   Document.COLUMN_LAST_MODIFIED,
     // ];
     // ```
     /**
@@ -383,13 +387,10 @@ object SafTreeSource {
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
     ): List<Track> = withContext(Dispatchers.IO) {
-        // What:     `val gate: BatchEmitGate<Track> = BatchEmitGate(LIBRARY_BATCH_SIZE) { left, right ->
-        //           compareByCodePoint(left.displayPath, right.displayPath) }`
-        //           creates ONE gate for this scan. `BatchEmitGate(...)` is the constructor
-        //           (no `new` in Kotlin); the first argument is the threshold, and the
-        //           trailing lambda `{ left, right -> ... }` is SAM-converted to the
-        //           `Comparator<Track>` it expects (a `(left, right) => number` compare by
-        //           display path).
+        // What:     `val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)`
+        //           creates ONE gate for this scan. `LibraryDeltaGate(...)` is the constructor
+        //           (no `new` in Kotlin); its one argument is the threshold at which a batch of
+        //           newly found tracks is handed over.
         // Why:      A FRESH gate per call keeps each scan's running-total private, which
         //           matters because two scans (foreground load and the background peak
         //           sweep) can run at once; a shared gate would corrupt across them.
@@ -398,10 +399,7 @@ object SafTreeSource {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gate = new BatchEmitGate<Track>(
-        //   LIBRARY_BATCH_SIZE,
-        //   (left, right) => compareByCodePoint(left.displayPath, right.displayPath),
-        // );
+        // const gate = new LibraryDeltaGate<Track>(LIBRARY_BATCH_SIZE);
         // ```
         /**
          * Defines gate value for this music-player component; the TypeScript-oriented notes above explain its
@@ -656,8 +654,8 @@ object SafTreeSource {
     //           "void"). `suspend` marks it a coroutine function because it may emit a
     //           streamed batch, which awaits.
     // Why:      List one directory's children: push subdirectories onto `pending`, append
-    //           audio files to `tracks`, and (when streaming) emit a sorted-so-far batch
-    //           through `gate`/`onBatch` after each appended file. An unreadable directory
+    //           audio files to `tracks`, and (when streaming) emit the tracks found since the
+    //           last batch through `gate`/`onBatch` after each appended file. An unreadable directory
     //           is logged and skipped so it cannot abort the rest of the walk; the root's
     //           own failure propagates (there is nothing left to scan). A coroutine
     //           cancellation (a newer load superseding this one) is RE-THROWN, not
@@ -735,7 +733,7 @@ object SafTreeSource {
         // onBatch: ((batch: readonly Track[]) => Promise<void>) | null,
         // ```
         onBatch: (suspend (List<Track>) -> Unit)?,
-        // What:     `gate: BatchEmitGate<Track>` is the shared, per-scan emit gate.
+        // What:     `gate: LibraryDeltaGate<Track>` is the shared, per-scan emit gate.
         // Why:      Using the SAME gate across every directory keeps the running total and
         //           emit cadence consistent over the whole scan, not reset per directory.
         //
@@ -990,13 +988,12 @@ object SafTreeSource {
                         // ```
                         tracks.add(Track(uri = documentUri.toString(), displayPath = childPath))
                         TrackSignatures.record(documentUri.toString(), child.signature)
-                        // What:     `if (onBatch != null) { val batch = gate.nextBatch(tracks); if (batch != null) {
-                        //           onBatch(batch) } }`
-                        //           streams a batch when one is requested. `gate.nextBatch(tracks)`
-                        //           returns a sorted-so-far `List<Track>?` (the batch to emit) or
-                        //           null (not yet). When non-null, `onBatch(batch)` is CALLED, and
-                        //           because `onBatch`'s type is `suspend`, this call AWAITS (it hops
-                        //           to the main thread to repaint).
+                        // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
+                        //           streams a batch when one is ready. Inside, `gate.nextDelta(tracks)`
+                        //           returns a `List<Track>?` of the tracks found since the last batch, in
+                        //           the order found (not sorted), or null (not yet). When non-null,
+                        //           `onBatch(batch)` is CALLED, and because `onBatch`'s type is
+                        //           `suspend`, this call AWAITS (it hops to the main thread to repaint).
                         // Why:      Show the partial library as it grows; the gate keeps this from
                         //           firing on every file (only once per `LIBRARY_BATCH_SIZE` new
                         //           tracks). The check sits right after a track is appended, so the
@@ -1007,10 +1004,9 @@ object SafTreeSource {
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // if (onBatch !== null) {
-                        //   const batch = gate.nextBatch(tracks);
-                        //   if (batch !== null) await onBatch(batch);
-                        // }
+                        // await emitLibraryBatchIfReady(onBatch, gate, tracks);
+                        // // inside: const batch = gate.nextDelta(tracks);
+                        // //         if (batch !== null) await onBatch(batch);
                         // ```
                         emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)
                     }

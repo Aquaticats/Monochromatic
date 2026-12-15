@@ -12,13 +12,12 @@
 // the actual audio decode to the native `warmTrack` seam, and memoizes
 // the result.
 //
-// It deliberately does NOT persist (flush) the cache: the foreground play path
-// flushes once per measurement, but the background sweep worker measures many
-// tracks and flushes them in batches, so deciding *when* to write to disk is the
-// caller's job, not this function's. This file is the logic-twin of only the
-// INNER per-track body of the desktop sweep loop (fingerprint -> cache-check ->
-// measure -> store); the loop, batching, sleeping, and thread-priority logic
-// live elsewhere (in `PeakSweepWorker`), so none of that is commented here.
+// It deliberately does NOT persist (flush) the cache: the native decision cache
+// commits each write itself, so there is nothing here to flush. This file is the
+// logic-twin of only the INNER per-track body of the desktop sweep loop
+// (fingerprint -> cache-check -> measure -> store); the loop, batching, sleeping,
+// and thread-priority logic live elsewhere (in `PeakSweepWorker`), so none of that
+// is commented here.
 //
 // Failure handling mirrors the foreground resolve: a coroutine cancellation
 // propagates (the worker is being stopped mid-track), while any decode failure

@@ -224,7 +224,12 @@ data class PlayerContentActions(
 // ```ts
 // const isCoverLayout = (widthDp: number): boolean => widthDp < 600;
 // ```
-/** Whether a width in density-independent pixels is narrow enough for the folded cover layout. */
+/**
+ * Whether a width in density-independent pixels is narrow enough for the folded cover layout.
+ *
+ * @param widthDp available width in density-independent pixels.
+ * @returns true when the width is below [COVER_LAYOUT_MAX_WIDTH_DP].
+ */
 internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX_WIDTH_DP
 
 // What:     `fun playerContent(...)` draws the production player screen for the given model and picker state.
@@ -241,6 +246,11 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
 /**
  * Draws the production player screen, choosing the cover or unfolded layout from the available width.
  *
+ * @param model folder rail, track list, and transport deck state the screen draws.
+ * @param pickerOpen whether the cover shows the folder picker instead of the track list; the unfolded layout
+ *     ignores it.
+ * @param actions callbacks the screen's controls invoke.
+ * @param modifier modifier applied to the root box of the screen.
  * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
  * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
  *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
@@ -305,6 +315,10 @@ fun playerContent(
 /**
  * Draws the folded cover layout as one column of top row, folder picker or track list, seam, and transport deck.
  *
+ * @param model folder rail, track list, and transport deck state the cover draws.
+ * @param pickerOpen whether the folder picker replaces the track list.
+ * @param actions callbacks the cover's controls invoke.
+ * @param dark whether the dark theme is in effect, which picks the black seams.
  * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
  */
 @Composable
@@ -375,6 +389,11 @@ private fun coverLayout(
  * Each pane provides the crease clearance of its own edge (E2, D110), so the text of the left pane ends before the
  * crease band and the text of the right pane starts after it, while backgrounds and containers span the band.
  *
+ * @param model folder rail, track list, and transport deck state the panes draw.
+ * @param actions callbacks the panes' controls invoke.
+ * @param canvas background color painted in the gap between the left pane's folders and deck.
+ * @param creaseWidthPx width of the window's vertical crease in physical pixels as the platform reports it, or
+ *     null when the window has none; the body divides it by the display density to get the clearance in dp (D110).
  * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
  */
 @Composable
@@ -436,7 +455,11 @@ private fun unfoldedLayout(
 //   return <Box width="100%" height="1dp" background={color} />;
 // }
 // ```
-/** Draws one horizontal seam across the full width. */
+/**
+ * Draws one horizontal seam across the full width.
+ *
+ * @param color fill color of the seam.
+ */
 @Composable
 private fun seamLine(color: Color) {
     Box(
@@ -455,7 +478,12 @@ private fun seamLine(color: Color) {
 // ```ts
 // const canvasColor = (dark: boolean): Color => (dark ? TRUE_BLACK : scheme.surfaceContainerLowest);
 // ```
-/** Returns the true-black canvas in dark mode and the flat Material container in light mode. */
+/**
+ * Returns the true-black canvas in dark mode and the flat Material container in light mode.
+ *
+ * @param dark whether the dark theme is in effect.
+ * @returns the color painted behind every pane.
+ */
 @Composable
 internal fun canvasColor(dark: Boolean): Color {
     if (dark) {
@@ -471,7 +499,12 @@ internal fun canvasColor(dark: Boolean): Color {
 // ```ts
 // const seamColor = (dark: boolean): Color => (dark ? TRUE_BLACK : scheme.outlineVariant);
 // ```
-/** Returns the outline-variant hairline in light mode and the true-black seam in dark mode. */
+/**
+ * Returns the outline-variant hairline in light mode and the true-black seam in dark mode.
+ *
+ * @param dark whether the dark theme is in effect.
+ * @returns the color of the cover's horizontal seams.
+ */
 @Composable
 private fun seamColor(dark: Boolean): Color {
     if (dark) {

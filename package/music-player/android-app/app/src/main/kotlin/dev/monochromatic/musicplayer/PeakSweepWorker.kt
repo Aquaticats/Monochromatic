@@ -14,9 +14,8 @@
 // The sweep is SILENT by construction: `measureAndCache` decodes through
 // `Media3TruePeakDecoder`, a decode-only pass with no `AudioTrack`, so it
 // produces no sound while it runs. It is also RESUMABLE for free, with no
-// separate cursor: the durable cursor is the cache file itself, because an
-// already-measured track is a cheap `PeakCacheStore` hit that the next pass
-// skips.
+// separate cursor: the durable cursor is the native decision cache itself, because an
+// already-measured track is a cheap native cache hit that needs no decode on the next pass.
 //
 // A single worker execution is time-bounded by the platform (WorkManager's
 // ~10-minute foreground-service-less limit), so `doWork` cooperates: it delegates
@@ -33,7 +32,7 @@
 // failures never fail the run, so one unsupported file cannot stall the sweep.
 //
 // `SweepOutcome`, `sweepTracksInParallel`, `measureAndCache`, `sweepDecodeDispatcher`,
-// `PeakCacheStore`, `LibrarySource`, and `Track` are all siblings in this same
+// `LibrarySource`, and `Track` are all siblings in this same
 // package (so no imports are needed for them).
 // ============================================================================
 
@@ -266,7 +265,7 @@ class PeakSweepWorker(
         //   items: tracks, workers: 1, dispatcher: sweepDecodeDispatcher,
         //   flushBatch: FLUSH_BATCH, notifyEvery: Number.MAX_SAFE_INTEGER, maxTracks: limit,
         //   process: (track) => measureAndCache(this.applicationContext, toUri(track.uri)),
-        //   onFlush: () => PeakCacheStore.flush(this.applicationContext),
+        //   onFlush: () => {},
         //   onProgress: () => {},
         // });
         // ```
