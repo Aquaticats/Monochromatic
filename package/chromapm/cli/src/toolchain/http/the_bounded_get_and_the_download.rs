@@ -18,6 +18,8 @@
 //! async downloadAsync(url: string, target: string, maxBytes: number): Promise<string>;
 //! ```
 
+/// Decode all gzip members from the bounded metadata response.
+use flate2::bufread::MultiGzDecoder;
 /// Imports the body helpers from `http_body_util`.
 use http_body_util::BodyExt;
 /// Imports what this module uses from `sha2`.
@@ -27,8 +29,11 @@ use sha2::{
 };
 /// Imports `File` from `std::fs`.
 use std::fs::File;
-/// Imports `Write` from `std::io`.
-use std::io::Write;
+/// Limit the decoded bytes and write downloaded archives.
+use std::io::{
+    Read,
+    Write,
+};
 /// Imports `Path` from `std::path`.
 use std::path::Path;
 /// Imports `Duration` from `std::time`.
@@ -64,55 +69,7 @@ impl HyperClient {
         headers: &[(String, String)],
         max_bytes: usize,
     ) -> Result<HttpResponse, HttpError> {
-        let response = self.send(url, headers).await?;
-        let status: u16 = response.status().as_u16();
-        let mut body = response.into_body();
-        let mut collected: Vec<u8> = Vec::new();
-        loop {
-            let next = match tokio::time::timeout(
-                Duration::from_secs(DOWNLOAD_IDLE_TIMEOUT_SECONDS),
-                body.frame(),
-            )
-            .await
-            {
-                Ok(frame) => frame,
-                Err(_elapsed) => {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!(
-                            "the body stalled for {DOWNLOAD_IDLE_TIMEOUT_SECONDS} seconds"
-                        ),
-                    });
-                }
-            };
-            let Some(received_frame) = next else {
-                break;
-            };
-            let frame = match received_frame {
-                Ok(received) => received,
-                Err(error) => {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!("reading the body failed: {error}"),
-                    });
-                }
-            };
-            if let Some(data) = frame.data_ref() {
-                if collected.len() + data.len() > max_bytes {
-                    return Err(HttpError {
-                        url: url.to_string(),
-                        message: format!(
-                            "the response is larger than the {max_bytes} bytes this lookup accepts"
-                        ),
-                    });
-                }
-                collected.extend_from_slice(data);
-            }
-        }
-        return Ok(HttpResponse {
-            status,
-            body: collected,
-        });
+        return get_from(url, max_bytes, || return self.send(url, headers)).await;
     }
 
     /// The download,
@@ -211,3 +168,98 @@ impl HyperClient {
         return Ok(hex_of_digest(hasher.finalize().as_slice()));
     }
 }
+
+/// Read one bounded response from the actual transport or a local sequence of body frames.
+async fn get_from<B, F>(
+    url: &str,
+    max_bytes: usize,
+    mut request: impl FnMut() -> F,
+) -> Result<HttpResponse, HttpError>
+where
+    B: hyper::body::Body<Data = hyper::body::Bytes> + Unpin,
+    B::Error: std::fmt::Display,
+    F: Future<Output = Result<hyper::Response<B>, HttpError>>,
+{
+    let fail = |message| {
+        return HttpError {
+            url: url.to_string(),
+            message,
+        };
+    };
+    let oversized = || {
+        return fail(format!(
+            "the response is larger than the {max_bytes} bytes this lookup accepts"
+        ));
+    };
+    let mut retry = true;
+    'request: loop {
+        let response = request().await?;
+        let status = response.status();
+        let mut encodings = response
+            .headers()
+            .get_all(hyper::header::CONTENT_ENCODING)
+            .iter();
+        let compressed = match (encodings.next(), encodings.next()) {
+            (None, _) => false,
+            (Some(value), None) if value.as_bytes().eq_ignore_ascii_case(b"identity") => false,
+            (Some(value), None) if value.as_bytes().eq_ignore_ascii_case(b"gzip") => true,
+            _ if !status.is_success() => false,
+            _ => {
+                return Err(fail(
+                    "unrecognized or repeated response content encoding".to_string(),
+                ));
+            }
+        };
+        let mut body = response.into_body();
+        let mut collected = Vec::new();
+        while let Some(next) = tokio::time::timeout(
+            Duration::from_secs(DOWNLOAD_IDLE_TIMEOUT_SECONDS),
+            body.frame(),
+        )
+        .await
+        .map_err(|_| {
+            return fail(format!(
+                "the body stalled for {DOWNLOAD_IDLE_TIMEOUT_SECONDS} seconds"
+            ));
+        })? {
+            let frame = match next {
+                Ok(received) => received,
+                // Keep both attempts inside the caller's total deadline.
+                // Discard every byte of the interrupted response before sending a fresh GET.
+                Err(_) if retry && status.is_success() => {
+                    retry = false;
+                    continue 'request;
+                }
+                Err(error) => return Err(fail(format!("reading the body failed: {error}"))),
+            };
+            if let Some(data) = frame.data_ref() {
+                if data.len() > max_bytes - collected.len() {
+                    return Err(oversized());
+                }
+                collected.extend_from_slice(data);
+            }
+        }
+        if compressed && status.is_success() {
+            let mut decoded = Vec::new();
+            MultiGzDecoder::new(collected.as_slice())
+                .take(max_bytes.saturating_add(1) as u64)
+                .read_to_end(&mut decoded)
+                .map_err(|error| {
+                    return fail(format!("cannot decode the gzip response: {error}"));
+                })?;
+            if decoded.len() > max_bytes {
+                return Err(oversized());
+            }
+            collected = decoded;
+        }
+        return Ok(HttpResponse {
+            status: status.as_u16(),
+            body: collected,
+        });
+    }
+}
+
+/// In-memory controls for the stream and its byte bounds.
+#[cfg(test)]
+#[path = "the_bounded_get_and_the_download_tests.rs"]
+mod tests;

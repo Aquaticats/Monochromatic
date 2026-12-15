@@ -110,7 +110,11 @@ pub(super) fn a_page_of_the_release_list(
     let url: String = format!(
         "https://api.github.com/repos/{repo}/releases?per_page={RELEASES_PER_PAGE}&page={page}"
     );
-    let list: Value = get_json(ctx, &url, &api_headers(ctx))?;
+    // One page of release descriptions and asset records can approach a megabyte.
+    // Only the list asks for compression. Archive hashes cover the original download bytes.
+    let mut headers = api_headers(ctx);
+    headers.push(("accept-encoding".to_string(), "gzip".to_string()));
+    let list: Value = get_json(ctx, &url, &headers)?;
     return match list {
         Value::Array(releases) => Ok(releases),
         _ => Err(ResolveError::Failed(format!(

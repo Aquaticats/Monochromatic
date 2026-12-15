@@ -126,7 +126,7 @@ fn read_text(
             response.status
         )));
     }
-    return Ok(response.text());
+    return Ok(String::from_utf8_lossy_owned(response.body));
 }
 
 /// GETs `url` and parses the body as JSON,

@@ -665,6 +665,10 @@ or a Java major line such as `21`).
   When several selected tools use different prefixes in the same repository,
   one walk of that repository's list answers all those requests.
   It retains the best release for each selected prefix only after the entire walk succeeds.
+  A page request accepts gzip or uncompressed JSON.
+  If the connection breaks during a successful response,
+  the client discards the partial body and requests that page once more.
+  The pages it already read still count.
   A failed page leaves the next lookup free to start again.
   Retries after setup and later commands read fresh lists.
   The list is ordered by creation,
@@ -681,8 +685,9 @@ or a Java major line such as `21`).
   A list with no such release is an error that names the prefix,
   and says so when the search stopped at its cap of ten pages.
   Taking the highest version means reading every page until a short one (up to ten),
-  so one lookup can cost ten API requests,
-  each on a new connection because the client keeps none open.
+  so one lookup can cost ten API requests before any retries.
+  A broken body can add one request per page.
+  Each request opens a new connection.
   GitHub's primary limit for unauthenticated requests is 60 an hour
   (see [the REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)),
   and the resolver sends the token of `GITHUB_TOKEN`,
@@ -5025,6 +5030,18 @@ HTTPS only,
 with bounded timeouts and sizes,
 and every failure names the URL.
 `curl` is never started.
+
+For an in-memory metadata lookup,
+a failure while reading a successful response body permits one fresh GET.
+Both attempts share the original 120 second deadline.
+The 60 second idle timeout,
+an HTTP refusal,
+a size violation or invalid gzip data ends the read without another request.
+The GitHub release list asks for gzip.
+Both the transferred body and all decoded members together must fit the 32 MiB limit.
+A release page measured on 2026-12-15 at 03:01:41 UTC used 69,502 bytes with gzip and 993,690 bytes without it.
+Codex compared the decoded responses byte for byte.
+Archives still stream directly to disk with their own limits and SHA-256 check.
 
 When an npm or PyPI lookup fails for a tool that is in the lock but not installed,
 plain `update` installs just the missing tools (and `node`,

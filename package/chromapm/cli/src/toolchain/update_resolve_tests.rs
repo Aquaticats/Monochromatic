@@ -1531,8 +1531,7 @@ const RELEASES_WHOSE_ASSET_LIST_CANNOT_BE_READ: [&str; 3] = [
 
 /// What:
 /// A newest release object whose asset list this lookup cannot read is an invalid answer,
-/// not a release that
-/// explicitly lists no file:
+/// not a release that explicitly lists no file:
 /// the lookup fails naming the release and the field,
 /// and no older release is selected or locked.
 /// Why:
@@ -2357,4 +2356,16 @@ fn an_unprefixed_fallback_requires_the_selected_tag_in_the_list() {
         !error.message().contains("no release that carries"),
         "{error:?}"
     );
+}
+
+/// The owned response and a borrowed response must replace the same invalid text.
+#[test]
+fn an_owned_registry_response_keeps_the_same_replacement_characters() {
+    let http = FakeHttp::new();
+    let url = "https://example.invalid/metadata";
+    http.serve(url, b"\"a\xC0\x80b\"");
+    let raw = super::http::HttpGet::get(&http, url, &[], 1024).expect("metadata");
+    let decoded = super::update_resolve::registry_json(&http, url, &[]).expect("JSON");
+    assert_eq!(raw.text(), "\"a��b\"");
+    assert_eq!(decoded.as_str(), Some("a��b"));
 }
