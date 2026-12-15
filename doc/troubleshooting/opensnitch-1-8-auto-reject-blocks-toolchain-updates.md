@@ -333,3 +333,49 @@ The daemon logged its deletion at `2026-12-12T13:23:47Z`.
 Do not reinstall it for the offline check.
 An upstream change is unwarranted for this local permission.
 This record is unapproved.
+
+## Chromapm release checks at 2026-12-15T03:23:32+00:00
+
+Codex ran the signed `0.3.0-alpha.4` and a candidate from the same version in private test folders.
+Both programs printed `no response within 30 seconds` on GitHub release lookups.
+The candidate reported `chromapm update: 3 lookups failed; chromapm.lock.json was not written`.
+
+OpenSnitch recorded denials of the signed path at 01:44:51 and 01:45:22 UTC.
+Its log recorded denials of the candidate at 03:18:48,
+03:19:19 and 03:19:49 UTC.
+Neither path was a worktree build or an installation covered by the permanent rules.
+The AppArmor audit log had no corresponding denial.
+The interrupted body on page two of the installed manager's lookup was a separate event.
+Its retry reached GitHub without any rule change.
+
+Codex applied the [owner's program-specific scope][chromapm-program-scope]
+and saved the evidence under
+`~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/reviewed-milestone-20261215/release-page-network/`.
+The file `allow-chromapm-verified-page-rehearsal-20261215-031818.json` is the saved copy of the temporary rule.
+Its SHA-256 is `ae8404ba8170358283d7e934ae1c31806043845d3460529efdfaabb75cb7584f`.
+There was no file of that name to replace.
+
+The rule matched port 443 and a case-sensitive expression for exactly two paths under
+`~/temp/agent/git-and-cargo-zfs-ownership-20261214T232703Z/`.
+Those were `manager-target/release/chromapm`
+and `releases/manager/bins/monochromatic-chromapm-0.3.0-alpha.4-x86_64-unknown-linux-gnu/chromapm`.
+The executable hashes in `executables.sha256` record what ran.
+The rule matched paths only for those programs and had no precedence over a deny.
+
+The daemon reported the reload at 03:22:22 UTC.
+Each program used a separate empty home and a private copy of the project plan and lock.
+Both resolved the Git,
+Cargo and chromapm prefixes without an API token.
+The candidate took 4.18 seconds and the signed program took 5.71 seconds in this single comparison.
+Each result matched the live lock byte for byte.
+The offline digest checks passed for all 68 tools.
+
+Codex checked the rule's identity and checksum before removing it.
+The daemon reported the deletion at 03:23:32 UTC and kept the same process ID.
+Both permanent rules still matched their saved copies.
+Keep the existing program rules when diagnosing a timeout in a different build folder.
+This was a local path decision.
+No upstream report was filed.
+This note cites no owner review of the change.
+
+[chromapm-program-scope]: ../decision/owner-answers-of-2026-11-15-machine-housekeeping-and-tooling.md
