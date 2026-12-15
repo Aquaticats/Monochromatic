@@ -70,6 +70,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     removal_key,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::Creation;
 use std::path::{
     Path,
     PathBuf,
@@ -401,6 +402,36 @@ pub fn hand_over_worktree_removal(
     compared_with: Option<&Path>,
     told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
 ) -> Result<WorkItem, String> {
+    return hand_over_created_worktree(
+        context,
+        git_dir,
+        target,
+        registration,
+        compared_with,
+        told,
+        &Creation::Ordinary,
+    );
+}
+
+/// What:
+///  Put the merge's own creation evidence into the request before waking the service.
+/// Why:
+///  A clone's registration might disappear and a replacement may have its own valid removal identity.
+///  Reading its marker again to make the request would let the replacement answer for the earlier add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (creation.kind === 'clone') item.oid = cloneDigest(creation.binding)
+/// ```
+pub(crate) fn hand_over_created_worktree(
+    context: &GitContext,
+    git_dir: &Path,
+    target: &Path,
+    registration: &Path,
+    compared_with: Option<&Path>,
+    told: &dyn Fn(&GitContext, &Path) -> Result<(), String>,
+    creation: &Creation,
+) -> Result<WorkItem, String> {
     if !target.is_absolute() {
         return Err(format!(
             "the removal of {} names no absolute path",
@@ -415,7 +446,14 @@ pub fn hand_over_worktree_removal(
         ));
     }
     record_what_the_service_compares(registration, target, compared_with)?;
-    let item: WorkItem = worktree_removal_item(git_dir, target, registration);
+    let mut item: WorkItem = worktree_removal_item(git_dir, target, registration);
+    match creation {
+        Creation::Ordinary => {}
+        #[cfg(target_os = "linux")]
+        Creation::Clone(binding) => {
+            item.oid = crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::clone_digest(binding);
+        }
+    }
     enqueue(work_directory(git_dir).as_path(), &item)?;
     debug(
         TAG,

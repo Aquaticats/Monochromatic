@@ -239,10 +239,7 @@ pub(crate) fn remove_the_worktree_of(
             kept.said.as_slice(),
         );
     }
-    if !matches!(
-        creation_for_removal(&item.git_dir, &registration.admin, &target),
-        Some(Creation::Ordinary)
-    ) {
+    let Some(creation) = creation_for_removal(&item.git_dir, &registration.admin, &target) else {
         return keep_the_worktree(
             item,
             target.as_path(),
@@ -250,6 +247,14 @@ pub(crate) fn remove_the_worktree_of(
             UNVERIFIED_CREATION,
             kept.said.as_slice(),
         );
+    };
+    if !creation.matches_request(&item.oid) {
+        return Verdict::Skipped(String::from(
+            "the queued removal belongs to a different worktree creation, so this registration stays",
+        ));
+    }
+    if !matches!(creation, Creation::Ordinary) {
+        return Verdict::Skipped(String::from("a managed clone requires the ZFS removal"));
     }
     let source: Option<PathBuf> = compared_with_of(registration.admin.as_path());
     let look: SecondLook<'_> = SecondLook {

@@ -185,6 +185,38 @@ pub(crate) enum Creation {
     Clone(Box<BindingRecord>),
 }
 
+impl Creation {
+    /// What:
+    ///  Check the type of the request and, for a clone, the entire binding the merge authorized.
+    /// Why:
+    ///  A replacement can have its own current identity file beside the registration.
+    ///  Only the queued key survives independently of that folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return ordinary ? key.length === sha1Digits : key === cloneDigest(binding)
+    /// ```
+    pub(crate) fn matches_request(
+        &self,
+        key: &str,
+    ) -> bool {
+        use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::SHA1_HEX_LENGTH;
+        return match self {
+            Self::Ordinary => key.len() == SHA1_HEX_LENGTH,
+            #[cfg(target_os = "linux")]
+            Self::Clone(binding) => key == clone_digest(binding),
+        };
+    }
+}
+
+/// The same digest names a fresh clone in the registration and in the service queue.
+#[cfg(target_os = "linux")]
+pub(crate) fn clone_digest(binding: &BindingRecord) -> String {
+    use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal;
+    return bytes_as_hexadecimal(&sha256(&binding.encode()));
+}
+
 /// What:
 ///  A fixed length record of the complete, canonical binding, including this add's nonce.
 /// Why:
@@ -197,11 +229,7 @@ pub(crate) enum Creation {
 /// ```
 #[cfg(target_os = "linux")]
 fn clone_marker(binding: &BindingRecord) -> Vec<u8> {
-    use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
-    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::bytes_as_hexadecimal;
-
-    let digest = sha256(&binding.encode());
-    return format!("zfs-clone-v1 {}\n", bytes_as_hexadecimal(&digest)).into_bytes();
+    return format!("zfs-clone-v1 {}\n", clone_digest(binding)).into_bytes();
 }
 
 /// What:
