@@ -6,7 +6,7 @@ The owner said on 2026-11-01:
 "Delete .depot as a whole and update relevant docs.
 We've decided to not adopt depot after all."
 This decision is no longer in force and no Depot work proceeds under it;
-the body below is kept unchanged as the historical record.
+the body of this record is kept unchanged as the historical record.
 It was accepted on 2026-10-18 under `AGENTS.md` `DRR`:
 the user confirmed the revised rollout plan at `d94e50bec4` in Q7 and accepted this record,
 so implementation was permitted.

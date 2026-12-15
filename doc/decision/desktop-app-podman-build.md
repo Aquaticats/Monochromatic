@@ -15,6 +15,10 @@ Each mise task evaluates a `host_ok` predicate before dispatching:
 
 - music-player:
    `cargo` on PATH and `pkg-config --exists libpipewire-0.3 opus fontconfig freetype2`.
+  Note 2026-12-15T17:39:33-05:00:
+  the music-player predicate now probes only `libpipewire-0.3`,
+  `fontconfig` and `freetype2`;
+  libopus is not probed.
 - terminal:
    `cargo` and `zig` on PATH and `pkg-config --exists fontconfig freetype2`.
 
@@ -32,6 +36,11 @@ rpm-ostree:
 rpm-ostree install pipewire-devel opus-devel fontconfig-devel freetype-devel
 ```
 
+Note 2026-12-15T17:39:33-05:00:
+`opus-devel` is no longer required;
+the music-player build bundles libopus 1.6.1 through `opusic-sys`,
+so `rpm-ostree install pipewire-devel fontconfig-devel freetype-devel` is the current set.
+
 That set is the full host requirement,
 verified against both Containerfiles and both `Cargo.lock` files:
 
@@ -40,6 +49,10 @@ verified against both Containerfiles and both `Cargo.lock` files:
   `libpipewire-0.3.pc` / `libspa-0.2.pc`.
 - `opus-devel` (music-player):
    `audiopus_sys` resolves system opus through `opus.pc`.
+  Note 2026-12-15T17:39:33-05:00:
+  `opus` 0.4.0 depends on `opusic-sys`,
+  whose default `bundled` feature cmake-builds and statically links libopus 1.6.1,
+  so no `opus-devel` is needed.
 - `fontconfig-devel` (both):
    `yeslogic-fontconfig-sys` links system fontconfig.
 - `freetype-devel` (both):
@@ -87,6 +100,12 @@ Run both at once from the repository root with the monorepo glob:
 ```bash
 mise run '//package/desktop-app/...:verify:container'
 ```
+
+Note 2026-12-15T17:39:33-05:00:
+no `package/desktop-app` package exists;
+the two container verifications are:
+`mise run '//package/terminal/app:verify:container'`
+and `mise run '//package/music-player/desktop-app:verify:container'`.
 
 The host path uses the repo-wide mise toolchain (currently nightly Rust),
 while the container pins rustup stable,

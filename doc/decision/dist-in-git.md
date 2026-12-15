@@ -3,6 +3,10 @@
 Records the decision not to strip the `dist/` carve-out in `.gitignore` that allows the eight Claude Code plugins
 under `package/claude-code-plugin/` to ship their built bundles inside this repo.
 Future sessions consult this before re-proposing a clean-up of "dist in git" against this carve-out.
+Note 2026-12-15T17:39:33-05:00:
+the tracked tree now holds nine plugin directories with a `bundle/node/` subtree
+and 20 files under `bundle/`,
+and ten `.claude-plugin/plugin.json` manifests.
 
 This document is appended to,
 not rewritten.
@@ -101,6 +105,10 @@ and the standalone CLI bundles
 (`ccssh.js`,
 `ccsr.js`,
 `cctt.js`) that those plugins reference.
+Note 2026-12-15T17:39:33-05:00:
+the directory is `stop-reminder` (the marketplace entry is named `stop-reminders`),
+and `cost-dismissal` is another plugin directory with a `bundle/node/` subtree;
+the tracked tree holds nine bundle directories with 20 files under `bundle/node/`.
 
 Each plugin's `package.json` (verified at e.g. `package/claude-code-plugin/terminal-title/package.json:18`) depends on:
 
@@ -119,6 +127,9 @@ into a single self-contained file the consumer can run with plain Node.
 Keep the carve-out.
 Do not strip the committed `dist/` files for the eight Claude Code plugins.
 Do not introduce new committed `dist/` paths outside this carve-out without amending this document.
+Note 2026-12-15T17:39:33-05:00:
+the tree now holds nine plugin bundle directories,
+and the committed bundles live under `bundle/node/` since 2026-07-12.
 
 The decision applies only to plugins distributed through `.claude-plugin/marketplace.json`.
 All other packages (libraries,
@@ -144,7 +155,7 @@ without other costs:
 
 Every alternative trades one of those properties for fewer committed files.
 For an eight-plugin scope,
-the trade is not worth it (see "Rejected alternatives" below).
+the trade is not worth it (see the `Rejected alternatives` section).
 
 The cost the carve-out is paying is also bounded:
 
@@ -156,6 +167,10 @@ The cost the carve-out is paying is also bounded:
   with `.js` shims re-included because the global `*.js` rule would otherwise hide them.
 - The `session-start-housekeeping` plugin already cleans stale dist artifacts on session start,
   reducing the "forgot to rebuild" risk for the workspace's own consumption.
+
+Note 2026-12-15T17:39:33-05:00:
+the tree now holds 20 committed bundle files across nine plugins,
+under `bundle/node/` rather than `dist/`.
 
 ## Rejected alternatives
 
@@ -200,7 +215,7 @@ Rejected because:
 
 - The plugins' imports still resolve to workspace-only packages.
   Bun cannot pull `@monochromatic-dev/claude-code-plugin-source` out of thin air.
-  The same workspace-publishing or source-inlining problem from the previous alternative applies.
+  The same workspace-publishing or source-inlining problem from the `Source-only plugins with SessionStart-installs-dependencies` alternative applies.
 - Even if the imports resolved,
    every consumer would need Bun on `PATH`.
   The workspace itself now prefers Node,
@@ -274,6 +289,9 @@ Reconsider this decision only if at least one of the following becomes true:
 4. The committed `dist/` footprint grows past the eight-plugin scope (for example,
     by adding new plugin categories),
     and the carve-out starts catching files it should not.
+   Note 2026-12-15T17:39:33-05:00:
+   the tree now holds nine plugin bundle directories and ten plugin manifests,
+   so the plugin scope has grown past eight.
 5. A bug class emerges where stale committed dist drifts from source in ways that confuse contributors,
    despite the session-start-housekeeping cleanup.
 

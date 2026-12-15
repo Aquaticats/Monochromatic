@@ -55,6 +55,10 @@ not two:
    Unset gives bounded `numRuns` for the normal suite;
    a positive millisecond value gives effectively unbounded runs capped by `interruptAfterTimeLimit`,
    turning the same files into the deep campaign.
+  Note 2026-12-15T17:39:33-05:00:
+  that file became `package/file-enforcer/core/src/fuzz-budget-fixture.ts` on 2026-10-29 (`53525c50c6`),
+  and `package/file-enforcer/core` was deleted on 2026-10-31 (`e7b5130459`);
+  the fuzz-budget code is gone.
 - The `fuzz` mise task sets that variable and runs every property file.
 
 Supporting choices:
@@ -78,7 +82,7 @@ Supporting choices:
 - Example-based tests only.
    They pin known fixtures but miss the adversarial
   and boundary inputs that generative testing reaches;
-   the proto and null defects above had sat undetected behind passing example tests.
+   the proto and null defects described in the Context section had sat undetected behind passing example tests.
 - A separate `package/dev-script/file-enforcer.fuzz` package mirroring the Rust one.
    A cross-package consumer can only reach the public API,
    so the internal parsers would have to be promoted into `src/index.ts`,

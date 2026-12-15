@@ -27,7 +27,7 @@ Update (#386,
 engine swap):
 the extractor,
 Aho-Corasick gates,
-and hybrid dispatcher above were deleted in the #385 teardown;
+and hybrid dispatcher described in the Context section were deleted in the #385 teardown;
 the scanner now runs on the in-house `forbidden-regex` engine.
 The scanner-level fuzz suite was retargeted onto the surviving surfaces:
 the literal-to-verbose-dialect escaper (`fuzz_literal_roundtrip`),
@@ -46,6 +46,10 @@ and `line_matches` paths) moved to the engine's own sidecar at
 
 Use `cargo-fuzz` (libFuzzer backend) as the primary fuzzer for this package.
 Pin `cargo-fuzz` and a nightly Rust toolchain via mise (root `mise.no-env.toml`).
+Note 2026-12-15T17:39:33-05:00:
+`mise.no-env.toml` was removed on 2026-10-31 (`7bbe5719d5`);
+`cargo-fuzz` and the nightly Rust toolchain are pinned in `chromapm.plan.jsonc`
+and locked in `chromapm.lock.json`.
 Express the fuzz surface through a `fuzz_api` module behind a Cargo `fuzzing` feature;
 do not widen the production `pub` surface.
 
@@ -58,7 +62,7 @@ inside a bounded container.
 - `proptest`:
    a property-based testing framework using uniform random generation per type.
    It misses adversarial input shapes the way coverage-guided fuzzing finds them,
-   and the regression class above is exactly the kind of branch a uniform sampler will miss.
+   and the regression class described in the Context section is exactly the kind of branch a uniform sampler will miss.
    We may revisit
   if cargo-fuzz surfaces a fast deterministic invariant worth pulling into a normal `cargo test` run;
    until then `proptest` adds a second generator surface for no fuzzing gain.
