@@ -6509,3 +6509,41 @@ and what becomes of the issues that still hold,
 is the owner's to choose:
 the owner's bar for this review was "Everything",
 and the project's later sizing rules (`SZ1` to `SZ3` in `AGENTS.md`) give a state no run has met one sentence and no round.
+
+## The rest of the open issues, read at 2026-12-15T13:20:56-05:00
+
+Read by the same Claude Code session,
+from the files of thirteen more Pi rounds on the project's writer.
+Unapproved and non-final.
+This report cites no owner review.
+
+One round sorted the 144 review issues none of whose cited paths still stands
+([its file](../audit/the-open-review-issues-of-2026-10-31-whose-cited-paths-are-all-gone-sorted-2026-12-15.md)):
+
+- 112 went with code or text that was deleted or rewritten;
+- 17 stand at another path now;
+- 15 are about behaviour that may hold in a rewrite.
+
+Twelve rounds read the 1,134 open issues this review did not file,
+in parts of 95
+([their folder](../audit/open-issues-outside-the-review-of-2026-10-31-read-against-the-tree-2026-12-15/)).
+By the parts' own counts:
+
+- 904 still hold;
+- 214 no longer hold,
+  each with the commit or the present text that ended it;
+- 16 could not be told.
+
+The session checked every commit the fourteen files cite:
+184 strings resolve to a commit,
+and all 184 are on `main`.
+It did not check the verdicts one by one.
+The rounds differ in depth:
+one read its 95 issues in 32 turns and another took 130.
+
+So three groups could be closed with their evidence once the owner says so:
+the 214,
+the 112,
+and the share of the review's 3,615 that a whole pass finds ended.
+No issue was closed,
+commented on or relabelled.
