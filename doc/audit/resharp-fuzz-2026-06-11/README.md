@@ -6,39 +6,39 @@
 
 Findings from a fresh fuzz campaign against `ieviev/resharp` v0.6.12 (`3d4ddde`,
 tag `v0.6.12`) run on an Apple M1 (AArch64,
- NEON SIMD) host and a x86_64 (AVX2)
+NEON SIMD) host and a x86_64 (AVX2)
 host.
- The campaign was motivated by the SIMD divergence angle (resharp has
+The campaign was motivated by the SIMD divergence angle (resharp has
 distinct NEON and AVX2 code),
- but it also re-verified every 2026-06-04 finding
+but it also re-verified every 2026-06-04 finding
 and ran the coverage-guided and oracle lanes broadly.
- The developer stated that
+The developer stated that
 all 27 bugs from the 2026-06-04 campaign,
- "and some more,
+"and some more,
 " were fixed in
 v0.6.12;
- this campaign treats that claim as unverified and checks it.
+this campaign treats that claim as unverified and checks it.
 
 The weaker concurrent agent's output is quarantined under
 `doc/audit/bad-glm-resharp-fuzz-2026-06-10/` and should not be trusted (see its
 banner).
- Nothing here depends on it.
+Nothing here depends on it.
 
 ## Headline
 
 Thirteen findings on v0.6.12,
- but they are not all the same weight,
- and the
+but they are not all the same weight,
+and the
 honest split (established by cross-checking every minimal against the dotnet
 `resharp` reference,
- which is ieviev's other implementation of RE#) is the main
+which is ieviev's other implementation of RE#) is the main
 result.
- See `dotnet-adjudication.md` for the full table.
+See `dotnet-adjudication.md` for the full table.
 
 ### The load-bearing core (within the reference's supported subset)
 
 These hold without any external ground truth;
- the reference accepts the same
+the reference accepts the same
 pattern and either crashes-where-rust-crashes-not or agrees with rust's own
 contradicting query:
 
@@ -78,15 +78,15 @@ contradicting query:
 
 The dotnet reference REJECTS these construct classes at compile
 (lookaround-in-union,
- nested lookarounds,
- anchor-in-complement,
- `\b`/`\B` away
+nested lookarounds,
+anchor-in-complement,
+`\b`/`\B` away
 from word boundaries).
- rust is deliberately more permissive:
- its own
+rust is deliberately more permissive:
+its own
 `ensure_supported_rec` / `Compatibility::LookaroundUnion` guard
 (`resharp-engine/src/lib.rs:762,772`) accepts them,
- then the engine fails:
+then the engine fails:
 
 - `bug-11` (crash):
    a lookaround-in-union pattern rust's guard accepts,
@@ -112,43 +112,43 @@ from word boundaries).
 The `nulls`-slice analysis still cleanly separates bug-11 (forward-pass fault:
 reverse proposes a start the forward scan then refuses) from bug-12 (reverse-pass
 fault:
- the leftmost start is never proposed);
- that distinction is real,
- it just
+the leftmost start is never proposed);
+that distinction is real,
+it just
 sits inside the secondary class.
 
 The 06-04 re-verification stands on its own (`verification-2026-06-04.md`):
- the
+the
 "all fixed" claim does not hold -- the re-entrancy compile panic (BUG-1 -> bug-04)
 and the `find_anchored` leading-assertion bug (BUG-20 -> bug-02) are still live,
 only narrowed.
- bug-02/03 (oracle-found) were also re-confirmed byte-identical on
+bug-02/03 (oracle-found) were also re-confirmed byte-identical on
 the unmodified stock crate (`pristine-confirmation.md`).
 
 ## Root causes (this campaign)
 
 This is the detailed catalog;
- read it with the tier split in the Headline and in
+read it with the tier split in the Headline and in
 `dotnet-adjudication.md`.
- Load-bearing (within the dotnet reference's supported
+Load-bearing (within the dotnet reference's supported
 subset):
- arm-bug-01,
- bug-02,
- bug-03,
- bug-04,
- bug-05,
- bug-06,
- bug-09.
- Secondary
+arm-bug-01,
+bug-02,
+bug-03,
+bug-04,
+bug-05,
+bug-06,
+bug-09.
+Secondary
 (the reference rejects the pattern at compile;
- rust accepts and crashes or
+rust accepts and crashes or
 miscomputes):
- bug-07,
- bug-08,
- bug-10,
- bug-11,
- bug-12,
- bug-13.
+bug-07,
+bug-08,
+bug-10,
+bug-11,
+bug-12,
+bug-13.
 
 - `arm-bug-01` (soundness,
    SIMD path):
@@ -338,194 +338,194 @@ miscomputes):
 ## Method
 
 Four lanes,
- all on v0.6.12.
+all on v0.6.12.
 
 ### The SIMD differential (the headline oracle)
 
 `has_simd()` (`resharp-engine/src/simd/mod.rs:7`) is hardcoded `true` on aarch64,
 so the scalar fallback is never taken on the M1 in a stock build.
- There are
+There are
 exactly four `has_simd()` consult sites,
- and at each the SIMD branch is an
+and at each the SIMD branch is an
 acceleration whose scalar fallback is "no acceleration" (no reimplementation):
 forward literal/rare-byte prefilter (`prefix.rs:430`),
- reverse Teddy/anchored
+reverse Teddy/anchored
 prefix (`prefix.rs:796`),
- lazy-DFA skip table (`ldfa.rs:458`),
- bounded-DFA prefix
+lazy-DFA skip table (`ldfa.rs:458`),
+bounded-DFA prefix
 (`bdfa.rs:80`).
- So for the same (pattern,
- haystack,
- config),
- `is_match`,
+So for the same (pattern,
+haystack,
+config),
+`is_match`,
 `find_all`,
- `find_anchored` must be byte-identical with `has_simd()` true vs
+`find_anchored` must be byte-identical with `has_simd()` true vs
 false on the same machine;
- any divergence is an unambiguous accelerated-path bug,
+any divergence is an unambiguous accelerated-path bug,
 needing no external reference.
 
 The instrumented engine (`tools/resharp-instr`) exposes an atomic override
 (`instr_set_override`) and per-subsystem "prefilter actually built" counters
 (`instr_counters`) so a null result is reported as "tested N prefilter-active
 cases",
- never the vacuous "0 divergences over cases that built no prefilter".
- On
+never the vacuous "0 divergences over cases that built no prefilter".
+On
 the directed corpus,
- 99.2% of cases were prefilter-active,
- so the SIMD nulls are
+99.2% of cases were prefilter-active,
+so the SIMD nulls are
 meaningful.
- The single SIMD root cause (`arm-bug-01`) was confirmed identical on
+The single SIMD root cause (`arm-bug-01`) was confirmed identical on
 NEON and AVX2,
- proving it lives in the arch-independent `find_all` driver,
- not in
+proving it lives in the arch-independent `find_all` driver,
+not in
 `neon.rs`/the AVX2 intrinsics.
 
 ### Self-consistency and stream/anchored oracles
 
 For each pattern and a haystack battery,
- across all seven configs:
- BOUNDS,
+across all seven configs:
+BOUNDS,
 OVERLAP,
- INCONSIST,
- ANCHOR,
- plus FANINCONSIST (`find_anchored = Some` while
+INCONSIST,
+ANCHOR,
+plus FANINCONSIST (`find_anchored = Some` while
 `is_match = false`),
- FANDIFF,
- STREAMPHANTOM (`find_all` empty but `stream`
+FANDIFF,
+STREAMPHANTOM (`find_all` empty but `stream`
 non-empty),
- STREAMINCONSIST,
- and HARDDIFF (default vs hardened).
- These need no
+STREAMINCONSIST,
+and HARDDIFF (default vs hardened).
+These need no
 external reference.
- Over a 40k-pattern randomized adversarial corpus they
+Over a 40k-pattern randomized adversarial corpus they
 produced bug-02,
- bug-03,
- bug-07,
- and bug-08.
+bug-03,
+bug-07,
+and bug-08.
 
 ### Coverage-guided libFuzzer
 
 The three in-tree targets (`compile`,
- `match_invariants`,
- `diff_regex`) plus a
+`match_invariants`,
+`diff_regex`) plus a
 new `simd_diff` differential target (`tools/resharp-instr/fuzz`),
- with
+with
 AddressSanitizer.
- `diff_regex` produced ~120 inputs all hitting bug-04;
+`diff_regex` produced ~120 inputs all hitting bug-04;
 `match_invariants` produced bug-05;
- `compile` produced the bug-06 timeouts;
+`compile` produced the bug-06 timeouts;
 `simd_diff` produced arm-bug-01 on the M1.
 
 ### Lean position-level differential (the external-reference lane)
 
 The internal oracles above cannot catch a result that is self-consistent but
 positionally wrong.
- The 2026-06-04 Lean ground-truth pipeline (re2lean / gen_lean
+The 2026-06-04 Lean ground-truth pipeline (re2lean / gen_lean
 / diff_lean) was reconstructed AST-first:
- `tools/lean/gen_lean_ast.py` builds
+`tools/lean/gen_lean_ast.py` builds
 random RE ASTs and serializes each to BOTH a fully-parenthesized RE# string
 (rust) and a Lean `RE (BA Char)` term (Lean),
- removing parser-precedence risk by
+removing parser-precedence risk by
 construction.
- `llmatch` (leftmost-longest first match) is compared against rust
+`llmatch` (leftmost-longest first match) is compared against rust
 default-config `find_all(w)[0]`.
- Cases are tagged trust0 (faithful) or trust1
+Cases are tagged trust0 (faithful) or trust1
 (needs the dotnet adjudicator).
- `trust()` is context-aware:
- trust1 is assigned
+`trust()` is context-aware:
+trust1 is assigned
 for `^`/`$`/`\b`/`\B` anywhere,
- for `\A`/`\z` that appear INSIDE a complement or
+for `\A`/`\z` that appear INSIDE a complement or
 lookbehind (anchor-in-negative-context / lookbehind-of-anchor),
- and for any
+and for any
 lookbehind whose body contains a lookaround.
- `\A`/`\z` as bare positive
+`\A`/`\z` as bare positive
 assertions are faithful (`(?<!T)` / `(?!T)`) and stay trust0.
- This context rule
+This context rule
 matters:
- an earlier flat "all anchors are trust1" missed
+an earlier flat "all anchors are trust1" missed
 `((?<!(~(((?<!\d)))))))` (lookbehind-of-lookaround) as trust0,
- and a too-eager
+and a too-eager
 "all `\A`/`\z` are trust0" mis-promoted `a(~(\z))` (complement-of-anchor).
 
 Across the runs (first 1954-case run,
- then seeds 1001/2002/3003/4004 at depth<=5,
+then seeds 1001/2002/3003/4004 at depth<=5,
 then a focused intersection/lookaround round),
- EVERY trust0 disagreement reduces
+EVERY trust0 disagreement reduces
 to a known root cause:
- bug-11 (R1612),
- bug-12 (R2280),
- bug-13 (R48,
- R292,
- R2739),
+bug-11 (R1612),
+bug-12 (R2280),
+bug-13 (R48,
+R292,
+R2739),
 or bug-05 panics on new `_*(?!_)` / `((_)*)+(?!b)` / `\z`-in-complement triggers.
 The faithful region is exhausted in that sense;
- the systemic finding is that
+the systemic finding is that
 intersection with a zero-width operand (bug-13) is broad,
- recurring under many
+recurring under many
 surface forms.
- The focused round (3199 cases,
- the generation pass most biased
+The focused round (3199 cases,
+the generation pass most biased
 toward a 14th root cause) closed with `RUST_PANIC=0`,
- one trust0 phantom (R292,
+one trust0 phantom (R292,
 bug-13 form B),
- and nothing new.
- Full method,
- trust-class definition,
- and the
+and nothing new.
+Full method,
+trust-class definition,
+and the
 focus-round table are in `lean-differential.md`.
 
 Open frontier (NOT adjudicated):
- the trust1 complement-of-anchor cases
+the trust1 complement-of-anchor cases
 (`a(~(\z))` -> rust `[(0,1)]`,
- `b(~((c|\z)))` -> rust `1:2`) look like over-matches
+`b(~((c|\z)))` -> rust `1:2`) look like over-matches
 of the 2026-06-04 BUG-4 family (complement-of-end-anchor),
- but complement-of-anchor
+but complement-of-anchor
 is exactly where the Lean translation faithfulness is unestablished,
- so they need
+so they need
 the dotnet engine as a tie-breaker before being claimed as bugs;
- recorded here as
+recorded here as
 suspects,
- not findings.
- The Lean toolchain runs on the M1 (elan + cached mathlib
+not findings.
+The Lean toolchain runs on the M1 (elan + cached mathlib
 oleans);
- tooling under `tools/lean/` (`gen_lean_ast.py`,
- `diff_lean.py`,
+tooling under `tools/lean/` (`gen_lean_ast.py`,
+`diff_lean.py`,
 `leanrust`,
- `relprobe`,
- `nullsprobe`).
+`relprobe`,
+`nullsprobe`).
 
 ### ARM / x86 parity
 
 The Lean lane ran the rust side on x86,
- but every Lean-found bug lives in
+but every Lean-found bug lives in
 arch-independent code.
- bug-11/bug-12/bug-13 were rebuilt from pristine source on
+bug-11/bug-12/bug-13 were rebuilt from pristine source on
 the Apple M1 (aarch64) and reproduce byte-identically:
- bug-11 panics at
+bug-11 panics at
 `ldfa.rs:906`,
- bug-12 returns `[(2,2)]` for `((?!b)|ba)&(aa)?` on `"ab"`,
- bug-13
+bug-12 returns `[(2,2)]` for `((?!b)|ba)&(aa)?` on `"ab"`,
+bug-13
 returns `[(0,1),(1,1),(2,2)]` for `a?&(?=a)?` on `"ab"` -- the same as x86.
- This
+This
 is expected:
- they are in the lazy-DFA `ldfa.rs` driver,
- not the SIMD intrinsics.
+they are in the lazy-DFA `ldfa.rs` driver,
+not the SIMD intrinsics.
 arm-bug-01 remains the ONLY arch-specific finding (a SIMD-prefilter bug,
- and even
+and even
 it is identical on NEON and AVX2,
- so the defect is in the arch-independent driver
+so the defect is in the arch-independent driver
 that gates the prefilter).
- Net:
- the engine's correctness bugs are shared across
+Net:
+the engine's correctness bugs are shared across
 arches;
- the NEON vs AVX2 split surfaced one accelerator-gating bug,
- not a family.
+the NEON vs AVX2 split surfaced one accelerator-gating bug,
+not a family.
 
 ### 2026-06-04 re-verification
 
 Every 06-04 reproducer was rerun against v0.6.12 and classified fixed / live /
 rejected / perf.
- See `verification-2026-06-04.md`.
+See `verification-2026-06-04.md`.
 
 ## Reproducer tooling
 
@@ -559,24 +559,24 @@ All under `/tmp/agent` on the x86 host and mirrored to
 
 The Lean formalization (`~/Downloads/extended-regexes`) is the position-level
 ground-truth reference;
- the dotnet engine is a secondary cross-check only.
- Ten of
+the dotnet engine is a secondary cross-check only.
+Ten of
 the thirteen bugs rest on a same-engine internal inconsistency (SIMD on vs off,
 is_match vs find_all vs find_anchored vs stream,
- default vs hardened) or a panic,
+default vs hardened) or a panic,
 so they need no external oracle.
- bug-11,
- bug-12,
- and bug-13 are the exceptions by
+bug-11,
+bug-12,
+and bug-13 are the exceptions by
 design:
- bug-11's crash is engine-internal (a `debug_assert_ne!` the engine trips
+bug-11's crash is engine-internal (a `debug_assert_ne!` the engine trips
 on itself) with only its release-mode soundness read off Lean;
- bug-12 and bug-13
+bug-12 and bug-13
 have no crash at all,
- so their silent `find_all` soundness (a dropped match and a
+so their silent `find_all` soundness (a dropped match and a
 too-long match respectively) is established purely against the Lean ground truth,
 on trust0 anchor-free patterns where the translation is faithful.
- bug-11 and
+bug-11 and
 bug-12 were additionally confirmed with the `nulls`-slice instrument,
- which is
+which is
 engine-internal evidence of which pass (forward vs reverse) is at fault.

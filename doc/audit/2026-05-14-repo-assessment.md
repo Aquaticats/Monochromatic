@@ -21,13 +21,13 @@
 > `package/cli/terminal-exec` is now `package/terminal-exec/cli`.
 
 Date:
- 2026-05-15
+2026-05-15
 
 ## Scope
 
 This audit records the repository-wide assessment requested in the pi session.
 It is a static assessment,
- not a full validation pass.
+not a full validation pass.
 I did not run the full build or full test suite.
 
 Evidence sources:
@@ -83,22 +83,22 @@ Measured facts:
 
 The repository is a mature TypeScript monorepo with strong local tooling,
 strict conventions,
- extensive troubleshooting memory,
- and active dependency governance.
+extensive troubleshooting memory,
+and active dependency governance.
 Its strongest areas are local developer workflow,
- source-level dependency audit practice,
+source-level dependency audit practice,
 custom lint enforcement,
- and documentation of tool failures.
+and documentation of tool failures.
 
 The main weakness is the GitHub automation boundary.
 The workflows I read cover forbidden-string scanning,
- publishing,
- OpenSSF Scorecard,
+publishing,
+OpenSSF Scorecard,
 and Claude-assisted workflows,
- but I found no general workflow that runs the normal
+but I found no general workflow that runs the normal
 build,
- lint,
- and test tasks on pull requests.
+lint,
+and test tasks on pull requests.
 That means local quality gates are stronger than remote enforcement.
 
 ## Tooling and workflow
@@ -208,11 +208,11 @@ Measured code-quality signals from TypeScript scans under `package/**/*.ts`:
    including fixtures and plugin examples.
 
 These counts include tests,
- fixtures,
- generated files,
- and justified exceptions.
+fixtures,
+generated files,
+and justified exceptions.
 They should be treated as audit targets,
- not automatic defects.
+not automatic defects.
 
 ## Tests and verification
 

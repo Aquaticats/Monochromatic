@@ -6,24 +6,24 @@
 
 New live soundness bug found by the self-consistency lane and minimized by
 `anchored_probe`/`trig`.
- `find_anchored` returns a wrong span for patterns shaped
+`find_anchored` returns a wrong span for patterns shaped
 like a union of end anchors concatenated with an end anchor.
- `find_all` and
+`find_all` and
 `is_match` are correct on the same pattern,
- so the defect is isolated to the
+so the defect is isolated to the
 `find_anchored` forward-scan path.
 
 Verified on resharp 0.6.13 (== HEAD `f0ce60a` engine code),
- on both x86_64 (AVX2)
+on both x86_64 (AVX2)
 and Apple M1 (AArch64,
- NEON),
- byte-identical,
- so it is arch-independent.
+NEON),
+byte-identical,
+so it is arch-independent.
 
 ## Symptom
 
 Minimal trigger:
- `(\z|$)$`.
+`(\z|$)$`.
 
 ```text
 /(\z|$)$/  (UnicodeMode::Ascii and Default, multiline on by default)
@@ -34,15 +34,15 @@ Minimal trigger:
 ```
 
 `(\z|$)$` is a concatenation of zero-width assertions only;
- it cannot consume a
+it cannot consume a
 byte,
- so every match is zero-width.
- `find_all` reflects this correctly (all spans
+so every match is zero-width.
+`find_all` reflects this correctly (all spans
 are `(k,k)`).
- `find_anchored` is documented as "the longest match anchored at
+`find_anchored` is documented as "the longest match anchored at
 offset 0",
- which for `"\n"` is the zero-width `(0,0)`.
- Instead:
+which for `"\n"` is the zero-width `(0,0)`.
+Instead:
 
 - on `"\n"` it returns `Some(0,1)`,
    a phantom width-1 span that consumes `\n`,
@@ -52,20 +52,20 @@ offset 0",
   that `find_all` reports.
 
 Both forms contradict `find_all` directly,
- so the bug is self-evident from
+so the bug is self-evident from
 internal inconsistency;
- no external oracle is required to adjudicate it.
- It is
+no external oracle is required to adjudicate it.
+It is
 the 2026-06-11 bug-02 (find_anchored phantom leading zero-width) and bug-10
 (find_anchored non-maximal span vs find_all) family,
- narrowed but not eliminated.
+narrowed but not eliminated.
 
 ## Trigger boundary
 
 From `trig` (UnicodeMode:
 :
 Ascii;
- Default identical):
+Default identical):
 
 ```text
 (\z|$)$    BUG       ($|\z)$   BUG       (\z|$)\z   BUG       (\z|$)$$  BUG
@@ -76,21 +76,21 @@ Ascii;
 ```
 
 The trigger is specific:
- a union whose branches are BOTH end anchors
+a union whose branches are BOTH end anchors
 (`\z`/`$`,
- which lower to the END nodeid and an end lookahead),
- concatenated with
+which lower to the END nodeid and an end lookahead),
+concatenated with
 a following end anchor (`$`,
- `\z`,
- or `$$`).
- Removing the union (`($)$`),
- removing
+`\z`,
+or `$$`).
+Removing the union (`($)$`),
+removing
 the trailing anchor (`(\z|$)`),
- replacing the trailing anchor with a byte class
+replacing the trailing anchor with a byte class
 (`(\z|$)[a]`),
- or writing the anchor as an explicit lookahead (`((?=\z)|$)$`) all
+or writing the anchor as an explicit lookahead (`((?=\z)|$)$`) all
 make it correct.
- Putting a literal in the union (`(a|$)$`) is rejected at compile,
+Putting a literal in the union (`(a|$)$`) is rejected at compile,
 not mis-answered.
 
 ## Root cause
@@ -117,52 +117,52 @@ pub fn find_anchored(&self, input: &[u8]) -> Result<Option<Match>, Error> {
 ```
 
 When the pattern has no lookbehind (`has_lb == false`,
- true here:
- `$`/`\z` lower
+true here:
+`$`/`\z` lower
 to END / end-lookahead,
- not lookbehind),
- `find_anchored` delegates to
+not lookbehind),
+`find_anchored` delegates to
 `scan_fwd_optional(b, 0, input)` and wraps the returned end as `Match{start:0,end}`.
 For the `(\z|$)$` derivative structure this forward optional scan computes the
 wrong end:
- it returns `Some(1)` (a width leak past the satisfied zero-width
+it returns `Some(1)` (a width leak past the satisfied zero-width
 assertion) on `"\n"`,
- and `None` (start-nullability not detected) on `"\na"`.
- The
+and `None` (start-nullability not detected) on `"\na"`.
+The
 `find_all` path uses a different enumeration with correct zero-width seeding (the
 `eba778c` NO_END work),
- which is why `find_all` is right while `find_anchored` is
+which is why `find_all` is right while `find_anchored` is
 wrong.
- The fix surface is the `scan_fwd_optional` start-nullability/zero-width
+The fix surface is the `scan_fwd_optional` start-nullability/zero-width
 handling for unions of anchors,
- or making `find_anchored` delegate to the
+or making `find_anchored` delegate to the
 `find_all` leftmost-at-0 result (as an earlier `fb82174` revision did before
 `f12ff0b` switched to the reject-lb form).
 
 ## Adjudication and severity
 
 Real bug,
- tier "asserted-contract / internal-inconsistency" (see
+tier "asserted-contract / internal-inconsistency" (see
 `method-and-oracles.md`).
- The pattern is inside the supported subset (no
+The pattern is inside the supported subset (no
 lookbehind;
- `find_anchored` accepts the query rather than returning
+`find_anchored` accepts the query rather than returning
 `UnsupportedPattern`).
- `find_all` and `is_match` are correct,
- so a consumer using
+`find_all` and `is_match` are correct,
+so a consumer using
 those (the `forbidden-strings` scanner uses `find_all`) is unaffected;
- the impact
+the impact
 is confined to direct `find_anchored` users.
- It is nonetheless a soundness defect
+It is nonetheless a soundness defect
 in a documented production API:
- it both invents a span that is not in the language
+it both invents a span that is not in the language
 and drops a span that is.
 
 Note the inconsistency in `find_anchored`'s own restriction policy:
- it returns
+it returns
 `UnsupportedPattern` for `^`-bearing patterns (because `^` lowers to a lookbehind)
 yet silently mis-answers the analogous `$`/`\z` shape.
- Either correct handling or a
+Either correct handling or a
 matching rejection would resolve it.
 
 ## Reproduce
@@ -177,11 +177,11 @@ cargo run --release --bin trig             # trigger-boundary minimization
 
 Minimal fix prototyped and verified (defer anchor-bearing patterns to `find_all`;
 passes the full upstream suite,
- 279/0),
- and the upstream-filing 6-constraint check
+279/0),
+and the upstream-filing 6-constraint check
 plus the additive-comment draft for the duplicate (open issue #22) live in
 `doc/troubleshooting/resharp-end-anchor-cross-api.md` with the patch in
 `doc/troubleshooting/resharp-end-anchor-cross-api.patch`.
- Not yet posted:
- filing
+Not yet posted:
+filing
 is an outward action requiring explicit authorization.

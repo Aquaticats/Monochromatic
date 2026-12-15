@@ -6,19 +6,19 @@
 
 This inventories every construct resharp-rust rejects at compile time that a user
 might reasonably expect to work,
- with a recommendation for each.
- The user asked
+with a recommendation for each.
+The user asked
 for this so the limits can be discussed with ieviev,
- on the premise that some
+on the premise that some
 "intentional" limits are really just features that have not been implemented yet.
 
 ## Method and reference
 
 The arbiter of "is this construct meaningful" is the verified Lean formalization
 in `~/Downloads/extended-regexes` (the reference).
- Its regular-expression algebra
+Its regular-expression algebra
 (`Regex/Definitions.lean`,
- the `RE` inductive type) is exactly:
+the `RE` inductive type) is exactly:
 
 ```text
 ε, Pred, Alternation (⋓), Intersection (⋒), Concatenation (⬝), Star (*),
@@ -27,29 +27,29 @@ Negation (~), Lookahead (?=), Lookbehind (?<=), NegLookahead (?!), NegLookbehind
 
 A construct that is expressible in this algebra is semantically well-defined in
 the reference,
- so a resharp-rust limit on it is an implementation or architecture
+so a resharp-rust limit on it is an implementation or architecture
 gap,
- not a semantic impossibility.
- A construct outside the algebra (anything that
+not a semantic impossibility.
+A construct outside the algebra (anything that
 needs backtracking or non-regular power) is fundamental to the leftmost-longest
 automaton model and the limit is correct.
 
 The dotnet engine (`ieviev/resharp-dotnet`) is not a reference.
- It is another
+It is another
 implementation to look at,
- and it has its own defects,
- so its behaviour is
+and it has its own defects,
+so its behaviour is
 reported below only as a secondary data point,
- never as the standard.
+never as the standard.
 
 Each limit was reproduced on the pristine engine `/tmp/agent/repro` and traced to
 its source.
- `REJECT` means `Regex::with_options` returns an error.
+`REJECT` means `Regex::with_options` returns an error.
 
 ## Group A: fundamental to the leftmost-longest model (keep rejected)
 
 These constructs are not in the reference algebra.
- Rejecting them is correct.
+Rejecting them is correct.
 
 ### Lazy quantifiers
 
@@ -123,9 +123,9 @@ These constructs are not in the reference algebra.
 ## Group B: expressible in the reference, limited by the engine (candidates to implement)
 
 These constructs are first-class in the reference algebra,
- so the limits are
+so the limits are
 implementation or architecture gaps.
- These are the ones most likely to be "not
+These are the ones most likely to be "not
 done yet" rather than "cannot be done.
 "
 

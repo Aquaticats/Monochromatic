@@ -50,31 +50,31 @@ repro --pair "$(printf '%s' '(|(?<=[a-z])b)' | xxd -p | tr -d '\n')" "$(printf '
 ## Observed behaviour
 
 `(|(?<=[a-z])b)` is `(empty | (?<=[a-z])b)`.
- On `"b"` the second branch needs a
+On `"b"` the second branch needs a
 letter immediately before offset 0;
- there is none,
- so that branch cannot match at
+there is none,
+so that branch cannot match at
 offset 0 and the only match there is the empty branch,
- a zero-width match.
- resharp
+a zero-width match.
+resharp
 instead returns the span `0:1`,
- the length of the second branch,
- as if the
+the length of the second branch,
+as if the
 lookbehind held.
- The same pattern on `"xb"` is handled correctly (`0:0` then
+The same pattern on `"xb"` is handled correctly (`0:0` then
 `1:2`),
- because at offset 1 the lookbehind genuinely holds;
- only the
+because at offset 1 the lookbehind genuinely holds;
+only the
 start-of-input position,
- where the gate must reject the longer branch,
- is wrong.
+where the gate must reject the longer branch,
+is wrong.
 
 ## Expected behaviour
 
 Leftmost-longest still has to honour the lookbehind.
- The longest legal match at
+The longest legal match at
 offset 0 is the empty branch,
- so `find_all`'s first span is `0:0`.
+so `find_all`'s first span is `0:0`.
 
 ## Why this is a real bug, two independent confirmations
 
@@ -105,7 +105,7 @@ offset 0 is the empty branch,
 
 The trigger needs a nullable or empty sibling branch next to a branch that begins
 with a lookbehind.
- A non-nullable sibling does not trigger it.
+A non-nullable sibling does not trigger it.
 
 ```text
 trigger (find_all takes the longer span, dropping the lookbehind):
@@ -127,11 +127,11 @@ not a trigger:
 `find_all`'s longest-end search from a start position does not re-apply the
 lookbehind that gates the longer branch when a nullable sibling branch has already
 made that position a valid match origin.
- The engine finds the longest reachable
+The engine finds the longest reachable
 end (here offset 1,
- via the `b` literal) without enforcing that the path reaching
+via the `b` literal) without enforcing that the path reaching
 it satisfies its lookbehind.
- The lookbehind and lookahead node handling lives
+The lookbehind and lookahead node handling lives
 around `resharp-engine/src/engine.rs:128` (`Kind::Lookahead | Kind::Lookbehind`);
 the exact longest-end site that skips the gate is not yet pinned.
 

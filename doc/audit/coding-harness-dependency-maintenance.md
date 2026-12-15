@@ -5,7 +5,7 @@
 > Use `~/temp/agent` for current work.
 
 Last updated:
- 2026-06-24.
+2026-06-24.
 
 ## Purpose
 
@@ -16,8 +16,8 @@ and whether that changes `pi`'s standing as a coding harness.
 Keep dependency hygiene separate from overall harness quality.
 This file is the live handover for continuing the audit.
 Update it whenever evidence,
- conclusions,
- or next steps change.
+conclusions,
+or next steps change.
 
 ## Candidate repositories
 

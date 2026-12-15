@@ -7,23 +7,23 @@
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
 Evaluation of [fallow.tools](https://docs.fallow.tools),
- an MIT-licensed
+an MIT-licensed
 codebase-intelligence CLI for TypeScript and JavaScript that surfaces unused code,
 duplication,
- complexity,
- and architecture issues.
+complexity,
+and architecture issues.
 The fallow CLI ships under the `fallow` npm package.
 Run as a multi-pass experiment on `main` (commit `c3e12b9d`) on 2026-04-28
 across four invocation modes (default,
- with `fallow init` config,
+with `fallow init` config,
 with a hand-tuned `.fallowrc.json`,
- and with a file-enforcer-generated
+and with a file-enforcer-generated
 `.fallowrc.json` from the prototype on branch `fallow-wrap-prototype`).
 
 ## TL;DR
 
 Fallow is worth adopting locally as a periodic audit tool,
- **not** as an
+**not** as an
 auto-cleanup or always-on linter.
 
 - Bare `bunx fallow` against this monorepo reports **2344 dead-code issues** and
@@ -81,10 +81,10 @@ Four invocation modes:
      and merges discovered entries into the static base
 
 Each pass was captured under `/tmp/fallow-out/`.
- The fallow source was
+The fallow source was
 cloned at `/tmp/fallow-clone/fallow` and inspected for plugin behavior:
 specifically `crates/core/src/plugins/tsdown.rs`,
- which constrains the
+which constrains the
 built-in tsdown plugin to match the bare `tsdown.config.{ts,js,cjs,mjs}`
 filename and not the variant filenames this repo uses.
 
@@ -92,7 +92,7 @@ The tool installed cleanly via `bunx` after setting `BUN_TMPDIR` and `BUN_INSTAL
 A persistent warning across all runs flagged a glob containing `${{`
 (an unparsed GitHub Actions expression in some workflow file the entry-point
 detector reads as TypeScript).
- Harmless but noted.
+Harmless but noted.
 
 ## Headline numbers
 
@@ -191,7 +191,7 @@ These resolve today via root hoisting or transitive dependencies.
 
 (The original 2026-04-28 audit listed eighteen packages including the now-removed
 ESLint and Vite toolchains.
- Those have been deleted from the workspace and are
+Those have been deleted from the workspace and are
 no longer findings.
 )
 
@@ -199,20 +199,20 @@ no longer findings.
 
 Real findings (9) in editord LSP code:
 `DiagnosticStore.update`,
- `DiagnosticStore.delete`,
+`DiagnosticStore.delete`,
 `LspClient.{initialized,shutdown,dead}`,
- `LspPool.resolveAll`,
+`LspPool.resolveAll`,
 `DirWatcher.{watchDir,suppressPath,close}`.
 These are public methods,
- not `#private` syntax,
- so oxlint's
+not `#private` syntax,
+so oxlint's
 `no-unused-private-class-members` does not catch them.
 
 ### Circular dependency
 
 `package/module/es/src/path/find-monorepo-root.ts` imports `dirname` from
 `package/module/es/src/path/index.ts`,
- which re-exports `find-monorepo-root.ts`.
+which re-exports `find-monorepo-root.ts`.
 The cycle is **already documented and accepted** in source via
 `// oxlint-disable-next-line import/no-cycle -- barrel re-export cycle;
 dirname is fully initialized before findMiseMonorepoRoot runs`.
@@ -235,27 +235,27 @@ const CONFIG_PATTERNS: &[&str] = &["tsdown.config.{ts,js,cjs,mjs}"];
 ```
 
 This monorepo's convention;
- documented in `CLAUDE.md`:
- splits bundle
+documented in `CLAUDE.md`:
+splits bundle
 targets into `tsdown.client.config.ts` and `tsdown.node.config.ts` per package.
 The plugin does not match those filenames,
- so it does not parse them
+so it does not parse them
 to discover declared `entry` arrays.
 
 The prototype closes this gap with a generator in `file-enforcer.config.ts`
 that globs all `package/*/*/tsdown.*.config.ts`,
- extracts each config's
+extracts each config's
 `entry` array,
- and merges discovered paths into the fallow config.
+and merges discovered paths into the fallow config.
 For configs that re-export the shared base
 (`export { default } from '@monochromatic-dev/config-tsdown/.node.ts';`),
 the generator infers the entry from which base is re-exported
 (`.client.ts` -> `src/client.ts`,
- others -> `src/index.ts`,
+others -> `src/index.ts`,
 matching `package/config/tsdown/src/index*.ts`).
 
 20 of the 29 tsdown configs in this repo are re-export style;
- the other 9
+the other 9
 declare literal `entry` arrays.
 
 ### Test fixtures are flagged as unused exports by default
@@ -264,22 +264,22 @@ declare literal `entry` arrays.
 `package/test-fixture/oxlint-tsdoc/src/{valid,invalid}/*.ts` exist
 specifically to be linted by tests.
 The prototype config disables `unused-exports`,
- `unused-files`,
+`unused-files`,
 `unused-types`,
- and `duplicate-exports` for `package/test-fixture/**`.
+and `duplicate-exports` for `package/test-fixture/**`.
 
 ### Barrel re-exports across the type-system folder structure
 
 `package/module/es/src/types/...` has hundreds of `index.ts` files in a
 deeply nested signature-encoding folder structure.
 Names like `from`,
- `is`,
- `type`,
- `string`,
- `negative` appear in many barrel
+`is`,
+`type`,
+`string`,
+`negative` appear in many barrel
 files because the structure is the point.
 The prototype config disables `unused-exports`,
- `unused-files`,
+`unused-files`,
 and `duplicate-exports` for that subtree.
 
 ### TS-extension imports are unresolvable to fallow
@@ -291,11 +291,11 @@ import type { ... } from '../../../protocol.ts';
 ```
 
 The target file exists,
- but fallow's resolver treats the explicit `.ts`
+but fallow's resolver treats the explicit `.ts`
 extension as a miss.
- TypeScript 5+,
- Bun,
- and Node ESM all accept this form;
+TypeScript 5+,
+Bun,
+and Node ESM all accept this form;
 it is the project's preferred import style per `CLAUDE.md`.
 The prototype config sets `"unresolved-imports": "off"` rule-wide,
 matching oxc's documented decision to decline `import/no-unresolved`
@@ -305,41 +305,41 @@ as inherently noisy.
 
 Per-package `mise.toml` files declare task entries like
 `run = "bun src/abort.ts"`.
- The 8 files in `package/runtime-error/bun/src/*.ts`
+The 8 files in `package/runtime-error/bun/src/*.ts`
 are flagged as unused because nothing imports them as modules and no
 tsdown config or `package.json` field references them;
- the only references
+the only references
 are in the package's `mise.toml`.
 The prototype handles the root `mise.toml` by adding `**/src/cli.ts` as a
 catchall entry,
- but does not parse package-level `mise.toml` files.
+but does not parse package-level `mise.toml` files.
 Closing this gap would extend the generator to scan every
 `package/*/*/mise.toml` for `bun <path>` invocations,
- a future iteration.
+a future iteration.
 
 ### Bare `tsdown.config.ts` files
 
 Resolved 2026-05-09:
- every per-package config now uses
+every per-package config now uses
 `tsdown.<platform>.config.ts`,
- so the false-positive class described below
+so the false-positive class described below
 no longer applies.
- The historical finding is preserved for context.
+The historical finding is preserved for context.
 
 A few packages have `tsdown.config.ts` (no `.client` / `.node` infix).
 Fallow's built-in tsdown plugin should handle these natively per its
 source code,
- but they appear in unused-files findings,
- indicating the
+but they appear in unused-files findings,
+indicating the
 plugin does not activate per-package in this monorepo.
- Cause not yet
+Cause not yet
 investigated;
- treated as residual noise.
+treated as residual noise.
 
 ## Generator integration via file-enforcer
 
 The prototype lives on branch `fallow-wrap-prototype`.
- It extends the
+It extends the
 existing `file-enforcer.config.ts` with two functions:
 
 - `extractTsdownEntries(source)`:
@@ -355,7 +355,7 @@ existing `file-enforcer.config.ts` with two functions:
 `generateFallowConfig()` runs alongside the existing `CLAUDE.md` / `mise.toml`
 generators when `bun file-enforcer.config.ts` or `mise run sync:files` is
 invoked.
- Adding new packages or new `tsdown.*.config.ts` files automatically
+Adding new packages or new `tsdown.*.config.ts` files automatically
 updates `.fallowrc.json` on the next sync run.
 
 The static base in `generateFallowConfig()` includes:
@@ -427,11 +427,11 @@ Limitations of the regex-based extractor:
 ## Recommendation
 
 Adopt locally as a periodic audit tool,
- with the current 744 findings
+with the current 744 findings
 baselined as accepted.
 
 This repo does not run CI or PR review,
- so the integration is local-only.
+so the integration is local-only.
 Recommended shape:
 
 - Land the prototype on `fallow-wrap-prototype`:
@@ -554,9 +554,9 @@ Suggested cleanup sequence after adoption:
     ```
 
 After step 6,
- the baselines shrink and future audit runs surface a smaller
+the baselines shrink and future audit runs surface a smaller
 noise floor,
- which makes new findings stand out faster.
+which makes new findings stand out faster.
 
 ## Notes for re-running
 
@@ -579,7 +579,7 @@ BUN_TMPDIR=/tmp BUN_INSTALL="$HOME/.bun" bunx fallow --summary
 
 The fallow source is at `/tmp/fallow-clone/fallow` for inspecting plugin
 patterns.
- The schema for `.fallowrc.json` is at
+The schema for `.fallowrc.json` is at
 `https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json`,
 referenced as `$schema` in the generated config.
 

@@ -48,8 +48,8 @@ Generated 2026-05-09 from a mechanical sweep of the 83 packages under `package/`
 
 This audit covers behaviorally equivalent code or config copies (DRY).
 Structural drift across same-class files (package naming,
- README headings,
- version fields,
+README headings,
+version fields,
 `private` field presence) is already covered by [the consistency audit](consistency.md);
 findings are not duplicated here.
 
@@ -94,76 +94,76 @@ Excluded by construction:
 ## Methodology
 
 Per category,
- files were enumerated,
- hashed with `sha256sum`,
- and bucketed by hash to find
+files were enumerated,
+hashed with `sha256sum`,
+and bucketed by hash to find
 exact byte-level duplicates.
- Near-duplicates were sampled and diffed pairwise.
+Near-duplicates were sampled and diffed pairwise.
 For source-level duplication,
- `rg` queries enumerated function definitions,
- type aliases,
+`rg` queries enumerated function definitions,
+type aliases,
 const declarations,
- regex patterns,
- and shared filenames;
- the most-frequent occurrences
+regex patterns,
+and shared filenames;
+the most-frequent occurrences
 were inspected line by line.
 
 The "Reusable utilities awaiting extraction" section was generated separately:
 candidate function names were enumerated by utility-shape patterns
 (`format*`,
- `parse*`,
- `escape*`,
- `normalize*`,
- `encode*`,
- `decode*`,
- `is*`,
+`parse*`,
+`escape*`,
+`normalize*`,
+`encode*`,
+`decode*`,
+`is*`,
 `require*`,
- `ensure*`,
- `truncate*`,
- `chunk*`,
- etc.),
- occurrence counts captured,
+`ensure*`,
+`truncate*`,
+`chunk*`,
+etc.),
+occurrence counts captured,
 and each candidate's body inspected to confirm primitive-in / primitive-out shape
 and absence of package-specific dependencies.
- The current `module/es` taxonomy
+The current `module/es` taxonomy
 (via `find package/module/es/src -type d`) was checked first so candidates already
 covered by an existing export were excluded.
 
 Every finding cites file paths and where applicable line numbers,
- so claims can be
+so claims can be
 verified by opening the file.
- Numeric counts in headings are exact occurrence counts at
+Numeric counts in headings are exact occurrence counts at
 audit time,
- not estimates.
+not estimates.
 
 ## Findings
 
 The findings are grouped:
- build configuration first,
- then large structural duplication
+build configuration first,
+then large structural duplication
 (package forks),
- then function-level duplication,
- type-level duplication,
- constant-level
+then function-level duplication,
+type-level duplication,
+constant-level
 duplication,
- file-template duplication,
- and miscellaneous patterns.
+file-template duplication,
+and miscellaneous patterns.
 
 ### Build configuration
 
 #### Three packages declare per-platform mise tasks without matching config files
 
 Resolved 2026-05-09:
- each package's bare `tsdown.config.ts` was renamed to the
+each package's bare `tsdown.config.ts` was renamed to the
 platform-suffixed form matching its declared mise tasks.
 `package/module/hyperscript/` now has `tsdown.browser.config.ts` only;
 `package/figma/{kiwi,penpot}/` now have both `tsdown.browser.config.ts` and
 `tsdown.node.config.ts`.
- `dist/final/{neutral,node}/` populates accordingly.
+`dist/final/{neutral,node}/` populates accordingly.
 
 `mise.toml` files in three packages declare `build:js:browser` and/or `build:js:node`
 task children whose root templates pass `--config tsdown.<platform>.config.ts`,
- but the
+but the
 matching config file does not exist on disk:
 
 - `package/module/hyperscript/mise.toml` declares `build:js:browser`;
@@ -177,26 +177,26 @@ matching config file does not exist on disk:
    only `tsdown.config.ts` is present
 
 Empirical effect (verified by inspecting `dist/final/`):
- each contains only `neutral/`
+each contains only `neutral/`
 and `types/`,
- never `node/` or `browser/`.
- The declared task names misrepresent what the
+never `node/` or `browser/`.
+The declared task names misrepresent what the
 build produces.
 
 Suggested resolution:
- drop the unused per-platform task children from the three
+drop the unused per-platform task children from the three
 `mise.toml` files,
- or add the matching suffixed config files if the per-platform output
+or add the matching suffixed config files if the per-platform output
 is wanted.
 
 #### Seven webapp packages each ship a near-identical `tsdown.client.config.ts`
 
 `tsdown.client.config.ts` appears in seven packages as a thin override of
 `@monochromatic-dev/config-tsdown/.client.ts`.
- Two are byte-identical
+Two are byte-identical
 (`package/webapp-productivity/rss/tsdown.client.config.ts` and
 `package/webapp-search/exa-search/tsdown.client.config.ts`);
- the remaining five differ
+the remaining five differ
 only in their `entry` arrays:
 
 - `package/webapp-productivity/done/tsdown.client.config.ts`
@@ -208,12 +208,12 @@ only in their `entry` arrays:
 - `package/webapp-content/messages-demo/tsdown.client.config.ts`
 
 Suggested resolution:
- this is the third structural duplication of the same shape
+this is the third structural duplication of the same shape
 (`tsdown.browser.config.ts`,
- `tsdown.node.config.ts`,
- `tsdown.client.config.ts`).
+`tsdown.node.config.ts`,
+`tsdown.client.config.ts`).
 Out of scope for a single fix,
- but worth noting that the per-package one-liner pattern
+but worth noting that the per-package one-liner pattern
 multiplies linearly with package count.
 
 ### Major package forks
@@ -221,12 +221,12 @@ multiplies linearly with package count.
 #### `webapp-productivity/done` and `webapp-productivity/done-postcss` are intentional forks
 
 Status:
- superseded.
- The two packages share **52 of 67 / 79 source file paths** (relative
+superseded.
+The two packages share **52 of 67 / 79 source file paths** (relative
 paths after stripping the package prefix),
- but the duplication is intentional and kept
+but the duplication is intentional and kept
 by design for side-by-side CSS framework comparison;
- see the package READMEs.
+see the package READMEs.
 
 Of those 52:
 
@@ -258,18 +258,18 @@ Examples of near-twins (line counts then diff line counts):
    12-line diff
 
 Resolution:
- not consolidated.
- `done` is canonical (h-css).
- `done-postcss` is kept as a
+not consolidated.
+`done` is canonical (h-css).
+`done-postcss` is kept as a
 PostCSS `@apply` reference;
- future variants (`done-tailwind`,
- `done-vanilla-extract`,
- etc.)
+future variants (`done-tailwind`,
+`done-vanilla-extract`,
+etc.)
 may join it.
- The earlier suggestion to extract a `done-shared/` package was rejected
+The earlier suggestion to extract a `done-shared/` package was rejected
 because the comparison only works while each variant carries its own full implementation
 of the surfaces being compared.
- The non-CSS overlap is the cost of keeping the comparison
+The non-CSS overlap is the cost of keeping the comparison
 honest at full-app scale.
 
 #### `pi/terminal-title` and `claude-code-plugin/source/handler/terminal-title` are forks
@@ -302,15 +302,15 @@ Functions duplicated across both forks:
    `truncate`
 
 Suggested resolution:
- extract the formatter and title-builder into a new
+extract the formatter and title-builder into a new
 `package/module/terminal-title-core/` package with a runtime-agnostic public API.
 Both consumers wrap it with their respective hook adapter.
 
 #### Four `webapp-forge/stress/scenarios/*.ts` files share a scenario shell
 
 The four scenarios (`force-push.ts`,
- `wide-service.ts`,
- `hot-repo.ts`,
+`wide-service.ts`,
+`hot-repo.ts`,
 `bursty-comment.ts`) each declare:
 
 - `const DEFAULT_BURST_EVENTS = <number>;`
@@ -320,14 +320,14 @@ The four scenarios (`force-push.ts`,
    same shape)
 
 Suggested resolution:
- lift the constants and the `readConfig` shape into
+lift the constants and the `readConfig` shape into
 `package/webapp-forge/stress/src/scenarios/shared.ts` (which already exists).
 
 #### Four single-page-app `build.ts` files duplicate the inline-bundling shell
 
 These files all use the same shape (`PACKAGE_DIR -> dist/final/index.html` with inlined
 JS+CSS),
- differing only in package name and the specific assets bundled:
+differing only in package name and the specific assets bundled:
 
 - `package/webapp-edu/paper2vn/src/build.ts` (90 lines)
 - `package/webapp-productivity/syllable-break-demo/src/build.ts` (76 lines)
@@ -337,7 +337,7 @@ JS+CSS),
 
 `paper2vn` and `syllable-break-demo` differ by only 69 lines of diff out of 90/76 lines
 total:
- roughly 70% of `build.ts` is structural copy-paste between them.
+roughly 70% of `build.ts` is structural copy-paste between them.
 
 All four declare:
 
@@ -345,19 +345,19 @@ All four declare:
 - A leading `console.error('[<name>] building...')` log
 
 Suggested resolution:
- extract a `build-single-page-app(...)` helper into
+extract a `build-single-page-app(...)` helper into
 `package/build-tool/css/` or a new sibling `package/build-tool/inline-html/`.
 
 #### Six `paper2vn` screen modules each redefine `mount(root)` with the same signature
 
 `package/webapp-edu/paper2vn/src/client/screens/{menu,saves,log,settings,lecture,select-topic}.ts`
 each declare `function mount(root: HTMLElement,): void`.
- The bodies are screen-specific,
+The bodies are screen-specific,
 but the entry-point pattern (a single `mount` per screen) is duplicated six times.
 
 Suggested resolution:
- factor a `Screen` interface and a registration table;
- each module
+factor a `Screen` interface and a registration table;
+each module
 exports a `Screen` value rather than a free function.
 
 ### Function-level duplication
@@ -373,13 +373,13 @@ Verbatim 12-line bodies (one variant uses env only):
 - `package/desktop-daemon/editord/src/server/index.ts` (env-only variant)
 
 Each parses `--port=` from `process.argv` (via `getArgumentValue`),
- falls back to
+falls back to
 `process.env.PORT`,
- and finally to `DEFAULT_PORT`.
+and finally to `DEFAULT_PORT`.
 
 Suggested home:
- `package/module/es/src/path/` already hosts cross-package helpers;
- add
+`package/module/es/src/path/` already hosts cross-package helpers;
+add
 `package/module/es/src/server/resolve-port.ts` (or similar).
 
 #### `getArgumentValue` (or `getFlag`) is reimplemented in five files
@@ -393,26 +393,26 @@ helper that scans `process.argv` for `--name=value`:
 - `package/webapp-content/messages-demo/src/lib/args.ts`
 
 A fifth file,
- `package/webapp-forge/stress/src/scenarios/shared.ts:getFlag`,
+`package/webapp-forge/stress/src/scenarios/shared.ts:getFlag`,
 declares the same logic under a different name (`getFlag` instead of
 `getArgumentValue`).
 
 The `lib/args.ts` docblocks even cite each other as "mirrors",
- showing the duplication
+showing the duplication
 is acknowledged.
- Three of the four packages use `@optique` elsewhere for richer CLI
+Three of the four packages use `@optique` elsewhere for richer CLI
 parsing,
- so this single helper exists only because no shared module hosts it.
+so this single helper exists only because no shared module hosts it.
 
 Notable:
- `webapp-forge/stress` and `webapp-forge/server` are sibling packages under
+`webapp-forge/stress` and `webapp-forge/server` are sibling packages under
 `webapp-forge/`.
- The fact that `stress/src/scenarios/shared.ts` already exists as a
+The fact that `stress/src/scenarios/shared.ts` already exists as a
 local extraction but `webapp-forge/server` does not import from it shows the
 within-`webapp-forge/` boundary is itself porous.
 
 Suggested home:
- `package/module/es/src/cli/get-argument-value.ts`.
+`package/module/es/src/cli/get-argument-value.ts`.
 
 #### `requireParam` is reimplemented in four files
 
@@ -424,8 +424,8 @@ Suggested home:
 Each takes a `URLPattern.exec` result and throws if a named group is missing.
 
 Suggested home:
- a small `package/module/es/src/web/` route helper,
- since the function
+a small `package/module/es/src/web/` route helper,
+since the function
 is HTTP-route-agnostic.
 
 #### `isRecord` is reimplemented in six files
@@ -445,7 +445,7 @@ Shape B (also rules out arrays):
 - `package/webapp-content/messages-demo/src/server/api/drafts.ts`
 
 Suggested home:
- `package/module/es/src/types/t object/` already houses similar guards;
+`package/module/es/src/types/t object/` already houses similar guards;
 add `is-record.ts` as a public export.
 
 #### `stringField` is reimplemented in four files
@@ -459,12 +459,12 @@ string:
 - `package/webapp-content/messages-demo/src/server/api/drafts.ts`
 
 Suggested home:
- `package/module/es/src/types/t object/`.
+`package/module/es/src/types/t object/`.
 
 #### `parseStringArray` is reimplemented in four files
 
 Two shapes (one parses JSON-encoded strings,
- one validates `unknown` input):
+one validates `unknown` input):
 
 - `package/webapp-productivity/done/src/server/api/task-validation.ts`
 - `package/webapp-productivity/done/src/lib/db/task-mapping.ts`
@@ -472,19 +472,19 @@ Two shapes (one parses JSON-encoded strings,
 - `package/webapp-productivity/done-h-css-test/src/lib/db/tasks-helpers.ts`
 
 Suggested resolution:
- hoist the validation form into `task-validation` shared with
+hoist the validation form into `task-validation` shared with
 `done-h-css-test`;
- hoist the JSON-decode form into the shared `lib/db/`.
+hoist the JSON-decode form into the shared `lib/db/`.
 
 #### `escapeHtml` is reimplemented in three files
 
 Resolved 2026-05-09:
- both consumer copies were deleted;
- the
+both consumer copies were deleted;
+the
 `messages-demo` export had no importers,
- and `ssg-test/client/search.ts` now
+and `ssg-test/client/search.ts` now
 imports `escapeHtml` from `@monochromatic-dev/module-hyperscript/ts`.
- Only the
+Only the
 canonical source remains.
 
 - `package/module/hyperscript/src/html/index.ts:escapeHtml` (canonical)
@@ -492,18 +492,18 @@ canonical source remains.
 - `package/ssg/aquati.cat/src/client/search.ts:escapeHtml`
 
 Each replaces `&`,
- `<`,
- `>`,
- `"` with their HTML entities.
+`<`,
+`>`,
+`"` with their HTML entities.
 
 Suggested resolution:
- import from `@monochromatic-dev/module-hyperscript/ts` (the
+import from `@monochromatic-dev/module-hyperscript/ts` (the
 canonical source) in the two consumers.
 
 #### `renderPage` is reimplemented in seven files
 
 The signature varies,
- but each returns an HTML document around app-specific content:
+but each returns an HTML document around app-specific content:
 
 - `package/webapp-content/messages-demo/src/server/pages/_layout.ts`
 - `package/webapp-edu/paper2vn/src/page.ts`
@@ -514,7 +514,7 @@ The signature varies,
 - `package/webapp-productivity/done/src/server/pages/layout.ts`
 
 Suggested resolution:
- extract a `renderHtmlShell({title, body, ...})` helper into
+extract a `renderHtmlShell({title, body, ...})` helper into
 `package/module/hyperscript/` or a new `package/module/html-shell/`.
 
 #### `jsonResponse` is reimplemented in three files
@@ -526,10 +526,10 @@ Each wraps `Response.json(payload, { status })`:
 - `package/webapp-productivity/done-h-css-test/src/server/api/tasks.ts:jsonResponse`
 
 Suggested resolution:
- hoist into `package/module/es/src/web/json-response.ts`.
- Note that
+hoist into `package/module/es/src/web/json-response.ts`.
+Note that
 the wrapper itself is one line;
- the duplication exists because each module wants
+the duplication exists because each module wants
 `HTTP_OK` as a default and inlines a fresh constant declaration too.
 
 #### `buildHeader` is reimplemented in four files (with different signatures)
@@ -540,8 +540,8 @@ the wrapper itself is one line;
 - `package/webapp-productivity/done/src/client/components/side-drawer-nav.ts:buildHeader`
 
 The two `done` forks share a signature;
- the others diverge.
- Listed for completeness;
+the others diverge.
+Listed for completeness;
 this is more "name collision" than DRY violation.
 
 #### `resolveDatabasePath` / `normalizeDatabasePath` / `ensureDatabaseDirectoryExists` triple is reimplemented in four files
@@ -554,12 +554,12 @@ Each `lib/db.ts` (or equivalent) defines all three of these with the same signat
 - `package/webapp-content/messages-demo/src/lib/db.ts`
 
 The three functions together form a complete database-path bootstrap routine.
- With the
+With the
 current spread,
- every webapp that needs a SQLite path reinvents the path resolution.
+every webapp that needs a SQLite path reinvents the path resolution.
 
 Suggested resolution:
- extract a `resolveSqliteDatabase({ defaultPath })` helper into
+extract a `resolveSqliteDatabase({ defaultPath })` helper into
 `package/module/es/` or a new `package/module/sqlite-bootstrap/`.
 
 #### `runMigrations` is reimplemented in three files
@@ -570,11 +570,11 @@ Suggested resolution:
 
 Each iterates a list of SQL statements and runs them sequentially against a
 `Database` instance.
- The migration content differs per app;
- the runner is generic.
+The migration content differs per app;
+the runner is generic.
 
 Suggested resolution:
- factor a `runMigrations(database, migrations)` helper into the
+factor a `runMigrations(database, migrations)` helper into the
 SQLite-bootstrap module proposed above.
 
 #### `completeTask` and `openTask` duplicated across the `done` fork
@@ -591,35 +591,35 @@ These collapse if the `done` fork is consolidated (see fork finding above).
 #### `findRepoRoot` in ssg-test reimplements `findMiseMonorepoRoot`
 
 Resolved 2026-05-09:
- `git-dates.ts` now imports `findMiseMonorepoRoot` from
+`git-dates.ts` now imports `findMiseMonorepoRoot` from
 `@monochromatic-dev/module-es/find-monorepo-root`.
- The local `findRepoRoot`
+The local `findRepoRoot`
 function,
- its `cachedRepoRoot` cache,
- and the `access`/`dirname`/`join`
+its `cachedRepoRoot` cache,
+and the `access`/`dirname`/`join`
 imports were deleted;
- the latent ostree bug is fixed by using the shared
+the latent ostree bug is fixed by using the shared
 helper's normalization.
 
 `package/ssg/aquati.cat/src/lib/git-dates.ts:56` defines `findRepoRoot()`
 walking up looking for `.git`.
- `package/module/es/src/path/find-monorepo-root.ts:199`
+`package/module/es/src/path/find-monorepo-root.ts:199`
 already exports `findMiseMonorepoRoot` walking up looking for `mise.toml` containing
 `[monorepo]`,
- plus normalizes `/home/...` to `/var/home/...` for Fedora ostree.
+plus normalizes `/home/...` to `/var/home/...` for Fedora ostree.
 
 The semantic distinction (`.git` vs `mise.toml`) is not exploited and the ostree
 normalization is missing from `findRepoRoot`,
- which is a latent bug under ostree.
+which is a latent bug under ostree.
 
 Suggested resolution:
- import `findMiseMonorepoRoot` from
+import `findMiseMonorepoRoot` from
 `@monochromatic-dev/module-es/find-monorepo-root` in `git-dates.ts`.
 
 #### Six `mount(root)` screen functions in paper2vn
 
 Already covered as part of the paper2vn fork finding;
- listing here for completeness in
+listing here for completeness in
 the function-level section.
 
 #### `which(name)` reimplemented in two files in `cli/terminal-exec`
@@ -628,22 +628,22 @@ the function-level section.
 - `package/cli/terminal-exec/src/windows.ts:which`
 
 Both return the absolute path of the named binary or `null`.
- The two implementations
+The two implementations
 likely differ by Windows-specific PATHEXT handling.
 
 Suggested resolution:
- keep the platform-specific copy if needed but expose a single
+keep the platform-specific copy if needed but expose a single
 public entry point that dispatches;
- otherwise consolidate.
+otherwise consolidate.
 
 ### Type-level duplication
 
 #### `Logger` declared with two different shapes
 
 Resolved 2026-05-09:
- `ssg-test/src/lib/types.ts` now re-exports `Logger`
+`ssg-test/src/lib/types.ts` now re-exports `Logger`
 from `@monochromatic-dev/module-logger/types`;
- the `ReturnType<typeof tagged>`
+the `ReturnType<typeof tagged>`
 alias and the `tagged` import were removed.
 
 - `package/module/logger/src/types.ts:6` (canonical,
@@ -651,13 +651,13 @@ alias and the `tagged` import were removed.
 - `package/ssg/aquati.cat/src/lib/types.ts` (`ReturnType<typeof tagged>`)
 
 Suggested resolution:
- replace the `ReturnType<typeof tagged>` with a direct import.
+replace the `ReturnType<typeof tagged>` with a direct import.
 
 #### `CommandResult` declared locally in ssg-test
 
 Resolved 2026-05-10:
- folded into the `nano-spawn` migration.
- The
+folded into the `nano-spawn` migration.
+The
 local type now reads `type CommandResult = Pick<Result, 'stdout' | 'stderr'>`
 with `Result` imported from `nano-spawn`.
 
@@ -665,7 +665,7 @@ with `Result` imported from `nano-spawn`.
 `{ stdout, stderr }` type matching the public type returned by `nano-spawn`.
 
 Suggested resolution:
- switch to `nano-spawn` and import its result type.
+switch to `nano-spawn` and import its result type.
 
 #### `ChatMessage` type declared in five places
 
@@ -676,13 +676,13 @@ Suggested resolution:
 - `package/desktop-daemon/hall-monitor/src/analyze.ts`
 
 Each represents an OpenAI-compatible message envelope with `role` and `content`.
- Five
+Five
 implementations track to four different LLM client patterns.
 
 Suggested resolution:
- a `package/module/llm-type/` package or a section in
+a `package/module/llm-type/` package or a section in
 `package/module/es/src/types/`.
- Useful given the recurring openai/anthropic/openrouter
+Useful given the recurring openai/anthropic/openrouter
 client pattern.
 
 #### `ChatCompletionResponse` type declared in four places
@@ -693,7 +693,7 @@ client pattern.
 - `package/module/image-diff/src/describe.ts`
 
 Same justification as `ChatMessage`.
- The two `done`-fork copies fold into the fork
+The two `done`-fork copies fold into the fork
 consolidation.
 
 #### `JsonRpcRequest`, `JsonRpcNotification`, `JsonRpcResponse` declared in two packages
@@ -702,11 +702,11 @@ consolidation.
 - `package/desktop-daemon/editord/src/server/lsp/json-rpc-encode.ts` (used by LSP)
 
 Both protocols use JSON-RPC 2.0 wire format;
- the type definitions are the same
+the type definitions are the same
 substring.
 
 Suggested resolution:
- extract `package/module/json-rpc/` (or place under
+extract `package/module/json-rpc/` (or place under
 `package/module/es/src/protocol/json-rpc/`).
 
 #### `BlockerSummary` declared in six places (done fork)
@@ -719,7 +719,7 @@ Suggested resolution:
 - `package/webapp-productivity/done/src/client/components/task-detail-types.ts`
 
 Three copies per fork.
- Folds into the fork consolidation.
+Folds into the fork consolidation.
 
 #### `RenderResult` declared in four places
 
@@ -729,9 +729,9 @@ Three copies per fork.
 - `package/webapp-productivity/done-h-css-test/src/client/components/task-detail-render.ts`
 
 The two webapp-forge copies are intra-package;
- the two done copies fold into the fork
+the two done copies fold into the fork
 consolidation.
- Two intra-package webapp-forge copies should be unified directly.
+Two intra-package webapp-forge copies should be unified directly.
 
 #### `AutofillResult` declared in four places
 
@@ -741,7 +741,7 @@ consolidation.
 - `package/webapp-productivity/done-h-css-test/src/client/components/task-detail-types.ts`
 
 Two pairs (server-side and client-side type for the same payload).
- Folds into the
+Folds into the
 fork consolidation.
 
 #### `Translations`, `RootTranslation`, `TranslationFunctions` declared in two packages
@@ -752,8 +752,8 @@ fork consolidation.
 Two consumers of `typesafe-i18n` each declare the same wrapper triple.
 
 Suggested resolution:
- extract a `package/module/typesafe-i18n-types/` package,
- or
+extract a `package/module/typesafe-i18n-types/` package,
+or
 expose the types from a single existing helper module.
 
 #### `HighlightGroup` type and `HIGHLIGHT_GROUPS` array declared in three packages
@@ -764,23 +764,23 @@ expose the types from a single existing helper module.
 
 The first two share a 7-entry list (`keyword, string, comment, number, type, function,
 property`).
- The third has 10 entries (extra:
- `heading, link, emphasis`).
+The third has 10 entries (extra:
+`heading, link, emphasis`).
 
 Each cited the others in its docblock as the inspiration.
- The first two are
+The first two are
 byte-near-identical;
- they should share the export.
+they should share the export.
 
 Suggested resolution:
- extract a `package/module/highlight-groups/` package exporting a
+extract a `package/module/highlight-groups/` package exporting a
 configurable group set (or two presets).
 
 #### `TaskStatus`, `TaskPriority`, `TaskComplexity`, `TaskRow`, `TaskCreateInput`, `TaskUpdateInput`, `TaskCardOptions` declared in `done` fork
 
 Each appears in `package/webapp-productivity/done/src/lib/types.ts` (or
 `task-card-render.ts`) and the corresponding paths under `done-h-css-test/`.
- All fold
+All fold
 into the fork consolidation.
 
 #### `LayoutOptions` declared in two places
@@ -795,7 +795,7 @@ Folds into the fork consolidation.
 #### Seven `claude-code-plugin/<plugin>/src/index.ts` files duplicate the same shell
 
 Each plugin entry-point file is 26 to 38 lines,
- follows the same template:
+follows the same template:
 
 ```ts
 #!/usr/bin/env bun
@@ -816,27 +816,27 @@ Files:
 - `package/claude-code-plugin/session-start-housekeeping/src/index.ts` (36 lines)
 
 Per-file diff is ~12 lines (handler name in 4 imports,
- command alias in the example
+command alias in the example
 JSON,
- plugin description in the docblock).
- Most of the file is repeated docblock
+plugin description in the docblock).
+Most of the file is repeated docblock
 (`@example` JSON config,
- `@module`).
+`@module`).
 
 The runtime `runHookPlugin` already centralizes the dispatch logic;
- the shells exist
+the shells exist
 only because each marketplace-installable plugin needs its own `dist/final/node/index.mjs`
 output.
- So the duplication is per-build-target,
- not per-feature.
+So the duplication is per-build-target,
+not per-feature.
 
 Suggested resolution:
- a `dev-script/file-enforcer` rule that generates the seven
+a `dev-script/file-enforcer` rule that generates the seven
 `index.ts` files from a single template plus a per-plugin manifest (handler name,
 command alias,
- hook event,
- description).
- The shells then exist as generated files (like
+hook event,
+description).
+The shells then exist as generated files (like
 `mise.toml` is generated from `mise.no-env.toml`) and drift between them becomes
 mechanical.
 
@@ -845,9 +845,9 @@ mechanical.
 Both `package/mcp/nvim/` and `package/mcp/mvm/` declare
 `@monochromatic-dev/mcp-stdio` as a workspace dependency and import server-side helpers
 (`defineTool`,
- `runStdioServer`,
- etc.) from it.
- No JSON-RPC plumbing is reimplemented
+`runStdioServer`,
+etc.) from it.
+No JSON-RPC plumbing is reimplemented
 inside the consumer packages.
 
 Listed as a positive finding (already-shared category) so the next audit does not flag
@@ -856,7 +856,7 @@ the three MCP packages for duplication.
 #### `JsonRpcRequest`/`JsonRpcNotification`/`JsonRpcResponse` duplicated between mcp/stdio and editord/lsp
 
 Already covered in the type-level section.
- The JSON-RPC base could host this triple
+The JSON-RPC base could host this triple
 (or a `package/module/json-rpc-types/` package) so that LSP code can also consume the
 shared definitions instead of redeclaring them.
 
@@ -896,23 +896,23 @@ The TROUBLESHOOTING.
    distinct.
 
 No duplicates among TROUBLESHOOTING files at the file level.
- Listed as a positive
+Listed as a positive
 finding so the next audit does not re-flag the prefix similarity.
 
 #### TODO.performance is a navigation index
 
 `TODO.performance.md` is a navigation hub linking to six area-specific files:
 build,
- bundle,
- caching,
- infrastructure,
- runtime,
- monitoring.
- Each child file has a
+bundle,
+caching,
+infrastructure,
+runtime,
+monitoring.
+Each child file has a
 distinct topic;
- the duplication is only in the heading conventions
+the duplication is only in the heading conventions
 (`# X Performance Todo` / `## Y Optimization`) which is structural,
- not behavioral.
+not behavioral.
 Listed as a positive finding.
 
 ### Numeric and string constant duplication
@@ -950,10 +950,10 @@ The single value `1_000` (one second in milliseconds) is redeclared as a named c
 - `package/webapp-productivity/done/src/client/lib/format-tracked-time.ts`
 
 Suggested home:
- a `package/module/es/src/time/units.ts` exporting `MS_PER_SECOND`,
+a `package/module/es/src/time/units.ts` exporting `MS_PER_SECOND`,
 `SECONDS_PER_MINUTE`,
- `MINUTES_PER_HOUR`,
- `HOURS_PER_DAY`.
+`MINUTES_PER_HOUR`,
+`HOURS_PER_DAY`.
 
 #### `DECIMAL_RADIX = 10` declared in 15 files
 
@@ -976,7 +976,7 @@ Used as the second argument to `Number.parseInt`:
 - `package/webapp-productivity/done/src/server.ts`
 
 Suggested home:
- `package/module/es/src/types/t string/t parse-int/`.
+`package/module/es/src/types/t string/t parse-int/`.
 
 #### `SECONDS_PER_MINUTE = 60` declared in 10 files
 
@@ -996,7 +996,7 @@ Folds into the proposed `time/units.ts` module.
 #### `FULL_PERCENT = 100` declared in 10 files (all in done-h-css-test)
 
 All 10 are inside `package/webapp-productivity/done-h-css-test/src/client/`,
- mostly in
+mostly in
 component style modules:
 
 - `client/styles-utilities.ts`
@@ -1007,23 +1007,23 @@ component style modules:
 - `client/components/section-heading.ts`
 
 A single import from a sibling module would dedupe all 10.
- The cause is the project
+The cause is the project
 convention "magic literals as named const (exception:
- -2 through 2)":
- each style file
+-2 through 2)":
+each style file
 imports from the module-hyperscript CSS helpers but cannot import a const from a sibling
 without a circular import in some cases,
- so each file declares its own.
+so each file declares its own.
 
 Suggested home:
- a `package/webapp-productivity/done-h-css-test/src/client/constants.ts`
+a `package/webapp-productivity/done-h-css-test/src/client/constants.ts`
 local module,
- or hoist into `module-hyperscript`.
+or hoist into `module-hyperscript`.
 
 #### `BYTES_PER_KIB = 1_024` declared under five names in 13 files
 
 Already in scope.
- Names:
+Names:
 
 - `BYTES_PER_KIB` (6):
    `runtime-error/bun/src/oom.ts`,
@@ -1042,7 +1042,7 @@ Already in scope.
    `test-fixture/file-enforcer-perf/src/validate-benchmarks.ts`
 
 Suggested home:
- `package/module/es/src/types/t number/t bytes/`.
+`package/module/es/src/types/t number/t bytes/`.
 
 #### `HEX_RADIX = 16` declared in 7 files
 
@@ -1084,11 +1084,11 @@ Folds into the proposed `time/units.ts` module.
 - `package/desktop-daemon/editord/src/client/binary-viewer/media.styles.ts` (HALF only)
 
 These are forced by the project rule "compose fractional values from -2 to 2".
- The
+The
 constants themselves can still be exported once.
 
 Suggested home:
- `package/module/es/src/types/t number/t fraction/`.
+`package/module/es/src/types/t number/t fraction/`.
 
 #### HTTP status code constants declared across at least four files
 
@@ -1105,7 +1105,7 @@ docblocks ("Mirrors the pattern from
 `package/webapp-content/messages-demo/src/lib/http.ts`").
 
 Suggested home:
- `package/module/es/src/web/http-status.ts`.
+`package/module/es/src/web/http-status.ts`.
 
 #### `DEFAULT_PORT` declared in 8 packages with 4 different values
 
@@ -1127,15 +1127,15 @@ Suggested home:
    4112
 
 Four packages use the same default (3000) and would collide if running together.
- The
+The
 overlap is undocumented and a likely UX bug.
 
 Suggested resolution:
- a port-allocation document or registry.
- For DRY purposes,
- no
+a port-allocation document or registry.
+For DRY purposes,
+no
 shared module is needed;
- the constant is per-app by design.
+the constant is per-app by design.
 
 #### `DEFAULT_DATABASE_PATH` declared in 5 files
 
@@ -1161,7 +1161,7 @@ else changes.
   server/api/import}.ts`
 
 Six files in one package each declare the same constant.
- A single
+A single
 `messages-demo/src/lib/preview.ts` would dedupe.
 
 #### `REPO_SEED_FACTOR = 1_000_000` declared in 4 files (all in webapp-forge)
@@ -1170,7 +1170,7 @@ Six files in one package each declare the same constant.
 - `package/webapp-forge/seed/src/{dataset, generate}.ts`
 
 Suggested home:
- `package/webapp-forge/seed/src/lib/constants.ts` (a single shared
+`package/webapp-forge/seed/src/lib/constants.ts` (a single shared
 constants module across the seed and stress sibling packages).
 
 #### `DEFAULT_BURST_DURATION_MS = 1_000` declared in all 4 stress scenarios
@@ -1179,18 +1179,18 @@ constants module across the seed and stress sibling packages).
   bursty-comment}.ts`
 
 Same value,
- same name;
- folds into the stress-scenarios shared shell finding.
+same name;
+folds into the stress-scenarios shared shell finding.
 
 #### `STYLES` const declared in 23 places
 
 23 files declare `const STYLES = [...]` or `const STYLES = $({...})`.
- These are mostly
+These are mostly
 in `desktop-daemon/editord/src/client/` and `webapp-productivity/done-h-css-test/`.
 Each is intra-package and represents a per-component style block,
- so this is a name
+so this is a name
 collision,
- not a DRY violation.
+not a DRY violation.
 
 Listed for completeness so the next audit does not re-flag it.
 
@@ -1206,13 +1206,13 @@ Listed for completeness so the next audit does not re-flag it.
    `1.6`
 
 Same name,
- different values.
- Worth surfacing as a probable copy-paste bug:
- the first
+different values.
+Worth surfacing as a probable copy-paste bug:
+the first
 two compose to 1.5,
- the third to 0.25,
- the fourth to 1.6.
- Either the value or the name
+the third to 0.25,
+the fourth to 1.6.
+Either the value or the name
 is wrong in at least two of the four.
 
 #### `TOUCH_TARGET` declared with mixed values in 3 files
@@ -1225,8 +1225,8 @@ is wrong in at least two of the four.
    `3` (exported)
 
 Two values match;
- one is the same value composed from primitives.
- Should converge on a
+one is the same value composed from primitives.
+Should converge on a
 single export.
 
 #### `DEBOUNCE_MS` declared with three different values in 4 files
@@ -1245,14 +1245,14 @@ or copy-paste drift.
   completion/completion-popup, hover/hover-popup}.ts`
 
 Three of four use `4`;
- one uses `8`.
- Should converge on a single per-popup constants
+one uses `8`.
+Should converge on a single per-popup constants
 module.
 
 #### `FONT_WEIGHT_NORMAL = 400` and `FOCUS_OFFSET = -(1/2/2/2)` declared 3+ times in done-h-css-test
 
 `FONT_WEIGHT_NORMAL` appears in three component style files;
- `FOCUS_OFFSET` in four.
+`FOCUS_OFFSET` in four.
 Both are intra-package and would dedupe via a `client/style-tokens.ts` import.
 
 ### File-template duplication
@@ -1266,7 +1266,7 @@ Both are intra-package and would dedupe via a `client/style-tokens.ts` import.
 
 Each contains the same `getArgumentValue` (already noted) plus identical companion
 helpers (`hasArgument`).
- The docblocks self-acknowledge the duplication.
+The docblocks self-acknowledge the duplication.
 
 #### `lib/http.ts` files in two webapps duplicate the same module
 
@@ -1274,7 +1274,7 @@ helpers (`hasArgument`).
 - `package/webapp-content/messages-demo/src/lib/http.ts`
 
 Both define the same 7 HTTP status code constants.
- The second file's docblock cites
+The second file's docblock cites
 the first as the pattern source.
 
 #### `lib/db.ts` files in three webapps duplicate the same bootstrap
@@ -1284,10 +1284,10 @@ the first as the pattern source.
 - `package/webapp-content/messages-demo/src/lib/db.ts` (165 lines)
 
 Each defines `DEFAULT_DATABASE_PATH`,
- `normalizeDatabasePath`,
- `resolveDatabasePath`,
+`normalizeDatabasePath`,
+`resolveDatabasePath`,
 `ensureDatabaseDirectoryExists`,
- plus the `Database` instance constructor.
+plus the `Database` instance constructor.
 
 #### `env.d.ts` files: 4 byte-identical copies plus 5 distinct ones
 
@@ -1305,17 +1305,17 @@ Distinct (each declares its own `process.env` and asset modules):
 - `package/typeface/aquaticat/src/env.d.ts`
 
 Suggested resolution:
- extract the `*.css` declaration into a shared
+extract the `*.css` declaration into a shared
 `@monochromatic-dev/config-typescript/env.d.ts` that downstream consumers
 `/// <reference types="@monochromatic-dev/config-typescript/env" />`.
- The distinct
+The distinct
 `env.d.ts` files keep their package-specific `process.env` extensions.
 
 #### Identical `devDependencies` blocks across 26 packages (3 shapes)
 
 Shape A `{ config-tsdown, config-typescript, @types/bun }` (11 packages):
 `backup-path, inference-canary-viewer, paper2vn, cli/git`,
- plus all 7
+plus all 7
 `claude-code-plugin/*` (excluding `source` itself).
 
 Shape B `{ config-typescript, @types/bun }` (9 packages):
@@ -1328,16 +1328,16 @@ Shape C `{ config-typescript, module-test, @types/bun }` (6 packages):
 claude-code-plugin/source`.
 
 Version pins (`workspace:*`,
- `catalog:`) are also identical.
+`catalog:`) are also identical.
 
 Resolution path is not obvious:
- pnpm has no "default devDependencies" mechanism.
- The
+pnpm has no "default devDependencies" mechanism.
+The
 catalog already deduplicates version pins.
- A generator script (in
+A generator script (in
 `package/dev-script/file-enforcer/`) could enforce one of the three shapes per package
 type,
- but this is informational rather than actionable today.
+but this is informational rather than actionable today.
 
 #### Vendored copy of `pi-coding-agent` helpers in morph-compact
 
@@ -1346,24 +1346,24 @@ type,
 
 The file's own docblock declares the duplication explicit and intentional (avoiding a
 heavy transitive runtime closure including AWS Bedrock SDK,
- chalk,
- marked,
+chalk,
+marked,
 cli-highlight).
- Listed for completeness so future audits do not re-flag it.
+Listed for completeness so future audits do not re-flag it.
 
 The maintenance cost is real:
- when upstream changes either function,
- the vendored copy
+when upstream changes either function,
+the vendored copy
 must be updated by hand.
- Worth tracking in
+Worth tracking in
 [`TROUBLESHOOTING.pi-safeguard.md`](../troubleshooting/pi-safeguard.md).
 
 ### Self-acknowledged inline copies
 
 These findings are duplications where the file's own docblock cites the source.
- Each
+Each
 one is ready to consolidate today;
- the inline comment is a marker the author left
+the inline comment is a marker the author left
 saying "this should not be here long-term".
 
 #### `webapp-forge/server/src/fragments/jsx-runtime.ts` is an inline copy of `ssg-test/src/lib/jsx-to-html.ts`
@@ -1375,25 +1375,25 @@ Stated explicitly at line 4 of `package/webapp-forge/server/src/fragments/jsx-ru
 > so each surface can pin its own escape semantics.
 
 182 lines (webapp-forge) vs 217 lines (ssg-test);
- 101-line diff.
- Both define
+101-line diff.
+Both define
 `isSafeHtml`,
- `isDangerousHtml`,
- the `SafeHtml` type,
- and the JSX-to-HTML conversion
+`isDangerousHtml`,
+the `SafeHtml` type,
+and the JSX-to-HTML conversion
 loop.
 
 Rationale ("each surface can pin its own escape semantics") is recorded but no
 divergence has occurred yet,
- so the design rationale is paying dividends in
+so the design rationale is paying dividends in
 "flexibility we have not used" while costing maintenance now.
 
 Suggested resolution:
- consolidate into a `@monochromatic-dev/module-jsx-to-html`
+consolidate into a `@monochromatic-dev/module-jsx-to-html`
 package with optional escape-semantics overrides;
- if escape semantics genuinely diverge
+if escape semantics genuinely diverge
 later,
- swap the override.
+swap the override.
 
 #### Mulberry32 PRNG is implemented twice
 
@@ -1408,7 +1408,7 @@ The first file's docblock states "Mirrors
 
 `webapp-forge/seed/src/rng.ts` also exports `rngInt` and `rngPick` companion helpers,
 which `messages-demo` does not have.
- Suggesting consolidation into a
+Suggesting consolidation into a
 `@monochromatic-dev/module-rng/` package with the three helpers as the public API.
 
 #### `webapp-forge/server/src/lib/auth.ts` mirrors `data/db.ts`'s database resolution
@@ -1417,19 +1417,19 @@ which `messages-demo` does not have.
 `DEFAULT_DATABASE_PATH = './data/forge.db'` and recomputes the same
 `--db argument -> DB_PATH env -> default` priority chain that already lives in
 `package/webapp-forge/server/src/data/db.ts`.
- The `auth.ts` docblock acknowledges this:
+The `auth.ts` docblock acknowledges this:
 
 > Mirrors `data/db.ts` so both libraries point at the same file.
 > Mirrors `data/db.ts`'s priority chain so both libraries point at the same path.
 
 Both files exist within `package/webapp-forge/server/`,
- so the natural fix is to lift
+so the natural fix is to lift
 the resolution into a shared `lib/database-path.ts` module within the package.
 
 #### Three other "Mirrors" docblocks (already covered elsewhere)
 
 For completeness,
- the following self-acknowledged mirror comments were found and are
+the following self-acknowledged mirror comments were found and are
 already covered by earlier findings:
 
 - `webapp-forge/server/src/lib/http.ts` ("Mirrors the pattern from
@@ -1450,25 +1450,25 @@ already covered by earlier findings:
 #### `nano-spawn` is the convention with four hold-outs using `promisify(execFile)`
 
 Resolved 2026-05-10:
- all four hold-outs migrated to `nano-spawn`.
+all four hold-outs migrated to `nano-spawn`.
 `git-dates.ts` also folds in the `CommandResult` finding (line 449) by
 typing the wrapper return as `Pick<Result, 'stdout' | 'stderr'>` from
 `nano-spawn`.
- The `update-ref --stdin` block in `git.cli.unit.test.ts`
+The `update-ref --stdin` block in `git.cli.unit.test.ts`
 collapses from 30 lines (manual `child.stdin.write` + `exit` listener) to
 a single `spawn` call with `stdin: { string: stdinScript }`.
- Binary
+Binary
 stdout in `zip-writer/index.unit.test.ts` (formerly `encoding: 'buffer'`)
 extracts via `unzip -o -d tempDir` then reads back,
- since `nano-spawn`
+since `nano-spawn`
 returns string-only stdout.
- Verified by `mise run //:buildAndTest`
+Verified by `mise run //:buildAndTest`
 against both test files;
- all three git CLI scenarios and all 17
+all three git CLI scenarios and all 17
 zip-writer cases pass.
 
 `nano-spawn` appears in 38 source files (verified by `rg "from 'nano-spawn'"`).
- Four
+Four
 files still use the `node:child_process` + `node:util` `promisify(execFile)` pattern:
 
 - `package/ssg/aquati.cat/src/lib/git-dates.ts:14`
@@ -1479,7 +1479,7 @@ files still use the `node:child_process` + `node:util` `promisify(execFile)` pat
 `execa` does not appear in source.
 
 Suggested resolution:
- migrate the four hold-outs to `nano-spawn`.
+migrate the four hold-outs to `nano-spawn`.
 
 #### `nano-spawn` import shape varies (4 forms)
 
@@ -1489,7 +1489,7 @@ Suggested resolution:
 - `import spawn, { type SubprocessError, } from 'nano-spawn'`
 
 Listed as a minor inconsistency;
- not a DRY violation but worth normalizing during a
+not a DRY violation but worth normalizing during a
 drive-by edit.
 
 #### `process.exitCode = 1` idiom appears in 10+ CLI catch blocks
@@ -1501,10 +1501,10 @@ drive-by edit.
 - plus more
 
 This conforms to the project rule "never `process.exit()`:
- throw errors instead;
+throw errors instead;
 always `console.error()` in catch blocks",
- so it is not a DRY violation.
- Listed so the
+so it is not a DRY violation.
+Listed so the
 next audit does not re-flag the pattern.
 
 ### Sibling-component duplication
@@ -1513,9 +1513,9 @@ next audit does not re-flag the pattern.
 
 `package/ssg/aquati.cat/src/components/question-{radio,checkbox}.ts` are
 sibling React-style components (radio button group vs checkbox group).
- Combined size
+Combined size
 786 lines;
- 172-line diff.
+172-line diff.
 
 Each defines:
 
@@ -1526,29 +1526,29 @@ Each defines:
 - The render skeleton
 
 Suggested resolution:
- extract a `<QuestionGroup type="radio|checkbox">` component
+extract a `<QuestionGroup type="radio|checkbox">` component
 that takes the input shape as a discriminator.
- The radio and checkbox specifics
+The radio and checkbox specifics
 become two short adapters.
 
 #### `cli/vmsync/src/config.ts` and `cli/mvm/src/config.ts` share `validateName` and config shape
 
 Both files export `validateName(name: string): void`.
- The two CLIs (vmsync = VM file
+The two CLIs (vmsync = VM file
 synchronizer;
- mvm = VM manager) are siblings under `cli/` and have similar config
+mvm = VM manager) are siblings under `cli/` and have similar config
 needs (a name,
- a directory,
- validation rules).
+a directory,
+validation rules).
 
 Sizes:
- 286 (vmsync) vs 84 (mvm);
- 315-line diff.
+286 (vmsync) vs 84 (mvm);
+315-line diff.
 
 Suggested resolution:
- lift the shared `validateName` into a `cli/vm-shared/` package
+lift the shared `validateName` into a `cli/vm-shared/` package
 or into `module/es`.
- Both packages already depend on workspace utilities.
+Both packages already depend on workspace utilities.
 
 #### `summarize` declared in two places
 
@@ -1556,9 +1556,9 @@ or into `module/es`.
 - `package/webapp-forge/server/src/fragments/merge-status.ts:summarize` (merge status)
 
 Different domains,
- different signatures.
- Listed for completeness;
- this is name
+different signatures.
+Listed for completeness;
+this is name
 collision rather than DRY duplication.
 
 #### `validate` declared in two places
@@ -1572,12 +1572,12 @@ Folds into the question-radio/checkbox sibling finding above.
 
 `package/webapp-productivity/done/src/lib/db/migrations.ts` vs
 `package/webapp-productivity/done-h-css-test/src/lib/db-migrations.ts`:
- 15-line diff
+15-line diff
 out of ~104 lines.
- Same `tasks` / `attachments` / `settings` tables with the same
+Same `tasks` / `attachments` / `settings` tables with the same
 schema,
- same migration order.
- Folds into the `done` fork finding.
+same migration order.
+Folds into the `done` fork finding.
 
 ### Web API endpoint duplication
 
@@ -1595,10 +1595,10 @@ schema,
 
 The two endpoints serve different resources but the validation and serialization
 shells are duplicated within a single package.
- Folds into the `isRecord`,
+Folds into the `isRecord`,
 `stringField`,
- and `DECIMAL_RADIX` findings;
- listed here so reviewers can group the
+and `DECIMAL_RADIX` findings;
+listed here so reviewers can group the
 work.
 
 #### `done` timer endpoint and `done-h-css-test` timer endpoint diverge by 55 lines
@@ -1606,7 +1606,7 @@ work.
 `package/webapp-productivity/done/src/server/api/timer.ts` (96 lines) vs
 `package/webapp-productivity/done-h-css-test/src/server/api/timer.ts` (123 lines).
 Same start-stop-reset timer endpoints.
- Folds into the fork finding.
+Folds into the fork finding.
 
 #### `done` task-validation modules duplicated across the fork
 
@@ -1616,17 +1616,17 @@ Same start-stop-reset timer endpoints.
 - `package/webapp-productivity/done-h-css-test/src/server/api/tasks-parse-update.ts`
 
 Four files;
- two pairs (create + update) per fork side.
- Folds into the fork finding.
+two pairs (create + update) per fork side.
+Folds into the fork finding.
 
 ### Test patterns
 
 #### `describe`/`it` test framework imports from a single canonical source
 
 All 144 test files import from `@monochromatic-dev/module-test`.
- No `bun:test` or
+No `bun:test` or
 external `vitest`/`jest` import appears.
- Listed as a positive finding and already-shared
+Listed as a positive finding and already-shared
 category.
 
 #### `import.meta.dirname` used in 12 test files for fixture path resolution
@@ -1642,32 +1642,32 @@ category.
 
 The pattern (`import.meta.dirname` used to resolve fixture paths relative to the test
 file) is consistent across all 12 callers.
- No `fileURLToPath(import.meta.url)` variant
+No `fileURLToPath(import.meta.url)` variant
 exists in test files.
- Listed as a positive finding.
+Listed as a positive finding.
 
 ### Reusable utilities awaiting extraction
 
 These helpers live in a single non-shared package today,
- so they are not DRY violations
+so they are not DRY violations
 yet.
- Each is shaped like a library function (primitive in,
- primitive out,
- no domain
+Each is shaped like a library function (primitive in,
+primitive out,
+no domain
 types,
- no hidden dependency on package-specific state),
- and the next module that needs
+no hidden dependency on package-specific state),
+and the next module that needs
 the same operation will write its own copy unless the helper is moved into a shared
 module first.
- Listed here so they can be folded out before the second caller appears.
+Listed here so they can be folded out before the second caller appears.
 
 A few entries are duplicated across two callsites;
- those count as DRY violations under
+those count as DRY violations under
 the original definition,
- but the resolution is the same as the single-occurrence ones
+but the resolution is the same as the single-occurrence ones
 (extract once,
- import everywhere),
- so they are grouped here rather than split across
+import everywhere),
+so they are grouped here rather than split across
 two sections.
 
 #### `formatBytes` in one place, but generally needed everywhere
@@ -1675,23 +1675,23 @@ two sections.
 `package/cli/mvm/src/download-progress.ts:45` defines
 `formatBytes(bytes: number): string` returning a human-readable size string
 ("1.0 MiB",
- "123 KiB").
- Uses inline `KIB`/`MIB`/`GIB` constants,
- the same constants
+"123 KiB").
+Uses inline `KIB`/`MIB`/`GIB` constants,
+the same constants
 that the audit's "Numeric and string constant duplication" section flags 13 times under
 five different names (`BYTES_PER_KIB`,
- `KIB`,
- `BYTES_PER_KB`,
- `BYTES_PER_UNIT`,
+`KIB`,
+`BYTES_PER_KB`,
+`BYTES_PER_UNIT`,
 `BYTES_PER_KILOBYTE`).
- Any package that prints sizes to a user (download progress,
+Any package that prints sizes to a user (download progress,
 storage quota,
- log files) will want this function.
+log files) will want this function.
 
 Suggested resolution:
- extract to `module/es` next to the byte-size constants the audit
+extract to `module/es` next to the byte-size constants the audit
 already prescribes a home for.
- Caller in `cli/mvm/src/download-progress.ts` becomes
+Caller in `cli/mvm/src/download-progress.ts` becomes
 a one-line import.
 
 #### `formatMs` and `formatNumber` in one place each
@@ -1700,15 +1700,15 @@ a one-line import.
 `formatMs(ms: number): string` returning "1.2s" for >= 1000ms and "123ms" otherwise.
 The same file also defines `formatNumber(num: number): string` (locale-formatted
 thousands separators).
- Both are shape-identical to general utilities;
- both will be
+Both are shape-identical to general utilities;
+both will be
 needed by any future package that renders timing metrics or counts.
 
 Suggested resolution:
- move to `module/es` alongside `formatBytes`.
- The viewer keeps
+move to `module/es` alongside `formatBytes`.
+The viewer keeps
 the call site,
- drops the local definition.
+drops the local definition.
 
 #### `formatRelative` (relative-time formatting) in two places, near-identical concept
 
@@ -1731,17 +1731,17 @@ Two callsites with the same conceptual function but different output strings:
 
 Both walk the same threshold ladder using `SECONDS_PER_MINUTE` / `SECONDS_PER_HOUR` /
 `SECONDS_PER_DAY` constants.
- Same algorithm,
- different format string set.
- Could be
+Same algorithm,
+different format string set.
+Could be
 unified as `formatRelative({ deltaSeconds, format: 'ago' | 'compact' })` or as two
 separate functions sharing the threshold helper.
 
 Suggested resolution:
- extract the threshold-ladder logic to `module/es`;
- let each
+extract the threshold-ladder logic to `module/es`;
+let each
 caller pick its own format.
- Companion fix to the duration-constant duplication
+Companion fix to the duration-constant duplication
 already in the audit.
 
 #### `nowIso` defined twice (DRY violation; weak fold-out case)
@@ -1750,45 +1750,45 @@ already in the audit.
 - `package/webapp-productivity/done/src/lib/db/task-mapping.ts`
 
 Both `export function nowIso(): string { return new Date().toISOString(); }`.
- This is
+This is
 within the done/done-h-css-test fork already documented and resolves when the fork
 consolidates.
- The fold-out-to-`module/es` case is weak:
- the body is a single stdlib
+The fold-out-to-`module/es` case is weak:
+the body is a single stdlib
 call;
- a single named entry point adds little over inlining `new Date().toISOString()`
+a single named entry point adds little over inlining `new Date().toISOString()`
 at each callsite.
- Listed here only so a future audit does not re-flag the
+Listed here only so a future audit does not re-flag the
 duplication after the fork merges;
- the DRY violation itself is captured under the
+the DRY violation itself is captured under the
 function-level section.
 
 #### `parseMemoryToBytes` (inverse of `formatBytes`) in one place
 
 `package/cli/vmsync/src/boot.ts` exports `parseMemoryToBytes(memory: string): number`
 which accepts strings like `"4G"` or `"2048M"` and returns bytes.
- Includes its own
+Includes its own
 inline `GIB` and `MIB` constants.
- Pairs naturally with `formatBytes`:
- any package
+Pairs naturally with `formatBytes`:
+any package
 that emits the human-readable form will eventually want to read it back.
 
 Suggested resolution:
- extract together with `formatBytes` into the same `module/es`
+extract together with `formatBytes` into the same `module/es`
 sub-namespace.
- Two-way conversion lives next to its inverse,
- the constants are shared,
+Two-way conversion lives next to its inverse,
+the constants are shared,
 and the unit table (G,
- M,
- K) is parsed in one place.
+M,
+K) is parsed in one place.
 
 #### `concatBytes(chunks: readonly Uint8Array[]): Uint8Array` written six times
 
 The same loop (precompute total length,
- allocate once,
- copy each chunk in) appears
+allocate once,
+copy each chunk in) appears
 in six separate files (counts the implementation only,
- not callers):
+not callers):
 
 - `package/webapp-forge/server/src/git/iso-server.ts:concatChunks`
 - `package/webapp-forge/server/src/git/iso-server-advertisement.ts:concatChunks`
@@ -1798,40 +1798,40 @@ in six separate files (counts the implementation only,
 - `package/webapp-forge/stress/src/scenarios/force-push.ts:concat`
 
 Bodies are identical except for the variable name `concat` vs `concatChunks`;
- the
+the
 inputs and outputs are byte-for-byte the same.
- This is also a DRY violation that the
+This is also a DRY violation that the
 function-level audit missed (the function-level pass surfaced the count but not the
 unification).
 
 Suggested resolution:
- a single export from `module/es`,
- named `concatBytes` to
+a single export from `module/es`,
+named `concatBytes` to
 distinguish from `Array.prototype.concat`.
- All six call sites become single-line
+All six call sites become single-line
 imports.
 
 #### `randomId` (UUID with non-crypto fallback) in one place
 
 `package/webapp-content/messages-demo/src/client/composer/helpers.ts:randomId` returns
 `crypto.randomUUID()` when available,
- otherwise a `${Date.now()}-${random}` synthetic
+otherwise a `${Date.now()}-${random}` synthetic
 ID.
- The same fallback shape will be wanted by any browser-side package that needs an
+The same fallback shape will be wanted by any browser-side package that needs an
 ID generator and cares about older runtimes (the codebase's `firefox140` baseline does
 support `crypto.randomUUID`,
- but the fallback is still useful for SSR or non-browser
+but the fallback is still useful for SSR or non-browser
 contexts).
 
 Suggested resolution:
- extract to `module/es`.
- `messages-demo` drops the local copy.
+extract to `module/es`.
+`messages-demo` drops the local copy.
 
 #### Test-only `uniqueId(tag: string): string` repeated in six test files
 
 The same closure-counter pattern,
- identical body,
- in:
+identical body,
+in:
 
 - `package/webapp-forge/server/src/worker/dispatcher.unit.test.ts`
 - `package/webapp-forge/server/src/worker/dispatcher-phase2.unit.test.ts`
@@ -1843,21 +1843,21 @@ The same closure-counter pattern,
 Each file has a top-level `let counter = 0;` and a
 ``function uniqueId(tag) { counter += 1; return `prefix-${tag}-${counter}`; }``.
 The prefix differs per file (`t-`,`q2e-`,`q2r-`,`dpx-`,`t-`,`t-`);
- everything else is byte-identical.
- A genuine DRY
+everything else is byte-identical.
+A genuine DRY
 violation in test code that the function-level scan caught the count of (above) but
 that did not appear in the audit's "Test patterns" section.
 
 Suggested resolution:
- ship `uniqueId({ prefix: string }): string` from
+ship `uniqueId({ prefix: string }): string` from
 `@monochromatic-dev/module-test`.
- All six test files become one-line imports plus the
+All six test files become one-line imports plus the
 prefix string literal.
 
 #### Inline `function isDefined(x): x is T { return x !== undefined; }` filter callbacks
 
 Anonymous-named filter-callback typeguards repeating the same body,
- in seven files:
+in seven files:
 
 - `package/webapp-productivity/done/src/server/pages/task-details.ts`
 - `package/webapp-productivity/done-h-css-test/src/server/pages/task-details.ts`
@@ -1869,19 +1869,19 @@ Anonymous-named filter-callback typeguards repeating the same body,
 
 Each occurrence is `.filter(function isDefined(x): x is T { return x !== undefined; })`.
 The standard library has no built-in narrowing typeguard for this;
- everyone writes
+everyone writes
 their own.
- The function is the canonical "I am writing this for the third time,
- why
+The function is the canonical "I am writing this for the third time,
+why
 isn't it shared" candidate.
 
 Suggested resolution:
- export `isDefined<T>(x: T | undefined): x is T` from
+export `isDefined<T>(x: T | undefined): x is T` from
 `module/es`.
- All seven sites become `.filter(isDefined)`.
- The narrowing returns
+All seven sites become `.filter(isDefined)`.
+The narrowing returns
 through the imported signature,
- so callers get the type refinement without writing
+so callers get the type refinement without writing
 the inline typeguard.
 
 #### `concat`-style helpers also exist for strings/lines (one place but shape is generic)
@@ -1889,23 +1889,23 @@ the inline typeguard.
 `package/webapp-edu/paper2vn/src/client/state.ts:readJson` defines
 `function readJson<T,>(key: string, fallback: T): T` reading and parsing JSON from
 `localStorage` with a fallback on any failure.
- A second `readJson` exists in
+A second `readJson` exists in
 `package/webapp-content/messages-demo/src/client/json-fetch.ts` but operates on
 `Response`,
- not `localStorage`:
- different signature,
- same name.
- This is the
+not `localStorage`:
+different signature,
+same name.
+This is the
 "name collision" case the constants section already documents.
 
 The `localStorage` variant is generic-shaped (no app-specific types) and will be
 wanted by any future browser-side package that needs settings persistence.
 
 Suggested resolution:
- extract `readJson` (localStorage variant) to a shared module
+extract `readJson` (localStorage variant) to a shared module
 under a distinct name like `readLocalStorageJson` or `readPersistedJson` to avoid the
 collision with the fetch variant.
- The fetch variant (one-line wrapper) is too thin
+The fetch variant (one-line wrapper) is too thin
 to extract.
 
 #### `readPageData<TData>(): TData` reading a `<script id="page-data">` element
@@ -1916,39 +1916,39 @@ Two callsites:
 - `package/webapp-productivity/done-h-css-test/src/client/lib/page-data.ts`
 
 Both byte-identical:
- read the `<script id="page-data">` element,
- throw if missing,
+read the `<script id="page-data">` element,
+throw if missing,
 JSON-parse the textContent.
- This pattern (server emits page-scoped data as an inline
+This pattern (server emits page-scoped data as an inline
 script tag,
- client reads it back) is a generic SSR-to-client handoff convention,
+client reads it back) is a generic SSR-to-client handoff convention,
 not specific to the productivity app.
 
 Suggested resolution:
- lift to a shared client-side utilities module (one does not
+lift to a shared client-side utilities module (one does not
 exist yet:
- create it as `package/module/dom-utils` or similar,
- or add it to
+create it as `package/module/dom-utils` or similar,
+or add it to
 `module/dom` which already has DOM helpers).
- Both done variants import.
+Both done variants import.
 
 #### `requireElement<T>(selector): T` in one place; codified in TROUBLESHOOTING.typescript.md
 
 `package/webapp-productivity/doodle-widget/src/client/dom-refs.ts:requireElement`
 exports a typed `querySelector` that throws on null.
- The pattern is the workaround
+The pattern is the workaround
 for the TypeScript narrowing-into-function-declarations limitation,
- documented
+documented
 verbatim in `TROUBLESHOOTING.typescript.md` as the canonical fix.
- Once a workaround
+Once a workaround
 is documented in the troubleshooting file,
- the next session that hits the bug will
+the next session that hits the bug will
 write a fresh local copy unless a shared helper exists to import.
 
 Suggested resolution:
- add `requireElement<T extends Element>(selector: string): T`
+add `requireElement<T extends Element>(selector: string): T`
 to `module/dom`.
- Update `TROUBLESHOOTING.typescript.md` to point at the import path
+Update `TROUBLESHOOTING.typescript.md` to point at the import path
 instead of showing the inline definition.
 
 #### `ensureDir` (mkdir-recursive shorthand) in three places
@@ -1965,15 +1965,15 @@ Three near-identical wrappers around `mkdir(..., { recursive: true })`:
   callback inside a `Promise.all(map)` chain
 
 Three call shapes,
- three definitions,
- one underlying operation.
- The first one
+three definitions,
+one underlying operation.
+The first one
 (`dirname(filePath)`) is the most useful variant for write-then-mkdir flows.
 
 Suggested resolution:
- a single `ensureDirForFile(filePath)` plus an `ensureDir(dirPath)`
+a single `ensureDirForFile(filePath)` plus an `ensureDir(dirPath)`
 in `module/es` (the path/ subdirectory already exists).
- Three call sites collapse to
+Three call sites collapse to
 imports.
 
 #### `intFlag` / `getFlag` argument-parsing helpers in two places
@@ -1981,29 +1981,29 @@ imports.
 `package/webapp-forge/stress/src/scenarios/shared.ts:intFlag` and
 `package/webapp-forge/seed/src/cli.ts:intFlag` are byte-identical implementations of
 "parse `--name=value` from `process.argv`,
- fall back to a default on missing or
+fall back to a default on missing or
 non-finite".
- The same files also each define `getFlag(name: string): string | undefined`
+The same files also each define `getFlag(name: string): string | undefined`
 to back the parsing;
- the audit's existing function-level section already lists
+the audit's existing function-level section already lists
 `getArgumentValue` / `getFlag` as a 5-implementation cluster.
 
 `intFlag` is a typed wrapper one layer above `getFlag` that the existing audit
 captures only as a body-level duplicate,
- not as a fold-out target.
- The shape is
+not as a fold-out target.
+The shape is
 generic:
- name,
- fallback,
- decimal radix.
+name,
+fallback,
+decimal radix.
 
 Suggested resolution:
- bundle `getFlag`,
- `intFlag`,
- `boolFlag`,
- `stringFlag` into a
+bundle `getFlag`,
+`intFlag`,
+`boolFlag`,
+`stringFlag` into a
 single `module/es` arg-parser submodule.
- The five `getFlag`-or-equivalent
+The five `getFlag`-or-equivalent
 implementations and the two `intFlag` copies all collapse to imports.
 
 #### `truncate(value, maxLength)` with ellipsis; one fork has two copies
@@ -2012,46 +2012,46 @@ implementations and the two `intFlag` copies all collapse to imports.
 copy in `package/claude-code-plugin/source/src/handler/terminal-title/formatter-utils.ts`
 are the two truncate implementations the audit's terminal-title fork section already
 covers.
- The body is generic ("if longer than max,
- slice and append `…`") and would
+The body is generic ("if longer than max,
+slice and append `…`") and would
 be useful in any package that emits text into a fixed-width display surface (CLI
 tables,
- terminal titles,
- status lines).
+terminal titles,
+status lines).
 
 Suggested resolution:
- extract from the terminal-title fork into `module/es` rather
+extract from the terminal-title fork into `module/es` rather
 than just consolidating the fork.
- The downstream value is bigger.
+The downstream value is bigger.
 
 #### `padLeft` / `padRight` thin wrappers around `String.prototype.padStart` / `padEnd` (delete, not extract)
 
 Resolved 2026-05-09:
- both wrappers were deleted from
+both wrappers were deleted from
 `package/dev-script/page-weight/src/index.ts`;
- the eight call sites now use
+the eight call sites now use
 `text.padEnd(width)` and `text.padStart(width)` directly.
 
 `package/dev-script/page-weight/src/index.ts` defines both `padLeft({text, width})`
 and `padRight({text, width})` as object-parameter wrappers around `padStart` and
 `padEnd`.
- The wrappers do not add behaviour;
- they only re-shape the call site to
+The wrappers do not add behaviour;
+they only re-shape the call site to
 use the codebase's "named params for >= 2 args" convention.
 
 Suggested resolution:
- drop the wrappers;
- call `text.padStart(width)` and
+drop the wrappers;
+call `text.padStart(width)` and
 `text.padEnd(width)` directly.
- The named-params convention does not apply to method
+The named-params convention does not apply to method
 calls on built-ins;
- the rule's purpose is to make function arguments self-documenting,
+the rule's purpose is to make function arguments self-documenting,
 which the method form already achieves through the receiver.
- This is a delete-not-
+This is a delete-not-
 extract finding,
- kept in this section because it surfaced through the same
+kept in this section because it surfaced through the same
 utility-shape sweep;
- the resolution is opposite (collapse into the stdlib instead
+the resolution is opposite (collapse into the stdlib instead
 of moving to a shared module) but the source signal was the same.
 
 #### `splitGlob(pattern): [cwd, relativeGlob, ...]` written twice
@@ -2063,141 +2063,141 @@ and the relative-glob suffix:
 - `package/dev-script/task-util/src/depends-resolve-glob.ts:splitGlob`
 
 Both use a `GLOB_META` regex to find the first metacharacter,
- then partition.
- Tuple
+then partition.
+Tuple
 shapes differ slightly (file-enforcer also returns the `originalPrefix`),
- but the
+but the
 core logic is the same.
- Any package that needs to plumb glob patterns through `cwd`
+Any package that needs to plumb glob patterns through `cwd`
 boundaries will want this;
- the next caller will write a third copy.
+the next caller will write a third copy.
 
 Suggested resolution:
- extract to `module/es/path/glob.ts` (sibling to the existing
+extract to `module/es/path/glob.ts` (sibling to the existing
 `path/` helpers).
- Both call sites import;
- the file-enforcer site adds the
+Both call sites import;
+the file-enforcer site adds the
 `originalPrefix` post-processing locally.
 
 #### `round1` (round to one decimal place) in two places
 
 `package/test-fixture/file-enforcer-perf/src/{validate-benchmarks,bench-in-container}.ts`
 both define `round1(value): number => Math.round(value * 10) / 10`.
- Same body,
- no
+Same body,
+no
 divergence.
- While `test-fixture/*` is excluded from the broader DRY scope,
- this
+While `test-fixture/*` is excluded from the broader DRY scope,
+this
 function is shape-generic enough that it should leave the fixture and live in
 `module/es`:
- any package that prints fractional metrics will write its own copy
+any package that prints fractional metrics will write its own copy
 otherwise.
 
 Suggested resolution:
- move to `module/es/types/t number/...` (the taxonomic location
+move to `module/es/types/t number/...` (the taxonomic location
 for number utilities).
- Generalize to `roundTo(value, decimals)`;
- provide
+Generalize to `roundTo(value, decimals)`;
+provide
 `round1`/`round2` as named conveniences if the call site readability matters.
 
 #### `encodeS3Key(key)` (per-segment URI encoding) in one place
 
 `package/webapp-forge/server/src/storage/adapter-s3.ts:encodeS3Key` URI-encodes each
 `/`-separated segment of an S3 key while preserving the separator.
- Generic enough
+Generic enough
 to belong outside the S3 adapter;
- the same operation works for any path-shaped
+the same operation works for any path-shaped
 identifier that needs URL-safe encoding (file paths,
- CDN keys,
- route segments).
+CDN keys,
+route segments).
 
 Suggested resolution:
- extract to `module/es/path` (sibling to `trim`,
- `ensure`,
+extract to `module/es/path` (sibling to `trim`,
+`ensure`,
 `empty`).
- The S3 adapter imports.
+The S3 adapter imports.
 
 #### `escapeString` in one place
 
 `package/dev-script/file-enforcer/src/package/mise.generate-index.ts:escapeString`
 escapes `\` and `'` for embedding into single-quoted TypeScript string literals,
 the canonical operation for codegen tools that emit TS source.
- Single caller today,
+Single caller today,
 but file-enforcer is one of several codegen tools (forbidden-strings has
 `escapeResharpOnlyMeta`;
- the messages-demo composer emits HTML);
- the next codegen
+the messages-demo composer emits HTML);
+the next codegen
 package that emits TS will reinvent this.
 
 Suggested resolution:
- extract to `module/es/types/t string/...` next to other string
+extract to `module/es/types/t string/...` next to other string
 helpers.
- Provide `escapeForSingleQuoted` and `escapeForDoubleQuoted` variants since
+Provide `escapeForSingleQuoted` and `escapeForDoubleQuoted` variants since
 the escape sets differ.
 
 #### `withTimeout(promise)` browser variant alongside `module/es` async variant
 
 Resolved 2026-05-09:
- `storage-probe.ts` now composes with the shared
+`storage-probe.ts` now composes with the shared
 `withTimeout` from `@monochromatic-dev/module-es/with-timeout`.
- A small
+A small
 `capProbe({probe, label})` helper wraps the shared utility in a try/catch so
 timeout or backend rejection still maps to `false`.
- The local timer wiring is
+The local timer wiring is
 deleted.
- Verified by `mise run //package/webapp-content/messages-demo:build`
+Verified by `mise run //package/webapp-content/messages-demo:build`
 producing the firefox140 client bundle without warnings.
 
 `package/webapp-content/messages-demo/src/client/storage-probe.ts:withTimeout`
 implements timeout-via-`Promise.race`-with-`setTimeout`.
- The codebase already exports
+The codebase already exports
 `withTimeout` from `@monochromatic-dev/module-es/with-timeout` (verified at
 `package/module/es/src/types/t object/t promise/f/t object/withTimeout/r a/p p/index.ts`).
 The local copy hardcodes a `PROBE_TIMEOUT_MS` and resolves with `false` instead of
 rejecting;
- it is a domain-specific specialization,
- but it does so by reimplementing
+it is a domain-specific specialization,
+but it does so by reimplementing
 the timer wiring rather than by composing with the shared utility.
 
 Suggested resolution:
- rewrite the local site to compose with the shared
+rewrite the local site to compose with the shared
 `withTimeout`:
- `await withTimeout({ promise, ms: PROBE_TIMEOUT_MS, label: 'probe' })
+`await withTimeout({ promise, ms: PROBE_TIMEOUT_MS, label: 'probe' })
 .catch(() => false)`.
- The local function declaration goes away;
- the timer logic
+The local function declaration goes away;
+the timer logic
 stays in one place.
 
 #### `cli/mvm/src/spawn.ts` and `cli/vmsync/src/spawn.ts` are near-byte-identical
 
 `spawn({command, args}): Promise<string>`,
- 11-line diff between two 50-line files
+11-line diff between two 50-line files
 (46 vs 52).
- The diff is one example string in a docblock and one log-tag rename.
+The diff is one example string in a docblock and one log-tag rename.
 Both wrap `nano-spawn` with the codebase's tagged-logger pattern.
 
 The audit's existing function-level section captures `mcp/{nvim, mvm}` already
 factor through `@monochromatic-dev/mcp-stdio`;
- the cli/{mvm,
- vmsync} pair has no
+the cli/{mvm,
+vmsync} pair has no
 analogous shared base.
- This is both a reusable-utility candidate and a DRY violation
+This is both a reusable-utility candidate and a DRY violation
 the function-level scan missed because the function is named `spawn` (high
 collision rate,
- scan dropped to noise).
+scan dropped to noise).
 
 Suggested resolution:
- ship a `nanoSpawnTagged({command, args, logger}): Promise<string>`
+ship a `nanoSpawnTagged({command, args, logger}): Promise<string>`
 helper:
- either as a new tiny package (e.g. `module/spawn-tagged`) or as an export
+either as a new tiny package (e.g. `module/spawn-tagged`) or as an export
 from `module/logger` since the value-add over raw `nano-spawn` is purely the tagged
 log-line.
- Both CLI packages import.
+Both CLI packages import.
 
 #### `groupBy*` family in five places, all reducing to `(items, keyFn) => Record<key, items[]>`
 
 Five separate `groupBy`-shaped functions across two packages,
- each implementing the
+each implementing the
 same one-pass partition-by-key with different key types and result shapes:
 
 - `package/ssg/aquati.cat/src/lib/content-group.ts:groupByLang(posts)`:
@@ -2219,64 +2219,64 @@ same one-pass partition-by-key with different key types and result shapes:
 
 The `ssg-test` quartet uses the stdlib `Map.groupBy` and just wraps it in a
 `Object.fromEntries` shim to match the per-call shape.
- The `editord` site predates
+The `editord` site predates
 or ignores `Map.groupBy` and writes its own loop.
- Different result containers
+Different result containers
 (`Record` vs `Map`),
- but the same operation underneath.
+but the same operation underneath.
 
 Suggested resolution:
- ship a single `groupBy<T, K>({items, keyFn}): Map<K, T[]>` from
+ship a single `groupBy<T, K>({items, keyFn}): Map<K, T[]>` from
 `module/es` (returning `Map` rather than `Record` so non-string keys work).
- Provide
+Provide
 a thin `groupByToRecord` companion for the `Record<string, T[]>` callers.
- The five
+The five
 sites collapse to four `groupBy(...)` calls plus one `groupByToRecord` call;
- each
+each
 keeps its own keyFn but drops the shared loop body.
 
 #### Cross-cutting note: where these utilities should land
 
 `module/es` is the natural home for type-level and primitive-level helpers
 (formatBytes,
- parseMemoryToBytes,
- isDefined,
- randomId,
- formatMs,
- formatNumber,
+parseMemoryToBytes,
+isDefined,
+randomId,
+formatMs,
+formatNumber,
 concatBytes,
- round1,
- encodeS3Key,
- escapeString,
- splitGlob,
- ensureDir,
- groupBy).
+round1,
+encodeS3Key,
+escapeString,
+splitGlob,
+ensureDir,
+groupBy).
 `module/test` is the home for the test-only `uniqueId({ prefix })`.
- `module/dom`
+`module/dom`
 gets `requireElement` and `readPageData`.
- The spawn-tagged helper plausibly lives in
+The spawn-tagged helper plausibly lives in
 `module/logger` (since the value-add is the tagged log line) or as its own tiny
 package alongside other I/O-shaped helpers.
 
 A useful test for whether each fold-out is right-sized:
- does the helper contain any
+does the helper contain any
 package-specific assumption (a hardcoded constant tied to the source package,
- an
+an
 import from the source package,
- a call to a logger tagged with the package name)?
+a call to a logger tagged with the package name)?
 If yes,
- the extraction needs a config parameter;
- if no,
- the extraction is a direct
+the extraction needs a config parameter;
+if no,
+the extraction is a direct
 move.
- Most candidates above are direct moves.
+Most candidates above are direct moves.
 
 ### Already-shared categories
 
 These show heavy structural duplication,
- but the duplication is the consequence of an
+but the duplication is the consequence of an
 existing shared base.
- Listed here so they are not flagged in future audits.
+Listed here so they are not flagged in future audits.
 
 #### `tsdown.*.config.ts` per-package files (43 total)
 
@@ -2306,10 +2306,10 @@ during a future drive-by.
 
 `package/module/es/src/types/...` is organized as a deeply nested directory tree
 following the package's own taxonomy.
- Each level has a one-line `index.ts` that
+Each level has a one-line `index.ts` that
 re-exports the next level.
- Across the tree,
- several one-line barrel patterns recur:
+Across the tree,
+several one-line barrel patterns recur:
 
 - `export * as sync from './r s/index.ts';`:
    52 files
@@ -2324,40 +2324,40 @@ re-exports the next level.
 
 These are byte-identical because they encode a structural relationship in the
 directory tree (a level always has the same set of subfolders).
- The duplication is
+The duplication is
 forced by TypeScript's directory-as-namespace convention combined with module-es's
 naming taxonomy (`t` = type,
- `f` = function,
- `r s` = return sync,
- `p p` = positional
+`f` = function,
+`r s` = return sync,
+`p p` = positional
 parameters,
- etc.,
- as documented in module-es's README).
+etc.,
+as documented in module-es's README).
 
 Listed as a positive finding (already-shared category) so the next audit does not
 re-flag them.
- A code generator could produce them,
- but the gain is small.
+A code generator could produce them,
+but the gain is small.
 
 #### Per-package `mise.toml` files (81 total)
 
 The largest cluster of 7 byte-identical files contains only `extends = "..."` re-exports
 of root-level task templates.
- 17 packages share one of two stub shapes (7 + 7 + 3).
- The
+17 packages share one of two stub shapes (7 + 7 + 3).
+The
 duplication is structural and unavoidable:
- each package needs to opt into the task
+each package needs to opt into the task
 templates it wants from the root.
 
 ## Cross-reference
 
 For non-DRY structural inconsistencies (package naming drift,
- README heading drift,
+README heading drift,
 `version` and `private` field presence drift,
- missing required files),
- see
+missing required files),
+see
 [the consistency audit](consistency.md).
 For dependency-security findings (Socket CLI scan,
- dependency source-code audits),
- see
+dependency source-code audits),
+see
 [the audit index](README.md).

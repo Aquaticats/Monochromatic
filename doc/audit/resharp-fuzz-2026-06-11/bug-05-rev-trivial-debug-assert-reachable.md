@@ -43,11 +43,11 @@ let _ = re.find_all(b"\n\xfe*\xfe_*"); // panics in a debug-assertions build
 ```
 
 The fuzzer's exact unit was pattern `_*$`,
- haystack hex `0afe2afe5f2a`,
- default
+haystack hex `0afe2afe5f2a`,
+default
 config.
- `_*$` is `rev_trivial` (its reverse is `_*`),
- and the `find_all` path for
+`_*$` is `rev_trivial` (its reverse is `_*`),
+and the `find_all` path for
 `rev_trivial && !hardened` reaches:
 
 ```rust
@@ -62,35 +62,35 @@ if self.rev_trivial && !self.hardened {
 ## Observed versus expected
 
 Expected:
- `find_all` returns the matches with no panic.
- The engine instead hits a
+`find_all` returns the matches with no panic.
+The engine instead hits a
 guard the developer left as a should-never-happen marker,
- proving that the
+proving that the
 `rev_trivial` non-hardened `find_all` path the author meant to eliminate is in
 fact live.
- In a debug-assertions build (which includes the cargo-fuzz profile and
+In a debug-assertions build (which includes the cargo-fuzz profile and
 typical test profiles) this is a hard panic;
- in release the `debug_assert!` is a
+in release the `debug_assert!` is a
 no-op and control falls through to `collect_rev`,
- so the result is whatever that
+so the result is whatever that
 path happens to compute,
- untested against this invariant.
+untested against this invariant.
 
 ## Source pointer
 
 `resharp-engine/src/lib.rs:1824`.
- The branch sits just before the
+The branch sits just before the
 `initial_nullability.has(END)` / `collect_rev` block in `find_all`.
- The fix is
+The fix is
 either to handle the `rev_trivial` case explicitly (it should be cheap:
- the
+the
 reverse matches everything) or to prove and remove the branch;
- the assertion text
+the assertion text
 shows the author intended the latter but the elimination is incomplete.
 
 ## Relationship
 
 Independent of the other findings (a distinct `find_all` branch).
- Shares the
+Shares the
 "reverse pass / nullability" subsystem with the 06-04 BUG-4 sentinel family but is
 a different defect.

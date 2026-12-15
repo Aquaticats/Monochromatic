@@ -45,42 +45,42 @@ HARDDIFF_FA|def=[(0,1),(1,2),(2,3),(3,3)]|hard=[(0,2),(2,3),(3,3)]|hay=616161|pa
 ```
 
 On `aaa`,
- the default engine starts its first match as `(0,1)` and the hardened
+the default engine starts its first match as `(0,1)` and the hardened
 engine as `(0,2)`.
- Under leftmost-longest these must be identical.
+Under leftmost-longest these must be identical.
 
 ## Expected behaviour
 
 Hardening only swaps the scan algorithm (`FindAll::Hardened` forces the general
 `find_all_dfa` path;
- the default selects an optimised `Bounded`,
- `FwdPrefix`,
- or
+the default selects an optimised `Bounded`,
+`FwdPrefix`,
+or
 `FwdLbPrefix` path).
- The language and therefore the match set are unchanged,
- so
+The language and therefore the match set are unchanged,
+so
 `find_all` must be identical between the two.
 
 ## Root cause
 
 `resharp-engine/src/lib.rs`,
- `compute_find_all` and the `find_all` dispatcher.
+`compute_find_all` and the `find_all` dispatcher.
 The default build picks an optimised forward path
 (`find_all_fwd_bounded`,
- `find_all_fwd_prefix`,
- `find_all_fwd_lb_prefix`);
- the
+`find_all_fwd_prefix`,
+`find_all_fwd_lb_prefix`);
+the
 hardened build forces `find_all_dfa` (the `FindAll::Hardened` arm).
- The
+The
 disagreement means one of the optimised paths computes a wrong match end or
 start for these shapes.
- The hardened general path is the more trustworthy
+The hardened general path is the more trustworthy
 reference.
 
 ## Distinct triggers
 
 14 distinct patterns in the first 80k-pattern sweep.
- They split into groups that
+They split into groups that
 matter for triage because they implicate different optimised paths and are
 distinct from BUG-7:
 

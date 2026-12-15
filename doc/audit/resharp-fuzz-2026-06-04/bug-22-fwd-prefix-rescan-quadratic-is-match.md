@@ -43,17 +43,17 @@ let _ = re.is_match(&hay);      // ~4.4 s; doubling the input quadruples the tim
 ```
 
 `(a|a)*b` behaves identically.
- Both return the correct answer (`false` on an all-`a`
+Both return the correct answer (`false` on an all-`a`
 haystack,
- `true` on `aaab`);
- only the time is wrong.
+`true` on `aaab`);
+only the time is wrong.
 
 ## Observed behaviour
 
 `is_match`,
- config default,
- `hay = "a" * N` (no `b`),
- wall clock:
+config default,
+`hay = "a" * N` (no `b`),
+wall clock:
 
 ```text
 N= 8192  0.068 s
@@ -64,52 +64,52 @@ N=65536  4.417 s   (x4.05)
 
 `stream` scales the same way (0.017 / 0.067 / 0.275 / 1.097 s at N = 4096 / 8192 /
 16384 / 32768),
- and `stream` under the ascii config exceeded the 25 s watchdog at
+and `stream` under the ascii config exceeded the 25 s watchdog at
 N = 65536.
- Doubling the input consistently quadruples the time:
- O(n^2).
+Doubling the input consistently quadruples the time:
+O(n^2).
 
 Hardened does not help (identical times:
- 0.067 / 0.279 / 1.099 / 4.363 s),
- which
+0.067 / 0.279 / 1.099 / 4.363 s),
+which
 distinguishes this from BUG-18:
- hardened only swaps the `find_all` driver,
- and this
+hardened only swaps the `find_all` driver,
+and this
 defect is in the forward-prefix path that `is_match` and `find_all` both use.
 
 The pure quantifier `(a+)+` (no trailing literal) is instant (0.0001 s at N = 32768),
 as are `(a*)*`,
- `(aa)+`,
- `a+`,
- `(a+){2}`,
- `((a+)+)+`,
- `(a|a)*`,
- `(a+|a)*`.
- The trigger
+`(aa)+`,
+`a+`,
+`(a+){2}`,
+`((a+)+)+`,
+`(a|a)*`,
+`(a+|a)*`.
+The trigger
 is specifically a repetitive single-byte prefix plus a discriminating suffix literal
 that is absent from the long run,
- so the full match keeps failing.
+so the full match keeps failing.
 
 ## Expected behaviour
 
 `is_match` and `find_all` must be linear in the input length for a fixed pattern.
- A
+A
 derivative engine compiles `(a+)+b` to a small DFA (measured:
- 5 forward states,
- 4
+5 forward states,
+4
 reverse states,
- constant in N,
- so this is not state explosion);
- one linear pass
+constant in N,
+so this is not state explosion);
+one linear pass
 decides membership.
 
 ## Root cause
 
 `(a+)+b` and `(a|a)*b` both select an `AnchoredFwd` prefix of the single byte `a`
 (compile-time `debug` trace:
- `[fwd-prefix] anchor=pos0 (1 bytes)`,
+`[fwd-prefix] anchor=pos0 (1 bytes)`,
 `[prefix] selected=AnchoredFwd`).
- `is_match` then routes through
+`is_match` then routes through
 `is_match_fwd_prefix` (`resharp-engine/src/fwd.rs:61`):
 
 ```rust
@@ -131,57 +131,57 @@ while let Some(candidate) = fwd_prefix.find_fwd(input, search_start) {
 ```
 
 The prefix is the byte `a`,
- so `find_fwd` returns a candidate at every position of
+so `find_fwd` returns a candidate at every position of
 the run:
- 0,
- 1,
- 2,
- ...,
- n-1.
- For each candidate,
- `scan_fwd_from` walks forward through
+0,
+1,
+2,
+...,
+n-1.
+For each candidate,
+`scan_fwd_from` walks forward through
 the remaining `a`s searching for `b`,
- traversing ~`n - candidate` bytes before
+traversing ~`n - candidate` bytes before
 failing.
- After the failure,
- `search_start` advances by a single byte (`candidate +
+After the failure,
+`search_start` advances by a single byte (`candidate +
 1`),
- so the next candidate re-scans nearly the same suffix.
- The total work is
+so the next candidate re-scans nearly the same suffix.
+The total work is
 `sum_{c=0}^{n-1} (n - c) = O(n^2)`.
 
 `find_all_fwd_prefix` (`fwd.rs:4`) has the same shape and the same defect:
- on a
+on a
 successful match it skips ahead (`search_start = max_end`,
- `fwd.rs:47`),
- but on a
+`fwd.rs:47`),
+but on a
 failed forward scan it falls through to `search_start = candidate + 1` (`fwd.rs:51`),
 so a long non-matching run is re-scanned from every position.
- `stream` uses an
+`stream` uses an
 analogous forward driver and blows up the same way.
 
 The fix is to advance `search_start` past the region the failed `scan_fwd_from`
 already proved cannot start a match,
- rather than by one byte,
- or to decide
+rather than by one byte,
+or to decide
 `is_match` with a single linear DFA pass (the bounded forward/reverse DFA already
 exists) instead of the prefix-rescan loop.
- A membership query in particular never
+A membership query in particular never
 needs the per-occurrence anchored re-scan.
 
 ## Affected configurations
 
 Default,
- ascii,
- full,
- js,
- and hardened all reproduce (the prefix path is shared and
+ascii,
+full,
+js,
+and hardened all reproduce (the prefix path is shared and
 hardened does not change it).
- Only the limits-disabling `unbounded_size` config is
+Only the limits-disabling `unbounded_size` config is
 exempt by policy,
- and it would be slower,
- not faster.
- ascii is the worst for
+and it would be slower,
+not faster.
+ascii is the worst for
 `stream` (watchdog timeout at 64 KiB).
 
 ## Relationship to other findings
@@ -209,12 +209,12 @@ exempt by policy,
 The failing-scan branch advancing `search_start` by one byte (`fwd.rs:92`,
 `fwd.rs:51`) is the kind of "anchored search retried at every occurrence" that a
 reasonable author flags on sight once the prefix is short and repetitive.
- The
+The
 information to skip is already in hand:
- `scan_fwd_from` knows how far it advanced,
- so
+`scan_fwd_from` knows how far it advanced,
+so
 the loop can resume past that reach instead of one byte later.
- Worth converging the
+Worth converging the
 `is_match` prefix path onto the linear DFA membership check it already has,
- since a
+since a
 boolean query has no reason to run the per-occurrence anchored scan at all.

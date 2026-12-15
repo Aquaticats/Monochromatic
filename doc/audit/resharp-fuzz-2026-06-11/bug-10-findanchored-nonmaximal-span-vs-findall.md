@@ -61,15 +61,15 @@ repro --show 7e282e7b312c337d5c7a297b322c347d 6162 0
 ## Observed versus expected
 
 `find_all` returns `[0:2, 2:2]`,
- so the leftmost-longest match starting at offset
+so the leftmost-longest match starting at offset
 0 is `0:2`.
- `find_anchored` (the longest match anchored at 0) must return the
+`find_anchored` (the longest match anchored at 0) must return the
 same `0:2`.
- It returns `0:1`,
- a strictly shorter span.
- The two public APIs of the
+It returns `0:1`,
+a strictly shorter span.
+The two public APIs of the
 same engine contradict each other on the longest-end at offset 0;
- one is wrong.
+one is wrong.
 `find_anchored` returning the shorter span points to its longest-end scan
 stopping at an earlier accepting position than `find_all`'s driver does for this
 complement-with-end-anchor shape.
@@ -77,37 +77,37 @@ complement-with-end-anchor shape.
 ## Scope
 
 30 distinct triggers,
- all complement patterns containing a trailing end anchor:
+all complement patterns containing a trailing end anchor:
 `~(.{1,3}\z){2,4}`,
- `~(a_{0}(\z){2})+`,
- `~(\W{0,2}\z{2,})?`,
- `~([Z-a]*[^\w]+\z+)`,
+`~(a_{0}(\z){2})+`,
+`~(\W{0,2}\z{2,})?`,
+`~([Z-a]*[^\w]+\z+)`,
 `\A?~([\w]+\S?${2,})+`,
- and similar `~(...\z...)` / `~(...$...)` shapes.
- The end
+and similar `~(...\z...)` / `~(...$...)` shapes.
+The end
 difference ranges from `fan_end=0 fa_end=1` up to `fan_end=14 fa_end=15` across
 the family.
- Config-independent.
+Config-independent.
 
 ## Relationship to other findings
 
 This is the 06-04 BUG-13 / BUG-14 family (`find_anchored` versus `find_all` span
 disagreement:
- the lookahead width leak and the dropped lookbehind gate),
- reported
+the lookahead width leak and the dropped lookbehind gate),
+reported
 fixed.
- The 06-04 triggers (`(?=(?=c)c{1,3})`,
- `(|(?<=[a-z])b)`) are now correct
+The 06-04 triggers (`(?=(?=c)c{1,3})`,
+`(|(?<=[a-z])b)`) are now correct
 (verified),
- but the span disagreement is live again on the complement-with-end-
+but the span disagreement is live again on the complement-with-end-
 anchor family.
- Distinct from bug-02:
- there `find_anchored` returns a match where
+Distinct from bug-02:
+there `find_anchored` returns a match where
 none exists (`is_match = false`);
- here a match does exist and `find_all` agrees
+here a match does exist and `find_all` agrees
 on its start,
- but the two disagree on its length.
- Same `find_anchored` path
+but the two disagree on its length.
+Same `find_anchored` path
 (`resharp-engine/src/lib.rs:1891`),
- different defect (the longest-end value
+different defect (the longest-end value
 rather than the existence gate).

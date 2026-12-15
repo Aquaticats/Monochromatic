@@ -38,18 +38,18 @@ Those source definitions live in the audited clone at
 `/tmp/agent/television-20260615/cable/unix/text.toml`.
 So adopting Television for file and text search does not remove `fd` or `rg`.
 It adds a picker,
- previews,
- shell actions,
- history,
- frecency,
+previews,
+shell actions,
+history,
+frecency,
 and a Rust dependency graph measured by `cargo metadata --locked` at 40 direct dependencies and 369 packages total.
 
 Use Television only when the wanted user boundary is interactive selection,
 and only after accepting the validation and shell-template caveats below.
 For scripts,
- agent workflows,
- package tasks,
- and deterministic file or content enumeration,
+agent workflows,
+package tasks,
+and deterministic file or content enumeration,
 call `fd` or `rg` directly.
 
 If the repo adopts Television,
@@ -59,15 +59,15 @@ No decision document is written by this audit because no pick was requested.
 ## Scope and candidate set
 
 The request named Television,
- `fd`,
- and `rg`.
+`fd`,
+and `rg`.
 All are open-source CLI tools,
- so SaaS vendor vetting does not apply.
+so SaaS vendor vetting does not apply.
 The open-source default is satisfied by every finalist:
 Television is MIT licensed,
- `fd` is MIT or Apache-2.0,
+`fd` is MIT or Apache-2.0,
 and ripgrep is Unlicense or MIT,
- per each cloned `Cargo.toml`.
+per each cloned `Cargo.toml`.
 
 Audited clone commits:
 
@@ -143,13 +143,13 @@ while `fd` and `rg` are already part of the local tool contract.
 ## Source audit: Television
 
 Cloned source path:
- `/tmp/agent/television-20260615`.
+`/tmp/agent/television-20260615`.
 Upstream metadata from `gh repo view alexpasmantier/television`:
 MIT,
- Rust,
- 6,001 stars,
- 178 forks,
- latest release `0.15.9` published 2026-06-14.
+Rust,
+6,001 stars,
+178 forks,
+latest release `0.15.9` published 2026-06-14.
 
 Production paths inspected:
 
@@ -198,7 +198,7 @@ Television's command template quoting is not safe for POSIX shell single quotes.
 `television/utils/command.rs` formats simple `{}` action templates by wrapping entries in single quotes
 and replacing `'` with `\'`.
 Inside POSIX single quotes,
- `\'` does not escape a single quote.
+`\'` does not escape a single quote.
 The unit test in the same file expects `nvim 'file\'s name.txt'`,
 which is not a safe POSIX shell token.
 
@@ -220,8 +220,8 @@ That end-to-end output proves a selected entry containing a single quote can bre
 of the intended quoted argument in an actual Television external action.
 For repo-local personal use this may only mean broken previews or actions on odd filenames.
 For untrusted checkouts,
- shared directories,
- or generated filenames,
+shared directories,
+or generated filenames,
 it is a command-injection class boundary bug.
 
 `fd` does better at its comparable boundary:
@@ -277,12 +277,12 @@ It remains suitable only as a personal experiment or future candidate after full
 ## Source audit: fd
 
 Cloned source path:
- `/tmp/agent/fd-20260615`.
+`/tmp/agent/fd-20260615`.
 Upstream metadata from `gh repo view sharkdp/fd`:
 MIT or Apache-2.0,
- Rust,
- 43,341 stars,
- 1,067 forks,
+Rust,
+43,341 stars,
+1,067 forks,
 latest release `v10.4.2` published 2026-03-10.
 
 Production paths inspected:
@@ -352,12 +352,12 @@ but the source boundary is cleaner and the validation path passed locally.
 ## Source audit: ripgrep
 
 Cloned source path:
- `/tmp/agent/ripgrep-20260615`.
+`/tmp/agent/ripgrep-20260615`.
 Upstream metadata from `gh repo view BurntSushi/ripgrep`:
 Unlicense or MIT,
- Rust,
- 65,063 stars,
- 2,594 forks,
+Rust,
+65,063 stars,
+2,594 forks,
 latest release `15.1.0` published 2025-10-22.
 
 Production paths inspected:
@@ -424,12 +424,12 @@ Television's text channel depends on it rather than replacing it.
 ### fzf
 
 Cloned source path:
- `/tmp/agent/fzf-20260615`.
+`/tmp/agent/fzf-20260615`.
 Upstream metadata:
 MIT,
- Go,
- 80,961 stars,
- 2,793 forks,
+Go,
+80,961 stars,
+2,793 forks,
 latest release `v0.73.1` published 2026-05-25.
 
 Production paths inspected:
@@ -477,18 +477,18 @@ Local validation:
 
 Interpretation:
 For a pure picker,
- fzf is the mature alternative.
+fzf is the mature alternative.
 It is not a replacement for `fd` plus `rg`.
 
 ### skim
 
 Cloned source path:
- `/tmp/agent/skim-20260615`.
+`/tmp/agent/skim-20260615`.
 Upstream metadata:
 MIT,
- Rust,
- 6,848 stars,
- 251 forks,
+Rust,
+6,848 stars,
+251 forks,
 latest release `v4.7.0` published 2026-05-23.
 
 Production paths inspected:
@@ -539,12 +539,12 @@ but it is not an `fd` plus `rg` replacement and did not fully validate locally.
 ### fzy
 
 Cloned source path:
- `/tmp/agent/fzy-20260615`.
+`/tmp/agent/fzy-20260615`.
 Upstream metadata:
 MIT,
- C,
- 3,258 stars,
- 145 forks,
+C,
+3,258 stars,
+145 forks,
 latest release `v1.1` published 2025-07-12.
 
 Production paths inspected:
@@ -582,13 +582,13 @@ These counts come from GitHub API sampling via `/tmp/agent/gh_maintenance.py`,
 covering issues and pull requests updated since 2025-06-15.
 The point is not raw open issue count.
 The maintainer-specific signals are owner/collaborator comments,
- reviews,
- authored pull requests,
+reviews,
+authored pull requests,
 and stale external pull requests without maintainer response.
 The script also recorded generic timeline events such as labels,
- closes,
- references,
- and cross-references;
+closes,
+references,
+and cross-references;
 those events are not counted as maintainer-authored actions.
 
 ### Television
@@ -609,7 +609,7 @@ those events are not counted as maintainer-authored actions.
   published between 2026-04-08 and 2026-06-14.
 
 State:
- active releases with weak public issue and PR support.
+active releases with weak public issue and PR support.
 
 ### fd
 
@@ -624,8 +624,8 @@ State:
 - Recent releases include `v10.3.0` in 2025-08 and `v10.4.0` to `v10.4.2` in 2026-03.
 
 State:
- responsive maintainers with an active,
- triaged backlog.
+responsive maintainers with an active,
+triaged backlog.
 
 ### ripgrep
 
@@ -640,8 +640,8 @@ State:
 - Recent releases include `15.0.0` and `15.1.0` in 2025-10.
 
 State:
- active,
- owner-driven project with strong release and CI discipline.
+active,
+owner-driven project with strong release and CI discipline.
 Public issue response is thinner than fd but not abandoned.
 
 ### fzf
@@ -657,7 +657,7 @@ Public issue response is thinner than fd but not abandoned.
 - Five sampled releases from `v0.70.0` to `v0.73.1` were published between 2026-03 and 2026-05.
 
 State:
- actively maintained mature picker.
+actively maintained mature picker.
 
 ### skim
 
@@ -673,7 +673,7 @@ State:
 - Five sampled releases from `v4.6.0` to `v4.7.0` were published between 2026-04 and 2026-05.
 
 State:
- active releases with weak public maintainer-response signals.
+active releases with weak public maintainer-response signals.
 
 ### fzy
 
@@ -690,16 +690,16 @@ State:
   the previous release was in 2018.
 
 State:
- low-activity project with stale backlog shape.
+low-activity project with stale backlog shape.
 
 ## Limited build provenance and supply-chain notes
 
 This is not a full transitive dependency provenance audit.
 I did not audit every native build script,
- compiler flag,
- host imported function,
+compiler flag,
+host imported function,
 source archive,
- or vendored dependency in these projects.
+or vendored dependency in these projects.
 The notes below cover the release workflows and native boundaries visible during this tooling audit.
 
 `fd` and `rg` have the cleaner provenance story for repo tooling:
@@ -726,18 +726,18 @@ Pick `fd`.
 
 `fd` implements the search semantics directly:
 ignore files,
- hidden files,
- symlinks,
- depth,
- type filters,
- extension filters,
+hidden files,
+symlinks,
+depth,
+type filters,
+extension filters,
 size/time/owner filters,
- execution,
- and result limits.
+execution,
+and result limits.
 Television delegates the default file channel to `fd -t f`.
 Using Television for this boundary adds a shell command,
- a TUI,
- and a matcher around `fd`.
+a TUI,
+and a matcher around `fd`.
 It does not simplify or harden the underlying file search.
 
 ### Deterministic text search
@@ -746,12 +746,12 @@ Pick `rg`.
 
 Ripgrep implements the text search engine directly:
 regex engine selection,
- PCRE2 feature mode,
- binary detection,
- decompression,
+PCRE2 feature mode,
+binary detection,
+decompression,
 preprocessors,
- parallel walking,
- and multiple printer formats.
+parallel walking,
+and multiple printer formats.
 Television delegates the default text channel to `rg . --no-heading --line-number ...`.
 Using Television for this boundary adds interactive filtering over ripgrep output.
 It does not replace the text-search engine.
@@ -762,18 +762,18 @@ Television remains a future candidate if the desired interaction is channel-base
 after the validation and shell-template findings are resolved.
 It has stronger built-in domain structure than fzf for this exact use:
 channel TOML files,
- metadata,
- requirements,
- multiple source variants,
- previews,
+metadata,
+requirements,
+multiple source variants,
+previews,
 action keybindings,
- remote control,
- history,
- and frecency.
+remote control,
+history,
+and frecency.
 
 fzf is the better picker if maturity,
- test coverage,
- and shell-quoting hygiene are weighted above channel structure.
+test coverage,
+and shell-quoting hygiene are weighted above channel structure.
 Skim is another Rust picker,
 but local validation did not complete cleanly.
 fzy lacks the Television feature set.
@@ -865,7 +865,7 @@ printf 'alpha\nbeta\ngamma\n' | ./fzy --show-matches=alp
 `make itest` for fzf failed because Ruby is absent locally.
 The fzf CI workflow runs Ruby integration tests under Ruby 3.4.6,
 so this is an environment gap in my local validation,
- not evidence that upstream integration tests fail.
+not evidence that upstream integration tests fail.
 The passing fzf unit-test run used Go 1.26.4 because that is the local Go installed by mise;
 fzf CI pins Go 1.23.
 

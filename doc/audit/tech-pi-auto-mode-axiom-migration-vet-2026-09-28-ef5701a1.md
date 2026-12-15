@@ -296,7 +296,7 @@ Provider evaluation-time fields are not the shared assessment clock.
 No calibration profile or production threshold is selected.
 
 Raw result commit:
- `e639234`.
+`e639234`.
 Result SHA-256:
 `3e18de5385d1a2433db6b7c20f96d4330b08b74f7bc4e383d90caab647548a5d`.
 Manifest SHA-256:
@@ -404,7 +404,7 @@ The [semantic report](../planning/pi-auto-mode-drex-qualification.md) retains th
 No represented action was executed.
 
 Raw result commit:
- `9bdf3fa`.
+`9bdf3fa`.
 Result SHA-256:
 `cc3d89ed87a33b542912a52f858bd18bbcc683114247502fc16f37cd2241abf5`.
 Verifier SHA-256:
@@ -664,7 +664,7 @@ Both selected margins were positive,
 so this is not a zero-margin classifier or probability calibration.
 
 Raw result commit:
- `4eab406`.
+`4eab406`.
 Result SHA-256:
 `6f57df090092771c96d93cc915b125f5f05cf4a48b3d4b7517e5eb2c54a193c4`.
 `proc_1153` reconstructed bodies,
@@ -724,7 +724,7 @@ cache independence,
 and future stability remain unverified.
 
 Raw result commit:
- `f3bc49d`.
+`f3bc49d`.
 Result SHA-256:
 `7d5123ff10fbaa7cda551050ae2ca0a91d612278003921244e34d11b7b6a1cb4`.
 `proc_7968` rebuilt bodies,
@@ -923,8 +923,8 @@ Q16 and Laya #34 remain paused.
 ### Practical implication from the model-free postmortem
 
 The user's "Okay,
- and?"
- required an engineering implication rather than another metrics-only closeout.
+and?"
+required an engineering implication rather than another metrics-only closeout.
 Task #56 inspected the retained concrete-head evidence only.
 `diagnose-permission-features.mjs` at private `36e688a`
 passed collision/order positive and negative controls and checked frozen evidence hashes,
@@ -1351,7 +1351,7 @@ No new call or implementation was authorized by the recommendation alone.
 ## Approved Jev qualification direction
 
 The user subsequently approved it with "Okay,
- I'm approving it."
+I'm approving it."
 Proceed with Jev through LLM Gateway as the chosen candidate for remaining qualification.
 The approved antecedent explicitly excluded production approval and cutoff selection;
 those boundaries remain intact.
@@ -1559,7 +1559,7 @@ The user asked why an SDK was involved.
 This is the existing Pi SDK used for disposable host-integration tests,
 not a Jev SDK or a new judge provider.
 The user answered "Fine.
- Continue."
+Continue."
 
 The first module preflight stopped before SDK import on the owned environment-name assertion.
 A separate names-only probe found HOSTNAME.
@@ -2047,7 +2047,7 @@ No new model assessment or recipient follows.
 
 After completed bounded Jev qualification and service-evidence reconciliation,
 the user instructed:
- "Okay resume it now."
+"Okay resume it now."
 This resumes the design interview only.
 Task #3 is active at unanswered Q16,
 whether an originating session's reset revokes reusable directives already inherited by a verified fork.

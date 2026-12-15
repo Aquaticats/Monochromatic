@@ -1,13 +1,13 @@
 # Targeted evidence: onchange 7.1.0
 
 Status:
- agent-written during the targeted-evidence run of 2026-11-25;
- read-only against the candidate (nothing was installed,
- built,
- tested or run);
- incomplete,
- not approved by the owner,
- not final.
+agent-written during the targeted-evidence run of 2026-11-25;
+read-only against the candidate (nothing was installed,
+built,
+tested or run);
+incomplete,
+not approved by the owner,
+not final.
 
 This file records evidence about one candidate for the watcher vet whose report is
 `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`.

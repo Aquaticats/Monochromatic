@@ -6,48 +6,48 @@
 > `package/dev-script/task-util` is now `package/monorepo-task/core-exec`.
 
 Status:
- complete;
- reopened vet for the chosen candidate
- closed with no disqualifying finding.
+complete;
+reopened vet for the chosen candidate
+closed with no disqualifying finding.
 Scoring is complete in
 [`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md);
- the adoption-depth audit below
- carries no hard-gate failure.
+the adoption-depth audit below
+carries no hard-gate failure.
 
 Lifecycle phase:
- validated,
- scored,
- recommended.
+validated,
+scored,
+recommended.
 The adoption-depth audit
- (license,
- provenance,
- maintenance,
- production source,
- human auditability)
- is filled from the two audits
- recorded on 2026-10-29
- (`~/temp/agent/pants-maintenance-audit-2026-10-29.md`,
- `~/temp/agent/pants-source-audit-2026-10-29.md`).
+(license,
+provenance,
+maintenance,
+production source,
+human auditability)
+is filled from the two audits
+recorded on 2026-10-29
+(`~/temp/agent/pants-maintenance-audit-2026-10-29.md`,
+`~/temp/agent/pants-source-audit-2026-10-29.md`).
 
 Subject:
- task slice owner.
+task slice owner.
 
 Decision scope:
- select the owner for Mise's task-execution slice:
- task discovery,
- per-package task addressing,
- dependency edges,
- task bodies,
- watch,
- failure tolerance,
- and machine-readable listing,
- at 222 packages and 1,811 tasks.
+select the owner for Mise's task-execution slice:
+task discovery,
+per-package task addressing,
+dependency edges,
+task bodies,
+watch,
+failure tolerance,
+and machine-readable listing,
+at 222 packages and 1,811 tasks.
 
 Start date:
- 2026-10-29.
+2026-10-29.
 
 Last updated:
- 2026-10-29.
+2026-10-29.
 
 Governing skill commit:
 `37117e36397e30233062828581a5e38217da9458`.
@@ -58,67 +58,67 @@ Governing skill SHA-256:
 Compatibility fingerprint:
 `e4a30abd2c6ffb3c3bb2dfa178aae27a546962df505282d609158352d361a123`.
 Built from schema version 1,
- subject,
- decision scope,
- hard constraints,
- deployment,
- trust boundary,
- incumbent,
- base categories,
- and overlays,
- canonicalized by sorted-key JSON
- and hashed with SHA-256.
+subject,
+decision scope,
+hard constraints,
+deployment,
+trust boundary,
+incumbent,
+base categories,
+and overlays,
+canonicalized by sorted-key JSON
+and hashed with SHA-256.
 
 Active audit owner:
- the agent session that ran the eight pilots
- on 2026-10-29.
+the agent session that ran the eight pilots
+on 2026-10-29.
 
 Prior compatible report:
- none.
+none.
 The 2026-09-16 monorepo manager vet
- ([`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md))
- carries a different subject
- and a different decision scope
- (file-enforcer,
- watch daemon with RPC,
- cgroup sandboxing,
- one-file shipping),
- so its fingerprint does not match
- and its "no candidate is recommendable" result
- is not reusable here.
+([`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md))
+carries a different subject
+and a different decision scope
+(file-enforcer,
+watch daemon with RPC,
+cgroup sandboxing,
+one-file shipping),
+so its fingerprint does not match
+and its "no candidate is recommendable" result
+is not reusable here.
 
 ## Context
 
 The task slice is one slice of the monorepo manager.
 The accepted endpoint
- ([`doc/decision/monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md))
- names `meow` as the monorepo-manager owner,
- and `meow` is plan-only for the task slice,
- so the slice has no implemented owner today.
+([`doc/decision/monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md))
+names `meow` as the monorepo-manager owner,
+and `meow` is plan-only for the task slice,
+so the slice has no implemented owner today.
 The incumbent is Mise,
- measured with two named holes:
- nothing is cached at all
- ("Nothing is cached,
- so the aggregates are slow by construction"),
- and root `mise run test` runs only the three root suites
- and misses 15 packages' tests
- ([`doc/planning/monorepo-manager-route-research/mise-task-usage.md`](../planning/monorepo-manager-route-research/mise-task-usage.md)).
+measured with two named holes:
+nothing is cached at all
+("Nothing is cached,
+so the aggregates are slow by construction"),
+and root `mise run test` runs only the three root suites
+and misses 15 packages' tests
+([`doc/planning/monorepo-manager-route-research/mise-task-usage.md`](../planning/monorepo-manager-route-research/mise-task-usage.md)).
 
 The scoring axis is capability for the slice job.
 The user rejected parity with the current status quo
- as an axis
- ("Parity with the current status quo is poor scoring axis.
+as an axis
+("Parity with the current status quo is poor scoring axis.
 Assume we're fine with huge huge refactors and everything."),
- so migration and shape cost score nothing
- and are recorded as implementation notes.
+so migration and shape cost score nothing
+and are recorded as implementation notes.
 The tightening that records this lives in `AGENTS.md` as `OPT`:
- "Score capability for the target workload,
- never fidelity to incumbents."
+"Score capability for the target workload,
+never fidelity to incumbents."
 
 ## Hard constraints
 
 The slice's capability catalog,
- each a hard requirement of the dev loop:
+each a hard requirement of the dev loop:
 
 - partial invocation of one package's one task;
 - paths containing spaces;
@@ -131,8 +131,8 @@ The slice's capability catalog,
 - correct aggregate exit status.
 
 The acceptance boundary
- `package/dev-script/task-util/src/build-and-test.unit.test.ts`
- carries the failure-tolerance and tests-after-build-failure duties.
+`package/dev-script/task-util/src/build-and-test.unit.test.ts`
+carries the failure-tolerance and tests-after-build-failure duties.
 
 ## Base components and overlays
 
@@ -150,18 +150,18 @@ The acceptance boundary
   in the developer loop and in CI).
 
 No managed service,
- no proprietary component,
- no native or prebuilt artifact without source mapping
- is under consideration.
+no proprietary component,
+no native or prebuilt artifact without source mapping
+is under consideration.
 
 ## Frozen criteria and weights
 
 Nine criteria,
- weight 1 each,
- because the user named no priority.
+weight 1 each,
+because the user named no priority.
 Full definitions and thresholds are in
 [`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md),
- section "Scoring axis".
+section "Scoring axis".
 
 - A,
   edge fidelity;
@@ -183,25 +183,25 @@ Full definitions and thresholds are in
   maintenance depth.
 
 Documentation trust is a scored deduction of `4 - trust` points,
- not a criterion.
+not a criterion.
 
 Weight sensitivity is published in the comparison doc
- (duty only,
- duty dominant,
- equal).
+(duty only,
+duty dominant,
+equal).
 Pants is first under every weighting tested.
 
 ## Candidate ledger and where its evidence lives
 
 Discovery,
- screening,
- and validation ran as eight measured pilots
- against the task-slice catalog,
- in disposable fixtures whose paths contain spaces.
+screening,
+and validation ran as eight measured pilots
+against the task-slice catalog,
+in disposable fixtures whose paths contain spaces.
 The per-gate measurements,
- score arithmetic,
- sensitivity runs,
- and per-adjacent-pair reasons are in
+score arithmetic,
+sensitivity runs,
+and per-adjacent-pair reasons are in
 [`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md).
 
 - Pants 2.33.1:
@@ -246,9 +246,9 @@ The per-gate measurements,
 ## Ranking and adjacent reasons
 
 The full ranking with every adjacent reason
- and its flip condition is in
+and its flip condition is in
 [`doc/planning/task-slice-comparison.md`](../planning/task-slice-comparison.md),
- section "Why each adjacent pair".
+section "Why each adjacent pair".
 Condensed order:
 
 1.  Pants 2.33.1
@@ -264,10 +264,10 @@ Condensed order:
 ## Adoption-depth audit for Pants 2.33.1
 
 Filled from the maintenance and source audits
- recorded below.
+recorded below.
 Every claim cites a primary source,
- a repository path,
- or a reproduced command.
+a repository path,
+or a reproduced command.
 
 ### License and provenance
 
@@ -439,9 +439,9 @@ Every claim cites a primary source,
 ### Production source
 
 Evidence from the clone of `pantsbuild/pants`
- at `release_2.33.1`,
- commit `c94f9f4ccfd43342b8f9379a139a328555bc5a5b`
- (`~/temp/agent/pantsbuild-pants-2026-10-29`).
+at `release_2.33.1`,
+commit `c94f9f4ccfd43342b8f9379a139a328555bc5a5b`
+(`~/temp/agent/pantsbuild-pants-2026-10-29`).
 No Pants build or lifecycle script was run.
 
 - Body execution (`adhoc_tool`):
@@ -710,44 +710,44 @@ No Pants build or lifecycle script was run.
 
 Pants 2.33.1.
 The user chose it on 2026-10-29
- when asked which owner he wants
- for the task slice.
+when asked which owner he wants
+for the task slice.
 This vet finds no disqualifying problem:
- license and provenance pass,
- maintenance is alive
- but concentrated on one merger
- with long external latency,
- the consumed source boundary
- is exactly the slice we need
- and is inspectable,
- and the three pilot-measured defects
- remain unacknowledged upstream,
- which is already priced
- into the trust deduction.
+license and provenance pass,
+maintenance is alive
+but concentrated on one merger
+with long external latency,
+the consumed source boundary
+is exactly the slice we need
+and is inspectable,
+and the three pilot-measured defects
+remain unacknowledged upstream,
+which is already priced
+into the trust deduction.
 
 Scope note recorded 2026-10-29:
- the user stated "we're still going to migrate off pants to meow
- later when we have capacity",
- so Pants is an interim owner
- and `meow` stays the endpoint.
+the user stated "we're still going to migrate off pants to meow
+later when we have capacity",
+so Pants is an interim owner
+and `meow` stays the endpoint.
 The migration plan written for that is
 [`doc/planning/task-slice-pants-migration.md`](../planning/task-slice-pants-migration.md),
- and the scope carve this vet records is temporary.
+and the scope carve this vet records is temporary.
 
 What adoption must carry in,
- because upstream does not:
- a summary line for
- the dependents of a failed build,
- an aggregate exit path
- that survives a raised failure,
- a task timeout above 30 seconds,
- and a watch and cache story
- that the repo configures
- (the launcher,
- Python Build Standalone,
- and anonymous telemetry
- are external or on by default).
+because upstream does not:
+a summary line for
+the dependents of a failed build,
+an aggregate exit path
+that survives a raised failure,
+a task timeout above 30 seconds,
+and a watch and cache story
+that the repo configures
+(the launcher,
+Python Build Standalone,
+and anonymous telemetry
+are external or on by default).
 Remaining gate before migration:
- explicit acceptance,
- which unlocks the `doc/decision/` record
- and the 1,811-name migration.
+explicit acceptance,
+which unlocks the `doc/decision/` record
+and the 1,811-name migration.

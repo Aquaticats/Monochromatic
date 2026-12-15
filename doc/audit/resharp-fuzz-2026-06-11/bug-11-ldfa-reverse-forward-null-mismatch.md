@@ -14,27 +14,27 @@
 >  but it is out-of-subset.
 
 Severity:
- crash (debug builds) / soundness (release builds).
- Found by the Lean
+crash (debug builds) / soundness (release builds).
+Found by the Lean
 position-level differential (the lane the internal oracles cannot reach),
- case
+case
 R1612,
- trust0 (anchor-free,
- translator-faithful).
- Confirmed on the unmodified
+trust0 (anchor-free,
+translator-faithful).
+Confirmed on the unmodified
 v0.6.12 stock crate.
- This is a THIRD distinct crash site,
- separate from bug-04
+This is a THIRD distinct crash site,
+separate from bug-04
 (`resharp-algebra/src/lib.rs:2724`) and bug-05
 (`resharp-engine/src/lib.rs:1824`).
 
 Architecture:
- confirmed byte-identical on aarch64 (Apple M1) and x86-64.
+confirmed byte-identical on aarch64 (Apple M1) and x86-64.
 `armprobe "((?!a)|b)&(~((c)))" "abca"` on the M1 panics at the same
 `resharp-engine/src/ldfa.rs:906` site (the reverse/forward null mismatch is in
 the scalar ldfa path,
- not a SIMD path;
- the ARM run makes "ARM-confirmed"
+not a SIMD path;
+the ARM run makes "ARM-confirmed"
 demonstrated rather than inferred).
 
 ## Minimal reproducer
@@ -57,14 +57,14 @@ let _ = re.find_all(b"ca");
 ```
 
 The pattern is `((?!a) | b) & ~(c)`:
- an alternation whose left branch `(?!a)` is
+an alternation whose left branch `(?!a)` is
 zero-width (nullable),
- intersected with the complement `~(c)`.
- All three
+intersected with the complement `~(c)`.
+All three
 ingredients are required:
- replacing `(?!a)` with `()` or `(?=a)` removes the
+replacing `(?!a)` with `()` or `(?=a)` removes the
 fault,
- and dropping the `|b` alternation removes it (`(?!a)&(~((c)))` is fine).
+and dropping the `|b` alternation removes it (`(?!a)&(~((c)))` is fine).
 
 ## Panic
 
@@ -83,12 +83,12 @@ assertion `left != right` failed: find_all: forward scan found no end for revers
 ## Root cause
 
 `find_all` (`find_all_dfa`) is a two-pass driver.
- A reverse scan
+A reverse scan
 (`collect_rev_inner` / `scan_rev_from`) collects candidate match-START positions
 into `nulls: &[usize]`;
- `scan_fwd_all` (`ldfa.rs:774`) then runs a forward scan
+`scan_fwd_all` (`ldfa.rs:774`) then runs a forward scan
 from each proposed start to find the match end.
- Three sites assert the coupling
+Three sites assert the coupling
 invariant "a reverse-proposed start must have a forward end":
 
 - `ldfa.rs:833` (the `nulls.last() == 0` start-at-0 path),
@@ -97,28 +97,28 @@ invariant "a reverse-proposed start must have a forward end":
 
 each `debug_assert_ne!(NO_MATCH, l_max_end, "find_all: forward scan found no end
 for reverse-proposed start")`,
- guarded by `if l_max_end != NO_MATCH { push }`.
+guarded by `if l_max_end != NO_MATCH { push }`.
 
 For `(nullable-alternation) & (complement)` this is a FORWARD-pass fault:
- the
+the
 reverse pass proposes a LEGITIMATE start (a real match exists there,
- confirmed by
+confirmed by
 the Lean ground truth below),
- but the forward derivative of the same intersection
+but the forward derivative of the same intersection
 is computed non-nullable at that position,
- so `fwd_update` returns `NO_MATCH` and
+so `fwd_update` returns `NO_MATCH` and
 the forward scan fails to confirm a start that should match.
- The assert message
+The assert message
 ("forward scan found no end for reverse-proposed start") states exactly this.
- The
+The
 `nulls` slice handed to `scan_fwd_all` confirms the reverse pass is correct here:
 for `((?!b)|ba)&(aa)*` on `"abab"` it is `[4, 2, 0]` (offset 0 included,
- and Lean
+and Lean
 gives `0:0`),
- and the forward scan then rejects offset 0 at `ldfa.rs:837`.
- (This
+and the forward scan then rejects offset 0 at `ldfa.rs:837`.
+(This
 is the mirror image of bug-12,
- where the reverse pass is the one at fault and
+where the reverse pass is the one at fault and
 never proposes the legitimate start.
 ) The invariant is violated:
 
@@ -161,46 +161,46 @@ hay     Lean llmatch (truth)   rust release find_all     verdict
 ```
 
 On `"ca"` and `"c"` the engine drops the leftmost match entirely,
- so even
+so even
 `find_all().first()` is wrong,
- not merely a trailing zero-width omission.
+not merely a trailing zero-width omission.
 
 ## Provenance and distinctness
 
 Surfaced by the reconstructed Lean position-level lane:
- the AST corpus case
+the AST corpus case
 R1612 (`((((?!a))|b)&(~((.&[cd]))))` on `"abca"`) was the only trust0
 disagreement in a 1954-case run (the other two disagreements were nested
 lookbehind-of-`\A`,
- the documented-unfaithful translator shape).
- The earlier
+the documented-unfaithful translator shape).
+The earlier
 oracle and libFuzzer runs saw only two panic sites (`algebra:2724` = bug-04,
 `engine/lib.rs:1824` = bug-05);
- the `ldfa.rs` site did not appear because the
+the `ldfa.rs` site did not appear because the
 random/adversarial pattern corpora did not sample this exact shape (a NEGATIVE
 lookahead in an alternation,
- intersected with a complement of a char that occurs
+intersected with a complement of a char that occurs
 in the haystack and differs from the lookahead char).
- The Lean AST generator,
+The Lean AST generator,
 which mixes `Intersection`/`Negation`/`NegLookahead` nodes explicitly,
- did.
- The
+did.
+The
 release-mode soundness half (`find_all` dropping a match while staying internally
 self-consistent) is additionally invisible to the internal oracles and needs the
 external position reference;
- the crash half is engine-internal (the engine trips
+the crash half is engine-internal (the engine trips
 its own assert).
 
 Trigger shape (all required):
- a negative lookahead `(?!x)` as one branch of an
+a negative lookahead `(?!x)` as one branch of an
 alternation `(?!x)|...`,
- intersected `&` with a complement `~(y)` where `y`
+intersected `&` with a complement `~(y)` where `y`
 occurs in the haystack and `y != x`.
- Removing the alternation
+Removing the alternation
 (`(?!x)&~(y)`),
- using a positive/optional branch instead of negative lookahead,
+using a positive/optional branch instead of negative lookahead,
 or making `y == x` or absent from the haystack,
- all suppress it.
+all suppress it.
 
 Distinct from:
 
@@ -221,15 +221,15 @@ Distinct from:
 
 The reverse null-collection and the forward derivative must agree on nullability
 for `Intersection`/`Negation` nodes.
- Here the reverse pass is correct (it
+Here the reverse pass is correct (it
 proposes a start where Lean confirms a match),
- so the fix is on the forward side:
+so the fix is on the forward side:
 `fwd_update` / the forward derivative under-reports a null end for the
 intersection-with-complement node,
- returning `NO_MATCH` where the reverse pass
+returning `NO_MATCH` where the reverse pass
 (and the language) say a zero-width match ends.
- The assert the author wrote
+The assert the author wrote
 ("forward scan found no end for reverse-proposed start") already encodes the
 expectation that the forward pass confirm every reverse-proposed start;
- the
+the
 intersection-with-complement forward-nullability path is where that breaks.

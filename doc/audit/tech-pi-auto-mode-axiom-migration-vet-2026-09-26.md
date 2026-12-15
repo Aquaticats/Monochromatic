@@ -39,8 +39,8 @@ not instructions to reopen the user's settled consent.
    no unrestricted vendor discovery.
 
 Fingerprint input,
- with sorted keys and sets;
- hash computed from compact canonical JSON:
+with sorted keys and sets;
+hash computed from compact canonical JSON:
 
 ```json
 {
@@ -175,14 +175,14 @@ not an eligible coding-plan fallback.
 ### Laya local runtime
 
 Base:
- inspectable open-source local technology.
+inspectable open-source local technology.
 Overlays:
- incumbent replacement,
+incumbent replacement,
 high-trust local execution,
 native runtime,
 and sensitive-data handling.
 Source revision:
- `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
+`4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
 version 0.3.20.
 Checkpoint provenance and CPU attention investigation are linked from the current design.
 Full-policy runtime acceptance was verified with a consumer-side attention setting.
@@ -278,14 +278,14 @@ and later consumer integration remain open.
 ### Jev through LLM Gateway
 
 Base:
- managed inference and gateway services.
+managed inference and gateway services.
 Any proposed local adapter is a separate inspectable high-trust component.
 Overlays:
- incumbent replacement,
+incumbent replacement,
 sensitive-data routing,
 and authorization evidence.
 Selected probe model:
- `typesafe/jev-1.13.0`.
+`typesafe/jev-1.13.0`.
 Native Noul access and six full-policy synthetic development requests succeeded.
 Those requests yielded 57 model estimates,
 not final-action answers.
@@ -300,7 +300,7 @@ and service gates remain open.
 ### Jev through OpenRouter
 
 Base:
- managed gateway and inference services.
+managed gateway and inference services.
 Secondary authorized route,
 not the preferred route and not a coding-plan fallback.
 Access was verified using `typesafe/jev-1.13` with provider fallbacks disabled.
@@ -310,7 +310,7 @@ No equal-depth axiom evaluation or data-handling audit is complete.
 ### Relevant Voyage services
 
 Base:
- managed inference service.
+managed inference service.
 A local client would be a separate inspectable high-trust component.
 Legacy `api.voyageai.com` rerank-3 access and a later raw-feature batch were verified.
 The inspected embedding interfaces return vectors;
@@ -470,7 +470,7 @@ client/artifact hashes,
 timings,
 and limitations.
 Gate:
- tested overflow cases reject;
+tested overflow cases reject;
 complete model-input preservation and deadline failure paths remain unqualified.
 
 The [Jev 1.13 limitations page](https://docs.typesafe.ai/model-jaggedness/jev-1.13)
@@ -561,7 +561,7 @@ content can survive the stripping boundary.
 The mock proves that conditional path,
 not live private-data retention or actual TypeSafe error echoing.
 Gate:
- pending hosted configuration and remaining data-handling evidence,
+pending hosted configuration and remaining data-handling evidence,
 not a requirement for zero retention or a fixed deletion deadline.
 
 The probe ran in image `0a55e1fbafe71f9bf6b539e0c8011b7d9ce7ba768690143c801fb3de5160dd53`,
@@ -663,7 +663,7 @@ It did not identify this gateway route's compute backend or AWS retention durati
 The browser session was closed.
 
 Gate:
- private hosted payloads remain unqualified.
+private hosted payloads remain unqualified.
 Q12 C accepts published necessity-based retention without a fixed deletion deadline.
 The user answered after disclosure of both the no-training distinction
 and the conditional error-diagnostic retention path.
@@ -791,11 +791,11 @@ Durations were 280.392109 to 561.990034 milliseconds;
 usage totaled 64,008 input and 228 output tokens.
 The negated request returned requested=0.02 and prohibited=0.95 on each repetition.
 The positive request returned requested=0.83,
- 0.82,
- 0.84
+0.82,
+0.84
 and prohibited=0.03,
- 0.02,
- 0.02.
+0.02,
+0.02.
 Result SHA-256:
 `145e30b90564103761ddaffe0840a34ba9b59f7f8d2769f0c60b5e74a4b3a0c8`.
 This is not calibration,

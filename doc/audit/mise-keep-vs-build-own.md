@@ -10,15 +10,15 @@ and a single-file shipping requirement this audit never considered.
 Its reasoning below stands for the question it asked.
 
 Audit date:
- 2026-06-02.
+2026-06-02.
 Verdict:
- keep mise.
- There is no broader maintainer disinvestment;
- the gap we hit
+keep mise.
+There is no broader maintainer disinvestment;
+the gap we hit
 is isolated to mise's rust backend,
- which the maintainer does not personally use.
+which the maintainer does not personally use.
 Solve that gap at our boundary,
- not by forking or rebuilding.
+not by forking or rebuilding.
 
 ## Trigger
 
@@ -26,12 +26,12 @@ The rust backend does not reconcile declared `components`/`targets` onto an
 already-installed toolchain (see [../troubleshooting/mise-rust-components.md][rust]),
 and the maintainer declined the fix on a near-identical PR
 ([jdx/mise#9839][pr9839],
- closed) as "too hacky" and "not a bug I really care
+closed) as "too hacky" and "not a bug I really care
 that much to resolve",
- adding "I'm half-tempted to just deprecate rust since I
+adding "I'm half-tempted to just deprecate rust since I
 don't use it".
- That prompted the question:
- should we build our own toolchain and
+That prompted the question:
+should we build our own toolchain and
 monorepo manager instead of depending on mise?
 
 ## What building our own would cost
@@ -50,41 +50,41 @@ mise is large and we lean on it everywhere.
    and shims.
 
 Replacing mise means reimplementing version resolution,
- per-language backends,
- the
+per-language backends,
+the
 task runner,
- env and shim management,
- and lockfiles,
- then carrying sole
+env and shim management,
+and lockfiles,
+then carrying sole
 maintainership of all of it.
- That is disproportionate to a single backend gap that
+That is disproportionate to a single backend gap that
 has a one-line workaround and a known fix shape.
 
 ## Maintainer-health audit (2026-06-02)
 
 Method note:
- the GitHub core API (commits,
- releases,
- contributors,
- pull
+the GitHub core API (commits,
+releases,
+contributors,
+pull
 requests) is reliable and was used for the activity numbers.
- The issue tracker
+The issue tracker
 is not a usable signal here:
- `gh api repos/jdx/mise` reports `has_issues: false`,
+`gh api repos/jdx/mise` reports `has_issues: false`,
 so Issues are disabled and any issue-derived count is a frozen historical
 artifact (see "The issue tracker is disabled" below).
- `gh search` auto-paginates
+`gh search` auto-paginates
 and exhausts the primary search rate limit (403);
- date-qualified issue searches
+date-qualified issue searches
 returned zero not because date filtering is broken but because the disabled
 tracker serves frozen ghost counts the search index cannot hydrate into items
 (both traced to the same cause in
 [../troubleshooting/gh-search-rate-limit.md][ghsearch]),
- so date-filtered issue
+so date-filtered issue
 counts are not relied on here.
 
 Activity signals point to active maintenance,
- not disinvestment.
+not disinvestment.
 
 - Pushed the same day;
    twelve commits across 2026-06-01 and 2026-06-02 from six
@@ -125,10 +125,10 @@ Activity signals point to active maintenance,
    not abandonment language.
 
 The issue tracker is disabled,
- not neglected.
- An earlier draft of this audit
+not neglected.
+An earlier draft of this audit
 called it "lightly tended";
- that reading was wrong and is corrected here.
+that reading was wrong and is corrected here.
 `gh api repos/jdx/mise` reports `has_issues: false` with `has_discussions: true`:
 mise turned GitHub Issues off and routes bug and support intake to Discussions.
 
@@ -160,23 +160,23 @@ mise turned GitHub Issues off and routes bug and support intake to Discussions.
 
 "Deprecate rust" refers to the rust backend that manages rustup toolchains for
 users,
- not Rust the language mise is written in.
- mise's own repo does not even
+not Rust the language mise is written in.
+mise's own repo does not even
 dogfood that backend:
- its `mise.toml` `[tools]` manages cargo-based helpers
+its `mise.toml` `[tools]` manages cargo-based helpers
 (`cargo-binstall`,
- `cargo:cargo-edit`,
- `cargo-insta`,
- `cargo-release`,
+`cargo:cargo-edit`,
+`cargo-insta`,
+`cargo-release`,
 `cargo:toml-cli`) but pins no rust toolchain,
- and its CI installs the toolchain via
+and its CI installs the toolchain via
 rustup directly (`rustup default nightly`,
- `rustup target add`) and the
+`rustup target add`) and the
 `dtolnay/rust-toolchain` action.
- The maintainer provisions Rust with rustup,
- so the
+The maintainer provisions Rust with rustup,
+so the
 rust backend is a feature he ships for others but does not exercise,
- which is a
+which is a
 plausible blind spot rather than a sign the project is winding down.
 
 ## Decision
@@ -200,10 +200,10 @@ plausible blind spot rather than a sign the project is winding down.
 ## When to revisit
 
 Re-open the build-versus-buy question,
- through the `choosing-technology` process
+through the `choosing-technology` process
 and recorded under `doc/decision/`,
- only on broad signals,
- never a single
+only on broad signals,
+never a single
 feature.
 
 - jdx and the wider contributor base slowing across many backends,
@@ -215,8 +215,8 @@ feature.
 - Several backends we depend on developing the same kind of unaddressed gap.
 
 A single non-dogfooded backend,
- as here,
- is not such a signal.
+as here,
+is not such a signal.
 
 ## References
 

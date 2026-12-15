@@ -1,11 +1,11 @@
 # Coverage and limits
 
 What this campaign covered,
- and the honest gaps.
- A mostly-clean result at this
+and the honest gaps.
+A mostly-clean result at this
 depth raises confidence in 0.6.13;
- it does not prove soundness,
- and the limits
+it does not prove soundness,
+and the limits
 below bound exactly what the confidence covers.
 
 ## Covered
@@ -146,35 +146,35 @@ below bound exactly what the confidence covers.
 ## Stopping condition
 
 Two stops,
- honestly distinct.
- The FIRST stop (the original two-finding writeup) was
+honestly distinct.
+The FIRST stop (the original two-finding writeup) was
 premature on the completeness question:
- it rested on lanes that could not see a
+it rested on lanes that could not see a
 coordinated `find_all`/`is_match` false negative (the denotational oracle had no
 anchors;
- self-consistency is circular for find_all).
- The "have we exhausted
+self-consistency is circular for find_all).
+The "have we exhausted
 findings?
 " review reopened it,
- the anchor-extended oracle was built,
- and it found
+the anchor-extended oracle was built,
+and it found
 the third bug on the first bounded pass.
- The SECOND (current) stop:
- the anchor
+The SECOND (current) stop:
+the anchor
 oracle's `find_all`-vs-model check is clean except the third bug and the
 definitional anchor-in-intersection zone;
- the routing prototype for the third bug
+the routing prototype for the third bug
 was tried and shown insufficient (the fix is algebra-deep,
- issue #22),
- so further
+issue #22),
+so further
 same-shape iteration converges rather than finds.
- Remaining risk lives in the gaps
+Remaining risk lives in the gaps
 above (multi-byte,
- anchor-in-complement,
- the intersection-anchor definitional
+anchor-in-complement,
+the intersection-anchor definitional
 question,
- long inputs,
- unknowns),
- which need new oracle machinery or maintainer
+long inputs,
+unknowns),
+which need new oracle machinery or maintainer
 semantics input,
- not more of the same.
+not more of the same.

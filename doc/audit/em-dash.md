@@ -38,8 +38,8 @@
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
 Date:
- 2026-05-10 (original audit),
- 2026-05-14 (post-sweep counts)
+2026-05-10 (original audit),
+2026-05-14 (post-sweep counts)
 
 `AGENTS.md` rule:
 
@@ -98,7 +98,7 @@ Total original violations:
  1883.
 
 Post-sweep counts (2026-05-14,
- issue #55):
+issue #55):
 
 <table>
 <thead>
@@ -153,40 +153,40 @@ Post-sweep counts (2026-05-14,
 </table>
 
 Intentional content (preserved by exclusion list):
- `AUDIT.em-dash.md` itself
+`AUDIT.em-dash.md` itself
 (self-references),
- `PLANNING.forbidden-strings-em-dash.md`,
+`PLANNING.forbidden-strings-em-dash.md`,
 `package/cli/forbidden-strings/README.md`,
- `AGENTS.md` (rule statement in
+`AGENTS.md` (rule statement in
 backticks),
- `GLM_LIMITATIONS.md` (documents model violations),
+`GLM_LIMITATIONS.md` (documents model violations),
 `HANDOVER.em-dash-sweep-issue-55.md` (handover doc with em-dash examples
 in backticks),
- and `package/module/hyperscript/src/css/index.unit.test.ts`
+and `package/module/hyperscript/src/css/index.unit.test.ts`
 (en-dash as CSS counter-style symbol).
- The MD `--` sweep also excluded
+The MD `--` sweep also excluded
 `TODO.claude-code-words.md` and `TODO.forbidden-strings.md` because both
 intentionally use `--` as definition markers.
 
 Remaining ASCII `--` instances are CLI argument separators preserved by the
 sweep heuristic:
- lines that look like CLI invocations (`mise`,
- `git`,
+lines that look like CLI invocations (`mise`,
+`git`,
 `npm`,
- etc. as first token),
- text inside fenced code blocks,
- inline
+etc. as first token),
+text inside fenced code blocks,
+inline
 backtick spans,
- and `oxlint-disable`/`eslint-disable`/`biome-disable`
+and `oxlint-disable`/`eslint-disable`/`biome-disable`
 directives (which use `--` as a syntactic rule/reason separator).
 
 Remaining ASCII `-` instances are list bullets at line start (`- item`),
 markdown bullets within TSDoc comments,
- subtraction in math expressions,
+subtraction in math expressions,
 identifiers and CLI flags,
- dashes in compound words ("user-facing"),
+dashes in compound words ("user-facing"),
 TSDoc `@param name - description` separators (per TSDoc convention),
- and
+and
 mid-prose dashes the conservative marker-after-close heuristic skipped
 to avoid false positives.
 
@@ -196,10 +196,10 @@ in a separate follow-up issue.
 ## A. Em-dash (`—`) prose asides
 
 Replace with paired commas,
- parentheses,
- colon,
- semicolon,
- or period.
+parentheses,
+colon,
+semicolon,
+or period.
 
 ### AUDIT.md
 
@@ -1037,7 +1037,7 @@ Replace with paired commas,
 ## B. En-dash (`–`) violations
 
 Replace with "to" for ranges,
- or paired commas/parentheses for asides.
+or paired commas/parentheses for asides.
 
 ### GLM_LIMITATIONS.md
 

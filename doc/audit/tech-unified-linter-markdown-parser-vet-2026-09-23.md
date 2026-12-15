@@ -1,33 +1,33 @@
 # Technology vet: unified linter Markdown parser
 
 Status:
- complete.
+complete.
 Lifecycle phase:
- recommended;
- discovery saturated with three hard-gate-confirmed finalists,
- one validated finalist,
- recommendation Sätteri's Rust crates
- (`satteri-pulldown-cmark` 0.6.3,
- `satteri-arena` 0.3.1,
- `satteri-ast` 0.5.3)
- under the condition and material risks in "Recommendation".
+recommended;
+discovery saturated with three hard-gate-confirmed finalists,
+one validated finalist,
+recommendation Sätteri's Rust crates
+(`satteri-pulldown-cmark` 0.6.3,
+`satteri-arena` 0.3.1,
+`satteri-ast` 0.5.3)
+under the condition and material risks in "Recommendation".
 Not adopted:
- no decision record exists and no product code changed.
+no decision record exists and no product code changed.
 
 Subject:
- unified linter Markdown parser.
+unified linter Markdown parser.
 
 Decision scope:
- select the Rust crate that parses Markdown and MDX into a positioned syntax tree
- for the Markdown language plugin of the self-maintained unified Rust linter
- ([`doc/handover/unified-linter.md`](../handover/unified-linter.md)),
- replacing npm `satteri` 0.10.5 in `package/cli/markdown-lint`.
+select the Rust crate that parses Markdown and MDX into a positioned syntax tree
+for the Markdown language plugin of the self-maintained unified Rust linter
+([`doc/handover/unified-linter.md`](../handover/unified-linter.md)),
+replacing npm `satteri` 0.10.5 in `package/cli/markdown-lint`.
 
 Start date:
- 2026-09-23.
+2026-09-23.
 
 Last updated:
- 2026-09-23.
+2026-09-23.
 
 Governing skill:
 
@@ -37,22 +37,22 @@ Governing skill:
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `e6940e365dc8497b04324b18f35a3f72681f4071b21649b9511b048c517a4142`.
+`e6940e365dc8497b04324b18f35a3f72681f4071b21649b9511b048c517a4142`.
 Fingerprint input,
- lock,
- and atomic publish tooling:
- `~/temp/agent/md-parser-vet-2026-09-23/scripts/vet-fingerprint-lock.ts`.
+lock,
+and atomic publish tooling:
+`~/temp/agent/md-parser-vet-2026-09-23/scripts/vet-fingerprint-lock.ts`.
 
 Active audit owner:
- Claude Code session `75bdb615-8f19-477e-94d0-2b3fe90e3c7f` (subagent),
- handing the file write to its parent session.
+Claude Code session `75bdb615-8f19-477e-94d0-2b3fe90e3c7f` (subagent),
+handing the file write to its parent session.
 
 Prior compatible report:
- none.
+none.
 No file in `doc/audit/` started with `tech-unified-linter-markdown-parser-vet-` when this audit started.
 Related but incompatible:
- [`tech-meow-hcl-front-end-vet-2026-09-17.md`](tech-meow-hcl-front-end-vet-2026-09-17.md)
- selects a parser for a different language and tool.
+[`tech-meow-hcl-front-end-vet-2026-09-17.md`](tech-meow-hcl-front-end-vet-2026-09-17.md)
+selects a parser for a different language and tool.
 
 Process deviations recorded up front:
 
@@ -160,7 +160,7 @@ Measured or read on 2026-09-23.
 ## Classification
 
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 
 Overlays:
 
@@ -226,10 +226,10 @@ Frozen from the task statement and the handover before candidate evidence was ga
 
 Frozen before any rating.
 The only explicit user preference is exact parity
- ("Everything",
- round 1);
- every other criterion has weight 1,
- as the skill requires for unspecified priorities.
+("Everything",
+round 1);
+every other criterion has weight 1,
+as the skill requires for unspecified priorities.
 
 - SC1,
    weight 5:
@@ -309,10 +309,10 @@ so they are asked rather than decided here.
 ### Frozen query schedule
 
 Source class 1,
- crates.io API (`/api/v1/crates`,
- User-Agent `monochromatic-vet-research`,
- 100 per page,
- following `next_page` until null):
+crates.io API (`/api/v1/crates`,
+User-Agent `monochromatic-vet-research`,
+100 per page,
+following `next_page` until null):
 
 - `q=markdown parser`,
    `q=mdx`,
@@ -332,8 +332,8 @@ Source class 1,
    `category=text-processing&q=markdown`.
 
 Source class 2,
- GitHub search API through `gh api` (100 per page,
- until exhaustion or the 1,000-result cap):
+GitHub search API through `gh api` (100 per page,
+until exhaustion or the 1,000-result cap):
 
 - repositories:
    `mdx parser language:rust`,
@@ -352,9 +352,9 @@ Source class 2,
    paginated).
 
 Source class 3,
- web search (WebSearch provider,
- one result page per query,
- no pagination offered):
+web search (WebSearch provider,
+one result page per query,
+no pagination offered):
 
 - `Rust crate MDX parser mdast JSX ESM expressions`;
 - `Rust Markdown parser with MDX support`;
@@ -369,34 +369,34 @@ Source class 3,
 - `lossless markdown CST parser Rust byte spans GFM footnotes frontmatter`.
 
 Source class 4,
- this repository:
- `rg` for `comrak`,
- `pulldown-cmark`,
- `markdown-rs`,
- and `markdown-it` over tracked files;
- the incumbent package;
- `doc/handover/markdown-lint-satteri-benchmark.md`;
- `doc/troubleshooting/satteri-offsets.md`;
- `doc/research/unified-linter-eslint-model.md`;
- prior vet reports in `doc/audit/`.
+this repository:
+`rg` for `comrak`,
+`pulldown-cmark`,
+`markdown-rs`,
+and `markdown-it` over tracked files;
+the incumbent package;
+`doc/handover/markdown-lint-satteri-benchmark.md`;
+`doc/troubleshooting/satteri-offsets.md`;
+`doc/research/unified-linter-eslint-model.md`;
+prior vet reports in `doc/audit/`.
 
 ### Recorded queries
 
 Raw records:
- `data/crates-initial.jsonl`,
- `data/crates-expansion.jsonl`,
- `data/github-initial.jsonl`,
- `data/github-expansion.jsonl`,
- all under the scratch root.
+`data/crates-initial.jsonl`,
+`data/crates-expansion.jsonl`,
+`data/github-initial.jsonl`,
+`data/github-expansion.jsonl`,
+all under the scratch root.
 "MDX signal" means the crate name,
- description,
- or crates.io README mentions MDX,
- JSX,
- or ESM.
+description,
+or crates.io README mentions MDX,
+JSX,
+or ESM.
 
 crates.io,
- initial round,
- accessed 2026-09-24 UTC:
+initial round,
+accessed 2026-09-24 UTC:
 
 - `q=mdx`,
    relevance:
@@ -497,10 +497,10 @@ crates.io,
    0 new.
 
 Union after both rounds:
- 5,661 distinct crates.
+5,661 distinct crates.
 Screening by metadata
- (`scripts/screen-crates.ts`,
- README fetched for every crate whose name or description names a Markdown parser):
+(`scripts/screen-crates.ts`,
+README fetched for every crate whose name or description names a Markdown parser):
 
 - 4,186 not Markdown crates (category mismatch);
 - 1,100 Markdown consumers,
@@ -515,12 +515,12 @@ Screening by metadata
    each screened by hand in "Discovery ledger".
 
 What the README filter can hide:
- a parser that supports MDX without saying so in its description or README.
+a parser that supports MDX without saying so in its description or README.
 The GitHub code searches for mdast MDX node names in Rust source are the independent check for that case.
 
 GitHub,
- initial round,
- accessed 2026-09-24 UTC:
+initial round,
+accessed 2026-09-24 UTC:
 
 - repositories `mdx parser language:rust`:
    11 results,
@@ -566,39 +566,39 @@ GitHub,
    none publishing a crate or release.
 
 The code-search union is 164 repositories
- (`data/github-code-union.txt`).
+(`data/github-code-union.txt`).
 GitHub code search returns fewer items than its reported total,
- which is an estimate;
- each query ended with a short final page,
- so the provider reported exhaustion.
+which is an estimate;
+each query ended with a short final page,
+so the provider reported exhaustion.
 Almost all hits consume `markdown` (markdown-rs) or `mdxjs` types,
- or vendor a copy of markdown-rs;
- the independent implementations are in "Discovery ledger".
+or vendor a copy of markdown-rs;
+the independent implementations are in "Discovery ledger".
 
 Web,
- accessed 2026-09-24 UTC:
- each query returned one page of about 10 results.
+accessed 2026-09-24 UTC:
+each query returned one page of about 10 results.
 New names:
- `oxc-markdown-parser`,
- `omni-mdx`,
- `mdx2md`,
- `ferromark`,
- `markdown-syntax`,
- `panache`,
- `rumdl`,
- `mdbook-lint`,
- `markdownlint-rs`,
- `tree-sitter-mdx`,
- Biome's Markdown parser,
- `dinja-core`,
- `ox_content_ast`.
+`oxc-markdown-parser`,
+`omni-mdx`,
+`mdx2md`,
+`ferromark`,
+`markdown-syntax`,
+`panache`,
+`rumdl`,
+`mdbook-lint`,
+`markdownlint-rs`,
+`tree-sitter-mdx`,
+Biome's Markdown parser,
+`dinja-core`,
+`ox_content_ast`.
 Every published crate among them also appeared through crates.io.
 
 Repository:
- `doc/research/unified-linter-eslint-model.md` records the Sätteri Rust crate API and names markdown-rs,
- comrak,
- and pulldown-cmark as fallbacks;
- `pulldown-cmark` appears only in two unrelated `Cargo.lock` files.
+`doc/research/unified-linter-eslint-model.md` records the Sätteri Rust crate API and names markdown-rs,
+comrak,
+and pulldown-cmark as fallbacks;
+`pulldown-cmark` appears only in two unrelated `Cargo.lock` files.
 No hand-rolled Markdown parser exists in the repository.
 
 ### Discovery ledger
@@ -606,142 +606,142 @@ No hand-rolled Markdown parser exists in the repository.
 #### Sätteri Rust crates
 
 `satteri-pulldown-cmark` 0.6.3,
- `satteri-arena` 0.3.1,
- `satteri-ast` 0.5.3
- (one component;
- the three are released together from `bruits/satteri` commit `5df21fc0cead783853a8959c641d9c241d0037b6`).
+`satteri-arena` 0.3.1,
+`satteri-ast` 0.5.3
+(one component;
+the three are released together from `bruits/satteri` commit `5df21fc0cead783853a8959c641d9c241d0037b6`).
 Source:
- crates.io `q=mdx` and `q=satteri`;
- the incumbent.
+crates.io `q=mdx` and `q=satteri`;
+the incumbent.
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 Screening:
- serious alternative,
- then hard-gate confirmed,
- then validated.
+serious alternative,
+then hard-gate confirmed,
+then validated.
 The high-level `satteri` 0.2.13 wrapper
- (published from `f2eb29a`)
- and the retired `satteri-mdast` 0.1.0 and `satteri-hast` 0.1.0 add nothing a linter needs.
+(published from `f2eb29a`)
+and the retired `satteri-mdast` 0.1.0 and `satteri-hast` 0.1.0 add nothing a linter needs.
 
 #### `markdown` (markdown-rs) 1.0.0
 
 Source:
- crates.io `q=mdx`,
- GitHub code search,
- web.
+crates.io `q=mdx`,
+GitHub code search,
+web.
 Screening:
- serious alternative,
- hard-gate confirmed at targeted evidence,
- exit at validation on HC8.
+serious alternative,
+hard-gate confirmed at targeted evidence,
+exit at validation on HC8.
 
 #### `markdown-syntax` 0.2.0
 
 Source:
- crates.io `q=mdx` (README),
- web.
+crates.io `q=mdx` (README),
+web.
 Screening:
- serious alternative,
- hard-gate confirmed at targeted evidence,
- exit at validation on HC5 and HC8.
+serious alternative,
+hard-gate confirmed at targeted evidence,
+exit at validation on HC5 and HC8.
 
 #### Keep the incumbent
 
 npm `satteri` 0.10.5 through Node.
 Exit:
- HC1,
- because it needs Node at run time.
+HC1,
+because it needs Node at run time.
 It remains the parity oracle.
 
 #### `comrak` 0.55.0 and `pulldown-cmark` 0.13.4
 
 Source:
- crates.io,
- web,
- repository research.
+crates.io,
+web,
+repository research.
 Exit:
- HC2;
- zero matches for `\bmdx\b` or `\bjsx\b` in `comrak/src` (clone `a28e394`)
- and `pulldown-cmark/pulldown-cmark/src` (clone `c51a2a4`).
+HC2;
+zero matches for `\bmdx\b` or `\bjsx\b` in `comrak/src` (clone `a28e394`)
+and `pulldown-cmark/pulldown-cmark/src` (clone `c51a2a4`).
 
 #### `oxc-markdown-parser` 0.0.2
 
 Source:
- crates.io,
- web.
+crates.io,
+web.
 Exit at targeted evidence:
- HC2 and HC4.
+HC2 and HC4.
 A `TODO` doc comment at `crates/oxc_markdown_parser/src/options.rs:109` (commit `816650b`)
- marks the MDX option as not usable yet because the `mdx_*` constructs are unimplemented,
- and the crate has no frontmatter construct.
+marks the MDX option as not usable yet because the `mdx_*` constructs are unimplemented,
+and the crate has no frontmatter construct.
 
 #### `ox_content_parser` 3.2.8
 
 Source:
- crates.io,
- GitHub code search (`ubugeeei-prod/ox-content`).
+crates.io,
+GitHub code search (`ubugeeei-prod/ox-content`).
 Exit at targeted evidence:
- HC4 and HC7.
+HC4 and HC7.
 The published archive has no frontmatter,
- YAML,
- or TOML construct,
- and no link-reference or image-reference node.
+YAML,
+or TOML construct,
+and no link-reference or image-reference node.
 
 #### `ferromark` 2.1.1
 
 Source:
- crates.io,
- GitHub code search,
- web.
+crates.io,
+GitHub code search,
+web.
 Exit at targeted evidence:
- HC7.
+HC7.
 References resolve into `Link` with a URL and no reference kind
- (`src/ast/nodes.rs:387-395`).
+(`src/ast/nodes.rs:387-395`).
 
 #### `dmc-parser` 0.3.6 and `dmc-lexer` 0.3.6
 
 Source:
- crates.io `q=mdx`,
- GitHub (`gentleeduck/duck-mc`).
+crates.io `q=mdx`,
+GitHub (`gentleeduck/duck-mc`).
 Exit at targeted evidence:
- HC7;
- no definition,
- link-reference,
- or image-reference node in `src/ast/node.rs`.
+HC7;
+no definition,
+link-reference,
+or image-reference node in `src/ast/node.rs`.
 
 #### `unifast-core` 0.0.10
 
 Source:
- crates.io,
- GitHub (`kenzo-pj/unifast`).
+crates.io,
+GitHub (`kenzo-pj/unifast`).
 Exit at targeted evidence:
- HC7;
- the mdast enum in `src/ast/mdast/nodes.rs` has no link-reference or image-reference variant.
+HC7;
+the mdast enum in `src/ast/mdast/nodes.rs` has no link-reference or image-reference variant.
 
 #### `ptdgrp-markdown` 1.1.4
 
 Exit at targeted evidence:
- HC2;
- "JSX-like components" only,
- no ESM or expressions.
+HC2;
+"JSX-like components" only,
+no ESM or expressions.
 
 #### `omni-mdx` 1.1.0
 
 Exit at targeted evidence:
- HC2 and HC4;
- pulldown-cmark plus a JSX side lexer,
- with no ESM,
- expression,
- or frontmatter node in `src/ast.rs`.
+HC2 and HC4;
+pulldown-cmark plus a JSX side lexer,
+with no ESM,
+expression,
+or frontmatter node in `src/ast.rs`.
 
 #### `mdx` 0.0.4
 
 Exit at targeted evidence:
- HC2,
- HC3,
- and HC4;
- a 2021 prototype with headings,
- paragraphs,
- and thematic breaks only.
+HC2,
+HC3,
+and HC4;
+a 2021 prototype with headings,
+paragraphs,
+and thematic breaks only.
 
 #### GitHub-only MDX parsers
 
@@ -769,68 +769,68 @@ Exit at targeted evidence:
 #### Wrappers and consumers of a finalist
 
 `mdxjs` 1.0.4,
- `mq-markdown` 0.9.0,
- `dinja-core` 0.5.0 (also Deno V8),
- `rumdl` 0.2.77,
- `web-infra-dev/mdx-rs`,
- `turbopack-mdx`,
- and 94 personal forks of markdown-rs:
- category mismatch;
- they add no parser beyond markdown-rs.
+`mq-markdown` 0.9.0,
+`dinja-core` 0.5.0 (also Deno V8),
+`rumdl` 0.2.77,
+`web-infra-dev/mdx-rs`,
+`turbopack-mdx`,
+and 94 personal forks of markdown-rs:
+category mismatch;
+they add no parser beyond markdown-rs.
 `amiss-md` 0.34.0 also fails HC6 (FSL-1.1).
 `rumdl` is evidence that a Rust Markdown linter pairs markdown-rs with an `oxc` ESM callback for MDX.
 
 #### Other MDX-signal crates
 
 MDict dictionary readers (`mdict-parser`,
- `mdict-rs`,
- `mdictlib`,
- `readmdict`,
- `rs-mdict`,
- `wodix`),
- Warcraft 3 model tools (`War3Mdlx`,
- `whiteoutlib`),
- `mdx-rust*`,
- `mdx-cli`,
- `mdxtree`,
- `neon_nlp`,
- `sff`,
- `prepyrus`,
- `fallow-extract`,
- `hyalo-core`,
- `typedoc_json_to_md`,
- `markdown-rs-cli`,
- `md2ast` (pulldown-cmark 0.12),
- `mordant` (no MDX),
- `mdx-gen` (comrak),
- `cosmic-ext-nib-markdown` (pulldown-cmark),
- `dioxus-mdx`,
- `rscx-mdx`,
- `yew-mdx`,
- `markdown_view_leptos`,
- `optative-script-mdx`,
- `turbopack-mdx` 0.0.0,
- `dx` 0.0.0,
- `unifast-bindings-*`:
- category mismatch or HC2.
+`mdict-rs`,
+`mdictlib`,
+`readmdict`,
+`rs-mdict`,
+`wodix`),
+Warcraft 3 model tools (`War3Mdlx`,
+`whiteoutlib`),
+`mdx-rust*`,
+`mdx-cli`,
+`mdxtree`,
+`neon_nlp`,
+`sff`,
+`prepyrus`,
+`fallow-extract`,
+`hyalo-core`,
+`typedoc_json_to_md`,
+`markdown-rs-cli`,
+`md2ast` (pulldown-cmark 0.12),
+`mordant` (no MDX),
+`mdx-gen` (comrak),
+`cosmic-ext-nib-markdown` (pulldown-cmark),
+`dioxus-mdx`,
+`rscx-mdx`,
+`yew-mdx`,
+`markdown_view_leptos`,
+`optative-script-mdx`,
+`turbopack-mdx` 0.0.0,
+`dx` 0.0.0,
+`unifast-bindings-*`:
+category mismatch or HC2.
 `tree-sitter-markdown-text` and `tree-sitter-mdx`:
- HC1,
- generated C parsers.
+HC1,
+generated C parsers.
 Biome's Markdown parser:
- not published on crates.io and without MDX (web evidence,
- biomejs/biome#11551).
+not published on crates.io and without MDX (web evidence,
+biomejs/biome#11551).
 
 ### Expansion round
 
 Taxonomy terms added after the initial round:
- micromark,
- lossless,
- CST,
- span,
- lint,
- remark,
- pulldown-cmark fork,
- tree-sitter.
+micromark,
+lossless,
+CST,
+span,
+lint,
+remark,
+pulldown-cmark fork,
+tree-sitter.
 
 - crates.io,
    all `sort=new`:
@@ -874,28 +874,28 @@ The schedule is frozen after this round.
 ### Terminal discovery result
 
 Saturated with three hard-gate-confirmed survivors:
- Sätteri's Rust crates,
- markdown-rs,
- and markdown-syntax.
+Sätteri's Rust crates,
+markdown-rs,
+and markdown-syntax.
 Every required source class finished its frozen schedule;
- the two capped crates.io queries were completed through seek pagination.
+the two capped crates.io queries were completed through seek pagination.
 
 ## Execution manifest
 
 Every build,
- test,
- probe,
- fuzz run,
- and suite ran in a Podman container through `scripts/run-box.ts` (Rust image)
- or `scripts/run-node-box.ts` (Node image),
- which record image,
- digest,
- bounds,
- network,
- command,
- status,
- and elapsed time in `data/logs/executions.jsonl`,
- with a full log per run in `data/logs/`.
+test,
+probe,
+fuzz run,
+and suite ran in a Podman container through `scripts/run-box.ts` (Rust image)
+or `scripts/run-node-box.ts` (Node image),
+which record image,
+digest,
+bounds,
+network,
+command,
+status,
+and elapsed time in `data/logs/executions.jsonl`,
+with a full log per run in `data/logs/`.
 
 - Images:
    `docker.io/library/rust:slim`,
@@ -974,9 +974,9 @@ Every build,
    `zerovec-derive`.
 
 Undeclared behavior found during execution,
- each handled by stop,
- inspect,
- continue:
+each handled by stop,
+inspect,
+continue:
 
 - `cargo clippy --all-features` on Sätteri enables `gen-tests`,
    whose `build.rs` rewrites `crates/satteri-pulldown-cmark/tests/suite/*.rs` in the clone;
@@ -1005,15 +1005,15 @@ Undeclared behavior found during execution,
 ## Evidence records
 
 Scratch root:
- `~/temp/agent/md-parser-vet-2026-09-23/`
- (paths in this section are relative to it unless they name a crate archive).
+`~/temp/agent/md-parser-vet-2026-09-23/`
+(paths in this section are relative to it unless they name a crate archive).
 Host:
- Linux 7.2.0 x86_64,
- 16 CPUs,
- Fedora 44 Silverblue.
+Linux 7.2.0 x86_64,
+16 CPUs,
+Fedora 44 Silverblue.
 Audited archives
- (SHA-256 equals the crates.io index checksum for each;
- `data/crate-archives.jsonl`):
+(SHA-256 equals the crates.io index checksum for each;
+`data/crate-archives.jsonl`):
 
 - `satteri-pulldown-cmark` 0.6.3:
    `fcd3c0c0af2c48cf770383ba4bb3f45fa37fe3162bee7febd955c562d5af27e1`,
@@ -1032,23 +1032,23 @@ Audited archives
    repository `plimeor/markdown-syntax`.
 
 npm `satteri` 0.10.5 was released from `b3d38e1` on 2026-08-19;
- `git diff --stat 5df21fc b3d38e1 -- crates/` touches only `satteri-mdxjs-rs`,
- `satteri-napi-binding`,
- and `satteri` manifests,
- so the parser sources behind npm 0.10.5 and behind the three crates are identical.
+`git diff --stat 5df21fc b3d38e1 -- crates/` touches only `satteri-mdxjs-rs`,
+`satteri-napi-binding`,
+and `satteri` manifests,
+so the parser sources behind npm 0.10.5 and behind the three crates are identical.
 
 ### E1: tree parity
 
 Claim:
- how closely each finalist's tree matches the incumbent's,
- node by node.
+how closely each finalist's tree matches the incumbent's,
+node by node.
 Gates and criteria:
- HC5,
- HC8,
- SC1.
+HC5,
+HC8,
+SC1.
 
 Corpus (`data/corpus.jsonl`,
- `scripts/build-corpus.ts`):
+`scripts/build-corpus.ts`):
 
 - every distinct parse input from the 137 unit tests,
    captured by running all 20 test files under a Node resolve hook that records each `markdownToMdast`
@@ -1150,24 +1150,24 @@ Results (619,729 reference nodes):
    the invalid MDX document is accepted instead of rejected.
 
 Logs:
- `data/parity-satteri.json`,
- `data/parity-markdown-rs.json`,
- `data/parity-markdown-syntax.json`,
- `data/parity-control-self.json`,
- `data/parity-control-parse-ts.json`;
- probe runs in `data/logs/run-probe-*.log`.
+`data/parity-satteri.json`,
+`data/parity-markdown-rs.json`,
+`data/parity-markdown-syntax.json`,
+`data/parity-control-self.json`,
+`data/parity-control-parse-ts.json`;
+probe runs in `data/logs/run-probe-*.log`.
 
 ### E2: synthetic boundary cases
 
 Twenty hand-written cases chosen from the E1 divergences and from the rules' offset-sensitive paths
- (`scripts/build-synthetic.ts`,
- per-case output `data/parity-synthetic.json`).
+(`scripts/build-synthetic.ts`,
+per-case output `data/parity-synthetic.json`).
 Sätteri matched the reference on 19 of 20,
- markdown-rs on 14,
- and markdown-syntax on 3.
+markdown-rs on 14,
+and markdown-syntax on 3.
 
 The divergence classes,
- with the case that shows each:
+with the case that shows each:
 
 - Byte-order mark (`bom-heading`).
    npm Sätteri and the Rust crates both report offsets relative to the source with the BOM stripped
@@ -1234,17 +1234,17 @@ The divergence classes,
 ### E3: consumer boundary with the 137 unit tests
 
 Claim:
- whether the frozen tests pass when each finalist is the parser.
+whether the frozen tests pass when each finalist is the parser.
 Gate:
- HC8.
+HC8.
 Method:
- all 20 test files run in the Node image with the repository read-only,
- under a resolve hook that serves `satteri` from a shim
- (`lab/boundary/`).
+all 20 test files run in the Node image with the repository read-only,
+under a resolve hook that serves `satteri` from a shim
+(`lab/boundary/`).
 The shim runs the finalist's probe on the source and rebuilds the tree as npm hands it to `parse.ts`:
- UTF-16 offsets,
- 1-based line and UTF-16 column derived from the offset,
- and absent optional fields as `null`.
+UTF-16 offsets,
+1-based line and UTF-16 column derived from the offset,
+and absent optional fields as `null`.
 `parse.ts` and every rule run unchanged.
 
 Results:
@@ -1267,32 +1267,32 @@ Results:
 
 The markdown-rs failure also proves the hook is live.
 Logs:
- `data/unit-tests-*.json`,
- `data/logs/unit-*.log`.
+`data/unit-tests-*.json`,
+`data/logs/unit-*.log`.
 
 ### E4: consumer boundary with the whole repository
 
 Claim:
- whether findings and fixes over every tracked Markdown file stay identical.
+whether findings and fixes over every tracked Markdown file stay identical.
 Gate:
- HC8,
- the cutover plan's differential with processors off.
+HC8,
+the cutover plan's differential with processors off.
 Method:
- `runRules` with all 13 rules and `fixSource` over the 1,264 files,
- per engine,
- in the Node image
- (`lab/boundary/lint-corpus.mjs`,
- `compare-lint.mjs`).
+`runRules` with all 13 rules and `fixSource` over the 1,264 files,
+per engine,
+in the Node image
+(`lab/boundary/lint-corpus.mjs`,
+`compare-lint.mjs`).
 Two passes:
- with `parse.ts` unchanged,
- and with its second astral correction replaced by a no-op (`PROBE_FIX_559=1`),
- which is the behavior a Rust port with byte offsets has.
+with `parse.ts` unchanged,
+and with its second astral correction replaced by a no-op (`PROBE_FIX_559=1`),
+which is the behavior a Rust port with byte offsets has.
 `lfs-image-url` is inert without LFS context in both.
 
 With the #559 correction removed
- (reference:
- 51,902 findings,
- 157 files changed by fixes):
+(reference:
+51,902 findings,
+157 files changed by fixes):
 
 - Sätteri's Rust crates:
    identical findings in 1,264 of 1,264 files,
@@ -1306,35 +1306,35 @@ With the #559 correction removed
    "Unexpected character `/` (U+002F) before local name").
 
 With `parse.ts` unchanged (reference 51,242 findings):
- Sätteri gives identical findings for 1,264 files and identical fixed output for 1,263.
+Sätteri gives identical findings for 1,264 files and identical fixed output for 1,263.
 The one difference,
- `package-paused/module/es/TODO.typeguard-refactor.md`,
- is a harness artifact:
- the incumbent's double-corrected fix splits a surrogate pair,
- and a lone surrogate cannot cross into a Rust `&str`.
+`package-paused/module/es/TODO.typeguard-refactor.md`,
+is a harness artifact:
+the incumbent's double-corrected fix splits a surrogate pair,
+and a lone surrogate cannot cross into a Rust `&str`.
 Side result:
- issue #559 changes 660 findings across the repository
- (51,902 without it,
- 51,242 with it).
+issue #559 changes 660 findings across the repository
+(51,902 without it,
+51,242 with it).
 
 Logs:
- `data/lint-*.jsonl`,
- `data/lint-compare.json`,
- `data/lint-compare-no559.json`.
+`data/lint-*.jsonl`,
+`data/lint-compare.json`,
+`data/lint-compare-no559.json`.
 
 ### E5: upstream CI-equivalent suites
 
 Sätteri at `5df21fc`
- (`.github/workflows/ci.yml`:
- lint job `cargo fmt -- --check`,
- `cargo clippy --all-features -- -D warnings`,
- codegen check,
- and oxlint;
- test job `cargo test`,
- TypeScript build,
- typecheck,
- napi debug build,
- and `pnpm test` with `SKIP_FUZZ=1`):
+(`.github/workflows/ci.yml`:
+lint job `cargo fmt -- --check`,
+`cargo clippy --all-features -- -D warnings`,
+codegen check,
+and oxlint;
+test job `cargo test`,
+TypeScript build,
+typecheck,
+napi debug build,
+and `pnpm test` with `SKIP_FUZZ=1`):
 
 - Pinned toolchain 1.95.0:
    `cargo fmt -- --check` pass (3.3 s);
@@ -1372,11 +1372,11 @@ Sätteri at `5df21fc`
    which lints TypeScript the Rust port does not consume.
 
 markdown-rs at `1506572`
- (`.github/workflows/main.yml`:
- `cargo fmt --check`,
- `cargo clippy --all-features --all-targets --workspace`,
- `cargo test --all-features --workspace`;
- coverage with tarpaulin is a separate job):
+(`.github/workflows/main.yml`:
+`cargo fmt --check`,
+`cargo clippy --all-features --all-targets --workspace`,
+`cargo test --all-features --workspace`;
+coverage with tarpaulin is a separate job):
 
 - With a lockfile resolved today:
    the tests do not compile (`swc_common` 8.1.1 against `serde` 1.0.229),
@@ -1402,39 +1402,39 @@ markdown-rs at `1506572`
    which measures coverage of the same tests and uploads it.
 
 markdown-syntax:
- not run;
- it failed HC5 in E2 with a source-level cause,
- so no suite result could restore it.
+not run;
+it failed HC5 in E2 with a source-level cause,
+so no suite result could restore it.
 
 ### E6: fuzzing and adversarial input
 
 Sätteri's JavaScript differential fuzz suite against remark
- (`packages/satteri/test/conformance/fuzz/`:
- Markdown,
- MDX,
- frontmatter,
- autolink,
- and math properties with fast-check,
- skipped in CI because seeds come from the clock):
- 8 files,
- 359 passed,
- 8 expected failures,
- 0 unexpected failures (13.7 s).
+(`packages/satteri/test/conformance/fuzz/`:
+Markdown,
+MDX,
+frontmatter,
+autolink,
+and math properties with fast-check,
+skipped in CI because seeds come from the clock):
+8 files,
+359 passed,
+8 expected failures,
+0 unexpected failures (13.7 s).
 
 libFuzzer targets written for this audit with the linter's option sets
- (`lab/fuzzproj/fuzz/fuzz_targets/`),
- each parsing every UTF-8 input in Markdown mode and in MDX mode,
- seeded with 356 corpus documents,
- `-max_len=8192 -timeout=10 -rss_limit_mb=1536`,
- AddressSanitizer,
- repository nightly.
+(`lab/fuzzproj/fuzz/fuzz_targets/`),
+each parsing every UTF-8 input in Markdown mode and in MDX mode,
+seeded with 356 corpus documents,
+`-max_len=8192 -timeout=10 -rss_limit_mb=1536`,
+AddressSanitizer,
+repository nightly.
 A first run per target stopped at its first crash;
- four 600-second runs followed in fork mode with `-ignore_crashes=1`,
- in cargo-fuzz's default mode (optimized with debug assertions and overflow checks,
- as a dev-profile build checks)
- and with `-O` (release semantics).
+four 600-second runs followed in fork mode with `-ignore_crashes=1`,
+in cargo-fuzz's default mode (optimized with debug assertions and overflow checks,
+as a dev-profile build checks)
+and with `-O` (release semantics).
 All 93 artifacts were replayed and grouped by site (`scripts/fuzz-triage.ts`,
- `data/fuzz-triage.jsonl`):
+`data/fuzz-triage.jsonl`):
 
 - markdown-rs:
    292,991 executions with debug assertions,
@@ -1466,9 +1466,9 @@ All 93 artifacts were replayed and grouped by site (`scripts/fuzz-triage.ts`,
    24 timeouts across both runs.
 
 Every Sätteri finding was replayed in Markdown and in MDX mode through the release probes and through npm 0.10.5
- (`scripts/replay-findings.ts`,
- `data/fuzz-replay/results.jsonl`,
- at most 120 s each):
+(`scripts/replay-findings.ts`,
+`data/fuzz-replay/results.jsonl`,
+at most 120 s each):
 
 - Markdown mode:
    all 13 inputs parse in at most 1 ms in every engine.
@@ -1486,8 +1486,8 @@ Every Sätteri finding was replayed in Markdown and in MDX mode through the rele
   markdown-rs returns an MDX error on each in about 0.1 s.
 
 Known upstream panic reports replayed through the release probes
- (`scripts/build-stress.ts`,
- `data/stress-results.jsonl`):
+(`scripts/build-stress.ts`,
+`data/stress-results.jsonl`):
 
 - markdown-rs panics on 8 of 9 inputs from open reports
    (pull requests #208 to #211 and #219):
@@ -1518,9 +1518,9 @@ Super-linear time (in-process parse time of the release probe):
    and 15,916 ms.
 
 Deep nesting,
- through the minimal binaries,
- which do not recurse in the consumer,
- at an 8 MiB stack (`scripts/stack-attribution.ts`):
+through the minimal binaries,
+which do not recurse in the consumer,
+at an 8 MiB stack (`scripts/stack-attribution.ts`):
 
 - Sätteri parses a 100,000-deep block quote,
    a 50,000-deep list,
@@ -1533,21 +1533,21 @@ Deep nesting,
 - markdown-syntax overflows its stack and aborts on the first three.
 
 The parity probes' own recursive JSON builders overflowed on these inputs,
- so the aborts in the first stress pass belong to the probes,
- not to Sätteri or markdown-rs.
+so the aborts in the first stress pass belong to the probes,
+not to Sätteri or markdown-rs.
 
 ### E7: build size, compile time, and MSRV
 
 Minimal binaries (`lab/min-*`):
- read stdin,
- parse with the linter's options,
- print a count;
- repository release profile and nightly;
- a clean target directory per build;
- three release rounds and one dev build,
- nothing else running
- (`scripts/build-matrix.ts`,
- `data/builds.jsonl`).
+read stdin,
+parse with the linter's options,
+print a count;
+repository release profile and nightly;
+a clean target directory per build;
+three release rounds and one dev build,
+nothing else running
+(`scripts/build-matrix.ts`,
+`data/builds.jsonl`).
 
 - Baseline without a parser:
    release 1.8 s (1.76 to 1.88),
@@ -1584,9 +1584,9 @@ MSRV:
 ### E8: parse speed
 
 Each release probe parsed the whole 19.5 MB corpus five times;
- the sum of in-process parse times per run,
- JSON output excluded (`scripts/timing.ts`,
- `data/timing.jsonl`):
+the sum of in-process parse times per run,
+JSON output excluded (`scripts/timing.ts`,
+`data/timing.jsonl`):
 
 - Sätteri:
    141 to 223 ms.
@@ -1596,8 +1596,8 @@ Each release probe parsed the whole 19.5 MB corpus five times;
    3,328 to 3,506 ms.
 
 The bands do not overlap,
- so the ordering is outside run-to-run noise;
- the absolute numbers come from a 2-CPU container.
+so the ordering is outside run-to-run noise;
+the absolute numbers come from a 2-CPU container.
 
 ### E9: license, dependency surface, and human auditability
 
@@ -1642,25 +1642,25 @@ The bands do not overlap,
    markdown-syntax 0.
 
 Advisories (RustSec `advisory-db` `crates/` directory and the GitHub advisory API,
- 2026-09-24):
- none for any finalist;
- `RUSTSEC-2022-0044` concerns the retired `markdown` 0.3 line and was withdrawn on 2025-04-28.
+2026-09-24):
+none for any finalist;
+`RUSTSEC-2022-0044` concerns the retired `markdown` 0.3 line and was withdrawn on 2025-04-28.
 
 ### E10: maintenance, bus factor, and security disclosure
 
 Method:
- issues created or updated since 2025-09-23
- (all when at most 20,
- else the 10 most recently updated),
- maintainer comments counted apart from maintainer actions;
- the 10 most recently updated pull requests;
- releases;
- `git shortlog` on full clones
- (`scripts/maintenance.ts`,
- `data/maintenance.jsonl`).
+issues created or updated since 2025-09-23
+(all when at most 20,
+else the 10 most recently updated),
+maintainer comments counted apart from maintainer actions;
+the 10 most recently updated pull requests;
+releases;
+`git shortlog` on full clones
+(`scripts/maintenance.ts`,
+`data/maintenance.jsonl`).
 
 Sätteri (`bruits/satteri`,
- created 2026-03-22):
+created 2026-03-22):
 
 - 94 issues in the window,
    30 open.
@@ -1731,9 +1731,9 @@ markdown-rs (`wooorm/markdown-rs`):
    #208 to #211).
 
 markdown-syntax (`plimeor/markdown-syntax`):
- 17 commits by one author from 2026-06-20 to 2026-07-05,
- no issues,
- no stars.
+17 commits by one author from 2026-06-20 to 2026-07-05,
+no issues,
+no stars.
 
 ### E11: API churn and pinning
 
@@ -1812,7 +1812,7 @@ markdown-syntax (`plimeor/markdown-syntax`):
 ## Score arithmetic
 
 Only Sätteri is a validated finalist,
- so only Sätteri is scored.
+so only Sätteri is scored.
 
 - SC1 (weight 5):
    4,
@@ -1871,8 +1871,8 @@ range   = 34 / 52 = 65.4 (SC2 at 1) to 35 / 52 = 67.3 (SC2 at 2)
 ## Sensitivity
 
 With one scored finalist no weight or rating change can reorder finalists;
- every other position in the ranking comes from a hard-gate result,
- which no weight reaches.
+every other position in the ranking comes from a hard-gate result,
+which no weight reaches.
 The one-at-a-time matrix moves only Sätteri's own score:
 
 - Raising one weight-1 criterion to 5 (maximum 68):
@@ -1893,7 +1893,7 @@ The one-at-a-time matrix moves only Sätteri's own score:
    65.4 and 67.3.
 
 Aggregate range over the one-at-a-time tests:
- 56.6 to 74.3.
+56.6 to 74.3.
 Stability does not cover simultaneous multi-input changes.
 
 ## Pros and cons
@@ -2081,18 +2081,18 @@ Members within groups 5 to 9 fail comparable gates and are unordered.
 ## Recommendation
 
 Recommend Sätteri's Rust crates:
- `satteri-pulldown-cmark` 0.6.3,
- `satteri-arena` 0.3.1,
- and `satteri-ast` 0.5.3,
- all from `bruits/satteri` commit `5df21fc0cead783853a8959c641d9c241d0037b6`,
- pinned with `=`.
+`satteri-pulldown-cmark` 0.6.3,
+`satteri-arena` 0.3.1,
+and `satteri-ast` 0.5.3,
+all from `bruits/satteri` commit `5df21fc0cead783853a8959c641d9c241d0037b6`,
+pinned with `=`.
 The recommendation holds only if the user accepts the build-time `cc` assembly of `psm`
- (see "Unresolved preferences");
- if not,
- no candidate is recommendable.
+(see "Unresolved preferences");
+if not,
+no candidate is recommendable.
 
 Material risks,
- each accepted by choosing this candidate:
+each accepted by choosing this candidate:
 
 - Security disclosure:
    two private reports sat unacknowledged (bruits/satteri#306).
@@ -2156,11 +2156,11 @@ Integration notes for the Markdown language plugin:
 
 This evaluation wrote only this report.
 It changed no product code,
- dependency,
- configuration,
- or decision record.
+dependency,
+configuration,
+or decision record.
 A later action request that adopts a candidate authorizes the decision document,
- which should record the pins,
- the integration notes and material risks in "Recommendation",
- the parity harness as the upgrade gate,
- and markdown-rs with its E2 divergence list as the fallback.
+which should record the pins,
+the integration notes and material risks in "Recommendation",
+the parity harness as the upgrade gate,
+and markdown-rs with its E2 divergence list as the fallback.

@@ -48,7 +48,7 @@ and validates it in a throwaway workspace.
 
 The owner instructed on 2026-09-06:
 "If changeset fails then we do it the hard way.
- No need to research other candidates."
+No need to research other candidates."
 Alternatives discovery,
 the query schedule,
 and comparative scoring are therefore waived by owner instruction and recorded as such.
@@ -143,12 +143,12 @@ or aggregator queries were run for alternatives.
 ## Evidence records
 
 Access date for every URL:
- 2026-09-06.
+2026-09-06.
 Host for every command:
- Linux x86_64,
- Node v26.7.0,
- pnpm 11.21.0,
- no container.
+Linux x86_64,
+Node v26.7.0,
+pnpm 11.21.0,
+no container.
 
 ### E1 License (hard gate, pass)
 
@@ -345,8 +345,8 @@ Host for every command:
 ## Scores and sensitivity
 
 Single finalist;
- ratings recorded for the record,
- confidence in parentheses:
+ratings recorded for the record,
+confidence in parentheses:
 
 - pnpm workspace fit:
    5 of 5 (high;
@@ -371,7 +371,7 @@ Single finalist;
    E8).
 
 Sensitivity:
- no weight change can alter a one-candidate ordering.
+no weight change can alter a one-candidate ordering.
 
 ## Pros and cons
 
@@ -396,7 +396,7 @@ Cons:
 ## Ranking
 
 One candidate;
- no adjacent ordering to justify.
+no adjacent ordering to justify.
 
 ## Recommendation
 
@@ -408,6 +408,6 @@ using the `select-mode`,
 and `publish` sub-actions so that only the publish job holds `id-token: write`.
 Write `.changeset/config.json` by hand with `access: public` and `baseBranch: main`.
 Keep the owner's fallback:
- if the first CI publish fails at the trusted-publishing boundary,
- publish by hand from a pnpm-packed tarball.
+if the first CI publish fails at the trusted-publishing boundary,
+publish by hand from a pnpm-packed tarball.
 The decision record is `doc/decision/npm-publishing.md`.

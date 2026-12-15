@@ -25,24 +25,24 @@ the driver `old-format-fixtures` is `old-format-driver`.
 > `package/cli/wg-quicker` is now `package/wg/cli-quicker`.
 
 Repo-wide audit of regex use against one criterion,
- with one GitHub issue filed per unnecessary site.
+with one GitHub issue filed per unnecessary site.
 
 Tracker entry points:
- issue #680 is the index of every site issue,
- and issue #679 tracks the gate coverage that let most sites through unreviewed.
+issue #680 is the index of every site issue,
+and issue #679 tracks the gate coverage that let most sites through unreviewed.
 
 ## Criterion
 
 A regex site is unnecessary when the feature it implements can be written without regex
- at similar or better time complexity.
+at similar or better time complexity.
 Code length,
- familiarity,
- and "the pattern is safe" do not enter the test:
- a bounded,
- backtracking-free pattern that a string API answers directly is still unnecessary.
+familiarity,
+and "the pattern is safe" do not enter the test:
+a bounded,
+backtracking-free pattern that a string API answers directly is still unnecessary.
 
 Two classes survive the criterion,
- and neither is filed:
+and neither is filed:
 
 - The feature is regex semantics over an arbitrary pattern somebody else supplies,
   such as a user-typed `/.../` filter in `deps-cube`,
@@ -63,14 +63,14 @@ Two classes survive the criterion,
 
 A repo-owned annotation is not an external contract.
 `readonly RegExp[]` in this repo's own source records a choice,
- so it does not by itself make a site necessary;
- the audit asks what the consumer requires,
- which is why `pi-plugin/auto-mode`'s secret patterns are filed as replaceable predicates.
+so it does not by itself make a site necessary;
+the audit asks what the consumer requires,
+which is why `pi-plugin/auto-mode`'s secret patterns are filed as replaceable predicates.
 
 ## Method
 
 Enumeration had to see justified sites too,
- so suppression directives could not simply be honoured.
+so suppression directives could not simply be honoured.
 
 1.  Mirror every `.ts`,
     `.tsx`,
@@ -127,8 +127,8 @@ Enumeration had to see justified sites too,
 ## Results
 
 1631 unique JS and TS regex sites,
- plus 28 on surfaces the rule cannot reach,
- of which 10 are excluded on provenance and 18 are filed.
+plus 28 on surfaces the rule cannot reach,
+of which 10 are excluded on provenance and 18 are filed.
 
 - **298 unnecessary sites in tracked first-party code**,
   one issue each:
@@ -197,35 +197,35 @@ Enumeration had to see justified sites too,
   which is why provenance tracing rather than marker matching decided it.
 
 Replacement shapes across the 298,
- derived from the pattern tokenizer:
- field extractions between literal delimiters,
- literal-plus-character-run scans,
- ordered literal and class sequences,
- alternations over a fixed candidate set,
- literal prefix tests,
- word-boundary substring tests,
- literal substring tests,
- runtime-compiled patterns,
- fixed-count character runs,
- small token grammars,
- literal global replacements,
- anchored literals,
- and lookbehind escape-parity scans.
+derived from the pattern tokenizer:
+field extractions between literal delimiters,
+literal-plus-character-run scans,
+ordered literal and class sequences,
+alternations over a fixed candidate set,
+literal prefix tests,
+word-boundary substring tests,
+literal substring tests,
+runtime-compiled patterns,
+fixed-count character runs,
+small token grammars,
+literal global replacements,
+anchored literals,
+and lookbehind escape-parity scans.
 Each issue states the shape it derived,
- and states that the shape is a proposal from the pattern syntax rather than a verified
- equivalent,
- with differential fixtures as an acceptance criterion.
+and states that the shape is a proposal from the pattern syntax rather than a verified
+equivalent,
+with differential fixtures as an acceptance criterion.
 
 ## Measured refutations of recorded justifications
 
 The audit did not accept a disable justification as evidence of necessity.
 Where a justification made a checkable claim,
- the claim was checked,
- and two early probes were rebuilt after they turned out not to exercise the case they
- claimed to test.
+the claim was checked,
+and two early probes were rebuilt after they turned out not to exercise the case they
+claimed to test.
 All timings are Node v26.11.1 on this machine,
- three runs per input size,
- reported as doubling series rather than absolute claims.
+three runs per input size,
+reported as doubling series rather than absolute claims.
 
 - `package/typeface/aquaticat/src/parse-svg.ts:150` claims the element tokenizer is
   "Linear:
@@ -379,56 +379,56 @@ All timings are Node v26.11.1 on this machine,
 ## Gate coverage
 
 192 of the 298 unnecessary sites are invisible to every gate,
- and a further 193rd carries no justification but is one the gate does report.
+and a further 193rd carries no justification but is one the gate does report.
 Issue #679 carries the full breakdown and the deciding evidence;
- in summary:
- 163 JS and TS sites in packages with no `lint:oxlint` task,
- which the `fanout_packages` variable in `mise.toml` cannot reach because it builds its
- target list from the tasks that exist;
- 10 in `doc/` scripts no package task covers;
- 1 in a `.cjs` file that `package/config/oxlint/src/config-base.ts:63` excludes through
- `ignorePatterns`;
- and 18 on surfaces a JavaScript rule cannot express
- (12 HTML script blocks,
- 5 Kotlin,
- 1 inline YAML script).
+in summary:
+163 JS and TS sites in packages with no `lint:oxlint` task,
+which the `fanout_packages` variable in `mise.toml` cannot reach because it builds its
+target list from the tasks that exist;
+10 in `doc/` scripts no package task covers;
+1 in a `.cjs` file that `package/config/oxlint/src/config-base.ts:63` excludes through
+`ignorePatterns`;
+and 18 on surfaces a JavaScript rule cannot express
+(12 HTML script blocks,
+5 Kotlin,
+1 inline YAML script).
 No CI workflow runs a workspace-wide lint,
- so there is no second net.
+so there is no second net.
 
 One further site is reached and is red:
- `package/git-policy/cli/bin/build-git-test-image.mjs:61`,
- where `mise run //package/git-policy/cli:lint:oxlint` reports 75 errors and 65 warnings
- (measured 2026-10-12),
- one of them that `no-regex` error,
- before aborting on an unrelated tsgo panic inside
- `plugin-prefer-readonly-parameter-type`.
+`package/git-policy/cli/bin/build-git-test-image.mjs:61`,
+where `mise run //package/git-policy/cli:lint:oxlint` reports 75 errors and 65 warnings
+(measured 2026-10-12),
+one of them that `no-regex` error,
+before aborting on an unrelated tsgo panic inside
+`plugin-prefer-readonly-parameter-type`.
 
 `doc/handover/no-regex.md` records the sweep as complete and green for every non-paused
 package.
 That was written at its own revision and is not called false here.
 What is measurable now is drift plus a scope gap:
- the cross-check could only have covered packages that define an oxlint task,
- which is narrower than "every non-paused package".
+the cross-check could only have covered packages that define an oxlint task,
+which is narrower than "every non-paused package".
 
 ## Unresolved classification
 
 One site is recorded as unresolved rather than necessary or unnecessary:
- `package/desktop-app/ide/src/find.rs:170` escapes a user's find text and builds a
- case-insensitive Unicode matcher with the `regex` crate.
+`package/desktop-app/ide/src/find.rs:170` escapes a user's find text and builds a
+case-insensitive Unicode matcher with the `regex` crate.
 The feature is case-insensitive literal search with Unicode case folding.
 A folded literal search with source-offset accounting is a plausible regex-free
- implementation at comparable complexity,
- and the code already bounds query length,
- so the asymptotic argument for keeping the crate is not settled.
+implementation at comparable complexity,
+and the code already bounds query length,
+so the asymptotic argument for keeping the crate is not settled.
 Resolving it needs the crate's exact folding semantics,
- the matcher's non-overlap and truncation rules,
- and a real literal-search algorithm rather than a naive comparison at every position.
+the matcher's non-overlap and truncation rules,
+and a real literal-search algorithm rather than a naive comparison at every position.
 No issue is filed for it until that work is done.
 
 ## Surfaces checked and found empty or out of scope
 
 Completeness needs the negative results too,
- each with the search that produced it.
+each with the search that produced it.
 
 - Dot-directories the mirror skipped:
   `.agents`,
@@ -476,19 +476,19 @@ Completeness needs the negative results too,
 ## Relationship to the earlier sweep
 
 `doc/handover/no-regex.md` records the sweep that cleared the gate's findings and paused
- three packages.
- `doc/audit/regex-replacement-perf.md` audited the performance of the parsers that sweep
- introduced,
- and listed "regex deliberately kept with a justified disable" as out of scope.
+three packages.
+`doc/audit/regex-replacement-perf.md` audited the performance of the parsers that sweep
+introduced,
+and listed "regex deliberately kept with a justified disable" as out of scope.
 This audit covers exactly that excluded set plus every site no gate can see,
- so the two documents are complementary rather than overlapping.
+so the two documents are complementary rather than overlapping.
 
 ## Reproducing
 
 The harness is committed beside this document in
 [`regex-necessity/`](regex-necessity/),
- so the classification is reproducible from the repository rather than from one machine's
- scratch directory:
+so the classification is reproducible from the repository rather than from one machine's
+scratch directory:
 
 - `build-mirror.mjs` mirrors the tree with directives neutralised at equal byte length.
 - `scan.config.json` enables only `no-restricted-syntax/no-regex` with empty
@@ -522,12 +522,12 @@ The harness is committed beside this document in
   with `evidence2.mjs` superseding the two mis-constructed probes in `evidence.mjs`.
 
 Run order:
- `build-mirror.mjs`,
- the oxlint scan into `scan.json`,
- `sites3.mjs`,
- `extract-html.mjs` and its scan,
- `pipeline.mjs`,
- `supplement.mjs`,
- `generate.mjs`.
+`build-mirror.mjs`,
+the oxlint scan into `scan.json`,
+`sites3.mjs`,
+`extract-html.mjs` and its scan,
+`pipeline.mjs`,
+`supplement.mjs`,
+`generate.mjs`.
 Timings quoted here are single-machine and are reported as doubling series with per-size
- repeats.
+repeats.

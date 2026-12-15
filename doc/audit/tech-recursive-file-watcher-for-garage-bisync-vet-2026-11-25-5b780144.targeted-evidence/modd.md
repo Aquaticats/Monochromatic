@@ -1,21 +1,21 @@
 # Targeted evidence for modd 0.8
 
 Status:
- agent-drafted 2026-11-25T18:32:33-05:00;
- incomplete,
- not reviewed by anyone else,
- not approved by the owner.
+agent-drafted 2026-11-25T18:32:33-05:00;
+incomplete,
+not reviewed by anyone else,
+not approved by the owner.
 It records source and tracker evidence for one candidate of the vet report
 `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`.
 It does not score,
- rank or recommend,
+rank or recommend,
 and it changes nothing in the vet report.
 Everything below was read or queried;
 nothing from the candidate was installed,
- built,
- tested,
- scripted,
- run or put in a container,
+built,
+tested,
+scripted,
+run or put in a container,
 so no record here is a measured runtime result.
 
 ## Subject

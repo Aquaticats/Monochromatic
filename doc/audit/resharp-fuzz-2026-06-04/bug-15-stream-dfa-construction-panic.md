@@ -43,19 +43,19 @@ let _ = re.stream(b"aaa");
 ```
 
 A fresh `Regex` and a single `stream` call are enough.
- The input must be at least
+The input must be at least
 three bytes:
- `stream(b"aa")` is fine,
- `stream(b"aaa")` panics.
- The crash is
+`stream(b"aa")` is fine,
+`stream(b"aaa")` panics.
+The crash is
 specific to `stream`;
- `is_match`,
- `find_all`,
- and `find_anchored` on the same
+`is_match`,
+`find_all`,
+and `find_anchored` on the same
 pattern and input do not reach it.
 
 Command line (deterministic,
- all seven configs):
+all seven configs):
 
 ```sh
 repro 'a&b' --sweep
@@ -70,9 +70,9 @@ repro --stream1 "$(printf '%s' 'a&b' | xxd -p)" "$(printf '%s' aaa | xxd -p)"
 
 A panic hunt streamed every distinct pattern in the lean2 and anchor corpora
 (12000 patterns) across all seven configs.
- 2396 distinct patterns panic at
+2396 distinct patterns panic at
 `engine.rs:550`,
- by trigger family:
+by trigger family:
 
 - Intersection `&`:
    1688 patterns.
@@ -100,9 +100,9 @@ A panic hunt streamed every distinct pattern in the lean2 and anchor corpora
    `((?!a) )+`.
 
 Plain regular patterns (literals,
- classes,
- alternation,
- star) do not trigger it;
+classes,
+alternation,
+star) do not trigger it;
 it is confined to the extended-operator surface that is resharp's whole point.
 
 ## Observed behaviour
@@ -110,13 +110,13 @@ it is confined to the extended-operator surface that is resharp's whole point.
 `create_state` (`resharp-engine/src/engine.rs:545`) reads
 `self.state_nodes[state_id as usize]` at line 550 with `state_id == 2` when
 `state_nodes` has length 2 (valid indices 0 and 1),
- so the access is out of
+so the access is out of
 bounds and the engine panics.
- The streaming match path drives a DFA transition
+The streaming match path drives a DFA transition
 into a state id that was never allocated in `state_nodes`.
- Two consumed bytes
+Two consumed bytes
 build two states;
- the third byte's transition requests the unallocated third
+the third byte's transition requests the unallocated third
 state.
 
 ## Root cause localization
@@ -124,7 +124,7 @@ state.
 The crash is specific to `stream` because the streaming path finds each match
 start with an incremental reverse scan that the block matchers do not run.
 `try_emit_step` (`resharp-engine/src/stream.rs:247`) calls `scan_rev_from`,
- whose
+whose
 reverse-transition loop is:
 
 ```rust
@@ -144,17 +144,17 @@ if next == DFA_MISSING {
 
 Every other path pairs `ensure_capacity(sid)` immediately before
 `create_state(b, sid)`:
- the forward `lazy_transition_slow` (`engine.rs:414` then
+the forward `lazy_transition_slow` (`engine.rs:414` then
 `:415`) and the block matchers (`engine.rs:415` to `:416` and `:441` to `:442`).
 This reverse-scan site calls `create_state(b, curr)` with no preceding
 `ensure_capacity(curr)`,
- so when `curr` is a state whose `state_nodes` slot was
+so when `curr` is a state whose `state_nodes` slot was
 not grown,
- the read of `self.state_nodes[curr]` at `engine.rs:550` is out of
+the read of `self.state_nodes[curr]` at `engine.rs:550` is out of
 bounds.
- `is_match` needs no match start and `find_all` uses a different reverse
+`is_match` needs no match start and `find_all` uses a different reverse
 pass,
- which is why only `stream` reaches this site.
+which is why only `stream` reaches this site.
 
 The fix is to call `self.ensure_capacity(curr)` before the `create_state` at
 `engine.rs:1249` (and to audit the other `.ok()` reverse-scan `create_state`
@@ -166,59 +166,59 @@ The invariant "call `ensure_capacity(sid)` immediately before `create_state(b,
 sid)`" is enforced by hand at every call site (the forward `lazy_transition_slow`
 and both block matchers all pair them) and simply forgotten at the reverse-scan
 site `engine.rs:1249`.
- An invariant maintained by copy-paste discipline across
+An invariant maintained by copy-paste discipline across
 several call sites will eventually be missed at one of them,
- which is exactly what
+which is exactly what
 happened.
- `create_state` should grow `state_nodes` itself (or a single helper
+`create_state` should grow `state_nodes` itself (or a single helper
 should do both),
- so the bounds safety is not a convention a future edit can drop.
+so the bounds safety is not a convention a future edit can drop.
 Compounding it,
- the reverse-scan call is `self.create_state(b, curr as u16).ok()`,
+the reverse-scan call is `self.create_state(b, curr as u16).ok()`,
 discarding the `Result`,
- so a failure here is silent rather than surfaced.
- A
+so a failure here is silent rather than surfaced.
+A
 fallible state allocation whose error is `.ok()`-swallowed and whose precondition is
 unchecked is the shape of defect that turns into an out-of-bounds panic on input.
 
 ## Expected behaviour
 
 No panic.
- The streaming DFA builder must allocate the state it transitions into,
+The streaming DFA builder must allocate the state it transitions into,
 or never request a `state_id` beyond `state_nodes`.
 
 ## Related correctness defect: reversed anchors `\z\A`
 
 The pattern that first surfaced this,
- `\z\A.*`,
- also exposes a separate
+`\z\A.*`,
+also exposes a separate
 correctness bug in the end-anchor-then-start-anchor order,
- documented as a BUG-3
+documented as a BUG-3
 trigger.
- On the empty string both `\z` and `\A` hold at offset 0,
- so `\z\A.*`
+On the empty string both `\z` and `\A` hold at offset 0,
+so `\z\A.*`
 matches there,
- but resharp reports no match (`im=0`,
- empty `find_all`).
- The
+but resharp reports no match (`im=0`,
+empty `find_all`).
+The
 `regex` crate confirms the match exists (`DIVERGE|ascii|rs=false|rx=true|hay=`),
 independent of the Lean reference.
- `\A\z` (start then end) is handled correctly;
+`\A\z` (start then end) is handled correctly;
 only the reversed order is wrong.
- That correctness bug and this stream crash are
+That correctness bug and this stream crash are
 distinct defects that happen to coincide on `\z\A.*`.
 
 ## Affected configurations
 
 Every configuration the oracle sweeps,
- all seven:
- `default`,
- `unicode(Ascii)`,
+all seven:
+`default`,
+`unicode(Ascii)`,
 `unicode(Full)`,
- `unicode(Javascript)`,
- `hardened(true)`,
+`unicode(Javascript)`,
+`hardened(true)`,
 `dot_matches_new_line(true)` with `multiline(false)`,
- and `unbounded_size(true)`.
+and `unbounded_size(true)`.
 
 ## Notes
 

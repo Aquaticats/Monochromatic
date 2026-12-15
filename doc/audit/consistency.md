@@ -34,9 +34,9 @@ plus root-level documentation files.
 ## Missing required files
 
 Per `CLAUDE.md`,
- every package needs `package.json`,
- `mise.toml`,
- and `README.md`.
+every package needs `package.json`,
+`mise.toml`,
+and `README.md`.
 
 - `claude-code-plugin/verbose-tool-output`:
    missing **all three** (`package.json`,
@@ -83,45 +83,45 @@ README `# heading` lines use at least four different conventions for the same ki
 **Full scoped package name:
 **
 `# @monochromatic-dev/module-es`,
- `# @monochromatic-dev/config-oxlint`,
- etc.
+`# @monochromatic-dev/config-oxlint`,
+etc.
 
 **Bare package slug (no scope):
 **
 `# config-dprint`,
- `# module-dom`,
- `# file-enforcer`,
- etc.
+`# module-dom`,
+`# file-enforcer`,
+etc.
 
 **Human-readable title:
 **
 `# Done`,
- `# RSS Reader`,
- `# Hall Monitor`,
- `# Exa Search Interface`,
- `# Islands Black`
+`# RSS Reader`,
+`# Hall Monitor`,
+`# Exa Search Interface`,
+`# Islands Black`
 
 **Mixed / unique:
 **
 `# Tsconfig-monochromatic` (title-case with slug),
- `# @monochromatic-dev/build-css` (scope + different slug than directory `build-tool/css`),
+`# @monochromatic-dev/build-css` (scope + different slug than directory `build-tool/css`),
 `# cli-vm (mvm)` (parenthetical alias),
- `# clauce-code-plugins-terminal-title` (typo:
- "clauce")
+`# clauce-code-plugins-terminal-title` (typo:
+"clauce")
 
 The typo `clauce` in `claude-code-plugin/terminal-title/README.md` heading is worth fixing regardless of
 which convention is chosen.
 
 Packages with **blank/empty** README first lines:
- `config/stylelint`,
- `dev-script/backup-path`.
+`config/stylelint`,
+`dev-script/backup-path`.
 
 ## package.json field presence
 
 ### `version`
 
 15 packages have no `version` field at all.
- The rest are split across five different versions:
+The rest are split across five different versions:
 
 - `0.0.1` (46 packages):
    the majority
@@ -161,36 +161,36 @@ No package explicitly sets `private: false`.
 
 Packages without `private` that look like they should be private
 (dev-scripts,
- claude-code-plugin,
- single-use configs):
+claude-code-plugin,
+single-use configs):
 `dev-script/file-enforcer`,
- `dev-script/backup-path`,
- `dev-script/inference-canary`,
+`dev-script/backup-path`,
+`dev-script/inference-canary`,
 `dev-script/inference-canary-viewer`,
- `dev-script/catalog-tighten`,
+`dev-script/catalog-tighten`,
 `claude-code-plugin/terminal-title`,
- `claude-code-plugin/hook-type`,
+`claude-code-plugin/hook-type`,
 `claude-code-plugin/session-start-housekeeping`,
- `claude-code-plugin/stop-reminder`,
+`claude-code-plugin/stop-reminder`,
 `claude-code-plugin/hook-utils`,
- `claude-code-plugin/bash-output-filter`,
+`claude-code-plugin/bash-output-filter`,
 `claude-code-plugin/claude-spawn`,
- `claude-code-plugin/guardrail`.
+`claude-code-plugin/guardrail`.
 
 Packages without `private` that are likely intended for publishing (have `files` field):
 `config/dprint`,
- `config/stylelint`,
- `config/tsdown`,
- `config/typescript`,
+`config/stylelint`,
+`config/tsdown`,
+`config/typescript`,
 `oxlint-plugin/tsdoc`,
- `oxlint-plugin/no-restricted-syntax`,
- `oxlint-plugin/stylistic`,
+`oxlint-plugin/no-restricted-syntax`,
+`oxlint-plugin/stylistic`,
 `config/oxlint`,
- `module/es`,
- `module/hyperscript`,
- `build-tool/css`,
+`module/es`,
+`module/hyperscript`,
+`build-tool/css`,
 `rolldown-plugin/import-attributes`,
- `stylesheet/monochromatic`.
+`stylesheet/monochromatic`.
 
 The ambiguity means `pnpm publish` behavior for these packages is undefined.
 
@@ -198,12 +198,12 @@ The ambiguity means `pnpm publish` behavior for these packages is undefined.
 
 Only a handful of packages include `author` and `repository` fields
 (config/dprint,
- config/stylelint,
- config/typescript,
- module/es,
- module/hyperscript,
+config/stylelint,
+config/typescript,
+module/es,
+module/hyperscript,
 and a few others).
- The vast majority omit both.
+The vast majority omit both.
 
 ### `sideEffects`
 
@@ -223,8 +223,8 @@ Three different states with no clear pattern by package type:
    everything else
 
 Libraries that likely should declare `sideEffects: false` (module/es,
- module/hyperscript,
- etc.) do not.
+module/hyperscript,
+etc.) do not.
 
 ### `files`
 
@@ -242,13 +242,13 @@ Libraries that likely should declare `sideEffects: false` (module/es,
 ## Entry point patterns
 
 Packages use a mix of `main`,
- `module`,
- `exports`,
- and `bin` with no consistent pattern
+`module`,
+`exports`,
+and `bin` with no consistent pattern
 for similar package types:
 
 Config packages:
- mixed approaches:
+mixed approaches:
 
 - `config/dprint`:
    `main` + `module` (no `exports`)
@@ -264,7 +264,7 @@ Config packages:
    none
 
 Module packages:
- mixed approaches:
+mixed approaches:
 
 - `module/es`:
    `exports` + `module` (no `main`)
@@ -274,8 +274,8 @@ Module packages:
    `exports` + `module`
 
 CLI packages:
- reasonably consistent (`main` + `bin`),
- except:
+reasonably consistent (`main` + `bin`),
+except:
 
 - `cli/mvm`,
    `cli/terminal-exec`,
@@ -287,7 +287,7 @@ CLI packages:
    `main` + `bin` (no `exports`)
 
 Dev-script packages:
- inconsistent:
+inconsistent:
 
 - `dev-script/file-enforcer`,
    `dev-script/backup-path`:
@@ -301,7 +301,7 @@ Dev-script packages:
 ## Exports shape inconsistency
 
 Among packages that have `exports`,
- the value structure differs:
+the value structure differs:
 
 - Some use **string** values:
    `{ ".": "./index.mjs" }`
@@ -314,14 +314,14 @@ There is no consistent convention for when to use conditions vs direct paths.
 ## mise.toml task naming
 
 Task names use mixed quoting:
- some use `[tasks."lint:types"]` (double-quoted)
+some use `[tasks."lint:types"]` (double-quoted)
 and others use `[tasks.'lint:types']` (single-quoted) within the same codebase.
 
 4 packages with `mise.toml` define **zero tasks** (empty `mise.toml`):
 test-fixture/css-imported,
- test-fixture/css-imported-no-exports,
+test-fixture/css-imported-no-exports,
 test-fixture/css-importing,
- test-fixture/css-importing-filepath.
+test-fixture/css-importing-filepath.
 
 ## Root-level documentation file naming
 
@@ -338,7 +338,7 @@ Uses **dots** for hierarchical subtopics (`TROUBLESHOOTING.performance.build.md`
 but **hyphens** for compound tool names (`TROUBLESHOOTING.bun-fetch-streaming.md`,
 `TROUBLESHOOTING.css-tooling.md`).
 This is probably intentional (dots = hierarchy,
- hyphens = slug),
+hyphens = slug),
 but one file breaks the pattern:
 `TROUBLESHOOTING.cLikeComments.md` uses **camelCase** instead of kebab-case.
 
@@ -346,16 +346,16 @@ but one file breaks the pattern:
 
 Uses dots for hierarchy (`TODO.performance.build.md`)
 and hyphens within slugs (`TODO.ai-auto-commit.md`),
- consistent with TROUBLESHOOTING,
+consistent with TROUBLESHOOTING,
 except `TODO.package-structure.md` vs `TODO.packages.md` (inconsistent plural/singular).
 
 ### MIGRATION / LESSONS-LEARNED separators
 
 `MIGRATION-test-harness.md` and `MIGRATION-vlt.md` use **hyphens** as the topic separator,
 while every other file family (TROUBLESHOOTING,
- TODO,
- PHILOSOPHY,
- BUGREPORT) uses **dots**.
+TODO,
+PHILOSOPHY,
+BUGREPORT) uses **dots**.
 
 ## Dependency version management
 

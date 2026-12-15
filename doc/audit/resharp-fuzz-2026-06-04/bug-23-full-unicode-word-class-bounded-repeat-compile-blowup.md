@@ -34,16 +34,16 @@ let _ = Regex::with_options(r"\w{16}", full).unwrap(); // ~15.6 s to COMPILE
 ```
 
 `\w{16}` is a flat bounded repeat of the single shorthand class `\w`;
- no nesting,
+no nesting,
 intersection,
- complement,
- or lookaround is involved.
+complement,
+or lookaround is involved.
 
 ## Observed behaviour
 
 Compile time,
- full config (cfg2),
- `--compile1`:
+full config (cfg2),
+`--compile1`:
 
 ```text
 \w{2}    0.647 s
@@ -54,8 +54,8 @@ Compile time,
 ```
 
 Roughly O(count^1.6):
- a 2x increase in the repeat count near triples the time.
- Across
+a 2x increase in the repeat count near triples the time.
+Across
 configs:
 
 ```text
@@ -74,32 +74,32 @@ Class specificity at `{8}` in full mode:
 ```
 
 Only `\w` (and to a lesser degree `\W`) is affected.
- `\d`,
- `\s`,
- `.`,
- and ASCII
+`\d`,
+`\s`,
+`.`,
+and ASCII
 ranges bounded-repeated the same way are instant in full mode.
- The trigger is the
+The trigger is the
 full-unicode word-character class specifically.
 
 ## Expected behaviour
 
 Compiling `\w{16}` is trivial in every other mode and engine;
- it should take
+it should take
 milliseconds.
- The full-unicode word class is large but fixed;
- bounded-repeating it
+The full-unicode word class is large but fixed;
+bounded-repeating it
 must not multiply compile cost super-linearly with the repeat count.
 
 ## Root cause
 
 The parser lowers `{n}`,
- `{n,}`,
- and `{n,m}` through `mk_repeat`
+`{n,}`,
+and `{n,m}` through `mk_repeat`
 (`resharp-parser/src/lib.rs:2030`,
- `:2032`,
- `:2037`),
- which fully unrolls the
+`:2032`,
+`:2037`),
+which fully unrolls the
 quantifier:
 
 ```rust
@@ -118,54 +118,54 @@ pub fn mk_repeat(&mut self, body_id: NodeId, lower: u32, upper: u32) -> NodeId {
 ```
 
 The unrolled node itself is cheap (the copies are interned to one `NodeId`,
- and
+and
 `collect_sets` dedups them,
- so the minterm partition stays ~2:
- `\w` vs `\W`).
- The
+so the minterm partition stays ~2:
+`\w` vs `\W`).
+The
 blowup is in DFA construction:
- the derivative of `\w{16}` walks through
+the derivative of `\w{16}` walks through
 `\w{15}`,
- `\w{14}`,
- ...,
- one distinct state per remaining count,
- and each state's
+`\w{14}`,
+...,
+one distinct state per remaining count,
+and each state's
 `der` / `prune_fwd` / `transition_term` performs set operations over the full-unicode
 `\w` set,
- a large multi-byte BDD.
- With a cheap class (`\d`,
- `\s`,
- ASCII) those set
+a large multi-byte BDD.
+With a cheap class (`\d`,
+`\s`,
+ASCII) those set
 operations are negligible,
- so only `\w`/`\W` show the cost.
- Empirically the per-state
+so only `\w`/`\W` show the cost.
+Empirically the per-state
 cost also grows with the count (0.33 s/state at `\w{2}`,
- ~1.0 s/state at `\w{16}`),
+~1.0 s/state at `\w{16}`),
 so the total is super-linear,
- not merely `count x constant`.
+not merely `count x constant`.
 
 The algebra already has a native counted-repetition node,
- `Kind::Counted` with
+`Kind::Counted` with
 `mk_counted` (`resharp-algebra/src/lib.rs:3490`,
- used by the derivative machinery at
+used by the derivative machinery at
 `:1524` and `:4523`),
- which represents a bounded repeat as one node with a count
+which represents a bounded repeat as one node with a count
 rather than N unrolled copies.
- Routing bounded repeats of an expensive class through
+Routing bounded repeats of an expensive class through
 `mk_counted` instead of `mk_repeat`,
- or memoizing the per-count set operations so the
+or memoizing the per-count set operations so the
 full-unicode `\w` transition is computed once and reused across counts,
- removes the
+removes the
 multiplication.
- The fix lives at the parser lowering (`lib.rs:2030-2037`) or in
+The fix lives at the parser lowering (`lib.rs:2030-2037`) or in
 `mk_repeat`.
 
 ## Affected configurations
 
 Full only.
- Default and ascii compile these in microseconds because their `\w` is the
+Default and ascii compile these in microseconds because their `\w` is the
 small ASCII word set.
- The limits-disabling `unbounded_size` config is exempt by
+The limits-disabling `unbounded_size` config is exempt by
 policy and would be no faster.
 
 ## Relationship to other findings
@@ -197,12 +197,12 @@ policy and would be no faster.
 `mk_repeat` unrolling a bounded quantifier into N concatenated copies is the kind of
 choice a reasonable author revisits once a `Kind::Counted` node already exists in the
 same module:
- the unroll is correct but trades a compact counted representation for one
+the unroll is correct but trades a compact counted representation for one
 that multiplies downstream derivative work by the count.
- For cheap classes the trade
+For cheap classes the trade
 is invisible;
- for an expensive set it is the whole bug.
- Worth lowering bounded repeats
+for an expensive set it is the whole bug.
+Worth lowering bounded repeats
 to `mk_counted` (or memoizing the per-count transition) so compile cost tracks the
 class once,
- not once per repetition.
+not once per repetition.

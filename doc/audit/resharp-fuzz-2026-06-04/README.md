@@ -7,20 +7,20 @@
 Findings from a fresh coverage-guided plus directed-differential fuzz campaign
 against `ieviev/resharp` at the current `main` (the version with the two
 recently merged fuzzing-enablement PRs).
- This is the "full fuzz re-run" listed
+This is the "full fuzz re-run" listed
 as a recommended next step in `doc/troubleshooting/resharp.md`.
 
 Each bug has its own file in this directory with a self-contained reproducer,
 observed versus expected behaviour,
- the affected option modes,
- the source
+the affected option modes,
+the source
 location where known,
- and the relationship to the other findings.
+and the relationship to the other findings.
 
 ## Scope and method
 
 Three layers were used,
- in increasing yield:
+in increasing yield:
 
 - Coverage-guided `cargo-fuzz` (libFuzzer plus AddressSanitizer,
    nightly,
@@ -49,7 +49,7 @@ Three layers were used,
   in-tree `diff_regex` grammar deliberately excludes.
 
 The oracles,
- in order of signal quality:
+in order of signal quality:
 
 - `PANIC`:
    any panic,
@@ -81,7 +81,7 @@ The oracles,
   constructs).
 
 Every bug below was confirmed on the unmodified pristine engine.
- The fork is a
+The fork is a
 search accelerator only.
 
 ## Verification tooling
@@ -349,28 +349,28 @@ search accelerator only.
    Bare `\b`/`\B` are correct.
 
 BUG-5 and BUG-6 from the working notes are folded in:
- BUG-5 (`\S+b`) is the
+BUG-5 (`\S+b`) is the
 shared trigger for BUG-2 and a real ascii `DIVERGE`;
- BUG-6 (`\BU`) is a second
+BUG-6 (`\BU`) is a second
 trigger for BUG-3.
- An earlier draft of this round filed the ascii `\W`/`\D`/`\S`
+An earlier draft of this round filed the ascii `\W`/`\D`/`\S`
 language-complement defect as BUG-24 before noticing it is the same root cause as
 BUG-7;
- BUG-24 was merged into BUG-7 (where the exact line,
- `parser/lib.rs:1373`,
- is
+BUG-24 was merged into BUG-7 (where the exact line,
+`parser/lib.rs:1373`,
+is
 now pinned) and removed,
- so there is no BUG-24.
+so there is no BUG-24.
 
 ## Numbered findings (39 distinct minimal reproducers)
 
 Each line is a distinct,
- verified,
- minimal reproducer on the pristine engine,
+verified,
+minimal reproducer on the pristine engine,
 grouped by the root cause above.
- Self-consistency findings (a single engine
+Self-consistency findings (a single engine
 contradicting itself) need no external oracle;
- the rest are adjudicated against
+the rest are adjudicated against
 the dotnet reference and plain semantic reasoning.
 
 ```text
@@ -417,52 +417,52 @@ the dotnet reference and plain semantic reasoning.
 
 The campaign covers twenty-three distinct root causes and 39 numbered reproducers
 (BUG-1 through BUG-27;
- numbers 5 and 6 folded,
- BUG-11 confirmed to be the same root
+numbers 5 and 6 folded,
+BUG-11 confirmed to be the same root
 cause as BUG-17,
- the bracketed perl class,
- and BUG-24 confirmed to be the same root
+the bracketed perl class,
+and BUG-24 confirmed to be the same root
 cause as BUG-7,
- the ascii negated-shorthand language complement,
- so each counts once;
+the ascii negated-shorthand language complement,
+so each counts once;
 there is no BUG-24).
- The Lean ground truth added BUG-12,
- BUG-13,
- and BUG-14 (all
+The Lean ground truth added BUG-12,
+BUG-13,
+and BUG-14 (all
 self-consistent at the span level and so invisible to every internal oracle).
- A
+A
 panic hunt over the streamed corpus then found BUG-15,
- a single `stream()` DFA
+a single `stream()` DFA
 construction crash that hits 28688 of 159257 patterns (intersection,
- lookaround,
+lookaround,
 and anchor families) in every config;
- the full-corpus hunt confirmed only one
+the full-corpus hunt confirmed only one
 other crash site,
- BUG-2's assert.
+BUG-2's assert.
 
 A later round added six more distinct root causes.
- Reusing one compiled `Regex`
+Reusing one compiled `Regex`
 across queries exposed BUG-21 (lazy-DFA cache contamination:
- history-dependent,
+history-dependent,
 wrong answers,
- escalating to the `engine.rs:960` abort) and BUG-25 (that panic
+escalating to the `engine.rs:960` abort) and BUG-25 (that panic
 poisons the `inner` mutex and permanently bricks the instance).
- A timing sweep over
+A timing sweep over
 structurally diverse patterns added BUG-22 (O(n^2) `is_match` from forward-prefix
 re-scan,
- not hardened-mitigated) and BUG-23 (full-unicode `\w` bounded-repeat compile
+not hardened-mitigated) and BUG-23 (full-unicode `\w` bounded-repeat compile
 blowup).
- A plain-pattern differential round and a focused anchor-composition round
+A plain-pattern differential round and a focused anchor-composition round
 added BUG-26 (`\z\A` reduced to the empty language,
- reclassifying the prior `\z\A`
+reclassifying the prior `\z\A`
 findings from BUG-3) and BUG-27 (word-boundary nullability flipping on the empty
 string under nullable composition),
- and pinned BUG-7's exact line.
+and pinned BUG-7's exact line.
 
 ## Distinct-trigger counts
 
 The oracles cluster into the root causes above,
- but each has many distinct
+but each has many distinct
 triggering patterns (counts from the 159k-pattern directed sweep):
 
 - `STREAMINCONSIST`:
@@ -485,21 +485,21 @@ triggering patterns (counts from the 159k-pattern directed sweep):
 
 The Lean leftmost-longest round left 8055 of 54000 pairs where rust returned a
 compile error (895 distinct patterns).
- These are deliberate restrictions,
- not
+These are deliberate restrictions,
+not
 soundness bugs,
- but some are expressible in the reference algebra and so are
+but some are expressible in the reference algebra and so are
 implementation gaps rather than fundamental limits.
- The full inventory,
- with each
+The full inventory,
+with each
 limit classified as fundamental,
- implementable,
- or a tuning choice,
- plus a
+implementable,
+or a tuning choice,
+plus a
 recommendation for each,
- is in
+is in
 [limits-and-recommendations.md](limits-and-recommendations.md).
- The three most
+The three most
 common families seen in this round:
 
 - Lookbehind not at the start of its concatenation.
@@ -537,29 +537,29 @@ common families seen in this round:
   `regex` crate read the `-` literally here.
 
 See the limits doc for the full set (lazy quantifiers,
- backreferences,
- swap-greed
+backreferences,
+swap-greed
 flag,
- special word boundaries,
- size caps),
- each classified fundamental versus
+special word boundaries,
+size caps),
+each classified fundamental versus
 implementable with a recommendation,
- using the Lean algebra as the arbiter and the
+using the Lean algebra as the arbiter and the
 dotnet engine only as a secondary data point.
 
 ## Code quality
 
 Two companion docs record source-level issues found while reading the engine,
 algebra,
- and parser,
- split by whether any reasonable Rust author would rewrite the
+and parser,
+split by whether any reasonable Rust author would rewrite the
 code on sight.
- The bar is read in the context of a young,
- high-churn crate:
- an
+The bar is read in the context of a young,
+high-churn crate:
+an
 unenforced invariant or a host-aborting "cannot happen" guard does not get the
 benefit of the doubt,
- because the next feature breaks it.
+because the next feature breaks it.
 
 - [code-quality.md](code-quality.md):
    the definitely-rewrite tier.
@@ -607,14 +607,14 @@ benefit of the doubt,
 ## The dotnet reference has its own bugs
 
 The dotnet differential is a candidate generator,
- not an oracle.
- The dotnet
+not an oracle.
+The dotnet
 engine is older and was the basis for the rust rewrite,
- but it has systematic
+but it has systematic
 defects of its own,
- so its `is_match` / `find_all` disagreements with rust are
+so its `is_match` / `find_all` disagreements with rust are
 often the dotnet side being wrong.
- Confirmed dotnet defects found while
+Confirmed dotnet defects found while
 adjudicating:
 
 - lookahead followed by an empty-matching star:
@@ -631,66 +631,66 @@ adjudicating:
    rust is correct here.
 
 Because of this,
- the `IM_DIFF`,
- `FA_DIFF`,
- and `LE_DIFF` differential classes are
+the `IM_DIFF`,
+`FA_DIFF`,
+and `LE_DIFF` differential classes are
 heavily contaminated with dotnet bugs and were not used to file rust bugs except
 where the regex crate or plain semantic reasoning independently confirms rust is
 wrong (for example BUG-3's `\z\A(?:a){0,1}`,
- confirmed by the regex crate).
- The
+confirmed by the regex crate).
+The
 20 findings rest on the self-consistency oracles (a single engine contradicting
 itself,
- which is unambiguous) plus the two confirmed differential classes
+which is unambiguous) plus the two confirmed differential classes
 `RUST_PANIC` (BUG-2) and `RUST_TIMEOUT` (BUG-11).
 
 ## Lean ground-truth oracle
 
 The Lean formalization in `~/Downloads/extended-regexes` (Zhuchko,
- Veanes,
+Veanes,
 Ebner,
- the verified ERE semantics) is now built and wired up as a bulk oracle.
+the verified ERE semantics) is now built and wired up as a bulk oracle.
 A Python translator (`/tmp/agent/re2lean.py`) turns a non-anchor RE# pattern
 into a Lean `RE (BA Char)` term;
- `/tmp/agent/gen_lean.py` emits one
+`/tmp/agent/gen_lean.py` emits one
 `#eval (llmatch term input).isSome` per (pattern,
- input) pair;
- the results are
+input) pair;
+the results are
 diffed against rust default-mode is_match by `/tmp/agent/diff_lean.py`.
- The
+The
 formalization has no anchor primitives,
- so this covers the non-anchor space
+so this covers the non-anchor space
 (literals,
- classes,
- `.`/`_`,
- `&`,
- `~`,
- `|`,
- quantifiers,
- lookarounds).
+classes,
+`.`/`_`,
+`&`,
+`~`,
+`|`,
+quantifiers,
+lookarounds).
 
 Result:
- over 6185 non-anchor pairs,
- rust disagreed with the ground truth on
+over 6185 non-anchor pairs,
+rust disagreed with the ground truth on
 exactly one class,
- BUG-12 (11 distinct triggers).
- This both found a new bug and
+BUG-12 (11 distinct triggers).
+This both found a new bug and
 gave positive evidence that rust's non-anchor is_match is otherwise correct on
 the sampled space.
 
 A second,
- larger round then compared match positions,
- not just existence:
- a
+larger round then compared match positions,
+not just existence:
+a
 54000-pair leftmost-longest span round (`lean2`,
- default-mode `find_all` first
+default-mode `find_all` first
 span versus Lean `llmatch` span).
- Of 45928 comparable pairs (8055 rust compile
+Of 45928 comparable pairs (8055 rust compile
 rejections excluded),
- 49 position and 100 existence disagreements survived,
- which
+49 position and 100 existence disagreements survived,
+which
 a three-way adjudicator (`/tmp/agent/adj_full.py`,
- rust versus dotnet versus
+rust versus dotnet versus
 Lean) sorted into:
 
 - 8 where dotnet and Lean both contradict rust (genuine rust bugs):
@@ -716,37 +716,37 @@ where dotnet silently agrees with rust) is what keeps the translator's own
 encoding bugs out of the rust bug count.
 
 A third round encoded anchors as lookarounds (`\A`,
- `\z`,
- `^`,
- `$`,
- `\b`,
- `\B`)
+`\z`,
+`^`,
+`$`,
+`\b`,
+`\B`)
 and ran 54000 anchor pairs.
- The encoding was validated first against 19
+The encoding was validated first against 19
 known-answer cases (`leanval2.lean`,
- all 19 match),
- and the round bore that out:
+all 19 match),
+and the round bore that out:
 the three-way adjudicator put only 1 case in the encoding-suspect bucket (against
 18 for the nested-lookbehind lean2 round),
- so the anchor encoding is faithful.
- The
+so the anchor encoding is faithful.
+The
 round produced 10 Lean-disagreement rust bugs,
- the headline being BUG-15 (the
+the headline being BUG-15 (the
 `\z\A` reversed-anchor crash and missed match).
- A second anchor cluster,
+A second anchor cluster,
 `(?<=$)`-style lookbehind-of-an-anchor position errors,
- is held back pending a
+is held back pending a
 direct check of RE# lookbehind-of-anchor semantics,
- since lookbehind-of-lookaround
+since lookbehind-of-lookaround
 is exactly the translator shape that proved unfaithful in the lean2 round.
 
 ## Re-run against the v0.6.9 cleanup commit (264e85b)
 
 After the campaign baseline (`a7ab016`),
- upstream landed `4ffe1cc` "cleaning up and
+upstream landed `4ffe1cc` "cleaning up and
 simplifying edge cases" (on `main` as `264e85b` "bump version",
- tag `v0.6.9`).
- The
+tag `v0.6.9`).
+The
 full campaign was re-run against it.
 
 - None of the 23 filed bugs are fixed.
@@ -793,12 +793,12 @@ full campaign was re-run against it.
 ## Status
 
 Campaign in progress.
- Twenty-three distinct root causes confirmed (BUG-1 through
+Twenty-three distinct root causes confirmed (BUG-1 through
 BUG-27;
- BUG-11 folds into BUG-17 and BUG-24 folds into BUG-7,
- so there is no BUG-24),
+BUG-11 folds into BUG-17 and BUG-24 folds into BUG-7,
+so there is no BUG-24),
 plus one regression (REG-1) introduced by the v0.6.9 cleanup commit.
- None of the 23
+None of the 23
 bugs are fixed as of v0.6.9 (`264e85b`).
- This index and the per-bug files are updated
+This index and the per-bug files are updated
 as new distinct root causes are confirmed.

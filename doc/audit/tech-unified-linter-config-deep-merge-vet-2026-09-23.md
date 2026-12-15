@@ -1,32 +1,32 @@
 # Technology vet: unified linter configuration deep merge
 
 Status:
- complete.
+complete.
 Lifecycle phase:
- recommended under the frozen hard constraints;
- discovery saturated,
- every crate failed HC1 at validation,
- and the only survivor is the in-linter baseline function
- ("Recommendation").
+recommended under the frozen hard constraints;
+discovery saturated,
+every crate failed HC1 at validation,
+and the only survivor is the in-linter baseline function
+("Recommendation").
 One hard-constraint reading is unresolved and could change the candidate set
- ("Unresolved preferences").
+("Unresolved preferences").
 Not adopted:
- no decision record exists.
+no decision record exists.
 
 Subject:
- unified linter config deep merge.
+unified linter config deep merge.
 
 Decision scope:
- select how `monochromatic-lint` merges the `rules` maps of every configuration block that applies to a linted file,
- in block order,
- with deepmerge-ts default semantics over HCL values parsed by `hcl-edit`:
- a crates.io crate or a function inside the linter.
+select how `monochromatic-lint` merges the `rules` maps of every configuration block that applies to a linted file,
+in block order,
+with deepmerge-ts default semantics over HCL values parsed by `hcl-edit`:
+a crates.io crate or a function inside the linter.
 
 Start date:
- 2026-09-23.
+2026-09-23.
 
 Last updated:
- 2026-09-23.
+2026-09-23.
 
 Governing skill:
 
@@ -36,22 +36,22 @@ Governing skill:
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `61fbaf71d5c58cc8f7d4ee482a037cb4461f950e4c47272b900e54c7f87ed675`.
+`61fbaf71d5c58cc8f7d4ee482a037cb4461f950e4c47272b900e54c7f87ed675`.
 Fingerprint input and lock tooling:
- `~/temp/agent/deep-merge-vet-2026-09-23/scripts/vet-fingerprint-lock.ts`.
+`~/temp/agent/deep-merge-vet-2026-09-23/scripts/vet-fingerprint-lock.ts`.
 
 Active audit owner:
- Claude Code session `75bdb615-8f19-477e-94d0-2b3fe90e3c7f` (subagent),
- lock `~/temp/agent/technology-vet-locks/1d0216e1bbd169ba07fa03716a282a5daea8289a75970685769559dcfb95a328.lock`.
+Claude Code session `75bdb615-8f19-477e-94d0-2b3fe90e3c7f` (subagent),
+lock `~/temp/agent/technology-vet-locks/1d0216e1bbd169ba07fa03716a282a5daea8289a75970685769559dcfb95a328.lock`.
 
 Prior compatible report:
- none.
+none.
 When this audit started,
- no file in `doc/audit/` started with `tech-unified-linter-config-deep-merge-vet-`.
+no file in `doc/audit/` started with `tech-unified-linter-config-deep-merge-vet-`.
 Related:
- [`tech-meow-hcl-front-end-vet-2026-09-17.md`][meow-hcl-vet]
- selected `hcl-edit` 0.9.7,
- which this decision takes as given.
+[`tech-meow-hcl-front-end-vet-2026-09-17.md`][meow-hcl-vet]
+selected `hcl-edit` 0.9.7,
+which this decision takes as given.
 
 Process deviations recorded up front:
 
@@ -141,7 +141,7 @@ and none concatenates arrays under every key as deepmerge-ts does.
 ## Classification
 
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 
 Overlays:
 
@@ -153,12 +153,12 @@ Overlays:
    because the linter ships for eight targets.
 
 No candidate has a native,
- Wasm,
- or prebuilt boundary:
- every candidate is Rust source.
+Wasm,
+or prebuilt boundary:
+every candidate is Rust source.
 No sensitive data crosses the merge.
 There is no incumbent dependency,
- so the replacement parity overlay does not apply.
+so the replacement parity overlay does not apply.
 
 ## Frozen hard constraints
 
@@ -223,7 +223,7 @@ Weights are 1 through 5 and were frozen before any rating was assigned.
    integration fit with the `hcl-edit` value tree.
 
 Maximum:
- `5 * 4 + 4 * 4 + 1 * 4 + 1 * 4 + 1 * 4 = 48` points.
+`5 * 4 + 4 * 4 + 1 * 4 + 1 * 4 + 1 * 4 = 48` points.
 
 ## Unresolved preferences
 
@@ -247,18 +247,18 @@ Maximum:
 ## deepmerge-ts default semantics as verified
 
 Source:
- `gh repo clone RebeccaStevens/deepmerge-ts ~/temp/agent/deepmerge-ts-2026-09-23 -- --depth 1`,
- head `17fc99cb2961ae59c41a40f1837d88397b97ad9e` (2026-09-03).
+`gh repo clone RebeccaStevens/deepmerge-ts ~/temp/agent/deepmerge-ts-2026-09-23 -- --depth 1`,
+head `17fc99cb2961ae59c41a40f1837d88397b97ad9e` (2026-09-03).
 `git diff --stat v8.0.2 HEAD -- src/` is empty,
- so `src/` equals tag `v8.0.2` (`cbfd03b6984e255b16acc5ce1f3e2531ec2030a7`,
- 2026-08-21),
- the npm `latest`.
+so `src/` equals tag `v8.0.2` (`cbfd03b6984e255b16acc5ce1f3e2531ec2030a7`,
+2026-08-21),
+the npm `latest`.
 The npm tarball `deepmerge-ts-8.0.2.tgz` has integrity
- `sha512-uqbvqLUMrc6p0MO+WBRtTxY55hmyh94WRwI5a++PZe54X+bfVh59FSN7uWCBCW1CCVjzjnrwzfI8zidE2obMMw==`,
- equal to the registry's `dist.integrity`,
- with an SLSA provenance attestation.
+`sha512-uqbvqLUMrc6p0MO+WBRtTxY55hmyh94WRwI5a++PZe54X+bfVh59FSN7uWCBCW1CCVjzjnrwzfI8zidE2obMMw==`,
+equal to the registry's `dist.integrity`,
+with an SLSA provenance attestation.
 License:
- `BSD-3-Clause`.
+`BSD-3-Clause`.
 Paths in this section are relative to the clone.
 
 1.  One call merges every input together:
@@ -340,20 +340,20 @@ Paths in this section are relative to the clone.
 11. Everything else takes the last value (`src/defaults/general.ts:195-204`).
 
 For HCL literals this means:
- strings,
- numbers,
- booleans,
- and `null` are leaves where the last value wins;
- tuples concatenate;
- objects merge key by key;
- and any change of kind among one key's values makes the last value win outright.
+strings,
+numbers,
+booleans,
+and `null` are leaves where the last value wins;
+tuples concatenate;
+objects merge key by key;
+and any change of kind among one key's values makes the last value win outright.
 
 ### N-ary versus pairwise
 
 The oracle ran both `deepmerge(...blocks)` and the left fold `blocks.reduce((a, b) => deepmerge(a, b))`.
 They differ in probe cases 23,
- 24,
- and 25:
+24,
+and 25:
 
 - case 23,
    blocks set `r` to `"off"`,
@@ -376,19 +376,19 @@ They differ in probe cases 23,
    fold `{"r":{"a":1,"b":2}}`.
 
 The n-ary rule looks at every value one key received across all blocks:
- one change of kind anywhere makes the last value win.
+one change of kind anywhere makes the last value win.
 A fold resets at each change of kind,
- so it merges the trailing run of same-kind values.
+so it merges the trailing run of same-kind values.
 The two agree whenever that trailing run has one value,
- including every two-block merge.
+including every two-block merge.
 No binary merge API reproduces the n-ary rule without the caller walking the trees first.
 deepmerge-ts has no test for the three-value mixed-kind path;
- the behavior comes from `src/deepmerge.ts:193-226` and the oracle run.
+the behavior comes from `src/deepmerge.ts:193-226` and the oracle run.
 
 ### Consequences for the round 8 rule-setting shape
 
 Measured on the oracle,
- not a recommendation:
+not a recommendation:
 
 - Object settings give ESLint's severity-only behavior:
    `{severity = "error", max = 120, ignore = ["url"]}` then `{severity = "warn"}`
@@ -412,11 +412,11 @@ Measured on the oracle,
 ### Frozen query schedule
 
 Source class 1,
- the category registry,
- crates.io (`/api/v1/crates`,
- sort relevance,
- 100 per page,
- User-Agent `monochromatic-vet-research`):
+the category registry,
+crates.io (`/api/v1/crates`,
+sort relevance,
+100 per page,
+User-Agent `monochromatic-vet-research`):
 
 1.  free text `deepmerge`,
      `deep merge`,
@@ -445,38 +445,38 @@ Source class 1,
      `config-merge`.
 
 Source class 2,
- the repository host,
- GitHub through `gh`:
- repository searches `deepmerge` (Rust),
- `deep merge` (Rust),
- `merge json` (Rust),
- and `deepmerge-ts` (any language);
- code searches `deepmerge-ts` in Rust files and `fn deep_merge` in Rust files.
+the repository host,
+GitHub through `gh`:
+repository searches `deepmerge` (Rust),
+`deep merge` (Rust),
+`merge json` (Rust),
+and `deepmerge-ts` (any language);
+code searches `deepmerge-ts` in Rust files and `fn deep_merge` in Rust files.
 
 Source class 3,
- the broader web:
- "rust crate deep merge serde_json Value concatenate arrays like deepmerge-ts",
- "deepmerge-ts equivalent in Rust crate",
- "rust configuration deep merge arrays append crate layered config provenance spans",
- and "hcl-edit OR hcl-rs merge two HCL bodies deep merge objects rust".
+the broader web:
+"rust crate deep merge serde_json Value concatenate arrays like deepmerge-ts",
+"deepmerge-ts equivalent in Rust crate",
+"rust configuration deep merge arrays append crate layered config provenance spans",
+and "hcl-edit OR hcl-rs merge two HCL bodies deep merge objects rust".
 
 Source class 4,
- this repository:
- `Cargo.lock` and `package.json` files,
- `package/rust-module/rust-linter-core`,
- `package/cli/markdown-lint`,
- `doc/audit/`,
- `doc/decision/`,
- and the handover.
+this repository:
+`Cargo.lock` and `package.json` files,
+`package/rust-module/rust-linter-core`,
+`package/cli/markdown-lint`,
+`doc/audit/`,
+`doc/decision/`,
+and the handover.
 
 ### Recorded queries
 
 Raw records:
- `~/temp/agent/deep-merge-vet-2026-09-23/data/crates-queries-initial.jsonl`
- and `crates-queries-expansion.jsonl`,
- run 2026-09-23 local time (2026-09-24T01:36Z to 01:44Z).
+`~/temp/agent/deep-merge-vet-2026-09-23/data/crates-queries-initial.jsonl`
+and `crates-queries-expansion.jsonl`,
+run 2026-09-23 local time (2026-09-24T01:36Z to 01:44Z).
 Reported total,
- then rows returned and pages fetched:
+then rows returned and pages fetched:
 
 - `q=deepmerge`:
    7,
@@ -554,16 +554,16 @@ Reported total,
    and 0.
 
 crates.io answers HTTP 400 for page 11 of a free-text search,
- so 10 pages is the provider cap.
+so 10 pages is the provider cap.
 6083 distinct crates were seen.
 No filter removed a row from the records.
 For reading,
- `scripts/screen-pages.ts` listed rows whose name or description matches a merge-like pattern (565 crates);
- that pattern hides a crate that merges without saying so,
- and it did hide figment,
- whose description does not mention merging.
+`scripts/screen-pages.ts` listed rows whose name or description matches a merge-like pattern (565 crates);
+that pattern hides a crate that merges without saying so,
+and it did hide figment,
+whose description does not mention merging.
 The saturation check therefore ran over every row,
- not the filtered view.
+not the filtered view.
 
 ### Saturation
 
@@ -593,33 +593,33 @@ Every query was exhausted or reached two consecutive pages that added no survivo
    `q=merge values`.
 
 After a saturating pair,
- only already-known survivors appeared (figment on page 5 of `q=merge values`;
- tanzim,
- cfgmatic-merge,
- and tanzim-merge on pages 4,
- 5,
- and 7 of `q=config provenance`).
+only already-known survivors appeared (figment on page 5 of `q=merge values`;
+tanzim,
+cfgmatic-merge,
+and tanzim-merge on pages 4,
+5,
+and 7 of `q=config provenance`).
 Relevance ranking therefore places known survivors late,
- and a survivor past page 10 cannot be ruled out;
- the skill's rule was met before the cap,
- so the class is recorded as saturated,
- with that limit stated.
+and a survivor past page 10 cannot be ruled out;
+the skill's rule was met before the cap,
+so the class is recorded as saturated,
+with that limit stated.
 
 GitHub repository searches returned 1,
- 6,
- 5,
- and 4 repositories,
- each below one page,
- so exhausted.
+6,
+5,
+and 4 repositories,
+each below one page,
+so exhausted.
 Web searches surfaced `object-merge`,
- `cfgmatic-merge`,
- `usage-config`,
- `k8s-openapi`'s `DeepMerge` trait,
- and `ts-merger`.
+`cfgmatic-merge`,
+`usage-config`,
+`k8s-openapi`'s `DeepMerge` trait,
+and `ts-merger`.
 
 Terminal discovery result:
- saturated,
- with 20 serious alternatives promoted to targeted evidence plus the in-linter baseline.
+saturated,
+with 20 serious alternatives promoted to targeted evidence plus the in-linter baseline.
 
 ## Candidate ledger
 
@@ -819,8 +819,8 @@ Terminal discovery result:
 ### Screening exits
 
 Each crate in this subsection left at screening,
- on its registry description,
- with the reason named.
+on its registry description,
+with the reason named.
 
 - RFC 7396 merge patch,
    which removes a key on `null` and replaces arrays by specification,
@@ -891,9 +891,9 @@ Each crate in this subsection left at screening,
 ## Targeted evidence
 
 Every crate was read from its published archive,
- downloaded from `static.crates.io` and checked against the SHA-256 the crates.io API reports
- (`scripts/fetch-crates.ts`;
- archives and checksums in `~/temp/agent/deep-merge-vet-2026-09-23/crates/`).
+downloaded from `static.crates.io` and checked against the SHA-256 the crates.io API reports
+(`scripts/fetch-crates.ts`;
+archives and checksums in `~/temp/agent/deep-merge-vet-2026-09-23/crates/`).
 Paths in this section are relative to each archive root.
 
 ### Candidates whose source matches deepmerge-ts two values at a time
@@ -1043,8 +1043,8 @@ Paths in this section are relative to each archive root.
 ## Maintenance audit
 
 Sampled 2026-09-23 with `gh` and the GitLab REST API,
- inspecting every issue updated in the last 12 months when there were at most 20,
- and the 10 most recently updated pull or merge requests.
+inspecting every issue updated in the last 12 months when there were at most 20,
+and the 10 most recently updated pull or merge requests.
 
 - `deepmerge`
    (`jdx/deepmerge`,
@@ -1129,18 +1129,18 @@ Maintainer concentration is one person for every crate candidate.
 ## Execution manifests
 
 Host:
- Linux 7.2.0 x86_64,
- podman.
+Linux 7.2.0 x86_64,
+podman.
 Scratch root:
- `~/temp/agent/deep-merge-vet-2026-09-23/` (mode 700 parent),
- mounted into containers as `/work`;
- no real home directory,
- no repository mount,
- no credentials.
+`~/temp/agent/deep-merge-vet-2026-09-23/` (mode 700 parent),
+mounted into containers as `/work`;
+no real home directory,
+no repository mount,
+no credentials.
 Every container ran with `--memory 2g --cpus 2`,
- and every build,
- test,
- and probe ran with `--network none`.
+and every build,
+test,
+and probe ran with `--network none`.
 
 ### Oracle
 
@@ -1241,54 +1241,54 @@ Deviations:
 - The aborted first timing run is described in "Process deviations recorded up front".
 
 No undeclared command,
- write,
- or network endpoint appeared.
+write,
+or network endpoint appeared.
 
 ## Validation results
 
 ### Probe cases and oracle
 
 `probe/cases.json` holds 33 cases,
- each a list of `rules` maps in block order,
- covering nested objects,
- arrays,
- duplicate and empty arrays,
- object against scalar in both orders,
- object against array in both orders,
- `null` against object,
- scalar,
- and array in both orders,
- scalar replacement,
- the severity-only object override,
- ESLint's array form,
- three and four blocks with and without a change of kind,
- a key absent from a middle block,
- a single block,
- key order,
- integer-like keys,
- and a `__proto__` key.
+each a list of `rules` maps in block order,
+covering nested objects,
+arrays,
+duplicate and empty arrays,
+object against scalar in both orders,
+object against array in both orders,
+`null` against object,
+scalar,
+and array in both orders,
+scalar replacement,
+the severity-only object override,
+ESLint's array form,
+three and four blocks with and without a change of kind,
+a key absent from a middle block,
+a single block,
+key order,
+integer-like keys,
+and a `__proto__` key.
 Every Rust probe parses the same `probe/cases.hcl` with `hcl-edit`,
- so every candidate sees HCL literals,
- not JSON.
+so every candidate sees HCL literals,
+not JSON.
 
 Equality is JSON value equality with object key order ignored (`probe/compare.mjs`);
- key order is reported separately.
+key order is reported separately.
 
 ### Positive controls
 
 The probe was shown able to report a difference before any null result was trusted:
- `config` failed 8 cases,
- `json-patch` 13,
- and `serde_merge` 12,
- each matching its source reading (arrays replaced,
- RFC 7396,
- and shallow merging).
+`config` failed 8 cases,
+`json-patch` 13,
+and `serde_merge` 12,
+each matching its source reading (arrays replaced,
+RFC 7396,
+and shallow merging).
 
 ### Results against `deepmerge(...blocks)`
 
 Exact mismatches,
- case by case,
- expected then actual (`probe/comparison.json`):
+case by case,
+expected then actual (`probe/comparison.json`):
 
 - In-linter baseline:
    0 of 33.
@@ -1379,49 +1379,49 @@ Exact mismatches,
 No candidate panicked or returned an error on any case (HC6).
 
 Key order:
- the baseline keeps first-appearance order,
- as deepmerge-ts does for non-integer keys.
+the baseline keeps first-appearance order,
+as deepmerge-ts does for non-integer keys.
 The `serde_json` based candidates sort keys,
- because `serde_json` without `preserve_order` uses a `BTreeMap`,
- except `serde_json_merge`,
- which turns `preserve_order` on.
+because `serde_json` without `preserve_order` uses a `BTreeMap`,
+except `serde_json_merge`,
+which turns `preserve_order` on.
 For integer-like keys (case 30),
- JavaScript orders `"2"` before `"10"` before other keys,
- and the baseline keeps `"10"`,
- `"b"`,
- `"2"`,
- `"a"`;
- the comparison could not see this difference,
- because `JSON.parse` reorders integer-like keys again.
+JavaScript orders `"2"` before `"10"` before other keys,
+and the baseline keeps `"10"`,
+`"b"`,
+`"2"`,
+`"a"`;
+the comparison could not see this difference,
+because `JSON.parse` reorders integer-like keys again.
 
 ### Spans in the baseline
 
 The baseline returns borrowed `hcl-edit` expressions,
- so every leaf and every concatenated element still answers `Span::span()`.
+so every leaf and every concatenated element still answers `Span::span()`.
 Case 19 in `probe/results/baseline.jsonl`:
- `md/line-length.severity` resolves to `probe/cases.hcl` line 150 (the second block),
- while `max` and `ignore` resolve to line 147 (the first block).
+`md/line-length.severity` resolves to `probe/cases.hcl` line 150 (the second block),
+while `max` and `ignore` resolve to line 147 (the first block).
 Case 20 resolves the three concatenated elements to lines 155,
- 155,
- and 158.
+155,
+and 158.
 The `serde_json` candidates receive values converted by `probe/rust/common/to_json.rs`,
- which drops every span.
+which drops every span.
 
 ### Platforms
 
 `cargo check` passed for all eight release targets
- (`x86_64` and `aarch64` Linux GNU and musl,
- macOS,
- and Windows MSVC)
- for the baseline,
- `deepmerge`,
- `figment`,
- `cfgmatic-merge`,
- `rskit-codec`,
- and `json_value_merge`.
+(`x86_64` and `aarch64` Linux GNU and musl,
+macOS,
+and Windows MSVC)
+for the baseline,
+`deepmerge`,
+`figment`,
+`cfgmatic-merge`,
+`rskit-codec`,
+and `json_value_merge`.
 Only Linux x64 was executed;
- no macOS or Windows host was available,
- and none of the four crates or the baseline has platform-conditional code in its merge path.
+no macOS or Windows host was available,
+and none of the four crates or the baseline has platform-conditional code in its merge path.
 
 ### Upstream suites
 
@@ -1454,31 +1454,31 @@ Only Linux x64 was executed;
    all passed (34 and 1).
 
 No fuzzing or mutation harness exists in `deepmerge`,
- `figment`,
- or `cfgmatic-merge`;
- `deepmerge` has `proptest` suites,
- and the `rskit` repository has a `fuzz/` directory that does not cover the codec's merge
- (`rg --files-with-matches merge` under `fuzz/` returned nothing).
+`figment`,
+or `cfgmatic-merge`;
+`deepmerge` has `proptest` suites,
+and the `rskit` repository has a `fuzz/` directory that does not cover the codec's merge
+(`rg --files-with-matches merge` under `fuzz/` returned nothing).
 
 ### Compile cost
 
 Clean builds in fresh target directories,
- 5 interleaved rounds,
- dev and release profiles,
- wall time inside the container (`data/timing.jsonl`,
- `scripts/timing-summary.ts`).
+5 interleaved rounds,
+dev and release profiles,
+wall time inside the container (`data/timing.jsonl`,
+`scripts/timing-summary.ts`).
 Other sessions ran four `cargo fuzz` containers on the same host during the rounds,
- so each figure is reported as a median with its range,
- and each candidate is also compared with the baseline built in the same round (paired difference),
- which cancels load that affects a whole round.
+so each figure is reported as a median with its range,
+and each candidate is also compared with the baseline built in the same round (paired difference),
+which cancels load that affects a whole round.
 
 Noise band,
- frozen as the largest spread of repeated builds of any single unchanged probe:
- 3.52 s for dev builds and 10.52 s for release builds.
+frozen as the largest spread of repeated builds of any single unchanged probe:
+3.52 s for dev builds and 10.52 s for release builds.
 
 Clean dev build,
- median (range),
- then paired added time over the baseline:
+median (range),
+then paired added time over the baseline:
 
 - baseline (`hcl-edit` only):
    4.42 s (3.58 to 4.62);
@@ -1520,30 +1520,30 @@ Clean dev build,
    and `bytes`.
 
 Clean release build,
- median,
- then paired added time:
- baseline 8.20 s;
- `serde_json` reference +2.19 s;
- `deepmerge` +3.39 s;
- `json_value_merge` +3.32 s;
- `figment` +6.40 s;
- `cfgmatic-merge` +8.42 s;
- `rskit-codec` +11.79 s.
+median,
+then paired added time:
+baseline 8.20 s;
+`serde_json` reference +2.19 s;
+`deepmerge` +3.39 s;
+`json_value_merge` +3.32 s;
+`figment` +6.40 s;
+`cfgmatic-merge` +8.42 s;
+`rskit-codec` +11.79 s.
 
 Wall time did not separate `deepmerge`,
- `json_value_merge`,
- and `figment` from one another,
- and the first sensitivity pass showed the conditional order hanging on that difference
- ("Sensitivity").
+`json_value_merge`,
+and `figment` from one another,
+and the first sensitivity pass showed the conditional order hanging on that difference
+("Sensitivity").
 As decisive evidence,
- CPU time was measured from each container's own cgroup (`usage_usec` in `/sys/fs/cgroup/cpu.stat`)
- around a clean dev build,
- 3 interleaved rounds (`scripts/timing-cpu.ts`,
- `data/timing-cpu.jsonl`);
- CPU time counts only work inside the container.
+CPU time was measured from each container's own cgroup (`usage_usec` in `/sys/fs/cgroup/cpu.stat`)
+around a clean dev build,
+3 interleaved rounds (`scripts/timing-cpu.ts`,
+`data/timing-cpu.jsonl`);
+CPU time counts only work inside the container.
 Its noise band is 1.13 s.
 Median (range),
- then paired added CPU time over the baseline:
+then paired added CPU time over the baseline:
 
 - baseline:
    3.60 s (3.58 to 4.72).
@@ -1567,27 +1567,27 @@ Median (range),
    +9.68 s.
 
 `deepmerge` and `json_value_merge` cost the same as `serde_json` plus the conversion;
- the crates themselves add nothing measurable.
+the crates themselves add nothing measurable.
 `figment` adds about 1.4 s of CPU time more,
- outside the noise band.
+outside the noise band.
 
 The edit-rebuild loop (`scripts/timing-incremental.ts`,
- 3 rounds:
- touch `src/main.rs` after a one-second wait on a warm target directory,
- rebuild,
- and confirm cargo recompiled the probe in 21 of 21 runs)
- took 0.14 s to 0.19 s for every probe,
- apart from one cold 0.64 s baseline run.
+3 rounds:
+touch `src/main.rs` after a one-second wait on a warm target directory,
+rebuild,
+and confirm cargo recompiled the probe in 21 of 21 runs)
+took 0.14 s to 0.19 s for every probe,
+apart from one cold 0.64 s baseline run.
 The merge choice therefore does not change the edit-rebuild time of the linter's own code;
- it changes clean builds only,
- such as CI,
- a fresh clone,
- or `cargo clean`.
+it changes clean builds only,
+such as CI,
+a fresh clone,
+or `cargo clean`.
 
 Of the time a `serde_json` based candidate adds,
- about 2.5 s of CPU time is `serde_json` and the conversion,
- which the linter pays anyway if it adopts `serde_json` for its JSONL output;
- that choice is not made yet.
+about 2.5 s of CPU time is `serde_json` and the conversion,
+which the linter pays anyway if it adopts `serde_json` for its JSONL output;
+that choice is not made yet.
 
 ## Hard-gate outcomes
 
@@ -1634,7 +1634,7 @@ Of the time a `serde_json` based candidate adds,
    category mismatch).
 
 Terminal result under the frozen constraints:
- saturated discovery with one survivor.
+saturated discovery with one survivor.
 The skill admits the custom implementation because every existing tool fails HC1.
 
 ## Scoring
@@ -1678,19 +1678,19 @@ The baseline is the only validated finalist.
 ```
 
 With one finalist,
- no one-at-a-time test can change an order;
- the 27 tests run by `scripts/score.ts` over `data/ratings-primary.json` confirm that.
+no one-at-a-time test can change an order;
+the 27 tests run by `scripts/score.ts` over `data/ratings-primary.json` confirm that.
 
 ### Conditional result under a pairwise HC1
 
 If the user accepts a block-by-block fold of two-value merges (UP1),
- `deepmerge`,
- `figment`,
- `cfgmatic-merge`,
- and `rskit-codec` pass HC1 (0 of 33 against the fold oracle),
- and every other hard constraint,
- so they become the finalists;
- the baseline would then need a named hard constraint that they fail (UP2).
+`deepmerge`,
+`figment`,
+`cfgmatic-merge`,
+and `rskit-codec` pass HC1 (0 of 33 against the fold oracle),
+and every other hard constraint,
+so they become the finalists;
+the baseline would then need a named hard constraint that they fail (UP2).
 Their ratings (`data/ratings-conditional.json`):
 
 - `figment`:
@@ -1759,38 +1759,38 @@ rskit-codec    5 * 1 + 4 * 1 + 1 * 1.5 + 1 * 2 + 1 * 3 = 15.5   15.5 / 48 = 32.3
 ```
 
 For comparison only,
- the baseline scores 47 of 48 under the same weights.
+the baseline scores 47 of 48 under the same weights.
 
 Low-signal endpoints:
- `figment` 22.0 to 23.0 (45.8 to 47.9);
- `deepmerge` 19.0 to 20.0 (39.6 to 41.7);
- `cfgmatic-merge` 18.0 to 19.0 (37.5 to 39.6);
- `rskit-codec` 15.0 to 16.0 (31.3 to 33.3).
+`figment` 22.0 to 23.0 (45.8 to 47.9);
+`deepmerge` 19.0 to 20.0 (39.6 to 41.7);
+`cfgmatic-merge` 18.0 to 19.0 (37.5 to 39.6);
+`rskit-codec` 15.0 to 16.0 (31.3 to 33.3).
 
 ## Sensitivity
 
 `scripts/score.ts` runs 53 one-at-a-time tests on the conditional finalists:
- each weight from 1 through 5,
- each medium-confidence rating one step each way,
- and both endpoints of each low-signal range.
+each weight from 1 through 5,
+each medium-confidence rating one step each way,
+and both endpoints of each low-signal range.
 
 First pass,
- with SC1 measured in wall time (`data/ratings-conditional-walltime.json`:
- `figment` and `deepmerge` both SC1 3):
- `figment` 57.3,
- `deepmerge` 51.0,
- `cfgmatic-merge` 38.5,
- `rskit-codec` 32.3,
- and 5 of 53 tests changed the order,
- three of them through the SC1 ratings of `figment` and `deepmerge`,
- whose wall-time difference sat inside the 3.52 s band.
+with SC1 measured in wall time (`data/ratings-conditional-walltime.json`:
+`figment` and `deepmerge` both SC1 3):
+`figment` 57.3,
+`deepmerge` 51.0,
+`cfgmatic-merge` 38.5,
+`rskit-codec` 32.3,
+and 5 of 53 tests changed the order,
+three of them through the SC1 ratings of `figment` and `deepmerge`,
+whose wall-time difference sat inside the 3.52 s band.
 The controlling input was gathered as CPU time ("Compile cost"),
- the rubric was refrozen on that measure,
- and the matrix was rerun.
+the rubric was refrozen on that measure,
+and the matrix was rerun.
 
 Second pass (`data/ratings-conditional.json`),
- with the scores in "Conditional result under a pairwise HC1";
- 11 of 53 tests change the order:
+with the scores in "Conditional result under a pairwise HC1";
+11 of 53 tests change the order:
 
 - SC1 weight 1,
    2,
@@ -1811,16 +1811,16 @@ Second pass (`data/ratings-conditional.json`),
    `deepmerge` > `figment` > `cfgmatic-merge` > `rskit-codec`.
 
 The winner changes with SC4 or SC5 at weight 5,
- when `figment`'s SC1 rating moves down,
- or when `deepmerge`'s moves up;
- the second and third places change with SC1's or SC3's weight.
+when `figment`'s SC1 rating moves down,
+or when `deepmerge`'s moves up;
+the second and third places change with SC1's or SC3's weight.
 Settling it needs the user's weights for SC3,
- SC4,
- and SC5,
- which are unspecified,
- and SC1 ratings that sit within one rubric step of a threshold.
+SC4,
+and SC5,
+which are unspecified,
+and SC1 ratings that sit within one rubric step of a threshold.
 The conditional ranking is unstable,
- so under a pairwise HC1 this audit recommends none of the four until those inputs are settled.
+so under a pairwise HC1 this audit recommends none of the four until those inputs are settled.
 Stability does not cover simultaneous changes to several inputs.
 
 ## Pros and cons
@@ -1981,7 +1981,7 @@ Adjacent reasons:
    12 against 13.
 
 The source-only exits and screening exits are unranked;
- each has its exit reason in "Targeted evidence" or "Screening exits".
+each has its exit reason in "Targeted evidence" or "Screening exits".
 
 ## Confidence and evidence limits
 
@@ -2010,33 +2010,33 @@ The source-only exits and screening exits are unranked;
 ## Recommendation
 
 Under the frozen hard constraints:
- write the merge as a function inside `monochromatic-lint`,
- over borrowed `hcl-edit` expressions,
- following the probe's baseline (`probe/rust/baseline/src/main.rs`),
- and port the 33 probe cases with their deepmerge-ts results as unit tests.
+write the merge as a function inside `monochromatic-lint`,
+over borrowed `hcl-edit` expressions,
+following the probe's baseline (`probe/rust/baseline/src/main.rs`),
+and port the 33 probe cases with their deepmerge-ts results as unit tests.
 No crate reproduces deepmerge-ts:
- every crate found merges two values at a time,
- and four of them match deepmerge-ts only in that pairwise form.
+every crate found merges two values at a time,
+and four of them match deepmerge-ts only in that pairwise form.
 The function adds no package,
- while every crate route adds at least 2.5 s of CPU time to a clean dev build
- (all of it `serde_json` and the conversion for the lightest)
- and drops the spans that `hcl-edit` was chosen for;
- the edit-rebuild loop is the same either way.
+while every crate route adds at least 2.5 s of CPU time to a clean dev build
+(all of it `serde_json` and the conversion for the lightest)
+and drops the spans that `hcl-edit` was chosen for;
+the edit-rebuild loop is the same either way.
 
 Points the port has to settle,
- not measured here:
- reject duplicate keys inside one HCL object (the probe takes the first);
- reject object keys that are not identifiers or string literals,
- and values that are not literals;
- and say what a `null` rule setting means,
- since deepmerge-ts keeps it as a value.
+not measured here:
+reject duplicate keys inside one HCL object (the probe takes the first);
+reject object keys that are not identifiers or string literals,
+and values that are not literals;
+and say what a `null` rule setting means,
+since deepmerge-ts keeps it as a value.
 If the user picks the pairwise fold under UP1,
- a function of the same shape would merge the trailing run of same-kind values on a change of kind
- instead of taking the last value;
- that variant was neither built nor probed.
+a function of the same shape would merge the trailing run of same-kind values on a change of kind
+instead of taking the last value;
+that variant was neither built nor probed.
 
 This is a recommendation,
- not adoption.
+not adoption.
 
 ## Open questions for the user
 

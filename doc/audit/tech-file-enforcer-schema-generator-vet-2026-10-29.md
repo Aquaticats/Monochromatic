@@ -30,7 +30,7 @@ and the golden test's corpus check needs a JSON Schema validator (for example th
 a dependency the approval did not name.
 
 Status:
- in progress,
+in progress,
 halted 2026-10-29 for handoff.
 The coordinator stopped this audit during discovery and screening.
 No recommendation exists,
@@ -43,7 +43,7 @@ has not yet been proved or refuted by any build.
 Nothing in this report is a verdict.
 
 Lifecycle phase:
- discovery partly executed,
+discovery partly executed,
 screening partly executed.
 Targeted evidence,
 execution manifest,
@@ -53,11 +53,11 @@ sensitivity,
 and synthesis are not started.
 
 Subject:
- file-enforcer schema generator.
+file-enforcer schema generator.
 
 Decision scope:
- choose how the Rust file-enforcer config JSON Schema (committed `file-enforcer.schema.json`,
- golden-tested against a hand-written decoder) is produced from Rust types.
+choose how the Rust file-enforcer config JSON Schema (committed `file-enforcer.schema.json`,
+golden-tested against a hand-written decoder) is produced from Rust types.
 The named candidate comes from the accepted design
 ([`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md),
 section "Schema"):
@@ -65,10 +65,10 @@ section "Schema"):
 That record also lists a choosing-technology vet for `schemars` as a gate before implementation.
 
 Start date:
- 2026-10-29.
+2026-10-29.
 
 Last updated:
- 2026-10-29.
+2026-10-29.
 
 Governing skill commit:
 `37117e36397e30233062828581a5e38217da9458`
@@ -95,11 +95,11 @@ The exact canonical input is `/var/home/user/temp/agent/schemars-vet-2026-10-29/
 and the generator is `/var/home/user/temp/agent/schemars-vet-2026-10-29/scripts/fingerprint.py`.
 
 Active audit owner:
- none;
+none;
 the delegated session that started this audit was halted and the owner continues it later.
 
 Prior compatible report:
- none.
+none.
 `rg --files doc/audit` for the slug `tech-file-enforcer-schema-generator` found nothing.
 A sibling session held a lock for `tech-file-enforcer-toml-editor-vet-2026-10-29.md` (different subject,
 different

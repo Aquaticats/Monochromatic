@@ -29,7 +29,7 @@ let _ = Regex::new(r".[\w]{3,5}([^a]{1,3})(\w?|\w?)"); // about 6.5 seconds
 ```
 
 Command line (empty haystack,
- so only compilation runs):
+so only compilation runs):
 
 ```sh
 time repro --pair "$(printf '%s' '[\w]{3,5}[\w]([^a]&a+)' | xxd -p | tr -d '\n')' ''
@@ -46,32 +46,32 @@ so this is pure `Regex::new`):
    about 6.6 seconds.
 
 Adding a haystack does not change the time,
- confirming the cost is in
+confirming the cost is in
 compilation,
- not matching.
- The dotnet reference returns immediately for both.
+not matching.
+The dotnet reference returns immediately for both.
 
 ## Expected behaviour
 
 Compilation of a small pattern completes in well under a second.
- The paper
+The paper
 advertises input-linear matching;
- that claim is about match time on the
+that claim is about match time on the
 compiled automaton,
- but the compile-time derivative or state construction here
+but the compile-time derivative or state construction here
 is super-linear in the pattern,
- which is a separate and exploitable cost.
+which is a separate and exploitable cost.
 
 ## Root cause
 
 The patterns combine bounded repeats of character classes with intersection
 (`&`) and small alternations.
- The derivative or minterm construction appears to
+The derivative or minterm construction appears to
 enumerate a state space that grows steeply with the class and repeat structure.
 This is the same effect that made a directed compile sweep stall on a handful of
 inputs:
- most patterns compile in milliseconds,
- a few take many seconds.
+most patterns compile in milliseconds,
+a few take many seconds.
 
 ## Notes
 

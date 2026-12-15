@@ -24,10 +24,10 @@ This document asks two questions and answers both with cited evidence:
 
 The conclusion is keep and extend.
 No tool replaces file-enforcer,
- for a reason that survives a much wider candidate sweep than the first version of
+for a reason that survives a much wider candidate sweep than the first version of
 this audit ran.
 Two capabilities are worth absorbing,
- with cited reference implementations for each.
+with cited reference implementations for each.
 
 This revision supersedes an earlier draft whose method had two defects.
 Both are corrected and documented below so future audits do not repeat them:
@@ -47,34 +47,34 @@ Both are corrected and documented below so future audits do not repeat them:
 
 A tool only counts as a file-enforcer replacement if it can manage arbitrary repo-local derived files.
 A tool that can only manage its own fixed built-in domain is not good enough,
- however well it manages that domain.
+however well it manages that domain.
 
 This gate is the organizing principle of the audit because it decides most cases on its own.
 It is what file-enforcer's root config actually exercises:
- in one run,
- the same tool generates
+in one run,
+the same tool generates
 `CLAUDE.md` from `AGENTS.md`,
- regenerates `mise.toml` from a base plus computed workspace bin paths,
+regenerates `mise.toml` from a base plus computed workspace bin paths,
 seeds and concatenates a forbidden-string deny list,
- resolves Browserslist targets through the installed package,
+resolves Browserslist targets through the installed package,
 patches JetBrains LSP4IJ XML settings,
- mirrors skill markdown to legacy agent directories,
+mirrors skill markdown to legacy agent directories,
 and asserts a forbidden root file stays absent.
 Evidence:
- `file-enforcer.config.ts`.
+`file-enforcer.config.ts`.
 
 No tool that hard-wires a single output schema can express that workload.
 A tool wired to `package.json` can keep `package.json` files consistent and nothing else.
 A tool wired to `$HOME` can deploy dotfiles and nothing else.
 A tool that evaluates one configuration document to one data blob can emit that blob and nothing else.
 Each is a non-candidate by the gate,
- and the gate is cited at the source level for every such tool below.
+and the gate is cited at the source level for every such tool below.
 
 ## The capability axes: the scoring spine
 
 Tools that pass the gate are scored against one identical checklist.
 The same checklist doubles as file-enforcer's own gap list,
- so the absorption roadmap falls out of it mechanically:
+so the absorption roadmap falls out of it mechanically:
 the axes where a real general-target peer scores and file-enforcer does not are exactly the features to absorb.
 
 - A1 programmable generation:
@@ -181,7 +181,7 @@ Implementation evidence for the passing axes:
    `package/dev-script/file-enforcer/README.md`.
 
 The two gaps,
- with the package's own acknowledgement:
+with the package's own acknowledgement:
 
 - A7 check or verify mode:
    `package/dev-script/file-enforcer/TODO.md` records "No dry-run mode" and frames it as
@@ -201,21 +201,21 @@ The two gaps,
    a managed region goes further than either.
 
 Measured footprint,
- for scale,
- on 2026-06-15:
+for scale,
+on 2026-06-15:
 `package/dev-script/file-enforcer/src` holds seventy-one production TypeScript files,
 fifty-one unit-test files,
- seven property-test files,
- and one container test.
+seven property-test files,
+and one container test.
 The package also defines fuzz and container-isolated mutation tasks.
 Evidence:
- `package/dev-script/file-enforcer/mise.toml`,
- `doc/decision/file-enforcer-fuzzing.md`.
+`package/dev-script/file-enforcer/mise.toml`,
+`doc/decision/file-enforcer-fuzzing.md`.
 
 ## Method
 
 The candidate sweep drew on four surfaces,
- not one:
+not one:
 
 - the `mise registry` capture from 2026-06-15,
    eight hundred fifteen entries,
@@ -230,43 +230,43 @@ The candidate sweep drew on four surfaces,
    to bound the problem from the dotfile and cross-host side.
 
 Evidence tiers are stated per tool and are not uniform,
- by design.
+by design.
 Depth is proportional to how close a tool comes to passing the gate.
 Tools that could change the conclusion were cloned and source-read to the same standard the incumbent is held to:
 shallow clone under `/tmp/agent/`,
- commit hash and date captured,
- production source spot-read with file-path citations,
+commit hash and date captured,
+production source spot-read with file-path citations,
 tests and continuous-integration inspected,
- and fuzz or mutation evidence found or reported absent.
+and fuzz or mutation evidence found or reported absent.
 Tools that the gate dismisses structurally were verified against their own README or official documentation and given a
 one-line reason;
- cloning them would not change their classification.
+cloning them would not change their classification.
 
 The registry blind spot is itself a finding,
- and the reason for widening the surface.
+and the reason for widening the surface.
 None of file-enforcer's closest peers appears in the registry at all.
 Absent from the 2026-06-15 capture,
- verified by search:
+verified by search:
 `syncpack`,
- `manypkg`,
- `sherif`,
- `knip`,
- `wireit`,
- `nx`,
- `moon`,
- `redo`,
- `tup`,
- `plop`,
- `hygen`,
- `cog`,
- `embedme`,
+`manypkg`,
+`sherif`,
+`knip`,
+`wireit`,
+`nx`,
+`moon`,
+`redo`,
+`tup`,
+`plop`,
+`hygen`,
+`cog`,
+`embedme`,
 `c12`,
- and `onchange`.
+and `onchange`.
 Even the registry-present build tools `turbo` and `ninja` were never surfaced as candidates by the first screen.
 A registry of installable binaries skews toward compiled,
- standalone CLIs and away from the npm-resident tools that
+standalone CLIs and away from the npm-resident tools that
 actually solve adjacent problems,
- so registry-only screening cannot find them.
+so registry-only screening cannot find them.
 
 SaaS vendor vetting does not apply.
 Every candidate is an open-source local CLI or library.
@@ -277,20 +277,20 @@ No closed-source or hosted tool is recommended.
 These tools fail general-target reconciliation.
 Each entry names the single structural reason.
 None was a replacement finalist,
- so the evidence tier is README or documentation unless the tool also carried a
+so the evidence tier is README or documentation unless the tool also carried a
 capability worth citing later.
 
 ### Configuration evaluation languages
 
 These evaluate one configuration document into one data output.
 They have no concept of reading arbitrary repo sources,
- choosing destinations,
- skipping unchanged writes,
- watching,
- or
+choosing destinations,
+skipping unchanged writes,
+watching,
+or
 protecting outputs.
 The earlier draft listed them as serious candidates;
- that was the category error this revision corrects.
+that was the category error this revision corrects.
 They are not replacements.
 They are at most A4-layer components a reconciler could call to produce one structured blob,
 and even then file-enforcer already owns comment-preserving structured edits in TypeScript.
@@ -327,22 +327,22 @@ and even then file-enforcer already owns comment-preserving structured edits in 
 
 Pkl is the closest of these as a language.
 Adopting it would rewrite the root generator into Pkl and still leave every reconciliation concern,
- A2,
- A3,
- A5,
- A6,
+A2,
+A3,
+A5,
+A6,
 A7,
- and A8,
- unsolved,
- so it would add a language without removing the enforcement layer.
+and A8,
+unsolved,
+so it would add a language without removing the enforcement layer.
 
 ### One-shot scaffolders
 
 These generate a project or a set of files once,
- at creation time,
- from templates and prompts.
+at creation time,
+from templates and prompts.
 They have no reconcile loop,
- so they cannot keep a derived file in sync after the first write.
+so they cannot keep a derived file in sync after the first write.
 
 - `cookiecutter` (`cookiecutter/cookiecutter`):
    project generation from templates.
@@ -366,21 +366,21 @@ They have no reconcile loop,
 
 One borderline case sits here and earns a note rather than a clean dismissal.
 `mrm` (`sapegin/mrm`) is codemod-style config maintenance:
- idempotent tasks that keep files such as `package.json`
+idempotent tasks that keep files such as `package.json`
 and lint configs in sync without clobbering user data,
- contrasting itself explicitly with one-shot templates.
+contrasting itself explicitly with one-shot templates.
 It fails the gate on narrow,
- manually-invoked scope rather than on lack of a reconcile concept:
+manually-invoked scope rather than on lack of a reconcile concept:
 it manages a curated set of task-defined config files,
- not arbitrary derived files,
- and has no watch loop.
+not arbitrary derived files,
+and has no watch loop.
 
 ### Desired-state, dotfile, and cross-host sync
 
 These reconcile a desired state,
- but against the wrong target.
+but against the wrong target.
 Their destination is the user's home directory or a second host or replica,
- not this repo's worktree.
+not this repo's worktree.
 
 - `chezmoi` (`twpayne/chezmoi`):
    applies a source-state directory to `$HOME`.
@@ -407,16 +407,16 @@ Their destination is the user's home directory or a second host or replica,
 ### Narrow-domain workspace-consistency enforcers
 
 This is the cluster the first audit missed entirely,
- because none of these tools is in `mise registry`.
+because none of these tools is in `mise registry`.
 They are the most tempting false peers,
- because they do enforce derived and consistent file content with a fix mode.
+because they do enforce derived and consistent file content with a fix mode.
 They all fail the gate at the source level:
- every read and write target is the npm `package.json` manifest schema,
+every read and write target is the npm `package.json` manifest schema,
 sometimes plus `pnpm-workspace.yaml`.
 They cannot write `CLAUDE.md`,
- `mise.toml`,
- JetBrains XML,
- or any file outside that schema.
+`mise.toml`,
+JetBrains XML,
+or any file outside that schema.
 This cluster is the direct evidence for the project rule that a tool managing only its own workspace is not good enough.
 
 - `syncpack` (`JamieMason/syncpack`):
@@ -503,7 +503,7 @@ This cluster is the direct evidence for the project rule that a tool managing on
 
 These resolve configuration into memory.
 Three of them write nothing at all,
- so they cannot enforce any derived file.
+so they cannot enforce any derived file.
 
 - `cosmiconfig` (`cosmiconfig/cosmiconfig`):
    searches for and loads config;
@@ -526,18 +526,18 @@ Three of them write nothing at all,
 ## Tier two: layer components a reconciler calls
 
 These tools do real work,
- but they are pieces a reconciler invokes,
- not reconcilers.
+but they are pieces a reconciler invokes,
+not reconcilers.
 A replacement must define generated content and own the reconcile loop;
- these define neither.
+these define neither.
 file-enforcer could call several of them,
- and already depends on one.
+and already depends on one.
 
 ### Watchers, the A6 trigger layer
 
 These trigger commands on filesystem changes.
 They generate no content and protect no destination,
- so they cover only part of A6.
+so they cover only part of A6.
 
 - `watchexec` (`watchexec/watchexec`):
    mature cross-platform watcher and command runner.
@@ -566,8 +566,8 @@ They generate no content and protect no destination,
 
 These edit one structured file at a time.
 They cannot express the whole sync graph and provide no tracked sources,
- protected destinations,
- or programmable
+protected destinations,
+or programmable
 monorepo API.
 
 - `yq` (`mikefarah/yq`):
@@ -588,9 +588,9 @@ monorepo API.
    its maintenance signal is stronger than Taplo's.
 
 For TOML specifically,
- this repo already uses `@monochromatic-dev/module-toml-edit` through file-enforcer to preserve
+this repo already uses `@monochromatic-dev/module-toml-edit` through file-enforcer to preserve
 comments and unmutated whitespace in splice mode,
- so the A4 need these tools serve is met in-repo and in TypeScript.
+so the A4 need these tools serve is met in-repo and in TypeScript.
 
 ### Template renderers, an A1 subset
 
@@ -608,8 +608,8 @@ comments and unmutated whitespace in splice mode,
 
 Each emits output derived from one schema or input and could be called by a reconciler.
 None owns a tracked-read,
- watch,
- or destination-protection loop over arbitrary files.
+watch,
+or destination-protection loop over arbitrary files.
 
 - `quicktype` (`glideapps/quicktype`):
    types and serializers from JSON,
@@ -631,10 +631,10 @@ None owns a tracked-read,
 ### Hook and task runners, the invocation layer
 
 These can run file-enforcer as a commit gate,
- a continuous-integration step,
- or a watch wrapper.
+a continuous-integration step,
+or a watch wrapper.
 They do not define generated content,
- so they cannot replace it.
+so they cannot replace it.
 
 - `pre-commit` (`pre-commit/pre-commit`):
    hook installation and execution.
@@ -653,41 +653,41 @@ They do not define generated content,
 ## Tier three: general-target tools that pass the gate but are not replacements
 
 These tools can produce arbitrary output files,
- so they clear the gate,
- yet none replaces file-enforcer.
+so they clear the gate,
+yet none replaces file-enforcer.
 This tier carries the deepest analysis because these are the only tools that could have changed the conclusion,
 and because two of them are the reference implementations for the absorption roadmap.
 
 ### Build-graph reconcilers
 
 `make`,
- `ninja`,
- `redo`,
- `tup`,
- `wireit`,
- and `turbo` derive output files from inputs and skip work when inputs and
+`ninja`,
+`redo`,
+`tup`,
+`wireit`,
+and `turbo` derive output files from inputs and skip work when inputs and
 outputs are unchanged.
 That overlaps file-enforcer on A5.
 The decisive separation is content generation.
 Every tool in this cluster runs a user-supplied shell command to produce content;
- none has a general native transform.
+none has a general native transform.
 The single exception is `tup`'s built-in `varsed`,
- a narrow `@VARIABLE@` substitution subprogram,
- and even it runs as a
+a narrow `@VARIABLE@` substitution subprogram,
+and even it runs as a
 command inside a build rule.
 So adopting any of them would require writing the generators as shell glue and would still leave A2,
- A4,
- A6,
- and A8 to
+A4,
+A6,
+and A8 to
 build by hand.
 That is the opposite of file-enforcer's design,
- where generation is TypeScript with native transforms.
+where generation is TypeScript with native transforms.
 
 Where this cluster is genuinely ahead,
- and feeds the roadmap,
- is in two places:
- a real check mode,
- and a per-target
+and feeds the roadmap,
+is in two places:
+a real check mode,
+and a per-target
 incremental graph.
 
 - `make` (GNU make):
@@ -786,7 +786,7 @@ incremental graph.
   `package/turbo-types/schemas/schema.json`.
 
 Axis scoring for the cluster,
- against file-enforcer's checklist:
+against file-enforcer's checklist:
 
 - A1 native generation:
    none,
@@ -827,17 +827,17 @@ Axis scoring for the cluster,
 
 These sync generated content into a marked region of an otherwise hand-edited file.
 That is exactly A8,
- the marker-region capability file-enforcer lacks for unstructured files,
+the marker-region capability file-enforcer lacks for unstructured files,
 and three of the four also implement A7.
 They pass the gate weakly:
- `cog` manages arbitrary text files,
- the others are markdown-bound.
+`cog` manages arbitrary text files,
+the others are markdown-bound.
 None is a file-enforcer replacement,
- because none owns A2,
- A5,
- or the structured-transform and programmable monorepo
+because none owns A2,
+A5,
+or the structured-transform and programmable monorepo
 model;
- their value to this audit is as reference implementations for the roadmap.
+their value to this audit is as reference implementations for the roadmap.
 
 - `cog`,
    packaged as `cogapp` (`nedbat/cog`):
@@ -947,8 +947,8 @@ model;
 
 These passed the earlier audit as serious complements and are re-slotted here unchanged.
 They pass the gate,
- in that they can write real files,
- but they target a different problem than root generation.
+in that they can write real files,
+but they target a different problem than root generation.
 Their source citations and maintenance signals are inherited from the prior revision rather than re-deepened,
 since they remain complements rather than replacement finalists.
 
@@ -1046,7 +1046,7 @@ since they remain complements rather than replacement finalists.
 ## Audit finding
 
 No screened candidate replaces file-enforcer for repo-local derived-file synchronization,
- and the wider sweep makes the
+and the wider sweep makes the
 reason sharper than before.
 
 - The gate eliminates every narrow-domain tool.
@@ -1079,28 +1079,28 @@ reason sharper than before.
 So the incumbent stays.
 This is not a defensive conclusion.
 file-enforcer already holds seven of the nine axes plus the gate,
- in one TypeScript surface,
- with property and mutation
+in one TypeScript surface,
+with property and mutation
 testing behind it.
 The right move is to grow it into the two axes it lacks,
- using the cited reference implementations,
+using the cited reference implementations,
 so it becomes the single tool for repo-local derived-file work rather than one tool among several.
 
 ## Absorption roadmap: toward one tool
 
 Ordered by value.
 Each item names the capability,
- the cited reference implementations,
- and the concrete fit against file-enforcer's
+the cited reference implementations,
+and the concrete fit against file-enforcer's
 existing source and `TODO.md`.
 The list is deliberately short.
 Because the config is arbitrary TypeScript,
- axis A9,
- many capabilities other tools ship as engine features are already
+axis A9,
+many capabilities other tools ship as engine features are already
 expressible by writing code in the config,
- so they are not engine work.
+so they are not engine work.
 Those are catalogued after the roadmap,
- not in it.
+not in it.
 
 1.  Check or verify mode,
      axis A7.
@@ -1246,7 +1246,7 @@ Those are catalogued after the roadmap,
 Several capabilities other tools ship as engine features are not file-enforcer gaps,
 because the config is arbitrary TypeScript with top-level `await` and local imports.
 They are listed here so the roadmap's short length reads as a deliberate result,
- not an oversight.
+not an oversight.
 
 - Remote sources.
   A generator can call `fetch()` in the config directly,
@@ -1295,11 +1295,11 @@ They are listed here so the roadmap's short length reads as a deliberate result,
 
 This audit ranked capabilities to absorb from peer tools.
 A separate class of work has no peer donor,
- so it does not appear in the roadmap above,
- yet it is not small.
+so it does not appear in the roadmap above,
+yet it is not small.
 A short absorption roadmap should not be read as an empty backlog.
 `TODO.md` already tracks it,
- and at least the last item is architectural rather than a helper:
+and at least the last item is architectural rather than a helper:
 
 - cache correctness when more than one external tool edits a source between reruns,
    where only the last edit is seen;
@@ -1311,13 +1311,13 @@ A short absorption roadmap should not be read as an empty backlog.
    for example per-package configs merged at the root.
 
 Evidence:
- `package/dev-script/file-enforcer/TODO.md`.
+`package/dev-script/file-enforcer/TODO.md`.
 
 ### What file-enforcer should not absorb
 
 The gate cuts both ways.
 file-enforcer's moat is general-target reconciliation in native TypeScript,
- and chasing capabilities that betray that
+and chasing capabilities that betray that
 focus would weaken it.
 
 - Not home-directory dotfile deployment.
@@ -1351,7 +1351,7 @@ focus would weaken it.
 
 Sampled on 2026-06-15 unless noted.
 Star counts and release dates are point-in-time signals,
- not endorsements.
+not endorsements.
 
 Tier-three and feature-donor tools:
 
@@ -1428,7 +1428,7 @@ Tier-three and feature-donor tools:
   harness found.
 
 Narrow-domain cluster,
- recorded so the dismissal is not mistaken for staleness:
+recorded so the dismissal is not mistaken for staleness:
 
 - `syncpack`:
    2,063 stars,
@@ -1461,8 +1461,8 @@ Narrow-domain cluster,
 ## Evidence and provenance
 
 New clones from this revision,
- under `/tmp/agent/`,
- shallow unless history was needed:
+under `/tmp/agent/`,
+shallow unless history was needed:
 
 - `JamieMason/syncpack`:
    `fe-wsconsist-syncpack-20260615` at `3b2c99d793975d54438f12da4e595a803afe5b8b`,
@@ -1505,25 +1505,25 @@ New clones from this revision,
    2026-03-18.
 
 Earlier-revision clones retained for the re-slotted tools,
- under `/tmp/agent/file-enforcer-audit-20260615/`:
+under `/tmp/agent/file-enforcer-audit-20260615/`:
 `updatecli/updatecli` at `8deb2563286f8c0388fc594e0528e2fa2523060c`,
 `carvel-dev/vendir` at `a7fb189b2a1d1be30ccdf0049ae62b17d83240bc`,
 `go-task/task` at `24a3ccdf42043a2cced5b24f67cefcf902995ef3`,
 plus the configuration-language,
- scaffolder,
- dotfile,
- and data-editor clones cited inline above.
+scaffolder,
+dotfile,
+and data-editor clones cited inline above.
 
 Documentation-tier verification,
- no clone,
- was used for the Tier-one and Tier-two structural dismissals and for GNU
+no clone,
+was used for the Tier-one and Tier-two structural dismissals and for GNU
 make,
- each checked against the tool's README or official documentation and cited inline.
+each checked against the tool's README or official documentation and cited inline.
 
 This document is an audit,
- not a migration decision.
+not a migration decision.
 If a future task adopts a specific tool or absorbs a specific capability,
- record that under `doc/decision/`,
+record that under `doc/decision/`,
 and for any absorbed capability,
- vet the reference implementation's integration boundary in a disposable fixture before
+vet the reference implementation's integration boundary in a disposable fixture before
 landing it.

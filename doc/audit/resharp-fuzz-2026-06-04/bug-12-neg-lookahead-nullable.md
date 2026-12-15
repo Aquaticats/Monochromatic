@@ -41,45 +41,45 @@ repro --pair "$(printf '%s' '(?!\w)0+' | xxd -p | tr -d '\n')" ''
 ## Observed behaviour
 
 `(?!\w)0+` on the empty string:
- `(?!\w)` is a zero-width assertion that succeeds
+`(?!\w)` is a zero-width assertion that succeeds
 when the next character is not a word character,
- which holds vacuously at end of
+which holds vacuously at end of
 input,
- but `0+` then requires at least one `0`.
- There is no such character,
- so
+but `0+` then requires at least one `0`.
+There is no such character,
+so
 the pattern does not match the empty string.
- resharp returns `is_match = true`
+resharp returns `is_match = true`
 and `find_all = [(0,0)]`,
- both wrong.
- The dotnet engine and the Lean
+both wrong.
+The dotnet engine and the Lean
 formalization both return no match.
 
 The simpler `(?!a)b` does not trigger it (resharp is correct there);
- the negative
+the negative
 lookahead body must be a class or a complex sub-expression.
 
 ## Expected behaviour
 
 `(?!\w)0+` is not nullable,
- because its second factor `0+` is not nullable,
- so
+because its second factor `0+` is not nullable,
+so
 `is_match("")` is false.
 
 ## Root cause
 
 The nullability computation for a concatenation that begins with a negative
 lookahead over a predicate is wrong:
- resharp marks `(?!class) . R` as nullable
+resharp marks `(?!class) . R` as nullable
 even when `R` is not nullable,
- so the pattern's `empty_nullable` flag is set and
+so the pattern's `empty_nullable` flag is set and
 `is_match` short-circuits to true on the empty input (and `find_all` emits the
 zero-width `(0,0)` match to stay consistent with it).
 
 ## Distinct triggers
 
 11 distinct patterns from the Lean differential,
- all of the shape
+all of the shape
 `(?!<class or sub-expr>) <non-nullable rest>`:
 
 ```text

@@ -2,58 +2,58 @@
 
 Fresh comprehensive campaign against `ieviev/resharp` at the version this workspace
 ships:
- published `resharp 0.6.13` (commit `d89964b`),
- fuzzed at repo HEAD
+published `resharp 0.6.13` (commit `d89964b`),
+fuzzed at repo HEAD
 `f0ce60a` which differs from `d89964b` only in test files (verified
 `git diff --stat d89964b..f0ce60a` touches `resharp-engine/tests/*` only),
- so
+so
 fuzzing HEAD is behaviorally 0.6.13 with stronger in-tree assertions.
 
 Run on two hosts:
- x86_64 (AVX2) and Apple M1 (AArch64,
- NEON SIMD).
- Motivated by
+x86_64 (AVX2) and Apple M1 (AArch64,
+NEON SIMD).
+Motivated by
 the standing question "is resharp bulletproof now";
- this campaign is the
+this campaign is the
 empirical,
- multi-oracle answer for 0.6.13,
- at the depth of
+multi-oracle answer for 0.6.13,
+at the depth of
 `doc/audit/resharp-fuzz-2026-06-11/` (which targeted 0.6.12).
 
 ## Headline
 
 The known-bug classes from the 2026-06-04 and 2026-06-11 campaigns are fixed in
 0.6.13,
- confirmed by an independent formally-grounded oracle.
- THREE new live
+confirmed by an independent formally-grounded oracle.
+THREE new live
 correctness bugs were found (two in the first round,
- a third after extending the
+a third after extending the
 denotational oracle to anchors),
- one acknowledged perf residual persists,
- and the
+one acknowledged perf residual persists,
+and the
 experimental `stream` feature remains phantom-prone by design.
- Net:
- 0.6.13 is
+Net:
+0.6.13 is
 substantially sound but NOT clean on the accepted-superset end-anchor zone:
- a
+a
 `find_anchored` phantom,
- an `is_match` false positive,
- and,
- most seriously,
- a
+an `is_match` false positive,
+and,
+most seriously,
+a
 `find_all` FALSE NEGATIVE on intersection-with-end-anchor patterns.
- All three are
+All three are
 arch-independent and trace to anchors being dropped by forward simplification.
 
 Update note:
- an earlier version of this README said "two" findings and called
+an earlier version of this README said "two" findings and called
 `find_all` sound.
- The third finding (`find_all` false negative) was found later by
+The third finding (`find_all` false negative) was found later by
 the anchor-extended oracle and supersedes the "find_all sound" claim for the
 intersection-with-anchor zone.
 
 Findings,
- by tier (adjudication rules in `method-and-oracles.md`):
+by tier (adjudication rules in `method-and-oracles.md`):
 
 - `bug-find-all-false-negative-inter-end-anchor-alternation` (NEW,
    live soundness,
@@ -146,9 +146,9 @@ Everything else came back clean across a very large search (coverage in
 ## What was run
 
 Six lanes,
- on both arches,
- against 0.6.13/HEAD.
- The sixth (anchor-extended
+on both arches,
+against 0.6.13/HEAD.
+The sixth (anchor-extended
 denotational oracle) was added after the "have we exhausted findings?
 " review and
 found the third bug.
@@ -250,62 +250,62 @@ found the third bug.
 
 The 06-11 campaign leaned on `ieviev/resharp-dotnet` (the F# RE#) as an
 adjudication oracle.
- The maintainer is retiring it (and has stated the long-term
+The maintainer is retiring it (and has stated the long-term
 plan is to make the Rust crate primary and have the dotnet engine call into it).
 So this campaign does not build ground truth on the dotnet engine.
- Adjudication
+Adjudication
 rests instead on:
- the independent denotational oracle,
- the recovered Lean
+the independent denotational oracle,
+the recovered Lean
 formally-verified oracle,
- the `regex` crate (existence,
- on the plain subset),
+the `regex` crate (existence,
+on the plain subset),
 engine self-consistency,
- and the documented supported subset
+and the documented supported subset
 (`syntax.md`/`features.md`/`api.md`).
- The dotnet engine was used only as an
+The dotnet engine was used only as an
 opportunistic secondary sanity check where convenient.
 
 ## Verdict
 
 For 0.6.13 specifically:
- the crash,
- panic,
- and silent-mismatch classes from the
+the crash,
+panic,
+and silent-mismatch classes from the
 prior campaigns are all fixed,
- and `find_all` matches an independent oracle across
+and `find_all` matches an independent oracle across
 an extremely large search EXCEPT on the accepted-superset end-anchor zone,
- where
+where
 three live soundness defects remain:
- a `find_all` false negative on
+a `find_all` false negative on
 intersection-with-end-anchor (`.&a(?:$|b)`,
- the most severe,
- fail-open in the
+the most severe,
+fail-open in the
 production API),
- a `find_anchored` phantom/missing span (`(\z|$)$`),
- and an
+a `find_anchored` phantom/missing span (`(\z|$)$`),
+and an
 `is_match` false positive (`_&(?:[ab]|$)?`);
- plus one acknowledged bounded
+plus one acknowledged bounded
 compile-cost case and the experimental `stream` feature.
- All three new defects
+All three new defects
 trace to anchors dropped by forward simplification;
- the first is algebra-deep
+the first is algebra-deep
 (issue #22),
- the latter two are fixed by the committed prototype.
- This raises
+the latter two are fixed by the committed prototype.
+This raises
 confidence in 0.6.13 for anchor-free and simple-anchor patterns,
- but the
+but the
 intersection-with-anchor corner is demonstrably not yet sound.
- It does not make
+It does not make
 resharp "bulletproof":
- a young 0.
+a young 0.
 x engine with `unsafe` SIMD,
- no internal panic
+no internal panic
 boundary,
- an always-incomplete unknown-bug frontier,
- and now a known live
+an always-incomplete unknown-bug frontier,
+and now a known live
 `find_all` soundness gap.
- Our consumer `forbidden-strings` is unaffected (no
+Our consumer `forbidden-strings` is unaffected (no
 intersection-with-anchor rules).
- See `../resharp-robustness-2026-06-19.md` for the
+See `../resharp-robustness-2026-06-19.md` for the
 cross-cutting robustness assessment this campaign updates.

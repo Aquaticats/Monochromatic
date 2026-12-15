@@ -1,10 +1,10 @@
 # DeepSeek Harness `node-domexception` audit
 
 Audit date:
- 2026-08-22.
+2026-08-22.
 
 Audited DeepSeek Harness revision:
- `b150a551b8d465e31e418e1b2eaf5e79bbb7d28e` (`0.1.1-rc.2`).
+`b150a551b8d465e31e418e1b2eaf5e79bbb7d28e` (`0.1.1-rc.2`).
 
 ## Verdict
 
@@ -25,7 +25,7 @@ The published CLI installs it through this runtime dependency path:
 ```
 
 The short answer is:
- `fetch-blob` supports Node versions from before Node had a global `DOMException`,
+`fetch-blob` supports Node versions from before Node had a global `DOMException`,
 while DeepSeek Harness inherits that old compatibility layer through Google's HTTP and authentication stack.
 DeepSeek Harness itself requires Node `^22.19.0 || >=24.0.0`,
 where `DOMException` is native
@@ -33,7 +33,7 @@ where `DOMException` is native
 <https://nodejs.org/docs/latest-v22.x/api/globals.html#class-domexception>).
 
 Assessment:
- this is a medium dependency-packaging and documentation-hygiene finding,
+this is a medium dependency-packaging and documentation-hygiene finding,
 not a meaningful runtime-security finding by itself.
 The sloppy part is not a mistaken direct polyfill import.
 It is that DeepSeek knowingly accepted a broad provider-SDK closure,
@@ -191,10 +191,10 @@ The practical effects are therefore different:
 The dependency weight was an explicit tradeoff from the adapter's first commit.
 The 2026-06-12 introduction called `dsh-llm-pi-ai` a design-verification twin of a hand-written DeepSeek adapter.
 Its original README said that `pi-ai` installed the OpenAI,
- Anthropic,
- Google,
- Mistral,
- and AWS SDKs,
+Anthropic,
+Google,
+Mistral,
+and AWS SDKs,
 and that this was accepted for a package whose purpose was design verification
 (<https://github.com/deepseek-ai/deepseek-harness/commit/ab19fed77c4b744f4447d72de0dfd59dca7c82a3>).
 
@@ -241,15 +241,15 @@ but the package subsequently entered the default CLI and Python runtime closures
 The stale polyfill is also not the only deprecation recorded in the lockfile.
 At the audited revision the lock contains four `deprecated:` entries,
 including `node-domexception`,
- two `glob` resolutions,
- and `tsconfck`
+two `glob` resolutions,
+and `tsconfck`
 (<https://github.com/deepseek-ai/deepseek-harness/blob/b150a551b8d465e31e418e1b2eaf5e79bbb7d28e/pnpm-lock.yaml#L12817-L12825>,
 <https://github.com/deepseek-ai/deepseek-harness/blob/b150a551b8d465e31e418e1b2eaf5e79bbb7d28e/pnpm-lock.yaml#L13599-L13602>,
 <https://github.com/deepseek-ai/deepseek-harness/blob/b150a551b8d465e31e418e1b2eaf5e79bbb7d28e/pnpm-lock.yaml#L14231-L14234>).
 A source scan of `package.json`,
- `pnpm-workspace.yaml`,
- `scripts/`,
- and `.github/` found no audit,
+`pnpm-workspace.yaml`,
+`scripts/`,
+and `.github/` found no audit,
 outdated-package,
 or deprecation-failure command at this revision.
 That is a policy gap,
@@ -259,8 +259,8 @@ not proof that maintainers did not inspect the warnings.
 
 The repository does have deliberate controls.
 It uses Dependabot for npm,
- Python,
- and GitHub Actions with a configured cooldown
+Python,
+and GitHub Actions with a configured cooldown
 (<https://github.com/deepseek-ai/deepseek-harness/blob/b150a551b8d465e31e418e1b2eaf5e79bbb7d28e/.github/dependabot.yml>).
 It also blocks dependency lifecycle scripts by default and explicitly denies the no-op scripts from
 `@google/genai` and `protobufjs`,

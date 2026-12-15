@@ -2,13 +2,13 @@
 
 The one perf finding the maintainer acknowledged and deferred ("This one is
 slightly better but not fixed,
- will need a separate builder optimization pass";
+will need a separate builder optimization pass";
 "the several seconds of compile time for full UTF-8 support with `\w{24}` is to be
 expected").
- Re-measured on 0.6.13 to characterize the curve precisely,
- because the
+Re-measured on 0.6.13 to characterize the curve precisely,
+because the
 06-11 note implied open-ended scaling toward the `{0,500}` cap;
- the measured shape
+the measured shape
 is more bounded than that.
 
 ## Curve (x86_64, release, `perf` binary, 30s budget per compile)
@@ -29,7 +29,7 @@ Full-Unicode `\w{N}` exact repeat vs ascii vs the optional form `\w{0,N}`:
 ```
 
 Three facts,
- all consistent with the maintainer's account:
+all consistent with the maintainer's account:
 
 - The cost is a bounded hump,
    not open-ended growth.
@@ -59,7 +59,7 @@ Three facts,
 
 06-11 measured 40s+ (71s for the fuzzer unit) for `.n.................  n.` under
 full/javascript.
- On 0.6.13:
+On 0.6.13:
 
 ```text
   full       = 0.286s
@@ -81,27 +81,27 @@ bytes: 5d 00 00 7c 00 77 09 7d 62 60 5c 77 40 5c 62 3f 24 06
 ```
 
 A `\w`/`\b`/bounded-repeat shape,
- i.e. the same compile-cost family.
- libFuzzer's
+i.e. the same compile-cost family.
+libFuzzer's
 `compile` timeouts are dominated by this family,
- exactly as in 06-11.
+exactly as in 06-11.
 
 ## Adjudication
 
 Known and acknowledged;
- tier "perf,
- not crash,
- not wrong-answer".
- It is a compile
+tier "perf,
+not crash,
+not wrong-answer".
+It is a compile
 (lazy-compilation) cost,
- not a match-time cost;
- RE#'s stated contract is fast warm
+not a match-time cost;
+RE#'s stated contract is fast warm
 match time with cost shifted to compilation,
- and the maintainer's mitigation
+and the maintainer's mitigation
 guidance is to pre-compile and serialize huge patterns.
- A consumer that bounds
+A consumer that bounds
 untrusted pattern complexity,
- avoids `unicode=Full` on attacker-supplied `\w{N}`,
+avoids `unicode=Full` on attacker-supplied `\w{N}`,
 or stays under the cliff sidesteps it.
- Not a 0.6.13 regression;
- carried forward.
+Not a 0.6.13 regression;
+carried forward.

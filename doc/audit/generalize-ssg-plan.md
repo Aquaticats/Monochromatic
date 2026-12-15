@@ -14,11 +14,11 @@
 Generated 2026-05-28 from a critical review of
 [`package/ssg/aquati.cat/TODO.generalize-ssg.md`](../../package/ssg/aquati.cat/TODO.generalize-ssg.md),
 the plan to extract `ssg-test` into a publishable,
- general-purpose static site generator
+general-purpose static site generator
 (`@monochromatic-dev/ssg`) with the Aquaticat content split into a new `site-aquaticat` package.
 
 Verdict:
- the plan is not salvageable by patching.
+the plan is not salvageable by patching.
 It was created 2026-04-06 and last touched 2026-05-17 (a trivial ticker-quote fix),
 and it describes a codebase that no longer matches reality.
 The recommendation is to discard its i18n portions and rebuild on the already-decided
@@ -29,16 +29,16 @@ then re-derive the genericization work against the real publishability and path-
 
 `TODO.generalize-ssg.md` rebuilds i18n around `typesafe-i18n`.
 A fully-implemented replacement,
- `@monochromatic-dev/module-i18n-compose`,
- landed 2026-05-18
+`@monochromatic-dev/module-i18n-compose`,
+landed 2026-05-18
 (type-checks,
- lints clean,
- all tests pass),
- and `doc/planning/module-i18n-compose.md`
+lints clean,
+all tests pass),
+and `doc/planning/module-i18n-compose.md`
 carries a Phase 6 migration plan written for this exact package.
 The generalize plan's headline feature,
- user-configurable arbitrary languages,
- is a documented
+user-configurable arbitrary languages,
+is a documented
 non-goal of the chosen architecture (`doc/planning/module-i18n-compose.md:1104`:
 "no support for arbitrary languages until a real consumer needs them").
 
@@ -49,7 +49,7 @@ committed architecture.
 ## Defects (20)
 
 These are verified against the source,
- cited by repo-relative path and line.
+cited by repo-relative path and line.
 
 1.  Phase 2 plumbs config into `typesafe-i18n`,
      which is being deleted.
@@ -228,8 +228,8 @@ These are verified against the source,
 ## Design questions the plan left unresolved (5)
 
 These are judgment calls,
- not defects,
- but the plan resolves them silently or not at all.
+not defects,
+but the plan resolves them silently or not at all.
 
 - Caddyfile placement.
    Phase 3 calls it "site-specific dev server config.
@@ -269,14 +269,14 @@ These are judgment calls,
 Discard the i18n portions of the plan and build on the Phase 6 migration in
 `doc/planning/module-i18n-compose.md`.
 Re-derive the genericization work against the real constraints surfaced above:
- the closed locale set,
+the closed locale set,
 the cwd-versus-package-root path model,
- the private-dependency and environment-coupling publish blockers,
+the private-dependency and environment-coupling publish blockers,
 and the naming and invocation model.
- The genuinely simple parts of the original plan
+The genuinely simple parts of the original plan
 (threading `url`,
- `contentDir`,
- `favicon.source`,
- `favicon.backgroundColor`,
- and `tickerQuotes` through the
+`contentDir`,
+`favicon.source`,
+`favicon.backgroundColor`,
+and `tickerQuotes` through the
 pipeline) remain valid and can be carried forward.

@@ -49,27 +49,27 @@ HARDDIFF_FA|def=[(0, 1)]|hard=[(0, 1), (1, 1)]|hay=0a|pat="(?<=^)~(0+)"
 ```
 
 The dotnet reference agrees with the hardened engine:
- `fa=0:1,1:1`.
- So the
+`fa=0:1,1:1`.
+So the
 default engine is the wrong side here,
- dropping the zero-width match at offset 1
+dropping the zero-width match at offset 1
 (end of input).
 
 ## Expected behaviour
 
 The default and hardened engines return identical find_all results,
- including
+including
 the zero-width match at end of input.
 
 ## Root cause
 
 `resharp-engine/src/lib.rs` find_all dispatch.
- The default path
+The default path
 (`find_all_fwd_bounded` / `find_all_fwd_prefix` / `find_all_fwd_lb_prefix`)
 fails to emit the end-of-input zero-width match for this lookbehind plus
 complement shape,
- while the hardened `find_all_dfa` path emits it correctly.
- The
+while the hardened `find_all_dfa` path emits it correctly.
+The
 NO_MATCH sentinel work in BUG-2 and BUG-4 is in the same family of input-edge
 handling.
 

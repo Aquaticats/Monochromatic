@@ -5,33 +5,33 @@
 > Use `~/temp/agent` for current work.
 
 `src/bin/selfconsist.rs`.
- Engine-internal contract checks across all four unicode
+Engine-internal contract checks across all four unicode
 modes (ascii,
- default,
- full,
- javascript) and hardened/default,
- over the full
+default,
+full,
+javascript) and hardened/default,
+over the full
 anchor and lookaround superset (the generator emits `^ $ \A \z \b \B`,
- the four
+the four
 lookarounds,
- intersection,
- complement,
- star,
- opt,
- any-byte `_`).
- No external oracle
+intersection,
+complement,
+star,
+opt,
+any-byte `_`).
+No external oracle
 needed;
- it checks resharp against its own documented,
- asserted contracts.
- This lane
+it checks resharp against its own documented,
+asserted contracts.
+This lane
 found both of the campaign's findings.
 
 Alphabet `a b \n` (newline included so multiline anchors are exercised),
- inputs
+inputs
 exhaustive to length 5,
- 6,899,984 pattern-input pairs over 4 seeds on x86 (plus the
+6,899,984 pattern-input pairs over 4 seeds on x86 (plus the
 M1),
- release and debug profiles.
+release and debug profiles.
 
 ## Checks and results
 
@@ -70,9 +70,9 @@ M1),
   finding.
 
 Crashes (panics in compile-accepted patterns):
- 0,
- in release and debug.
- No
+0,
+in release and debug.
+No
 assert/overflow/unwrap panic was reached by any generated pattern across the
 superset.
 

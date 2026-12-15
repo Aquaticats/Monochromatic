@@ -3,21 +3,21 @@
 This audit lists notable libraries Slint uses internally beyond `taffy` for layout and `winit` for
 window creation.
 It reflects the `slint-ui/slint` repository snapshot cloned on 2026-06-29,
- whose workspace version was
+whose workspace version was
 `1.17.1`.
 Most entries are conditional on Cargo features,
- target platform,
- or selected backend.
+target platform,
+or selected backend.
 
 All Slint source paths below are relative to the upstream `slint-ui/slint` repository.
 
 ## Default Rust crate shape
 
 The Rust `slint` crate default features include `backend-default`,
- `renderer-femtovg`,
+`renderer-femtovg`,
 `renderer-software`,
- `accessibility`,
- and `system-tray`.
+`accessibility`,
+and `system-tray`.
 The crate documentation says the default backend is Winit with FemtoVG.
 
 Evidence:
@@ -176,7 +176,7 @@ Evidence:
 ### Qt backend
 
 The optional Qt backend renders and integrates through Qt,
- with Rust/C++ bridge helpers:
+with Rust/C++ bridge helpers:
 
 - `cpp`,
    `cpp_build`:
@@ -288,8 +288,8 @@ Evidence:
 ## Linux KMS backend
 
 The Linux KMS backend,
- used without a windowing system,
- includes:
+used without a windowing system,
+includes:
 
 - `input`:
    libinput bindings.

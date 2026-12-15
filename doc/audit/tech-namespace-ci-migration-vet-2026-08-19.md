@@ -774,7 +774,7 @@ No runtime claim is inferred from static configuration or vendor benchmarks.
 ### Namespace as a complete CI migration
 
 Outcome:
- **fail**.
+**fail**.
 
 Reason:
 Namespace changes job execution after GitHub has generated the job.
@@ -788,7 +788,7 @@ It therefore cannot fix all measured CI problems.
 ### Namespace as a selective accelerator
 
 Outcome:
- **pending,
+**pending,
 not validated**.
 
 It passes preliminary platform and GitHub Actions compatibility checks.
@@ -809,7 +809,7 @@ It does not pass the complete validation gate because:
 ### Repository split
 
 Outcome:
- **rejected as unnecessary**.
+**rejected as unnecessary**.
 
 Classic branch protection pattern `*` and CodeQL setup type can be changed without changing repository topology.
 Future package CI can select affected tasks inside the monorepo.

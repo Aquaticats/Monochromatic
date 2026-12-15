@@ -2,14 +2,14 @@
 
 Appendix
 to [`tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`](../tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md),
- section "Screening".
+section "Screening".
 One entry per distinct crate returned by the crates.io queries of this vet
- (CC01 to CC24 and XC01 to XC04)
- and of the prior vet
- (CR01 to CR14,
+(CC01 to CC24 and XC01 to XC04)
+and of the prior vet
+(CR01 to CR14,
 XR01 to XR04,
 reused under "Reuse of prior evidence"),
- at its newest stable version on 2026-09-17.
+at its newest stable version on 2026-09-17.
 
 How outcomes were assigned:
 

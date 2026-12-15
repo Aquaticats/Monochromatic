@@ -19,23 +19,23 @@
 
 Generated 2026-05-10 from a static survey of TypeScript sources under `package/`,
 excluding `dist`,
- `node_modules`,
- and generated files.
+`node_modules`,
+and generated files.
 The audit underpins the design decision of whether to add a custom oxlint rule banning `let`,
 banning it only at function-body root scope,
- or leaving the prose policy in `AGENTS.md`
+or leaving the prose policy in `AGENTS.md`
 ("`const` over `let`;
- comment any deviation from immutability") as-is.
+comment any deviation from immutability") as-is.
 
 ## Executive summary
 
 The codebase contains **785 `let` declarations across 319 files**.
 Roughly half are necessary mutation primitives (state machines,
- parser cursors,
- accumulators
+parser cursors,
+accumulators
 where extraction or `reduce` would obscure intent more than it tightens scope);
 the other half are pattern-replaceable (numeric loop counters,
- conditional-init scope-leaks,
+conditional-init scope-leaks,
 caches that could route through `memoize`).
 
 Existing enforcement is `eslint/prefer-const: 'warn'`,
@@ -43,17 +43,17 @@ which only catches `let` that is never reassigned;
 it does not flag deliberate mutation.
 No `oxlint-disable` comments justify any `let` except for three special cases
 (module-init pattern,
- `using` binding).
+`using` binding).
 
 A blanket `no-let` rule forces hundreds of justifying disable comments.
 A function-body-root `no-let` rule
 (AST shape:
- `FunctionDeclaration > BlockStatement > VariableDeclaration[kind='let']`)
+`FunctionDeclaration > BlockStatement > VariableDeclaration[kind='let']`)
 catches the scope-leak cases that the user's IIFE point describes,
 while permitting tight-scope mutation inside loops,
- blocks,
- IIFEs,
- and switch cases.
+blocks,
+IIFEs,
+and switch cases.
 
 ## Quantitative findings
 
@@ -83,7 +83,7 @@ How many files have N `let` declarations:
    5 files
 
 The long tail is short:
- the top 5 files (`figma/kiwi/src/index.ts` with 19,
+the top 5 files (`figma/kiwi/src/index.ts` with 19,
 `forbidden-strings/src/mise.port-betterleaks.ts` with 19,
 `messages-demo/src/lib/seed.ts` with 13,
 `messages-demo/src/client/composer.worker.ts` with 13,
@@ -121,16 +121,16 @@ Top contributors (total `let` count per package):
 
 Higher densities cluster in packages with heavy data-transformation or stateful workloads
 (parsers,
- scenario simulators,
- editor / canvas state,
- networking).
+scenario simulators,
+editor / canvas state,
+networking).
 
 ### Pattern-based categorization
 
 Counts derived by regex over declaration shape;
- categories overlap
+categories overlap
 (e.g.,
- a for-loop counter `let i = 0` matches both "for-loop counter" and "numeric-literal init"):
+a for-loop counter `let i = 0` matches both "for-loop counter" and "numeric-literal init"):
 
 - **For-loop counter** (`for (let X = ...)`):
    133 occurrences
@@ -146,11 +146,11 @@ Counts derived by regex over declaration shape;
    48 occurrences
 
 Combined and de-duplicated,
- pattern-matched declarations cover roughly 85% of the total;
+pattern-matched declarations cover roughly 85% of the total;
 the remaining 15% are complex initializers
 (function calls,
- expressions,
- object literals constructed at declaration).
+expressions,
+object literals constructed at declaration).
 
 ## Scope analysis
 
@@ -163,7 +163,7 @@ and pollute the function's reachable variable set.
 
 Found by `^let` (zero leading whitespace).
 These intentionally have module scope;
- IIFE wrapping does not apply.
+IIFE wrapping does not apply.
 Sample purposes (from a 30-line sample):
 
 - Caches:
@@ -243,17 +243,17 @@ These are the cases the IIFE / function-extract refactor targets.
 ### Block / loop scoped
 
 Loop counters (`for (let i = 0; ...)`) are block-scoped;
- no leak past the loop body.
+no leak past the loop body.
 Lets declared inside `if`/`else`/`while` bodies similarly stay bounded.
 These are not scope-leak cases;
- the question for these is the lint rule shape,
- not refactor need.
+the question for these is the lint rule shape,
+not refactor need.
 
 ### IIFE scoped
 
 40 genuine IIFEs in the workspace
 (matched by `}\s*)\s*(\s*)`,
- the immediately-invoked closing form).
+the immediately-invoked closing form).
 Some currently wrap `let`-using bodies to bound their scope;
 the pattern is established but rare.
 
@@ -289,8 +289,8 @@ The `AGENTS.md` rule "comment any deviation from immutability" is universally un
 
 260 `using` declarations across 158 files (TS5 explicit-resource-management feature).
 These bind via the `using` keyword,
- not `let`,
- so they do not trip `prefer-const`
+not `let`,
+so they do not trip `prefer-const`
 and would not trip a new `no-let` rule.
 
 ## Refactor opportunities by pattern
@@ -325,8 +325,8 @@ for (const _i of range(100,)) {
 
 The 36 of 133 (27%) that use decrement or non-unit step
 (e.g.,
- walking buffers backwards,
- scanning in strides) need case-by-case handling.
+walking buffers backwards,
+scanning in strides) need case-by-case handling.
 
 ### Numeric and string accumulators (~280 after deduping from for-loop counters)
 
@@ -345,7 +345,7 @@ const total = chunks.reduce((s, c,) => s + c.byteLength, 0,);
 ```
 
 Multi-accumulator cases (e.g.,
- `force-push.ts:332-333` with `priorOid` and `appliedTotal`)
+`force-push.ts:332-333` with `priorOid` and `appliedTotal`)
 reduce poorly because each iteration depends on the prior iteration's result and emits side effects.
 Extraction to a helper function preserves the imperative style while shrinking scope:
 
@@ -400,8 +400,8 @@ Alternatives:
 
 The kiwi binary parser (`figma/kiwi/src/index.ts`) shows the legitimate end of the spectrum:
 varint reading,
- length-prefixed strings,
- ZIP central-directory scans.
+length-prefixed strings,
+ZIP central-directory scans.
 Each `let` is genuinely a state register;
 the algorithm IS mutation.
 Extraction to helper functions is possible but produces dozens of tiny helpers
@@ -416,8 +416,8 @@ A heuristic match for `let X = a; ... X = b within 4 lines` returns only 6 candi
 The pattern is rarer than expected;
 many of those 6 also fail the ternary refactor on closer reading
 (intervening side effects,
- multiple branches,
- or early returns).
+multiple branches,
+or early returns).
 
 Spot-checked from earlier analysis:
 
@@ -438,9 +438,9 @@ Spot-checked from earlier analysis:
 ### Module-level caches
 
 20+ caches at module scope (`cachedManager`,
- `cachedApiKey`,
- `pagefindApi`,
- etc.).
+`cachedApiKey`,
+`pagefindApi`,
+etc.).
 The `memoize` utility from `module-es` exists and would replace many of these
 with a one-liner:
 
@@ -470,7 +470,7 @@ Migrating module-level caches to `memoize` is a real cleanup with or without a `
 ### Option A: blanket `no-let` rule
 
 AST selector:
- `VariableDeclaration[kind='let']`.
+`VariableDeclaration[kind='let']`.
 
 - Catches every `let`.
 - Forces a disable comment with justification on each surviving instance.
@@ -515,7 +515,7 @@ ArrowFunctionExpression > BlockStatement > VariableDeclaration[kind='let']
 ### Option C: module-level `no-let` rule
 
 AST selector:
- `Program > VariableDeclaration[kind='let']`.
+`Program > VariableDeclaration[kind='let']`.
 
 - Catches the 92 module-level `let` declarations.
 - Forces migration to `memoize`,
@@ -539,21 +539,21 @@ Multiple narrower rules:
 
 The codebase has 19 custom no-restricted-syntax rules already
 (`no-arrow-function`,
- `no-enum`,
- `no-for-in`,
- `no-switch`,
- `no-try-finally`,
- etc.).
+`no-enum`,
+`no-for-in`,
+`no-switch`,
+`no-try-finally`,
+etc.).
 Adding more fits the established pattern;
 the cost is per-rule plugin code,
- which is mechanical given the existing examples
+which is mechanical given the existing examples
 (see `package/oxlint-plugin/no-restricted-syntax/src/rule/no-variable-function-expression.ts`).
 
 ### `no-disable-*` companion rule
 
 Following the established pattern of `no-disable-no-arrow-function`,
- `no-disable-no-enum`,
- etc.,
+`no-disable-no-enum`,
+etc.,
 any new let-related rule could also ship a `no-disable-*` rule
 that bans inline suppression entirely.
 That removes the escape hatch and forces structural fixes,
@@ -562,10 +562,10 @@ at the cost of permanent rigidity if a legitimate exception emerges later.
 ## Migration cost estimate
 
 For each option,
- the rough one-time cost in agent-hours
+the rough one-time cost in agent-hours
 (reading code path,
- applying refactor,
- verifying tests pass):
+applying refactor,
+verifying tests pass):
 
 - Option A blanket ban:
    8 to 16 hours.
@@ -617,8 +617,8 @@ Reasoning:
 
 A one-shot audit-and-refactor pass for the ~50 to 150 highest-value cases
 (module-level caches,
- typed-undefined conditional inits in long functions,
- late-binding ternary candidates)
+typed-undefined conditional inits in long functions,
+late-binding ternary candidates)
 captures most of the value with or without enacting Option B.
 That pass should be done first;
 deciding on the permanent rule is easier with the refactored codebase as the starting point.
@@ -626,8 +626,8 @@ deciding on the permanent rule is easier with the refactored codebase as the sta
 ## Implementation status
 
 2026-05-10:
- Option B (function-body-root) and Option C (module-level) shipped as two separate oxlint rules in
- `package/oxlint-plugin/no-restricted-syntax/`:
+Option B (function-body-root) and Option C (module-level) shipped as two separate oxlint rules in
+`package/oxlint-plugin/no-restricted-syntax/`:
 
 - `no-function-root-let` (`src/rules/no-function-root-let.ts`):
    visits `FunctionDeclaration` and `FunctionExpression`;
@@ -664,9 +664,9 @@ Both rules:
 ## Migration steps
 
 The rules shipped at `'warn'` so they surfaced the existing footprint without blocking CI.
- The migration to `'error'` completed 2026-06-01.
- The phase history below is retained for the record;
- the status table records the final state.
+The migration to `'error'` completed 2026-06-01.
+The phase history below is retained for the record;
+the status table records the final state.
 
 ### Phase 1: Capture the post-warn baseline
 
@@ -678,7 +678,7 @@ mise run //:lint 2>&1 | rg -c 'no-module-root-let'
 ```
 
 Spot-check 10 reports per rule.
- Confirm:
+Confirm:
 
 - None is inside a loop body,
    explicit block,
@@ -702,8 +702,8 @@ Sites where the remediation is a one-line `const` rewrite:
 - `let result = expr; result = transform(result);` -> `const result = transform(expr);` (or chain).
 
 Each site is a small,
- independent commit;
- land in batches per package.
+independent commit;
+land in batches per package.
 
 ### Phase 3: Helper extractions and IIFE wraps (target: 30-50% of reports)
 
@@ -745,14 +745,14 @@ let verified = false;
 ```
 
 A bare `-- needed` or omitted justification is not acceptable;
- the comment is the contract.
+the comment is the contract.
 
 ### Phase 5: Flip severity to `'error'`
 
 Once the warning count is zero (every report is refactored,
- allowlist-shaped,
- or carries a justified disable comment),
- change both entries in `package/config/oxlint/src/rule/restriction.ts` from `'warn'` to `'error'`.
+allowlist-shaped,
+or carries a justified disable comment),
+change both entries in `package/config/oxlint/src/rule/restriction.ts` from `'warn'` to `'error'`.
 
 ### Status table
 
@@ -815,7 +815,7 @@ the only failing package is `module/es` on unrelated rules (out of scope for thi
 ### Verification targets
 
 These targets were defined against the 2026-05-10 tree.
- By the 2026-06-01 flip they had all converged to zero open reports:
+By the 2026-06-01 flip they had all converged to zero open reports:
 
 - `package/webapp-forge/stress/src/scenarios/force-push.ts` (`concat()`):
    NO REPORT (helper shape,
@@ -831,20 +831,20 @@ These targets were defined against the 2026-05-10 tree.
    NO REPORT (helper shape).
 
 Heuristic firing was reconfirmed on 2026-06-01 with a throwaway probe (one function-root and one module-root `let`):
- both rules reported as designed,
- ruling out a silently-disabled plugin.
+both rules reported as designed,
+ruling out a silently-disabled plugin.
 
 Coverage gap noted during the 2026-06-01 baseline:
- packages without a `lint:oxlint` task are never checked by these rules.
- `package/figma/to-penpot` is one such package and still holds a module-root `let uuidCounter` in `src/index.ts`.
- Closing that gap is a separate lint-coverage task,
- not part of this migration.
+packages without a `lint:oxlint` task are never checked by these rules.
+`package/figma/to-penpot` is one such package and still holds a module-root `let uuidCounter` in `src/index.ts`.
+Closing that gap is a separate lint-coverage task,
+not part of this migration.
 
 ## Appendix: source data
 
 Generated files used during the audit
 (stored under `/tmp/`,
- regenerable from this document's queries):
+regenerable from this document's queries):
 
 - `/tmp/let-audit.txt`:
    full match list,

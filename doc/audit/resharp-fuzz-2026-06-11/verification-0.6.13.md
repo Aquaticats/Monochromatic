@@ -10,24 +10,24 @@
 > Use `~/temp/agent` for current work.
 
 Re-run of every reproducer from this campaign (`README.md`,
- filed against
+filed against
 v0.6.12) plus the two older `doc/handover/resharp-panic-fix.md` shapes,
- against
+against
 the **published `resharp = "=0.6.13"`** (the version this workspace ships;
 `package/cli/forbidden-strings/Cargo.lock` pins `resharp 0.6.13`).
 
 Date:
- 2026-06-19.
- Host:
- x86_64 (AVX2).
- Probe crate:
- a throwaway
+2026-06-19.
+Host:
+x86_64 (AVX2).
+Probe crate:
+a throwaway
 `/tmp/agent/resharp-0613-probe` calling `resharp::Regex` directly,
- each API call
+each API call
 wrapped in `catch_unwind` so one panic does not mask the rest.
- Run in **both**
+Run in **both**
 profiles,
- because the bug classes split by build config (the same split
+because the bug classes split by build config (the same split
 `doc/handover/resharp-panic-fix.md` warns about):
 
 - debug:
@@ -39,41 +39,41 @@ profiles,
   matches instead of panicking).
 
 The probe tests the production APIs only (`is_match`,
- `find_all`,
+`find_all`,
 `find_anchored`).
- The `stream` API is excluded:
- it is feature-gated,
- off by
+The `stream` API is excluded:
+it is feature-gated,
+off by
 default,
- and upstream marks it "do not enable in production"
+and upstream marks it "do not enable in production"
 (`resharp-engine/Cargo.toml`),
- so `bug-03` (a `stream`-only phantom-match
+so `bug-03` (a `stream`-only phantom-match
 finding) is out of scope here and remains an experimental-surface caveat,
- not a
+not a
 production defect.
 
 ## Headline
 
 Every known crash reproducer and every checkable soundness reproducer is
 resolved in v0.6.13.
- One performance finding (`bug-06`,
- full-unicode `\w`
+One performance finding (`bug-06`,
+full-unicode `\w`
 bounded-repeat compile cost) is still live.
- Two items cannot be adjudicated from
+Two items cannot be adjudicated from
 this probe alone and are flagged below,
- not claimed fixed.
+not claimed fixed.
 
 This says "no **known** reproducer still fires,
 " which is not the same as "sound.
 "
 No fresh fuzzing was run against v0.6.13 in this session;
- the unknown-bug
+the unknown-bug
 frontier is unmeasured here.
 
 ## Crash class: all closed
 
 No panic in debug or release for any of these.
- In the 06-11 campaign each
+In the 06-11 campaign each
 panicked (debug) or silently dropped a match (release).
 
 - `bug-04` `/(.*.+)*.+/` on `"aaa"`:
@@ -105,12 +105,12 @@ panicked (debug) or silently dropped a match (release).
 ## Soundness class: contradictions resolved
 
 For each,
- the 06-11 defect was an internal contradiction,
- a dropped leftmost
+the 06-11 defect was an internal contradiction,
+a dropped leftmost
 match,
- or an over-long span.
- In v0.6.13 each is resolved,
- either by returning the
+or an over-long span.
+In v0.6.13 each is resolved,
+either by returning the
 previously-established correct set or by failing closed at compile.
 
 - `bug-02a` `/(?<=a)/` on `"b"` and `bug-02b` `/\BU/` on `"U"`:
@@ -219,7 +219,7 @@ previously-established correct set or by failing closed at compile.
 ## Not adjudicable from this probe
 
 These are not claimed fixed;
- they need harnesses this session did not run.
+they need harnesses this session did not run.
 
 - Span correctness of the deliberately-permissive secondary class (`bug-11`,
    and
@@ -253,4 +253,4 @@ cargo run --release  # release: both OFF
 
 The probe source enumerates each finding with its 06-11 expected-buggy behavior
 inline,
- so the diff between "was" and "now" is visible per line.
+so the diff between "was" and "now" is visible per line.

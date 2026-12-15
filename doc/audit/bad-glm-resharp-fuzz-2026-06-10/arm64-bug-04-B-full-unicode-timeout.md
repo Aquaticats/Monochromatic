@@ -31,22 +31,22 @@ cargo +nightly fuzz run compile <artifact> --fuzz-dir fuzz \
 
 The `\B` (non-word-boundary) assertion desugars to a lookahead over a large
 character class.
- Under `UnicodeMode::Full`,
- the character class expands to the
+Under `UnicodeMode::Full`,
+the character class expands to the
 full Unicode Letter set (thousands of codepoints).
- On ARM64,
- the derivative
+On ARM64,
+the derivative
 construction for this large class under the `Kind::Inter` branch at
 `resharp-algebra/src/lib.rs:1370` recurses deeply,
- same root as ARM64-BUG-1.
+same root as ARM64-BUG-1.
 
 On x86_64,
- the same pattern compiles in ~831µs;
- on ARM64 without ASAN it
+the same pattern compiles in ~831µs;
+on ARM64 without ASAN it
 compiles in ~817µs.
- The ASAN instrumentation adds ~12x overhead on ARM64,
+The ASAN instrumentation adds ~12x overhead on ARM64,
 pushing the compile time past the 10-second timeout.
- This suggests the raw
+This suggests the raw
 compile cost is acceptable but ASAN amplification makes it a DoS surface.
 
 ## Artifact

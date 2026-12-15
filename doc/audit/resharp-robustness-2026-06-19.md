@@ -6,67 +6,67 @@
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`.
 
 Assessment of whether `ieviev/resharp` (RE#,
- the Rust crate this workspace
+the Rust crate this workspace
 depends on via `package/cli/forbidden-strings`) is "bulletproof,
 " at
 `resharp 0.6.13` (the published version we ship).
- Synthesizes the consumer-side
+Synthesizes the consumer-side
 audit trail (`doc/troubleshooting/resharp.md`,
- `doc/audit/resharp-fuzz-*`,
+`doc/audit/resharp-fuzz-*`,
 `doc/handover/resharp-*`),
- an upstream source-and-history investigation,
- and a
+an upstream source-and-history investigation,
+and a
 fresh empirical re-verification of every known reproducer against v0.6.13
 (`doc/audit/resharp-fuzz-2026-06-11/verification-0.6.13.md`).
 
 Superseded in part by the deeper multi-oracle campaign
 `doc/audit/resharp-fuzz-2026-06-19/`,
- which ran an independent denotational
+which ran an independent denotational
 oracle (217M pattern-input pairs),
- the recovered Lean formally-verified position
+the recovered Lean formally-verified position
 oracle (0 disagreements over 2310 lookaround-superset cases),
- an engine-internal
+an engine-internal
 self-consistency lane,
- an anchor-extended denotational oracle,
- and the in-tree
+an anchor-extended denotational oracle,
+and the in-tree
 libFuzzer targets on x86 (AVX2) and M1 (NEON).
- That campaign confirmed the prior
+That campaign confirmed the prior
 crash/soundness fixes hold but found THREE new live soundness residuals that update
 the "one live item" claim below:
- a `find_anchored` phantom/missing span on
+a `find_anchored` phantom/missing span on
 `(\z|$)$`,
- an `is_match` false positive on `_&(?:[ab]|$)?`,
- and (most seriously) a
+an `is_match` false positive on `_&(?:[ab]|$)?`,
+and (most seriously) a
 `find_all` FALSE NEGATIVE on `.&a(?:$|b)` where both operands match (0,1) but the
 intersection drops it.
- All three are arch-independent and trace to anchors dropped
+All three are arch-independent and trace to anchors dropped
 by forward simplification;
- the `find_all` one is the bug-02/08/10 family reaching
+the `find_all` one is the bug-02/08/10 family reaching
 the production API itself (fail-open).
- The third was found only after extending the
+The third was found only after extending the
 denotational oracle to anchors,
- because the earlier lanes were structurally blind
+because the earlier lanes were structurally blind
 to a coordinated find_all/is_match false negative.
- `find_all` is therefore NOT
+`find_all` is therefore NOT
 sound on the intersection-with-anchor zone,
- correcting the line below.
- See that
+correcting the line below.
+See that
 directory's `README.md`.
 
 ## Verdict
 
 No,
- not bulletproof.
- Much closer than it was,
- and for our constrained usage it is
+not bulletproof.
+Much closer than it was,
+and for our constrained usage it is
 safe,
- but "bulletproof" is the wrong word for a 0.
+but "bulletproof" is the wrong word for a 0.
 x derivative-based engine that
 was surfacing reachable panics and silent mis-matches as recently as eight days
 before this assessment.
 
 The honest shape of the answer has two readings,
- kept separate on purpose.
+kept separate on purpose.
 
 - resharp the crate,
    on arbitrary patterns:
@@ -90,7 +90,7 @@ The honest shape of the answer has two readings,
 ## What "we contributed a lot" actually means
 
 The contributions are real and substantial,
- and they are the reason the gap can
+and they are the reason the gap can
 be measured at all.
 
 - This project (GitHub `Aquaticat`,
@@ -135,15 +135,15 @@ be measured at all.
 
 So the apparatus this project built is precisely what keeps demonstrating resharp
 is not yet bulletproof.
- That is a more useful answer than either "yes" or a vague
+That is a more useful answer than either "yes" or a vague
 "no."
 
 Note on identity:
- repo commits use `an@aquati.cat`;
- the account email on file is
+repo commits use `an@aquati.cat`;
+the account email on file is
 `old.key0210@fastmail.com`.
- The GitHub-handle link to `Aquaticat` is solid;
- the
+The GitHub-handle link to `Aquaticat` is solid;
+the
 two emails are taken to be the same person (this is their monorepo) but that
 equivalence is not independently verified from repo artifacts.
 
@@ -151,7 +151,7 @@ equivalence is not independently verified from repo artifacts.
 
 Full per-finding detail and reproduction steps:
 `doc/audit/resharp-fuzz-2026-06-11/verification-0.6.13.md`.
- Summary:
+Summary:
 
 - Every known crash reproducer (bug-04,
    bug-05,
@@ -178,7 +178,7 @@ Full per-finding detail and reproduction steps:
    not a crash or wrong answer.
 
 This was a re-run of known reproducers.
- It establishes "no known bug fires on
+It establishes "no known bug fires on
 v0.6.13,
 " not "v0.6.13 is sound.
 " No fresh fuzzing was run against v0.6.13 here.
@@ -186,7 +186,7 @@ v0.6.13,
 ## Why "bulletproof" is the wrong bar (structural)
 
 Several facts hold regardless of the reproducer results,
- and they cap how strong
+and they cap how strong
 any robustness claim can be.
 
 - It is 0.
@@ -274,36 +274,36 @@ any robustness claim can be.
 ## Bottom line
 
 For forbidden-strings:
- safe to ship on v0.6.13.
- The fail-closed wrappers mean a
+safe to ship on v0.6.13.
+The fail-closed wrappers mean a
 future regression degrades to a synthetic hit,
- not a silent CI pass,
- and the one
+not a silent CI pass,
+and the one
 new severe defect (a `find_all` false negative) does not reach our rule set,
- which
+which
 uses no intersection-with-anchor patterns.
- For resharp as a general-purpose engine
+For resharp as a general-purpose engine
 on untrusted patterns:
- substantially hardened and actively maintained,
- with
+substantially hardened and actively maintained,
+with
 `find_all` matching an independent oracle across a 217M-pair search on the
 anchor-free fragment,
- but with the known-bug list at v0.6.13 standing at THREE
+but with the known-bug list at v0.6.13 standing at THREE
 narrow soundness residuals on the accepted-superset end-anchor zone (`find_anchored`
 phantom,
- `is_match` false positive,
- and a `find_all` false negative on
+`is_match` false positive,
+and a `find_all` false negative on
 intersection-with-anchor that is fail-open and algebra-deep,
- issue #22) plus one
+issue #22) plus one
 acknowledged compile-cost item (the deeper `doc/audit/resharp-fuzz-2026-06-19/`
 campaign).
- `find_all` is therefore sound on anchor-free and simple-anchor patterns
+`find_all` is therefore sound on anchor-free and simple-anchor patterns
 but NOT on intersection-with-anchor.
- It is a young 0.
+It is a young 0.
 x engine with `unsafe` SIMD,
 no internal panic
 boundary,
- and an unmeasured unknown-bug frontier.
- Robust and improving fast;
- not
+and an unmeasured unknown-bug frontier.
+Robust and improving fast;
+not
 bulletproof.

@@ -2,16 +2,16 @@
 
 Structural observations from reading the v0.6.12 engine while reproducing the
 findings.
- These are the conditions that let the bugs exist,
- not the bugs
+These are the conditions that let the bugs exist,
+not the bugs
 themselves.
 
 ## Driver proliferation is the root structural issue
 
 "Find all matches" is implemented several times over,
- with no shared correctness
+with no shared correctness
 core,
- and the copies disagree:
+and the copies disagree:
 
 - the default prefix-accelerated driver `fwd_prefix_impl` (`fwd.rs:4`),
 - the leading-lookbehind prefix driver `fwd_lb_prefix_impl` (`fwd.rs:97`),
@@ -22,42 +22,42 @@ core,
 
 Three separate findings are the same conceptual mistake (a zero-width / assertion
 match near a boundary) rediscovered in three of these drivers:
- arm-bug-01 in
+arm-bug-01 in
 `fwd_lb_prefix_impl`,
- bug-07 in the hardened driver,
- bug-03 in the stream scan.
+bug-07 in the hardened driver,
+bug-03 in the stream scan.
 Each driver re-derives the zero-width and begin-context handling,
- so each gets a
+so each gets a
 chance to get it wrong independently.
- A single match-enumeration core that the
+A single match-enumeration core that the
 accelerated paths only feed candidate positions into (rather than re-deriving the
 match logic) would collapse this class.
- The `find_anchored` path (bug-02) and the
+The `find_anchored` path (bug-02) and the
 `is_match` fast path (bug-08) are two more independent re-derivations of the same
 semantics.
 
 The driver-disagreement defect is rust-internal and holds regardless of the
 reference:
- two of rust's own drivers return different answers for the same input,
+two of rust's own drivers return different answers for the same input,
 so one is wrong by construction.
- That said,
- the patterns split by subset (see
+That said,
+the patterns split by subset (see
 `dotnet-adjudication.md`):
- arm-bug-01,
- bug-02,
- bug-03 fire on patterns the dotnet
+arm-bug-01,
+bug-02,
+bug-03 fire on patterns the dotnet
 reference accepts,
- while bug-07,
- bug-08,
- bug-10 fire on patterns the reference
+while bug-07,
+bug-08,
+bug-10 fire on patterns the reference
 rejects at compile (anchor-in-complement,
- lookaround-in-union).
- For the
+lookaround-in-union).
+For the
 out-of-subset group,
- collapsing the drivers and rejecting the pattern at compile
+collapsing the drivers and rejecting the pattern at compile
 are both valid remedies;
- for the in-subset group,
- only the unification fix
+for the in-subset group,
+only the unification fix
 applies.
 
 ## Panics on user input in shipped code
@@ -84,39 +84,39 @@ applies.
 ## The scalar fallback is dead code on aarch64
 
 `has_simd()` (`simd/mod.rs:7`) returns a hardcoded `true` on aarch64,
- so the
+so the
 scalar branch at all four dispatch sites (`prefix.rs:430`,
- `prefix.rs:796`,
+`prefix.rs:796`,
 `ldfa.rs:458`,
- `bdfa.rs:80`) is never taken in a production ARM build.
- The scalar
+`bdfa.rs:80`) is never taken in a production ARM build.
+The scalar
 path is therefore both the only correct path for several inputs (it lacks
 arm-bug-01) and never exercised on ARM in production.
- Two consequences:
- a
+Two consequences:
+a
 prefilter-path-only bug like arm-bug-01 can never be masked or caught by the
 scalar path in the field,
- and the scalar fallback itself rots untested on ARM.
- A
+and the scalar fallback itself rots untested on ARM.
+A
 runtime override (an env var or build flag) feeding a SIMD-on-vs-off differential
 test would keep both paths honest;
- this campaign had to add that override to find
+this campaign had to add that override to find
 arm-bug-01.
 
 ## Off-by-one in `search_start` arithmetic
 
 `fwd_lb_prefix_impl` conflates two different coordinate systems in one
 `search_start` variable:
- the byte offset to resume scanning,
- and the lookbehind
+the byte offset to resume scanning,
+and the lookbehind
 candidate position (which is `lb_len` bytes before the body match).
- `fwd.rs:123`
+`fwd.rs:123`
 advances `search_start` by 1 after a zero-width begin match,
- which is correct in
+which is correct in
 the body-position frame but wrong in the candidate frame,
- skipping the candidate
+skipping the candidate
 at byte 0.
- The variable would benefit from being named and documented per frame,
+The variable would benefit from being named and documented per frame,
 or split into `next_body_pos` and `next_candidate_pos`.
 
 ## Suggested direction

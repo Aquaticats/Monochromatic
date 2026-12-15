@@ -44,21 +44,21 @@
 
 The maintainer decided 2026-07-20 that the rule-file format changes so a rule
 can span lines and carry per-line comments,
- which the always-verbose
+which the always-verbose
 forbidden-regex engine was deliberately built to support
 (`package/rust-module/forbidden-regex/src/parse/cursor.rs`,
- `skip_ignorable`
+`skip_ignorable`
 doc).
- The incumbent line-based format cannot express this.
- A block-form
+The incumbent line-based format cannot express this.
+A block-form
 extension was drafted (`doc/planning/forbidden-strings-block-rule-format.md`)
 but the maintainer required a full design-space evaluation before
 implementation;
- the maintainer then named NestedText as a candidate,
- and
+the maintainer then named NestedText as a candidate,
+and
 later a tail-output sectioned format (single file whose syntax is what
 `tail -n +1` over per-rule files would produce,
- written by hand "pretending
+written by hand "pretending
 to be tail").
 
 Measured incumbent facts:
@@ -165,9 +165,9 @@ Measured incumbent facts:
 ## Frozen criteria and weights
 
 All weights 1 (no user-specified priorities;
- sensitivity will sweep 1
+sensitivity will sweep 1
 through 5).
- Ratings happen only after every finalist passes equal-depth
+Ratings happen only after every finalist passes equal-depth
 validation.
 
 1.  Authoring ergonomics for commented multi-line rules
@@ -213,7 +213,7 @@ validation.
 ## Query schedule (frozen)
 
 Class 1,
- registries:
+registries:
 
 - crates.io:
    `nestedtext`;
@@ -231,7 +231,7 @@ Class 1,
    `nestedtext`.
 
 Class 2,
- repository hosts:
+repository hosts:
 
 - GitHub:
    org `KenKundert` (NestedText author) repositories;
@@ -243,7 +243,7 @@ Class 2,
   `nestedtext language:rust`.
 
 Class 3,
- broader web:
+broader web:
 
 - "NestedText alternative";
    "configuration format without escaping";
@@ -255,7 +255,7 @@ Class 3,
    "KDL vs TOML vs YAML".
 
 Class 4,
- this repository:
+this repository:
 
 - Incumbent format and its parser (`src/rule/frx/format.rs`);
    prior vet
@@ -267,7 +267,7 @@ Class 4,
    betterleaks source config format.
 
 Expansion round:
- pending discovery results (one de-duplicated round allowed,
+pending discovery results (one de-duplicated round allowed,
 then frozen).
 
 ## Candidate ledger
@@ -457,21 +457,21 @@ then frozen).
 
 All screened 2026-07-20 by the evidence agent against the decisive
 question:
- can a multi-line verbatim regex body carry per-line comments
+can a multi-line verbatim regex body carry per-line comments
 interleaved inside the same string,
- and what is the
+and what is the
 container-to-pattern escaping surface.
- None hard-fails;
- none is promoted,
+None hard-fails;
+none is promoted,
 each for the recorded reason.
- Cross-cutting mechanism grounding the
+Cross-cutting mechanism grounding the
 "engine-level comments" notes:
- the engine's own verbose mode consumes
+the engine's own verbose mode consumes
 first-column `#` lines inside a pattern body (`skip_ignorable`,
 `package/rust-module/forbidden-regex/src/parse/cursor.rs`),
- so
+so
 per-branch comments are expressible in any verbatim container;
- containers
+containers
 that rewrite leading whitespace endanger that first-column rule.
 
 - KDL 2.0:
@@ -524,37 +524,37 @@ that rewrite leading whitespace endanger that first-column rule.
 
 The frozen schedule and one expansion round executed 2026-07-20
 (evidence agent;
- per-query counts summarized here,
- full log in the agent
+per-query counts summarized here,
+full log in the agent
 transcript).
- crates.io:
- nestedtext 3 results (two real crates,
- one dead
+crates.io:
+nestedtext 3 results (two real crates,
+one dead
 stub),
- kdl 170,
- toml 53113,
- strictyaml 4,
- configuration-format and
+kdl 170,
+toml 53113,
+strictyaml 4,
+configuration-format and
 config-parser queries surfaced only loaders and the expansion taxonomy
 (HOCON,
- UCL,
- HCL,
- Pkl,
- Dhall,
- CCL,
- quire).
- lib.rs config category:
+UCL,
+HCL,
+Pkl,
+Dhall,
+CCL,
+quire).
+lib.rs config category:
 loaders only.
- GitHub topics configuration-format and config-language:
+GitHub topics configuration-format and config-language:
 experimental sub-25-star projects only;
- org and code searches confirmed
+org and code searches confirmed
 the implementation sets.
- Expansion round added zero new survivors.
+Expansion round added zero new survivors.
 Terminal result:
- saturated with survivors.
- Decisive negative finding:
+saturated with survivors.
+Decisive negative finding:
 across every source class,
- NestedText is the only discovered format
+NestedText is the only discovered format
 whose spec makes interleaved comment lines inside a verbatim multi-line
 string legal at the container level.
 
@@ -707,9 +707,9 @@ string legal at the container level.
 ## Targeted evidence: NestedText (agent, 2026-07-20)
 
 Clones:
- reference KenKundert/nestedtext at 09753761e0af (v3.8);
+reference KenKundert/nestedtext at 09753761e0af (v3.8);
 hansstimer/nested-text at ecedd27164ba;
- both under the agent scratch
+both under the agent scratch
 root.
 
 - Spec facts (doc/file_format.rst,
@@ -784,7 +784,7 @@ root.
 ## Targeted evidence: TOML in Rust (agent, 2026-07-20)
 
 Clone:
- toml-rs/toml at a0c14f4b6a46.
+toml-rs/toml at a0c14f4b6a46.
 
 - Parsing-path size:
    toml 1.1.3 (9077 non-test lines) delegating to
@@ -841,12 +841,12 @@ Clone:
    JSON/YAML/JS config with regex-like strings.
 
 Takeaway:
- TOML holds the strongest peer precedent and matches the
+TOML holds the strongest peer precedent and matches the
 betterleaks lineage;
- YAML second;
- nobody uses NestedText,
- KDL,
- or a
+YAML second;
+nobody uses NestedText,
+KDL,
+or a
 bespoke sectioned format.
 
 ## Finalists (hard-gate confirmed, promoted 2026-07-20)
@@ -865,26 +865,26 @@ bespoke sectioned format.
 ## Validation plan (consumer-boundary, next phase)
 
 A shared representative rule set (bare literal;
- the multi-branch
+the multi-branch
 commented alternation;
- adversarial bodies embedding each format's own
+adversarial bodies embedding each format's own
 delimiters) is hand-converted into each finalist format.
- Throwaway
+Throwaway
 prototype readers in the session scratchpad parse each file;
- the
+the
 assertion is that the engine-visible semantic body (bytes after
 first-column comment stripping,
- which the engine performs itself) is
+which the engine performs itself) is
 identical across formats,
- plus per-format adversarial outcomes recorded.
+plus per-format adversarial outcomes recorded.
 TOML fixtures parse with python tomllib (stdlib reference
 implementation;
- local interpreter only,
- no third-party installs,
- no
+local interpreter only,
+no third-party installs,
+no
 network).
- Prototype code stays in scratch and is discarded;
- no product
+Prototype code stays in scratch and is discarded;
+no product
 changes during evaluation.
 
 ## Validation results (2026-07-20)
@@ -893,12 +893,12 @@ Shared fixture set (a bare literal plus a named two-branch alternation
 with per-branch comments) hand-converted into each finalist format;
 prototype readers in the session scratchpad (block and tail and
 NestedText subset in node;
- TOML parsed by python tomllib,
- the stdlib
+TOML parsed by python tomllib,
+the stdlib
 reference implementation,
- local interpreter only).
- Assertion:
- the
+local interpreter only).
+Assertion:
+the
 engine-visible semantic body (after the first-column comment stripping
 the engine itself performs) is identical across formats.
 
@@ -925,18 +925,18 @@ the engine itself performs) is identical across formats.
 ## Scoring (frozen criteria, weight 1 each, max 28)
 
 Ratings 0 through 4 with confidence;
- overlapping evidence counted once
+overlapping evidence counted once
 under its primary criterion (the toml soundness issue counts under
 criterion 3 only).
 
 Criterion order:
- 1 ergonomics,
- 2 boundary surface,
- 3 parser
+1 ergonomics,
+2 boundary surface,
+3 parser
 auditability,
- 4 migration,
- 5 precedent,
- 6 rule-identity extensibility,
+4 migration,
+5 precedent,
+6 rule-identity extensibility,
 7 maintenance health.
 
 - Block form:
@@ -1033,16 +1033,16 @@ auditability,
    Total 20/28 = 71.4.
 
 Baseline order:
- NestedText 75.0 > tail 71.4 = TOML 71.4 > block 67.9.
+NestedText 75.0 > tail 71.4 = TOML 71.4 > block 67.9.
 
 ## Sensitivity (one input at a time)
 
 The baseline is NOT stable;
- the winner changes under single-weight
+the winner changes under single-weight
 raises,
- and several medium-confidence single-step rating shifts reorder
+and several medium-confidence single-step rating shifts reorder
 the 21/20/20/19 cluster.
- Outcome-changing weight raises:
+Outcome-changing weight raises:
 
 - Criterion 3 (parser auditability) raised:
    tail-format wins
@@ -1060,19 +1060,19 @@ the 21/20/20/19 cluster.
 
 Per the governing skill this requires asking the controlling preference
 rather than inventing a tiebreaker:
- the decision hinges on which axis
+the decision hinges on which axis
 the maintainer values most for a commit-gate security tool.
- Conditional
+Conditional
 rankings stand as listed;
- no recommendation is issued from arithmetic
+no recommendation is issued from arithmetic
 alone.
 
 ## Refrozen rubric and rerun (2026-07-20)
 
 Weights:
- criterion 3 at 5,
- all others 1.
- Maximum = 11 x 4 = 44.
+criterion 3 at 5,
+all others 1.
+Maximum = 11 x 4 = 44.
 
 - Tail-format:
    3+2+20+2+2+4+3 = 36/44 = 81.8.
@@ -1101,23 +1101,23 @@ Sensitivity matrix on the refrozen rubric (one input at a time):
    block criterion 5 up).
 
 Resolution:
- these residual instabilities all reduce to the same
+these residual instabilities all reduce to the same
 question already put to the maintainer,
- who chose the auditability
+who chose the auditability
 profile over the boundary-safety and smallest-change profiles with the
 competing pros and cons (including tail's silent-split caveat and full
 migration) explicitly presented.
- That informed profile-level choice is
+That informed profile-level choice is
 the controlling preference the skill directs sensitivity to defer to;
 re-asking each pairwise variant would re-litigate the same decision.
 The NestedText criterion-3 shift scenario is additionally bounded by
 measurement:
- the validated prototypes measure the tail reader at
+the validated prototypes measure the tail reader at
 roughly two thirds the size of the NestedText subset reader with no
 escaping logic in either,
- so rating tail above NestedText on criterion
+so rating tail above NestedText on criterion
 3 is evidence-backed,
- not a coin flip.
+not a coin flip.
 
 ## Final ranking
 
@@ -1148,7 +1148,7 @@ escaping logic in either,
 ## Recommendation
 
 Adopt the tail-format sectioned rule file,
- conditional on two items the
+conditional on two items the
 adopting design must carry:
 
 - The header-collision mitigation is mandatory,
@@ -1166,8 +1166,8 @@ adopting design must carry:
    not settled by this vet.
 
 Adoption is not authorized by this report;
- a separate action request
+a separate action request
 triggers the decision record,
- the format spec rewrite,
- and
+the format spec rewrite,
+and
 implementation (issue #396 currently on hold).

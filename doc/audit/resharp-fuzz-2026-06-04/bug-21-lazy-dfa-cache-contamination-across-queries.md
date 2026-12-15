@@ -62,11 +62,11 @@ let spans = re.find_all(b"ba").unwrap();
 ```
 
 `\Bb` on `"ba"`:
- `\B` (non-word-boundary) is false at offset 0 (true start-of-input
+`\B` (non-word-boundary) is false at offset 0 (true start-of-input
 before a word char is a boundary),
- and offset 1 holds `a`,
- not `b`.
- So there is no
+and offset 1 holds `a`,
+not `b`.
+So there is no
 match anywhere and the correct answer is `false`.
 
 ## Observed behaviour
@@ -84,67 +84,67 @@ find_anchored(ba) reused = Some(Match { start: 0, end: 1 })
 ```
 
 The first query against a freshly built instance is correct;
- the corruption appears
+the corruption appears
 only on a subsequent query against the same instance.
- Discovered by the
+Discovered by the
 `STREAMINCONSIST` and `BOUNDS` buckets of the directed `check_one` sweep
 (`repro --checkbatch`),
- which reuse one `Regex` across a sequence of haystacks:
- 24
+which reuse one `Regex` across a sequence of haystacks:
+24
 `\B`+intersection patterns reported `is_match=true` with an empty `stream`,
- and
+and
 `\B(\w&b?)` reported a find_all span ending at `usize::MAX`.
- Both reproduce on
+Both reproduce on
 default,
- full,
- and hardened,
- so the defect is config-independent.
+full,
+and hardened,
+so the defect is config-independent.
 
 ## Expected behaviour
 
 `is_match`,
- `find_all`,
- `find_anchored`,
- and `stream` must be pure functions of the
+`find_all`,
+`find_anchored`,
+and `stream` must be pure functions of the
 input for a given `Regex`.
- Querying one input must not change the result of a later
+Querying one input must not change the result of a later
 query of a different (or the same) input.
- `\Bb` on `"ba"` must return `false` and an
+`\Bb` on `"ba"` must return `false` and an
 empty `find_all` on every call,
- in any order.
+in any order.
 
 ## Independent corroboration
 
 No external oracle is needed:
- the engine contradicts itself across calls,
- and a
+the engine contradicts itself across calls,
+and a
 freshly built instance disagrees with a reused one on identical input.
- The standard
+The standard
 semantics also agree with the fresh (correct) answer:
- the `regex` crate matches
+the `regex` crate matches
 `\Bb` against `"ba"` nowhere (`\B` is false at the leading word char),
- matching
+matching
 resharp's first/fresh `false` and against its contaminated `true`.
 
 ## Root cause
 
 `is_match` for a non-anchored pattern runs the reverse collector
 (`resharp-engine/src/lib.rs:1894`,
- `rev_ts.collect_rev_first`).
- The reverse engine
+`rev_ts.collect_rev_first`).
+The reverse engine
 `rev_ts` lives in the shared,
- mutex-guarded `inner` and persists across queries;
- its
+mutex-guarded `inner` and persists across queries;
+its
 lazy DFA tables (`begin_table`,
- `center_table`,
- `state_nodes`,
- `effects_id`,
+`center_table`,
+`state_nodes`,
+`effects_id`,
 `engine.rs:200`) are filled on demand by `create_state` (`engine.rs:545`) and reused
 by later calls.
 
 The terminal step of the reverse scan,
- `handle_rev_end` (`engine.rs:1470`),
- resolves
+`handle_rev_end` (`engine.rs:1470`),
+resolves
 the begin-of-input boundary by taking a lazy transition on the first byte's minterm:
 
 ```rust
@@ -156,12 +156,12 @@ let new_state = self.lazy_transition(b, sid, mt)?;   // engine.rs:1478
 ```
 
 `lazy_transition` (`engine.rs:391`) returns `center_table[delta]` when present,
- so
+so
 this transition is keyed only on `(sid, minterm)`.
- The `debug`-feature trace of two
+The `debug`-feature trace of two
 consecutive `is_match(b"ba")` calls on `\Bb` shows the two calls entering this step
 with the identical state (`[rev pos=1] state=2`) and identical first byte,
- yet
+yet
 diverging:
 
 ```text
@@ -172,39 +172,39 @@ CALL 2:  [pre end] state=12 eid=5   -> [rev end] state=12 eid=5    => true  (wro
 
 The same `(sid, mt)` lazy transition returns state 3 on the first call and state 12
 on the second.
- State 12's node carries an extra alternative `(?=){1}`,
- a begin-anchor
+State 12's node carries an extra alternative `(?=){1}`,
+a begin-anchor
 lookahead resolved as satisfied;
- `collect_rev_complex` then records a null at the
+`collect_rev_complex` then records a null at the
 begin and `is_match` returns `true`.
- The boundary transition is therefore not a
+The boundary transition is therefore not a
 stable function of `(state, minterm)`:
- it is mutated by query history.
- The begin-of-
+it is mutated by query history.
+The begin-of-
 input context (`\B` resolved against the true start) is not part of the cached
 state's identity at `handle_rev_end`,
- so a state cached during one scan supplies a
+so a state cached during one scan supplies a
 wrong begin-anchor nullability on the next.
 
 The downstream `usize::MAX` span (`find_all` returning `Match { end: NO_MATCH }`)
 is the same corruption surfacing through the forward driver after the reverse
 collector seeds a phantom start position,
- compounded by the find_all push path not
+compounded by the find_all push path not
 guarding `max_end == NO_MATCH` before emitting a `Match` (the in-band sentinel
 escaping into a public value,
- see `code-quality.md`).
+see `code-quality.md`).
 
 ## Affected configurations
 
 Default,
- full,
- and hardened all reproduce (the `\B` boundary transition is shared by
+full,
+and hardened all reproduce (the `\B` boundary transition is shared by
 every config).
- Config-independent;
- the limits-disabling `unbounded_size` config is
+Config-independent;
+the limits-disabling `unbounded_size` config is
 irrelevant since this is a correctness,
- not a size-limit,
- defect.
+not a size-limit,
+defect.
 
 ## Relationship to other findings
 
@@ -245,12 +245,12 @@ irrelevant since this is a correctness,
 
 The transition cache treats `(state, minterm)` as a complete key while the begin-of-
 input nullability is an additional,
- uncaptured dimension of the state at
+uncaptured dimension of the state at
 `handle_rev_end`.
- A reasonable fix is to fold the begin/end boundary context into the
+A reasonable fix is to fold the begin/end boundary context into the
 state identity (distinct begin-resolved states) rather than resolving it ad hoc at
 the terminal step against a cache that cannot tell the contexts apart.
- The sentinel
+The sentinel
 escape additionally argues for replacing the in-band `usize::MAX` `NO_MATCH` with
 `Option<usize>` at the find_all push boundary so a corrupted scan cannot surface as a
 valid-looking span.

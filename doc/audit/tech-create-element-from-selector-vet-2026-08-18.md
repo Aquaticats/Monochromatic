@@ -41,18 +41,18 @@
 The proposed package would turn a constructible subset of CSS selector syntax into a live browser `HTMLElement`.
 The question is whether a clean Monochromatic implementation of that capability deserves a separate package now.
 Recommendation is not adoption,
- so this audit may change documentation only.
+so this audit may change documentation only.
 
 ## Scope correction
 
 The user clarified on 2026-08-18 that the upstream repository is known to be broken and is their own work.
 This audit uses upstream only to identify the intended capability and example syntax.
 Upstream implementation defects,
- packaging,
- tests,
- age,
- release history,
- and maintenance do not count against the idea.
+packaging,
+tests,
+age,
+release history,
+and maintenance do not count against the idea.
 A candidate called “clean selector-shorthand implementation” means a fresh implementation
 meeting current Monochromatic standards.
 
@@ -138,7 +138,7 @@ No candidate was promoted or rated before this schedule was recorded.
 ### npm registry
 
 For each literal query,
- inspect pages of 20 results in registry relevance order until the registry is exhausted
+inspect pages of 20 results in registry relevance order until the registry is exhausted
 or two complete consecutive pages add no screening survivor:
 
 - `create element selector`
@@ -149,7 +149,7 @@ or two complete consecutive pages add no screening survivor:
 ### GitHub
 
 For each literal query,
- inspect pages of 30 repositories in best-match order until GitHub is exhausted
+inspect pages of 30 repositories in best-match order until GitHub is exhausted
 or two complete consecutive pages add no screening survivor:
 
 - `"createElementFromSelector" language:JavaScript`
@@ -158,8 +158,8 @@ or two complete consecutive pages add no screening survivor:
 - `"parse element selector" language:JavaScript`
 
 Inspect repository code,
- releases,
- and organization projects for each screening survivor.
+releases,
+and organization projects for each screening survivor.
 
 ### Broader web
 
@@ -177,12 +177,12 @@ Run each literal query without include or exclude filters:
 ### This repository
 
 Search active packages,
- paused packages,
- audits,
- decisions,
- planning documents,
- manifests,
- and source for:
+paused packages,
+audits,
+decisions,
+planning documents,
+manifests,
+and source for:
 
 - `createElementFromSelector`
 - `document.createElement`
@@ -195,12 +195,12 @@ Search active packages,
 
 Discovery ended saturated with at least two screening survivors.
 The survivors are internal package-topology options,
- not external dependency adoptions.
+not external dependency adoptions.
 
 ### npm registry query log
 
 The provider was the npm registry search API,
- with no include or exclude filter and registry relevance order.
+with no include or exclude filter and registry relevance order.
 Every inspected page returned 20 entries.
 A page was counted as adding a survivor only when an entry could produce a live browser element
 or materially change the internal seam choice.
@@ -244,18 +244,18 @@ The de-duplicated expansion round used taxonomy discovered in those results:
 Registry totals were too broad to represent category size because npm token search matches
 millions of unrelated packages.
 The recorded two-page survivor rule,
- rather than the unstable total,
- controlled saturation.
+rather than the unstable total,
+controlled saturation.
 
 ### GitHub query log
 
 The provider was GitHub repository search,
- with the literal language filters shown,
+with the literal language filters shown,
 no exclusions,
- best-match order,
- and 30 entries requested per page.
+best-match order,
+and 30 entries requested per page.
 Three pages were requested for every query,
- including empty pages after exhaustion.
+including empty pages after exhaustion.
 
 - `"createElementFromSelector" language:JavaScript`:
    one result,
@@ -279,12 +279,12 @@ Three pages were requested for every query,
   `syntax-tree/hast-util-parse-selector` and category-mismatched `cosmoslabs/selement`.
 
 Every query was exhausted on page 1;
- pages 2 and 3 were empty.
+pages 2 and 3 were empty.
 
 ### Broader web query log
 
 The provider was Exa fast search with Linkup standard fallback,
- no include or exclude filter,
+no include or exclude filter,
 and provider-default ordering.
 The initial queries returned the following result counts and new category-relevant candidates:
 
@@ -453,17 +453,17 @@ Later taxonomy was recorded without recursively expanding discovery.
 
 `hDom` already owns the live-element construction seam.
 Its structured options cover tag,
- class,
- text,
- HTML,
- attributes,
- styles,
- listeners,
- and children.
+class,
+text,
+HTML,
+attributes,
+styles,
+listeners,
+and children.
 The proposed shorthand covers only tag,
- ID,
- classes,
- and constructible attributes
+ID,
+classes,
+and constructible attributes
 before callers return to ordinary DOM mutation.
 A separate package would therefore overlap an established interface
 while providing less end-to-end construction behavior.
@@ -472,7 +472,7 @@ The deletion test is unfavorable for a separate package.
 Deleting a selector parser would replace each call with a slightly longer `hDom` object;
 it would also delete the parser and its grammar tests rather than distribute equivalent complexity among callers.
 That is a shallow package seam,
- not leverage.
+not leverage.
 
 ### Existing caller evidence
 
@@ -490,8 +490,8 @@ The remaining direct `document.createElement` sites mostly need behavior a selec
 - dynamic classes and state.
 
 A selector shorthand could shorten literal class,
- ID,
- and attribute setup within some of those sites,
+ID,
+and attribute setup within some of those sites,
 but none currently contains a selector-to-element workaround or request.
 
 ### Interface semantics
@@ -499,16 +499,16 @@ but none currently contains a selector-to-element workaround or request.
 CSS selectors answer whether an existing element matches.
 Element construction can interpret only a subset unambiguously.
 Combinators,
- selector lists,
- pseudo-classes,
- pseudo-elements,
- negation,
- universal selectors,
+selector lists,
+pseudo-classes,
+pseudo-elements,
+negation,
+universal selectors,
 and non-equality attribute operators do not uniquely specify one element to create.
 The interface would therefore need callers to learn a new descriptor grammar that resembles CSS but is not CSS.
 
 Structured `hDom` options preserve TypeScript inference from `tag`,
- allow editor completion for named fields,
+allow editor completion for named fields,
 and keep dynamic values outside a string grammar.
 A selector string is concise for fixed literals but requires CSS identifier and attribute-value escaping
 when values are composed.
@@ -518,18 +518,18 @@ or a caller assertion.
 ### Seam placement if demand appears
 
 The dependency is in-process browser DOM state,
- so no adapter or new seam is needed.
+so no adapter or new seam is needed.
 If a real caller later requires selector shorthand,
- the coherent location is an additional helper inside
+the coherent location is an additional helper inside
 `package/module/hyperscript/src/dom/`,
- beside `hDom`.
+beside `hDom`.
 It should use a name such as element descriptor rather than claim full CSS-selector construction,
 and its accepted grammar should be intentionally narrow and tested at the exported interface.
 
 A standalone package becomes justified only if independent consumers need the shorthand without the rest of
 `module-hyperscript`,
- or if the parser grows into a reusable,
- independently versioned grammar module.
+or if the parser grows into a reusable,
+independently versioned grammar module.
 No current repository evidence establishes either condition.
 
 ## Evidence records
@@ -867,10 +867,10 @@ a new package adds ownership surface without hiding additional caller complexity
 ## Recommendation
 
 **The idea is fine,
- but do not resurrect it as a new Monochromatic package now.**
+but do not resurrect it as a new Monochromatic package now.**
 
 Treat it as an element-descriptor idea,
- not arbitrary CSS-selector construction.
+not arbitrary CSS-selector construction.
 Keep using `hDom` for current work.
 Add a narrowly specified helper inside `package/module/hyperscript/src/dom/` when an active consumer first needs either:
 
@@ -883,7 +883,7 @@ Add a narrowly specified helper inside `package/module/hyperscript/src/dom/` whe
 
 Revisit a standalone package only when at least two independent consumers need the descriptor without the broader
 `module-hyperscript` interface,
- or when the descriptor grammar needs independent versioning or non-DOM parser reuse.
+or when the descriptor grammar needs independent versioning or non-DOM parser reuse.
 At that point the separate package would hide independently reusable complexity rather than merely shorten calls.
 
 No product code or decision document is changed by this recommendation.

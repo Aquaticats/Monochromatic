@@ -177,23 +177,23 @@ full result pages read.
   no prior rewind-plugin evaluation.
 
 New taxonomy terms recorded without further query rounds:
-  `rewind`,
+`rewind`,
 `checkpoint`,
 `redo`,
 `change ledger`,
 `file snap`.
 
 Terminal discovery result:
-  saturated with more than two survivors.
+saturated with more than two survivors.
 
 ## Candidate ledger
 
 Each entry is one subsection:
-  candidate,
-  discovery source,
-  base category,
-  overlays,
-  screening result.
+candidate,
+discovery source,
+base category,
+overlays,
+screening result.
 
 ### `SiriLee/dsh-rewind` (subject)
 
@@ -376,49 +376,49 @@ Each entry is one subsection:
 ### Category fit
 
 Pass.
-  The subject is a dsh plugin package
-  (`package.json` `dsh.bundle.patch` and `dsh.client` declarations)
-  built to mount in a harness profile.
+The subject is a dsh plugin package
+(`package.json` `dsh.bundle.patch` and `dsh.client` declarations)
+built to mount in a harness profile.
 
 ### Open-source precedence
 
 Pass.
-  MIT licensed,
-  public source,
-  no proprietary alternative in the set.
+MIT licensed,
+public source,
+no proprietary alternative in the set.
 
 ### License and terms
 
 Pass.
-  `LICENSE` is MIT;
-  npm metadata `licenseInfo.key` is `mit`.
+`LICENSE` is MIT;
+npm metadata `licenseInfo.key` is `mit`.
 
 ### Provenance and inspectability
 
 Pass.
-  npm Trusted Publishing via GitHub OIDC
-  (`publish.yml` sets `id-token: write` and publishes with no
-  `NODE_AUTH_TOKEN`),
-  the published artifact carries SLSA provenance
-  (`dist.attestations.provenance.predicateType`
-  `https://slsa.dev/provenance/v1`) and two npm signatures,
-  and a local rebuild of tag `v0.17.1` reproduces the published tarball
-  byte-identically
-  (see "Validation results").
+npm Trusted Publishing via GitHub OIDC
+(`publish.yml` sets `id-token: write` and publishes with no
+`NODE_AUTH_TOKEN`),
+the published artifact carries SLSA provenance
+(`dist.attestations.provenance.predicateType`
+`https://slsa.dev/provenance/v1`) and two npm signatures,
+and a local rebuild of tag `v0.17.1` reproduces the published tarball
+byte-identically
+(see "Validation results").
 
 ### Security boundary
 
 Pass for the named constraints,
-  with the inherent feature risk named in "Pros and cons".
-  Runtime code has no network calls and no credential reads;
-  the only network use in the repository is a CI badge script
-  (`scripts/update-badge.mjs`,
-  GitHub gist update with `GIST_TOKEN`) that is not part of
-  `npm run check` and is not shipped
-  (`package.json` `files` ships `lib`,
+with the inherent feature risk named in "Pros and cons".
+Runtime code has no network calls and no credential reads;
+the only network use in the repository is a CI badge script
+(`scripts/update-badge.mjs`,
+GitHub gist update with `GIST_TOKEN`) that is not part of
+`npm run check` and is not shipped
+(`package.json` `files` ships `lib`,
 `cordis.patch.yml`,
 `README*`,
-  `SECURITY.md`,
+`SECURITY.md`,
 `LICENSE`,
 `locale/*.json`,
 `assets/icon.svg`).
@@ -426,23 +426,23 @@ Pass for the named constraints,
 ### Native, Wasm, and prebuilt artifacts
 
 Not applicable to the subject.
-  The runtime artifact is plain JavaScript
-  (host half ESM,
-  client half CJS),
-  built by esbuild and `tsc` from the audited sources;
-  no native or Wasm code is shipped.
+The runtime artifact is plain JavaScript
+(host half ESM,
+client half CJS),
+built by esbuild and `tsc` from the audited sources;
+no native or Wasm code is shipped.
 
 ### Platform fit
 
 Pass.
-  `dsh.client.platform` declares `web`;
-  CI runs Node 22.19.0 and 24 on ubuntu-latest;
-  `engines.node` is `^22.19.0 || >=24.0.0`.
+`dsh.client.platform` declares `web`;
+CI runs Node 22.19.0 and 24 on ubuntu-latest;
+`engines.node` is `^22.19.0 || >=24.0.0`.
 
 ### Target-runtime compatibility (hard constraint 1)
 
 Fail on the runtime in service,
-  pass after the named prerequisite.
+pass after the named prerequisite.
 
 - Fail evidence:
   `package.json` `engines.dsh` is `>=0.2.1-rc.1 <0.3.0-0`,
@@ -761,17 +761,17 @@ Recorded before running third-party code.
   the scratch copy is disposable and separate from the audit clone.
 
 Execution-protocol deviation to note:
-  the dependency fetch and the validation ran as two container
-  invocations in one background shell,
-  not as two separately manifested sessions.
-  The install-gate demo also revealed an undeclared subprocess:
-  `dsh plugin add` invokes `pnpm`,
-  which the first demo image lacked
-  (exit 127,
-  `dsh: pnpm was not found`).
-  The manifest was updated with `npm install -g pnpm` inside the same
-  bounded image,
-  and the demo was rerun to completion as recorded in E7.
+the dependency fetch and the validation ran as two container
+invocations in one background shell,
+not as two separately manifested sessions.
+The install-gate demo also revealed an undeclared subprocess:
+`dsh plugin add` invokes `pnpm`,
+which the first demo image lacked
+(exit 127,
+`dsh: pnpm was not found`).
+The manifest was updated with `npm install -g pnpm` inside the same
+bounded image,
+and the demo was rerun to completion as recorded in E7.
 
 ## Validation results
 
@@ -882,18 +882,18 @@ All on the pinned revision in the manifested container.
   (including deletions of files created after the rewind target).
 
 Feature breadth versus verifiability:
-  the plugin is deliberately narrow
-  (one command,
+the plugin is deliberately narrow
+(one command,
 one UI affordance,
 one store),
-  and its risk concentrates in the restore path,
-  which is also where its tests are densest.
+and its risk concentrates in the restore path,
+which is also where its tests are densest.
 
 ## Score arithmetic
 
 Criteria and weights were frozen before any candidate rating.
 The owner named no priorities,
-  so every weight is 1.
+so every weight is 1.
 
 Criteria:
 
@@ -915,8 +915,8 @@ Criteria:
 6.  Maintenance responsiveness.
 
 Ratings for `dsh-rewind-plugin` 0.17.1
-  (context B,
-  after upgrading dsh to 0.2.1-rc.2):
+(context B,
+after upgrading dsh to 0.2.1-rc.2):
 
 - Target-runtime compatibility:
   3,
@@ -977,18 +977,18 @@ score    = 20 / 24 * 100 = 83.3
 ```
 
 Context A
-  (the runtime as it stands,
-  dsh 0.2.1-alpha.4)
-  has no scored candidate,
-  because hard constraint 1 fails before arithmetic
-  and hard gates cannot be offset by points.
+(the runtime as it stands,
+dsh 0.2.1-alpha.4)
+has no scored candidate,
+because hard constraint 1 fails before arithmetic
+and hard gates cannot be offset by points.
 
 ## Sensitivity
 
 With one validated subject there is no adjacent order to defend against a
 peer,
-  so the sensitivity matrix tests whether any single input flips the
-  recommendation between the subject and the no-plugin baseline.
+so the sensitivity matrix tests whether any single input flips the
+recommendation between the subject and the no-plugin baseline.
 
 - Weights raised one at a time from 1 to 5:
   the subject stays above the baseline in context B,
@@ -1008,10 +1008,10 @@ peer,
   so no endpoint test applies.
 
 Stability statement:
-  no one-at-a-time change reverses the recommendation in context B.
-  This does not cover simultaneous multi-input changes.
-  Context A is unchanged by any rating,
-  because the gate is hard.
+no one-at-a-time change reverses the recommendation in context B.
+This does not cover simultaneous multi-input changes.
+Context A is unchanged by any rating,
+because the gate is hard.
 
 ## Pros and cons
 
@@ -1078,9 +1078,9 @@ Cons:
 ## Ranking and adjacent reasons
 
 Ranking in context B:
-  `dsh-rewind-plugin` 0.17.1
+`dsh-rewind-plugin` 0.17.1
   >
-  no plugin.
+no plugin.
 
 - Reason for the order:
   the subject supplies the capability the owner asked for with verified
@@ -1091,15 +1091,15 @@ Ranking in context B:
   and manageable after the prerequisite.
 
 Ranking in context A:
-  no plugin
+no plugin
   >
-  anything installable today,
-  because every candidate that needs the newer module graph is
-  un-installable without a version exemption that the harness itself
-  flags as crash and data-loss risk.
+anything installable today,
+because every candidate that needs the newer module graph is
+un-installable without a version exemption that the harness itself
+flags as crash and data-loss risk.
 
 The plugin field is unranked by design
-  (see "Decision scope and deviations").
+(see "Decision scope and deviations").
 
 ## Confidence and evidence limits
 
@@ -1129,7 +1129,7 @@ The plugin field is unranked by design
 ## Recommendation
 
 Conditional recommendation for the subject,
-  nothing else.
+nothing else.
 
 1.  On the runtime in service
   (`dsh` 0.2.1-alpha.4):
@@ -1147,6 +1147,6 @@ Conditional recommendation for the subject,
   closes the one unexercised validation step.
 
 Adoption is not authorized by this report.
-  Installing the plugin or upgrading the harness is a separate action
-  request,
-  and no decision record is written until then.
+Installing the plugin or upgrading the harness is a separate action
+request,
+and no decision record is written until then.

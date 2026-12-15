@@ -1,7 +1,7 @@
 # What the translate lane costs, measured
 
 Date:
- 2026-08-15
+2026-08-15
 
 Answers the measurement half of task `#92`,
 which asks for the budget numbers a
@@ -13,9 +13,9 @@ this cost no further quota.
 ## Evidence
 
 Source:
- `~/temp/agent/roster-bench-2026-08-15/roster-bench/rows.json`,
- 60 slice runs over ten stratified slices at widths two through six,
- with width four run twice.
+`~/temp/agent/roster-bench-2026-08-15/roster-bench/rows.json`,
+60 slice runs over ten stratified slices at widths two through six,
+with width four run twice.
 Each row carries every exchange the slice made,
 with its schema,
 model,
@@ -103,16 +103,16 @@ and
 `//package/translation-repair/slice-cache:slice-census`) says how big a
 limit.
 Incumbent chars per slice over all 1260:
- p50 299,
- p90 486,
- p99 1512,
- max 10959.
+p50 299,
+p90 486,
+p99 1512,
+max 10959.
 The bench's ten slices spanned 94 to 497 incumbent chars,
 so they sample the
 corpus up to about its 90th percentile and nothing above it.
 One slice of 1260 exceeds the 4641 characters that produced the known timeout,
 and it is more than twice that size:
- `shihai4h` carries 10959 characters in a single slice.
+`shihai4h` carries 10959 characters in a single slice.
 So a clean tail here is evidence about ordinary slices,
 and says nothing about
 the handful that are an order of magnitude larger.
@@ -302,8 +302,8 @@ It is not the whole corpus.
 Two entries carry sections the aligner refuses to pair,
 and a refused section
 becomes no pair and therefore no slice:
- 11 source sections and 10 target sections across `XIEPT2` and `XingZ60`,
- holding 13147 source characters and 1297 target characters that no lane sees.
+11 source sections and 10 target sections across `XIEPT2` and `XingZ60`,
+holding 13147 source characters and 1297 target characters that no lane sees.
 Sliced at the corpus median source size of 101 characters,
 that source text
 would add on the order of 130 slices,
@@ -313,10 +313,10 @@ So `#90` landing raises the cost rather than redistributing it.
 
 A separate asymmetry sits INSIDE the paired sections and is already paid for
 here:
- 132 blocks across 39 entries,
+132 blocks across 39 entries,
 44731 characters,
 that the translation carries
- and the original does not.
+and the original does not.
 `#90` decides how a slice is sized around those,
 not whether they are bought.
 
@@ -331,10 +331,10 @@ The census now counts sections against pairs instead
 (`mise run //package/module/translation-repair:slice-census` (moved on 2026-10-18 to
 `//package/translation-repair/slice-cache:slice-census`)).
 Slices per entry:
- p50 8,
- p90 25,
- p95 44,
- max 83.
+p50 8,
+p90 25,
+p95 44,
+max 83.
 The ten largest are `XingZ60` 83,
 `aiyysk` 80,
 `hulicaijia` 71,

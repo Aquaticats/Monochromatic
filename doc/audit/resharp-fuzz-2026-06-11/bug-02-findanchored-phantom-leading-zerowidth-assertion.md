@@ -56,53 +56,53 @@ repro --show 283f3c3d6129 62 0
 ## Observed versus expected
 
 `find_anchored(hay)` is the longest match anchored at offset 0.
- If the pattern's
+If the pattern's
 leading assertion is false at offset 0 (a lookbehind at the start of input,
- `\B`
+`\B`
 before a word char at the start,
- etc.),
- there is no anchored match and the result
+etc.),
+there is no anchored match and the result
 must be `None`.
- resharp returns `Some(0:_)`,
- which both `is_match` and `find_all`
+resharp returns `Some(0:_)`,
+which both `is_match` and `find_all`
 contradict (both report no match).
- The body of the pattern is evaluated but the
+The body of the pattern is evaluated but the
 leading zero-width assertion's begin-context is not,
- so `find_anchored` accepts a
+so `find_anchored` accepts a
 position the assertion forbids.
 
 ## Scope
 
 122 distinct triggering patterns in the corpus.
- 93 are a leading lookbehind
+93 are a leading lookbehind
 `(?<=...)...`;
- the rest are `\b` / `\B` led.
- The minimal forms are
+the rest are `\b` / `\B` led.
+The minimal forms are
 `(?<=a)` (returns `Some(0:0)`),
- `(?<=a)b` on `"b"` (returns `Some(0:1)`),
- and
+`(?<=a)b` on `"b"` (returns `Some(0:1)`),
+and
 `\BU` on `"U"` (returns `Some(0:1)`).
- Each fires `find_anchored = Some` while
+Each fires `find_anchored = Some` while
 `is_match = false`.
 
 ## Relationship to 2026-06-04 BUG-20
 
 This is BUG-20 ("find_anchored ignores a leading assertion that fails at the start
 of input"),
- reported fixed.
- It is only partially fixed:
- the specific `\B0` on
+reported fixed.
+It is only partially fixed:
+the specific `\B0` on
 `"00"` case is now correct (`find_anchored = None`),
- but the general case (leading
+but the general case (leading
 lookbehind,
- and `\B` before any other word char) is still live.
- Treating the
+and `\B` before any other word char) is still live.
+Treating the
 narrow patch as a full fix is the documentation gap the user flagged.
 
 ## Source pointer and mechanism
 
 `find_anchored` is `resharp-engine/src/lib.rs:1891`.
- v0.6.12 added a leading-
+v0.6.12 added a leading-
 lookbehind guard (the partial BUG-20 fix):
 
 ```rust
@@ -136,9 +136,9 @@ Two ways the leading assertion is missed:
 The fix is to make the leading-assertion / begin-context evaluation
 unconditional in `find_anchored` (or to fold `find_anchored` into the same
 match-enumeration core as `find_all`,
- which gets these cases right),
- rather than
+which gets these cases right),
+rather than
 gating it on `has_lb && !rev_trivial && !always_nullable`.
- This is the same
+This is the same
 "each driver re-derives the assertion logic" structural issue as `code-quality.md`
 describes.

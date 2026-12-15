@@ -1,12 +1,12 @@
 # stream feature: phantom zero-width matches (known, by design)
 
 The self-consistency lane's C5 check (stream non-empty iff find_all non-empty,
- and
+and
 the documented zero-width coincidence) reports violations only in the `stream`
 API.
- These are the 06-11 bug-03 family,
- and they are by design at 0.6.13:
- upstream
+These are the 06-11 bug-03 family,
+and they are by design at 0.6.13:
+upstream
 gated `stream` behind an off-by-default Cargo feature and documents it as not for
 production.
 
@@ -21,10 +21,10 @@ production.
 
 C5 violations appear whenever a generated pattern has zero-width matches that the
 `stream` (leftmost-shortest) driver enumerates differently from `find_all`.
- The
+The
 production APIs (`find_all`,
- `is_match`,
- `find_anchored`) are not involved in C5.
+`is_match`,
+`find_anchored`) are not involved in C5.
 
 ## Why this is by design, not a new finding
 
@@ -60,10 +60,10 @@ production APIs (`find_all`,
 ## Adjudication
 
 Catalogued as KNOWN-EXPERIMENTAL.
- Not counted among the campaign's findings and
+Not counted among the campaign's findings and
 not a production-API soundness issue,
- because the feature is off by default and
+because the feature is off by default and
 documented as unsafe to enable.
- A consumer must opt in via the `stream` Cargo
+A consumer must opt in via the `stream` Cargo
 feature to be exposed;
- none of this workspace's consumers do.
+none of this workspace's consumers do.

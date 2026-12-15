@@ -18,45 +18,45 @@ so file-enforcer parses `.browserslistrc` itself and calls `resolve`;
 and `oxc-browserslist` 5.0.1 survived screening as an alternative.
 
 Status:
- in progress,
- halted 2026-10-29 for handoff.
+in progress,
+halted 2026-10-29 for handoff.
 The coordinator stopped this audit before finalist validation was complete.
 No recommendation is made.
 A later agent continues from the "Steps not yet done" section.
 Nothing was committed (the task forbade commits),
- so the skill's "update and commit the scoped report" steps are recorded here as not performed.
+so the skill's "update and commit the scoped report" steps are recorded here as not performed.
 
 Lifecycle phase:
- serious alternatives screened,
- hard-gate evidence partly collected,
- finalist validation started (source-to-artifact mapping done for two candidates,
- container runs prepared but not executed).
+serious alternatives screened,
+hard-gate evidence partly collected,
+finalist validation started (source-to-artifact mapping done for two candidates,
+container runs prepared but not executed).
 
 Subject:
- file-enforcer browserslist engine.
+file-enforcer browserslist engine.
 
 Decision scope:
- select the Rust crate that resolves `.browserslistrc` production queries
- into `.browserslistrc.resolved.local.json` for the Rust file-enforcer.
+select the Rust crate that resolves `.browserslistrc` production queries
+into `.browserslistrc.resolved.local.json` for the Rust file-enforcer.
 
 Start date:
- 2026-10-29.
+2026-10-29.
 
 Last updated:
- 2026-10-29.
+2026-10-29.
 
 Governing skill path:
- `.agents/skills/choosing-technology/SKILL.md`
- (mirrored to `.claude/skills/choosing-technology/SKILL.md`).
+`.agents/skills/choosing-technology/SKILL.md`
+(mirrored to `.claude/skills/choosing-technology/SKILL.md`).
 
 Governing skill commit:
 `37117e36397e30233062828581a5e38217da9458`
- (`git log -1 -- .agents/skills/choosing-technology/SKILL.md`,
+(`git log -1 -- .agents/skills/choosing-technology/SKILL.md`,
 2026-09-29).
 
 Governing skill SHA-256:
 `552ac9955299b65a9f921a4e836b60a3fabc15d3477eeb8ec2bfb3f400647f9b`
- (identical for the `.agents` and `.claude` copies).
+(identical for the `.agents` and `.claude` copies).
 
 Compatibility fingerprint:
 `1ea93c29b25d0c0eed1c05ec9c57d27d018afa4f74af4617226dc583717d0edd`.
@@ -71,32 +71,32 @@ SHA-256 over the UTF-8 bytes):
 ```
 
 Active audit owner:
- the vet subagent session of 2026-10-29,
- now halted.
+the vet subagent session of 2026-10-29,
+now halted.
 Its report lock was released after the write;
 the next agent takes a new lock per the skill.
 
 Prior compatible report:
- none.
+none.
 `rg` over `doc/audit` for the slug finds no earlier file.
 The nearby 2026-10-29 reports for the TOML editor and the XML editor
- (`doc/audit/tech-file-enforcer-toml-editor-vet-2026-10-29.md`,
- `doc/audit/tech-file-enforcer-xml-editor-vet-2026-10-29.md`)
- are other subjects.
+(`doc/audit/tech-file-enforcer-toml-editor-vet-2026-10-29.md`,
+`doc/audit/tech-file-enforcer-xml-editor-vet-2026-10-29.md`)
+are other subjects.
 
 Unresolved preferences:
- one candidate question is held until sensitivity shows it controls the order (see "Open question").
+one candidate question is held until sensitivity shows it controls the order (see "Open question").
 
 ## Context
 
 The accepted decision `doc/decision/file-enforcer-rust-rewrite.md` (2026-10-29) lists
- `.browserslistrc.resolved.local.json` "through `browserslist-rs`"
- and gates implementation on a choosing-technology vet of `browserslist-rs`
- (section "Consequences",
+`.browserslistrc.resolved.local.json` "through `browserslist-rs`"
+and gates implementation on a choosing-technology vet of `browserslist-rs`
+(section "Consequences",
 gates before implementation).
 The owner chose a Rust rule kind over resolving live in rolldown:
- "But rolldown needs to go fast in the common case and we don't have 10ms to wait every build."
- (`doc/planning/file-enforcer-rust-rewrite.md`,
+"But rolldown needs to go fast in the common case and we don't have 10ms to wait every build."
+(`doc/planning/file-enforcer-rust-rewrite.md`,
 section "browserslist:
 the generated file stays").
 The owner accepted that the bundled browser data versions with the crate,
@@ -177,8 +177,8 @@ Measured facts about the incumbent:
  build provenance of the bundled data maps to source.
 
 Soft criteria (frozen when scoring starts):
- not yet frozen;
- the planned criteria are listed under "Steps not yet done".
+not yet frozen;
+the planned criteria are listed under "Steps not yet done".
 
 ## Base components and overlays
 
@@ -203,20 +203,20 @@ Soft criteria (frozen when scoring starts):
 ## Query schedule and discovery ledger
 
 Schedule recorded after the fact for the first crates.io round
- (the run happened before the schedule was written down;
- the literal queries and results are in the log
- `/var/home/user/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
+(the run happened before the schedule was written down;
+the literal queries and results are in the log
+`/var/home/user/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
 This is a deviation from "freeze before executing";
- the next agent should treat the crates.io class as run but re-confirm that no query was chosen after seeing results.
+the next agent should treat the crates.io class as run but re-confirm that no query was chosen after seeing results.
 
 ### Source class 1: category package registry (crates.io API)
 
 Provider:
 `https://crates.io/api/v1/crates`,
- `per_page=50`,
- no include or exclude filters,
- pages 1 to 3,
- sort `relevance` and sort `downloads` for each query.
+`per_page=50`,
+no include or exclude filters,
+pages 1 to 3,
+sort `relevance` and sort `downloads` for each query.
 Queries and totals:
 
 - `browserslist`:
@@ -240,13 +240,13 @@ Queries and totals:
 Screening reads were by name and description.
 That filter can hide a crate whose name and description omit browserslist and caniuse words.
 For the two broad queries the pages held only unrelated crates
- (terminal UI crates,
+(terminal UI crates,
 sparse matrix solvers),
- so pages 2 and 3 added no survivor
- and the two-empty-pages rule is met for them.
+so pages 2 and 3 added no survivor
+and the two-empty-pages rule is met for them.
 The cap of three pages is therefore a stop by the saturation rule,
- not by a provider cap,
- for those two queries.
+not by a provider cap,
+for those two queries.
 
 Rows that matched the topic:
 
@@ -283,51 +283,51 @@ Rows that matched the topic:
 Not yet run.
 Planned literals:
 `gh search repos browserslist --language rust`,
- `gh search code browserslist --language rust --filename Cargo.toml`,
- and the `browserslist` and `oxc-project` organization repository lists.
+`gh search code browserslist --language rust --filename Cargo.toml`,
+and the `browserslist` and `oxc-project` organization repository lists.
 Evidence so far from GitHub:
- `browserslist/browserslist-rs` (152 stars,
- 4 open issues,
- not archived,
- pushed 2026-10-24)
- and `oxc-project/oxc-browserslist` (62 stars,
- 2 open issues,
- not archived,
- pushed 2026-10-24).
+`browserslist/browserslist-rs` (152 stars,
+4 open issues,
+not archived,
+pushed 2026-10-24)
+and `oxc-project/oxc-browserslist` (62 stars,
+2 open issues,
+not archived,
+pushed 2026-10-24).
 
 ### Source class 3: broader web
 
 Not yet run.
 Planned literals:
 `rust browserslist crate`,
- `browserslist rust alternative`,
- `oxc-browserslist vs browserslist-rs`,
- `docs.rs browserslist`.
+`browserslist rust alternative`,
+`oxc-browserslist vs browserslist-rs`,
+`docs.rs browserslist`.
 
 ### Source class 4: this repository
 
 Partly run.
 `rg` over `rust-catalog.toml` and the workspace found no existing Rust browserslist dependency
- (no match for browserslist in the catalog head).
+(no match for browserslist in the catalog head).
 The incumbent and the decision records were read (see "Context").
 Still to run:
 `rg browserslist` over `doc/audit`,
- `doc/decision`,
- every `Cargo.toml`,
- and `Cargo.lock` files.
+`doc/decision`,
+every `Cargo.toml`,
+and `Cargo.lock` files.
 
 ### Expansion round
 
 Not yet run.
 Taxonomy terms collected so far:
 `caniuse`,
- `baseline`,
- `lightningcss targets`.
+`baseline`,
+`lightningcss targets`.
 
 ### Discovery result
 
 Not saturated:
- classes 2 and 3 are not run and class 4 is partial.
+classes 2 and 3 are not run and class 4 is partial.
 Candidates so far are listed below.
 
 ### Candidate ledger
@@ -418,11 +418,11 @@ Candidates so far are listed below.
 ## Evidence records
 
 Notation:
- status is pass,
- fail,
- pending,
- or finding.
- Access date for every URL and registry call is 2026-10-29.
+status is pass,
+fail,
+pending,
+or finding.
+Access date for every URL and registry call is 2026-10-29.
 
 ### E1: browserslist-rs 0.21.2 release facts
 
@@ -507,7 +507,7 @@ Notation:
 ### E4: browserslist-rs query behavior from source (answers the caller's questions)
 
 All from the extracted crate 0.21.2,
- `/var/home/user/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2/src/`.
+`/var/home/user/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2/src/`.
 
 - Low-level API `resolve(queries, &Opts)` (`lib.rs`,
   fn `resolve`,
@@ -573,8 +573,8 @@ All from the extracted crate 0.21.2,
 
 Status:
 pass for env selection (with caller-side parsing),
- pass for discovery being off via `resolve`,
- pending for the exact aliases.
+pass for discovery being off via `resolve`,
+pending for the exact aliases.
 
 ### E5: Firefox ESR is hard-coded stale in 0.21.2 (material finding)
 
@@ -721,7 +721,7 @@ pass for env selection (with caller-side parsing),
 ## Execution manifests
 
 No third-party command tree has been executed yet except these inspected steps,
- all inside `podman run --rm --memory=2g --cpus=2 --pids-limit=512` with no credential mounts and no home mount:
+all inside `podman run --rm --memory=2g --cpus=2 --pids-limit=512` with no credential mounts and no home mount:
 
 - Image `docker.io/library/node:26.12.0-trixie-slim`
  (index digest `sha256:d62f13676d530f7edf97782729df69713c8ccfe6631e7f62f9ccab65968719a8`,
@@ -742,8 +742,8 @@ No third-party command tree has been executed yet except these inspected steps,
 
 Prepared,
 not yet executed (all in `docker.io/library/rust:1.97.0`,
- digest `sha256:baddee7381d4ec97de8a627040d9c50c3c61e8702e86985199583b1616686fad`,
- Debian 13,
+digest `sha256:baddee7381d4ec97de8a627040d9c50c3c61e8702e86985199583b1616686fad`,
+Debian 13,
 rustc 1.97.0,
 cargo 1.97.0):
 
@@ -908,23 +908,23 @@ cargo 1.97.0):
 
 None is open yet.
 A candidate question exists but must not be asked until sensitivity shows it controls the order:
- whether built-in `.browserslistrc` section parsing should outrank dependency leanness.
- Both engines make file-enforcer parse the file itself
- (the `config` module of `browserslist-rs` is private,
- E4),
- so the built-in-parsing advantage of `browserslist-rs` may not exist at all;
- the next agent should confirm that before spending a question on it.
+whether built-in `.browserslistrc` section parsing should outrank dependency leanness.
+Both engines make file-enforcer parse the file itself
+(the `config` module of `browserslist-rs` is private,
+E4),
+so the built-in-parsing advantage of `browserslist-rs` may not exist at all;
+the next agent should confirm that before spending a question on it.
 If asked,
 the question and ranked options are:
- "Should exact agreement with the npm incumbent on `Firefox ESR` be required?"
- Options:
+"Should exact agreement with the npm incumbent on `Firefox ESR` be required?"
+Options:
 (1) no,
 accept the crate's data and constants as the owner already accepted (recommended,
- it follows the owner's stated acceptance);
- (2) yes,
+it follows the owner's stated acceptance);
+(2) yes,
 require equality,
 which fails `browserslist-rs` 0.21.2 until upstream releases the 2026-10-24 fix
- and favors waiting or the other engine if it matches.
+and favors waiting or the other engine if it matches.
 
 ## Scratch paths created (all under `/var/home/user/temp/agent`)
 
@@ -953,20 +953,20 @@ which fails `browserslist-rs` 0.21.2 until upstream releases the 2026-10-24 fix
 
 Containers:
 every `podman run` used `--rm` and exited;
- no process or `systemd-run` unit of this audit is running
- (the containers listed by `podman ps` belong to other sessions).
+no process or `systemd-run` unit of this audit is running
+(the containers listed by `podman ps` belong to other sessions).
 
 ## Recommendation
 
 None.
 The audit is incomplete,
- and the skill forbids a recommendation before discovery saturation,
- finalist validation,
- scoring,
- and sensitivity.
+and the skill forbids a recommendation before discovery saturation,
+finalist validation,
+scoring,
+and sensitivity.
 Material risks found so far,
- stated here and not buried:
- the `Firefox ESR` constant in `browserslist-rs` 0.21.2 differs from the incumbent (140 versus 153),
- the `browserslist-data` crate is published from a dirty working tree
- whose provenance is pending a regeneration check,
- and both engines have a single crates.io owner.
+stated here and not buried:
+the `Firefox ESR` constant in `browserslist-rs` 0.21.2 differs from the incumbent (140 versus 153),
+the `browserslist-data` crate is published from a dirty working tree
+whose provenance is pending a regeneration check,
+and both engines have a single crates.io owner.

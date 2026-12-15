@@ -25,13 +25,13 @@ pattern (lossy): \p{L}\x1ehv...Hu?nter2024...(x)
 
 Under the `ignore_whitespace(true)` + `case_insensitive(true)` +
 `dot_matches_new_line(true)` flag bundle,
- the pattern parser may interpret
+the pattern parser may interpret
 more of the input as valid regex tokens (whitespace is ignored,
- case is
+case is
 folded).
- This causes the Unicode property class `\p{L}` to be followed by
+This causes the Unicode property class `\p{L}` to be followed by
 a longer effective pattern,
- increasing the derivative computation cost.
+increasing the derivative computation cost.
 
 ## Artifact
 

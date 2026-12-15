@@ -82,7 +82,7 @@ Active packages (the only non-paused Turso consumers):
    same dependency and FTS usage.
 
 Paused packages (`package-paused/`,
- excluded from the hard constraints but inventoried):
+excluded from the hard constraints but inventoried):
 
 - `package-paused/webapp-forge/server`:
    `@libsql/client`,

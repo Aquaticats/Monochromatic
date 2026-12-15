@@ -17,31 +17,31 @@
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`.
 
 Status:
- complete.
+complete.
 Lifecycle phase:
- recommended;
- discovery saturated,
- four finalists validated and scored,
- sensitivity stable for the winner,
- recommendation `twox-hash` 2.1.4 (XXH3-128) relying on the SIMD reading of hardware acceleration
- ("Recommendation").
+recommended;
+discovery saturated,
+four finalists validated and scored,
+sensitivity stable for the winner,
+recommendation `twox-hash` 2.1.4 (XXH3-128) relying on the SIMD reading of hardware acceleration
+("Recommendation").
 Not adopted:
- no decision record exists.
+no decision record exists.
 
 Subject:
- meow cache key hash.
+meow cache key hash.
 
 Decision scope:
- select a non-cryptographic hash library for the 128-bit content and cache keys of meow
- (placeholder name of the single-file all-Rust monorepo manager),
- replacing the planned `gxhash128`,
- with hardware acceleration on x86_64 and aarch64 Linux.
+select a non-cryptographic hash library for the 128-bit content and cache keys of meow
+(placeholder name of the single-file all-Rust monorepo manager),
+replacing the planned `gxhash128`,
+with hardware acceleration on x86_64 and aarch64 Linux.
 
 Start date:
- 2026-09-17.
+2026-09-17.
 
 Last updated:
- 2026-09-17.
+2026-09-17.
 
 Governing skill:
 
@@ -51,26 +51,26 @@ Governing skill:
 - SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `0c09784add54f3c69ce4d734f0e5a8ffeb0322ef178e4025506c3a173c40fac1`.
+`0c09784add54f3c69ce4d734f0e5a8ffeb0322ef178e4025506c3a173c40fac1`.
 Superseded fingerprint:
- `9d52f6e06051398b78178a00ccbf917d5c64a24a9a0f061c4938362985c9ad6e`,
- before the user's workload corrections of 2026-09-17 added HC10 and the input-size deployment facts
- ("Workload correction").
+`9d52f6e06051398b78178a00ccbf917d5c64a24a9a0f061c4938362985c9ad6e`,
+before the user's workload corrections of 2026-09-17 added HC10 and the input-size deployment facts
+("Workload correction").
 Fingerprint input and lock tooling:
- `~/temp/agent/hashvet-2026-09-17/scripts/vet-fingerprint-lock.ts` and `report-write.ts`.
+`~/temp/agent/hashvet-2026-09-17/scripts/vet-fingerprint-lock.ts` and `report-write.ts`.
 
 Active audit owner:
- Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
+Claude Code session `e28ad59c-f3f5-46e9-8c8c-59a61c331610` (subagent).
 
 Prior compatible report:
- none.
+none.
 When this audit started,
- no file in `doc/audit/` started with `tech-meow-cache-key-hash-vet-`.
+no file in `doc/audit/` started with `tech-meow-cache-key-hash-vet-`.
 Related but incompatible:
- [`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md) selects the tool itself,
- and [`gxhash-owned.md`](../planning/monorepo-manager-route-research/gxhash-owned.md)
- is a design study of owning gxhash,
- not a vet report.
+[`tech-monorepo-manager-vet-2026-09-16.md`](tech-monorepo-manager-vet-2026-09-16.md) selects the tool itself,
+and [`gxhash-owned.md`](../planning/monorepo-manager-route-research/gxhash-owned.md)
+is a design study of owning gxhash,
+not a vet report.
 
 ## Context
 
@@ -149,8 +149,8 @@ Measured or read on 2026-09-17:
 ## Two readings of hardware acceleration
 
 The user's wording,
- "hardware acceleration on x86 and ARM",
- has two readings.
+"hardware acceleration on x86 and ARM",
+has two readings.
 Both are recorded and applied to every candidate.
 
 - Reading R1,
@@ -185,10 +185,10 @@ Both are recorded and applied to every candidate.
 
 Screening applies HC1 when each architecture has a path under R1 or under R2.
 The ledger records R1 and R2 separately,
- and the recommendation names the reading it relies on.
+and the recommendation names the reading it relies on.
 For reference,
- gxhash satisfies R1 on both architectures (AES rounds)
- and uses wide vectors only in its x86 `hybrid` build.
+gxhash satisfies R1 on both architectures (AES rounds)
+and uses wide vectors only in its x86 `hybrid` build.
 
 ## Classification
 
@@ -213,19 +213,19 @@ For reference,
   and nothing leaves it).
 
 Scope boundary for cryptographic functions:
- the decision scope names a non-cryptographic hash,
- and the user stated none is needed.
+the decision scope names a non-cryptographic hash,
+and the user stated none is needed.
 Cryptographic hashes and MACs therefore exit screening as outside the decision scope.
 BLAKE3 (requested as a control)
- and any cryptographic construction that is the only kind of function meeting R1 on both architectures
- are still measured as controls,
- so the user can see what widening the scope would buy.
+and any cryptographic construction that is the only kind of function meeting R1 on both architectures
+are still measured as controls,
+so the user can see what widening the scope would buy.
 Controls are not ranked finalists.
 
 ## Workload correction
 
 Relayed by the coordinator from the user on 2026-09-17,
- after the query schedule was frozen and before any candidate was rated.
+after the query schedule was frozen and before any candidate was rated.
 Two corrections:
 
 - meow hashes huge inputs:
@@ -345,9 +345,9 @@ Hard gates stay outside score arithmetic.
 ## Frozen soft criteria
 
 Refrozen after the workload correction,
- before any candidate rating.
+before any candidate rating.
 Each rating uses 0 through 4 with a confidence;
- low-signal ratings carry a range.
+low-signal ratings carry a range.
 
 Weights:
 
@@ -357,8 +357,8 @@ Weights:
 - Every other criterion has no stated priority and weight 1.
 
 Maximum score:
- weights sum to 19,
- so 76 points.
+weights sum to 19,
+so 76 points.
 
 - S1 key-composition speed,
   weight 1:
@@ -436,9 +436,9 @@ Criteria removed from every denominator:
    the cache is local only.
 
 Sensitivity follows the skill:
- each weight-1 criterion is raised through 5 one at a time,
- and S2 and S3 are also lowered to 1 one at a time,
- because their weight is a mapping of the user's words rather than a number the user gave.
+each weight-1 criterion is raised through 5 one at a time,
+and S2 and S3 are also lowered to 1 one at a time,
+because their weight is a mapping of the user's words rather than a number the user gave.
 
 ## Unresolved preferences
 
@@ -460,16 +460,16 @@ Sensitivity follows the skill:
 
 Frozen before any query ran.
 Result pages are fetched unfiltered;
- screening happens after collection.
+screening happens after collection.
 
 #### Source class 1: crates.io registry
 
 Endpoint `https://crates.io/api/v1/crates`,
- `per_page=100`,
- generic User-Agent without personal identifiers,
- at most one request per second.
+`per_page=100`,
+generic User-Agent without personal identifiers,
+at most one request per second.
 Default relevance sort for `q=` queries;
- `sort=downloads` for keyword listings.
+`sort=downloads` for keyword listings.
 Pages continue until the registry is exhausted or two consecutive complete pages add no screening survivor.
 
 - CR01 `q=non-cryptographic hash`
@@ -505,18 +505,18 @@ Pages continue until the registry is exhausted or two consecutive complete pages
    `q=crc64`.
 
 Metadata screening is backed by a source scan of each result's newest `.crate` archive from `static.crates.io`:
- intrinsics or SIMD abstractions per architecture,
- 128-bit outputs,
- build scripts,
- and C sources.
+intrinsics or SIMD abstractions per architecture,
+128-bit outputs,
+build scripts,
+and C sources.
 The scan never builds or runs an archive.
 
 #### Source class 2: GitHub
 
 `gh api search/repositories` with `per_page=100`,
- best-match order,
- pages until exhaustion or two consecutive pages without a new screening survivor;
- the API caps each query at 1,000 results.
+best-match order,
+pages until exhaustion or two consecutive pages without a new screening survivor;
+the API caps each query at 1,000 results.
 `gh api search/code` for the code queries.
 
 - GH01 `topic:hash-function language:Rust`
@@ -532,18 +532,18 @@ The scan never builds or runs an archive.
 - GC03 code `__crc32cd _mm_crc32_u64 language:Rust`
 
 Hash-family indexes on repository hosts:
- the SMHasher3 results list (`gitlab.com/fwojcik/smhasher3`,
+the SMHasher3 results list (`gitlab.com/fwojcik/smhasher3`,
 `results/README.md`)
- and the `rurban/smhasher` README,
- with every listed family screened at family level.
+and the `rurban/smhasher` README,
+with every listed family screened at family level.
 
 #### Source class 3: broader web
 
 Linkup search,
- `depth` standard,
- no domain filter.
+`depth` standard,
+no domain filter.
 The provider exposes no page cursor;
- that limit is recorded and covered by registry and repository enumeration.
+that limit is recorded and covered by registry and repository enumeration.
 
 - W01 `non-cryptographic 128-bit hash with hardware acceleration on x86 and ARM`
 - W02 `gxhash alternative`
@@ -557,11 +557,11 @@ The provider exposes no page cursor;
 #### Source class 4: this repository
 
 Uncapped `rg` over the working tree,
- then reading every match in plans,
- decisions,
- audits,
- manifests,
- and lockfiles:
+then reading every match in plans,
+decisions,
+audits,
+manifests,
+and lockfiles:
 
 - RP01 `gxhash`
 - RP02 `xxh3|xxhash|twox`
@@ -583,10 +583,10 @@ After the initial schedule:
 
 Executed 2026-09-17.
 Raw pages:
- `~/temp/agent/hashvet-2026-09-17/data/crates/`,
- `data/github/`,
- and the saved web results;
- source archives under `data/crate-src/`.
+`~/temp/agent/hashvet-2026-09-17/data/crates/`,
+`data/github/`,
+and the saved web results;
+source archives under `data/crate-src/`.
 
 ### Source class 1: crates.io
 
@@ -596,7 +596,7 @@ A result counts as reviewed when it is a hash,
 checksum,
 MAC,
 or hash adapter crate;
- every other result is screened by the source scan and listed in the appendix.
+every other result is screened by the source scan and listed in the appendix.
 
 Source-scan method and control:
 
@@ -652,8 +652,8 @@ Source-scan method and control:
    (mostly `0.0.0` placeholders).
 
 Query ledger,
- in schedule order,
- with the expansion round (XR) after the initial schedule:
+in schedule order,
+with the expansion round (XR) after the initial schedule:
 
 - CR01 `q=non-cryptographic hash`:
    170 reported,
@@ -987,19 +987,19 @@ Query ledger,
   none.
 
 Pagination:
- CR02 and CR09 had a survivor on page 3,
- so pages 4 and 5 were fetched;
- neither added a survivor.
+CR02 and CR09 had a survivor on page 3,
+so pages 4 and 5 were fetched;
+neither added a survivor.
 Result:
- source class 1 is saturated.
+source class 1 is saturated.
 
 ### Source class 2: GitHub
 
 `gh api search/repositories` and `search/code`,
- best-match order,
- `per_page=100`;
- every query ran until GitHub reported fewer than 100 items on a page,
- so no query reached the 1,000-result cap.
+best-match order,
+`per_page=100`;
+every query ran until GitHub reported fewer than 100 items on a page,
+so no query reached the 1,000-result cap.
 
 - GH01 `topic:hash-function language:Rust`:
    10 results,
@@ -1138,15 +1138,15 @@ Hash-family indexes:
   HC1).
 
 Result:
- source class 2 and the family indexes are saturated.
+source class 2 and the family indexes are saturated.
 
 ### Source class 3: broader web
 
 Linkup search,
- `depth` standard,
- no domain filter,
- no page cursor;
- each query returned one result list of about 10 to 20 entries.
+`depth` standard,
+no domain filter,
+no page cursor;
+each query returned one result list of about 10 to 20 entries.
 
 - W01 `non-cryptographic 128-bit hash with hardware acceleration on x86 and ARM`:
    `JohanLindvall/haste` (Go XXH3 with generated SSE2,
@@ -1209,21 +1209,21 @@ Linkup search,
    no new non-cryptographic library.
 
 Limit:
- the provider exposes no pagination,
- so this class cannot be enumerated.
+the provider exposes no pagination,
+so this class cannot be enumerated.
 Registry and repository enumeration,
- which are complete,
- covered every web-found Rust library.
+which are complete,
+covered every web-found Rust library.
 
 ### Source class 4: this repository
 
 `rg --count-matches --ignore-case` over the working tree,
- excluding `node_modules` and lockfiles,
- then reading every match in plans,
- decisions,
- audits,
- manifests,
- and lockfiles:
+excluding `node_modules` and lockfiles,
+then reading every match in plans,
+decisions,
+audits,
+manifests,
+and lockfiles:
 
 - RP01 `gxhash`:
    the music player's two call sites and manifests,
@@ -1259,42 +1259,42 @@ The gxhash reimplementation prototype lives in the session scratchpad only.
 ### Expansion round
 
 New taxonomy terms from the ledger:
- incremental hashing,
- high-bandwidth checksum (RotoHash),
- tree or parallel hashing (BLAKE3,
+incremental hashing,
+high-bandwidth checksum (RotoHash),
+tree or parallel hashing (BLAKE3,
 bao),
- universal hashing (HalftimeHash,
+universal hashing (HalftimeHash,
 POLYVAL).
 One de-duplicated round ran:
- XR01 to XR04 on crates.io,
- XG01 to XG03 on GitHub,
- W09 and W10 on the web.
+XR01 to XR04 on crates.io,
+XG01 to XG03 on GitHub,
+W09 and W10 on the web.
 The schedule is frozen;
- later terms (Merkle tree,
+later terms (Merkle tree,
 KangarooTwelve) were recorded without new queries.
 
 ### Terminal discovery result
 
 Saturated with at least two survivors:
- `xxhash-rust`,
- `twox-hash`,
- `hashcrew`,
- `highway`,
- and `autobahn-hash` passed screening.
+`xxhash-rust`,
+`twox-hash`,
+`hashcrew`,
+`highway`,
+and `autobahn-hash` passed screening.
 The broader-web class has no cursor;
- its results were covered by the complete registry and repository classes.
+its results were covered by the complete registry and repository classes.
 
 ## Screening
 
 Every result is listed with its outcome in
- [`screening-crates.md`](tech-meow-cache-key-hash-vet-2026-09-17/screening-crates.md)
- (3,322 crates).
+[`screening-crates.md`](tech-meow-cache-key-hash-vet-2026-09-17/screening-crates.md)
+(3,322 crates).
 This section is the candidate ledger for every hash library reviewed by hand,
- grouped by outcome.
+grouped by outcome.
 Unless stated otherwise,
- each candidate's base category is inspectable open-source local technology
- with all four overlays from "Classification",
- and evidence comes from its crates.io archive under `data/crate-src/` read on 2026-09-17.
+each candidate's base category is inspectable open-source local technology
+with all four overlays from "Classification",
+and evidence comes from its crates.io archive under `data/crate-src/` read on 2026-09-17.
 
 ### Result under each reading of hardware acceleration
 
@@ -1691,10 +1691,10 @@ Unless a record says otherwise:
 ### Identity, provenance, and license
 
 Each crates.io archive was downloaded,
- its SHA-256 compared with the registry checksum in the lab lockfile,
- its `.cargo_vcs_info.json` commit fetched in the clone,
- and every archived file compared byte for byte with that commit
- (`scripts/provenance.ts`,
+its SHA-256 compared with the registry checksum in the lab lockfile,
+its `.cargo_vcs_info.json` commit fetched in the clone,
+and every archived file compared byte for byte with that commit
+(`scripts/provenance.ts`,
 output `data/provenance.txt`).
 
 - `xxhash-rust` 0.8.18:
@@ -1745,13 +1745,13 @@ output `data/provenance.txt`).
    11 files identical.
 
 No finalist has a build script,
- C or assembly source,
- generated code,
- or a runtime dependency in the feature sets meow would use
- (`probe/Cargo.lock` lists no `dependencies` for any of the four).
+C or assembly source,
+generated code,
+or a runtime dependency in the feature sets meow would use
+(`probe/Cargo.lock` lists no `dependencies` for any of the four).
 None publishes from a release workflow,
- so provenance rests on the commit mapping and byte comparison,
- which pass for HC7.
+so provenance rests on the commit mapping and byte comparison,
+which pass for HC7.
 
 ### Hard-gate outcomes for the finalists
 
@@ -1786,11 +1786,11 @@ Every finalist passes under R2 and none under R1.
 #### HC2 width
 
 Pass for all four:
- `xxh3_128` returns `u128` (`xxhash-rust` `src/xxh3.rs:1620`,
+`xxh3_128` returns `u128` (`xxhash-rust` `src/xxh3.rs:1620`,
 `hashcrew` `src/xxhash/xxh3.rs:190`),
- `XxHash3_128::oneshot` returns `u128` (`twox-hash` `src/xxhash3_128.rs:35`),
- and `hash128` returns `[u64; 2]` (`highway` `src/traits.rs:12`),
- which meow must serialize in a fixed word and byte order.
+`XxHash3_128::oneshot` returns `u128` (`twox-hash` `src/xxhash3_128.rs:35`),
+and `hash128` returns `[u64; 2]` (`highway` `src/traits.rs:12`),
+which meow must serialize in a fixed word and byte order.
 
 #### HC3 stability
 
@@ -1850,8 +1850,8 @@ Pass for all four.
 #### HC4 build
 
 The probe crate depends on all four finalists
- and was built with `nightly-2026-09-12` in `rust:slim`
- by `cargo build --release --offline --locked --jobs 4 --target <triple>`:
+and was built with `nightly-2026-09-12` in `rust:slim`
+by `cargo build --release --offline --locked --jobs 4 --target <triple>`:
 
 - `x86_64-unknown-linux-gnu`:
    exit 0 (`hc4-x86_64-gnu`).
@@ -1868,36 +1868,36 @@ The probe crate depends on all four finalists
    the upstream aarch64 suites linked glibc test binaries with `aarch64-linux-gnu-gcc` as linker only.
 
 Deviation:
- the repository's custom aarch64 musl static-pie target with `-Z build-std` was not built,
- because its sysroot objects are not present in this environment.
+the repository's custom aarch64 musl static-pie target with `-Z build-std` was not built,
+because its sysroot objects are not present in this environment.
 Evidence it cannot change HC4:
- none of the four has a build script,
- C,
- assembly,
- or `#[link]`,
- so the custom target differs only in link mode and relocation model,
- which Rust source without link directives does not observe.
+none of the four has a build script,
+C,
+assembly,
+or `#[link]`,
+so the custom target differs only in link mode and relocation model,
+which Rust source without link directives does not observe.
 
 Pass for all four.
 
 `autobahn-hash` 0.1.0 fails HC4:
- `cargo build --release --offline --locked --jobs 4 --bins --features autobahn` in the lab exited 101 with
- `error[E0599]: no method named cast found for struct Simd<T, N>` at `autobahn-hash-0.1.0/src/lib.rs:87`
- (`build-baseline-autobahn.log`);
- rustc's help says "trait `SimdUint` which provides `cast` is implemented but not in scope",
- so the crate no longer compiles against current nightly `portable_simd`.
+`cargo build --release --offline --locked --jobs 4 --bins --features autobahn` in the lab exited 101 with
+`error[E0599]: no method named cast found for struct Simd<T, N>` at `autobahn-hash-0.1.0/src/lib.rs:87`
+(`build-baseline-autobahn.log`);
+rustc's help says "trait `SimdUint` which provides `cast` is implemented but not in scope",
+so the crate no longer compiles against current nightly `portable_simd`.
 It exits before finalist validation,
- and its source has not changed since 2023-06-06.
+and its source has not changed since 2023-06-06.
 
 #### HC5 CPU capabilities
 
 Measured:
- the `x86-64-v3` musl probe run under QEMU `qemu64` died with signal 4
- ("uncaught target signal 4 (Illegal instruction)",
+the `x86-64-v3` musl probe run under QEMU `qemu64` died with signal 4
+("uncaught target signal 4 (Illegal instruction)",
 exit 132),
- while the baseline build ran on the same model.
+while the baseline build ran on the same model.
 So any build that raises `-Ctarget-cpu` needs a startup feature check in meow before any hashing,
- whichever finalist it uses.
+whichever finalist it uses.
 
 - `xxhash-rust`:
    at the default target features,
@@ -1922,64 +1922,64 @@ None is `gxhash` or derived from it.
 #### HC8 one-byte collision gate
 
 Harness:
- `lab/src/bin/onebyte.rs`,
- every single-byte variant of a 4096-byte base
- (1,044,480 keys),
- sorted and counted for full 128-bit,
+`lab/src/bin/onebyte.rs`,
+every single-byte variant of a 4096-byte base
+(1,044,480 keys),
+sorted and counted for full 128-bit,
 low 64-bit,
 and high 64-bit equality,
- seeds 0,
+seeds 0,
 1,
 and 987654321,
- zero base and xorshift random base.
+zero base and xorshift random base.
 Command:
- `BASE=<zero|random> SEEDS=0,1,987654321 /w/target-gxref/release/onebyte 4096`
- in `rust:slim`
- (build `RUSTFLAGS=-Ctarget-feature=+aes`,
+`BASE=<zero|random> SEEDS=0,1,987654321 /w/target-gxref/release/onebyte 4096`
+in `rust:slim`
+(build `RUSTFLAGS=-Ctarget-feature=+aes`,
 feature `gxref`).
 
 Positive control first:
- `gxhash` 3.5.0 `gxhash128` produced 2 full-width collisions on the zero base
- (positions 755 and 1785,
+`gxhash` 3.5.0 `gxhash128` produced 2 full-width collisions on the zero base
+(positions 755 and 1785,
 363 and 2923)
- and 1 on the random base (positions 354 and 877)
- under every seed,
- matching `gxhash-owned.md`,
+and 1 on the random base (positions 354 and 877)
+under every seed,
+matching `gxhash-owned.md`,
 "Quality and collision resistance".
 
 Results,
- exit 0,
- `onebyte-zero-4096.log` and `onebyte-random-4096.log`:
- 0 full-width,
- 0 low-half,
- and 0 high-half collisions for
- `xxhash-rust`,
- `twox-hash`,
- `hashcrew`,
- and `highway`
- under all six base and seed combinations,
- and likewise for the controls BLAKE3,
+exit 0,
+`onebyte-zero-4096.log` and `onebyte-random-4096.log`:
+0 full-width,
+0 low-half,
+and 0 high-half collisions for
+`xxhash-rust`,
+`twox-hash`,
+`hashcrew`,
+and `highway`
+under all six base and seed combinations,
+and likewise for the controls BLAKE3,
 SHA-256,
 AES-CMAC,
 and the scalar MuseAir.
 
 Pass for all four.
 The three XXH3 crates produce identical outputs,
- so their HC8 result is one algorithm result reached three times.
+so their HC8 result is one algorithm result reached three times.
 
 #### HC10 streaming
 
 Harness:
- `lab/src/bin/streamcheck.rs` compares each streaming API with its one-shot function
- over 612 inputs
- (every length 0 to 600,
+`lab/src/bin/streamcheck.rs` compares each streaming API with its one-shot function
+over 612 inputs
+(every length 0 to 600,
 and lengths around 1 KiB,
 4 KiB,
 64 KiB,
 1 MiB,
 and 5 MiB)
- with 14 chunk plans
- (fixed 1,
+with 14 chunk plans
+(fixed 1,
 7,
 16,
 32,
@@ -1993,57 +1993,57 @@ and 5 MiB)
 4,096,
 and 65,536 bytes,
 and random sizes;
- inputs over 100 KiB use the first four plans):
- 8,548 comparisons per function.
+inputs over 100 KiB use the first four plans):
+8,548 comparisons per function.
 
 Positive control first:
- `STREAMCHECK_CONTROL=drop-last` withholds the final byte
- and reported 68,272 mismatches,
- exactly 8 functions × (8,548 − 14 empty-input comparisons),
- exit 1 (`streamcheck-control-baseline.log`).
+`STREAMCHECK_CONTROL=drop-last` withholds the final byte
+and reported 68,272 mismatches,
+exactly 8 functions × (8,548 − 14 empty-input comparisons),
+exit 1 (`streamcheck-control-baseline.log`).
 
 Results:
- 0 mismatches for all four finalists and the controls
- in both the baseline and `x86-64-v3` builds
- (`streamcheck2-baseline.log`,
+0 mismatches for all four finalists and the controls
+in both the baseline and `x86-64-v3` builds
+(`streamcheck2-baseline.log`,
 `streamcheck2-v3.log`).
 The consumer probe repeats the check on every platform in HC3.
 
 Bounded memory,
- from source:
- each streaming state is a fixed-size value
- (`xxhash-rust` `Xxh3`,
+from source:
+each streaming state is a fixed-size value
+(`xxhash-rust` `Xxh3`,
 `src/xxh3.rs:1117-1125`;
- `hashcrew` `StreamState`,
+`hashcrew` `StreamState`,
 `src/xxhash/xxh3.rs:701-709`;
- `twox-hash` a fixed-size buffer plus the 192-byte default secret copied to the heap once,
- `src/xxhash3/streaming.rs:386-391`;
- `highway` a fixed-size union of state words,
+`twox-hash` a fixed-size buffer plus the 192-byte default secret copied to the heap once,
+`src/xxhash3/streaming.rs:386-391`;
+`highway` a fixed-size union of state words,
 `src/builder.rs:144-198`),
- and peak resident memory over multi-GB files is reported in "Benchmarks".
+and peak resident memory over multi-GB files is reported in "Benchmarks".
 
 Pass for all four.
 
 ### Hard-gate confirmed
 
 `xxhash-rust` 0.8.18,
- `twox-hash` 2.1.4,
- `hashcrew` 0.3.0,
- and `highway` 1.3.0
- are hard-gate confirmed and become finalists.
+`twox-hash` 2.1.4,
+`hashcrew` 0.3.0,
+and `highway` 1.3.0
+are hard-gate confirmed and become finalists.
 
 ## Finalist validation
 
 Every finalist received the same validation:
- its upstream CI-equivalent jobs and relevant non-default suites,
- aarch64 suites under QEMU,
- the local reference,
+its upstream CI-equivalent jobs and relevant non-default suites,
+aarch64 suites under QEMU,
+the local reference,
 collision,
 streaming,
 and cross-dispatch checks,
- the consumer probe on every reachable target,
- benchmarks on the same workloads,
- and the same source,
+the consumer probe on every reachable target,
+benchmarks on the same workloads,
+and the same source,
 auditability,
 and maintenance audits.
 
@@ -2135,9 +2135,9 @@ Shared by every execution in this audit:
    and every build script that ran is on the lists that follow.
 
 Build scripts and proc macros reachable from each upstream workspace with all features
- (`scripts/build-surface.ts`,
+(`scripts/build-surface.ts`,
 `data/build-surface.txt`),
- and the ones that compiled native code in the suites (`targets/*/build/`):
+and the ones that compiled native code in the suites (`targets/*/build/`):
 
 - `xxhash-rust`:
    `getrandom`,
@@ -2182,14 +2182,14 @@ Build scripts and proc macros reachable from each upstream workspace with all fe
 The wasm,
 Windows,
 and `winapi` build scripts in these graphs are cfg-gated to other targets
- and did not run.
+and did not run.
 
 ### Upstream CI inventory and suites run
 
 Suites ran through `scripts/upstream-suites.ts` in `localhost/hashvet-rusttest:1`,
- with the clone at `/src`,
- image `cargo 1.98.1` unless a toolchain is named,
- and aarch64 test binaries linked by `aarch64-linux-gnu-gcc` and run by `qemu-aarch64-static -L /usr/aarch64-linux-gnu`.
+with the clone at `/src`,
+image `cargo 1.98.1` unless a toolchain is named,
+and aarch64 test binaries linked by `aarch64-linux-gnu-gcc` and run by `qemu-aarch64-static -L /usr/aarch64-linux-gnu`.
 Totals come from every `test result` line in each log (`scripts/suite-totals.ts`,
 `data/suite-totals.txt`).
 Every suite exited 0 with no failed test.
@@ -2197,12 +2197,12 @@ Every suite exited 0 with no failed test.
 #### `xxhash-rust` (`.github/workflows/rust.yml`)
 
 Upstream jobs:
- `min-rust-check`,
- `full-test` (check,
+`min-rust-check`,
+`full-test` (check,
 test,
 three valgrind variants),
- `wasm-platform-test`,
- `cross-platform-test` (arm,
+`wasm-platform-test`,
+`cross-platform-test` (arm,
 i586,
 powerpc,
 aarch64 musl).
@@ -2228,25 +2228,25 @@ aarch64 musl).
    12 passed.
 
 The XXH3 test compares one-shot and single-update streaming `xxh3_128` and `xxh3_128_with_seed`
- with the C library for random inputs of every length 0 to 4,095
- (`tests/assert_correctness.rs:189-260`).
+with the C library for random inputs of every length 0 to 4,095
+(`tests/assert_correctness.rs:189-260`).
 
 #### `twox-hash` (`.github/workflows/ci.yml`)
 
 Upstream jobs:
- `library` (unit and property tests on stable,
+`library` (unit and property tests on stable,
 beta,
 nightly,
 MSRV,
 macOS,
 Windows),
- `miri` (x86_64,
+`miri` (x86_64,
 i686,
 s390x),
- `lints`,
- `no-std`,
- `features`,
- `minimal-versions`.
+`lints`,
+`no-std`,
+`features`,
+`minimal-versions`.
 
 - tw1 `cargo test --offline --all-features`:
    67 passed,
@@ -2279,25 +2279,25 @@ s390x),
 The ignored test is `xxhash32::test::length_overflows_32bit` in tw1,
 tw3,
 and tw4,
- outside XXH3.
+outside XXH3.
 
 #### `hashcrew` (`.github/workflows/ci.yml`, `xtask/src/main.rs`)
 
 Upstream jobs:
- `check` (`cargo x lint`,
+`check` (`cargo x lint`,
 `cargo x check`),
- `test` (`cargo x build`,
+`test` (`cargo x build`,
 `cargo x test` on Linux,
 macOS,
 Windows,
 stable and 1.89.0),
- `miri` (`cargo x miri`),
- `target` (check-only builds for x86_64 AVX2,
+`miri` (`cargo x miri`),
+`target` (check-only builds for x86_64 AVX2,
 aarch64 NEON,
 wasm32,
 thumbv7em).
 `cargo x test` runs three commands (`xtask/src/main.rs:201-213`),
- run here as hc1 to hc3.
+run here as hc1 to hc3.
 
 - hc1 `cargo test --offline --workspace --all-features`:
    73 passed.
@@ -2329,16 +2329,16 @@ thumbv7em).
 #### `highway-rs` (`.github/workflows/main.yml`)
 
 Upstream jobs:
- `test` (build,
+`test` (build,
 docs,
 tests,
 no-std tests,
 release tests,
 `no_panic` example,
- bench compile,
+bench compile,
 Miri,
 fuzz compile;
- on pinned 1.59,
+on pinned 1.59,
 stable,
 32-bit,
 big-endian,
@@ -2347,8 +2347,8 @@ nightly,
 macOS,
 Windows,
 aarch64 through `cross`),
- `wasm`,
- `instructions` (four `-sse4.1`/`+sse4.1` × `-avx2`/`+avx2` builds,
+`wasm`,
+`instructions` (four `-sse4.1`/`+sse4.1` × `-avx2`/`+avx2` builds,
 tests and no-std tests).
 
 - hw1 `cargo test --offline`:
@@ -2382,10 +2382,10 @@ tests and no-std tests).
 `tests/hash.rs:451-456` asserts reference 64,
 128,
 and 256-bit vectors for input lengths 0 to 63;
- longer inputs are covered by cross-implementation equality (`tests/properties.rs`,
+longer inputs are covered by cross-implementation equality (`tests/properties.rs`,
 quickcheck)
- and by the fuzz target,
- which compares only the 64-bit output with C.
+and by the fuzz target,
+which compares only the 64-bit output with C.
 
 ### Omitted upstream jobs
 
@@ -2443,11 +2443,11 @@ quickcheck)
 ### Source quality and human auditability
 
 Measured with `scripts/audit-size.ts` (`data/audit-size.txt`)
- over each crates.io archive:
- non-blank,
+over each crates.io archive:
+non-blank,
 non-comment Rust lines outside `#[cfg(test)]` modules,
- and `unsafe` occurrences,
- for the whole `src/` and for the modules meow's calls reach.
+and `unsafe` occurrences,
+for the whole `src/` and for the modules meow's calls reach.
 
 - `xxhash-rust` 0.8.18:
    used path 4 files,
@@ -2522,32 +2522,32 @@ non-comment Rust lines outside `#[cfg(test)]` modules,
    whose x86 SIMD constructors return `Option` (`src/x86/avx.rs:94`).
 
 Shared:
- no runtime dependencies,
- no same-author dependencies,
- no filesystem,
+no runtime dependencies,
+no same-author dependencies,
+no filesystem,
 network,
 process,
 or credential access,
- no generated code,
- no event bus or plugin boundary.
+no generated code,
+no event bus or plugin boundary.
 The only high-trust boundary is `unsafe` SIMD code on untrusted input lengths,
- which valgrind (`xxhash-rust`),
+which valgrind (`xxhash-rust`),
 Miri on the scalar or portable paths (`twox-hash`,
 `hashcrew`,
 `highway`),
- and the local checks exercise.
+and the local checks exercise.
 None has error paths on the hashing calls meow would use;
- `hashcrew` and `twox-hash` return errors only for undersized custom secrets.
+`hashcrew` and `twox-hash` return errors only for undersized custom secrets.
 
 ### Maintenance audit
 
 Sample rule:
- issues and pull requests created or updated since 2025-09-17,
- all when at most 20,
- otherwise the 10 most recently updated
- (`scripts/gh-maint.ts`,
+issues and pull requests created or updated since 2025-09-17,
+all when at most 20,
+otherwise the 10 most recently updated
+(`scripts/gh-maint.ts`,
 `data/maint/*.json`,
- plus `gh pr list --json mergedBy,reviews` and `gh issue list --state open` on 2026-09-17).
+plus `gh pr list --json mergedBy,reviews` and `gh issue list --state open` on 2026-09-17).
 Releases from the crates.io API (`scripts/release-history.ts`,
 `data/release-history.txt`).
 
@@ -2753,20 +2753,20 @@ None of the four has an open security report or abandonment statement in the sam
 
 `refcheck/` (`src/main.rs`,
 `build.rs`) links the C references into one binary:
- xxHash 0.8.3 `XXH3_128bits_withSeed` through `xxhash-c-sys` 0.8.7,
- and `HighwayHash128` from `google/highwayhash` `c/highwayhash.c` at `faca2cb`.
+xxHash 0.8.3 `XXH3_128bits_withSeed` through `xxhash-c-sys` 0.8.7,
+and `HighwayHash128` from `google/highwayhash` `c/highwayhash.c` at `faca2cb`.
 For every length 0 to 4,100,
- plus 8,191 to 8,193,
+plus 8,191 to 8,193,
 65,535 to 65,537,
 100,003,
 1,048,583,
 and 16,777,219 bytes of random data,
- it compares each finalist's one-shot output
- and its streaming output over random chunks of 1 to 70,000 bytes
- with C,
- under seeds 0 and `0x9E3779B97F4A7C15` for XXH3
- and the all-zero key and a byte-sequence key for HighwayHash:
- 65,760 comparisons per run.
+it compares each finalist's one-shot output
+and its streaming output over random chunks of 1 to 70,000 bytes
+with C,
+under seeds 0 and `0x9E3779B97F4A7C15` for XXH3
+and the all-zero key and a byte-sequence key for HighwayHash:
+65,760 comparisons per run.
 
 - Positive control,
    `REFCHECK_CONTROL=flip` (one input bit flipped on the Rust side only):
@@ -2780,28 +2780,28 @@ and 16,777,219 bytes of random data,
    0 mismatches (`refcheck-aarch64-qemu.log`).
 
 The C code was compiled by `cc` in `localhost/hashvet-rusttest:1`
- (Debian GCC 14 for x86_64,
+(Debian GCC 14 for x86_64,
 `aarch64-linux-gnu-gcc` 14.2.0 for aarch64),
- only for this check;
- no finalist needs it.
+only for this check;
+no finalist needs it.
 
 This closes the gap left by upstream `highway` tests,
- whose 128-bit reference vectors stop at 63 bytes,
- and by `hashcrew`,
- whose tests compare with `xxhash-rust` rather than C.
+whose 128-bit reference vectors stop at 63 bytes,
+and by `hashcrew`,
+whose tests compare with `xxhash-rust` rather than C.
 
 ### Backend selection check
 
 `refcheck/src/bin/backend.rs` prints `hashcrew::xxhash::kernel::selected_backend()`:
- `Avx2` in both the baseline and the `x86-64-v3` build on this host
- (`hashcrew-backend-baseline.log`,
+`Avx2` in both the baseline and the `x86-64-v3` build on this host
+(`hashcrew-backend-baseline.log`,
 `hashcrew-backend-v3.log`).
 So `hashcrew`'s slow baseline results are not a fallback to SSE2 or scalar code:
- the baseline build reaches its AVX2 kernel through a call per 64-byte stripe
- into a `#[target_feature(enable = "avx2")]` function
- (`src/xxhash/kernel/x86.rs:117`,
+the baseline build reaches its AVX2 kernel through a call per 64-byte stripe
+into a `#[target_feature(enable = "avx2")]` function
+(`src/xxhash/kernel/x86.rs:117`,
 `:139`),
- which the compiler cannot inline into a loop built without AVX2.
+which the compiler cannot inline into a loop built without AVX2.
 
 ### Additional one-byte keysets
 
@@ -2813,28 +2813,28 @@ The HC8 harness ran again at key lengths 8,
 241,
 1,024,
 and 2,048 bytes,
- zero and random bases,
- seeds 0,
+zero and random bases,
+seeds 0,
 1,
 and 987654321,
- for the four finalists and `gxhash`
- (`onebyte-lengths-zero.log`,
+for the four finalists and `gxhash`
+(`onebyte-lengths-zero.log`,
 `onebyte-lengths-random.log`,
 120 results each).
 Every finalist result has 0 full-width,
 0 low-half,
 and 0 high-half collisions.
 `gxhash` collided again:
- 1 full-width collision at 2,048 bytes on the zero base,
- and 1 each at 1,024 and 2,048 bytes on the random base,
- under every seed.
+1 full-width collision at 2,048 bytes on the zero base,
+and 1 each at 1,024 and 2,048 bytes on the random base,
+under every seed.
 
 ### Fuzzing and mutation
 
 Search:
- `rg --files-with-matches --ignore-case --hidden` over the four clones
- (vendored C submodules excluded)
- for `cargo-mutants`,
+`rg --files-with-matches --ignore-case --hidden` over the four clones
+(vendored C submodules excluded)
+for `cargo-mutants`,
 `mutants.toml`,
 `mutagen`,
 `proptest`,
@@ -2843,10 +2843,10 @@ Search:
 `afl`,
 `honggfuzz`,
 and `bolero`
- matched only `highway-rs` (`Cargo.toml`,
+matched only `highway-rs` (`Cargo.toml`,
 `tests/properties.rs`,
 `fuzz/`)
- and `twox-hash` (`comparison/Cargo.toml`,
+and `twox-hash` (`comparison/Cargo.toml`,
 `comparison/src/lib.rs`).
 
 - `xxhash-rust`:
@@ -2877,7 +2877,7 @@ and `bolero`
    none in any finalist.
 
 The `highway` fuzz target was run here,
- because it is the only fuzz suite and covers dispatch equality:
+because it is the only fuzz suite and covers dispatch equality:
 
 - Build:
    `cargo build --manifest-path /src/fuzz/Cargo.toml --target x86_64-unknown-linux-gnu --release`
@@ -2910,17 +2910,17 @@ The `highway` fuzz target was run here,
    (`fuzz-highway-run.log`).
 
 The target compares 128-bit output only across Rust implementations;
- 128-bit equality with C is covered by "Reference equality".
+128-bit equality with C is covered by "Reference equality".
 
 ## Benchmarks
 
 All benchmarks ran on the x86_64 host inside
- `podman run --rm --init --memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 --network=none`
- in `docker.io/library/rust:slim`,
- with no credentials and no repository mount.
+`podman run --rm --init --memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 --network=none`
+in `docker.io/library/rust:slim`,
+with no credentials and no repository mount.
 No aarch64 benchmark ran:
- QEMU user mode would measure the emulator,
- and `ssh m1` is powered off ("aarch64 and the m1 question").
+QEMU user mode would measure the emulator,
+and `ssh m1` is powered off ("aarch64 and the m1 question").
 
 Builds of the lab crate (`lab/`,
 `nightly-2026-09-12`,
@@ -2958,7 +2958,7 @@ Method:
    the band includes that noise.
 
 Workloads,
- in the order of the frozen criteria:
+in the order of the frozen criteria:
 
 - S1 key composition:
   - `fp`:
@@ -3029,21 +3029,21 @@ Workloads,
 ### Run-to-run band
 
 Measured first on the unchanged baseline build (five container runs),
- then on the `x86-64-v3` build
- (`data/bench/summary-a.txt`,
+then on the `x86-64-v3` build
+(`data/bench/summary-a.txt`,
 `scripts/bench-a-summary.ts`).
 Finalist bands on the baseline build:
- 0.2% to 2.6% for `twox-hash`,
+0.2% to 2.6% for `twox-hash`,
 `xxhash-rust`,
 and `highway` on every in-memory workload,
- and 0.8% to 8.3% for `hashcrew`,
- whose baseline results have one slow outlier run in `files`,
+and 0.8% to 8.3% for `hashcrew`,
+whose baseline results have one slow outlier run in `files`,
 `files-stream64k`,
 `keymat`,
 and `mem256m-stream1m`.
 On the `x86-64-v3` build the finalist bands are 0.3% to 4.5%.
 Multi-GB results have wider bands,
- given with each result.
+given with each result.
 
 Values are the median of five runs in GiB/s with the [minimum,
 maximum] of the per-run medians.
@@ -3127,7 +3127,7 @@ maximum] of the per-run medians.
 ### In-memory ceiling for large inputs
 
 `mem256m-stream1m`,
- one 256 MiB buffer in 1 MiB slices:
+one 256 MiB buffer in 1 MiB slices:
 
 - baseline:
    `twox-hash` 52.8 [50.5,
@@ -3152,19 +3152,19 @@ maximum] of the per-run medians.
 ### S3 multi-GB from disk (weight 5)
 
 Every run exited 0;
- 400 runs,
- 5 per build,
+400 runs,
+5 per build,
 file,
 mode,
 and algorithm
- (`data/bench/bigfile.jsonl`,
+(`data/bench/bigfile.jsonl`,
 `data/bench/summary-b.txt`).
 Every algorithm produced one digest per file across builds,
 modes,
 and repetitions,
- and the three XXH3 crates produced the same digest
- (`47e66eee4ae2143c1071a33f1f301dbd` for the debug binary,
- `da7085172f72b431cb3efca3af95eb7e` for the image).
+and the three XXH3 crates produced the same digest
+(`47e66eee4ae2143c1071a33f1f301dbd` for the debug binary,
+`da7085172f72b431cb3efca3af95eb7e` for the image).
 
 - Page-cache cold,
    662,710,296-byte debug binary:
@@ -3305,7 +3305,7 @@ Whether I/O or the hash limits throughput:
    peak memory 18.9 MiB.
 
 No finalist offers a library tree mode,
- and on this host no two-thread construction reaches a single-threaded XXH3 finalist.
+and on this host no two-thread construction reaches a single-threaded XXH3 finalist.
 
 ### S1 key composition (weight 1)
 
@@ -3342,44 +3342,44 @@ No finalist offers a library tree mode,
 ### `x86-64-v3` against baseline
 
 Beyond band for the finalists on file contents (`files`):
- `hashcrew` 2.95×,
- `xxhash-rust` 1.69×,
- `highway` 1.01×,
- and `twox-hash` 0.95× (slower in the raised build,
+`hashcrew` 2.95×,
+`xxhash-rust` 1.69×,
+`highway` 1.01×,
+and `twox-hash` 0.95× (slower in the raised build,
 also on `hot16k` at 0.96×).
 On `mem256m-stream1m`,
- `twox-hash` and `highway` are within band,
- `xxhash-rust` 1.86× and `hashcrew` 2.98×.
+`twox-hash` and `highway` are within band,
+`xxhash-rust` 1.86× and `hashcrew` 2.98×.
 On `fp`,
- `highway` 1.43×,
- `hashcrew` 1.29×,
- `xxhash-rust` 1.12×,
- `twox-hash` within band.
+`highway` 1.43×,
+`hashcrew` 1.29×,
+`xxhash-rust` 1.12×,
+`twox-hash` within band.
 BLAKE3,
- SHA-256,
- and AES-CMAC stay within band on every file-sized workload,
- because they dispatch at run time already.
+SHA-256,
+and AES-CMAC stay within band on every file-sized workload,
+because they dispatch at run time already.
 
 ### Mechanical speed ratings
 
 S1,
- S2,
- and S3 ratings follow one rule for every finalist
- (`scripts/speed-ratings.ts`,
+S2,
+and S3 ratings follow one rule for every finalist
+(`scripts/speed-ratings.ts`,
 `data/speed-ratings.txt`):
- in each workload and build cell (and file and cache mode for S3),
- a finalist's ratio is its median over the best finalist's median,
- or 1 when its five-run range overlaps the best finalist's range;
- the criterion's value is the geometric mean of its cells,
- mapped to 4 at 0.90 or more,
- 3 at 0.70,
- 2 at 0.50,
- 1 at 0.25,
- else 0.
+in each workload and build cell (and file and cache mode for S3),
+a finalist's ratio is its median over the best finalist's median,
+or 1 when its five-run range overlaps the best finalist's range;
+the criterion's value is the geometric mean of its cells,
+mapped to 4 at 0.90 or more,
+3 at 0.70,
+2 at 0.50,
+1 at 0.25,
+else 0.
 A value within 0.03 of a threshold gets medium confidence,
- otherwise high.
+otherwise high.
 The rule was fixed after the in-memory results and before the multi-GB results were complete,
- and it applies the same way to every finalist.
+and it applies the same way to every finalist.
 
 - S1 (4 cells):
    `twox-hash` 0.927 → 4 (medium),
@@ -3403,16 +3403,16 @@ The rule was fixed after the in-memory results and before the multi-GB results w
 ### SMHasher3
 
 Source:
- SMHasher3 results summary and raw logs
- (`https://gitlab.com/fwojcik/smhasher3/-/blob/main/results/README.md` and `results/raw/`),
- accessed 2026-09-17,
- saved as `data/smhasher3-results-readme.md`,
+SMHasher3 results summary and raw logs
+(`https://gitlab.com/fwojcik/smhasher3/-/blob/main/results/README.md` and `results/raw/`),
+accessed 2026-09-17,
+saved as `data/smhasher3-results-readme.md`,
 `data/smh3-XXH3-128.txt`,
 `data/smh3-XXH3-128.regen.txt`,
- and `data/smh3-HighwayHash-128.txt`.
+and `data/smh3-HighwayHash-128.txt`.
 SMHasher3 tests the algorithms through its own C and C++ implementations,
- not through the Rust crates;
- HC3 equality ties the crates to the same outputs.
+not through the Rust crates;
+HC3 equality ties the crates to the same outputs.
 
 - HighwayHash-128:
    "Overall result:
@@ -3524,23 +3524,23 @@ Relevance to meow:
    `assets/highway.csv` has x86 results only.
 
 Ratings for S5 are ranges,
- because no aarch64 hardware ran:
- `twox-hash` 3 to 4 (published NEON parity with C),
- `xxhash-rust` and `hashcrew` 2 to 4 (same algorithm and NEON kernels,
+because no aarch64 hardware ran:
+`twox-hash` 3 to 4 (published NEON parity with C),
+`xxhash-rust` and `hashcrew` 2 to 4 (same algorithm and NEON kernels,
 no published numbers),
- `highway` 1 to 3 (its x86 vector paths run at about a quarter of XXH3's speed on this host,
- and nothing published shows a different ratio on aarch64).
+`highway` 1 to 3 (its x86 vector paths run at about a quarter of XXH3's speed on this host,
+and nothing published shows a different ratio on aarch64).
 
 ### What an m1 run would add
 
 `ssh m1` is a macOS machine
- (`AGENTS.md` rule `HRM` points write-heavy work at `/Volumes/MacData` on it),
- by its name an Apple M1 (inferred,
+(`AGENTS.md` rule `HRM` points write-heavy work at `/Volumes/MacData` on it),
+by its name an Apple M1 (inferred,
 not probed,
 because it is powered off),
- so a run there would cover the NEON kernels on real silicon
- through `aarch64-apple-darwin`,
- not the Linux aarch64 targets themselves.
+so a run there would cover the NEON kernels on real silicon
+through `aarch64-apple-darwin`,
+not the Linux aarch64 targets themselves.
 It would add:
 
 - real NEON throughput for the four finalists on the in-memory workloads and on files,
@@ -3551,22 +3551,22 @@ It would add:
    multiply and memory profile.
 
 Could it change the ranking:
- only through S5,
- whose weight is 1,
- or through a hard-gate failure on real hardware.
+only through S5,
+whose weight is 1,
+or through a hard-gate failure on real hardware.
 The sensitivity matrix tests both S5 range endpoints for every finalist
- and S5 weights up to 5,
- and none of those tests changes the order ("Sensitivity").
+and S5 weights up to 5,
+and none of those tests changes the order ("Sensitivity").
 Even outside the evidence ranges,
- S5 at 0 for one finalist and 4 for the finalist ranked below it
- leaves every adjacent pair in order
- (`twox-hash` 65 against `xxhash-rust` 59,
- `xxhash-rust` 55 against `hashcrew` 50,
- `hashcrew` 46 against `highway` 43).
+S5 at 0 for one finalist and 4 for the finalist ranked below it
+leaves every adjacent pair in order
+(`twox-hash` 65 against `xxhash-rust` 59,
+`xxhash-rust` 55 against `hashcrew` 50,
+`hashcrew` 46 against `highway` 43).
 So an m1 run cannot change the ranking through measured speed under the frozen rubric.
 A hard-gate failure would require QEMU's NEON emulation to differ from silicon on these kernels;
- no evidence suggests that,
- but this audit cannot exclude it.
+no evidence suggests that,
+but this audit cannot exclude it.
 
 ## Reliance on the readings
 
@@ -3592,11 +3592,11 @@ A hard-gate failure would require QEMU's NEON emulation to differ from silicon o
 
 The ranking and recommendation rely on R2.
 If the user meant R1,
- the only change to a hard constraint that admits a candidate is dropping HC10 streaming for `rotohash-rs`
- (which also lacks a stability statement)
- or widening the scope to cryptographic functions;
- both are questions for the user,
- not assumptions of this report.
+the only change to a hard constraint that admits a candidate is dropping HC10 streaming for `rotohash-rs`
+(which also lacks a stability statement)
+or widening the scope to cryptographic functions;
+both are questions for the user,
+not assumptions of this report.
 
 ## Key width
 
@@ -3619,7 +3619,7 @@ Evidence checked for another width:
    not width.
 
 No evidence argues for a different width;
- 128 bits is retained.
+128 bits is retained.
 
 ## Controls
 
@@ -3664,7 +3664,7 @@ They are not ranked.
    1.43 GiB/s on file contents.
 
 Every control produced 0 streaming mismatches in HC10 except `gxhash` and MuseAir,
- which were not given streaming wrappers.
+which were not given streaming wrappers.
 
 ## Ratings for S4 to S11
 
@@ -3822,15 +3822,15 @@ Every control produced 0 streaming mismatches in HC10 except `gxhash` and MuseAi
 ## Scoring
 
 Criteria and weights as frozen in "Frozen soft criteria":
- S1 1,
- S2 5,
- S3 5,
- S4 to S11 1 each;
- maximum 19 × 4 = 76.
+S1 1,
+S2 5,
+S3 5,
+S4 to S11 1 each;
+maximum 19 × 4 = 76.
 Inputs are in `data/ratings.json`
- (built by `scripts/make-ratings.ts` from "Mechanical speed ratings" and "Ratings for S4 to S11");
- arithmetic and sensitivity by `scripts/score.ts`,
- output `data/score.txt`.
+(built by `scripts/make-ratings.ts` from "Mechanical speed ratings" and "Ratings for S4 to S11");
+arithmetic and sensitivity by `scripts/score.ts`,
+output `data/score.txt`.
 
 Ratings (value,
 confidence):
@@ -3885,7 +3885,7 @@ confidence):
    S11 2 medium.
 
 Arithmetic in criterion order S1 to S11,
- low-signal ranges at their midpoints:
+low-signal ranges at their midpoints:
 
 ```text
 # data/score.txt
@@ -3905,25 +3905,25 @@ Totals across the low-signal ranges:
 No two adjacent ranges overlap.
 
 Provisional order:
- `twox-hash` > `xxhash-rust` > `hashcrew` > `highway`.
+`twox-hash` > `xxhash-rust` > `hashcrew` > `highway`.
 
 ### Fingerprint-sized inputs
 
 S1 is the only criterion measured on fingerprint-sized material,
- and it carries weight 1.
+and it carries weight 1.
 With S1 removed from every total,
- the scores are 64.5,
+the scores are 64.5,
 55,
 47,
 and 41 of 72:
- the same order.
+the same order.
 No adjacent pair is decided by fingerprint-sized or key-material benchmarks;
- each is decided on file-sized and multi-GB inputs ("Ranking").
+each is decided on file-sized and multi-GB inputs ("Ranking").
 
 ## Sensitivity
 
 One input at a time,
- 94 tests:
+94 tests:
 
 - each weight-1 criterion (S1,
   S4 to S11) raised to 2,
@@ -3962,17 +3962,17 @@ Results:
     the S6 tie.
 
 Treatment of the tie:
- it concerns only the order of third and fourth place,
- no evidence this audit can gather changes a weight,
- and the weight of S6 is a user preference,
- so it is recorded as a conditional ranking and a question for the user
- ("Questions for the user").
+it concerns only the order of third and fourth place,
+no evidence this audit can gather changes a weight,
+and the weight of S6 is a user preference,
+so it is recorded as a conditional ranking and a question for the user
+("Questions for the user").
 Under S6 weight 5 the ranking is
- `twox-hash` > `xxhash-rust` > `hashcrew` = `highway`.
+`twox-hash` > `xxhash-rust` > `hashcrew` = `highway`.
 The recommendation does not depend on it.
 
 Stability covers one-at-a-time changes only,
- not simultaneous changes to several weights or ratings.
+not simultaneous changes to several weights or ratings.
 
 ## Pros and cons
 
@@ -4088,7 +4088,7 @@ Cons:
 ## Ranking
 
 Ranking:
- `twox-hash` 2.1.4 > `xxhash-rust` 0.8.18 > `hashcrew` 0.3.0 > `highway` 1.3.0.
+`twox-hash` 2.1.4 > `xxhash-rust` 0.8.18 > `hashcrew` 0.3.0 > `highway` 1.3.0.
 
 - `twox-hash` over `xxhash-rust` (68.5 against 58):
    decided by S2 whole-file throughput (5 points)
@@ -4156,21 +4156,21 @@ Ranking:
 ## Recommendation
 
 Recommended:
- `twox-hash` 2.1.4,
- `XxHash3_128` (XXH3-128),
- archive SHA-256 `5283634e518fe9e82c7b20520bb4bc209009fd16c82077c802f8111ecbb0117a`,
- commit `6f866bffe73900c63df2650be4eed41e3ed9b500`.
+`twox-hash` 2.1.4,
+`XxHash3_128` (XXH3-128),
+archive SHA-256 `5283634e518fe9e82c7b20520bb4bc209009fd16c82077c802f8111ecbb0117a`,
+commit `6f866bffe73900c63df2650be4eed41e3ed9b500`.
 
 This relies on reading R2,
- SIMD vectorization:
- AVX2 or SSE2 on x86_64 and NEON on aarch64.
+SIMD vectorization:
+AVX2 or SSE2 on x86_64 and NEON on aarch64.
 Under R1,
- dedicated instructions,
- no non-cryptographic candidate passes the hard gates
- ("Result under each reading of hardware acceleration").
+dedicated instructions,
+no non-cryptographic candidate passes the hard gates
+("Result under each reading of hardware acceleration").
 
 Material risks,
- stated with the recommendation:
+stated with the recommendation:
 
 - XXH3's seed is not a safe domain separator
    (SMHasher3 full-width collisions when seeds vary,
@@ -4188,7 +4188,7 @@ Material risks,
 - One maintainer.
 
 How meow would use it,
- from the measurements:
+from the measurements:
 
 - Dependency features:
    `default-features = false, features = ["std", "xxhash3_128"]`;
@@ -4204,10 +4204,10 @@ How meow would use it,
    reading limits throughput on this host ("S4 multi-core on one large input (weight 1)").
 
 Recommendation is not adoption:
- no product code,
- dependency,
- configuration,
- or decision record was changed.
+no product code,
+dependency,
+configuration,
+or decision record was changed.
 
 ## Questions for the user
 

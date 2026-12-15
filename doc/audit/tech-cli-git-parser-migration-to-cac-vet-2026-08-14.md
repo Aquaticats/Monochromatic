@@ -12,9 +12,9 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Status:
- superseded before external evidence collection.
- Lifecycle phase stopped at discovered.
- Started and last updated on 2026-08-14.
+superseded before external evidence collection.
+Lifecycle phase stopped at discovered.
+Started and last updated on 2026-08-14.
 
 The user narrowed the assessment to CAC only.
 The active report is
@@ -22,10 +22,10 @@ The active report is
 This broader-scope report is retained because its compatibility fingerprint includes external alternative discovery.
 
 Subject:
- cli-git parser migration to CAC.
+cli-git parser migration to CAC.
 
 Decision scope:
- assess whether CAC should replace any or all repository-owned parsers in
+assess whether CAC should replace any or all repository-owned parsers in
 `@monochromatic-dev/git-policy-cli`,
 including management-only and Git-region integration shapes.
 
@@ -35,13 +35,13 @@ Governing skill:
 - SHA-256 is `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `a0ef33c2a224a2928cec31b25feec57b9933af367edb6087660a0f485e96be05`.
+`a0ef33c2a224a2928cec31b25feec57b9933af367edb6087660a0f485e96be05`.
 
 Active audit owner:
- Pi session `01a00016-a9a0-747d-8174-191632f05b8e`.
+Pi session `01a00016-a9a0-747d-8174-191632f05b8e`.
 
 Prior compatible report:
- none found.
+none found.
 
 ## Context
 
@@ -250,41 +250,41 @@ No source class is saturated.
 ### Repository-owned cli-git parsers
 
 Discovery source:
- current repository manifest,
+current repository manifest,
 source,
 tests,
 history,
 and user request to assess replacement.
 
 Base category:
- repository-owned inspectable local technology.
+repository-owned inspectable local technology.
 
 Overlays:
- incumbent replacement,
+incumbent replacement,
 high-trust,
 human auditability,
 and multi-platform.
 
 Screening result:
- pending complete parity inventory and validation.
+pending complete parity inventory and validation.
 Keeping the incumbent remains a candidate.
 
 ### CAC
 
 Discovery source:
- user-named candidate.
+user-named candidate.
 
 Base category:
- pending confirmation as inspectable open-source local technology.
+pending confirmation as inspectable open-source local technology.
 
 Overlays:
- incumbent replacement,
+incumbent replacement,
 high-trust,
 human auditability,
 and multi-platform.
 
 Screening result:
- pending official registry,
+pending official registry,
 repository,
 license,
 provenance,
@@ -297,20 +297,20 @@ and runtime evidence.
 ### Incumbent repository checkpoint
 
 Candidate and revision:
- repository-owned parsers at
+repository-owned parsers at
 `54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
 
 Claim and relevance:
- the incumbent is not one generic parser boundary.
+the incumbent is not one generic parser boundary.
 The parser directory has twenty production TypeScript files and 3,953 physical lines,
 while management parsing is one closed subset.
 A migration must name which role it replaces before code-removal claims are meaningful.
 
 Gate:
- replacement parity and human auditability.
+replacement parity and human auditability.
 
 Status:
- pass for inspectability;
+pass for inspectability;
 validation remains pending.
 
 Primary evidence:

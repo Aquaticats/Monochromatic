@@ -38,25 +38,25 @@ repro '\D' --sweep | grep DIVERGE
 ```
 
 `\S` and `\W` behave identically.
- The positive classes `\d`,
- `\s`,
- `\w`,
- the
+The positive classes `\d`,
+`\s`,
+`\w`,
+the
 dot `.`,
- and negated character classes `[^0]`,
- `[^a]` are all correct.
+and negated character classes `[^0]`,
+`[^a]` are all correct.
 
 ## Observed behaviour
 
 `\D`,
- `\S`,
- `\W` each report `is_match("") == true`.
- On the empty input
+`\S`,
+`\W` each report `is_match("") == true`.
+On the empty input
 `is_match` returns the pattern's `empty_nullable` flag,
- so resharp has computed
+so resharp has computed
 these single-byte negated classes as nullable.
- Downstream,
- any pattern that
+Downstream,
+any pattern that
 suffixes one of them inherits the wrong nullability:
 
 ```sh
@@ -65,63 +65,63 @@ repro 'a*\D' --sweep | grep DIVERGE
 ```
 
 `a*\D` should require at least one non-digit byte,
- so it must not match `""` or
+so it must not match `""` or
 `"0"`.
- resharp matches both.
+resharp matches both.
 
 ## Expected behaviour
 
 `\D`,
- `\S`,
- `\W` each consume exactly one byte and are not nullable,
- matching the
+`\S`,
+`\W` each consume exactly one byte and are not nullable,
+matching the
 `regex` crate with `.unicode(false)` byte-for-byte on pure-ascii input.
 
 ## Root cause
 
 The negation is being lowered as a language complement rather than a byte-class
 negation,
- so the empty string (which is not a single `\w`,
- `\s`,
- or `\d`
+so the empty string (which is not a single `\w`,
+`\s`,
+or `\d`
 character) falls inside the negated language and makes the node nullable.
 
 The correct byte-negation lowering exists at
 `resharp-parser/src/lib.rs:205` (`ascii_perl_set_item`),
- which wraps the
+which wraps the
 positive ascii class in a negated bracketed class,
- but that path is only taken
+but that path is only taken
 when `ascii_perl_classes` is set,
- and `with_options`
+and `with_options`
 (`resharp-engine/src/lib.rs:921`) only sets that flag for
 `UnicodeMode::Javascript`.
- Ascii mode (`unicode = false`,
+Ascii mode (`unicode = false`,
 `ascii_perl_classes = false`) reaches a different lowering that produces the
 nullable result.
 
 The exact node-construction line is now pinned.
- `perl_class_node`
+`perl_class_node`
 (`resharp-parser/src/lib.rs:1276`) has three branches:
- `global_ascii_perl` (js)
+`global_ascii_perl` (js)
 negates with `resharp_algebra::neg_class(tb, pos)` (`:1309`,
- correct);
+correct);
 `global_unicode` (default/full) returns precomputed `non_word`/`non_digit`/
 `non_space` predicates (`:1322`/`:1334`/`:1346`,
- correct);
- and the final `else`
+correct);
+and the final `else`
 (ascii,
- both flags false) negates with `tb.mk_compl(pos)` (`:1373`),
- the regex
+both flags false) negates with `tb.mk_compl(pos)` (`:1373`),
+the regex
 language complement operator `~`,
- instead of `neg_class`.
- `~(\w)` is the set of
+instead of `neg_class`.
+`~(\w)` is the set of
 strings that are not a single word char,
- which includes the empty string and
+which includes the empty string and
 every non-word substring,
- so `is_match` is nullable and true everywhere.
- The
+so `is_match` is nullable and true everywhere.
+The
 one-line fix is to use `resharp_algebra::neg_class(tb, pos)` at `:1373`,
- matching
+matching
 the js branch at `:1309`.
 
 ## Impact on the campaign
@@ -129,8 +129,8 @@ the js branch at `:1309`.
 This single defect explains roughly all 108 distinct `DIVERGE` patterns found in
 the first 80k-pattern sweep after filtering to pure-ascii haystacks and removing
 anchors and resharp-only operators.
- Any generated pattern containing `\D`,
- `\S`,
+Any generated pattern containing `\D`,
+`\S`,
 or `\W` diverged from the `regex` crate for this reason.
 
 ## Notes

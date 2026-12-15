@@ -41,7 +41,7 @@ The original compatibility fingerprint is retained rather than reassigned to a d
    none found after lock acquisition.
 
 Fingerprint input (displayed with indentation;
- hashed after RFC 8785 canonicalization):
+hashed after RFC 8785 canonicalization):
 
 ```json
 {
@@ -81,12 +81,12 @@ No technology recommendation has been made.
 The user requested Laya migration with a design interview before implementation.
 See [the interview record](../planning/pi-auto-mode-laya.md).
 Source was cloned to inspect the user-named replacement,
- crossing the substantial-evaluation threshold.
+crossing the substantial-evaluation threshold.
 No third-party runtime,
- installation,
- model download,
- test,
- or benchmark has been executed.
+installation,
+model download,
+test,
+or benchmark has been executed.
 No production change is authorized until shared understanding is confirmed.
 
 ## Hard constraints
@@ -107,15 +107,15 @@ No production change is authorized until shared understanding is confirmed.
 
 Laya is an inspectable open-source local component candidate.
 Applicable overlays:
- incumbent replacement,
- high-trust execution,
- native model runtime,
+incumbent replacement,
+high-trust execution,
+native model runtime,
 and sensitive tool/session data.
 Multi-platform requirements await the interview.
 SaaS gates do not apply to a local runtime.
 Comparative discovery and scoring are outside the user's explicit Laya-only scope.
 Use a pass/fail feasibility and migration audit,
- with requirements still being established.
+with requirements still being established.
 No runtime has been promoted to validated status.
 
 ## Audit subject
@@ -123,50 +123,50 @@ No runtime has been promoted to validated status.
 ### Laya
 
 Discovery source:
- user-supplied <https://github.com/NandhaKishorM/laya>.
+user-supplied <https://github.com/NandhaKishorM/laya>.
 Clone:
- `/home/user/temp/agent/laya-auto-mode-2026-09-26`.
+`/home/user/temp/agent/laya-auto-mode-2026-09-26`.
 Revision:
- `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`.
+`4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`.
 Lifecycle:
- targeted source inspection in progress;
- all hard-gate outcomes remain pending.
+targeted source inspection in progress;
+all hard-gate outcomes remain pending.
 Both Python and TypeScript runtimes exist in this revision.
 No runtime or model artifact has yet been selected.
 
 ### Incumbent parity baseline
 
 Source:
- `package/pi-plugin/auto-mode`.
+`package/pi-plugin/auto-mode`.
 `src/evaluate.ts` resolves a provider model for flagged,
- unreused actions.
+unreused actions.
 `src/judge.ts` invokes the shared structured review transport.
 The migration must remove coding-plan calls from this path and its fallback handling.
 The static checks,
- exact approval reuse,
- and manual approval UI remain incumbent responsibilities,
+exact approval reuse,
+and manual approval UI remain incumbent responsibilities,
 not disposable behavior.
 The incumbent is not an alternative being evaluated for selection.
 
 ## Research scope
 
 Only inspect Laya's repository,
- published artifacts,
- model checkpoints,
- documentation,
- and issues.
+published artifacts,
+model checkpoints,
+documentation,
+and issues.
 The user excluded alternatives before any comparative external discovery ran.
 The planned comparative query schedule was discarded without execution.
 Incumbent inspection establishes migration responsibilities,
- not a keep-versus-replace recommendation.
+not a keep-versus-replace recommendation.
 
 ## Initial source evidence
 
 ### Instruction and state truncation
 
 Source:
- Laya revision named in the audit subject,
- `laya/common.py:127-146`.
+Laya revision named in the audit subject,
+`laya/common.py:127-146`.
 The question prefix and state have separate truncation paths:
 
 ```python
@@ -187,58 +187,58 @@ const st = truncateLeft ? stateIds.slice(Math.max(0, stateIds.length - room)) : 
 ```
 
 Decision relevance:
- copying the incumbent prompt into this API would not guarantee complete policy/context coverage.
+copying the incumbent prompt into this API would not guarantee complete policy/context coverage.
 Gate status:
- pending a consumer-side completeness boundary and evaluated schema.
+pending a consumer-side completeness boundary and evaluated schema.
 Runtime reproduction:
- not yet performed.
+not yet performed.
 
 ### Guard policy remains application-owned
 
 Upstream `docs/staged-adoption.md` explicitly separates typed decisions from execution permission.
 It calls for reviewed labels,
- held-out calibration,
- bounded promotion,
- and explicit review of high-impact actions.
+held-out calibration,
+bounded promotion,
+and explicit review of high-impact actions.
 This supports investigating a bounded classifier,
- not declaring it an authorization replacement.
+not declaring it an authorization replacement.
 
 ### Available runtime surfaces
 
 `laya-ts/package.json` declares version `0.1.0`,
- a `prepack` build,
+a `prepack` build,
 and optional `onnxruntime-node` and `onnxruntime-web` dependencies.
 `laya-ts/README.md` documents split encoder/head ONNX export and rejects free-string structured outputs.
 These are source/documentation findings,
- not package-provenance or execution validation.
+not package-provenance or execution validation.
 Native provenance,
- transitive dependencies,
- model revisions,
- tests,
- and serving behavior remain pending.
+transitive dependencies,
+model revisions,
+tests,
+and serving behavior remain pending.
 
 ## Local hardware probe
 
 Commands run from `/var/home/user/Monochromatic`:
 `uname --all`,
- `lscpu`,
- `free --bytes`,
- and `lspci -nn`.
+`lscpu`,
+`free --bytes`,
+and `lspci -nn`.
 Exit status: 0.
 Host:
- Linux x86_64,
- AMD Ryzen 7 8700F,
- 8 physical cores and 16 logical CPUs.
+Linux x86_64,
+AMD Ryzen 7 8700F,
+8 physical cores and 16 logical CPUs.
 Reported total RAM:
- 67,002,466,304 bytes.
+67,002,466,304 bytes.
 PCI GPU identification:
- AMD Navi 33,
- device `1002:7480`.
+AMD Navi 33,
+device `1002:7480`.
 These facts establish available hardware,
- not Laya performance or accelerator compatibility.
+not Laya performance or accelerator compatibility.
 No load test was run.
 Elapsed command timings were not captured;
- no timing claim is made.
+no timing claim is made.
 
 ## Required remaining evidence
 

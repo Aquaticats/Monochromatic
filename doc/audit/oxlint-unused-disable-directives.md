@@ -12,34 +12,34 @@ Current code must use the project-owned rule's honest types and effect contracts
 oxlint reports 301 unused oxlint-disable directives spread across 38 packages,
 out of 1442 directive occurrences total (about 21 percent unused).
 They are genuinely unused,
- not false positives:
- each one suppresses a rule that
+not false positives:
+each one suppresses a rule that
 reports nothing at that location.
 
 Roughly three-quarters target type-aware (tsgolint) rules that the adjacent code
 does not actually trigger,
- mostly `typescript/no-unsafe-type-assertion`,
+mostly `typescript/no-unsafe-type-assertion`,
 `typescript/prefer-readonly-parameter-types`,
- and the `typescript/no-unsafe-*` family.
+and the `typescript/no-unsafe-*` family.
 The non-type-aware remainder is about 75 to 80 occurrences across rules like
 `no-bitwise`,
- `import/no-namespace`,
- `no-await-in-loop`,
- and `no-magic-numbers`.
+`import/no-namespace`,
+`no-await-in-loop`,
+and `no-magic-numbers`.
 The directives are not careless:
- most carry thoughtful justification comments.
+most carry thoughtful justification comments.
 They are unnecessary because the rules are more lenient than the author assumed,
 the rule is turned off in config,
- or the directive sits on a callback parameter the
+or the directive sits on a callback parameter the
 rule exempts.
 
 This is a workspace-debt finding,
- not an oxlint bug.
+not an oxlint bug.
 oxlint's unused-directive reporting behaves correctly,
- including across the type-aware pass.
+including across the type-aware pass.
 
 All 301 were removed (see "Remediation (applied)" below);
- the findings here describe the
+the findings here describe the
 pre-remediation state.
 
 ## How they surface
@@ -47,34 +47,34 @@ pre-remediation state.
 `package/config/oxlint/src/index.ts:40` sets `reportUnusedDisableDirectives: 'warn'`,
 and `index.ts:39` sets `denyWarnings: true`.
 Together,
- every unused directive is a warning that `denyWarnings` promotes to a failure.
+every unused directive is a warning that `denyWarnings` promotes to a failure.
 
 The real per-package task confirms this.
 Running `mise run //package/module/es:lint:oxlint` reports 19 unused directives and ends with
 `ERROR task failed` (253 warnings,
- 0 errors,
- denied).
+0 errors,
+denied).
 So `mise run lint` is currently red on each package that owns unused directives.
 
 The schema at `node_modules/oxlint/configuration_schema.json:2925` notes that
 `reportUnusedDisableDirectives` is "Only supported in the root configuration file.
 "
 In practice it is active in normal per-package runs as well:
- the workspace has a single
+the workspace has a single
 `oxlint.config.ts` at the root,
- so oxlint treats it as the root config regardless of the
+so oxlint treats it as the root config regardless of the
 directory the lint runs from.
 This differs from `typeAware` (same options group,
- `index.ts:62` comment),
- which the mise
+`index.ts:62` comment),
+which the mise
 task template still passes explicitly as `--type-aware` (`mise.toml:222`).
 No CLI flag is needed for unused-directive reporting;
- the config value already takes effect.
+the config value already takes effect.
 
 ## Evidence the 301 are genuinely unused
 
 Three independent lines of evidence rule out the false-positive hypothesis,
- that
+that
 type-aware suppressions are flagged because the unused-check cannot see tsgolint diagnostics.
 
 1.  oxlint's own diagnostic text is `Unused oxlint-disable directive (no problems were reported).`
@@ -101,10 +101,10 @@ type-aware suppressions are flagged because the unused-check cannot see tsgolint
 ## Root-cause categories
 
 Canonical rule breakdown (type-aware rules marked TA,
- prefix variants merged).
+prefix variants merged).
 Counts are approximate;
- a single directive line can list several rules,
- and
+a single directive line can list several rules,
+and
 block disables span an `oxlint-disable` and an `oxlint-enable` line.
 
 ```text
@@ -174,7 +174,7 @@ The categories that explain them:
 `package/config/tofu` is an OpenTofu/Terraform package with `.tf` files plus a couple of
 root-level TypeScript scripts and no `mise.toml` and no `src/`.
 It has no per-package lint task,
- so `mise run //package/config/tofu:lint:oxlint` does nothing
+so `mise run //package/config/tofu:lint:oxlint` does nothing
 and its `fetch_ips.ts` directives surface only in a root-level whole-tree scan.
 This is the one place where a per-package task and a root scan disagree on the count.
 
@@ -194,7 +194,7 @@ mise run //package/module/es:lint:oxlint
 ## Remediation (applied)
 
 Removed across two commits,
- each verified behaviorally neutral by capturing the full set of
+each verified behaviorally neutral by capturing the full set of
 2352 real (non-unused) diagnostics before and after and confirming they are byte-identical:
 
 1.  `oxlint --fix` does not remove unused directives.
@@ -223,11 +223,11 @@ Removed across two commits,
      the rule is dropped from both the disable and its enable.
 
 After remediation,
- zero unused oxlint-disable directives remain across the workspace.
+zero unused oxlint-disable directives remain across the workspace.
 The affected packages still fail `mise run lint` on pre-existing warnings unrelated to
 directives (for example `typescript/prefer-readonly-parameter-types`,
- `require-unicode-regexp`,
+`require-unicode-regexp`,
 `typescript/consistent-type-exports`),
- which `denyWarnings` promotes to failures;
- clearing
+which `denyWarnings` promotes to failures;
+clearing
 those is separate work.

@@ -35,10 +35,10 @@ repro '\S+b'   62275f --hex   # also panics, in default/full/js/flags modes
 ```
 
 `.\W*b+` on `ba` is the cleanest trigger:
- default option mode,
- a two byte ascii
+default option mode,
+a two byte ascii
 input.
- The dotnet reference returns `no match` for it.
+The dotnet reference returns `no match` for it.
 
 A second independent trigger:
 
@@ -56,17 +56,17 @@ assertion `left != right` failed: correctness issue found
 ```
 
 For `\S+b` on `b'_` the assertion fires in the default,
- full,
- js,
- and flags
+full,
+js,
+and flags
 modes.
- In the hardened mode the same pattern and haystack instead produce an
+In the hardened mode the same pattern and haystack instead produce an
 `is_match` versus `find_all` disagreement (see BUG-3 class),
- and in ascii mode it
+and in ascii mode it
 produces a real cross-engine `DIVERGE` (`is_match` true in resharp,
- false in the
+false in the
 `regex` crate;
- see notes).
+see notes).
 
 ## Expected behaviour
 
@@ -85,65 +85,65 @@ matches.push(Match { start: 0, end: l_max_end });
 ```
 
 The reverse pass identified a candidate match start,
- but the forward scan from
+but the forward scan from
 that start returns `NO_MATCH` (`usize::MAX`,
- defined at `engine.rs:12`) for the
+defined at `engine.rs:12`) for the
 end.
- The forward and reverse views of the language disagree,
- so the sentinel
+The forward and reverse views of the language disagree,
+so the sentinel
 reaches the point where a `Match` end is required.
- The assertion catches it
+The assertion catches it
 here;
- the path in BUG-4 does not.
+the path in BUG-4 does not.
 
 ## Code quality
 
 `NO_MATCH` is an in-band sentinel,
- `usize::MAX` (`engine.rs:12`),
- threaded through
+`usize::MAX` (`engine.rs:12`),
+threaded through
 the same `usize` channel that carries real match ends.
- That is the root code smell:
+That is the root code smell:
 "no end" and "an end of 18446744073709551615" are indistinguishable by type,
- so the
+so the
 sentinel can be pushed into a `Match { end }` (BUG-4) or trip an assertion (here)
 instead of being unrepresentable.
- A `usize` for a value that is sometimes absent
+A `usize` for a value that is sometimes absent
 should be an `Option<usize>` or a dedicated two-variant enum,
- which would make
+which would make
 "sentinel reaches a Match" a compile error rather than a runtime abort.
 
 The guard chosen is also wrong for a library:
- `assert_ne!` aborts the process.
- A
+`assert_ne!` aborts the process.
+A
 regex engine that hits an internal inconsistency on user input should surface an
 `Error`,
- not abort the host.
- The `correctness issue found` message confirms the
+not abort the host.
+The `correctness issue found` message confirms the
 authors know the state is reachable-but-invalid;
- an assert documents the bug
+an assert documents the bug
 instead of handling it.
- The hardened path does not abort on the same input (it
+The hardened path does not abort on the same input (it
 returns a wrong-but-non-crashing answer,
- BUG-3 class),
- so the two paths disagree on
+BUG-3 class),
+so the two paths disagree on
 whether this state is fatal,
- which says neither has a principled handling of it.
+which says neither has a principled handling of it.
 
 ## Distinct triggers and the hardened divergence
 
 The default,
- full,
- js,
- flags,
- and unbounded configs all abort at `:960` on this
+full,
+js,
+flags,
+and unbounded configs all abort at `:960` on this
 pattern family;
- the directed sweep's `HARDPANIC_FA` oracle (default panics,
+the directed sweep's `HARDPANIC_FA` oracle (default panics,
 hardened does not) is this same assert:
- 43 to 46 distinct patterns where the
+43 to 46 distinct patterns where the
 default `find_all`/`is_match` aborts at `:960` while the hardened scan does not,
 for example `(c|\D+)bx*` on `ba`.
- So BUG-2 is not a stream-only or rare crash;
- it
+So BUG-2 is not a stream-only or rare crash;
+it
 is reachable from `find_all` on short ascii inputs across every non-hardened
 config.
 

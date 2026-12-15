@@ -27,11 +27,11 @@
 ## Context
 
 The package uses Gradle `9.5.1`,
- Kotlin JVM `2.4.0`,
- and Java `21` to produce a Detekt rules JAR.
+Kotlin JVM `2.4.0`,
+and Java `21` to produce a Detekt rules JAR.
 It has no publication plugin,
- Maven coordinates,
- or project version.
+Maven coordinates,
+or project version.
 The accepted extraction plan fixes the release coordinates as
 `cat.aquati.monochromatic:detekt-rules` and requires automatic publication when version metadata changes.
 
@@ -42,7 +42,7 @@ No local GPG secret key was found.
 Sonatype shut OSSRH down on 2025-06-30.
 The supported service boundary is now the Central Publisher Portal.
 Sonatype does not provide an official Gradle plugin,
- but documents community plugins and the Portal API.
+but documents community plugins and the Portal API.
 
 ## Decision context
 
@@ -69,7 +69,7 @@ There is no incumbent publisher.
 ### Frozen criteria
 
 No relative priority was specified,
- so each soft criterion has weight `1`.
+so each soft criterion has weight `1`.
 
 - Central Portal fit:
    direct support for bundle upload,
@@ -155,28 +155,28 @@ or recommended.
   `doc/planning/music-player-repository-extraction.md`.
 
 One taxonomy expansion round will cover `deployment bundle`,
- `Portal Publisher API`,
+`Portal Publisher API`,
 `OSSRH Staging API`,
- and `automatic publishing`.
+and `automatic publishing`.
 The schedule is then frozen.
 
 ### Query record
 
 The official Sonatype searches returned the Gradle community-plugin page,
 Portal API,
- bundle upload,
- requirements,
- token generation,
- GPG,
- and OSSRH sunset pages.
+bundle upload,
+requirements,
+token generation,
+GPG,
+and OSSRH sunset pages.
 They established the service boundary and discovered JReleaser,
- Nmcp,
- and Vanniktech among other community options.
+Nmcp,
+and Vanniktech among other community options.
 
 The plugin and repository searches returned current release pages and documentation for the three candidates.
 Exact versions,
- source revisions,
- and registry metadata remain to be confirmed from primary repositories and registries.
+source revisions,
+and registry metadata remain to be confirmed from primary repositories and registries.
 
 The repository search found no incumbent Maven publisher.
 It found fixed coordinates and release requirements in

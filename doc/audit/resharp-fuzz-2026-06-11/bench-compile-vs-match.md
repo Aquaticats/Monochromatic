@@ -32,12 +32,12 @@ Benchmarks settling the open questions on [ieviev/resharp#21][i21]:
    regex turns very slow with large `\w` patterns"
 
 Measured fresh at upstream main `c1b3b87` (v0.6.12 plus the merged PR #20 `find_all` fix,
- committed
+committed
 2026-06-11) against `regex` 1.12.4 (`regex-automata` 0.4.14),
- on x86-64 (AVX2) and Apple Silicon
+on x86-64 (AVX2) and Apple Silicon
 M1 (NEON).
- The decision-relevant conclusions,
- in order of weight:
+The decision-relevant conclusions,
+in order of weight:
 
 1.  ieviev's match-time claim is **confirmed strongly** at default config:
      the regex crate either
@@ -129,11 +129,11 @@ M1 (NEON).
 ## Head-to-head: the disputed pattern family
 
 `\w{n}` under full Unicode,
- fresh process per measurement,
- x86-64.
- Compile is
+fresh process per measurement,
+x86-64.
+Compile is
 `Regex::new`/`with_options`;
- match is over 8 MiB.
+match is over 8 MiB.
 
 <table>
   <thead>
@@ -158,32 +158,32 @@ M1 (NEON).
 </table>
 
 The two engines do not pay equivalent bills here,
- and the asymmetry matters.
- For n <= 26 the regex
+and the asymmetry matters.
+For n <= 26 the regex
 crate escapes the state space entirely:
- at default config (2 MiB lazy-DFA cache) it handles the
+at default config (2 MiB lazy-DFA cache) it handles the
 multilingual haystack in ~12 ms with no cold pass at all,
- and on 2.2 MiB of real Chinese text it
+and on 2.2 MiB of real Chinese text it
 runs `\w{26}` in 4.3 ms cold / 3.1 ms warm where resharp Full needs 188 ms compile plus an
 **18.5 s** first pass (identical 1 938 matches;
- even warm,
- resharp's 7.3 ms trails regex's
+even warm,
+resharp's 7.3 ms trails regex's
 3.1 ms).
- regex-automata's lazy DFA compresses the 256-byte alphabet into pattern-derived byte
+regex-automata's lazy DFA compresses the 256-byte alphabet into pattern-derived byte
 equivalence classes by default (`hybrid/dfa.rs`,
- `Config::byte_classes`),
- so input diversity does
+`Config::byte_classes`),
+so input diversity does
 not multiply its state space;
- resharp's lazy DFA reaches ~65 k states on the same input.
- The
+resharp's lazy DFA reaches ~65 k states on the same input.
+The
 regex crate's own collapse is a different phenomenon (cache thrash at n >= 100 under high match
 density,
- fixable with `dfa_size_limit`).
- So the 18-50 s is resharp implementation behavior with a
+fixable with `dfa_size_limit`).
+So the 18-50 s is resharp implementation behavior with a
 working existence proof that milliseconds are achievable on the same workload,
- not an inescapable
+not an inescapable
 state-space toll;
- resharp bills an eager compile-time proof for n <= 25 and defers an unbudgeted
+resharp bills an eager compile-time proof for n <= 25 and defers an unbudgeted
 determinization to first-match for n >= 26 on inputs that exercise the wide class.
 
 ## Environment
@@ -266,9 +266,9 @@ path dep, <code>diag</code> feature</td></tr>
 ## Compile time
 
 Fresh process,
- mean of 5 runs,
- x86-64.
- "REFUSED" = `CompiledTooBig`.
+mean of 5 runs,
+x86-64.
+"REFUSED" = `CompiledTooBig`.
 
 <table>
   <thead>
@@ -321,8 +321,8 @@ Fresh process,
 ### The cliff tracks class byte-width, not `\w`
 
 resharp Full compile,
- n = 24,
- x86-64:
+n = 24,
+x86-64:
 
 <table>
   <thead><tr><th>Class</th><th>Full</th><th>Default</th><th>Note</th></tr></thead>
@@ -342,17 +342,17 @@ wide regardless of mode</td></tr>
 
 The trigger is the number of distinct byte-sequences the class admits combined with the bounded
 repeat,
- not the `\w` spelling.
- `\p{L}` hits the cliff even in Default mode,
- confirming it is about
+not the `\w` spelling.
+`\p{L}` hits the cliff even in Default mode,
+confirming it is about
 class width rather than `UnicodeMode`.
 
 ## Match time
 
 Warm = median of passes 2-4;
- cold = pass 1.
- Counts agreed exactly between engines.
- `\w{500}` rows
+cold = pass 1.
+Counts agreed exactly between engines.
+`\w{500}` rows
 use regex-big (default refuses).
 
 ### Where both engines are fine (n <= 26)
@@ -369,8 +369,8 @@ use regex-big (default refuses).
 </table>
 
 Warm,
- the two engines are within 2x on every n <= 26 cell.
- The stories are in the cold column (the
+the two engines are within 2x on every n <= 26 cell.
+The stories are in the cold column (the
 `\w{26}` uni_mixed cell is 26 s) and below.
 
 ### Where the regex crate collapses (n >= 100): claim confirmed
@@ -388,28 +388,28 @@ Warm,
 </table>
 
 Steady-state (cold and warm within noise).
- The mechanism is lazy-DFA cache exhaustion:
- with
+The mechanism is lazy-DFA cache exhaustion:
+with
 `dfa_size_limit` raised to 256 MiB (`regex-bigdfa`),
- `\w{100}` on run1k drops from 3.64 s to
+`\w{100}` on run1k drops from 3.64 s to
 **24.9 ms** and `\w{500}` to **26.9 ms**,
- slightly faster than resharp.
- So the collapse is a
+slightly faster than resharp.
+So the collapse is a
 default-cache-budget artifact (fix:
- a non-default knob plus 256 MiB of cache),
- not anything
+a non-default knob plus 256 MiB of cache),
+not anything
 fundamental to byte-level engines.
 
 ### Where resharp's "compile only" breaks: first match on multilingual input
 
 resharp Full,
- `find_all` over 8 MiB `uni_mixed`.
- The regex column is default config;
- its
+`find_all` over 8 MiB `uni_mixed`.
+The regex column is default config;
+its
 `\w{100}` cell drops to ~25 ms under the `dfa_size_limit` knob from the previous section,
- so read
+so read
 that column as "regex out of the box",
- not "regex at its best":
+not "regex at its best":
 
 <table>
   <thead><tr><th>Pattern</th><th>compile</th><th>first pass</th><th>warm</th><th>regex (default) warm,
@@ -423,67 +423,67 @@ same haystack</th></tr></thead>
 </table>
 
 The bill that n <= 25 pays eagerly at compile time moves,
- for n >= 26,
- to the first `find_all` that
+for n >= 26,
+to the first `find_all` that
 feeds 3-4-byte word characters to the lazy right-to-left DFA,
- and grows ~20x there.
- ASCII-only
+and grows ~20x there.
+ASCII-only
 input never triggers it (`\w{26}` cold on ascii_long:
- 105 ms),
- making it a production landmine:
- a
+105 ms),
+making it a production landmine:
+a
 service that compiles and runs fine on English traffic stalls for half a minute on its first CJK
 document,
- holding the `Mutex<RegexInner>` that serializes lazy-DFA growth so concurrent callers
+holding the `Mutex<RegexInner>` that serializes lazy-DFA growth so concurrent callers
 queue behind it.
 
 **The cold cliff saturates** (it is a one-time automaton-construction tax,
- not throughput).
+not throughput).
 `\w{26}` Full first pass over `uni_mixed` at increasing size:
- 1 MiB 26.6 s,
- 2 MiB 27.4 s,
- 4 MiB
+1 MiB 26.6 s,
+2 MiB 27.4 s,
+4 MiB
 28.0 s,
- 8 MiB 28.0 s,
- 16 MiB 27.2 s.
- It is fully paid by ~1 MiB of multilingual input.
+8 MiB 28.0 s,
+16 MiB 27.2 s.
+It is fully paid by ~1 MiB of multilingual input.
 
 **The cliff reproduces on real multilingual text,
- not just the synthetic haystack.
+not just the synthetic haystack.
 ** `uni_mixed`
 samples CJK codepoints uniformly over the whole 0x4E00..0x9FFF block (20 992 distinct characters),
 a plausible worst case for state exploration,
- so the claim was tested against real prose:
- 2.2 MiB
+so the claim was tested against real prose:
+2.2 MiB
 of genuine Chinese (the Linux kernel's `Documentation/translations/zh_CN`,
- RST markup and all)
+RST markup and all)
 stalls `\w{26}` Full for **18.5 s** on the first pass (compile 188 ms,
- warm 7.3 ms,
- 1 938
+warm 7.3 ms,
+1 938
 matches).
- Real text's concentrated character distribution buys back about a third of the synthetic
+Real text's concentrated character distribution buys back about a third of the synthetic
 magnitude,
- not an order of magnitude.
- The regex crate at default config runs the identical
+not an order of magnitude.
+The regex crate at default config runs the identical
 pattern over the identical bytes in 4.3 ms cold / 3.1 ms warm,
- same match count.
+same match count.
 
 This is the crux of "adjust the upper limit of the left-to-right path":
- at these shapes the bounded
+at these shapes the bounded
 path is the **better** matcher (16.3 ms vs 25.2 ms warm on run1k at the n=25/26 boundary;
- **24 ms vs
+**24 ms vs
 27 s cold on multilingual**),
- and its BDFA is 2 states.
- Shrinking the path's reach so `\w{24}` skips
+and its BDFA is 2 states.
+Shrinking the path's reach so `\w{24}` skips
 it trades a visible 1.5 s compile for the hidden 27 s first-match cliff (measured directly below).
 
 ## Pricing the fix options
 
 Each option ieviev is weighing,
- measured by patching the scratch clone (patch applied,
- measured,
+measured by patching the scratch clone (patch applied,
+measured,
 reverted to `c1b3b87`;
- the clone is clean).
+the clone is clean).
 
 ### Option P1: skip the overlap-emptiness proof (`bounded_safe_find_all = false`)
 
@@ -502,18 +502,18 @@ uni_mixed</td><td>24 ms (accelerator on)</td><td><b>25.8 s</b> (accelerator off)
 </table>
 
 P1 confirms the proof **is** the entire compile cliff,
- and reveals the proof is not waste:
- when it
+and reveals the proof is not waste:
+when it
 succeeds it enables the bounded accelerator that makes `\w{24}` match in 24 ms instead of 25.8 s on
 multilingual input.
- Skipping it unconditionally drags the 27 s cold cliff down to n <= 25.
- So
+Skipping it unconditionally drags the 27 s cold cliff down to n <= 25.
+So
 "fall back to false on a budget" is not free;
- on the patterns where the proof would have succeeded,
+on the patterns where the proof would have succeeded,
 it forfeits the accelerator and inherits the first-match cliff.
- The real fix is making the
+The real fix is making the
 **normal-path lazy-DFA construction** not cost 27 s,
- which is what the accelerator is papering over.
+which is what the accelerator is papering over.
 
 ### Option P2: raise the `max_len <= 100` gate
 
@@ -532,7 +532,7 @@ Raising it to 200 (admitting `\w` up to n = 50 under Full):
 
 Raising the gate extends the bounded path's protection to larger n but moves the cliff to the new
 boundary at a proportionally higher cost (3.3 s at n = 50).
- The proof cost scales with the admitted
+The proof cost scales with the admitted
 repeat count.
 
 ### Option P3: cap the lazy-DFA cache (`max_dfa_capacity`)
@@ -552,32 +552,32 @@ Sweeping the cap against the `\w{26}` multilingual cold cliff:
 
 Capping the cache low enough to be fast converts the 30 s stall into a hard `CapacityExceeded`
 error:
- the rule cannot match wide-Unicode content at any cap small enough to be quick.
- The cap
+the rule cannot match wide-Unicode content at any cap small enough to be quick.
+The cap
 trades stall-time for capability,
- it does not buy a fast correct match.
+it does not buy a fast correct match.
 
 ### Option P4 (user-side): `UnicodeMode::Ascii`
 
 Not an engine change,
- but the cleanest mitigation when the consumer does not need Unicode word
+but the cleanest mitigation when the consumer does not need Unicode word
 characters:
- `\w{24}` compiles in 160 µs (vs 1.51 s),
- and the whole 268-rule secret corpus compiles
+`\w{24}` compiles in 160 µs (vs 1.51 s),
+and the whole 268-rule secret corpus compiles
 in **24.5 ms** (regex-ascii) / **77.6 ms** (resharp-ascii) vs 1.96 s / 5.85 s in Unicode mode.
- The
+The
 trade is semantics (ASCII `\w` does not match non-Latin word characters).
 
 ### Option P5: ahead-of-time compile and cache (`Regex::dump` / `load`)
 
 resharp's `serialize` feature ships `Regex::dump()` and `Regex::load()`,
- and `dump()` does not
+and `dump()` does not
 just serialize the compiled structures:
- it **eagerly precompiles the lazy DFAs**
+it **eagerly precompiles the lazy DFAs**
 (`precompile_ldfa`/`precompile_bdfa` in `dump.rs`) before encoding.
- That makes it an
+That makes it an
 ahead-of-time path that discharges both cliffs at consumption time.
- Measured on `\w{26}` Full:
+Measured on `\w{26}` Full:
 
 <table>
   <thead><tr><th>Step</th><th>cost</th><th>vs uncached</th></tr></thead>
@@ -592,14 +592,14 @@ ahead-of-time path that discharges both cliffs at consumption time.
 
 The dump cost equaling the first-match stall independently confirms the cliff is full
 determinization work,
- just relocated.
- For any consumer whose ruleset is fixed at release time (a
+just relocated.
+For any consumer whose ruleset is fixed at release time (a
 secret scanner,
- a linter),
- this converts "27-50 s in production on the first CJK document" into
+a linter),
+this converts "27-50 s in production on the first CJK document" into
 "31 s per wide-class pattern once in CI,
- ship the blob".
- Three catches:
+ship the blob".
+Three catches:
 
 - **The feature does not compile at c1b3b87.
   ** `load()`'s `Regex` initializer is missing five
@@ -619,25 +619,25 @@ secret scanner,
 
 `UnicodeMode::Full` with `.hardened(true)` does **not** avoid either cliff (compile `\w{24}` still
 1 753 ms;
- `\w{26}` multilingual cold still 28.7 s) and is much slower at match on adversarial
+`\w{26}` multilingual cold still 28.7 s) and is much slower at match on adversarial
 repeats (`\w{100}` adv499 warm:
- 1 720 ms vs 28 ms).
- Hardened is an O(N·S) match-time safety mode,
+1 720 ms vs 28 ms).
+Hardened is an O(N·S) match-time safety mode,
 orthogonal to the compile question.
 
 ## Realistic consumer corpus: betterleaks secret-scanning rules
 
 268 rules from [betterleaks][bl]'s default config (the dataset shipped with this repo's
 `forbidden-strings` scanner),
- resharp metacharacters escaped the way the port script does.
- Caveats:
+resharp metacharacters escaped the way the port script does.
+Caveats:
 these rules were ported defensively (no set algebra) because of past resharp fragility,
- so they
+so they
 exercise resharp only on regex-shaped patterns;
- and much of what a betterleaks rule **means**
+and much of what a betterleaks rule **means**
 (stopword/allowlist filters,
- `required` co-occurrence) is deliberately not in the regex,
- because
+`required` co-occurrence) is deliberately not in the regex,
+because
 mainstream engines cannot express conjunction and negation in one pattern.
 
 ### Compile, all 268 rules, 3 runs, x86-64
@@ -692,60 +692,60 @@ the other 133 ~0.3 ms (literal prefilter)</td></tr>
 </table>
 
 Two engine-level lessons:
- the regex crate's literal prefilter (Teddy/memmem) is worth ~40x on
+the regex crate's literal prefilter (Teddy/memmem) is worth ~40x on
 prefix-anchored secret rules and degrades sharply when the only literal is a suffix;
- resharp scans
+resharp scans
 every byte for every rule.
- The production scanner fronts both engines with aho-corasick,
- so the
+The production scanner fronts both engines with aho-corasick,
+so the
 engine only matters for residual non-prefilterable rules.
- For completeness,
- regex over its full 265
+For completeness,
+regex over its full 265
 accepted rules takes **85.8 s warm** on the same corpus,
- dominated by the
+dominated by the
 `(?i)[\w.-]{0,50}?keyword...` rules resharp refuses,
- which run ~100x slower than the rest combined
+which run ~100x slower than the rest combined
 under regex;
- neither engine handles that family well.
+neither engine handles that family well.
 
 ## End-to-end scanner: A / B / C over Monochromatic and the Linux kernel
 
 Four `forbidden-strings` variants on the same 259-rule ported ruleset,
- isolating engine choice at
+isolating engine choice at
 real-tree scale.
- A = production mixed routing (regex crate for plain rules,
- resharp only for the 4
+A = production mixed routing (regex crate for plain rules,
+resharp only for the 4
 `BASE&~(E)` set-algebra rules).
- B = regex crate as sole engine,
- with those 4 rules decomposed in
+B = regex crate as sole engine,
+with those 4 rules decomposed in
 user space (find base spans,
- drop any matching an excluded placeholder shape).
- C-Default = resharp
+drop any matching an excluded placeholder shape).
+C-Default = resharp
 as sole engine in its **default `UnicodeMode::Default`** (2-byte `\w`).
- C-Ascii = resharp as sole
+C-Ascii = resharp as sole
 engine in `UnicodeMode::Ascii` (1-byte `\w`),
- the semantically correct mode for ASCII secret
+the semantically correct mode for ASCII secret
 tokens.
- **Findings are identical across all four variants** at full scale on both trees,
+**Findings are identical across all four variants** at full scale on both trees,
 including C-Default:
- the kernel is not pure ASCII (94 files carry Cyrillic/Greek/Hebrew/Arabic,
+the kernel is not pure ASCII (94 files carry Cyrillic/Greek/Hebrew/Arabic,
 exactly the 2-byte range where Default's `\w` is wider than Ascii's),
- so those 94 files were also
+so those 94 files were also
 scanned head-to-head under C-Default vs C-Ascii;
- zero findings in both,
- identical.
+zero findings in both,
+identical.
 
 An earlier revision of this table double-charged B and C:
- the forced-engine load path compiled
+the forced-engine load path compiled
 every rule once for a compilability verdict and again for real,
- while production A compiled once
+while production A compiled once
 (and resharp has no second-compile interning discount;
- an identical in-process recompile of
+an identical in-process recompile of
 `[\w=\.-]{32,64}` costs 203 ms then 194 ms).
- The loader now reuses the verdict pass's compiles,
+The loader now reuses the verdict pass's compiles,
 and these are the corrected numbers (whole-process wall,
- median of 5/3 runs,
- rayon-parallel
+median of 5/3 runs,
+rayon-parallel
 compile on 16 hardware threads):
 
 <table>
@@ -764,17 +764,17 @@ Ascii)</th><th>C-Default (resharp, default config)</th></tr></thead>
 
 Ruleset compile parallelizes near-linearly (the same 259 rules under resharp Default in a bare
 rig:
- 17.0 s on 1 thread,
- 9.97 s on 2,
- 3.24 s on 8,
- 2.49 s on 16),
- so the table's cold starts are
+17.0 s on 1 thread,
+9.97 s on 2,
+3.24 s on 8,
+2.49 s on 16),
+so the table's cold starts are
 parallel numbers and a serial consumer pays the 1-thread row.
- There is no global-intern
+There is no global-intern
 serialization across concurrent compiles.
 
 **The headline gap is mostly Unicode mode,
- not engine.
+not engine.
 ** Decomposing the corrected cold start on
 the identical 259-rule ruleset:
 
@@ -825,15 +825,15 @@ the identical 259-rule ruleset:
 ## resharp-native features: what the compile budget buys
 
 Patterns the regex crate cannot express in one pattern,
- vs the decompositions a regex-crate user
+vs the decompositions a regex-crate user
 writes (multiple patterns + host logic).
- Compile for every feature pattern is 108-722 µs under
+Compile for every feature pattern is 108-722 µs under
 resharp Full (ASCII classes plus algebra;
- no wide-Unicode class),
- except the lookbehind case at
+no wide-Unicode class),
+except the lookbehind case at
 ~120 ms (it contains `\w`).
- So set algebra is cheap to compile;
- wide Unicode classes are what cost,
+So set algebra is cheap to compile;
+wide Unicode classes are what cost,
 with or without algebra.
 
 <table>
@@ -852,25 +852,25 @@ dense corpus</td><td>53 ms</td><td>23.3 ms</td><td>exact agreement (128 297 hits
 </table>
 
 A split decision on speed (literal-anchored:
- regex prefilter wins 2-4x;
- class-shaped with no
+regex prefilter wins 2-4x;
+class-shaped with no
 literal:
- the single resharp pattern wins),
- but the single pattern buys **semantics**:
- the
+the single resharp pattern wins),
+but the single pattern buys **semantics**:
+the
 password-policy decomposition is wrong (a line containing an 8-char token,
- a digit somewhere,
- and an
+a digit somewhere,
+and an
 uppercase somewhere is not a token satisfying the policy),
- and the stopword-negation rule needs no
+and the stopword-negation rule needs no
 host-side filter pass.
- That is the half of the betterleaks architecture (scanner-side filters,
+That is the half of the betterleaks architecture (scanner-side filters,
 `required` co-occurrence) that exists only because mainstream engines lack conjunction and negation.
 
 ## ARM (Apple M1, NEON paths)
 
 The structure is architecture-independent;
- absolute times ~20% faster than x86.
+absolute times ~20% faster than x86.
 
 <table>
   <thead><tr><th>Measurement</th><th>x86-64</th><th>Apple M1</th></tr></thead>
@@ -886,14 +886,14 @@ The structure is architecture-independent;
 </table>
 
 The same gate cliff,
- the same regex refusals,
- and the same multilingual first-match cliff reproduce
+the same regex refusals,
+and the same multilingual first-match cliff reproduce
 on NEON.
 
 ## What the data says about "how long is acceptable"
 
 Picking the number is the maintainer's call;
- no threshold is derivable from benchmarks alone.
+no threshold is derivable from benchmarks alone.
 What the measurements do pin down:
 
 1.  **The reference the ecosystem sets.
@@ -1052,61 +1052,61 @@ What the measurements do pin down:
 ## Reproduction
 
 The bench rig is a scratch crate at `/tmp/agent/w24-bench` (ephemeral):
- one `main.rs` with
+one `main.rs` with
 subcommands `gen` (LCG haystacks,
- seed `0x5eed_0001`),
- `compile`,
- `match`,
- `oneshot`,
+seed `0x5eed_0001`),
+`compile`,
+`match`,
+`oneshot`,
 `corpus-compile`,
- `corpus-compile-par` (threads sweep),
- `corpus-match`,
- `imatch`,
- the `lines*`
+`corpus-compile-par` (threads sweep),
+`corpus-match`,
+`imatch`,
+the `lines*`
 per-line classifiers,
- `find-filter`,
- and the P5 pair `dump`/`loadmatch`.
+`find-filter`,
+and the P5 pair `dump`/`loadmatch`.
 Engines map to `regex::bytes` builders (with `size_limit`/`dfa_size_limit`/`unicode` knobs) and
 `resharp::Regex::with_options` (the `resharp_opts` helper parses `-full`/`-default`/`-ascii`/`-js`,
 `-hardened`,
- `-unbounded`,
- `-dfaN`).
- Dependency:
- `resharp = { path = "<clone>/resharp-engine",
+`-unbounded`,
+`-dfaN`).
+Dependency:
+`resharp = { path = "<clone>/resharp-engine",
 features = ["diag", "serialize"] }` at `c1b3b87`,
- `regex = "1"` (1.12.4).
- Fix-option measurements
+`regex = "1"` (1.12.4).
+Fix-option measurements
 patched the clone's `resharp-engine/src/lib.rs` (P1:
- `bounded_safe_find_all = false`;
- P2:
+`bounded_safe_find_all = false`;
+P2:
 `max_len <= 200`),
- each reverted after measuring;
- the clone now carries exactly one deliberate
+each reverted after measuring;
+the clone now carries exactly one deliberate
 patch,
- the 15-line `dump.rs` round-trip fix that makes the `serialize` feature compile (P5).
+the 15-line `dump.rs` round-trip fix that makes the `serialize` feature compile (P5).
 The A/B/C scanner variants are git worktrees under
 `.cache/agent-worktrees/fs-{enhanced,B,C}` on branches `bench/fs-{enhanced-ruleset,B,C}`,
- differing
+differing
 by the `FS_FORCE_ENGINE` knob (`regex` / `resharp` / `resharp-ascii`) and a baked engine default;
 C-Default and C-Ascii are the same C binary,
- baked vs `FS_FORCE_ENGINE=resharp-ascii`.
- The
+baked vs `FS_FORCE_ENGINE=resharp-ascii`.
+The
 corrected A/B/C numbers are from the post-double-compile-fix binaries (A branch commit
 `0e7934e3`,
- B/C re-baked on top).
- The
+B/C re-baked on top).
+The
 betterleaks corpus regenerates from
 `package/cli/forbidden-strings/data/betterleaks-default-config.toml`.
- Linux kernel:
- depth-1 clone
+Linux kernel:
+depth-1 clone
 of torvalds/linux (88 k indexed files).
- Twain corpus:
- Gutenberg #74 + #76 doubled to 8 MiB.
- Real
+Twain corpus:
+Gutenberg #74 + #76 doubled to 8 MiB.
+Real
 Chinese corpus:
- the kernel clone's `Documentation/translations/zh_CN/**/*.rst` concatenated
+the kernel clone's `Documentation/translations/zh_CN/**/*.rst` concatenated
 (2.24 MB).
- Every
+Every
 timing is tab-separated under the rig's `results/` (x86) and `m1-results/` (ARM).
 
 [i21]: https://github.com/ieviev/resharp/issues/21

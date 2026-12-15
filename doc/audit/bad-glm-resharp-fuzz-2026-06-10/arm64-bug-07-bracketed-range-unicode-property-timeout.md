@@ -24,16 +24,16 @@ pattern (lossy): A-Z\p{L}5]8\x07,}\x1e...*,\x12\x01]_*
 ## Root cause
 
 Combines two known cost factors:
- the bracketed ASCII range `A-Z` and the
+the bracketed ASCII range `A-Z` and the
 Unicode property class `\p{L}` inside a character class structure.
- This
+This
 combines the bracketed-class cost (BUG-11/17 from 06-04,
- partially fixed)
+partially fixed)
 with the property-class cost (ARM64-BUG-1,
- not fixed).
- The two large
+not fixed).
+The two large
 minterm sets interact in the derivative construction,
- causing super-linear
+causing super-linear
 cost.
 
 ## Artifact

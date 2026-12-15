@@ -32,7 +32,7 @@
    no finalist ranking or adoption is selected.
 
 Fingerprint input,
- with sorted keys and set-valued arrays:
+with sorted keys and set-valued arrays:
 
 ```json
 {

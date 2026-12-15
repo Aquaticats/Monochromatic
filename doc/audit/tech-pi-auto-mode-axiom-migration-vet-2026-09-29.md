@@ -122,13 +122,13 @@ or reserved-scenario release follows from this choice.
 
 The incumbent approval writer appends `user-approve` after `ctx.ui.select` returns `Allow`.
 Pi RPC correlates UI responses with pending request IDs;
- correlation alone is not human origin.
+correlation alone is not human origin.
 The existing ask-user-question owner authenticates a detached helper channel with a per-request token
 and reads its answer workspace after editor completion.
 Its model-visible result contains answer/status/path data,
- not an original approval-scope witness.
+not an original approval-scope witness.
 These are inspected source paths,
- not completed new runtime qualification.
+not completed new runtime qualification.
 
 ## Existing helper return-path result
 

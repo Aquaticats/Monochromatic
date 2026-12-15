@@ -6,15 +6,15 @@
 > `@monochromatic-dev/cli-wg-allowedips` is now `@monochromatic-dev/wg-cli-allowedips`.
 
 Status:
- complete.
- Lifecycle phase is recommended.
- Started and last updated on 2026-07-28.
+complete.
+Lifecycle phase is recommended.
+Started and last updated on 2026-07-28.
 
 Subject:
- `wg-allowedips` CIDR library.
+`wg-allowedips` CIDR library.
 
 Decision scope:
- choose the CIDR parsing and subtraction dependency for `@monochromatic-dev/cli-wg-allowedips`.
+choose the CIDR parsing and subtraction dependency for `@monochromatic-dev/cli-wg-allowedips`.
 
 Governing skill:
 
@@ -22,13 +22,13 @@ Governing skill:
 - SHA-256 is `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `5463db7e7d141d35d67ed77a3f9b8ca8794e3dcccad51cd976bcc1f8d06e6e62`.
+`5463db7e7d141d35d67ed77a3f9b8ca8794e3dcccad51cd976bcc1f8d06e6e62`.
 
 Active audit owner:
- Pi session `019fa84d-b4f0-704e-9646-9e7e04230d16`.
+Pi session `019fa84d-b4f0-704e-9646-9e7e04230d16`.
 
 Prior compatible report:
- none found.
+none found.
 
 ## Context
 
@@ -47,8 +47,8 @@ The user explicitly prioritizes the least production code and no special-case ma
 Every package candidate is an inspectable open-source local technology.
 The incumbent dependency replacement overlay applies because `cidr-tools` is already selected by the plan.
 The multi-platform overlay applies because the Node CLI must behave deterministically on Linux,
- macOS,
- and
+macOS,
+and
 Windows.
 
 The high-trust overlay does not apply.
@@ -146,11 +146,11 @@ Run an uncapped repository search for:
 - subnet plus `subtract`.
 
 Inspect every matching plan,
- decision,
- audit,
- package manifest,
- catalog entry,
- and implementation.
+decision,
+audit,
+package manifest,
+catalog entry,
+and implementation.
 
 ### Expansion round
 
@@ -171,10 +171,10 @@ The page rule depends on new screening survivors rather than a stable total.
 
 The query `cidr ipv4 ipv6 subtract exclude merge` reported about 47,662 results.
 The first page discovered `cidr-tools`,
- `fast-cidr-tools`,
- `ip-num`,
- `ip-address`,
- and
+`fast-cidr-tools`,
+`ip-num`,
+`ip-address`,
+and
 `cidr-block`.
 The page from offset 100 added `ip.js`.
 The page from offset 200 added no survivor.
@@ -190,8 +190,8 @@ The query therefore met the two-page saturation rule.
 
 The query `subnet ipv6 typescript range` reported about 404,185 results.
 The first page repeated `ip-address`,
- `ip-num`,
- and `cidr-block`.
+`ip-num`,
+and `cidr-block`.
 The page from offset 100 added `@cldn/ip` and repeated `ip.js`.
 The pages from offsets 200 and 300 added no survivor.
 The query therefore met the two-page saturation rule.
@@ -199,8 +199,8 @@ The query therefore met the two-page saturation rule.
 ### Npm registry expansion round
 
 Candidate metadata added the terms `prefix`,
- `pool`,
- and `summarize`.
+`pool`,
+and `summarize`.
 The de-duplicated expansion query was `cidr prefix pool summarize`.
 It reported about 43,648 results.
 The first page contained only known candidates.
@@ -214,9 +214,9 @@ The query `cidr aggregate exclude language:JavaScript` returned no repository.
 The query `IP address subnet language:TypeScript` returned 26 repositories and was exhausted on its first
 page.
 It corroborated `ip-address` and `@cldn/ip` while adding only parser,
- matcher,
- application,
- or IPv4-only
+matcher,
+application,
+or IPv4-only
 projects.
 
 The expansion query `cidr prefix pool language:TypeScript` returned no repository.
@@ -246,10 +246,10 @@ No web-only result remained a screening survivor.
 
 The uncapped repository search found `cidr-tools` only in `doc/planning/wg-allowedips.md`.
 It found no `ip-address`,
- `ip-bigint`,
- CIDR-subtraction implementation,
- prior decision,
- or prior audit.
+`ip-bigint`,
+CIDR-subtraction implementation,
+prior decision,
+or prior audit.
 A separate address list in `package/config/tofu/hetzner.tf` was unrelated.
 
 ### Terminal discovery result
@@ -263,135 +263,135 @@ Later taxonomy terms will be recorded without adding queries.
 ### `cidr-tools`
 
 Discovery source:
- current plan plus npm,
- GitHub,
- and web results.
+current plan plus npm,
+GitHub,
+and web results.
 
 Screening result:
- validated finalist.
+validated finalist.
 Source,
- upstream,
- platform,
- published-artifact,
- and consumer checks passed.
+upstream,
+platform,
+published-artifact,
+and consumer checks passed.
 
 ### `fast-cidr-tools`
 
 Discovery source:
- npm and web results.
+npm and web results.
 
 Screening result:
- hard-gate failure during published consumer validation.
+hard-gate failure during published consumer validation.
 One exclusion covering multiple disjoint allowed intervals leaves one covered interval in the output.
 
 ### `@h3mantd/ip-kit`
 
 Discovery source:
- npm expansion and web results.
+npm expansion and web results.
 
 Screening result:
- validated finalist.
+validated finalist.
 The published artifact passed after the consumer added family partitioning and host-to-CIDR conversion.
 
 ### `ip-num`
 
 Discovery source:
- npm registry and web results.
+npm registry and web results.
 
 Screening result:
- hard-gate failure.
+hard-gate failure.
 Version 1.6.1 declares `preinstall: npx only-allow npm`,
- contrary to the frozen no-install-lifecycle
+contrary to the frozen no-install-lifecycle
 constraint.
 
 ### `ip-address`
 
 Discovery source:
- user nomination plus npm,
- GitHub,
- and web results.
+user nomination plus npm,
+GitHub,
+and web results.
 
 Screening result:
- exited for category mismatch after targeted source confirmation.
+exited for category mismatch after targeted source confirmation.
 Version 10.3.1 exports address parsers and helpers but no collection union,
- subtraction,
- or range-to-CIDR cover.
+subtraction,
+or range-to-CIDR cover.
 Replacing `cidr-tools` with it would add a project-owned set engine despite ready-to-use finalists.
 
 ### `cidr-block`
 
 Discovery source:
- npm and web results.
+npm and web results.
 
 Screening result:
- exited for category mismatch.
+exited for category mismatch.
 Its exhaustive published interface covers validation,
- bounds,
- overlap,
- splitting,
- and iteration but no
+bounds,
+overlap,
+splitting,
+and iteration but no
 collection union or subtraction.
 Using it would still require a separate set engine.
 
 ### `ip.js`
 
 Discovery source:
- npm and web results.
+npm and web results.
 
 Screening result:
- exited for category mismatch.
+exited for category mismatch.
 It converts one continuous range to a prefix cover but provides no collection union or subtraction.
 
 ### `@cldn/ip`
 
 Discovery source:
- npm,
- GitHub,
- and web results.
+npm,
+GitHub,
+and web results.
 
 Screening result:
- exited for category mismatch.
+exited for category mismatch.
 Its published interface covers address and subnet arithmetic plus collection merging but exposes no difference
 operation needed by this CLI.
 
 ### `ip-bigint`
 
 Discovery source:
- the current candidate's runtime graph and related-project list.
+the current candidate's runtime graph and related-project list.
 
 Screening result:
- exited for category mismatch.
+exited for category mismatch.
 It converts address strings and BigInts but does not implement set subtraction or CIDR-cover generation.
 
 ### Parser and matcher packages
 
 This group includes `ipaddr.js`,
- `ip-cidr`,
- `netip-ts`,
- `node-cidr`,
- and similar registry results.
+`ip-cidr`,
+`netip-ts`,
+`node-cidr`,
+and similar registry results.
 
 Screening result:
- exited for category mismatch.
+exited for category mismatch.
 Their published interfaces parse,
- normalize,
- test containment,
- or split one subnet.
+normalize,
+test containment,
+or split one subnet.
 They do not implement both union-minus-union and minimal CIDR-cover output.
 
 ### IPv4-only and aggregate-only packages
 
 This group includes `aggregate-cidr`,
- `cidr-lib`,
- and several overlap or matcher packages.
+`cidr-lib`,
+and several overlap or matcher packages.
 
 Screening result:
- failed the dual-stack or subtraction hard constraint.
+failed the dual-stack or subtraction hard constraint.
 
 ### Project-owned BigInt implementation
 
 Screening result:
- deferred by open-source precedence and the existing-tools rule.
+deferred by open-source precedence and the existing-tools rule.
 Ready-to-use serious alternatives survived discovery.
 
 ## Targeted evidence records
@@ -400,8 +400,8 @@ Ready-to-use serious alternatives survived discovery.
 
 All inspected licenses are compatible with the repository's LGPL-3.0 licensing requirement.
 No candidate repository contains a tracked native,
- Wasm,
- or prebuilt executable.
+Wasm,
+or prebuilt executable.
 The npm manifests contain no optional runtime dependency or downloaded artifact path.
 
 `cidr-tools` 12.1.3 is BSD-2-Clause.
@@ -410,11 +410,11 @@ The npm artifact has integrity
 Tag `12.1.3` resolves to commit `a3b61d005c34b8eb91333ea5e78788ae24491d0b`.
 The tag-triggered release workflow builds and publishes with npm trusted publishing.
 Its only runtime dependency is BSD-2-Clause `ip-bigint` 9.0.7,
- which has no runtime dependencies or lifecycle
+which has no runtime dependencies or lifecycle
 scripts.
 Evidence is the [registry record][cidr-registry],
- [release][cidr-release],
- and
+[release][cidr-release],
+and
 `.github/workflows/release.yaml:1-27` in clone `~/temp/agent/cidr-tools-2026-07-28`.
 Status is pass.
 
@@ -422,17 +422,17 @@ Status is pass.
 The npm artifact has integrity
 `sha512-WQNW+ynysAsI+O3YX2269Ff1wx6+xTyKrtLPN0TaZOf5ZZfFNPS59J0vmCrJbpno5z3vJ5sX4wUHpJL7avuHLg==`.
 The registry omits `gitHead`,
- but release commit
+but release commit
 `d37506e5fcacc7a04760bd9c1b8c924d877bbc39` has the exact 0.3.4 manifest and its trusted-publishing
 workflow run succeeded on 2025-11-07.
 The published `foxts ^4.1.0` range currently resolves to MIT `foxts` 4.6.0.
 That package installs MIT `fast-escape-html` and `fast-escape-regexp`,
- although the consumed
+although the consumed
 `foxts/fast-ip-version` subpath imports neither.
 None declares an install lifecycle.
 Evidence is the [registry record][fast-registry],
- [release commit][fast-release-commit],
- and
+[release commit][fast-release-commit],
+and
 `package.json` plus `.github/workflows/publish.yml:1-45` in clone
 `~/temp/agent/fast-cidr-tools-0.3.4`.
 Status is pass with a larger same-author audit surface.
@@ -441,8 +441,8 @@ Status is pass with a larger same-author audit surface.
 The npm artifact has integrity
 `sha512-oD9D9uHVkz/na6uYFcoQru/46WXlWMjkP8Pqy4xkb8wn8If0DNKEzVxRHvPmg6wSAufw40JF2lsz7Isl75zyWw==`.
 Registry `gitHead`,
- tag `v1.1.0`,
- and clone commit all resolve to
+tag `v1.1.0`,
+and clone commit all resolve to
 `cf077b0316ba484c5e357403e2aeb650b7b2695b`.
 Its tag workflow publishes with npm provenance and no install lifecycle.
 Evidence is the [registry record][ip-kit-registry] and `.github/workflows/publish-on-tag.yml:1-33` in clone
@@ -450,44 +450,44 @@ Evidence is the [registry record][ip-kit-registry] and `.github/workflows/publis
 Status is pass.
 
 `ip-num` 1.6.1 is MIT and has no runtime dependency,
- but its exact registry artifact and source commit
+but its exact registry artifact and source commit
 `d566df2b2725fb571e43890b3cb604486e68ceee` declare `preinstall: npx only-allow npm`.
 Evidence is the [registry record][ip-num-registry] and `package.json:16-18` in clone
 `~/temp/agent/ip-num-2026-07-28`.
 Status is hard-gate fail because installation executes a lifecycle command.
 
 `ip-address` 10.3.1 is MIT,
- dependency-free,
- and has integrity
+dependency-free,
+and has integrity
 `sha512-1e9d3kb97NHJTIJDZW9rKqW2h6+dFa50Dy0fpPSMQp2ADje5gvKsXmdiK6dwY5t76TaTt5+P5N1Y/LoToIxP6g==`.
 Registry `gitHead` is signed commit `be7e626c0d49fccb518899f520a3fb64ee189741`.
 Its release workflow uses trusted publishing.
 Version 10.3.1 fixes a high-severity leading-zero parser advisory affecting 10.3.0 and older.
 The advisory does not affect the evaluated version.
 Evidence is the [registry record][ip-address-registry],
- [security advisory][ip-address-advisory],
- and clone
+[security advisory][ip-address-advisory],
+and clone
 `~/temp/agent/ip-address-10.3.1`.
 Status is provenance and security pass,
- followed by category-fit exit.
+followed by category-fit exit.
 
 A GitHub Advisory Database query for each exact candidate and runtime dependency returned no advisory affecting
 the evaluated version on 2026-07-28.
 Repository advisory enumeration found only the four published `ip-address` advisories,
- all patched by 10.3.1.
+all patched by 10.3.1.
 
 ### Production source and interface fit
 
 `cidr-tools` directly parses inputs into separate IPv4 and IPv6 interval lists,
- coalesces each list,
- subtracts
+coalesces each list,
+subtracts
 coalesced exclusions,
- converts remaining intervals to minimal CIDRs,
- and emits IPv4 before IPv6.
+converts remaining intervals to minimal CIDRs,
+and emits IPv4 before IPv6.
 The consumed boundary is one call:
- `excludeCidr(allowed, disallowed)`.
+`excludeCidr(allowed, disallowed)`.
 The adjacent source excerpt is `export function excludeCidr(base, excl)`,
- followed by
+followed by
 `subtractSorted4` and `subtractSorted6` over merged intervals.
 Evidence is `index.ts:313-463` in clone `~/temp/agent/cidr-tools-2026-07-28` at commit
 `a3b61d005c34b8eb91333ea5e78788ae24491d0b`.
@@ -496,43 +496,43 @@ Status is pass.
 `fast-cidr-tools` directly provides `exclude(base, exclusions, sort)`.
 Passing `true` opts into numeric ordering.
 Its parser identifies a family merely by the presence of `:` or `.`,
- then converts the suffix with `BigInt`.
+then converts the suffix with `BigInt`.
 The adjacent source excerpts are `const version = fastIpVersion(cidr)` and
 `const bitmask = ... BigInt(splitted[1])`.
 Evidence is `src/parse.ts:7-29`,
- `src/merge.ts:42-148`,
- and `src/exclude.ts:8-137` in clone
+`src/merge.ts:42-148`,
+and `src/exclude.ts:8-137` in clone
 `~/temp/agent/fast-cidr-tools-0.3.4` at release commit
 `d37506e5fcacc7a04760bd9c1b8c924d877bbc39`.
 Status is operation-fit pass and validation-quality concern pending execution.
 
 `@h3mantd/ip-kit` normalizes one-family `RangeSet` instances,
- subtracts ranges,
- and converts each remaining
+subtracts ranges,
+and converts each remaining
 interval to a minimal CIDR cover.
 A consumer must partition both input lists by family,
- create up to four sets,
- subtract twice,
- concatenate,
- and
+create up to four sets,
+subtract twice,
+concatenate,
+and
 stringify.
 `CIDR.parse` uses `parseInt(parts[1], 10)`,
- so a suffix such as `24junk` is accepted as prefix 24 unless the
+so a suffix such as `24junk` is accepted as prefix 24 unless the
 consumer performs an exact prefix check.
 Evidence is `src/domain/rangeset.ts:21-168,227-280`,
- `src/domain/range.ts:92-137`,
- and
+`src/domain/range.ts:92-137`,
+and
 `src/domain/cidr.ts:21-45` in clone `~/temp/agent/ip-kit-2026-07-28` at commit
 `cf077b0316ba484c5e357403e2aeb650b7b2695b`.
 Status is operation-fit pass with orchestration and validation concerns pending execution.
 
 `ip-address` exports only `Address4`,
- `Address6`,
- `AddressError`,
- and IPv6 formatting helpers.
+`Address6`,
+`AddressError`,
+and IPv6 formatting helpers.
 An uncapped source search found no collection union,
- subtraction,
- or interval-to-CIDR operation.
+subtraction,
+or interval-to-CIDR operation.
 Its adjacent complete export excerpt is the seven-line `src/ip-address.ts`.
 Evidence is [that source file][ip-address-exports] in clone `~/temp/agent/ip-address-10.3.1` at signed commit
 `be7e626c0d49fccb518899f520a3fb64ee189741`.
@@ -541,7 +541,7 @@ The existing-tools rule prevents treating a project-owned interval engine as a f
 packages survive.
 
 `ip-num` exposes ranges and pools,
- but list subtraction would require combining its mutable pool and per-range
+but list subtraction would require combining its mutable pool and per-range
 `difference` operations.
 Its `Pool.aggregate()` recursively calls itself until stable.
 This broader interface does not rescue the install-lifecycle hard failure.
@@ -570,91 +570,91 @@ The first three candidates use strict TypeScript checking.
 The inspected runtime source has no native or Wasm boundary.
 An uncapped search found no fuzzing or mutation harness in any candidate.
 Suppression and debt-marker counts,
- excluding locks and generated documentation,
- were zero for `cidr-tools`,
+excluding locks and generated documentation,
+were zero for `cidr-tools`,
 one for `fast-cidr-tools`,
- zero for `ip-kit`,
- 19 for `ip-num`,
- and 22 for `ip-address`.
+zero for `ip-kit`,
+19 for `ip-num`,
+and 22 for `ip-address`.
 These counts describe audit surface and do not act as hard gates.
 
 `cidr-tools` has 404 lines of direct tests and `ip-bigint` has 102.
 The direct suite covers empty sets,
- full subtraction,
- partial subtraction,
- mixed families,
- minimization,
- ordering,
+full subtraction,
+partial subtraction,
+mixed families,
+minimization,
+ordering,
 host inputs,
- overlapping inputs,
- and prior unsorted-IPv6 regressions.
+overlapping inputs,
+and prior unsorted-IPv6 regressions.
 CI runs lint and tests on Node 22,
- 24,
- and 26 across Ubuntu,
- macOS,
- and Windows,
- plus Bun on all three systems.
+24,
+and 26 across Ubuntu,
+macOS,
+and Windows,
+plus Bun on all three systems.
 Evidence is `index.test.ts:15-87,398-404` and `.github/workflows/ci.yaml:1-29`.
 Status is strong relevant coverage with no fuzz or mutation evidence.
 
 `fast-cidr-tools` has 159 lines of tests.
 Its exclusion cases cover both families but are fewer,
- and its default expected output is deliberately unsorted.
+and its default expected output is deliberately unsorted.
 The suite contains one regression for the prior 128-bit IPv6 bug.
 CI runs only Node 22 on Ubuntu.
 Evidence is `test/index.test.ts:1-159`,
- `.node-version`,
- and
+`.node-version`,
+and
 `.github/workflows/publish.yml:1-45`.
 Status is weaker platform and invariant coverage.
 
 `@h3mantd/ip-kit` has 1,255 lines of tests.
 The range-set tests include example-based set laws,
- but IPv6 range-set coverage exercises construction and
+but IPv6 range-set coverage exercises construction and
 containment rather than IPv6 subtraction and conversion together.
 CI runs lint,
- type checking,
- tests,
- and build on Node 18,
- 20,
- and 22,
- only on Ubuntu.
+type checking,
+tests,
+and build on Node 18,
+20,
+and 22,
+only on Ubuntu.
 Evidence is `tests/domain/rangeset.test.ts:1-188`,
- `tests/domain/range-toCIDRs.test.ts:1-31`,
- and
+`tests/domain/range-toCIDRs.test.ts:1-31`,
+and
 `.github/workflows/ci.yml:1-38`.
 Status is broad unit coverage with a relevant dual-stack gap.
 
 ### Maintenance
 
 The audit queried all issues updated since 2025-07-28 when the count was at most 20,
- otherwise the ten most
+otherwise the ten most
 recently updated.
 It queried the ten most recently updated pull requests under the same rule.
 The GraphQL evidence,
- including author association,
- comments,
- reviews,
- and timeline actions,
- is stored under
+including author association,
+comments,
+reviews,
+and timeline actions,
+is stored under
 `~/temp/agent/*-maintenance-2026-07-28.json`.
 
 `cidr-tools` had four updated issues and three pull requests.
 All were inspected.
 The sole maintainer commented on every issue,
- closed three after fixes,
- and merged all three pull requests.
+closed three after fixes,
+and merged all three pull requests.
 The last 12 months contain 124 maintainer-authored commits,
- three Copilot commits,
- and multiple releases,
- including
+three Copilot commits,
+and multiple releases,
+including
 12.1.3 on 2026-07-28.
 Issue 30 remains open with a maintainer response;
- its shorthand parsing concern is mitigated at this CLI boundary
+its shorthand parsing concern is mitigated at this CLI boundary
 by strict `node:net` validation.
 Evidence includes [issue 30][cidr-issue-30] and [release 12.1.3][cidr-release].
 Status is active releases and responsive maintenance,
- concentrated in one maintainer.
+concentrated in one maintainer.
 
 `fast-cidr-tools` had one updated issue and two pull requests.
 All were inspected.
@@ -665,12 +665,12 @@ The earlier pull request for 128-bit IPv6 calculation documents a relevant corre
 one test.
 Evidence includes [pull request 7][fast-pr-7] and the [0.3.4 workflow run][fast-workflow-run].
 Status is responsive but low-volume,
- single-maintainer maintenance.
+single-maintainer maintenance.
 
 `@h3mantd/ip-kit` had no issue and two owner-authored pull requests.
 It had 22 owner-authored commits and releases 1.0.0,
- 1.0.1,
- and 1.1.0 during the period.
+1.0.1,
+and 1.1.0 during the period.
 No external maintenance sample exists.
 Evidence includes [release 1.1.0][ip-kit-release].
 Status is recent single-maintainer release activity with low public-tracker signal.
@@ -678,32 +678,32 @@ Status is recent single-maintainer release activity with low public-tracker sign
 `ip-num` had two updated issues and 24 pull requests.
 Both issues and the ten most recently updated pull requests were inspected.
 The last 12 months contain 56 maintainer commits and three external commits,
- with releases 1.6.0 and 1.6.1 on
+with releases 1.6.0 and 1.6.1 on
 2026-07-19.
 Three current external parser or range fixes remain open,
- including a correction to `RangedSet.isCidrAble()`.
+including a correction to `RangedSet.isCidrAble()`.
 Status is active,
- concentrated maintenance but excluded by the lifecycle gate.
+concentrated maintenance but excluded by the lifecycle gate.
 
 `ip-address` had 31 updated issues and 33 pull requests.
 The ten most recently updated of each were inspected.
 The last 12 months contain 45 owner commits and four external commits.
 Four releases on 2026-07-25 fixed four disclosed advisories and added GitHub Actions CI.
 Status is active,
- concentrated maintenance but category-mismatched for this decision.
+concentrated maintenance but category-mismatched for this decision.
 
 ## Hard-gate outcomes
 
 The validated finalists are `cidr-tools` 12.1.3 and `@h3mantd/ip-kit` 1.1.0.
 Both passed license,
- source availability,
- provenance,
- pure JavaScript or TypeScript runtime,
- artifact,
- install-lifecycle,
- platform,
- upstream-suite,
- and published-consumer gates.
+source availability,
+provenance,
+pure JavaScript or TypeScript runtime,
+artifact,
+install-lifecycle,
+platform,
+upstream-suite,
+and published-consumer gates.
 The hard constraints explicitly allow a candidate plus small project code.
 A deterministic text guard can complete parser validation without changing set semantics,
 so each finalist's parser limitations are scored under validation clarity rather than treated as arithmetic
@@ -715,9 +715,9 @@ hard gate.
 `ip-num` 1.6.1 fails the no-install-lifecycle hard constraint.
 `ip-address` 10.3.1 exits for category mismatch because it supplies no set engine.
 All parser-only,
- matcher-only,
- IPv4-only,
- and aggregate-only discovery exits remain excluded.
+matcher-only,
+IPv4-only,
+and aggregate-only discovery exits remain excluded.
 
 ## Execution manifests
 
@@ -730,43 +730,43 @@ Node 24 satisfies the Node 22-or-newer consumer requirement.
 Upstream CI evidence supplies the separately recorded platform matrices.
 
 Every container receives two CPUs,
- 2 GiB memory,
- 256 processes,
- 4,096 file descriptors,
- no ambient credentials,
- a read-only root,
- a 256 MiB temporary filesystem,
- all Linux capabilities dropped,
- and `no-new-privileges`.
+2 GiB memory,
+256 processes,
+4,096 file descriptors,
+no ambient credentials,
+a read-only root,
+a 256 MiB temporary filesystem,
+all Linux capabilities dropped,
+and `no-new-privileges`.
 Candidate source is mounted read-only and copied into a private `~/temp/agent/wg-cidr-validation` directory.
 A post-fetch size assertion enforces a 1 GiB scratch ceiling.
 The process tool owns a ten-minute command ceiling without an external `timeout` wrapper.
 
 Dependency fetch containers may contact the npm registry.
 All later test,
- build,
- and consumer containers use `--network=none`.
+build,
+and consumer containers use `--network=none`.
 Unexpected lifecycle execution,
- network access after fetch,
- a scratch-size breach,
- an undeclared subprocess,
- or a nonzero command stops that candidate.
+network access after fetch,
+a scratch-size breach,
+an undeclared subprocess,
+or a nonzero command stops that candidate.
 Scratch trees and stopped containers are deleted after logs and checksums are recorded.
 
 A pre-manifest environment probe ran `node --version`,
- `npm --version`,
- and `command -v` inside this image.
+`npm --version`,
+and `command -v` inside this image.
 It loaded no candidate code,
- mounted no repository,
- used no network,
- and wrote no persistent state.
+mounted no repository,
+used no network,
+and wrote no persistent state.
 All candidate execution starts after these manifests.
 
 ### `cidr-tools` upstream manifest
 
 Identity is `cidr-tools` 12.1.3 at commit
 `a3b61d005c34b8eb91333ea5e78788ae24491d0b`,
- plus runtime dependency `ip-bigint` 9.0.7 at commit
+plus runtime dependency `ip-bigint` 9.0.7 at commit
 `91be103d1e56c8ca49e7c1ad8ccb24e862d88154`.
 The source locks pin every fetched artifact by integrity.
 
@@ -776,37 +776,37 @@ The first network-disabled lint attempt then failed with exact diagnostic `spawn
 Source inspection found `eslint-silverwind.js:1` invoking
 `execFileSync('pnpm', ['exec', 'eslint', ...])`.
 This was a validation-environment omission,
- not a candidate result.
+not a candidate result.
 A second bounded fetch step persisted Corepack's pnpm 11.17.0 cache under `/work/.corepack`.
 A plain `pnpm` symlink to the Corepack binary did not dispatch by its symlink name.
 The second test attempt therefore failed with exact Corepack diagnostic
 `Unknown Syntax Error: Command not found` while receiving `exec eslint ...`.
 No candidate test had started.
 The next environment command used `corepack enable --install-directory /work/bin pnpm`,
- which created Corepack's actual pnpm shim.
+which created Corepack's actual pnpm shim.
 That allowed `eslint-silverwind` to invoke pnpm,
- but placing the manager cache under `/work` made ESLint scan Corepack's own files.
+but placing the manager cache under `/work` made ESLint scan Corepack's own files.
 The third attempt stopped on 26 lint errors under `/work/.corepack`;
- candidate source had not been linted.
+candidate source had not been linted.
 The final environment keeps the same inspected cache and shims in a separate private `/manager` mount,
- removes the two environment directories from `/work`,
- adds `/manager/bin` to `PATH`,
- and keeps networking disabled.
+removes the two environment directories from `/work`,
+adds `/manager/bin` to `PATH`,
+and keeps networking disabled.
 This prevents manager implementation files from entering the upstream lint root.
 `pnpm-workspace.yaml` sets `ignoreScripts: true`,
- so no package lifecycle can execute.
+so no package lifecycle can execute.
 Corepack fetches and invokes pnpm 11.17.0;
- pnpm reads the lock,
- writes `node_modules`,
- and contacts the npm registry.
+pnpm reads the lock,
+writes `node_modules`,
+and contacts the npm registry.
 Post-fetch inspection found `unrs-resolver` 1.12.2 declaring `node postinstall.js`.
 That script delegates native-package selection to `napi-postinstall`.
 The workspace-wide `ignoreScripts` policy suppressed it,
- as the zero-stderr install transcript confirms.
+as the zero-stderr install transcript confirms.
 The native resolver is a dev-only transitive of lint tooling and is not in the adopted runtime graph.
 
 With networking disabled,
- the complete relevant command path is:
+the complete relevant command path is:
 
 ```text
 # ~/temp/agent/cidr-tools-2026-07-28/Makefile
@@ -818,15 +818,15 @@ node_modules/.bin/tsdown
 
 The same four commands run for `ip-bigint`.
 ESLint loads the checked-in config;
- `tsgo` loads the pinned TypeScript native-preview executable;
- Vitest may spawn bounded worker processes and load its pinned native transform packages;
- tsdown loads its checked-in config and pinned bundler.
+`tsgo` loads the pinned TypeScript native-preview executable;
+Vitest may spawn bounded worker processes and load its pinned native transform packages;
+tsdown loads its checked-in config and pinned bundler.
 These native packages are development-only and execute only inside the container.
 The adopted runtime remains pure TypeScript-built JavaScript.
 Success requires zero lint or type findings,
- passing tests,
- successful build,
- and no network attempt.
+passing tests,
+successful build,
+and no network attempt.
 
 ### `fast-cidr-tools` upstream manifest
 
@@ -839,19 +839,19 @@ The fetch command is
 `corepack pnpm@10.18.0 install --frozen-lockfile --ignore-scripts`.
 The explicit flag prevents install lifecycle execution.
 Post-fetch inspection found three suppressed dev-only commands:
- `@swc/core` 1.13.5 declares `node postinstall.js`,
- `oxc-resolver` 11.8.0 declares `napi-postinstall oxc-resolver 11.8.0 check`,
- and `unrs-resolver` 1.11.1 declares `napi-postinstall unrs-resolver 1.11.1 check`.
+`@swc/core` 1.13.5 declares `node postinstall.js`,
+`oxc-resolver` 11.8.0 declares `napi-postinstall oxc-resolver 11.8.0 check`,
+and `unrs-resolver` 1.11.1 declares `napi-postinstall unrs-resolver 1.11.1 check`.
 The SWC script can invoke npm to fetch a Wasm fallback when its native binding is absent;
- it did not run.
+it did not run.
 A `resolve` package test fixture also contains an inert `lerna bootstrap` field,
- but that nested fixture is not an installable package boundary.
+but that nested fixture is not an installable package boundary.
 Corepack and pnpm perform the same bounded registry reads and `node_modules` writes described in the shared
 manifest.
 The zero-stderr install transcript confirms all lifecycle commands remained suppressed.
 
 With networking disabled,
- the command path is:
+the command path is:
 
 ```text
 # ~/temp/agent/fast-cidr-tools-0.3.4/.github/workflows/publish.yml
@@ -863,18 +863,18 @@ node_modules/.bin/mocha --require @swc-node/register test/index.test.ts
 An initial lint-before-build attempt failed because `benchmark.cts` imports the absent built artifact.
 The exact diagnostic was `Unable to resolve path to module ./dist/es/index.mjs`.
 The upstream workflow builds before lint,
- so the corrected command order matches `.github/workflows/publish.yml:31-35`.
+so the corrected command order matches `.github/workflows/publish.yml:31-35`.
 Mocha loads `@swc-node/register`,
- which loads the lock-pinned `@swc/core` Linux x64 prebuilt.
+which loads the lock-pinned `@swc/core` Linux x64 prebuilt.
 ESLint loads the project config.
 Bunchee loads Rollup,
- SWC,
- and its resolver plugins and writes `dist`.
+SWC,
+and its resolver plugins and writes `dist`.
 These are development-only native and plugin boundaries.
 Success requires zero lint findings,
- passing tests,
- successful build,
- and no network attempt.
+passing tests,
+successful build,
+and no network attempt.
 
 ### `@h3mantd/ip-kit` upstream manifest
 
@@ -884,26 +884,26 @@ Its npm lock pins the development graph by integrity.
 
 The fetch command is `npm ci --ignore-scripts`.
 Post-fetch inspection found esbuild 0.18.20 and 0.21.5 each declaring `node install.js`;
- the explicit flag suppressed both lifecycle commands.
+the explicit flag suppressed both lifecycle commands.
 The installed dev graph also contains lock-pinned Linux x64 esbuild and Rollup native files,
- one source-map Wasm module,
- and unused vendored macOS and Windows `term-size` executables.
+one source-map Wasm module,
+and unused vendored macOS and Windows `term-size` executables.
 The selected lint,
- type,
- test,
- and build paths can load esbuild,
- Rollup,
- and source-map.
+type,
+test,
+and build paths can load esbuild,
+Rollup,
+and source-map.
 They do not call the `term-size` package.
 Npm reads the lock,
- writes `node_modules`,
- and contacts the npm registry.
+writes `node_modules`,
+and contacts the npm registry.
 The install completed without lifecycle output,
- while npm reported 19 vulnerabilities in this development-only graph.
+while npm reported 19 vulnerabilities in this development-only graph.
 Runtime audit of the dependency-free published package remains separate.
 
 With networking disabled,
- the command path is:
+the command path is:
 
 ```text
 # ~/temp/agent/ip-kit-2026-07-28/package.json
@@ -914,32 +914,32 @@ node_modules/.bin/tsup src/index.ts --dts --format esm,cjs --clean --tsconfig ts
 ```
 
 Vitest and tsup load their lock-pinned esbuild Linux x64 prebuilt;
- Vitest may spawn bounded workers;
- tsup writes `dist`.
+Vitest may spawn bounded workers;
+tsup writes `dist`.
 The prebuilt is development-only.
 Success requires zero lint or type findings,
- passing tests,
- successful build,
- and no network attempt.
+passing tests,
+successful build,
+and no network attempt.
 
 ### Published consumer manifest
 
 A fresh disposable package installs exact `cidr-tools@12.1.3`,
- `fast-cidr-tools@0.3.4`,
- and `@h3mantd/ip-kit@1.1.0` with `npm install --ignore-scripts --save-exact`.
+`fast-cidr-tools@0.3.4`,
+and `@h3mantd/ip-kit@1.1.0` with `npm install --ignore-scripts --save-exact`.
 Post-fetch inspection resolved `cidr-tools` 12.1.3 with `ip-bigint` 9.0.7,
- `fast-cidr-tools` 0.3.4 with `foxts` 4.6.0 and its two dependencies,
- and `@h3mantd/ip-kit` 1.1.0.
+`fast-cidr-tools` 0.3.4 with `foxts` 4.6.0 and its two dependencies,
+and `@h3mantd/ip-kit` 1.1.0.
 Their lock integrities match the registry evidence.
 The inspected runtime graphs contain no install lifecycle,
- native code,
- Wasm,
- or subprocess call.
+native code,
+Wasm,
+or subprocess call.
 The expected network endpoint is the npm registry;
- expected writes are a lock and `node_modules` under the private fixture.
+expected writes are a lock and `node_modules` under the private fixture.
 
 After manifest and installed-tree inspection,
- a network-disabled container invokes:
+a network-disabled container invokes:
 
 ```text
 # ~/temp/agent/wg-cidr-consumer-validation.mjs
@@ -978,20 +978,20 @@ Success requires every assertion and exit status zero.
 The first `ip-kit` consumer attempt exposed that `RangeSet.fromCIDRs` rejects host literals with exact
 diagnostic `Invalid CIDR format: 192.0.2.1`.
 The corrected consumer adapter converts hosts to `/32` or `/128` before family partitioning,
- which is additional production orchestration attributable to this candidate.
+which is additional production orchestration attributable to this candidate.
 The corrected harness SHA-256 is
 `b03a47741353be79c5fb92506a094e58f7c955e80b34fcf37cd02f93e896c3d6`.
 It exercises five fixed vectors for dual-stack union,
- subtraction,
- minimization,
- complete subtraction,
- hosts,
- disjoint base intervals,
- and family ordering.
+subtraction,
+minimization,
+complete subtraction,
+hosts,
+disjoint base intervals,
+and family ordering.
 It also records six malformed-input parser outcomes.
 Candidate modules read only their package files and inputs,
- write only JSON to stdout,
- and spawn nothing.
+write only JSON to stdout,
+and spawn nothing.
 Each candidate succeeds only when every exact output equals the independently fixed expectation.
 
 ## Validation results
@@ -999,48 +999,48 @@ Each candidate succeeds only when every exact output equals the independently fi
 All local commands ran on Linux x86-64 in the recorded Node 24.18.0 container.
 Full transcripts and checksums are under `~/temp/agent/wg-cidr-validation/logs`.
 Dependency fetches used registry network access;
- every candidate test and consumer command used `--network=none`.
+every candidate test and consumer command used `--network=none`.
 No command exceeded its resource or scratch ceiling.
 
 ### `cidr-tools` and `ip-bigint`
 
 The two frozen installs completed in five seconds each,
- consumed 176,888 KiB and 176,716 KiB,
- and executed no lifecycle.
+consumed 176,888 KiB and 176,716 KiB,
+and executed no lifecycle.
 The final upstream commands each exited zero in eight seconds.
 `cidr-tools` passed lint and type checking,
- nine Vitest tests,
- and its Node 22 build.
+nine Vitest tests,
+and its Node 22 build.
 `ip-bigint` passed lint and type checking,
- one Vitest test,
- and its Node 22 build.
+one Vitest test,
+and its Node 22 build.
 The only stderr was ESLint's performance-only `ESLintPoorConcurrencyWarning`.
 Evidence is `proc_21-*.log` and `proc_22-*.log`.
 
 The exact `cidr-tools` and `ip-bigint` commits also have successful upstream checks for Node 22,
- 24,
- and
+24,
+and
 26 on Ubuntu,
- macOS,
- and Windows,
- plus Bun on all three systems.
+macOS,
+and Windows,
+plus Bun on all three systems.
 Evidence is [the 12.1.3 CI run][cidr-ci] and [the ip-bigint 9.0.7 CI run][ip-bigint-ci].
 No production source imports an operating-system,
- filesystem,
- process,
- worker,
- or network API.
+filesystem,
+process,
+worker,
+or network API.
 Platform status is pass with high confidence.
 
 The published `cidr-tools` package passed all five fixed consumer vectors.
 Its parser rejected trailing-junk,
- stacked,
- and missing-address prefixes.
+stacked,
+and missing-address prefixes.
 It accepted malformed IPv4 text and out-of-range prefixes,
- matching its documented rudimentary validation.
+matching its documented rudimentary validation.
 The planned `node:net` address check and explicit family prefix bound reject those accepted cases.
 Evidence is `proc_10-stdout.log`;
- status is consumer pass.
+status is consumer pass.
 
 The separately manifested specification-boundary probe composed `parseCidr` with `isIP` on the original address
 text and explicit family bounds.
@@ -1056,102 +1056,102 @@ Status is compensating validation boundary pass.
 The local `ip-bigint` build is byte-identical to its published JavaScript.
 The local `cidr-tools` build differs from the published JavaScript only in the bundler-generated local default
 identifier,
- `work_default` instead of `cidr_tools_default`,
- because the build directory basename differs.
+`work_default` instead of `cidr_tools_default`,
+because the build directory basename differs.
 The declarations are byte-identical and the executable export graph and bodies are otherwise identical.
 Source-to-artifact status is pass.
 
 The non-default coverage command `pnpm exec vitest --coverage` was omitted.
 It executes the same test files and changes only coverage accounting,
- so it cannot add a consumed code path.
+so it cannot add a consumed code path.
 Benchmarks and update or release commands were also omitted because they do not validate the consumed API.
 
 ### `@h3mantd/ip-kit`
 
 The frozen install completed in 49 seconds,
- consumed 143,248 KiB,
- and executed no lifecycle.
+consumed 143,248 KiB,
+and executed no lifecycle.
 Npm reported 19 advisories in the development graph;
- the published runtime package is dependency-free and its exact-version advisory query was empty.
+the published runtime package is dependency-free and its exact-version advisory query was empty.
 The upstream command exited zero in five seconds:
- lint and type checking passed,
- all 160 tests in 13 files passed,
- and ESM,
- CommonJS,
- and declarations built.
+lint and type checking passed,
+all 160 tests in 13 files passed,
+and ESM,
+CommonJS,
+and declarations built.
 Evidence is `proc_9-*.log`.
 
 The first published consumer attempt failed before set arithmetic because `RangeSet.fromCIDRs` rejects a host
 literal with `Invalid CIDR format: 192.0.2.1`.
 After the candidate adapter converted hosts to `/32` or `/128` and partitioned inputs by family,
- all five
+all five
 fixed vectors passed.
 Parser probes rejected malformed addresses,
- stacked suffixes,
- and out-of-range prefixes,
- but accepted
+stacked suffixes,
+and out-of-range prefixes,
+but accepted
 `192.0.2.1/24junk` as prefix 24.
 An exact-prefix consumer guard is therefore required.
 Evidence is `proc_12-stderr.log` and `proc_16-stdout.log`.
 Status is consumer pass with additional production orchestration.
 The parser defect,
- verified consumer guard,
- minimal upstream patch,
- and 161-test prototype are recorded in
+verified consumer guard,
+minimal upstream patch,
+and 161-test prototype are recorded in
 [the `ip-kit` troubleshooting report](../troubleshooting/ip-kit-trailing-prefix-text.md).
 
 The local ESM build is byte-identical to the published artifact.
 The exact commit's upstream Node 18,
- 20,
- and 22 Linux checks passed.
+20,
+and 22 Linux checks passed.
 No production source imports an operating-system,
- filesystem,
- process,
- worker,
- or network API;
- the consumed operations use language-defined BigInt arithmetic.
+filesystem,
+process,
+worker,
+or network API;
+the consumed operations use language-defined BigInt arithmetic.
 No macOS or Windows runner was locally available and upstream does not test those systems.
 Platform status is pass with medium confidence from the pure runtime boundary rather than direct runner evidence.
 
 The non-default `npm run test:coverage` command was omitted because it executes the same 13 test files and changes
 only coverage accounting.
 Watch mode,
- formatting,
- examples,
- changesets,
- and release commands cannot affect the consumed runtime operation and were omitted.
+formatting,
+examples,
+changesets,
+and release commands cannot affect the consumed runtime operation and were omitted.
 
 ### `fast-cidr-tools`
 
 The frozen install completed in five seconds,
- consumed 212,580 KiB,
- and executed no lifecycle.
+consumed 212,580 KiB,
+and executed no lifecycle.
 After matching upstream's build-before-lint order,
- build and all seven tests passed in four seconds.
+build and all seven tests passed in four seconds.
 Lint exited zero but reported four naming-convention warnings.
 The local ESM build is byte-identical to the published artifact.
 Evidence is `proc_15-*.log`.
 
 The published consumer failed the first set vector.
 For allowed `10.0.0.0/30` and `10.0.0.8/30` with disallowed `10.0.0.0/28`,
- exact subtraction is empty.
+exact subtraction is empty.
 Version 0.3.4 returned `10.0.0.8/30`.
 Evidence is `proc_11-stderr.log`.
 
 The source cause is `src/exclude.ts:111-127`.
 When an exclusion changes one base,
- the loop appends remainders,
- splices the current base,
- then unconditionally increments `index`.
+the loop appends remainders,
+splices the current base,
+then unconditionally increments `index`.
 That increment skips the next original base shifted into the removed slot.
 The defect is independent of input validation or output sorting and violates the exact union-minus-union hard
 constraint.
 Status is hard-gate fail;
- the candidate is not scored.
+the candidate is not scored.
 The root cause,
- minimal patch,
- upstream filing draft,
- and passing seven-group prototype are recorded in
+minimal patch,
+upstream filing draft,
+and passing seven-group prototype are recorded in
 [the `fast-cidr-tools` troubleshooting report](../troubleshooting/fast-cidr-tools-multiple-base-exclusion.md).
 
 ## Scoring and sensitivity

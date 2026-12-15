@@ -1,13 +1,13 @@
 # Targeted evidence: directory-watcher 3.2.1
 
 Status:
- targeted evidence for one candidate of the vet report
- `doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`;
- gathered by a Pi run on 2026-11-25;
- not reviewed,
- not approved by the owner,
- not a score,
- not a ranking and not a recommendation.
+targeted evidence for one candidate of the vet report
+`doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md`;
+gathered by a Pi run on 2026-11-25;
+not reviewed,
+not approved by the owner,
+not a score,
+not a ranking and not a recommendation.
 
 ## What this record covers
 

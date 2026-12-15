@@ -7,18 +7,18 @@
 
 Unsearched-surfaces workstream of the method audit
 (`doc/handover/deepmerge-ts-hardening.md`,
- section `Method audit`).
+section `Method audit`).
 Every earlier layer checked runtime values or result types under one tsconfig;
 this pass searched deepmerge-ts 8.0.2 for defects on the surfaces none of them reached:
 upstream's documentation,
- compiler variation,
- type-checker cost,
- packaging,
- and other runtimes.
+compiler variation,
+type-checker cost,
+packaging,
+and other runtimes.
 Each check has a positive control that shows it can fail (`Controls`).
 
 Target:
- the npm release 8.0.2,
+the npm release 8.0.2,
 with docs read at upstream `main` `17fc99cb`,
 whose `src/` and `README.md` are checksum-identical to the JSR release `@rebeccastevens/deepmerge` 8.0.2
 (compared against `https://jsr.io/@rebeccastevens/deepmerge/8.0.2_meta.json`).
@@ -167,8 +167,8 @@ const merged = deepmerge({ a: 1, list: [1] }, ...rest);
 ### Docs errors: snippets the declarations reject
 
 Each fails identically on TypeScript 4.7.4,
- 6.0.2,
- and 7.0.2 with `--strict --skipLibCheck false`:
+6.0.2,
+and 7.0.2 with `--strict --skipLibCheck false`:
 
 - `docs/deepmergeCustom.md` dates example and "Customizing the Meta Data" example write `DeepMergeLeaf<Ts>`;
    the declaration requires three type arguments (TS2314).
@@ -348,7 +348,7 @@ In `package/module/deepmerge-ts.fuzz/src/`:
    `surface-embargo.local.unit.test.ts`.
 
 Reproduction,
- from the package directory,
+from the package directory,
 with this repo mounted read-only at its host path and `dist/surface` writable:
 
 ```sh

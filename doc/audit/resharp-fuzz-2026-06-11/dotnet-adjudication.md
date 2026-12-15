@@ -2,13 +2,13 @@
 
 The rust crate and the C#/F# `resharp-dotnet` are both ieviev's implementations
 of RE#.
- Running every finding's minimal pattern through the dotnet reference
+Running every finding's minimal pattern through the dotnet reference
 (`Resharp.Regex(pat).Matches(input)` / `.IsMatch`,
- library built from
+library built from
 `~/Downloads/resharp-dotnet/src/Resharp`) reveals that the dotnet engine
 explicitly REJECTS several construct classes at compile time that the rust crate
 ACCEPTS and then mishandles.
- This splits the findings into two tiers.
+This splits the findings into two tiers.
 
 ## Raw results
 
@@ -50,7 +50,7 @@ The rust crate compiles every one of the REJECT rows successfully (no
 ### Tier 1: within the reference's supported subset (clean)
 
 The reference accepts the pattern;
- rust diverges from it (and from the verified
+rust diverges from it (and from the verified
 Lean ground truth):
 
 - bug-04,
@@ -86,11 +86,11 @@ Lean ground truth):
 ### Tier 2: outside the supported subset (rust accepts and mishandles)
 
 The reference REJECTS the pattern at compile (lookaround-in-union,
- nested
+nested
 lookarounds,
- anchor-in-complement,
- `\b`/`\B` away from word boundaries);
- rust
+anchor-in-complement,
+`\b`/`\B` away from word boundaries);
+rust
 accepts it and then crashes or miscomputes:
 
 - bug-11 -- rust accepts a lookaround-in-union pattern and PANICS at match time.
@@ -116,46 +116,46 @@ accepts it and then crashes or miscomputes:
 ## Does rust intend to reject these? (it is more permissive on purpose)
 
 rust carries the same rejection machinery dotnet does:
- `ensure_supported_rec`
+`ensure_supported_rec`
 (`resharp-engine/src/lib.rs:772`) with a `Compatibility::LookaroundUnion` path
 (`lib.rs:762`),
- and the algebra error literally reads "unsupported pattern:
- eg.
+and the algebra error literally reads "unsupported pattern:
+eg.
 lookaround,
- `\b`/`^`/`$` inside a complement `~(...)` or a star `*`"
+`\b`/`^`/`$` inside a complement `~(...)` or a star `*`"
 (`resharp-algebra/src/lib.rs:39`).
- But `ensure_supported_rec` deliberately
+But `ensure_supported_rec` deliberately
 ACCEPTS some lookaround-in-union patterns (returning `LookaroundUnion` rather than
 `UnsupportedPattern`) so rust supports a SUPERSET of the dotnet reference -- the
 comment at `lib.rs:803` says it distributes `(A|B)&C` "to unlock some patterns
 outside of RE# fragment".
- So rust does not merely fail to reject;
- it chooses to
+So rust does not merely fail to reject;
+it chooses to
 support these,
- and its guard passes the Tier 2 patterns (they compile with no
+and its guard passes the Tier 2 patterns (they compile with no
 `UnsupportedPattern`).
- The defect is therefore in rust's handling of patterns its
+The defect is therefore in rust's handling of patterns its
 OWN guard blessed:
- bug-11 panics,
- bug-12/bug-13 return wrong spans,
- for inputs
+bug-11 panics,
+bug-12/bug-13 return wrong spans,
+for inputs
 `ensure_supported_rec` deemed supported.
- dotnet's stricter rejection is the safer
+dotnet's stricter rejection is the safer
 alternative rust chose not to take.
 
 ## Consequence for the writeups
 
 Tier 1 are clean bugs against both the reference and the formalization.
- Tier 2
+Tier 2
 are real divergences too -- the Lean formalization defines a correct answer and
 rust returns a wrong one,
- and a compile-accepted-then-crashing pattern (bug-11)
+and a compile-accepted-then-crashing pattern (bug-11)
 is never acceptable -- but the honest framing is "rust accepts and mishandles
 patterns the reference engine rejects;
- the fix is most likely to reject them at
+the fix is most likely to reject them at
 compile (as dotnet does) rather than to compute them.
 " The crash findings are the
 load-bearing ones;
- bug-04 and bug-05 are clean,
- and bug-11 is a crash even though
+bug-04 and bug-05 are clean,
+and bug-11 is a crash even though
 its pattern is out-of-subset.

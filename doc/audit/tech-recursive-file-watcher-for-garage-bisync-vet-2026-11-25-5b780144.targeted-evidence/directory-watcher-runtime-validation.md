@@ -1,13 +1,13 @@
 # Runtime validation of directory-watcher 3.2.1
 
 Status:
- runtime validation of the vet report's only finalist,
- run by a Pi session on 2026-11-25;
- not reviewed,
- not approved by the owner,
- not final,
- not a score,
- not a ranking and not a recommendation.
+runtime validation of the vet report's only finalist,
+run by a Pi session on 2026-11-25;
+not reviewed,
+not approved by the owner,
+not final,
+not a score,
+not a ranking and not a recommendation.
 
 ## What this file is
 

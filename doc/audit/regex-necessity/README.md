@@ -6,10 +6,10 @@ Committed so the classification is reproducible from the repository instead of f
 machine's scratch directory.
 
 This directory is the audit's own tooling,
- not product code.
+not product code.
 It is excluded from the audit population:
- the harness parses patterns with patterns,
- so scanning it would report the instrument rather than the subject.
+the harness parses patterns with patterns,
+so scanning it would report the instrument rather than the subject.
 
 ## Layout
 
@@ -92,7 +92,7 @@ node evidence.mjs && node evidence2.mjs
 ## Inputs the harness expects in its work directory
 
 Two artifacts are produced by commands,
- not by the harness:
+not by the harness:
 
 - `tasks.txt`,
   a full `mise tasks ls --all` dump.

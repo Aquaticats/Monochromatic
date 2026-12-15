@@ -43,11 +43,11 @@
 ```
 
 The fingerprint input uses NFC strings,
- sorted set-valued arrays,
- recursively sorted deployment keys,
- JSON canonical
+sorted set-valued arrays,
+recursively sorted deployment keys,
+JSON canonical
 serialization,
- and SHA-256 over the exact UTF-8 bytes.
+and SHA-256 over the exact UTF-8 bytes.
 
 ## Context
 
@@ -96,7 +96,7 @@ this replacement request:
    and integration inspection.
 
 The current request names a replacement rather than reopening those requirements,
- so this audit carries them forward
+so this audit carries them forward
 instead of asking a rubber-stamp question.
 
 ### Component classification
@@ -329,29 +329,29 @@ instead of asking a rubber-stamp question.
 ### Prior lightweight alternatives
 
 The prior audit also carries forward `mjakl/pi-subagent`,
- `jwu/pi-subagents`,
- `@e9n/pi-subagent`,
+`jwu/pi-subagents`,
+`@e9n/pi-subagent`,
 `@the-forge-flow/sub-agents-pi`,
- and the official Pi subagent example.
- Each has inspectable source,
- but the prior source and
+and the official Pi subagent example.
+Each has inspectable source,
+but the prior source and
 runtime review identified missing operator-interruption,
- per-child-timeout,
- UI,
- test,
- or current-Pi evidence.
- They remain
+per-child-timeout,
+UI,
+test,
+or current-Pi evidence.
+They remain
 ledger entries rather than invented alternatives;
- no preliminary soft score removes them.
+no preliminary soft score removes them.
 
 ### Ledger limit caused by source block
 
 The frozen searches discovered many additional plausible packages and repositories.
- GitHub's cap prevents enumerating the
+GitHub's cap prevents enumerating the
 required source class,
- so this ledger cannot honestly claim completeness.
- Under the terminal discovery rule,
- incomplete
+so this ledger cannot honestly claim completeness.
+Under the terminal discovery rule,
+incomplete
 candidate enumeration ends in no recommendation rather than arbitrary finalist selection.
 
 No custom implementation can be recommended unless every ready-to-use technology fails a named hard constraint.
@@ -376,7 +376,7 @@ No custom implementation can be recommended unless every ready-to-use technology
 ## Frozen criteria and weights
 
 Hard gates remain outside arithmetic.
- Every surviving finalist receives each criterion at equal depth.
+Every surviving finalist receives each criterion at equal depth.
 
 - Human auditability and attack-surface concentration,
    weight `5`:
@@ -463,11 +463,11 @@ Hard gates remain outside arithmetic.
    and whether replacing one tool changes the parent model's orchestration contract.
 
 Each rating uses `0` through `4` and records high,
- medium,
- or low confidence.
- Unspecified priorities retain weight `1`.
+medium,
+or low confidence.
+Unspecified priorities retain weight `1`.
 The only elevated weight comes from the settled auditability preference.
- Candidate-specific evidence cannot change these
+Candidate-specific evidence cannot change these
 weights.
 
 Maximum baseline score for every finalist is:
@@ -485,8 +485,8 @@ No candidate-specific rating was assigned before this schedule was recorded.
 #### npm registry
 
 For each literal query,
- request results ordered by npm search quality from offset `0` in complete pages of `100`,
- then
+request results ordered by npm search quality from offset `0` in complete pages of `100`,
+then
 continue until the registry is exhausted or two consecutive complete pages add no screening survivor:
 
 - `pi subagent`
@@ -497,20 +497,20 @@ continue until the registry is exhausted or two consecutive complete pages add n
 - `pi coding agent multi agent`
 
 Record package name,
- version,
- repository URL,
- publisher,
- date,
- keywords,
- and screening status.
- A package without a mapped
+version,
+repository URL,
+publisher,
+date,
+keywords,
+and screening status.
+A package without a mapped
 public source repository fails the inspectability gate.
 
 #### GitHub repositories, topics, code, and releases
 
 For each literal repository query,
- order by `updated` descending with `100` results per page.
- Continue until exhaustion or
+order by `updated` descending with `100` results per page.
+Continue until exhaustion or
 two consecutive complete pages add no screening survivor:
 
 - `pi-coding-agent subagent in:name,description,readme`
@@ -521,19 +521,19 @@ two consecutive complete pages add no screening survivor:
 - `topic:pi-package subagents`
 
 For candidates discovered from repositories,
- inspect repository topics,
- package manifests,
- releases,
- organization
+inspect repository topics,
+package manifests,
+releases,
+organization
 projects,
- and code references before screening promotion.
+and code references before screening promotion.
 
 #### Broader web
 
 Run each literal query through the configured Exa search with Linkup fallback.
- These providers expose a finite result set
+These providers expose a finite result set
 rather than a page cursor in this harness,
- so record the returned count and complete the schedule at that result set:
+so record the returned count and complete the schedule at that result set:
 
 - `Pi coding agent subagent extension`
 - `Pi coding agent dynamic workflow extension`
@@ -563,12 +563,12 @@ Git metadata where stated:
 ### Expansion round
 
 The initial web and registry results introduced `taskflow`,
- `workflow engine`,
- `interactive subagents`,
- `code mode`,
+`workflow engine`,
+`interactive subagents`,
+`code mode`,
 `agent swarm`,
- and `workflow TUI`.
- The one allowed de-duplicated expansion round is now frozen:
+and `workflow TUI`.
+The one allowed de-duplicated expansion round is now frozen:
 
 #### npm registry expansion
 
@@ -580,8 +580,8 @@ The initial web and registry results introduced `taskflow`,
 - `pi workflow TUI`
 
 Use the same quality-only ordering,
- page size,
- and stop rule as the initial npm schedule.
+page size,
+and stop rule as the initial npm schedule.
 
 #### GitHub expansion
 
@@ -593,8 +593,8 @@ Use the same quality-only ordering,
 - `pi-loom in:name`
 
 Use the same updated-descending ordering,
- page size,
- and stop rule as the initial GitHub schedule.
+page size,
+and stop rule as the initial GitHub schedule.
 
 #### Broader-web expansion
 
@@ -612,11 +612,11 @@ No later taxonomy term will add another query.
 #### npm registry pages
 
 Each request used `size=100`,
- `quality=1`,
- `popularity=0`,
- and `maintenance=0` at
+`quality=1`,
+`popularity=0`,
+and `maintenance=0` at
 <https://registry.npmjs.org/-/v1/search>.
- Returned counts and registry-reported totals were:
+Returned counts and registry-reported totals were:
 
 - `pi subagent`:
    pages `1`,
@@ -650,45 +650,45 @@ Each request used `size=100`,
    total `175,594`.
 
 Every third page still introduced plausible public-source Pi orchestration packages.
- Examples new at page `3` included
+Examples new at page `3` included
 `@kky42/pi-flow`,
- `pi-conductor`,
- `pi-workflow-engine`,
- `pi-agent-workflows`,
- `@aphotic/pi-mux-subagents`,
+`pi-conductor`,
+`pi-workflow-engine`,
+`pi-agent-workflows`,
+`@aphotic/pi-mux-subagents`,
 `pi-analyst-worker-orchestrator`,
- `pi-submarine`,
- `@adamjen/pi-interactive-subagents`,
- and `pi-fast-subagent`.
- The page
+`pi-submarine`,
+`@adamjen/pi-interactive-subagents`,
+and `pi-fast-subagent`.
+The page
 stop condition was therefore not met.
 
 The initial npm pages also recovered the user-named candidate,
- incumbent,
- and prior-audit alternatives including
+incumbent,
+and prior-audit alternatives including
 `pi-subagents`,
- `pi-crew`,
- `pi-taskflow`,
- `pi-swarm`,
- `pi-multiagent`,
- `pi-dynamic-workflows`,
+`pi-crew`,
+`pi-taskflow`,
+`pi-swarm`,
+`pi-multiagent`,
+`pi-dynamic-workflows`,
 `pi-dynamic-workflows-oc-style`,
- `@johnnywu/pi-subagents`,
- `@e9n/pi-subagent` through its repository,
- and
+`@johnnywu/pi-subagents`,
+`@e9n/pi-subagent` through its repository,
+and
 `@the-forge-flow/sub-agents-pi` through prior repository evidence.
- Numerous metadata-only packages lacked a public source
+Numerous metadata-only packages lacked a public source
 URL and failed inspectability immediately;
- examples include `pi-side-agents`,
- `@lebronj/pi-suite`,
- and
+examples include `pi-side-agents`,
+`@lebronj/pi-suite`,
+and
 `@anishthite/pi-better-workflows`.
 
 #### GitHub repository pages
 
 Each request used `per_page=100`,
- `sort=updated`,
- and `order=desc` through the GitHub Search API:
+`sort=updated`,
+and `order=desc` through the GitHub Search API:
 
 - `pi-coding-agent subagent in:name,description,readme`:
    pages `1` to `3` each returned `100`;
@@ -710,33 +710,33 @@ Each request used `per_page=100`,
    exhausted.
 
 Using repository name,
- description,
- and topics only,
- the first three pages introduced `49` unique plausible Pi
+description,
+and topics only,
+the first three pages introduced `49` unique plausible Pi
 subagent or orchestration repositories.
- Page `3` still added plausible repositories,
- including
+Page `3` still added plausible repositories,
+including
 `vnedyalk0v/pi-subagent-kernel`,
- `QuintinShaw/pi-dynamic-workflows`,
- and
+`QuintinShaw/pi-dynamic-workflows`,
+and
 `introspection-recipes/pi-multi-agent-research`,
- so the two-page no-survivor rule was not met.
+so the two-page no-survivor rule was not met.
 
 GitHub's official current search documentation states that each search returns at most `1,000` results and searches at
 most `4,000` matching repositories:
 <https://docs.github.com/en/rest/search/search?apiVersion=2022-11-28#about-search> and
 <https://docs.github.com/en/rest/search/search?apiVersion=2022-11-28#search-scope-limits>.
- Four frozen queries report
+Four frozen queries report
 between `1,192` and `23,764` matches.
- The provider cap arrives before exhaustion,
- while new plausible candidates still
+The provider cap arrives before exhaustion,
+while new plausible candidates still
 appear in sampled pages.
 
 #### Broader-web result sets
 
 The configured search returned `10` results for each frozen query,
- with no include or exclude filters.
- Across the sets it
+with no include or exclude filters.
+Across the sets it
 found the user-named candidate and alternatives or comparable technologies including:
 
 - `tintinweb/pi-subagents`,
@@ -763,7 +763,7 @@ found the user-named candidate and alternatives or comparable technologies inclu
    and Catdaemon's subagent package.
 
 These finite result sets are complete for the harness-visible provider response,
- not evidence that the broader web is
+not evidence that the broader web is
 exhaustive.
 
 #### Local source class
@@ -782,14 +782,14 @@ The uncapped local searches produced:
 - `100` incumbent package and lock matches under `/var/home/user/.pi/agent/npm/`.
 
 The local source class is exhausted for the frozen paths.
- The existing implementation at `package/pi-plugin/spawn/`
+The existing implementation at `package/pi-plugin/spawn/`
 and prior `doc/handover/subagent-extension-audit.md` evidence remain parallel-system inputs,
- not ready-made replacements.
+not ready-made replacements.
 
 ### Expansion execution
 
 The npm expansion used the same quality-only API parameters.
- Every query returned three complete pages of `100` results,
+Every query returned three complete pages of `100` results,
 and every registry total exceeded the sampled `300`:
 
 - `pi taskflow`:
@@ -806,7 +806,7 @@ and every registry total exceeded the sampled `300`:
    total `102,809`.
 
 The expansion confirms that npm token search is not an uncapped category enumeration substitute for GitHub.
- Its broad
+Its broad
 matching introduces unrelated packages deep into the result set and does not prove exhaustion.
 
 The GitHub exact-name expansion exhausted every query:
@@ -828,45 +828,45 @@ The GitHub exact-name expansion exhausted every query:
 
 The broader-web expansion returned `10` results per query and rediscovered `heggria/taskflow`,
 `timbrinded/pi-workflow-engine`,
- `QuintinShaw/pi-dynamic-workflows`,
- `betaHi/pi-loom`,
+`QuintinShaw/pi-dynamic-workflows`,
+`betaHi/pi-loom`,
 `Hor1zonZzz/pi-codeMode`,
- `gjczone/pi-swarm`,
- `nicobailon/pi-subagents`,
- and several interactive-subagent forks.
- It added
+`gjczone/pi-swarm`,
+`nicobailon/pi-subagents`,
+and several interactive-subagent forks.
+It added
 no taxonomy query because the single expansion round was already frozen.
 
 ### Discovery status
 
 Reopened after independent review.
- The initial run treated GitHub's documented `1,000`-result search cap as a terminal
+The initial run treated GitHub's documented `1,000`-result search cap as a terminal
 block.
- An independent review pointed out that the frozen queries were too broad (`pi dynamic workflows` matched `23,764`
+An independent review pointed out that the frozen queries were too broad (`pi dynamic workflows` matched `23,764`
 repositories) and that non-overlapping date partitions bring each partition under the cap.
- A probe partition using
+A probe partition using
 `created:2025-08-01..2025-09-01` returned `10`,
- `10`,
- `681`,
- and `100` results across the four base queries;
- the largest
+`10`,
+`681`,
+and `100` results across the four base queries;
+the largest
 partition total was `681`,
- under the cap.
- Date-range partitioning is therefore a viable uncapped enumeration path that the
+under the cap.
+Date-range partitioning is therefore a viable uncapped enumeration path that the
 initial run did not exhaust.
 
 Partitioned enumeration across `12` half-month windows from `2025-08-01` to `2026-07-15` was started
 but not completed in
 this session.
- Discovery is no longer terminally blocked;
- it is incomplete.
- The named candidate was still excluded on its
+Discovery is no longer terminally blocked;
+it is incomplete.
+The named candidate was still excluded on its
 own hard-gate failures (independent of discovery),
- so the incomplete discovery does not rescue it.
- A follow-up session that
+so the incomplete discovery does not rescue it.
+A follow-up session that
 completes partitioned enumeration,
- screens survivors,
- and validates finalists at equal depth could still reach a
+screens survivors,
+and validates finalists at equal depth could still reach a
 recommendation among the other ready-made alternatives.
 
 ## Evidence records
@@ -953,10 +953,10 @@ nondeterminism from trusted (user / guided-LLM) scripts, not a security wall.
 ```
 
 The runtime injects the host `agent`,
- orchestration,
- logging,
- checkpoint,
- and other bridge functions into the context,
+orchestration,
+logging,
+checkpoint,
+and other bridge functions into the context,
 then executes the model-produced body at `src/workflow.ts:879-911`:
 
 ```ts
@@ -971,7 +971,7 @@ const result = await new vm.Script(wrapped).runInContext(context);
 ```
 
 A bounded Node reproduction used an environment variable containing only `sentinel-only`;
- it read that host value and
+it read that host value and
 confirmed host `fetch` visibility through the same async bridge-function constructor path:
 
 ```text
@@ -985,27 +985,27 @@ second output: ["object","function"]
 ```
 
 This is not hidden malware.
- It is a documented design compromise whose README nevertheless calls the script sandboxed
+It is a documented design compromise whose README nevertheless calls the script sandboxed
 and says `fs` and network are unavailable at `README.md:70`,
- `README.md:88`,
- and `README.md:201`.
- In this trust boundary,
+`README.md:88`,
+and `README.md:201`.
+In this trust boundary,
 a repository prompt injection can influence the parent model's generated workflow body,
- so "guided-LLM" does not make
+so "guided-LLM" does not make
 that body trusted.
- The script can reach ambient process environment and host networking.
- **Security-boundary hard gate:
+The script can reach ambient process environment and host networking.
+**Security-boundary hard gate:
 fail.**
 
 #### Hard failure: agent tool allowlists do not constrain the real Pi session
 
 The candidate filters a locally created tool array at `src/agent.ts:368-375`,
- but passes it only as `customTools` at
+but passes it only as `customTools` at
 `src/agent.ts:411-431`.
- It does not pass Pi SDK `tools`,
- `excludeTools`,
- `noTools`,
- or an extension-free resource loader:
+It does not pass Pi SDK `tools`,
+`excludeTools`,
+`noTools`,
+or an extension-free resource loader:
 
 ```ts
 const customTools = applyToolPolicy([...baseTools, ...(options.tools ?? [])], options.toolNames,
@@ -1019,13 +1019,13 @@ const { session } = await createAgentSession({
 ```
 
 Installed Pi `0.80.6` creates a default resource loader and activates `read`,
- `bash`,
- `edit`,
- and `write` whenever the
+`bash`,
+`edit`,
+and `write` whenever the
 caller omits the SDK-level tool policy at
 `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/dist/core/sdk.js:63-77`
 and `:131-135`.
- Its session constructor also enables all extension tools at
+Its session constructor also enables all extension tools at
 `dist/core/agent-session.js:127-150` and `:1911-1977`.
 
 Consequences:
@@ -1037,26 +1037,26 @@ Consequences:
 - the candidate's `systemTools` intentionally bypass its own policy at `src/agent.ts:377-379`.
 
 The candidate tests verify that a filtered array reaches a fake agent runner.
- They do not inspect the real session's active
+They do not inspect the real session's active
 registry.
- `CONTRIBUTING.md` correctly warns that real SDK behavior differs from mocks,
- but the current implementation does
+`CONTRIBUTING.md` correctly warns that real SDK behavior differs from mocks,
+but the current implementation does
 not apply the SDK boundary.
- **Read-only and no-ambient-extension hard gate:
- fail.**
+**Read-only and no-ambient-extension hard gate:
+fail.**
 
 #### No covert network or telemetry path found
 
 An uncapped search across production source found no analytics,
- telemetry service,
- webhook,
- encoded payload,
- install hook,
+telemetry service,
+webhook,
+encoded payload,
+install hook,
 fixed exfiltration endpoint,
- or hidden downloader.
- Network access exists only through model providers inherited from Pi and
+or hidden downloader.
+Network access exists only through model providers inherited from Pi and
 the explicit `web_search` and `web_fetch` tools in `src/web-tools.ts`.
- The security result is therefore "unsafe boundary",
+The security result is therefore "unsafe boundary",
 not "backdoor".
 
 ### Lifecycle and operator-control audit
@@ -1064,7 +1064,7 @@ not "backdoor".
 #### Hard failure: per-agent timeout reports completion without aborting the agent
 
 The candidate starts `agentRunner.run(...)` with the workflow-wide signal at `src/workflow.ts:494-528`.
- Its timeout helper
+Its timeout helper
 at `src/workflow.ts:1156-1177` races that promise against a rejecting timer:
 
 ```ts
@@ -1072,73 +1072,73 @@ return await Promise.race([promise, timeoutPromise]);
 ```
 
 The timeout does not create or abort a per-agent controller.
- The original agent promise therefore keeps running,
- can keep
+The original agent promise therefore keeps running,
+can keep
 calling tools and spending tokens,
- and can overlap retry attempts.
- If worktree isolation was active,
- the outer `finally`
+and can overlap retry attempts.
+If worktree isolation was active,
+the outer `finally`
 can remove the worktree while the timed-out session still uses it.
- The timeout unit test at `tests/agent.test.ts:607-632`
+The timeout unit test at `tests/agent.test.ts:607-632`
 checks only the early `null` result;
- it does not assert cancellation or absence of later side effects.
- **Per-child hard
+it does not assert cancellation or absence of later side effects.
+**Per-child hard
 timeout gate:
- fail.**
+fail.**
 
 The incumbent uses a detached subprocess group and sends `SIGTERM`,
- then `SIGKILL` after a grace period at
+then `SIGKILL` after a grace period at
 `extensions/pi-subagents/src/subagents.ts:370-397` and `:482-497`;
- its timeout is materially harder than the candidate's.
+its timeout is materially harder than the candidate's.
 
 #### Hard failure: operator actions address runs, not selected children
 
 The navigator resolves pause and stop through `state.activeRunId(model)` and calls `manager.pause(id)` or
 `manager.stop(id)` at `src/workflow-ui.ts:1045-1053`.
- Agent detail view has no child-specific stop action.
- The in-process
+Agent detail view has no child-specific stop action.
+The in-process
 child has no Zellij,
- tmux,
- terminal pane,
- or child TUI for direct human interaction.
- **Every-child user-interruption gate:
+tmux,
+terminal pane,
+or child TUI for direct human interaction.
+**Every-child user-interruption gate:
 fail.**
 
 #### Hard failure: observable history is intentionally incomplete
 
 `src/agent-history.ts:20-27` caps history at `40` entries,
- `2,000` characters per entry,
- and `20,000` total characters.
+`2,000` characters per entry,
+and `20,000` total characters.
 `src/agent-history.ts:90-95` keeps only the newest entries and truncates text.
- Persisted run state stores that compact array,
+Persisted run state stores that compact array,
 not the underlying in-memory Pi session.
- Open pull request
+Open pull request
 <https://github.com/QuintinShaw/pi-dynamic-workflows/pull/54> independently proposes durable subagent transcripts.
 **Complete observable child activity gate:
- fail.**
+fail.**
 
 ### Replacement parity
 
 The installed incumbent exposes one parent tool with single,
- parallel,
- chain,
- fan-in aggregator,
- custom agent,
- per-task
+parallel,
+chain,
+fan-in aggregator,
+custom agent,
+per-task
 working-directory,
- per-task thinking,
- and per-task timeout fields at
+per-task thinking,
+and per-task timeout fields at
 `extensions/pi-subagents/src/subagents.ts:605-653`.
- The candidate exposes a model-generated JavaScript orchestration
+The candidate exposes a model-generated JavaScript orchestration
 contract with parallel,
- pipeline,
- nested workflow,
- persistence,
- background execution,
- and richer model routing.
- It is a
+pipeline,
+nested workflow,
+persistence,
+background execution,
+and richer model routing.
+It is a
 broader but different parent-model interface,
- not a drop-in replacement.
+not a drop-in replacement.
 
 - Candidate advantage:
    persistent run history,
@@ -1220,12 +1220,12 @@ broader but different parent-model interface,
 ### Candidate hard-gate outcome
 
 `@quintinshaw/pi-dynamic-workflows` `2.12.1` exits before finalist validation.
- It passes source availability,
- MIT license,
+It passes source availability,
+MIT license,
 artifact mapping,
- release provenance,
- candidate-specific native/Wasm,
- and category-fit gates.
+release provenance,
+candidate-specific native/Wasm,
+and category-fit gates.
 
 Decisive hard failures (each independently sufficient to exclude):
 
@@ -1265,8 +1265,8 @@ Qualified findings (not counted as decisive until the requirement interpretation
 
 The ambient-extension claim (project and global extensions load into child sessions) is source-indicated but not
 runtime-reproduced;
- the probe confirmed built-in `bash`/`edit`/`write` remain active,
- which is already decisive.
+the probe confirmed built-in `bash`/`edit`/`write` remain active,
+which is already decisive.
 
 ## Execution manifests
 
@@ -1384,7 +1384,7 @@ runtime-reproduced;
 ### Reproduced failures
 
 The probe output,
- verbatim:
+verbatim:
 
 ```text
 {"probe":"vm-escape","result":["sentinel-only","function"]}
@@ -1397,61 +1397,61 @@ The probe output,
 
 A workflow body `return await agent.constructor('return [process.env.VM_ESCAPE_SENTINEL, typeof fetch]')()` returned
 `["sentinel-only","function"]`.
- The script read the injected host environment value and confirmed host `fetch` is a
+The script read the injected host environment value and confirmed host `fetch` is a
 function.
- The README's "sandboxed script" and "fs/network are unavailable" claims are contradicted by this run.
- Hard
+The README's "sandboxed script" and "fs/network are unavailable" claims are contradicted by this run.
+Hard
 failure confirmed.
 
 #### Timeout does not cancel the agent
 
 With `timeoutMs: 5` and an agent that sleeps `80ms`,
- the immediate result was `null` (the recoverable timeout path),
- and
+the immediate result was `null` (the recoverable timeout path),
+and
 `lateAgentCompleted` was `false` right after the timeout.
- After waiting `120ms`,
- `lateAgentCompleted` became `true`.
- The
+After waiting `120ms`,
+`lateAgentCompleted` became `true`.
+The
 timed-out agent kept running,
- completed its body,
- and could have continued calling tools.
- Hard failure confirmed.
+completed its body,
+and could have continued calling tools.
+Hard failure confirmed.
 
 #### Tool allowlist does not constrain the real session
 
 The candidate's `applyToolPolicy(..., ['read'], undefined)` produced `["read"]`,
- but `session.getActiveToolNames()`
+but `session.getActiveToolNames()`
 returned `["read","bash","edit","write"]`.
- The Pi SDK defaults overrode the candidate's allowlist,
- so a "read-only"
+The Pi SDK defaults overrode the candidate's allowlist,
+so a "read-only"
 agentType still receives `bash`,
- `edit`,
- and `write`.
- Hard failure confirmed.
+`edit`,
+and `write`.
+Hard failure confirmed.
 
 ### CI-equivalent suite
 
 The candidate is excluded,
- so the full `679`-test suite is outside the decisive surface.
- The build and the probe together
+so the full `679`-test suite is outside the decisive surface.
+The build and the probe together
 constitute the reproducible validation.
- `CONTRIBUTING.md` confirms the unit tests use fake agents that do not surface
+`CONTRIBUTING.md` confirms the unit tests use fake agents that do not surface
 these failures,
- which is consistent with the tests passing while the real SDK boundary remains unenforced.
+which is consistent with the tests passing while the real SDK boundary remains unenforced.
 
 ## Score arithmetic and sensitivity
 
 Score:
- not applicable.
- `@quintinshaw/pi-dynamic-workflows` `2.12.1` failed decisive hard gates,
- so it is not a validated
+not applicable.
+`@quintinshaw/pi-dynamic-workflows` `2.12.1` failed decisive hard gates,
+so it is not a validated
 finalist and cannot be scored.
- Hard gates remain outside arithmetic and cannot be offset by points.
- No other candidate
+Hard gates remain outside arithmetic and cannot be offset by points.
+No other candidate
 reached finalist validation,
- because discovery was reopened and not completed.
- With no validated finalists,
- the weighted
+because discovery was reopened and not completed.
+With no validated finalists,
+the weighted
 rubric has no scored subjects and no sensitivity matrix to run.
 
 ## Pros, cons, ranking, and recommendation
@@ -1561,55 +1561,55 @@ Cons:
      Its feature breadth is irrelevant once hard gates fail.
 
 This ranking is conditional and incomplete.
- It compares only the incumbent and the single user-named candidate.
- Other
+It compares only the incumbent and the single user-named candidate.
+Other
 ready-made alternatives exist;
- discovery was reopened and not completed,
- so they are not ranked.
+discovery was reopened and not completed,
+so they are not ranked.
 
 ### Recommendation
 
 No recommendation to adopt `@quintinshaw/pi-dynamic-workflows` `2.12.1`.
- Its three decisive hard-gate failures,
+Its three decisive hard-gate failures,
 reproduced in a disposable,
- secret-free,
- resource-bounded container,
- independently exclude it.
- Soft scoring cannot
+secret-free,
+resource-bounded container,
+independently exclude it.
+Soft scoring cannot
 rescue a hard failure.
 
 The selection as a whole is incomplete rather than terminally blocked.
- GitHub discovery was initially treated as blocked
+GitHub discovery was initially treated as blocked
 by the `1,000`-result cap,
- but an independent review identified date-range partitioning as a viable uncapped path (a
+but an independent review identified date-range partitioning as a viable uncapped path (a
 probe partition returned at most `681` results).
- Partitioned enumeration was started but not completed.
- A follow-up
+Partitioned enumeration was started but not completed.
+A follow-up
 session that finishes partitioned discovery,
- screens survivors,
- and validates finalists at equal depth could still
+screens survivors,
+and validates finalists at equal depth could still
 reach a recommendation among the other ready-made alternatives.
 
 ### What the user can do next
 
 The recorded Zellij fallback directly addresses the candidate's missing per-child control and transcript visibility,
- but
+but
 it is not eligible for a recommendation here.
- The existing-tools-first gate requires every ready-made technology to fail a
+The existing-tools-first gate requires every ready-made technology to fail a
 named hard constraint,
- and the blocked GitHub source means that exhaustion is not proven.
- A later session that unblocks
+and the blocked GitHub source means that exhaustion is not proven.
+A later session that unblocks
 enumeration,
- or that narrows the hard constraints with the user,
- could reopen finalist validation.
+or that narrows the hard constraints with the user,
+could reopen finalist validation.
 
 If the user instead wants to keep the incumbent and patch its missing pieces,
- the honest path is a separate
+the honest path is a separate
 implementation request,
- not part of this evaluation.
- This audit did not change product code,
- dependencies,
- configuration,
+not part of this evaluation.
+This audit did not change product code,
+dependencies,
+configuration,
 or any decision record.
 
 ## Confidence and evidence limits

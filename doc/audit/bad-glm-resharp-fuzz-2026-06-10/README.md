@@ -39,14 +39,14 @@
 
 Findings from a fresh coverage-guided plus directed-differential fuzz campaign
 against `ieviev/resharp` v0.6.12 (`3d4ddde`) on ARM64 (AArch64,
- NEON SIMD).
+NEON SIMD).
 This campaign re-tests the v0.6.12 release after the developer stated that all
 bugs from the 2026-06-04 campaign (BUG-1 through BUG-27) were fixed.
 
 ## Scope and method
 
 Three fuzz layers on ARM64,
- mirroring the 06-04 campaign's three-layer approach:
+mirroring the 06-04 campaign's three-layer approach:
 
 - **Pristine** (unmodified v0.6.12):
    coverage-guided `cargo-fuzz` over the
@@ -67,10 +67,10 @@ Three fuzz layers on ARM64,
   BUG-1's dominant crash into the rest of the surface.
 
 Auxiliary lanes:
- directed ARM64 correctness reproduction,
- Miri-instrumented
+directed ARM64 correctness reproduction,
+Miri-instrumented
 run on nosimd build,
- stream API test suite.
+stream API test suite.
 
 ## Root-cause bug index (10 confirmed)
 
@@ -233,45 +233,45 @@ run on nosimd build,
 ### Not yet fully tested on ARM64
 
 BUG-2,
- BUG-8,
- BUG-9 (compilable triggers),
- BUG-10,
- BUG-12,
- BUG-13,
+BUG-8,
+BUG-9 (compilable triggers),
+BUG-10,
+BUG-12,
+BUG-13,
 BUG-15,
- BUG-18,
- BUG-19,
- BUG-20,
- BUG-21,
- BUG-22,
- BUG-23,
- BUG-25.
+BUG-18,
+BUG-19,
+BUG-20,
+BUG-21,
+BUG-22,
+BUG-23,
+BUG-25.
 The `match_invariants` and `diff_regex` targets were stopped early due to
 throughput concerns;
- see "Throughput limitation" below.
+see "Throughput limitation" below.
 
 ## Throughput limitation
 
 The `match_invariants` and `diff_regex` targets were stopped before
 completing their 30-minute budget.
- The `diff_regex` target found the BUG-1
+The `diff_regex` target found the BUG-1
 crash quickly (18k runs in ~40s) but then aborted on that crash.
 The `match_invariants` target ran for ~15 minutes but spent most of its
 wall-clock time stuck on timeout inputs (each consuming the full 10s
 timeout).
- The root cause:
- the seed corpus for `match_invariants` was
+The root cause:
+the seed corpus for `match_invariants` was
 populated from `compile` corpus entries,
- which include many Unicode
+which include many Unicode
 property class patterns (`\P{L}}`,
- etc.) that are compile-time blowups
+etc.) that are compile-time blowups
 (ARM64-BUG-1).
- Each such seed consumes 10+ seconds under ASAN on ARM64,
+Each such seed consumes 10+ seconds under ASAN on ARM64,
 reducing effective fuzz throughput to a handful of inputs per minute.
 
 This is a setup defect,
- not an engine defect.
- A future campaign should:
+not an engine defect.
+A future campaign should:
 
 1.  Filter the `match_invariants` seed corpus to exclude known-timeout
     patterns before starting the fuzz run.
@@ -304,7 +304,7 @@ persistent podman volume at `/work/artifacts/`:
 ```
 
 Standalone ARM64 reproducer:
- `reproduce-arm64.sh`.
+`reproduce-arm64.sh`.
 
 ## Fuzz campaign statistics
 
@@ -336,9 +336,9 @@ Standalone ARM64 reproducer:
    0 failures
 
 Total distinct artifacts:
- 31 binary fuzz inputs + crash reproducers.
+31 binary fuzz inputs + crash reproducers.
 Total distinct root causes:
- 10 (4 new ARM64-specific,
- 1 BUG-1 regression
+10 (4 new ARM64-specific,
+1 BUG-1 regression
 from 06-04,
- 5 suppressed-not-fixed from 06-04).
+5 suppressed-not-fixed from 06-04).

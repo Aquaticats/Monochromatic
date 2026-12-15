@@ -10,10 +10,10 @@
 
 Scanned with Socket CLI v1.1.78 via `socket scan create --report`.
 Scan ID:
- `5a68fe36-d693-4717-bf65-7784d11a7b20`.
+`5a68fe36-d693-4717-bf65-7784d11a7b20`.
 Total packages:
- 629 (626 libraries,
- 3 frameworks).
+629 (626 libraries,
+3 frameworks).
 
 ### Critical findings
 
@@ -41,7 +41,7 @@ Total packages:
 ### Dependency chains for flagged packages
 
 **`picomatch@2.3.2`:
- transitive via stylelint (dev-only):
+transitive via stylelint (dev-only):
 **
 
 ```text
@@ -52,38 +52,38 @@ stylelint -> globby -> fast-glob -> micromatch
 Socket flags this as `potentialVulnerability` (medium behavioral risk) for ReDoS
 via user-supplied glob patterns with unconstrained regex complexity.
 This is a behavioral risk indicator,
- not a CVE.
+not a CVE.
 Two historical CVEs (CVE-2026-33671,
- CVE-2026-33672) are **fixed in 2.3.2**.
+CVE-2026-33672) are **fixed in 2.3.2**.
 
 Stylelint maintainers are actively discussing migration to `tinyglobby` or `fs.glob` (Node 22+)
 but have blocked it on a major release to avoid breaking the `globbyOptions` API.
 Two community PRs (stylelint/stylelint#8988,
- stylelint/stylelint#9118) were closed without merge.
+stylelint/stylelint#9118) were closed without merge.
 The discussion continues in stylelint/stylelint#8051 and stylelint/stylelint#8929.
 
 `picomatch@4.0.4` (used by tsdown,
- tinyglobby,
- rolldown,
- fdir) is a separate major version
+tinyglobby,
+rolldown,
+fdir) is a separate major version
 and was never affected by these CVEs.
 
 **`openai@6.33.0`:
- direct dep of `package/dev-script/inference-canary`:
+direct dep of `package/dev-script/inference-canary`:
 **
 Socket flags this as `potentialVulnerability` (medium behavioral risk).
 The `bin/cli` file defines a `migrate` subcommand that calls `spawnSync` to download and execute
 an unsigned tarball from GitHub (`stainless-api/migrate-ts`) via `npx -y`.
 No checksum,
- signature,
- or integrity verification.
+signature,
+or integrity verification.
 Risk:
- a compromised GitHub release or MITM could achieve arbitrary code execution.
+a compromised GitHub release or MITM could achieve arbitrary code execution.
 Mitigation:
- we never invoke `openai migrate`;
- the risk is limited to the binary existing
+we never invoke `openai migrate`;
+the risk is limited to the binary existing
 in `node_modules/.bin`.
- Dev-only dependency.
+Dev-only dependency.
 
 ### Informational findings
 
@@ -151,20 +151,20 @@ in `node_modules/.bin`.
 
 All 33 are transitive dependencies.
 Count reduced from 54 in the previous scan after removing remark-cli,
- gray-matter,
- and @npmcli/* transitive trees.
+gray-matter,
+and @npmcli/* transitive trees.
 
 **Note on behavioral categories:
 **
 The previous vlt-based scan reported behavioral indicators (dynamic code execution,
- shell access,
+shell access,
 network access,
- new collaborator publishing,
- trivial packages,
- copyleft licenses).
+new collaborator publishing,
+trivial packages,
+copyleft licenses).
 The Socket CLI alert export only includes policy-threshold alerts (maintenance,
- quality,
- supplyChainRisk).
+quality,
+supplyChainRisk).
 Behavioral indicators are visible on the Socket dashboard but not in the CSV export.
 
 ---
@@ -174,7 +174,7 @@ Behavioral indicators are visible on the Socket dashboard but not in the CSV exp
 ## Excluded from Auditing
 
 Dependencies excluded from full source code audit,
- with rationale.
+with rationale.
 
 ### Transitive / Unavoidable
 
@@ -420,7 +420,7 @@ Dependencies excluded from full source code audit,
 ## Audit Queue
 
 Remaining dependencies to audit,
- ordered by priority.
+ordered by priority.
 
 ### Tier 1: High Risk (server frameworks, untrusted input processing)
 

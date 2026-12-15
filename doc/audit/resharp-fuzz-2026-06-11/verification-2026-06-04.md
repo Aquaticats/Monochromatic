@@ -2,24 +2,24 @@
 
 Every 2026-06-04 reproducer was rerun against v0.6.12 (`3d4ddde`) with the
 `repro` harness (release,
- debug-assertions and overflow-checks on,
- matching the
+debug-assertions and overflow-checks on,
+matching the
 cargo-fuzz profile).
- Nothing is assumed fixed;
- each verdict cites the actual
+Nothing is assumed fixed;
+each verdict cites the actual
 v0.6.12 output.
- The developer's "all fixed,
- and some more" claim holds for most,
+The developer's "all fixed,
+and some more" claim holds for most,
 but several families are still live on new triggers.
- Two of those (bug-04 the
+Two of those (bug-04 the
 crash,
- bug-02 the phantom `find_anchored` match) reproduce on patterns the dotnet
+bug-02 the phantom `find_anchored` match) reproduce on patterns the dotnet
 reference accepts,
- so they alone refute "all fixed".
- The other live families
+so they alone refute "all fixed".
+The other live families
 (bug-07 / bug-08 / bug-10) reproduce only on patterns the dotnet reference
 rejects at compile;
- they are real rust-internal self-inconsistencies but out of
+they are real rust-internal self-inconsistencies but out of
 the supported subset (see `dotnet-adjudication.md` for the two-tier split).
 
 ## Fixed (verified correct on v0.6.12)
@@ -103,18 +103,18 @@ the supported subset (see `dotnet-adjudication.md` for the two-tier split).
 ## Still live (reproduced on v0.6.12 with new triggers)
 
 Two tiers,
- matching `dotnet-adjudication.md`.
- The IN-SUBSET entries reproduce on
+matching `dotnet-adjudication.md`.
+The IN-SUBSET entries reproduce on
 patterns the dotnet reference accepts;
- they refute "all 27 fixed" by themselves.
+they refute "all 27 fixed" by themselves.
 The OUT-OF-SUBSET entries reproduce only on patterns the dotnet reference rejects
 at compile (lookaround-in-union,
- anchor-in-complement);
- rust accepts and then
+anchor-in-complement);
+rust accepts and then
 miscomputes them,
- so they are genuine rust-internal self-inconsistencies but the
+so they are genuine rust-internal self-inconsistencies but the
 cleaner fix is to reject at compile (as dotnet does).
- Do not cite the
+Do not cite the
 out-of-subset entries as evidence that an in-subset fix regressed.
 
 - BUG-1 (re-entrancy guard panic):
@@ -203,11 +203,11 @@ out-of-subset entries as evidence that an in-subset fix regressed.
 ## Avoided by parser rejection (behaviour change, not an engine fix)
 
 These 06-04 patterns no longer compile;
- v0.6.12 rejects them rather than fixing
+v0.6.12 rejects them rather than fixing
 the engine path.
- The defect is avoided for the exact pattern but the capability
+The defect is avoided for the exact pattern but the capability
 is lost,
- and the underlying path may still be reachable by patterns that do
+and the underlying path may still be reachable by patterns that do
 compile.
 
 - BUG-4 (`~(_*$)`):

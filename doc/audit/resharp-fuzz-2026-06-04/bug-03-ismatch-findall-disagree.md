@@ -33,10 +33,10 @@ repro '(\z|(?=a)\w)' --sweep | grep INCONSIST
 ```
 
 Second independent trigger (found by the `match_invariants` target),
- opposite
+opposite
 direction is also possible;
- this one is `is_match` true,
- `find_all` empty:
+this one is `is_match` true,
+`find_all` empty:
 
 ```sh
 repro '\BU' 5569695c --hex   # haystack "Uii\" ; INCONSIST in default, full, hardened
@@ -45,49 +45,49 @@ repro '\BU' 5569695c --hex   # haystack "Uii\" ; INCONSIST in default, full, har
 ## Observed behaviour
 
 For `(\z|(?=a)\w)`:
- `is_match` is false but `find_all` returns one match.
- It
+`is_match` is false but `find_all` returns one match.
+It
 reproduces in the default,
- full,
- flags,
- and hardened modes (not ascii),
- on many
+full,
+flags,
+and hardened modes (not ascii),
+on many
 haystacks including `0`,
- a single space,
- a tab,
- a newline,
- and `HELLO`.
+a single space,
+a tab,
+a newline,
+and `HELLO`.
 
 For `\BU` on `Uii\`:
- `is_match` is true but `find_all` returns zero matches,
- in
+`is_match` is true but `find_all` returns zero matches,
+in
 the default,
- full,
- and hardened modes.
+full,
+and hardened modes.
 
 ## Expected behaviour
 
 `is_match(h)` must equal `!find_all(h).is_empty()` for every pattern and
 haystack.
- This is one of the invariants the in-tree `match_invariants` fuzz
+This is one of the invariants the in-tree `match_invariants` fuzz
 target asserts.
 
 ## Root cause
 
 Not fully traced.
- `is_match` (`resharp-engine/src/lib.rs:1861`) has several
+`is_match` (`resharp-engine/src/lib.rs:1861`) has several
 fast-path early returns keyed on `fwd_begin_anchored`,
- `rev_end_anchored`,
+`rev_end_anchored`,
 `has_bounded`,
- and the selected prefix,
- while `find_all` dispatches through a
+and the selected prefix,
+while `find_all` dispatches through a
 different set of paths (`compute_find_all`).
- Both triggers involve a zero-width
+Both triggers involve a zero-width
 or anchor-adjacent branch in an alternation (`\z` end anchor with a lookahead,
 or `\B` non-word-boundary),
- which is exactly where the two entry points choose
+which is exactly where the two entry points choose
 different specialised scans.
- The minimal forms point at the anchor-or-lookahead
+The minimal forms point at the anchor-or-lookahead
 branch of the `is_match` fast path returning the wrong answer.
 
 ## Distinct triggers

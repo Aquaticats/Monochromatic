@@ -39,10 +39,10 @@ repro '.*(.+)*.+' ''
 ```
 
 It panics even with an empty haystack,
- which proves the panic is at compile
+which proves the panic is at compile
 time (all of `is_match`,
- `find_all`,
- `find_anchored` short-circuit on an empty
+`find_all`,
+`find_anchored` short-circuit on an empty
 input before any scan).
 
 ## Observed behaviour
@@ -58,13 +58,13 @@ same class of panic for intersection-rewrite re-entrancy.
 ## Expected behaviour
 
 Construction either succeeds or returns a typed `Err`.
- It must not panic and
+It must not panic and
 must not silently skip a rewrite.
 
 ## Root cause
 
 `resharp-algebra/src/lib.rs`,
- `attempt_rw_union_2`:
+`attempt_rw_union_2`:
 
 ```rust
 //! The guard added around the union rewrite,
@@ -89,13 +89,13 @@ fn attempt_rw_union_2(&mut self, left: NodeId, right: NodeId) -> Option<NodeId> 
 
 `rw_active.insert` returns false when the same `(Kind, left, right)` rewrite is
 already in progress higher in the call stack.
- The nested unbounded quantifiers
+The nested unbounded quantifiers
 in `.*(.+)*.+` drive the derivative engine to request a union rewrite that is
 already being computed,
- so the guard fires.
- This is the union-rewrite analogue
+so the guard fires.
+This is the union-rewrite analogue
 of the already-tracked "intersection over alternation:
- unbounded algebra
+unbounded algebra
 recursion" finding.
 
 ## Notes

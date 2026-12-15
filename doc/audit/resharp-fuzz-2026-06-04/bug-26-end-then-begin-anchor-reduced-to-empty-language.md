@@ -44,7 +44,7 @@ assert_eq!(Regex::new(r"\A\z").unwrap().is_match(b"").unwrap(), true); // ok
 
 `\z` (end of input) and `\A` (start of input) are both zero-width and both hold at the
 single position of the empty string (position 0 is simultaneously start and end),
- so
+so
 `\z\A` matches exactly the empty string.
 
 ## Observed behaviour
@@ -59,23 +59,23 @@ find_all("") for \z\A = []   (expected [(0,0)])
 ```
 
 Config-independent.
- The variants `\za*\A`,
- `\za?\A`,
- `\za{0}\A`,
- and `(\z)(\A)` all
+The variants `\za*\A`,
+`\za?\A`,
+`\za{0}\A`,
+and `(\z)(\A)` all
 reproduce;
- `\za\A` correctly does not match (the `a` requires a character).
- Surfaced
+`\za\A` correctly does not match (the `a` requires a character).
+Surfaced
 by the differential oracle `repro --divergebatch` (resharp ascii vs the `regex`
 crate,
- which matches `\z\A` on the empty string).
+which matches `\z\A` on the empty string).
 
 ## Expected behaviour
 
 `\z\A` matches the empty string and nothing else:
- `is_match("")` is `true`,
+`is_match("")` is `true`,
 `find_all("")` is `[(0,0)]`,
- and `is_match` on any non-empty input is `false`.
+and `is_match` on any non-empty input is `false`.
 
 ## Root cause
 
@@ -95,48 +95,48 @@ if self.get_kind(head) == Kind::End
 ```
 
 For `\z\A` = `Concat(End, Begin)`:
- head is `End`;
- the tail `\A` (`Begin`) is not a
+head is `End`;
+the tail `\A` (`Begin`) is not a
 lookbehind;
- and `\A` is nullable under the BEGIN context but not under END,
- so
+and `\A` is nullable under the BEGIN context but not under END,
+so
 `is_nullable(tail, END)` is false and the rule returns `NodeId::BOT`.
- The compiled
+The compiled
 forward node is `⊥` (confirmed via the `debug` trace:
- `[fwd]: ⊥` for `\z\A` versus
+`[fwd]: ⊥` for `\z\A` versus
 `[fwd]: \z\A` for `\A\z`),
- so `is_empty_lang` is set (`lib.rs:990`) and `is_match`
+so `is_empty_lang` is set (`lib.rs:990`) and `is_match`
 short-circuits to `false` (`lib.rs:1862`).
 
 The rule's premise is that nothing can follow an end-anchor,
- so the tail must match the
+so the tail must match the
 empty string at end-of-input (END-nullable) for the concat to be satisfiable.
- That
+That
 misses the empty-input case:
- when the input is empty,
- the end position is also the
+when the input is empty,
+the end position is also the
 begin position,
- so a tail that is nullable under BEGIN (here `\A`) is satisfied there.
+so a tail that is nullable under BEGIN (here `\A`) is satisfied there.
 The reduction therefore discards the empty-string solution.
- The condition should test
+The condition should test
 nullability under the combined empty-string context (`Nullability::EMPTYSTRING`,
- i.e.
+i.e.
 BEGIN and END) rather than END alone,
- so `End` before a begin-nullable tail is not
+so `End` before a begin-nullable tail is not
 collapsed to BOT.
- The reverse order `\A\z` is unaffected because the head is `Begin`,
+The reverse order `\A\z` is unaffected because the head is `Begin`,
 not `End`,
- and never enters this rule.
+and never enters this rule.
 
 ## Affected configurations
 
 All (default,
- ascii,
- full,
- js).
- The rule is in shared node construction and does not
+ascii,
+full,
+js).
+The rule is in shared node construction and does not
 depend on the unicode mode.
- The limits-disabling config is irrelevant (correctness,
+The limits-disabling config is irrelevant (correctness,
 not limits).
 
 ## Relationship to other findings
@@ -155,6 +155,6 @@ not limits).
 The rule encodes "an end-anchor makes a non-END-nullable tail unsatisfiable,
 " which is
 true for non-empty input but false at the empty string,
- where end and begin coincide.
+where end and begin coincide.
 Testing the combined empty-string context (or special-casing a begin-nullable tail)
 both fixes the bug and states the invariant the rule actually wants.

@@ -26,11 +26,11 @@
 
 Audit of the parsers introduced by the no-regex sweep
 (`HANDOVER.no-regex.md`,
- 27 commits).
- The sweep replaced regex with
+27 commits).
+The sweep replaced regex with
 hand-written string parsers.
- To satisfy `no-function-root-let`,
- the
+To satisfy `no-function-root-let`,
+the
 fixer models reached for recursive accumulator walkers instead of loops.
 The result is O(n^2) time and O(n) stack depth on inputs where a single
 linear pass is O(n) and stack-safe.
@@ -38,14 +38,14 @@ linear pass is O(n) and stack-safe.
 ## Root cause
 
 The fixers hit two rules at once:
- `no-restricted-syntax/no-regex` (use a
+`no-restricted-syntax/no-regex` (use a
 parser) and `no-function-root-let` (no `let` at function-body root).
- The
+The
 path of least resistance was a recursive helper that threads an immutable
 accumulator,
- which sidesteps both rules but is algorithmically worse than
+which sidesteps both rules but is algorithmically worse than
 the regex it replaced.
- Two shapes recur:
+Two shapes recur:
 
 - Cursor recursion:
    `return scan(idx + 1)`.
@@ -64,36 +64,36 @@ the regex it replaced.
 
 Both are avoidable with the escape hatches the workspace already allows
 for controlled mutation (see the fix approach below),
- so the regex ban is
+so the regex ban is
 not the problem;
- the recursion-instead-of-loop reflex is.
+the recursion-instead-of-loop reflex is.
 
 ### Runtime target
 
 The complexity figures above are the V8 (Node) figures,
- and the workspace
+and the workspace
 has moved its primary runtime to V8.
- This matters because Bun's
+This matters because Bun's
 JavaScriptCore masks part of the defect today:
- JSC does proper tail-call
+JSC does proper tail-call
 elimination,
- so the tail-positioned cursor recursions do not overflow
+so the tail-positioned cursor recursions do not overflow
 under Bun,
- and JSC uses rope strings,
- so `acc + c` concatenation measures
+and JSC uses rope strings,
+so `acc + c` concatenation measures
 near-linear under Bun.
- Wave 1 children confirmed both empirically.
- V8 does
+Wave 1 children confirmed both empirically.
+V8 does
 neither,
- so on the target runtime every one of these recursions overflows
+so on the target runtime every one of these recursions overflows
 the stack on long input.
- The array-spread accumulator (`[...acc, token]`)
+The array-spread accumulator (`[...acc, token]`)
 is the exception that is already O(n^2) on every engine;
- wave 1 measured
+wave 1 measured
 `splitWhitespace` at 123 -> 327 -> 1301 -> 8027 ms across input doublings
 under Bun.
- The fixes are engine-agnostic linear passes,
- so they are
+The fixes are engine-agnostic linear passes,
+so they are
 correct for both runtimes and remove the dependence on JSC-specific
 behavior ahead of the V8 migration.
 
@@ -114,7 +114,7 @@ lines/tokens:
   `containsHiddenSegment` shape)
 
 Leave alone (not the target;
- flagging these would be churn):
+flagging these would be churn):
 
 - structural recursion over a tree,
    AST,
@@ -210,11 +210,11 @@ Leave alone (not the target;
 ## Per-package targets
 
 Each package gets one child.
- The child confirms each flagged file against
+The child confirms each flagged file against
 the criterion above (reading the current implementation as the behavioral
 spec),
- fixes the string-scanning sites,
- and leaves structural recursion.
+fixes the string-scanning sites,
+and leaves structural recursion.
 
 - `claude-code-plugin/source`:
    `lib/text-scan.ts`,

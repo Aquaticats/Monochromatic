@@ -39,17 +39,17 @@ let _ = re.find_all(&hay);   // ~13 s; 1024 bytes is > 2 min
 
 A lookbehind whose inner expression is a positive lookahead that fails at the
 position under test is enough.
- The three corpus patterns that first surfaced it,
+The three corpus patterns that first surfaced it,
 all hanging past the 25-second watchdog on a 1 KB input,
- were `(?<=$)`,
+were `(?<=$)`,
 `((?<=$))`,
- `(?:(?<=$))`,
- and `(?<=(?= ))`.
- `$` is the trigger because resharp
+`(?:(?<=$))`,
+and `(?<=(?= ))`.
+`$` is the trigger because resharp
 desugars the end-anchor to a positive lookahead (newline-or-end) under multiline.
 
 Command lines (default config,
- `--bench1 <hexpat> <hexhay> <op> <cfgidx>` times a
+`--bench1 <hexpat> <hexhay> <op> <cfgidx>` times a
 single operation and prints seconds):
 
 ```sh
@@ -78,19 +78,19 @@ N=512  13.3155 s
 ```
 
 The factor per doubling climbs (4,
- 5,
- 6,
- 11,
- 10),
- so growth is super-cubic,
- near
+5,
+6,
+11,
+10),
+so growth is super-cubic,
+near
 O(n^3.2);
- 1024 bytes extrapolates to roughly 130 seconds,
- which is why the panic
+1024 bytes extrapolates to roughly 130 seconds,
+which is why the panic
 hunt's 25-second watchdog fired on the 1 KB haystack.
- The work is purely in
+The work is purely in
 matching:
- the pattern compiles instantly.
+the pattern compiles instantly.
 
 Which entry point blows up depends on whether an early match lets the scan
 short-circuit:
@@ -113,8 +113,8 @@ short-circuit:
 ## Trigger isolation
 
 Held at `find_all`,
- N=256,
- default config:
+N=256,
+default config:
 
 ```text
 (?<=a)        0.0000   plain literal lookbehind: linear
@@ -132,16 +132,16 @@ Held at `find_all`,
 ```
 
 The trigger is exactly one shape:
- a lookbehind whose inner expression is a
+a lookbehind whose inner expression is a
 **positive** lookahead,
- evaluated at a position where the lookahead body does not
+evaluated at a position where the lookahead body does not
 match.
- A positive lookahead that always holds (`(?=a)` in an all-`a` haystack)
+A positive lookahead that always holds (`(?=a)` in an all-`a` haystack)
 does not blow up,
- nor does a negative lookahead in either direction,
- nor a
+nor does a negative lookahead in either direction,
+nor a
 nullable non-assertion body,
- nor the start-anchor (which desugars to a lookbehind,
+nor the start-anchor (which desugars to a lookbehind,
 not a lookahead).
 
 ## Root cause localization
@@ -167,36 +167,36 @@ Kind::Lookbehind => {
 ```
 
 When `lb_inner` is a positive lookahead with a non-nullable body,
- the
+the
 `Kind::Lookahead` arm (`resharp-algebra/src/lib.rs:1398`,
- non-nullable branch at
+non-nullable branch at
 `:1410`) keeps deriving the lookahead body forward instead of collapsing to
 `BOT`/`EPS`.
- The lookahead body never resolves (it fails on the current symbol but
+The lookahead body never resolves (it fails on the current symbol but
 the lookahead does not commit),
- so each step yields a structurally distinct
+so each step yields a structurally distinct
 lookbehind term.
- The derivative state set therefore grows with the input position
+The derivative state set therefore grows with the input position
 rather than reaching a fixpoint:
- the lazy DFA allocates a new state at every
+the lazy DFA allocates a new state at every
 offset,
- each new state costing a derivative whose size grows with the offset.
- One
+each new state costing a derivative whose size grows with the offset.
+One
 scan is O(n^2);
- `find_all`,
- which restarts a scan at each match position,
- is
+`find_all`,
+which restarts a scan at each match position,
+is
 O(n^3).
- A positive lookahead whose body succeeds collapses immediately (the
+A positive lookahead whose body succeeds collapses immediately (the
 `is_nullable` shortcut at `:1403` keeps only the body),
- which is why `(?<=(?=a))`
+which is why `(?<=(?=a))`
 stays linear.
 
 The fix is to give the lookbehind-of-lookahead derivative a fixpoint:
- canonicalise
+canonicalise
 the inner failing-lookahead term so equal-modulo-position states are shared (the
 inner lookahead carries no per-offset information once its body has failed),
- or
+or
 evaluate the lookbehind's inner assertion by a bounded reverse check rather than by
 folding it into the forward derivative term.
 
@@ -204,16 +204,16 @@ folding it into the forward derivative term.
 
 Blows up under every limits-enabled config that keeps the trigger intact:
 `default`,
- `unicode(Ascii)`,
- `unicode(Full)`,
- `unicode(Javascript)`,
- and
+`unicode(Ascii)`,
+`unicode(Full)`,
+`unicode(Javascript)`,
+and
 `hardened(true)` all measure about 1.2 to 1.5 seconds for `(?<=$)` `find_all` at
 N=256.
- The `flags` config is the only one that does not,
- and for an incidental
+The `flags` config is the only one that does not,
+and for an incidental
 reason that differs per trigger,
- not because the bug is absent:
+not because the bug is absent:
 
 - For `(?<=$)`,
    `flags` sets `multiline(false)`,
@@ -229,13 +229,13 @@ reason that differs per trigger,
   failing inner lookahead.
 
 `(?<=(?=z))` (a non-whitespace,
- non-anchor inner lookahead) blows up under `flags`
+non-anchor inner lookahead) blows up under `flags`
 too,
- confirming the config is not a real mitigation.
- The `unbounded_size` config
+confirming the config is not a real mitigation.
+The `unbounded_size` config
 is out of scope here:
- it disables the size limits,
- and the invariant only governs
+it disables the size limits,
+and the invariant only governs
 the limits-enabled configs.
 
 ## Relationship to other findings
@@ -261,19 +261,19 @@ the limits-enabled configs.
 
 The Lookbehind derivative arm rebuilds a fresh `mk_lookbehind_internal` term every
 step from the derived inner and prev,
- with no interning or fixpoint check on the
+with no interning or fixpoint check on the
 inner.
- A derivative engine relies on the state set reaching a fixpoint so the lazy
+A derivative engine relies on the state set reaching a fixpoint so the lazy
 DFA is finite;
- here a positive lookahead inside the lookbehind defeats that
+here a positive lookahead inside the lookbehind defeats that
 silently,
- because nothing canonicalizes the failing-lookahead term to a form equal
+because nothing canonicalizes the failing-lookahead term to a form equal
 across positions.
- The arm should detect that the inner assertion carries no
+The arm should detect that the inner assertion carries no
 per-offset information once its body has failed and collapse it,
- the same way the
+the same way the
 `is_nullable` shortcut at `:1403` already collapses a succeeding lookahead.
- A
+A
 construction that assumes a fixpoint but has no guard against the one operator that
 breaks it is the underlying issue.
 
@@ -282,10 +282,10 @@ breaks it is the underlying issue.
 Treat lookbehind-of-positive-lookahead as a fixpoint hazard in the derivative.
 Either intern the inner failing-lookahead term so the lazy DFA stops minting a new
 state per offset,
- or special-case the lookbehind's inner assertion to a bounded
+or special-case the lookbehind's inner assertion to a bounded
 reverse evaluation.
- Until then,
- the `$` desugaring under multiline turns the
+Until then,
+the `$` desugaring under multiline turns the
 extremely common `(?<=$)` into a denial-of-service trigger on attacker-controlled
 input of a few kilobytes,
- with the size limits doing nothing to bound it.
+with the size limits doing nothing to bound it.

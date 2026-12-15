@@ -1,14 +1,14 @@
 # Re-verification of the 2026-06-11 findings against 0.6.13
 
 Every finding from `../resharp-fuzz-2026-06-11/` re-checked against 0.6.13,
- using
+using
 this campaign's lanes plus the focused probes in
 `../resharp-fuzz-2026-06-11/verification-0.6.13.md` (last session).
- Summary first:
+Summary first:
 all crash and silent-soundness findings are fixed;
- the find_anchored and is_match
+the find_anchored and is_match
 FAMILIES are narrowed but each has a still-live trigger this campaign isolated;
- the
+the
 compile-cost finding and the experimental stream finding persist as documented.
 
 ## Crash class: all fixed
@@ -40,9 +40,9 @@ compile-cost finding and the experimental stream finding persist as documented.
    no panic.
 
 No crash of any kind was reproduced in this campaign:
- the in-tree fuzzers across
+the in-tree fuzzers across
 both arches produced only compile-cost slow-units,
- and the denotational and
+and the denotational and
 self-consistency lanes hit 0 panics in debug across hundreds of millions of pairs.
 
 ## Silent-soundness class: fixed, formally confirmed
@@ -120,11 +120,11 @@ self-consistency lanes hit 0 panics in debug across hundreds of millions of pair
 ## Net
 
 The 0.6.13 fixes hold:
- every crash and silent-find_all-soundness finding from the
+every crash and silent-find_all-soundness finding from the
 two prior campaigns is gone,
- two of them formally confirmed by the Lean oracle.
- The
+two of them formally confirmed by the Lean oracle.
+The
 residue is the bug-02/08/10 long tail surfacing on new end-anchor compositions in
 `find_anchored` and `is_match` (the two findings here),
- plus the acknowledged
+plus the acknowledged
 compile cost and the experimental stream feature.

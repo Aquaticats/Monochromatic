@@ -12,15 +12,15 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Status:
- complete with no validated CAC integration shape.
- Lifecycle phase is terminal hard-gate result.
- Started and last updated on 2026-08-14.
+complete with no validated CAC integration shape.
+Lifecycle phase is terminal hard-gate result.
+Started and last updated on 2026-08-14.
 
 Subject:
- cli-git parser migration to CAC.
+cli-git parser migration to CAC.
 
 Decision scope:
- assess whether CAC is practical for any or all repository-owned parser roles in
+assess whether CAC is practical for any or all repository-owned parser roles in
 `@monochromatic-dev/git-policy-cli`.
 Do not evaluate other external CLI parser technologies.
 
@@ -30,13 +30,13 @@ Governing skill:
 - SHA-256 is `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 Compatibility fingerprint:
- `a48b54e274b6d6bda3057027fbcc2ced424ea8c0a00b03a2ce868425a534f986`.
+`a48b54e274b6d6bda3057027fbcc2ced424ea8c0a00b03a2ce868425a534f986`.
 
 Active audit owner:
- Pi session `01a00016-a9a0-747d-8174-191632f05b8e`.
+Pi session `01a00016-a9a0-747d-8174-191632f05b8e`.
 
 Prior compatible report:
- none found.
+none found.
 The incompatible broader-scope report is
 `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14.md`.
 It stopped before external evidence collection when the user limited this audit to CAC.
@@ -203,7 +203,7 @@ Run each literal lookup or query:
 - registry search `cac command line parser`.
 
 Continue each search query until the registry reports exhaustion
- or two consecutive complete pages add no new CAC provenance,
+or two consecutive complete pages add no new CAC provenance,
 package,
 or taxonomy evidence.
 
@@ -404,31 +404,31 @@ Category-wide alternative saturation is intentionally excluded by the user's exp
 ### Incumbent parity baseline
 
 Discovery source:
- current repository manifest,
+current repository manifest,
 source,
 tests,
 history,
 and user request to assess replacement.
 
 Role:
- replacement-parity baseline only.
+replacement-parity baseline only.
 It is not an external technology candidate in this CAC-only audit.
 
 Screening result:
- not applicable.
+not applicable.
 Its current behavior and maintained tests define what CAC integration must preserve.
 
 ### CAC 7.0.0
 
 Discovery source:
- user-named candidate,
+user-named candidate,
 then official npm metadata and `cacjs/cac` release `v7.0.0`.
 
 Base category:
- inspectable open-source local technology.
+inspectable open-source local technology.
 
 Overlays:
- incumbent replacement,
+incumbent replacement,
 high-trust,
 human auditability,
 and multi-platform.
@@ -437,7 +437,7 @@ Wasm,
 and prebuilt overlay is not applicable to the published runtime after inspecting the tarball and inlined parser source.
 
 Screening result:
- serious alternative.
+serious alternative.
 
 Screening evidence:
 
@@ -472,20 +472,20 @@ so no hard-gate conclusion or recommendation follows from screening.
 ### Incumbent repository checkpoint
 
 Candidate and revision:
- repository-owned parsers at
+repository-owned parsers at
 `54ad78083e8baf95c62d3b0682843967722c563d` before assessment documentation commits.
 
 Claim and relevance:
- the incumbent is not one generic parser boundary.
+the incumbent is not one generic parser boundary.
 The parser directory has twenty production TypeScript files and 3,953 physical lines,
 while management parsing is one closed subset.
 A migration must name which role it replaces before code-removal claims are meaningful.
 
 Gate:
- replacement parity and human auditability.
+replacement parity and human auditability.
 
 Status:
- pass for inspectability;
+pass for inspectability;
 validation remains pending.
 
 Primary evidence:
@@ -503,22 +503,22 @@ retain as replacement-parity baseline for CAC validation.
 ### CAC package identity and provenance
 
 Candidate and version:
- `cac@7.0.0`,
+`cac@7.0.0`,
 release tag `v7.0.0`,
 commit `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
 Claim and relevance:
- exact source and published artifact are identifiable and inspectable.
+exact source and published artifact are identifiable and inspectable.
 This establishes the source-to-package boundary required before runtime validation.
 
 Gate:
- open-source license,
+open-source license,
 provenance,
 inspectability,
 and reproducibility.
 
 Status:
- pass for targeted screening;
+pass for targeted screening;
 rebuild comparison remains pending.
 
 Primary evidence accessed 2026-08-14:
@@ -557,19 +557,19 @@ advance CAC to targeted source and runtime validation.
 ### CAC source and test surface checkpoint
 
 Candidate and version:
- `cac@7.0.0` plus inlined `mri@1.2.0`.
+`cac@7.0.0` plus inlined `mri@1.2.0`.
 
 Claim and relevance:
- the production parser is compact enough to audit
-  but its declared dependency count understates the inlined MRI boundary.
+the production parser is compact enough to audit
+but its declared dependency count understates the inlined MRI boundary.
 
 Gate:
- human auditability,
+human auditability,
 dependency surface,
 and test quality.
 
 Status:
- targeted evidence collected;
+targeted evidence collected;
 final rating pending execution.
 
 Primary evidence accessed 2026-08-14:
@@ -599,28 +599,28 @@ Primary evidence accessed 2026-08-14:
 Outcome:
 source is inspectable,
 but cli-git's macOS requirement must be validated at the consumer boundary
- and upstream test breadth remains a scored concern.
+and upstream test breadth remains a scored concern.
 
 ### CAC lexical-preservation source trace
 
 Candidate and version:
- `cac@7.0.0` with inlined `mri@1.2.0`.
+`cac@7.0.0` with inlined `mri@1.2.0`.
 
 Claim and relevance:
- CAC does not preserve every option lexeme and token role required by cli-git's current Git-region parser.
+CAC does not preserve every option lexeme and token role required by cli-git's current Git-region parser.
 The behavior is implemented in MRI and then normalized again by CAC.
 
 Gate:
- replacement parity,
+replacement parity,
 fail-closed Git classification,
 and human auditability.
 
 Status:
- scored concern for management-only use;
+scored concern for management-only use;
 potential hard failure for Git-region replacement pending artifact reproduction.
 
 Primary source:
- clone `~/temp/agent/mri-2026-08-14` at `v1.2.0`,
+clone `~/temp/agent/mri-2026-08-14` at `v1.2.0`,
 commit `e73e9f9d5b02124d14ac17dac2c4801687d3e99a`,
 and CAC clone at the pinned candidate commit.
 
@@ -664,18 +664,18 @@ A broad migration cannot claim lexical preservation merely because `rawArgs` rem
 ### CAC boolean-name source trace
 
 Candidate and version:
- `cac@7.0.0`.
+`cac@7.0.0`.
 
 Claim and relevance:
- option declarations normalize kebab-case names before MRI receives boolean metadata.
+option declarations normalize kebab-case names before MRI receives boolean metadata.
 This can make a boolean spelling consume the following token,
 which is unsafe for Git's many kebab-case flags.
 
 Gate:
- replacement parity and fail-closed Git classification.
+replacement parity and fail-closed Git classification.
 
 Status:
- potential hard failure for Git-region replacement pending artifact reproduction.
+potential hard failure for Git-region replacement pending artifact reproduction.
 
 Primary source:
 
@@ -705,19 +705,19 @@ Consumer-side scanning can work around it only by retaining owned token-role log
 ### CAC process and type boundary
 
 Candidate and version:
- `cac@7.0.0`.
+`cac@7.0.0`.
 
 Claim and relevance:
- CAC permits caller-supplied argv and throws typed runtime errors,
+CAC permits caller-supplied argv and throws typed runtime errors,
 but help output and public result typing do not match cli-git's pure parser seam directly.
 
 Gate:
- process integration,
+process integration,
 TypeScript compatibility,
 and human auditability.
 
 Status:
- scored concern;
+scored concern;
 management adapter validation pending.
 
 Primary source:
@@ -741,26 +741,26 @@ Primary source:
 Outcome:
 a management-only adapter can avoid process exit and pass explicit argv,
 but exact help must remain caller-owned and cli-git must project CAC's `any` result
- through its own validated type boundary.
+through its own validated type boundary.
 
 ### Maintenance audit
 
 Candidate and version:
- `cac@7.0.0` and repository activity through 2026-08-14.
+`cac@7.0.0` and repository activity through 2026-08-14.
 
 Claim and relevance:
- releases and maintainer-authored work resumed in 2026,
+releases and maintainer-authored work resumed in 2026,
 while behavior reports and external fixes receive limited public tracker response.
 
 Gate:
- maintenance and release health.
+maintenance and release health.
 
 Status:
- scored concern,
+scored concern,
 not a hard failure.
 
 Primary evidence:
- GitHub API issue,
+GitHub API issue,
 pull-request,
 release,
 commit,
@@ -804,10 +804,10 @@ but unresolved behavior fixes and absent public triage lower confidence for inte
 ### Published-artifact behavior matrix
 
 Candidate:
- `cac@7.0.0`.
+`cac@7.0.0`.
 
 Pinned artifact:
- `~/temp/agent/cac-artifact-2026-08-14/cac-7.0.0.tgz`,
+`~/temp/agent/cac-artifact-2026-08-14/cac-7.0.0.tgz`,
 SHA-512
 `b62c566209b9668383fb783a51379af757a8c39cfa0001da868de0d15f4235235be3980cf1299f96901cf8645dd489c2e00a8dff4ed49eb829e7a63de0df6125`.
 
@@ -818,7 +818,7 @@ podman run --memory=2g --cpus=2 --pids-limit=128 --ulimit nofile=1024:1024 --rm 
 ```
 
 Reachable candidate command tree:
- import one extracted ESM file and call its in-process parsing API.
+import one extracted ESM file and call its in-process parsing API.
 The source path contains no filesystem,
 network,
 process-execution,
@@ -829,42 +829,42 @@ or generated-command call.
 The harness does not call an action that performs external work.
 
 Inspected files:
- CAC `src/*.ts`,
+CAC `src/*.ts`,
 MRI `src/index.js`,
 published `dist/index.js`,
 source and published manifests,
 and tarball contents.
 
 Expected reads:
- read-only Node image,
+read-only Node image,
 read-only harness,
 and read-only extracted CAC package.
 
 Expected writes:
- bounded anonymous container state only;
+bounded anonymous container state only;
 read-only root plus a 64 MiB `/tmp` tmpfs.
 
 Subprocesses:
- Podman runtime and one Node process.
+Podman runtime and one Node process.
 Candidate code spawns none.
 
 Network:
- disabled.
+disabled.
 
 Image:
- local `docker.io/library/node:24-slim`,
+local `docker.io/library/node:24-slim`,
 Node `v24.18.0`,
 image ID `2f35c3d18013b7d65e31c40f0602e4c0a65a18efc65c16e2b98497f13f4da921`,
 digest `sha256:d45d78e7929b46875bbd4e29bea672d5bc48186c6c3588306521c815e78352d6`.
 
 Credentials and environment:
- no home mount,
+no home mount,
 no repository mount,
 no ambient credential environment,
 and no network.
 
 Outputs:
- one JSON object containing exact results for positive controls,
+one JSON object containing exact results for positive controls,
 management grammar cases,
 Git-region parity cases,
 help behavior,
@@ -872,12 +872,12 @@ event dispatch,
 and error classes.
 
 Success condition:
- process exits zero,
+process exits zero,
 every catalog case produces a captured result,
 and positive controls prove the harness distinguishes expected values.
 
 Failure condition:
- import failure,
+import failure,
 uncaptured throw,
 missing case,
 unexpected external effect,
@@ -885,7 +885,7 @@ resource limit,
 or nonzero process exit.
 
 Stop condition:
- any undeclared read,
+any undeclared read,
 write,
 subprocess,
 network,
@@ -895,7 +895,7 @@ or Wasm boundary requires manifest revision before continuing.
 ### Management-parser parity probe
 
 Candidate:
- `cac@7.0.0` management-only integration shape.
+`cac@7.0.0` management-only integration shape.
 
 Pinned inputs:
 
@@ -912,7 +912,7 @@ podman run --memory=2g --cpus=2 --pids-limit=128 --ulimit nofile=1024:1024 --rm 
 ```
 
 Reachable command tree:
- one Node process imports current pure management-parser source and the pinned CAC ESM artifact.
+one Node process imports current pure management-parser source and the pinned CAC ESM artifact.
 It constructs a new CAC instance per case,
 parses explicit synthetic argv,
 runs CAC validation,
@@ -921,39 +921,39 @@ and compares JSON results.
 No command action performs external work.
 
 Inspected files:
- behavior-matrix source set,
+behavior-matrix source set,
 current `management-parser.ts`,
 current `parser/argv.ts`,
 and the complete harness.
 
 Expected reads:
- read-only Node image,
+read-only Node image,
 disposable worktree,
 current workspace dependency directory,
 and extracted CAC artifact.
 
 Expected writes:
- bounded anonymous container state only;
+bounded anonymous container state only;
 read-only root plus a 64 MiB `/tmp` tmpfs.
 
 Subprocesses:
- Podman runtime and one Node process.
+Podman runtime and one Node process.
 Imported code spawns none.
 
 Network:
- disabled.
+disabled.
 
 Image and resource limits:
- identical to the published-artifact behavior matrix.
+identical to the published-artifact behavior matrix.
 
 Credentials and environment:
- no home mount,
+no home mount,
 no repository write mount,
 no ambient credential environment,
 and no network.
 
 Outputs:
- one JSON object with total cases,
+one JSON object with total cases,
 equal cases,
 mismatches,
 and every compared result.
@@ -973,21 +973,21 @@ pre-separator positionals,
 and exact post-`--` pathspecs.
 
 Positive control:
- ordinary one-level commands,
+ordinary one-level commands,
 booleans,
 text policy values,
 and post-`--` pathspecs must match the incumbent.
 A catalog with no equal rows is a harness failure rather than evidence.
 
 Success condition:
- process exits zero,
+process exits zero,
 all catalog rows execute,
 and the JSON count equals the literal harness catalog.
 Parity is an observed result,
 not a success condition.
 
 Failure condition:
- import failure,
+import failure,
 uncaptured throw,
 missing row,
 unexpected external effect,
@@ -995,21 +995,21 @@ resource limit,
 or nonzero process exit.
 
 Stop condition:
- any undeclared effect or command boundary requires manifest revision before continuing.
+any undeclared effect or command boundary requires manifest revision before continuing.
 
 ### Numeric-preservation upstream prototype
 
 Candidate:
- `cac@7.0.0` source at the pinned release commit.
+`cac@7.0.0` source at the pinned release commit.
 
 Prototype workspace:
- fresh disposable clone
+fresh disposable clone
 `~/temp/agent/upstream-prototype.lgbktubA` with verified `cacjs/cac` origin,
 tag `v7.0.0`,
 and commit `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
 Candidate fix:
- add MRI `string` metadata for every nonboolean declared option,
+add MRI `string` metadata for every nonboolean declared option,
 then add upstream-style cases for exact `001`,
 `+2`,
 and `type: [String]` arrays.
@@ -1023,66 +1023,66 @@ podman run --memory=2g --cpus=2 --pids-limit=128 --ulimit nofile=1024:1024 --rm 
 ```
 
 Reachable command tree:
- one Node process imports CAC TypeScript source through Node's type stripping and the audited MRI 1.2.0 source fixture.
+one Node process imports CAC TypeScript source through Node's type stripping and the audited MRI 1.2.0 source fixture.
 It parses four literal option values,
 asserts exact results,
 and writes one JSON line.
 
 Inspected files:
- CAC production source,
+CAC production source,
 candidate diff,
 probe,
 MRI production source,
 and synthetic MRI package manifest.
 
 Expected reads:
- read-only prototype clone,
+read-only prototype clone,
 read-only Node image,
 and read-only MRI fixture.
 
 Expected writes:
- bounded anonymous container state only;
+bounded anonymous container state only;
 read-only root plus a 64 MiB `/tmp` tmpfs.
 
 Subprocesses:
- Podman runtime and one Node process.
+Podman runtime and one Node process.
 Candidate and fixture code spawn none.
 
 Network:
- disabled.
+disabled.
 
 Image,
 credentials,
 environment,
 and resource limits:
- identical to the published-artifact behavior matrix.
+identical to the published-artifact behavior matrix.
 
 Pre-patch condition:
- restore `src/utils.ts` and `tests/index.test.ts` from the pinned tag,
+restore `src/utils.ts` and `tests/index.test.ts` from the pinned tag,
 run the same assertion harness,
 and require nonzero exit caused by the lexical mismatch.
 
 Post-patch condition:
- reapply the recorded patch,
+reapply the recorded patch,
 run the same harness,
 and require exit zero with exact strings and exact string arrays.
 
 Failure condition:
- pre-patch passes,
+pre-patch passes,
 post-patch fails,
 output differs,
 or an undeclared effect appears.
 
 Stop condition:
- any undeclared command or effect requires manifest revision before continuing.
+any undeclared command or effect requires manifest revision before continuing.
 
 ### Upstream Node CI and rebuild validation
 
 Candidate:
- `cac@7.0.0` source at the pinned release commit.
+`cac@7.0.0` source at the pinned release commit.
 
 Source input:
- read-only clone `~/temp/agent/cac-2026-08-14` at
+read-only clone `~/temp/agent/cac-2026-08-14` at
 `77f602fcb2d1e75d24f5ecd94d5bf667acaa857a`.
 
 #### Dependency-fetch phase
@@ -1100,7 +1100,7 @@ Top-level operations:
 5.  Record scratch byte use and stop if it exceeds 1.5 GiB.
 
 Reachable command tree:
- container shell,
+container shell,
 Corepack,
 pnpm,
 registry fetches,
@@ -1109,18 +1109,18 @@ and manifest enumeration.
 The `--ignore-scripts` gate prevents package lifecycle execution.
 
 Network:
- enabled only for Corepack and lockfile package retrieval.
+enabled only for Corepack and lockfile package retrieval.
 Expected endpoint is `registry.npmjs.org` from Corepack and pinned lock metadata.
 No source or script may choose another endpoint.
 
 Writes:
- private `~/temp/agent/cac-upstream-validation-2026-08-14` scratch only.
+private `~/temp/agent/cac-upstream-validation-2026-08-14` scratch only.
 No repository,
 real home,
 or credential path is mounted writable.
 
 Stop condition:
- any lifecycle execution,
+any lifecycle execution,
 unexpected endpoint,
 undeclared command,
 or disk ceiling breach stops validation before CI commands.
@@ -1150,24 +1150,24 @@ The phase remains inside the resource-bounded,
 secret-free container and uses the frozen lockfile tree produced with lifecycle scripts disabled.
 
 Network:
- disabled.
+disabled.
 
 Reads and writes:
- private scratch is writable for `dist`,
+private scratch is writable for `dist`,
 cache,
 and test output;
 Node image is read-only;
 no real repository or home is mounted.
 
 Subprocesses:
- Podman runtime,
+Podman runtime,
 Corepack,
 pnpm,
 the four declared package CLIs,
 and their bounded worker or example Node processes.
 
 Image and ceilings:
- local Node 24.18.0 image and digest from the artifact matrix,
+local Node 24.18.0 image and digest from the artifact matrix,
 2 GiB memory,
 2 CPUs,
 256 processes,
@@ -1175,24 +1175,24 @@ Image and ceilings:
 and 1.5 GiB scratch ceiling.
 
 Credentials and environment:
- disposable HOME,
+disposable HOME,
 Corepack,
 pnpm,
 and npm cache paths under scratch;
 no ambient credentials.
 
 Expected outputs:
- four zero exits,
+four zero exits,
 upstream test summary,
 rebuilt `dist/index.js` and `dist/index.d.ts`,
 artifact hashes,
 and exact diff against the extracted npm artifact.
 
 Success condition:
- all four commands pass and rebuilt artifacts are explained byte-for-byte or by an inspected deterministic difference.
+all four commands pass and rebuilt artifacts are explained byte-for-byte or by an inspected deterministic difference.
 
 Failure condition:
- any command failure,
+any command failure,
 undeclared effect,
 resource ceiling,
 or unexplained artifact difference.
@@ -1202,10 +1202,10 @@ Deno and non-Linux platform jobs remain separate validation items.
 ### Disposable cli-git production-style integration
 
 Candidate:
- published `cac@7.0.0` through a catalog-pinned dependency in a disposable repository worktree.
+published `cac@7.0.0` through a catalog-pinned dependency in a disposable repository worktree.
 
 Workspace:
- `~/temp/agent/mono-cac-probe.kbXvUyzU` at baseline commit
+`~/temp/agent/mono-cac-probe.kbXvUyzU` at baseline commit
 `2c97605157965903408f73619adc4344f48fc82e`.
 The worktree is outside the evaluation branch and will not be committed or merged.
 
@@ -1226,12 +1226,12 @@ Prototype boundary:
 - catalog-pin CAC 7.0.0 in the disposable worktree only.
 
 Dependency operation:
- run filtered `pnpm install --ignore-scripts` to regenerate the disposable lock and package links.
+run filtered `pnpm install --ignore-scripts` to regenerate the disposable lock and package links.
 Lifecycle scripts remain disabled.
 No package install mutation reaches the evaluation worktree.
 
 Mise trust isolation:
- the first dependency command stopped before pnpm because mise 2026.7.0 emitted
+the first dependency command stopped before pnpm because mise 2026.7.0 emitted
 `Config files in .../mise.toml are not trusted.`
 Mise documents that trust is machine-local state under `MISE_STATE_DIR`.
 The revised operation sets `MISE_STATE_DIR` to private scratch,
@@ -1267,7 +1267,7 @@ Additional probes:
 - run lifecycle latency only after establishing unchanged-build timing spread and a positive control.
 
 Reachable command tree:
- pnpm with lifecycle execution disabled;
+pnpm with lifecycle execution disabled;
 repo-owned mise task programs;
 TypeScript checker;
 oxlint;
@@ -1279,19 +1279,19 @@ the built shadow executable;
 and subprocesses already declared by the inspected package tasks.
 
 Candidate code execution:
- CAC and inlined MRI run during management tests,
+CAC and inlined MRI run during management tests,
 consumer commands,
 and bundled artifact invocations.
 They do not spawn subprocesses or perform I/O themselves.
 
 Network:
- dependency retrieval may use the package registry during filtered install.
+dependency retrieval may use the package registry during filtered install.
 All candidate behavior probes and maintained tests use no candidate-controlled network.
 Existing package tasks that bootstrap disposable containers retain their inspected package-manager
- and apt network behavior.
+and apt network behavior.
 
 Reads and writes:
- only the disposable worktree,
+only the disposable worktree,
 its ignored dependency/build trees,
 private scratch,
 and task-declared disposable container filesystems.
@@ -1301,16 +1301,16 @@ trust registry,
 and shared package state are not verification targets.
 
 Credentials and environment:
- no candidate command receives ambient credentials.
+no candidate command receives ambient credentials.
 Built trust and lifecycle tasks use their existing explicit disposable fixtures.
 
 Resource ceilings:
- existing cli-git Podman tasks cap memory and CPUs as declared in `package/git-policy/cli/mise.toml`.
+existing cli-git Podman tasks cap memory and CPUs as declared in `package/git-policy/cli/mise.toml`.
 Filtered install and host-side lint/build remain package-scoped.
 No stress or fan-out benchmark is authorized.
 
 Expected outputs:
- zero exits,
+zero exits,
 unchanged diagnostics and 52-case results,
 one public MJS application artifact with every runtime edge declared,
 passing package import and CLI consumer commands,
@@ -1318,7 +1318,7 @@ measured byte deltas,
 and timing distributions.
 
 Failure condition:
- any behavior mismatch,
+any behavior mismatch,
 type or lint finding,
 test failure,
 undeclared CAC runtime import or missing packed dependency,
@@ -1328,15 +1328,15 @@ resource breach,
 or latency contract failure.
 
 Stop condition:
- any undeclared command boundary or effect requires manifest revision before continuing.
+any undeclared command boundary or effect requires manifest revision before continuing.
 
 ### Node 22.18 combined-shape validation
 
 Purpose:
- exercise the exact lower supported Node boundary for CAC plus the typed cli-git adapter.
+exercise the exact lower supported Node boundary for CAC plus the typed cli-git adapter.
 
 Image retrieval:
- fetch official `docker.io/library/node:22.18.0-slim` because it is not present locally,
+fetch official `docker.io/library/node:22.18.0-slim` because it is not present locally,
 then record its resolved digest before candidate execution.
 Network is allowed only for this image retrieval.
 
@@ -1351,52 +1351,52 @@ Top-level runtime operations in the network-disabled container:
   and fix option forms and assert exit `2` plus authored usage routing.
 
 Reads:
- read-only candidate worktree,
+read-only candidate worktree,
 read-only evaluation worktree for the incumbent comparator,
 read-only evidence harness,
 and read-only Node image.
 
 Writes:
- 64 MiB `/tmp` tmpfs and host evidence files only.
+64 MiB `/tmp` tmpfs and host evidence files only.
 
 Subprocesses:
- Podman runtime and bounded Node invocations.
+Podman runtime and bounded Node invocations.
 Candidate CAC/MRI code spawns none.
 
 Credentials:
- none mounted or forwarded.
+none mounted or forwarded.
 
 Resource ceilings:
- 2 GiB memory,
+2 GiB memory,
 2 CPUs,
 128 processes,
 and 1,024 file descriptors.
 
 Success condition:
- 52 parity matches,
+52 parity matches,
 zero side-effect output on import,
 exact help routing,
 and three invalid command forms exiting `2` with no stdout.
 
 Failure condition:
- any mismatch,
+any mismatch,
 unsupported syntax or API,
 output drift,
 undeclared effect,
 or wrong exit.
 
 Stop condition:
- any undeclared command or effect requires manifest revision before continuing.
+any undeclared command or effect requires manifest revision before continuing.
 
 ## Hard-gate exits
 
 ### CAC as the shared Git-region parser
 
 Outcome:
- fail.
+fail.
 
 Reason:
- the pinned artifact does not preserve required argv semantics:
+the pinned artifact does not preserve required argv semantics:
 
 - `001` becomes number `1`;
 - `+310000` becomes number `310000`;
@@ -1409,12 +1409,12 @@ Reason:
 
 These are hard failures for cli-git's raw-argv fidelity and fail-closed classification constraints.
 Reading and rescanning `CAC.rawArgs` would retain the current owned parser responsibility rather than make CAC the
- parser.
+parser.
 
 ### CAC as the only cli-git parser
 
 Outcome:
- fail.
+fail.
 
 Reason:
 this shape includes the failed Git-region role.
@@ -1423,7 +1423,7 @@ Management-command success cannot offset a hard failure in forwarded Git classif
 ### CAC for management commands only
 
 Outcome:
- fail at the final package runtime gate.
+fail at the final package runtime gate.
 
 Reason:
 one-level command routing,
@@ -1464,10 +1464,10 @@ The durable diagnosis is
 ### Published artifact on Linux x64
 
 Command:
- the published-artifact behavior matrix from the recorded manifest.
+the published-artifact behavior matrix from the recorded manifest.
 
 Environment:
- Node 24.18.0 on Linux x64,
+Node 24.18.0 on Linux x64,
 network disabled,
 read-only container,
 2 GiB memory,
@@ -1476,7 +1476,7 @@ read-only container,
 and 1,024-file-descriptor ceiling.
 
 Exit:
- zero.
+zero.
 
 Positive controls:
 
