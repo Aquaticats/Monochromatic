@@ -336,3 +336,62 @@ with `--slice=agent-work.slice`,
 It is active and has written nothing,
 so its first reading was clean.
 It still needs a unit file of its own to return after a boot.
+
+## The watcher restarted on the fix for issue 6967, 2026-12-15T14:43:05-05:00
+
+Written at 2026-12-15T14:44:15-05:00 by the Claude Code session that merged the fix.
+Unapproved and non-final.
+
+The owner,
+asked on 2026-12-15 in the question tool whether to merge the round's fix and then make an ending that could not be judged stay on screen,
+to merge it as it is,
+or to leave `main` as it is,
+answered:
+"Merge as it is,
+because KDE notification center doesn't really lose notifications."
+The branch merged as `5284fe34db`.
+`mise run //package/hardware-error/watch:lint:types` and `check:installed-unit` exited 0 on the merged tree.
+The session ran no test suite:
+the round's report names the unit suite,
+and `main` had not changed under the package since the branch began.
+
+Read at 2026-12-15T14:42:42-05:00,
+before the restart,
+`mise run //package/hardware-error/watch:since-boot` from the merged source said
+"the previous boot's journal now ends with systemd's shutdown writer,
+so 1 recorded reset line is no longer counted".
+It exited 1 on 43 findings,
+every one an `observed fatal-signal (counted, not shown)`:
+processes ended by `SIGABRT` or `SIGQUIT`,
+37 under a rootless container's account and 6 under the owner's.
+`MCE`,
+`THR` and `DFR` read 0,
+unchanged since the start.
+
+`systemctl --user restart hardware-error-watch.service` ran at 14:43:05,
+and the unit was `active` with `Result=success` in the same second.
+Its own lines named the same sources as the start of 07:01:59,
+and `RESET same-boot`.
+The counter poll stayed `active`.
+
+### A stall the journal never held, found at this start
+
+At this start the watcher read the kernel's buffer and recorded one symptom it had not held:
+`clocksource: Watchdog remote CPU 2 read timed out`,
+of kind `stall`,
+shown at `normal` urgency.
+Its kernel stamp is 6743.67 seconds after the boot began,
+which is 2026-12-15T08:53:48-05:00.
+That is inside the time journald stored no system entry,
+from 07:01:58 to 09:20:56
+(`doc/troubleshooting/journald-stores-no-system-journal-entry-after-an-unclean-shutdown-until-rotated.md`),
+so the journal the watcher follows never held the line:
+`journalctl --boot=0 --dmesg` held no line naming the clocksource at 2026-12-15T14:44:15-05:00.
+The watcher reads the kernel's buffer only at its own start (`src/start-reads.ts`),
+so nothing showed the line for 5 hours 49 minutes,
+until this restart.
+
+The log holds the same line for the same CPU from the boot of 2026-11-29,
+with a kernel stamp of 2550.38 seconds.
+What kept CPU 2 from answering the read is not traced for either day.
+The gap that hid the line is issue 6970.
