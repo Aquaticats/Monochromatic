@@ -396,7 +396,9 @@ The `claude-cpu-cap` ten-second samples covering the moment are tabulated in the
 ### The CPU temperature tool's records for that morning
 
 The installed service at 08:53:48 was the step-law binary,
-kept as `/usr/local/bin/setMaxCpuTemp.step-law-kept-2026-12-15` with mtime 2026-11-18 22:07:09.
+kept as `/usr/local/bin/setMaxCpuTemp.step-law-kept-2026-12-15` with mtime 2026-11-18 22:07:09
+(deleted at 2026-12-15T15:25-05:00 when its replacement passed its trial;
+its source is commit `6485204970`).
 The current `/usr/local/bin/setMaxCpuTemp` was installed later,
 at 12:23:13.
 The research page `doc/research/linux-cpu-temperature-target.md` records:

@@ -268,16 +268,27 @@ to refuse `--poll-ms` outside 100 to 250 ms,
 to scale the error term by the measured elapsed time,
 and to surface survey failures from the release branch.
 
-Two measurements remain open.
-The first is the write rate this law produces:
-it can change the ceiling on almost every pass,
-where the measured service changed it about once in eight seconds.
-Nothing dead-banded the writes,
-because no run has measured their cost under this law;
-a band near the actuator's step would skip requests the hardware cannot tell apart,
-and sizing it needs `amd_pstate_highest_perf` or a chosen fraction of the range.
-The second is the resting distribution of `Tctl` against the aim,
-and with it the sizes of the gains and of the headroom.
+The two measurements this plan left open were taken on 2026-12-15
+(`doc/research/linux-cpu-temperature-target.md`,
+"Three hours of real work" and "The corrected build over a second three hours").
+
+The first is the write rate:
+while the law holds a ceiling it changes it 5.1 to 5.3 times a second,
+which is every pass,
+against 1.6 times with the step law.
+The service used 0.53% of one CPU over the first build's 3 h 15 min,
+with a ceiling held in about a quarter of the samples,
+and 0.48% over the corrected build's 3 h 1 min,
+with one held in 3%.
+Reading the sensors and counters makes up nearly all of it,
+so the writes get no dead band.
+
+The second is where `Tctl` rests against the aim of 84 °C:
+82.4 to 83.6 °C over the longest stretches of both captures.
+It set both gains to 60 MHz per degree and left the headroom at one degree.
+
+Whether the pass a cut now waits for a second reading raises the peaks at sudden starts is not shown,
+because the second capture held too few of them.
 
 [research]: ../research/linux-cpu-temperature-target.md
 [answers]: ../decision/owner-answers-of-2026-12-15-on-the-cpu-temperature-target-and-its-control-law.md

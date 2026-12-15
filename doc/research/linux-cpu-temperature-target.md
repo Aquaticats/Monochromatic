@@ -571,8 +571,8 @@ and to do so while resting.
 ### What is installed
 
 - `/usr/local/bin/setMaxCpuTemp` is the new build.
-  The step-law binary it replaced is kept at `/usr/local/bin/setMaxCpuTemp.step-law-kept-2026-12-15`.
-- The drop-in `tctl-alone-acpi-law-trial-gains.conf` replaces `tctl-alone-margin-one-degree.conf`.
+  The step-law binary was kept at `/usr/local/bin/setMaxCpuTemp.step-law-kept-2026-12-15` until 2026-12-15T15:25-05:00.
+- The drop-in `tctl-alone-acpi-law-trial-gains.conf` replaced `tctl-alone-margin-one-degree.conf` until that time.
   It runs the watch command with `--margin 1 --error-gain 60000 --rate-gain 60000`.
 - The target stayed at 85 °C.
 
@@ -582,7 +582,7 @@ where a cut of 0.29 GHz moved `Tctl` about 2 °C within a second.
 A regression on the same captures gave inconsistent values,
 because they were recorded with the step law reacting to the temperature.
 
-To undo it,
+To undo it during the trial,
 install the kept binary over `/usr/local/bin/setMaxCpuTemp`,
 put the earlier drop-in back in place of the trial one,
 run `systemctl daemon-reload`
@@ -697,6 +697,67 @@ as the user unit `set-max-cpu-temp-two-pass-cut-trial-guard`.
 It puts the first ACPI build back when `Tctl` stays at 88 °C or more for one second.
 What it has to show is that no cut falls near 3 GHz any more
 and that the pass given up at a sudden start does not raise the peaks.
+
+### The corrected build over a second three hours
+
+The capture ended at 2026-12-15T15:23 by itself,
+and the guard did not act.
+The work of those hours was much lighter:
+16 or more CPUs were busy for 23 s,
+against 489 s in the first capture,
+and the law held a ceiling in 3.0% of the samples,
+against 25.7%.
+
+The deep cuts did not come back:
+
+- The lowest ceiling was 5.17 GHz,
+  against 3.05 GHz in the first capture.
+- No single pass took the ceiling under 4.8 GHz,
+  against five in the first capture,
+  and 9 passes lowered it by more than 0.5 GHz,
+  against 116.
+- The ceiling was under 5.4 GHz while `Tctl` was under 80 °C for 4.2 s,
+  against 55.7 s.
+
+Less load alone would explain a part of that.
+Two cuts did meet the state that caused the flaw,
+a running frequency of 3.9 and of 3.3 GHz read within 100 ms of the cut.
+They left the ceiling at 5.46 and 5.85 GHz.
+With the two controls in the suite,
+which failed on the first build,
+that is the evidence for the correction.
+
+`Tctl` read over 85 °C in 7 of 108,083 samples,
+in 2 excursions,
+the longer 0.5 s,
+with a highest reading of 86.0 °C.
+Seven stretches held a ceiling for ten seconds or more,
+at a mean of 82.4 to 83.1 °C with a standard deviation of 0.3 to 1.3 °C.
+
+While it held a ceiling the law changed it 5.3 times a second,
+and 5.1 times in the first capture.
+The service used 52.5 s of CPU time in 3 h 1 min,
+0.48% of one CPU,
+and the first build 62.5 s in 3 h 15 min,
+0.53%.
+
+Whether the pass given up raises the peaks is not shown.
+The capture holds 6 sudden starts,
+in which the busy CPUs went from under 8 to 16 or more within 0.3 s,
+and one of them passed 85 °C;
+the first capture holds 70,
+and 10 of them did.
+Six are too few to compare.
+
+### What runs since the trial
+
+Since 2026-12-15T15:24:56-05:00 the unit runs the corrected build with no drop-in,
+so the period,
+the headroom and both gains are the program's own defaults.
+The sensor stays `k10temp:Tctl` in `/etc/set-max-cpu-temp.conf`,
+and the target stays 85 °C.
+The step-law binary is gone from `/usr/local/bin`;
+its source is the package at commit `6485204970`.
 
 ### The system journal stored nothing until it was rotated
 
