@@ -258,13 +258,18 @@ These were seen in `mise run //package/music-player/desktop-app:test:windows-gnu
 (cross-built GNU binaries run by `wine64` in `localhost/monochromatic/music-player-windows-gnu`,
 Fedora 44,
 Wine 11.0).
-The same tests pass on the real Windows runners (1382 tests run,
+The same tests pass on the real Windows runners (1383 tests run,
 1382 passed,
 1 skipped,
 on all jobs in the green runs of that time;
 after later changes from `main` the Windows jobs run 1422 tests,
 all passed,
 1 skipped).
+
+Note 2026-12-15T17:56:05-05:00:
+nextest counts a skipped test beside the run total and never inside it,
+so 1383 run with 1382 passed cannot both be right for the green runs.
+No log of those runs was kept to say which figure is wrong.
 
 The last full Wine run (fonts installed) ended with 1383 tests run:
 1377 passed (2 flagged leaky),

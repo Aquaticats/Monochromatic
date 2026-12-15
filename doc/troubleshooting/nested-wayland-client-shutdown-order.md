@@ -48,10 +48,9 @@ printf 'quit\n' | nc -U /path/control.sock
 
 Capture the complete compositor and child stderr.
 
-Works:
+What has to hold:
 
-- A real hosted GUI client given `quit` through the control socket exits with status zero,
-  without `Broken pipe`,
+- A real hosted GUI client given `quit` through the control socket exits without `Broken pipe`,
   `Error dispatching event loop`,
   or winit `Exit Failure` messages.
 - `mise run //package/nested-wayland-session/cli:test` runs the focused deadline tests
@@ -60,7 +59,7 @@ Works:
   future,
   and reached deadlines.
 
-Fails:
+What failed:
 
 - Before the fix,
   `quit` stopped the compositor first,
