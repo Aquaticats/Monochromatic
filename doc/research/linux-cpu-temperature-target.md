@@ -323,6 +323,8 @@ two reads half a second apart gave 96 W.
   and holds between the two.
   With the default margin of three degrees the only resting place is three to six degrees under the target,
   which is where the samples sit.
+  That function was replaced on 2026-12-15 by `Law::next_ceiling` in the same file, commit `42d462c22b`,
+  which moves a ceiling in kilohertz by the ACPI passive cooling law.
 - `read_highest` in `package/cpu-temperature/cli/src/sensor.rs` takes the highest selected reading,
   and the installed configuration selects `Tctl` together with both chiplet readings.
 - The steps are fixed fractions of the range from `scaling_min_freq` to `cpuinfo_max_freq`:
@@ -468,6 +470,8 @@ and restart the unit.
 
 By `adjust_ceiling` the service now cuts from one degree under the target and restores from two under,
 so `Tctl` is predicted to rest one to two degrees under the target.
+That law was replaced on 2026-12-15 by `Law::next_ceiling` in the same file, commit `42d462c22b`;
+the configuration this section records is unchanged.
 
 [amd-7950x]: https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html
 [hwmon-temps]: https://docs.kernel.org/hwmon/sysfs-interface.html#temperatures
