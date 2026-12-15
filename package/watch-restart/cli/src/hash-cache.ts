@@ -48,7 +48,7 @@ export const OVERSIZED: unique symbol = Symbol('hash input exceeds size cap',);
 export type HashCacheOptions = {
   /**
    Upper bound (bytes) for files {@link HashCache.hashFile} will read into memory.
-   Files above this size return `null` so the caller can treat the event
+   Files above this size return {@link OVERSIZED} so the caller can treat the event
    as "fire without comparing content" instead of blocking on a huge read.
    */
   readonly maxHashSize?: number;
@@ -71,7 +71,7 @@ export type HashCacheOptions = {
  ```ts
  const cache = new HashCache();
  const hash = await cache.hashFile('/abs/path/to/index.ts');
- if (hash !== null) cache.set({ path: '/abs/path/to/index.ts', hash, });
+ if (hash !== OVERSIZED) cache.set({ path: '/abs/path/to/index.ts', hash, });
  if (cache.get('/abs/path/to/index.ts') === hash) {
    // byte-identical write; skip restart
  }
@@ -93,7 +93,7 @@ export class HashCache {
   /**
    Constructs an empty cache.
    
-   @param maxHashSize - upper bound (bytes); files above this size will read as `null` from {@link hashFile}.
+   @param maxHashSize - upper bound (bytes); files above this size will read as {@link OVERSIZED} from {@link hashFile}.
      Defaults to {@link DEFAULT_MAX_HASH_SIZE_BYTES}.
    
    @example
@@ -108,12 +108,12 @@ export class HashCache {
   /**
    Reads a file from disk and computes the sha256 hex digest of its bytes.
    
-   Returns `null` when the file's size exceeds the configured `maxHashSize`;
-   the caller treats `null` as "byte-equality unknown, fire anyway" so a 10 GB
+   Returns {@link OVERSIZED} when the file's size exceeds the configured `maxHashSize`;
+   the caller treats it as "byte-equality unknown, fire anyway" so a 10 GB
    file does not block dev-server restarts on a 10-second read.
    
    The method does not consult or mutate the cache; orchestrators that want
-   to record the hash call {@link set} themselves after a non-null return.
+   to record the hash call {@link set} themselves after a digest return.
    Keeping read and store separate lets callers compose pre-populate
    (hash + store unconditionally) and live-compare (hash, compare to stored,
    decide whether to overwrite) without two different methods.
@@ -212,7 +212,7 @@ export class HashCache {
    @example
    ```ts
    const hash = await cache.hashFile(file);
-   if (hash !== null) cache.set({ path: file, hash, });
+   if (hash !== OVERSIZED) cache.set({ path: file, hash, });
    ```
    */
   set(

@@ -5,6 +5,10 @@ Inputs may contain IPv4 or IPv6 addresses,
 CIDRs,
 domains,
 and autonomous system numbers in `AS<number>` form.
+Blank lines and whole-line `#` comments are skipped.
+A domain whose DNS lookup returns `ENOTFOUND`,
+or an ASN that contributes no networks,
+is warned about and skipped.
 
 ```ts
 import { generateAllowedIps } from '@monochromatic-dev/wg-core-allowedips';

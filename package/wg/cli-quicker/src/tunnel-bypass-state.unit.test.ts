@@ -295,7 +295,7 @@ type TempDir = {
  */
 async function makeTempDir(): Promise<TempDir> {
   /**
-   Fresh operating-system temporary path.
+   Fresh path under the test harness scratch root.
    */
   const path = await mkdtemp(join(
     scratchRoot(),

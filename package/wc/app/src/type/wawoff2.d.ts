@@ -2,7 +2,7 @@
  Ambient type declaration for `wawoff2`, the Fontello packaging of Google's
  WOFF2 codec compiled to WebAssembly. The package ships without TypeScript
  types, so this declaration documents only the call shape used by
- `src/build/subset-fonts.ts` (and only `decompress`, since the re-encode
+ `src/subset-fonts.ts` (and only `decompress`, since the re-encode
  step goes through `woff2-encode-wasm`).
  */
 declare module 'wawoff2' {
