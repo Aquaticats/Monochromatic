@@ -7,9 +7,12 @@
  for what changed since 8.0.0, which the fork was first derived from): cache
  keys derive from the argument tuple, the cache holds only fulfilled values, concurrent
  calls on one key share one promise, `shouldCache` gates writes after
- fulfillment, and rejections are never cached. The only API-shape
- deviation is lint-mandated: a memoized call passes an `args` tuple instead
- of a rest parameter.
+ fulfillment, and rejections are never cached. The lint-mandated API-shape
+ deviations are: `pMemoize` takes one destructured `{ fn, options }` object
+ instead of upstream's positional parameters, and a memoized call passes
+ an `args` tuple instead of a rest parameter. Clearing and decoration
+ validation throw named `TypeError` subclasses instead of bare `TypeError`
+ values; the package README lists the classes.
  
  @example
  ```ts
