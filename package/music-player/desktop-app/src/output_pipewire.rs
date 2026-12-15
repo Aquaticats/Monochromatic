@@ -390,7 +390,8 @@ impl<T, E: std::fmt::Debug> AtStep<T> for Result<T, E> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ProcessData = { consumer: RingConsumer; channels: number; scratch: Float32Array; playing: { value: boolean }; worker: WorkerRef };
+/// type ProcessData = { consumer: RingConsumer; channels: number; scratch: Float32Array;
+///   playing: { value: boolean }; worker: WorkerRef; meter: AudioMeter; draining: { value: boolean } };
 /// ```
 struct ProcessData {
     /// What:
@@ -804,20 +805,23 @@ impl Output {
         // ```
         let (producer, consumer) = rb.split();
 
-        // What:     `let process_data = ProcessData { consumer, channels: channels_usize, scratch: Vec::new(), playing: Arc::clone(&self.playing), worker: self.worker.clone() };`.
+        // What:     `let process_data = ProcessData { consumer, channels: channels_usize, scratch: Vec::new(), playing: Arc::clone(&self.playing), worker: self.worker.clone(), meter: Arc::clone(&self.meter), draining: Arc::clone(&self.draining) }`.
         //           Bundle the callback's state. `Vec::new()` is an empty buffer (grows on
         //           first use). `Arc::clone(&self.playing)` makes another handle to the SAME
         //           shared flag (bumps the reference count, does not copy the bool);
         //           `&self.playing` lends the field to clone from. `self.worker.clone()`
         //           clones the worker handle (a refcount bump, not a new thread).
+        //           `Arc::clone(&self.meter)` and `Arc::clone(&self.draining)` likewise share
+        //           the underrun meter and the drain flag with the callback.
         // Why:      This is moved into the listener as the callback's `&mut` data; the
         //           cloned flag lets the callback see pause/play decisions made by the
-        //           engine on the other thread, and the cloned worker lets it `unpark()` on
-        //           drain.
+        //           engine on the other thread, the cloned worker lets it `unpark()` on
+        //           drain, and the cloned meter and draining flag let it record underruns
+        //           and suppress end-of-track short counts.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const processData = { consumer, channels, scratch: new Float32Array(0), playing, worker };
+        // const processData = { consumer, channels, scratch: new Float32Array(0), playing, worker, meter, draining };
         // ```
         let process_data = ProcessData {
             consumer,

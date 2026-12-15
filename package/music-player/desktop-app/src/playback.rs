@@ -131,6 +131,7 @@ fn is_apple_double_sidecar(path: &Path) -> bool {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isAudioFile(path: string): boolean {
+///   if (isAppleDoubleSidecar(path)) return false;
 ///   const ext = extname(path).replace(/^\./, "").toLowerCase(); // "" when none
 ///   return AUDIO_EXTENSIONS.includes(ext);
 /// }
@@ -273,7 +274,7 @@ pub(crate) fn frames_to_secs(
 /// What:
 ///      `pub(crate) fn expand_paths(paths: Vec<PathBuf>) -> Vec<PathBuf>`.
 ///  Turn the opened paths into a flat file list:
-///  a directory expands to every file under it,
+///  a directory expands to every audio file under it,
 ///  RECURSIVELY (subfolders included);
 ///  a plain path passes through unchanged.
 ///  Takes the vector BY VALUE (owned) so it can move each path out.
@@ -370,7 +371,7 @@ pub(crate) fn expand_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
 /// What:
 ///      `fn collect_dir_files(root: &Path) -> Vec<PathBuf>`.
 ///  Walk a directory tree
-///           and return every file under it,
+///           and return every audio file under it,
 ///  sorted within each folder,
 ///  with a folder's own files listed before its subfolders' files.
 ///  `&Path` is a borrowed path
@@ -385,7 +386,7 @@ pub(crate) fn expand_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
 /// ```ts
 /// function collectDirFiles(root: string): string[] {
 ///   const out: string[] = []; const stack = [root];
-///   while (stack.length) { /* read dir, sort, push subdirs reversed */ }
+///   while (stack.length) { /* read dir, sort; keep audio files; push subdirs reversed */ }
 ///   return out;
 /// }
 /// ```

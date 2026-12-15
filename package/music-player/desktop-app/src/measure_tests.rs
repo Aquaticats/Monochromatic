@@ -62,7 +62,7 @@ fn temp_cache(tag: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .expect("system clock should be after Unix epoch")
         .as_nanos();
-    // What:     build the path under the system temp dir. Tail -> return.
+    // What:     build the path under the test scratch root in the build directory. Tail -> return.
     // Why:      Disposable location.
     return crate::test_scratch::scratch_root().join(format!(
         "mp-measure-{}-{}-{}.db",

@@ -94,28 +94,30 @@ use crate::truepeak::{
 /// Imports the cached decision that selects the swap strategy.
 use truepeak_core::Decision;
 
-// What:     `#[derive(Clone, Copy, Debug)]` auto-generates cheap copying and debug
-//           formatting for `PeakGainResult`. `Copy` is valid because both fields
-//           are plain numbers.
-// Why:      Tests can print the result, and the controller can pass it around
-//           without ownership ceremony.
+// What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
+//           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
+//           decision, generation and gain; the type is not `Copy`.
+// Why:      Tests can print the result, and the controller can clone or pass it
+//           around without ownership ceremony.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type PeakGainResult = { generation: number; gain: number };
+// type PeakGainResult = { generation: number; path: string; decision: Decision; gain: number };
 // ```
 #[derive(Clone, Debug)]
 /// What:
 ///      `pub(crate) struct PeakGainResult { ... }`.
 ///  A crate-visible result from one current-track measurement.
-///  It carries the generation that was current when the worker spawned plus the measured gain.
+///  It carries the generation that was current when the worker spawned,
+///  the track path,
+///  and the measured decision and gain.
 /// Why:
 ///       Generation lets the controller ignore stale results from tracks that
 ///           are no longer current while still allowing those workers to warm the cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PeakGainResult = { generation: number; gain: number };
+/// type PeakGainResult = { generation: number; path: string; decision: Decision; gain: number };
 /// ```
 pub(crate) struct PeakGainResult {
     /// What:
@@ -179,7 +181,9 @@ pub(crate) enum PendingPeakStatus {
     /// What:
     ///      `Ready(PeakGainResult)` wraps the measured result.
     /// Why:
-    ///       Hand the generation and gain to the controller.
+    ///       Hand the generation,
+    ///  path,
+    ///  decision and gain to the controller.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -189,12 +193,16 @@ pub(crate) enum PendingPeakStatus {
         /// What:
         ///      Unnamed field `.0` of the `Ready` variant:
         ///  the measured `PeakGainResult` (the sibling struct declared above,
-        ///  carrying a `generation` and a `gain`).
+        ///  carrying a `generation`,
+        ///  a `path`,
+        ///  a `decision` and a `gain`).
         ///  Not an `f32` alone:
         ///  the controller needs the generation too,
         ///  to reject stale results.
         /// Why:
-        ///       Hands the generation and gain to the controller when a result lands.
+        ///       Hands the generation,
+        ///  path,
+        ///  decision and gain to the controller when a result lands.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -587,17 +595,17 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
-        // What:     `if let Some(gain) = measure_and_store_gain(&path, &cache, fingerprint) { ... }`.
+        // What:     `if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) { ... }`.
         //           Measure the track, store it when possible, and continue only on
         //           success. `&path` and `&cache` lend the owned worker values.
         // Why:      A decode failure closes the channel, leaving fallback gain active.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gain = measureAndStoreGain(path, cache, fingerprint); if (gain != null) { ... }
+        // const decision = measureAndStoreGain(path, cache, fingerprint); if (decision != null) { ... }
         // ```
         if let Some(decision) = measure_and_store_gain(&path, &cache, fingerprint) {
-            // What:     `let _ = sender.send(PeakGainResult { generation, gain });`.
+            // What:     `let _ = sender.send(PeakGainResult { generation, gain: decision.gain, path, decision });`.
             //           Send the result; `let _ =` discards the error if the controller
             //           already moved to another track and dropped the receiver.
             // Why:      Stale measurements still warm the cache, but do not need a live
@@ -605,7 +613,7 @@ fn spawn_current_track_measurement(
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // try { sender.send({ generation, gain }); } catch {}
+            // try { sender.send({ generation, gain: decision.gain, path, decision }); } catch {}
             // ```
             let _ = sender.send(PeakGainResult {
                 generation,
@@ -646,7 +654,7 @@ fn spawn_current_track_measurement(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measureAndStoreGain(path: string, cache: CacheHandle, fingerprint: bigint | null): number | null { ... }
+/// function measureAndStoreGain(path: string, cache: CacheHandle, fingerprint: bigint | null): Decision | null { ... }
 /// ```
 fn measure_and_store_gain(
     path: &Path,
@@ -684,13 +692,13 @@ fn measure_and_store_gain(
         // ```
         cache.upsert(key, decision);
     }
-    // What:     `Some(decision.gain)`. The decision already carries the gain. Tail expression
-    //           returns the worker's result.
-    // Why:      The controller applies gains; the shared resolver already computed it.
+    // What:     `Some(decision)`. Tail expression returns the decision, which carries
+    //           the gain as well as its path measure.
+    // Why:      The controller applies the gain and the row display reads the decision.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return decision.gain;
+    // return decision;
     // ```
     return Some(decision);
 }

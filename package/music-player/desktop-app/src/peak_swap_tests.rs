@@ -44,7 +44,7 @@ fn temp_cache(tag: &str) -> PathBuf {
         .expect("system clock should be after Unix epoch")
         .as_nanos();
     // What:     `crate::test_scratch::scratch_root().join(format!(...))`. Join a formatted filename
-    //           under the system temp directory. Tail expression returns it.
+    //           under the test scratch root in the build directory. Tail expression returns it.
     // Why:      Keep disposable cache state out of the repo and real config dir.
     return crate::test_scratch::scratch_root().join(format!(
         "mp-peak-swap-{}-{}-{}.db",
