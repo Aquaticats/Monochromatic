@@ -3,7 +3,7 @@
 Property-based fuzz campaign for [`@monochromatic-dev/upstream-fork-p-memoize`](../p-memoize/README.md).
 
 Non-runtime sidecar,
-mirroring `css-edit.fuzz`:
+mirroring `package/css/core-edit.fuzz`:
 the runtime package's `src` stays pure production code
 while the workload generators,
 properties,

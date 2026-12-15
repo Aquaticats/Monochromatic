@@ -107,7 +107,7 @@ function isTarget(relativePath: string,): boolean {
  @example
  ```ts
  packageRelative('file:///repo/package/upstream-fork/p-map/src/p-map.ts');
- // => 'parse.ts'
+ // => 'p-map.ts'
  ```
  */
 function packageRelative(url: string,): string {
@@ -262,7 +262,10 @@ async function aggregate(coverageDir: string,): Promise<CoverageCounts> {
  
  @example
  ```ts
- checkBaseline({ baseline: { 'a.ts': 1 }, current: { 'a.ts': 1 } });
+ checkBaseline({
+   baseline: new Map([['a.ts', 1,],],),
+   current: new Map([['a.ts', 1,],],),
+ });
  ```
  */
 function checkBaseline({

@@ -5,11 +5,12 @@
  
  Derived from `quick-lru` 7.3.0; see `LICENSES/MIT.txt` and this package's
  README for the full attribution. Cache semantics match upstream exactly,
- including its dual-cache size variance and coercion quirks. The only
- API-shape deviations are lint-mandated: the cache is a factory-built object
- instead of a `Map` subclass instance, `set` takes a destructured options
- object instead of three positional parameters, and `forEach` takes one
- destructured options object.
+ including its dual-cache size variance and coercion quirks. The API-shape
+ deviations are: the cache is a factory-built object instead of a `Map`
+ subclass instance, `set` takes a destructured options object instead of
+ three positional parameters, and `forEach` takes one destructured options
+ object, all lint-mandated; invalid configuration throws `InvalidMaxSizeError`
+ or `InvalidMaxAgeError` instead of a bare `TypeError`.
  
  @example
  ```ts

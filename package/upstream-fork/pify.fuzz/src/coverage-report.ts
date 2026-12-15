@@ -71,10 +71,7 @@ const SOURCE_MARKER = `${sep}package${sep}upstream-fork${sep}pify${sep}src${sep}
 /**
  Tests whether a package-relative path is a gate target: a non-test source file
  outside the bench, fuzz, and conformance directories. The empty string (a
- script outside the package) is never a target. The test-only helper
- `test-support.ts` is excluded explicitly: it is unreachable from the
- package's public API and is covered by its own unit test and the mutation
- run instead.
+ script outside the package) is never a target.
  
  @param relativePath - Path beneath the package `src` directory.
  
@@ -107,7 +104,7 @@ function isTarget(relativePath: string,): boolean {
  @example
  ```ts
  packageRelative('file:///repo/package/upstream-fork/pify/src/pify.ts');
- // => 'parse.ts'
+ // => 'pify.ts'
  ```
  */
 function packageRelative(url: string,): string {
@@ -254,7 +251,10 @@ async function aggregate(coverageDir: string,): Promise<CoverageCounts> {
  
  @example
  ```ts
- checkBaseline({ baseline: { 'a.ts': 1 }, current: { 'a.ts': 1 } });
+ checkBaseline({
+   baseline: new Map([['a.ts', 1,],],),
+   current: new Map([['a.ts', 1,],],),
+ });
  ```
  */
 function checkBaseline({
