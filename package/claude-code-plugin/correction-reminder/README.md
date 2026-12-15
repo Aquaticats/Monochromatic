@@ -55,6 +55,9 @@ which is the highest-leverage point at which to redirect.
 
 ## Hook configuration
 
+The `cccr` bin name resolves only after a workspace install links the package bin;
+a marketplace install instead runs the committed `bundle/node/index.mjs` through the plugin manifest.
+
 ```jsonc
 // In .claude/settings.json
 {

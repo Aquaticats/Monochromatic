@@ -14,7 +14,7 @@
  "SessionStart": [
    {
      "matcher": "startup|resume",
-     "hooks": [{ "type": "command", "command": "ccssh" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ]
  ```

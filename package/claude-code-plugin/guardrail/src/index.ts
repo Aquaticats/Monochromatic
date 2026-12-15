@@ -13,7 +13,7 @@
  // In .claude/settings.json hooks config:
  "PreToolUse": [
    {
-     "hooks": [{ "type": "command", "command": "ccgr" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ]
  ```

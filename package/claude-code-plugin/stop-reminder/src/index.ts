@@ -10,7 +10,7 @@
  // In .claude/settings.json hooks config:
  "Stop": [
    {
-     "hooks": [{ "type": "command", "command": "ccsr" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ]
  ```

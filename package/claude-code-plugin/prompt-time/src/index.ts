@@ -14,7 +14,7 @@
  // In .claude/settings.json hooks config:
  "UserPromptSubmit": [
    {
-     "hooks": [{ "type": "command", "command": "ccpt" }]
+     "hooks": [{ "type": "command", "command": "${CLAUDE_PLUGIN_ROOT}/bundle/node/index.mjs" }]
    }
  ]
  ```

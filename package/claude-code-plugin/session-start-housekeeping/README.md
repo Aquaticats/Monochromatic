@@ -77,6 +77,9 @@ derived from the process it runs as rather than a fixed number.
 
 ## Hook configuration
 
+The `ccssh` bin name resolves only after a workspace install links the package bin;
+a marketplace install instead runs the committed `bundle/node/index.mjs` through the plugin manifest.
+
 ```jsonc
 // In .claude/settings.json
 {
