@@ -250,3 +250,64 @@ Sorted again by the text of each issue:
   and these rounds add dated notes and keep the original words.
 
 By then 13 of the 20 rounds on repository-wide documents were merged.
+
+### What waits with translation repair
+
+At 2026-12-15T18:28:43-05:00,
+15 of the 25 rounds of the last set were merged.
+Three of them do not start.
+Every document they hold is a plan of translation repair,
+which the owner paused that day (`package-paused/README.md`,
+"Currently paused").
+Their issues stay open until it comes back:
+
+- `#4899`,
+  `#4901`,
+  `#4903`,
+  `#4904`,
+  `#4906`,
+  `#4908`,
+  `#4909`,
+  `#4910`,
+  `#4911`,
+  `#4913`,
+  `#4915`,
+  `#4916`,
+  `#4917`,
+  `#4918`,
+  `#4919`,
+  `#4920`,
+  `#5698`.
+- `#4921`,
+  `#4922`,
+  `#4923`,
+  `#4924`,
+  `#4925`,
+  `#4926`,
+  `#4927`,
+  `#4928`,
+  `#4929`,
+  `#4930`,
+  `#4931`,
+  `#4932`,
+  `#4933`,
+  `#4934`,
+  `#4935`,
+  `#4936`,
+  `#4937`.
+- `#4938`,
+  `#4939`,
+  `#4940`,
+  `#4941`,
+  `#4942`,
+  `#4943`,
+  `#4944`,
+  `#4945`,
+  `#4946`,
+  `#4947`,
+  `#4948`,
+  `#4949`,
+  `#6228`,
+  `#6229`,
+  `#6230`,
+  `#6231`.
