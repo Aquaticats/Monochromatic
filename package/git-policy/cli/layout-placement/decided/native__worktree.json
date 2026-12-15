@@ -1,9 +1,9 @@
 {
   "native/worktree/path_git_resolves_an_operand_to.rs": {
     "crate": "cli",
-    "folder": "removing_a_linked_worktree",
+    "folder": "planning_a_worktree_add_and_what_git_made",
     "file": "path_git_resolves_an_operand_to",
-    "why": "Resolving the operand of a git worktree remove the way Git does is that folder's own reading, and the registry it is called from is there."
+    "why": "Repair and removal resolve the same operand beside the worktree registration lookup they both call."
   },
   "native/worktree/worktree_removal_a_notes_merge_that_stopped.rs": {
     "crate": "cli",
