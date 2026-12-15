@@ -6607,36 +6607,25 @@ the folder's README says how the pass ran.
 Started again,
 the unit runs only the rounds that have no whole result file.
 
-What follows the pass,
-by the owner's answers:
+97 of the 98 rounds stand in the folder;
+its README holds the counts.
+The user unit `close-the-issues-of-the-documentation-pass` closes 572 of the issues
+after `close-the-dead-issues` ends.
+Its plan,
+comments and log stand under `~/temp/agent/closes-from-the-documentation-pass-2026-12-15/`.
+Still to do:
+land round 66,
+read the nine entries the plan's script could not,
+and record what the log says when the unit ends.
+Every other issue of the pass stays open,
+908 of them costing a reader a wrong result.
 
-- the issues found `no longer holds` go to the owner as a set to close,
-  after a hand check of a sample;
-- an issue that holds,
-  that no run met,
-  and that loses `nothing a user meets` is closed as not planned,
-  with a comment naming its record and the sizing rule;
-- every other issue stays open.
+### The rounds of the afternoon
 
-### Rounds whose reports are owed a reading
-
-Each is a Pi run on the project's writer,
-named by its unit `pi-<name>`,
-with its report in `~/temp/agent/pi-runs/<name>-1/` and its files under `~/temp/agent/<name>-scratch/keep/`:
-
-- `pcloud-console-client-built-from-upstream-source`:
-  builds the pCloud console client from source in a container,
-  for the backup runbook.
-- `clocksource-watchdog-line-for-cpu-2-traced`:
-  the kernel line for CPU 2 the owner had traced.
-- `hardware-watch-pool-and-btrfs-reads-return-after-boot-issue-6968`:
-  issue 6968,
-  sent back once with one finding
-  (a pool command that does not return must not stop the counter pass);
-  its branch is `fix/hardware-error-watch-the-pool-and-btrfs-reads-return-after-a-boot`,
-  not merged.
-- `parked-questions-triaged-batches-NN-to-NN`,
-  six of them:
-  each classes the groups of seven batches of
-  [the parked questions](questions-for-the-owner-sorted-2026-12-15/the-live-entries-grouped-into-batches.md)
-  and writes the ones that need the owner ready for the question tool.
+Every round this section listed as owed a reading has been read.
+What each left is in its own record:
+[the pCloud client's build](../research/building-the-pcloud-console-client-from-source-on-cachyos-2026-12-15.md),
+[the CPU 2 line](../troubleshooting/linux-clocksource-watchdog-remote-cpu-read-timed-out-is-a-50-microsecond-handshake-miss.md),
+issue 6968 (merged and closed),
+and [the triaged questions](questions-for-the-owner-sorted-2026-12-15/),
+whose `ask` parts wait there until the work each decides is next.

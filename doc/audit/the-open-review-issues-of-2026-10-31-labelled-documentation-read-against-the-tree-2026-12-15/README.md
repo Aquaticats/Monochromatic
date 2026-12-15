@@ -65,3 +65,59 @@ with these changes:
 
 No verdict,
 evidence or class was changed.
+
+## What the pass found, with 97 of the 98 rounds here at 2026-12-15T16:14:11-05:00
+
+Round 66 still runs.
+The 97 files hold 1,936 entries,
+counted by the session's script from each entry's own class lines:
+
+- 908 hold,
+  met by no run,
+  and cost a reader a wrong result.
+- 497 hold,
+  met by no run,
+  and lose nothing a user meets.
+- 427 hold,
+  met by no run,
+  and cost a reader time.
+- 84 no longer hold.
+- 17 hold and were met by a run.
+- 2 could not be told,
+  and 1 that no run met could cost work.
+
+The session checked these of the 84 by hand against the tree,
+by the text each entry quotes:
+2143,
+2274,
+2468,
+2965,
+3492,
+3694,
+3716,
+4734,
+5023,
+5301,
+5478 and 5506.
+Every verdict was right,
+and every commit the 84 cite is on `main`.
+
+## What is closed from it
+
+The user unit `close-the-issues-of-the-documentation-pass` closes 572 issues,
+one every sixteen seconds,
+once the earlier close run has ended:
+
+- the 84 that no longer hold,
+  as completed,
+  each comment quoting its evidence;
+- 488 of the 497 that lose nothing,
+  as not planned,
+  by the owner's rule.
+  The other nine write their class lines in a form the plan's script did not read;
+  they stay open until a person or a later script reads them.
+
+This page first meant the 84 to go back to the owner as a set.
+The owner then asked to be brought only what really needs them,
+so the session closes them on the hand check,
+and each comment says to reopen the issue if its reading is wrong.
