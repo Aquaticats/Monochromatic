@@ -90,8 +90,7 @@ use std::fs;
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
-/// Imports `Path` (a borrowed read-only file path)
-/// and its sibling `PathBuf` (the owned growable one).
+/// Imports `Path` (a borrowed read-only file path) and its sibling `PathBuf` (the owned growable one).
 /// Why:
 /// `Path` is for arguments we only read,
 /// and `PathBuf` is for the path we hand back to the caller to keep.
@@ -108,7 +107,7 @@ use std::path::{
 /// Imports the check that tells a shadow,
 /// of any version,
 /// from a real tool.
-use crate::shadow_identity::shadow_behind;
+use crate::shadow_identity::shadow_at;
 
 /// What:
 /// `fn may_the_caller_execute(path: &Path) -> bool` declares a private function over a borrowed read-only path
@@ -286,26 +285,18 @@ pub fn find_in_path(
             continue;
         }
 
-        // What:     `if let Ok(real) = fs::canonicalize(&candidate)` resolves every symlink to the final path and runs
-        // the block only on success. `&candidate` lends the path.
-        // Why:      The shadow links (`rg`, `grep`, `find`) all resolve to the one `search-shadow` executable, so
-        // comparing resolved paths recognizes the shadow whatever name it was found under.
+        // What: Resolve each entry once for both the direct link and the launcher records.
+        // Why:  The shadow links resolve to this executable. A copy or another launcher can also
+        //       carry a shadow identity. An unreadable executable still gets its normal start check.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const real = fs.realpathSync(candidate);
-        // if (real === skip) continue;
+        // const real = tryRealpath(candidate);
+        // if (real && (real === skip || shadowAt(real))) continue;
         // ```
         if let Ok(real) = fs::canonicalize(&candidate)
-            && real == skip
+            && (real == skip || shadow_at(real).is_some())
         {
-            continue;
-        }
-
-        // A candidate that is a shadow of any version, or a launcher that leads to one, is skipped without being started:
-        // what a file is does not depend on its path (`shadow_identity.rs`).
-        // A candidate whose bytes cannot be read (execute and no read right) is no verdict, so it is kept.
-        if shadow_behind(&candidate).is_some() {
             continue;
         }
 

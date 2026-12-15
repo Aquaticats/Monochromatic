@@ -2,8 +2,7 @@
 //! The crate root:
 //! it lists the submodules of the `cargo-shadow` library.
 //! The library holds all the logic;
-//! `main.rs`
-//! only decides which mode to start.
+//! `main.rs` only decides which mode to start.
 //! Why:
 //! Keeping the logic in a library lets the unit tests call it without starting a process.
 //! A module that a file split makes is `pub(crate)`,
@@ -18,7 +17,7 @@
 //! a round's own suite,
 //! the fixtures several test files share,
 //! and the identity's tests,
-//! whose subject is one of the four byte-identical copies
+//! whose subject is one of the three byte-identical copies
 //! that the other shadow crates carry and `tests/shadow_identity_copies.rs` compares.
 //!
 //! In TS you'd write (pseudocode):
@@ -84,8 +83,7 @@ pub mod journal;
 
 /// The preservation protocol that replaces one file (an exchange;
 /// every inode that was live keeps a name;
-/// not an atomic
-/// conditional replace).
+/// not an atomic conditional replace).
 pub mod journal_replace;
 
 /// The directories a creation left unsynchronized (split out of the journal replacement module).
@@ -446,8 +444,8 @@ pub mod verb;
 /// The unit tests of the identity,
 /// the launcher-record follow and the arrival marker.
 /// These are declared here although one module owns them:
-/// `src/shadow_identity.rs` is one of four byte-identical copies (`tests/shadow_identity_copies.rs`),
-/// so a line declaring them there would differ between the four shadow crates.
+/// `src/shadow_identity.rs` is one of three byte-identical copies (`tests/shadow_identity_copies.rs`),
+/// so a line declaring them there would differ between the three shadow crates.
 #[cfg(test)]
 mod shadow_identity_tests;
 

@@ -64,6 +64,7 @@ use crate::shadow_identity::{
     process_birth,
     programs_on_path,
     programs_text,
+    shadow_at,
     shadow_behind,
     unreadable_file_sentence,
     vet,
@@ -410,6 +411,32 @@ fn a_launcher_chain_is_followed_and_a_chain_that_never_ends_leads_to_a_shadow() 
         "{loop_verdict}"
     );
     assert!(shadow_behind(&itself).is_some());
+}
+
+#[test]
+fn the_last_allowed_record_can_reach_this_shadow_and_one_more_has_no_endpoint() {
+    let folder = scratch();
+    let own = fs::canonicalize(test_program()).expect("resolve this shadow");
+    let mut first = own.clone();
+    for hop in 0..MAX_LAUNCHER_HOPS {
+        let launcher = folder.path().join(format!("hop-{hop}"));
+        fs::write(&launcher, "launcher").expect("make a launcher");
+        write_record(&launcher, &first);
+        first = launcher;
+    }
+    let at_limit = fs::canonicalize(&first).expect("resolve the first launcher");
+    assert_eq!(
+        shadow_at(at_limit),
+        Some((own_identity().to_owned(), Some(own)))
+    );
+
+    let extra = folder.path().join("one-too-many");
+    fs::write(&extra, "launcher").expect("make one more launcher");
+    write_record(&extra, &first);
+    let over_limit = fs::canonicalize(extra).expect("resolve the extra launcher");
+    let (reason, program) = shadow_at(over_limit).expect("an overlong chain is skipped");
+    assert!(reason.contains(&format!("more than {MAX_LAUNCHER_HOPS} launchers")));
+    assert_eq!(program, None);
 }
 
 #[test]
@@ -2268,7 +2295,7 @@ const _: () = assert!(
 /// which is the quantity the count bounds since a hand-off through a child carries it.
 /// Why:
 /// Findings M2 of the second pass read of `0.1.3-alpha.4`:
-/// the count now measures nesting across the four tools,
+/// the count measures nesting across the shadow tools,
 /// and the only figure beside it was of a rename chain.
 /// The measurement is one shadow start,
 /// from the runs recorded in

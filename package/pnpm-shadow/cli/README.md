@@ -121,8 +121,7 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
   `-C`,
   `--filter`,
   `-F`,
-  `--registry` and the others listed in `src/verb.rs`)
-  consumes the next word,
+  `--registry` and the others listed in `src/verb.rs`) consumes the next word,
   so `pnpm --filter install list` is a `list`.
   A pnpm option that takes a value and is missing from that list would make the next word look like the command;
   the effect is a missed warning,
@@ -177,8 +176,7 @@ See [what happens when pnpm cannot start](doc/the-warning-says-what-happens-when
 The warning lines never name the wrapper:
 the wrapper names itself in exactly two places,
 after `pnpm --version` or `pnpm -v` (one line on standard output:
-`pnpm-shadow <version>, shadowing pnpm at <path of the real pnpm>`)
-and after `pnpm --help`,
+`pnpm-shadow <version>, shadowing pnpm at <path of the real pnpm>`) and after `pnpm --help`,
 `pnpm -h` or `pnpm help` (a blank line and a short section with the same line).
 Both appear only when the command line is exactly that one word and pnpm succeeded,
 so `pnpm install --help` prints exactly what pnpm printed.
@@ -669,8 +667,8 @@ $ echo $?
 
 The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over_line.rs`:
 
-- a link that resolves to this shadow's own program,
-  which stands on `PATH` so that the shadow runs at all;
+- a direct link or launcher that reaches this shadow's own program.
+  Keep this entry first and put the folder holding the real `pnpm` behind it on `PATH`.
 - a symbolic link that leads to no file,
   which is what an upgrade in progress leaves behind;
 - a folder,
@@ -693,6 +691,12 @@ The reasons come from `src/lookup_skip.rs` and their words from `src/passed_over
 - an entry an earlier start of this shadow already picked and that came back to the shadow;
 - a file that is or leads to a shadow,
   named with the identity text it carries.
+
+A chromapm launcher has a `.launch` record beside it.
+The search follows up to eight records and compares the resolved program with the running shadow.
+A separate copy can report the same version and still be another program.
+Only the entry that leads to the running shadow gets the advice to keep it.
+A ninth record ends the search through that entry without identifying a final program.
 
 One state stays out of the list on purpose,
 and the closing line says so.

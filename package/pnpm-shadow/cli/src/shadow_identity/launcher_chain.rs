@@ -121,18 +121,37 @@ fn record_target(program: &Path) -> Option<PathBuf> {
 /// A file that cannot be opened or a record that names a missing file is "cannot tell":
 /// the arrival marker is the backstop for what this cannot see.
 pub fn shadow_behind(candidate: &Path) -> Option<String> {
-    let mut current: PathBuf = candidate.to_path_buf();
-    for _hop in 0..=MAX_LAUNCHER_HOPS {
-        let resolved: PathBuf = fs::canonicalize(&current).ok()?;
-        if let Some(target) = record_target(&resolved) {
-            current = target;
-            continue;
+    let (identity, _) = shadow_at(fs::canonicalize(candidate).ok()?)?;
+    return Some(identity);
+}
+
+/// What:
+/// `shadow_at` starts with the resolved PATH entry.
+/// The identity comes with the final resolved path when a file supplied it.
+/// An overlong chain has a reason to skip it and no final program.
+/// Why:
+/// A second copy reports the same name and version as the running shadow.
+/// Only a launcher that leads to this executable deserves the advice to keep the entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shadowAt(resolved: string): [string, string | undefined] | undefined
+/// ```
+pub(crate) fn shadow_at(mut resolved: PathBuf) -> Option<(String, Option<PathBuf>)> {
+    for hop in 0..=MAX_LAUNCHER_HOPS {
+        let Some(target) = record_target(&resolved) else {
+            let file: fs::File = fs::File::open(&resolved).ok()?;
+            return Some((identity_of_open_file(&file)?, Some(resolved)));
+        };
+        // Count records followed. At the bound the next record already proves the chain too long.
+        if hop == MAX_LAUNCHER_HOPS {
+            break;
         }
-        let file: fs::File = fs::File::open(&resolved).ok()?;
-        return identity_of_open_file(&file);
+        resolved = fs::canonicalize(target).ok()?;
     }
-    return Some(format!(
-        "a chain of more than {MAX_LAUNCHER_HOPS} launchers that never reaches a program"
+    return Some((
+        format!("a chain of more than {MAX_LAUNCHER_HOPS} launchers that never reaches a program"),
+        None,
     ));
 }
 
