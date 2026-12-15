@@ -14,6 +14,14 @@ on the premise that some "intentional" limits are really just features that have
 
 The arbiter of "is this construct meaningful" is the verified Lean formalization
 in `~/Downloads/extended-regexes` (the reference).
+
+Note added 2026-12-15T18:07:04-05:00:
+`~/Downloads/extended-regexes` was gone from the M1 by the 2026-06-19 campaign,
+which records in `doc/audit/resharp-fuzz-2026-06-19/lean-differential.md`
+that the project was recoverable from `~/.Trash/extended-regexes` (119 files)
+and that the 06-19 campaign rebuilt it at `~/resharp-fuzz-2026-06-19/oracle/extended-regexes` on the M1.
+The 06-19 record gives no date for the move.
+
 Its regular-expression algebra
 (`Regex/Definitions.lean`,
 the `RE` inductive type) is exactly:
@@ -277,6 +285,15 @@ These are the ones most likely to be "not done yet" rather than "cannot be done.
    `-`,
    or `a`.
    PCRE and the Rust `regex` crate also treat `-` as a literal when an endpoint is a class.
+
+Note added 2026-12-15T18:07:04-05:00:
+the installed `regex-syntax` 0.8.12 rejects `[\d-a]` with `ErrorKind::ClassRangeLiteral`:
+its `into_class_literal` (`src/ast/parse.rs`) accepts only a literal codepoint as a range boundary.
+The Rust `regex` crate therefore does not read the `-` literally here,
+and the recommendation below loses it as a portability exemplar:
+resharp already matches its rejection.
+The PCRE half of the sentence was not re-checked by this repair.
+
 - Recommendation:
    low priority.
    Either align with the common convention (treat the `-` literally when an endpoint is a class) for portability,

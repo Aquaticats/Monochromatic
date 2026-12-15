@@ -76,6 +76,13 @@ find_all(ba) fresh  = []                                <- correct
 find_anchored(ba) reused = Some(Match { start: 0, end: 1 })
 ```
 
+Note added 2026-12-15T18:07:04-05:00:
+the harness block names neither the pattern nor the priming query that produced each line.
+Its reused `find_all` span `[Match { start: 1, end: 2 }]`
+does not match the minimal reproducer's `\B(\w&b?)` span ending at `usize::MAX`,
+and the record does not say which pattern or prior query produced the harness output;
+the two spans cannot be reconciled from this record.
+
 The first query against a freshly built instance is correct;
 the corruption appears only on a subsequent query against the same instance.
 Discovered by the `STREAMINCONSIST` and `BOUNDS` buckets of the directed `check_one` sweep
@@ -143,6 +150,12 @@ CALL 1:  [pre end] state=3  eid=0   -> [rev end] state=3  eid=0    => false (cor
 CALL 2:  [pre end] state=12 eid=5   -> [rev end] state=12 eid=5    => true  (wrong)
                                  node= ... | (?=){1}
 ```
+
+Note added 2026-12-15T18:07:04-05:00:
+the quoted trace contains only the `[pre end]` and `[rev end]` lines with states 3 and 12;
+it shows no `[rev pos=1] state=2` line.
+The excerpt therefore does not show the two calls entering this step with the identical state,
+which the prose above states it shows.
 
 The same `(sid, mt)` lazy transition returns state 3 on the first call and state 12 on the second.
 State 12's node carries an extra alternative `(?=){1}`,

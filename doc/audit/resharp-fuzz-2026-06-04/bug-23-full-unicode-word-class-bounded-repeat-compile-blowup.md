@@ -16,6 +16,14 @@
    `\w{8}` is already 4.7 s.
    The same patterns compile in well under a millisecond in the default and ascii configs.
 
+Note added 2026-12-15T18:07:04-05:00:
+the cross-config table below measures default times of 0.006 s for `\w{2,4}`,
+0.013 s for `(\w{2,4}){2,4}` and 0.028 s for `\w{16}`,
+and ascii at 0.0002 s.
+Only ascii is sub-millisecond;
+default is milliseconds,
+not well under a millisecond.
+
 ## Minimal reproducer
 
 ```rust
@@ -142,6 +150,14 @@ The fix lives at the parser lowering (`lib.rs:2030-2037`) or in `mk_repeat`.
 
 Full only.
 Default and ascii compile these in microseconds because their `\w` is the small ASCII word set.
+
+Note added 2026-12-15T18:07:04-05:00:
+the cross-config table above records default times of 0.006 s,
+0.013 s and 0.028 s;
+default compiles these in milliseconds,
+not microseconds,
+though both are far faster than full mode.
+
 The limits-disabling `unbounded_size` config is exempt by policy and would be no faster.
 
 ## Relationship to other findings

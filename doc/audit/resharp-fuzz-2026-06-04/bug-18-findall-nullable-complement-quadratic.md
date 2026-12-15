@@ -94,6 +94,11 @@ a different derivative shape),
 nor does a complement whose body cannot match the input (`~(b)`,
 `~(ab+)` on all-`a`).
 
+Note added 2026-12-15T18:07:04-05:00:
+the body `a+` is non-nullable and does not contain the empty string;
+the complement is what contains the empty string and therefore matches empty at every position.
+The trigger sentence above reverses the non-nullable and complement clauses.
+
 The quadratic is not complement-specific.
 Any nullable pattern that matches empty
 at many positions while its per-position forward scan reads far hits the same path.

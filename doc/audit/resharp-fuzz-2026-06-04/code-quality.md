@@ -202,6 +202,13 @@ and the same un-folded set makes BUG-11 and BUG-19 expensive.
 A class set should normalize to one canonical minterm predicate at parse time regardless of how it was written;
 the fast path already existing for two of the three spellings proves the normalization is simply missing for the third.
 A 300x cost difference between two spellings of one regex is something a maintainer fixes the day they see it.
+
+Note added 2026-12-15T18:07:04-05:00:
+the 300x heading and closing claim match a millisecond fast side,
+while the same section says the fast spellings compile in microseconds.
+The BUG-23 measurement table in this directory records default-config times of 0.006 s to 0.028 s,
+so the fast side is milliseconds and the microseconds wording disagrees with both the ratio and that table.
+
 Rewrite:
 fold every character-class set (including bracketed perl shorthands) to a single predicate
 before it can be repeated.

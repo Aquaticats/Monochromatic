@@ -67,6 +67,18 @@ This is the same effect that made a directed compile sweep stall on a handful of
 most patterns compile in milliseconds,
 a few take many seconds.
 
+Note added 2026-12-15T18:07:04-05:00:
+the confirmed root cause is BUG-17's bracketed `[\w]`:
+`bug-17-bracketed-perl-class-repeat-compile-blowup.md` and the BUG-11 entry in `README.md`
+record that replacing the brackets drops the same pattern from 2.79 s to 0.0068 s,
+with the intersection alone at 0.0003 s.
+The intersection framing in the root-cause paragraph above is superseded.
+The timing figures also disagree:
+this file records about 4.1 seconds and README numbered item 20 about 4 seconds,
+while the BUG-17 file and the README BUG-11 entry record 2.79 s.
+The records give no measurement that reconciles them,
+so both stand as recorded.
+
 ## Notes
 
 - This surfaced as the `RUST_TIMEOUT` class in the dotnet differential (rust
