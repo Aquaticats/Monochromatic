@@ -66,9 +66,9 @@ and the ZFS route.
 
 ## Totals
 
-Read at 2026-12-15T10:42:59-05:00:
+Read at 2026-12-15T13:21:40-05:00:
 Gemini 4 Neon 8 points,
-GPT Astra 6.3 20 points.
+GPT Astra 6.3 21 points.
 Neon worked two days and Astra four,
 so the totals are not rates.
 
@@ -170,6 +170,22 @@ so the totals are not rates.
   quotes twelve ten-character commit hashes,
   against rule `MGH`,
   which the owner asked for on 2026-12-09 so that nobody gets stuck updating hashes.
+
+### Recorded at 2026-12-15T13:21:40-05:00, under the wider rule
+
+- One point.
+  A worktree add on the ZFS route takes about 27 seconds,
+  by Astra's own page
+  (`package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md`:
+  26.700 seconds for the newer build,
+  20.021 of them spent checking and setting aside copies of other registered worktrees,
+  beside 10 milliseconds for the clone itself).
+  On 2026-12-15 nine adds started within 17 seconds took up to 2 minutes 52 seconds to reach a running round.
+  Its page gives the numbers,
+  so nothing was hidden.
+  It called the wrapper good with that cost standing,
+  and rule `SLW` counts what a tool adds over its baseline as a defect.
+  This settles the entry on add time that stood under "Not deducted" since 10:42:59.
 
 ## Not deducted
 
