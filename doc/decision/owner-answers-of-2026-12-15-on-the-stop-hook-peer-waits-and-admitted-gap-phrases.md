@@ -6,8 +6,12 @@ whose handler lives in `package/claude-code-plugin/source/src/handler/stop-remin
 
 ## What happened
 
-At 2026-12-15T08:46:28-05:00 the hook blocked a stop of that session with
-"Your final message says you are waiting for background work, but no background task is running, so nothing will resume this turn."
+At 2026-12-15T08:46:28-05:00 the hook blocked a stop of that session with this reminder:
+
+```text
+Your final message says you are waiting for background work, but no background task is running, so nothing will resume this turn.
+```
+
 The session was waiting for a report from a peer session,
 which the owner had arranged and which arrived at 08:50:25 as a cross-session message.
 The hook reads only the session's own `background_tasks`,
