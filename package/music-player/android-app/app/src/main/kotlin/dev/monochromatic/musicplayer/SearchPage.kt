@@ -453,9 +453,6 @@ import androidx.compose.runtime.remember
 // ```
 import androidx.compose.runtime.getValue
 
-// What:     `import androidx.compose.runtime.mutableStateOf` holds the field value, selection included.
-// Why:      The caret is part of the value, and a `String` keeps none.
-//
 // What:     `import androidx.compose.runtime.rememberUpdatedState` gives a long-lived effect the newest query.
 // Why:      The refocus effect outlives recompositions, and must put the caret at the end of the query as it is then.
 //

@@ -195,7 +195,7 @@ class TrackMenuPopupModelTest {
     // ```ts
     // test("glyphs are distinct", () => { ... });
     // ```
-    /** Confirms the seven actions each have a different glyph name. */
+    /** Confirms the six actions each have a different glyph name. */
     @Test
     fun glyphsAreDistinct() {
         /** Glyph name of each action in display order. */

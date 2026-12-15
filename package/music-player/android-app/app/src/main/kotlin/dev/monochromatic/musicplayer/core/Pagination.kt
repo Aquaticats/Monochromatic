@@ -10,8 +10,9 @@
 //     its top-level folder under the loaded root (one level only); the page
 //     label is that single folder.
 //   - A track sitting directly at the root (no `/`) groups by first letter,
-//     with fixed buckets: the 26 English letters A-Z (case-insensitive), plus
-//     a single `#` catch-all for digits, symbols, CJK, and non-English letters.
+//     with fixed buckets: the English letters A-Z (case-insensitive, an
+//     accented Latin initial folded onto its base letter), plus a single `#`
+//     catch-all for digits, symbols, CJK, and letters with no Latin base.
 //
 // Pages come out folder-pages-first (case-insensitively by path), then the A-Z
 // letter pages, then the `#` catch-all. Folder labels are case-folded for the
@@ -191,34 +192,31 @@ private fun letterKey(name: String): Pair<Int, String> {
     val first: Char? = name.firstOrNull()
     /** Plain base letter of the first character, so an accented initial shares its base letter's page (D28). */
     val letter: Char? = first?.let { initial -> foldedLatinInitial(initial) }
-    // What:     `return if (letter != null) { ... } else { ... }` (formerly a test for the 26 English letters).
-    //           In Kotlin `if/else` is an EXPRESSION whose value is returned.
-    //           `first != null` is a null check. `'a'..'z'` builds a `CharRange`
-    //           (an inclusive range of characters from `a` to `z`); the `in`
-    //           operator tests membership in that range. `'a'`/`'z'`/`'A'`/`'Z'`
-    //           are `Char` literals (single quotes). The `&&`/`||` are the usual
-    //           short-circuit boolean operators.
-    // Why:      A first character that is one of the 26 English letters (either
-    //           case) goes to its letter bucket; anything else falls to the
-    //           catch-all. This is the branch decision that splits the two arms.
-    // Gotcha:   Inside this `if` arm Kotlin SMART-CASTS `first` from `Char?` to
-    //           non-null `Char`, so the body may use `first.uppercaseChar()`
-    //           with no `!!`/`?.` — the compiler already proved it is non-null.
-    //           TS does the same narrowing after a `!== undefined` guard.
+    // What:     `return if (letter != null) { ... } else { ... }` branches on the folded
+    //           `letter` computed above by `foldedLatinInitial`. In Kotlin `if/else` is an
+    //           EXPRESSION whose value is returned, and `letter != null` is the null check
+    //           that splits the two arms.
+    // Why:      A first character that folds to an English letter (either case) goes to its
+    //           letter bucket; anything else falls to the catch-all. This is the branch
+    //           decision that splits the two arms.
+    // Gotcha:   Inside this `if` arm Kotlin SMART-CASTS `letter` from `Char?` to non-null
+    //           `Char`, so the body may use `letter.uppercaseChar()` with no `!!`/`?.` — the
+    //           compiler already proved it is non-null. TS does the same narrowing after a
+    //           `!== undefined` guard.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (first !== undefined && /[a-zA-Z]/.test(first)) {
-    //   // ...letter-bucket arm (first is narrowed to string here)...
+    // if (letter !== null) {
+    //   // ...letter-bucket arm (letter is narrowed from an accented initial to its base)...
     // } else {
     //   // ...catch-all arm...
     // }
     // ```
     return if (letter != null) {
-        // What:     `Pair(LETTER_GROUP, first.uppercaseChar().toString())`.
+        // What:     `Pair(LETTER_GROUP, letter.uppercaseChar().toString())`.
         //           `Pair(a, b)` is the CONSTRUCTOR of the `Pair` class (Kotlin
         //           constructors are called like plain functions, no `new`).
-        //           `first.uppercaseChar()` returns the uppercase `Char` (the
+        //           `letter.uppercaseChar()` returns the uppercase `Char` (the
         //           identity for `A`-`Z`); `.toString()` CONVERTS that single
         //           `Char` into a one-character `String` (the bucket label is a
         //           `String`, not a `Char`). This is the tail expression of the
@@ -232,7 +230,7 @@ private fun letterKey(name: String): Pair<Int, String> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return [LETTER_GROUP, first.toUpperCase()];
+        // return [LETTER_GROUP, letter.toUpperCase()];
         // ```
         Pair(LETTER_GROUP, letter.uppercaseChar().toString())
     } else {
@@ -240,9 +238,9 @@ private fun letterKey(name: String): Pair<Int, String> {
         //           `Pair` for the catch-all bucket: the `CATCH_ALL_GROUP` tag
         //           and the shared `"#"` label constant. Tail expression of the
         //           `else` arm, so it is the `return`ed value when the first
-        //           char is a digit, symbol, CJK, accented/non-English letter,
+        //           char is a digit, symbol, CJK, a letter with no Latin base,
         //           or the name was empty (`first` was `null`).
-        // Why:      Everything that is not a plain English letter lands on `#`,
+        // Why:      Everything that does not fold to a Latin letter lands on `#`,
         //           so a flat folder does not sprout one page per odd character.
         //
         // In TS you'd write (pseudocode):

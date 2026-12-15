@@ -99,7 +99,7 @@ class PlayerThemeTest {
         }
     }
 
-    /** Confirms the chosen-row icon circle pair (secondary on the selected fill) holds 3:1 for a UI part. */
+    /** Confirms primary on the selected fill (secondaryContainer) holds 4.5:1. */
     @Test
     fun theSecondaryPairHoldsContrastOnTheSelectedFill() {
         for (root in roots) {
