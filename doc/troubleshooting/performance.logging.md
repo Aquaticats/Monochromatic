@@ -1,5 +1,23 @@
 # `module-logger` at a43e52f: changing `trace` to `debug` does not establish a suppressed-entry speedup
 
+Note 2026-12-15T17:59:04-05:00:
+the line ranges in this record name commit `a43e52f03bb3021f2b085f480bcde27364cc14b8`
+and its `package/module/logger/` paths.
+In today's `package/logger/core/src/`,
+the same code is:
+`createMethod` at `create-logger.ts:434-475`,
+the dispatch loop at `create-logger.ts:468-473`,
+the `logger` object at `create-logger.ts:568-576`,
+`SILENT_LEVELS` at `sink/console.ts:26-29` and its guard at `sink/console.ts:579-581`
+(which returns `completedWrite`),
+`LEVEL_TO_CONSOLE_METHOD` at `sink/console.ts:188-196`,
+`emitRun` at `sink/console.ts:302-355`,
+`formatRecord` at `sink/console.ts:213-218`,
+`createDefaultSinks` at `default-sinks.node.ts:36-43`,
+the file-sink writer at `sink/file.ts:249-274` (which serializes then appends through `appendsQueue`),
+and `tagged` at `tagged.ts:40-73`.
+The measured numbers and the quoted code stay as the record of that commit.
+
 ## Symptom
 
 [Issue #130](https://github.com/Aquaticat/Monochromatic/issues/130) proposed changing function-entry
@@ -8,6 +26,10 @@ the issue specifically mentioned caller-side string formatting.
 The former version of this file separately claimed that every trace call captures a stack
 and asserted a 5 to 20 times improvement without a runnable measurement.
 That claim confused the logger call with console emission.
+
+Note 2026-12-15T17:59:04-05:00:
+the repository owner is `Aquaticats`;
+the issue is at [Aquaticats/Monochromatic#130](https://github.com/Aquaticats/Monochromatic/issues/130).
 
 The production entry call is `parseCss` in `package/css/core-edit/src/parse.ts:42-48`.
 The other production trace in `package/jsonc-edit/core-ts/src/parse-jsonc.ts:42-52` reports

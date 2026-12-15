@@ -210,6 +210,13 @@ Its `start = e_dot` satisfies `last_pos >= start` (since `f_end > e_dot`),
 so the chain-per-line message is pushed into `filtered_messages` and shown to the user as a remaining diagnostic
 instead of being applied.
 
+Note 2026-12-15T17:59:04-05:00:
+the two cited ranges existed in the pre-rewrite rule at commit `463c284faf`;
+commit `797d71ae98` rewrote `chain-per-line` to one `replaceTextRange` over the whole chain region,
+now at `package/oxlint-plugin/stylistic/src/rule/chain-per-line.ts:228-244`.
+The two-pass interaction still holds
+(the rule documentation at `:99-101` states it).
+
 The `PossibleFixes::span()` getter that the sort key calls is `crates/oxc_linter/src/fixer/fix.rs:381-389`:
 
 ```rust
@@ -669,6 +676,8 @@ Re-evaluate this decision when:
 - Our rules and tests:
   - `package/oxlint-plugin/stylistic/src/rule/no-mixed-operators.ts:93-114`
   - `package/oxlint-plugin/stylistic/src/rule/chain-per-line.ts:251-268`
+    (ranges valid at commit `463c284faf`;
+    current whole-region fix at `:228-244`)
   - `package/test-fixture/oxlint-stylistic/src/invalid/chain-and-mixed-operators.ts`
   - `package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts:566-617`
 - Width-conflict oscillation,

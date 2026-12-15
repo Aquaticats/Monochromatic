@@ -120,7 +120,7 @@ Private receipts are `policy-error-field-receipt.json`,
 `corrected-error-field-receipt.json`,
 `error-field-repro-assignment.log` and `error-field-repro-field.log` under
 `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018`.
-The maintained [built error regression](../../package/pi-plugin/auto-mode/src/native-policy-slot-error.unit.test.ts)
+The then-maintained `package/pi-plugin/auto-mode/src/native-policy-slot-error.unit.test.ts`
 also checked constructor arity,
 native prototypes,
 optional cause identity and facade/implementation identity.

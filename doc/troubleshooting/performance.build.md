@@ -28,11 +28,17 @@ tens-of-seconds waits when repeated across a prepare script.
 Versions under test:
 
 - WSL 2 on Windows 11
-- pnpm 10.
-  x
-- Bun 1.3.
-  x
-- Workspace at HEAD as of 2025-06-16
+- pnpm `>=10.11.1`,
+  the range `.moon/toolchain.yml` declared at commit `ed1dc1889a`
+- Bun `>=1.2.15`,
+  from `.moon/toolchain.yml` at commit `ed1dc1889a`
+- Node `>=24.1.0`,
+  from `.moon/toolchain.yml` at commit `ed1dc1889a`
+- Workspace at HEAD as of 2025-06-16,
+  commit `ed1dc1889a`
+
+The record named only the major series `pnpm 10.x` and `Bun 1.3.x`;
+the exact pnpm and Bun binaries used for the timings were not recorded.
 
 Reproduce:
 run `time mise run prepare` on a cold WSL session.
@@ -40,7 +46,7 @@ Measure each subtask via `mise run prepare -v` to identify
 which commands dominate;
 the slow ones invoke `pnpm exec` or `/mnt/c/` binaries.
 
-## Verified workaround
+## Verified workarounds
 
 Replace shell commands with TypeScript scripts that use filesystem checks where possible:
 
@@ -81,7 +87,7 @@ the maintainability win comes with the speed win because the scripts are typed.
    bypasses the WSL filesystem overhead but moves the dev environment off Linux;
    not viable.
 
-## Why we do not file this upstream
+## Upstream filing decision
 
 The slowness is a consequence of WSL's filesystem-interop costs and pnpm's resolution model,
 both intentional.

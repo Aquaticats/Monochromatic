@@ -1,5 +1,21 @@
 # Oxlint prefer-readonly host intrinsic evidence
 
+Note 2026-12-15T17:59:04-05:00:
+the handwritten package,
+ECMAScript,
+DOM and Node effect catalogs this record describes were removed on 2026-07-23 in `2bf5f6bc5d`.
+`intrinsicEffect()` and `external-evidence.unit.test.ts` are not in the tree;
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/catalog-free-architecture.unit.test.ts`
+forbids `effect-catalog` module names and the removed opacity-discharge identifiers,
+and permits only the four authority modules registered there:
+`effect-member-channel-authority.ts`,
+`effect-default-library-reader-authority.ts`,
+`effect-unview-authority.ts` and `effect-result-provenance-authority.ts`.
+The package README states no package,
+ECMAScript,
+DOM or Node effect catalog participates in acceptance;
+workspace source is analyzed live and unresolved host calls stay opaque.
+
 ## Symptom
 
 TypeScript declarations identify callable names and parameter types,
