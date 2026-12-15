@@ -21,7 +21,10 @@
  import { InvalidInputsError, matcher, } from '\@monochromatic-dev/upstream-fork-matcher';
  
  try {
-   matcher(1, 'a',);
+   matcher({
+     inputs: 1,
+     patterns: 'a',
+   });
  }
  catch (error) {
    error instanceof InvalidInputsError; // => true
@@ -68,7 +71,10 @@ export class InvalidInputsError extends TypeError {
  import { InvalidPatternsError, matcher, } from '\@monochromatic-dev/upstream-fork-matcher';
  
  try {
-   matcher('a', 1,);
+   matcher({
+     inputs: 'a',
+     patterns: 1,
+   });
  }
  catch (error) {
    error instanceof InvalidPatternsError; // => true
