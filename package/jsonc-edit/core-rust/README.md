@@ -74,8 +74,10 @@ and `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24-63342231.md
 
 ## Status
 
-Version 0.1.1 is being built out in this package.
-It differs from 0.1.0 in two fixes found by fuzzing:
+Version 0.1.3 is being built out in this package.
+Since 0.1.0 it has gained the source spans API added in 0.1.2
+(`parse_jsonc_with_spans` and `jsonc_position_at`),
+and two fixes found by fuzzing:
 a comment body carrying a bare CR is emitted in block form instead of as a `//` line it would end early,
 and replacing a scalar document root is refused.
 The public API and its usage examples land with the ported modules;

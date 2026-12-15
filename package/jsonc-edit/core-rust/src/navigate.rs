@@ -247,8 +247,8 @@ pub fn jsonc_lookup<'a>(
 /// What:
 ///      Report whether one address names a value.
 /// Why:
-///       Existence checks must not be expressed as a caught error,
-///  which would hide shape failures.
+///       Existence checks answer whether the address resolves,
+///  so a missing address and a shape failure both return false.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

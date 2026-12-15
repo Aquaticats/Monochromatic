@@ -179,7 +179,8 @@ pub(crate) fn set_comment_at(
 ///
 /// # Errors
 /// Returns a shape failure for an empty address or a mismatched step,
-///  and the missing address when a step names nothing.
+///  and the missing address when an intermediate step or a final array index names nothing.
+///  Deleting an absent final key returns the document unchanged.
 pub(crate) fn delete_value(
     root: &JsoncValue,
     path: &[JsoncPathSegment],

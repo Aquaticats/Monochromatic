@@ -616,7 +616,7 @@ lower-blast-radius change for the same result.
 memoize composes the cache key as `${argKey}:${salt}` (`buildCacheKey`,
 `package/kv-store/memoize/src/cache-key.ts:24`) and never deletes the previous salt's entry;
 a salt change writes a new key and stops reading the old one (`package/kv-store/memoize/src/memoize-async.ts:218`,
-and the README's `String(time % 3600000)` hourly-expiry pattern).
+and the README's `String(Math.floor(time / 3600000))` hourly-expiry pattern).
 With an in-memory store,
 orphaned entries evict under LRU.
 With a persistent file backend they do not (Hazard 3:

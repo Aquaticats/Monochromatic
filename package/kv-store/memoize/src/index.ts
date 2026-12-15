@@ -2,10 +2,10 @@
  Memoization for sync and async functions, backed by `@monochromatic-dev/kv-store-core`.
  
  Each memoized function derives a cache key from a required `keyFn` plus a per-call salt,
- persists results in a SyncStore (sync) or Store (async) with LRU eviction, and exposes
- `.store`, `.clear()`, and `.delete()` for cache management. The async variant additionally
- deduplicates concurrent in-flight calls onto a single computation. A stored `undefined` is
- treated as a miss, so `undefined`-returning functions recompute on every call.
+ persists results in a SyncStore (sync) or Store (async) with LRU eviction,
+ and exposes `.store`, `.clear()`, and `.delete()` for cache management; the sync variant also exposes `.size`.
+ The async variant additionally deduplicates concurrent in-flight calls onto a single computation.
+ A stored `undefined` is cached like any other value; only the store's `ABSENT` sentinel signals a miss.
  
  The cache-key builder is an internal helper, not a public export.
  
