@@ -23,8 +23,7 @@ Coolify API token,
 or Njalla DNS token is shared with agents.
 The bridges that would automate these steps (SSH to the Coolify host,
 the Coolify API,
-the Njalla API)
-are withheld by that authorization choice,
+the Njalla API) are withheld by that authorization choice,
 not by a missing capability.
 Before writing this,
 the container,
@@ -204,16 +203,14 @@ The URLs in steps 2 and 3 are the `0.1.0-alpha.11` root surface.
 On the `0.1.0-alpha.16` base and later the same paths live under `/npm`;
 the section "Move to a newer pnpr base" checks that surface.
 
-1.  `curl --silent https://pnpr.c.aquati.cat/-/ping`
-    prints `{}`.
+1.  `curl --silent https://pnpr.c.aquati.cat/-/ping` prints `{}`.
 2.  `curl --silent --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints `Not Found 404` before the first publish run,
     or a JSON document containing `"name":"@monochromatic-dev/or-throw-core"` after it.
 3.  `curl --silent --request PUT --header 'content-type: application/json' --data '{}' --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints `Authentication required for package "@monochromatic-dev/or-throw-core" 401`.
     The package name in that message proves the encoded slash reached pnpr through Caddy.
-4.  `curl --silent --write-out ' %{http_code}\n' https://pnpr.c.aquati.cat/left-pad`
-    prints `Not Found 404`,
+4.  `curl --silent --write-out ' %{http_code}\n' https://pnpr.c.aquati.cat/left-pad` prints `Not Found 404`,
     confirming the registry proxies nothing.
 5.  After the next push to `main` that does not touch `package/config/pnpr/`,
     the pnpr application's **Deployment Logs** list shows no new deployment for that commit.
@@ -265,10 +262,8 @@ Moves the deployed registry onto a newer `pnpr` base
 (for example `0.1.0-alpha.16`),
 including the store conversion that base requires
 and the URL move it brings.
-Repository-side steps live in
-`package/config/pnpr/README.md` "To move to a newer pnpr";
-measured hazards and evidence live in
-`doc/troubleshooting/pnpr-base-move.md`.
+Repository-side steps live in `package/config/pnpr/README.md` "To move to a newer pnpr";
+measured hazards and evidence live in `doc/troubleshooting/pnpr-base-move.md`.
 The container CLI and the registry's own `pnpr upgrade-storage` subcommand were exercised here
 against throwaway stores with podman;
 the Coolify host itself stays with the owner
@@ -300,8 +295,7 @@ TODO | DONE
     If `command -v docker podman nerdctl ctr crictl` prints nothing,
      the shell is not on the machine that runs the container,
      or the CLI sits outside this shell's `PATH`.
-    A `command not found` for a command that exists also comes from an invisible character
-     pasted before the name
+    A `command not found` for a command that exists also comes from an invisible character pasted before the name
      (a non-breaking space;
       bash ignores an ordinary leading space);
      retype the command before concluding the CLI is absent.
@@ -314,8 +308,7 @@ TODO | DONE
      and `ls /var/run/docker.sock` lists the daemon socket.
     If the socket exists without any CLI,
      install that runtime's CLI on the host
-     (the operator's call)
-     or run the steps from a shell that already has it;
+     (the operator's call) or run the steps from a shell that already has it;
      never continue without a CLI that can run the conversion image.
 3.  Read the `PNPR_SECRET` value from the Coolify environment variables.
     Expected:
@@ -371,12 +364,9 @@ TODO | DONE
 Status:
 TODO | DONE
 
-1.  `curl --silent --write-out '%{http_code}\n' --output /dev/null https://pnpr.c.aquati.cat/-/ping`
-    prints `200`.
-2.  `curl --silent https://pnpr.c.aquati.cat/-/ready`
-    prints `{"status":"ok","storage":"ok","auth":"ok"}`.
-3.  `curl --silent https://pnpr.c.aquati.cat/-/metrics`
-    contains `pnpr_build_info{version="0.1.0-alpha.16"}`
+1.  `curl --silent --write-out '%{http_code}\n' --output /dev/null https://pnpr.c.aquati.cat/-/ping` prints `200`.
+2.  `curl --silent https://pnpr.c.aquati.cat/-/ready` prints `{"status":"ok","storage":"ok","auth":"ok"}`.
+3.  `curl --silent https://pnpr.c.aquati.cat/-/metrics` contains `pnpr_build_info{version="0.1.0-alpha.16"}`
     (the version of the base you moved to).
 4.  `curl --silent --write-out ' %{http_code}\n' 'https://pnpr.c.aquati.cat/npm/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints a JSON document containing `"name":"@monochromatic-dev/or-throw-core" 200`.
@@ -385,8 +375,7 @@ TODO | DONE
 6.  `curl --silent --write-out '%{http_code}\n' --output /dev/null 'https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw'`
     prints `404`:
      the root npm surface is gone on this base.
-7.  The consumer route reads
-    `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
+7.  The consumer route reads `@monochromatic-dev:registry=https://pnpr.c.aquati.cat/npm/~monochromatic-dev/`
     in `.npmrc`,
     and consumer lockfiles re-resolved their tarball URLs.
 
@@ -419,8 +408,7 @@ and the publish workflow republishes current versions
     Expected:
      `ls /pnpr/storage` inside a throwaway container shows no package directories and no `layout.json`.
 3.  Revert the lockstep commit
-     (the `Containerfile` `FROM` pin and the URL moves move back together)
-     and let Coolify redeploy,
+     (the `Containerfile` `FROM` pin and the URL moves move back together) and let Coolify redeploy,
      or start the previous image.
     Expected:
      `curl --silent --write-out '%{http_code}\n' --output /dev/null https://pnpr.c.aquati.cat/-/ping` prints `200`.

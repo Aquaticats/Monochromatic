@@ -79,8 +79,7 @@ It reports a first reading that is not clean and every later change.
 Its comparison was shown to report three planted earlier states
 (a machine check counted,
 a pool named as unhealthy,
-a Btrfs corruption counted)
-and to stay silent on the live one.
+a Btrfs corruption counted) and to stay silent on the live one.
 
 ## What was read by hand, and when
 

@@ -50,8 +50,7 @@ and stops at the first failure with what completed and how to resume.
 Stages that state a fact only a person can know
 (that no agent works in any worktree,
 that the printed first pass was read,
-that the last chance for the fast rollback is accepted)
-do not run until the caller passes `--assert=<stage id>`.
+that the last chance for the fast rollback is accepted) do not run until the caller passes `--assert=<stage id>`.
 
 Every stage says whether it uses root and which unprivileged route exists,
 so root is used only where nothing else works.
@@ -262,8 +261,7 @@ in order:
     by path,
     type,
     size,
-    time and
-    mode (`rsync --dry-run`,
+    time and mode (`rsync --dry-run`,
     no data read),
     excusing the empty placeholder folders a snapshot shows for subvolumes:
     those of the inventoried nested subvolumes,
@@ -307,8 +305,7 @@ Stages marked window run inside the window and are refused once its maximum has 
 2.  `c06-stop-units` (needs `--assert=c06-stop-units`):
     stops the user units:
     every `cli-git@*` and `monochromatic-git-policy-cli@*` socket and service
-    (the earlier sockets keep listening after the rename)
-    and `claude-cpu-watch.service`.
+    (the earlier sockets keep listening after the rename) and `claude-cpu-watch.service`.
     A rerun merges into the list of stopped units instead of replacing it,
     and the check fails when `systemctl` itself cannot answer.
     The window clock starts here and commits fail from here.
@@ -453,8 +450,7 @@ and the Git wrapper's commit service holding a descriptor on
 `.git/index.lock.cli-git-marker-<pid>.<pid namespace>-<batch>-<uuid>`.
 That last one is by design:
 when a batch ends the service makes the lock file of its next batch ahead of time
-(`package/git-policy/cli/src/native/landing/service_index_prestage.rs`)
-and keeps it open while idle,
+(`package/git-policy/cli/src/native/landing/service_index_prestage.rs`) and keeps it open while idle,
 so a running instance that has landed a commit is always a holder.
 Measured on 2026-11-08:
 the file of batch `1794117366015935` was born about 10 ms after batch `1794117366015934` wrote the index.
@@ -580,8 +576,7 @@ all with status 0;
 so it was compared separately,
 with status 0 and no lines;
 and a positive control with the same options on real trees
-(`tr-w400/doc` against the copy of `tr-s406/doc`)
-gave status 0 and 2,574 lines,
+(`tr-w400/doc` against the copy of `tr-s406/doc`) gave status 0 and 2,574 lines,
 2 of them content differences.
 Not established:
 whether the stage's own loop compared `tr-s406`
@@ -619,8 +614,7 @@ not an independent review).
 #### What landed after the window
 
 Each of these was fixed after the window,
-on branch `fix/repository-move-cli-checks-after-the-860-move`
-in `.claude/worktrees/pi-repository-move-tool-fixes`,
+on branch `fix/repository-move-cli-checks-after-the-860-move` in `.claude/worktrees/pi-repository-move-tool-fixes`,
 with a test that was run against the shipped code first
 (same file,
 same command,
@@ -629,8 +623,7 @@ watch the status):
 - The check of `c17-externals`
   (`642f8e148c` the test,
   `f395b88b8f` the fix,
-  `guided-external-compare-check.unit.test.ts`)
-  runs over the empty compare,
+  `guided-external-compare-check.unit.test.ts`) runs over the empty compare,
   the compare holding only `*deleting` lines,
   a real difference,
   and a compare longer than the 20 lines the report shows.
@@ -647,11 +640,9 @@ watch the status):
 - The check of `c20-through-link`
   (`42a4d409ef` the test,
   `f395b88b8f` the fix,
-  `guided-through-link-check.unit.test.ts`)
-  allows exactly the main worktree's moved spelling.
+  `guided-through-link-check.unit.test.ts`) allows exactly the main worktree's moved spelling.
   Against the shipped plain `cmp` the real pair failed
-  (`differ: byte 69, line 2`)
-  and a planted difference on another line must still fail,
+  (`differ: byte 69, line 2`) and a planted difference on another line must still fail,
   which the test holds as well:
   another table line,
   a nested worktree spelled under the 860 path,
@@ -662,16 +653,14 @@ watch the status):
   `a8cf2df158` the fix,
   `final-diff-step.unit.test.ts`).
   The status 141 was measured first,
-  on throwaway subvolumes in `${HOME}/temp/agent/repository-move-pipe-measure`
-  with `btrfs-progs` 7.1,
+  on throwaway subvolumes in `${HOME}/temp/agent/repository-move-pipe-measure` with `btrfs-progs` 7.1,
   not on the move's snapshots:
   a `--no-data` stream ends exactly at its end record
   (bisected:
   946,688 of 946,688 bytes are needed for a dump to succeed,
   16,802 commands),
   bytes appended after the record are ignored by `--dump`,
-  and a stream cut short makes `--dump` exit 1 with
-  `ERROR: short read from stream`
+  and a stream cut short makes `--dump` exit 1 with `ERROR: short read from stream`
   (cut at 1,024,
   40,000 and 400,000 bytes).
   The shipped shape did not fail in 20 sequential and 24 concurrent runs on that stream,
@@ -702,13 +691,11 @@ Still open:
   `resume-final-pass.ts`,
   `finish-c17-record.ts`,
   `finish-c20-record.ts`,
-  `check-c17-evidence.ts` and
-  `read-c20-differences.ts`.
+  `check-c17-evidence.ts` and `read-c20-differences.ts`.
 - The stage times above are from the shipped tool.
   `c20c-refresh-checkouts` has not run on the real tree:
   its cost is one status per registered checkout
-  (375 rows at the last table)
-  plus an install in each checkout whose links dangle,
+  (375 rows at the last table) plus an install in each checkout whose links dangle,
   which took 7.6 s for the main checkout,
   and it is inside the window.
   Until it runs,
@@ -999,8 +986,7 @@ TODO
   the `rollback` command.
   Expected:
   `/var/home/user/Monochromatic` is a real folder again,
-  the links sit beside it as
-  `Monochromatic.link-rolled-back-<timestamp>` and `worktrees.link-rolled-back-<timestamp>`,
+  the links sit beside it as `Monochromatic.link-rolled-back-<timestamp>` and `worktrees.link-rolled-back-<timestamp>`,
   the identity file says phase `before`,
   and the thaw checks pass.
 - After the release stage:

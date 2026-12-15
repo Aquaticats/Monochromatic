@@ -23,22 +23,18 @@ sample-manifest-milestone-three-precision-round-three.json
 A `-preliminary` suffix means a scratch draw taken before coverage filled.
 Those are meant to be redrawn and are not the gate.
 
-Both scoring commands now print a NOTE about the DRAW DIGEST before their
-numbers,
+Both scoring commands now print a NOTE about the DRAW DIGEST before their numbers,
 and for round three it will say the binding is the weaker one.
 That is expected and is not a problem with your grading.
 Sheets drawn from now on carry a fingerprint of the exact item list,
-and the
-scorers refuse a sheet whose fingerprint disagrees with its manifest;
+and the scorers refuse a sheet whose fingerprint disagrees with its manifest;
 round three was drawn before that existed,
-so it is checked on seed and corpus
-pin as it always was.
+so it is checked on seed and corpus pin as it always was.
 Nothing about the numbers changes.
 
 The manifest is not for you to read.
 It records which issue sat at which sheet position,
-which is the only way a grade you write can be matched to what the pipeline
-thought about the same item.
+which is the only way a grade you write can be matched to what the pipeline thought about the same item.
 It is written in the same instant the sheets are,
 because re-running the draw does not recreate it:
 the draw is deterministic in its seed but not in its pool,
@@ -58,8 +54,7 @@ Replace `[ ]` with `Y` or `N`.
 Add rationale freely after the letter.
 Both earlier rounds carry rationale that nothing else reproduces,
 and it is read:
-round two's notes are what raised the repair-quality question in the first
-place.
+round two's notes are what raised the repair-quality question in the first place.
 Either form parses:
 
 ```text
@@ -84,8 +79,7 @@ DO NOT OPEN THE REPAIR SHEET YET.
 Seeing a proposed correction makes an alleged defect look more real,
 which moves these grades.
 Round one and round two were both graded without any correction visible,
-so reading the repair sheet first would compare round three against them
-through a different instrument,
+so reading the repair sheet first would compare round three against them through a different instrument,
 and the change of instrument would show up as if the pipeline had improved.
 
 ## Step 2: grade the repair sheet
@@ -100,8 +94,7 @@ answer whether the text the pipeline produced actually fixes it:
 - repair grade: [ ]  (Y = fully fixes this defect and breaks nothing nearby · N = it does not)
 ```
 
-`Y` means the returned wording resolves the defect AND introduces no new error
-nearby.
+`Y` means the returned wording resolves the defect AND introduces no new error nearby.
 A better phrasing existing does not make it `N`;
 if you want to say so,
 write it as rationale after the letter.
@@ -128,8 +121,7 @@ and the sheet shows what was attempted anyway so the attempt is visible.
 
 Two things worth knowing while you read:
 
--   A `SHARED` line means one edit was written for several accepted issues at
-    once,
+-   A `SHARED` line means one edit was written for several accepted issues at once,
     and names the other sheet items it repeats under.
     You will meet the same before-and-after text there.
     Judge it against the claim of the item you are on.
@@ -150,32 +142,25 @@ The task runs with the package directory as its working directory,
 so a repo-relative path resolves somewhere unintended.
 
 Blind pre-grades for this draw ARE recorded,
-in
-`pre-grades-milestone-three-precision-round-three.json` beside the sheets:
+in `pre-grades-milestone-three-precision-round-three.json` beside the sheets:
 50 items,
 49 scored and 1 handed over as genuinely contested.
 They were written without the agent seeing your grades and are deliberately not
 reproduced anywhere you would read before grading,
-because naming them would
-anchor you toward agreeing and this same sheet produces the gate number.
+because naming them would anchor you toward agreeing and this same sheet produces the gate number.
 So grade the sheet without looking at that file,
-and the agreement rate falls
-out of the `score-agreement` command.
+and the agreement rate falls out of the `score-agreement` command.
 
 One asymmetry to know when you read that rate.
 The sheet shows no source anchor for addition-class claims,
-because an addition
-points at nothing in the original,
-so those cannot be graded from the sheet
-alone.
+because an addition points at nothing in the original,
+so those cannot be graded from the sheet alone.
 The agent read the corpus directly at the pinned commit for them,
-and marked
-those grades `VERIFIED AGAINST SOURCE` in their notes.
+and marked those grades `VERIFIED AGAINST SOURCE` in their notes.
 Disagreement on those items may be that asymmetry rather than judgement.
 
 It prints three precision readings and,
-when blind pre-grades were recorded for
-the draw,
+when blind pre-grades were recorded for the draw,
 the agreement rate against them:
 
 ```text
@@ -197,8 +182,7 @@ so it is safe to paste anywhere the sheets themselves are not.
 
 ## Step 4: score the new-defect probe against your repair grades
 
-This round added a probe that asks whether a repair BROKE something nobody had
-raised.
+This round added a probe that asks whether a repair BROKE something nobody had raised.
 It runs in shadow mode:
 it recorded verdicts and changed nothing about what shipped,
 because until your grades exist there is no way to know how often it is wrong.
@@ -241,48 +225,38 @@ Read every other count over the remaining 40 and say so in the verdict.
 
 This limit is specific to judging the PROBE.
 It does not touch the gate number from step 3,
-and it does not mean a gate would
-have judged the wrong text either:
+and it does not mean a gate would have judged the wrong text either:
 a gate would act during candidate selection,
 which is also before the lane runs.
 
 `refutedByHuman` is the only clean number there.
-Those are items where the probe claimed the repair introduced damage and you
-graded `Y`,
+Those are items where the probe claimed the repair introduced damage and you graded `Y`,
 which says the repair breaks nothing nearby.
 You read the same wording and disagreed,
 so each one is a correct repair that a gate would have thrown away.
 
-`sharedWithHuman` is NOT the opposite of that and must not be read as
-confirmation.
-Your `N` fires both for a repair that did not fix its target and for one that
-broke something,
+`sharedWithHuman` is NOT the opposite of that and must not be read as confirmation.
+Your `N` fires both for a repair that did not fix its target and for one that broke something,
 and the sheet has no way to separate those,
 so agreement there might be about a different defect entirely.
 `unflaggedFailures` is an upper bound on what the probe missed,
-for the same
-reason.
+for the same reason.
 
 If `refutedByHuman` is a large share of `probeFlagged`,
-the probe is not fit to block anything and the honest move is to leave it
-recording.
+the probe is not fit to block anything and the honest move is to leave it recording.
 If it is near zero,
 the probe is finding damage the pipeline currently ships.
 
 The gating question already has a recorded answer,
-and this measurement is what
-reopens it rather than what decides it.
+and this measurement is what reopens it rather than what decides it.
 You chose to keep the probe in shadow mode on 2026-08-07;
-the four options and the reason each was ranked where it was are in
-`doc/decision/introduced-defect-probe-gating.md`,
-along with the two outcomes
-worth naming in advance.
+the four options and the reason each was ranked where it was are in `doc/decision/introduced-defect-probe-gating.md`,
+along with the two outcomes worth naming in advance.
 That document is the one to revise once these numbers exist,
 not this runbook.
 
 A second probe now runs on the naturalness lane itself,
-reported on a
-`REFINEMENT` line by the same command:
+reported on a `REFINEMENT` line by the same command:
 
 ```text
 REFINEMENT rewrittenSlices=0 majorityIntroduced=0 minorityIntroduced=0 noneIntroduced=0 ...
@@ -290,8 +264,7 @@ REFINEMENT rewrittenSlices=0 majorityIntroduced=0 minorityIntroduced=0 noneIntro
 
 `rewrittenSlices=0` does NOT mean the lane broke nothing.
 It means no artifact in the runs directory carries that audit,
-which is true of
-everything settled before run 012.
+which is true of everything settled before run 012.
 The command prints a note saying so whenever the count is zero.
 
 A `LANE` line sits beside it and answers a different question:
@@ -303,15 +276,12 @@ LANE slicesOffered=101 slicesSilent=6 entriesWithRewrites=15/47
 
 `slicesSilent` counts slices where NO refiner answered.
 One model refines,
-so a roster of one has no quorum to lose and its failure
-moves no other number.
+so a roster of one has no quorum to lose and its failure moves no other number.
 Run 013 is where the six come from:
 its only refiner lost every voice to schema-mismatch,
-so five settled entries
-carry no rewrite at all.
+so five settled entries carry no rewrite at all.
 Read a rising `slicesSilent` as the lane going quiet,
-not as a run with nothing
-worth rewriting;
+not as a run with nothing worth rewriting;
 `doc/handover/translation-repair-history.md` has the evidence.
 The decision this left open,
 whether the lane's schema-mismatch was a provider window or a standing condition,
@@ -328,11 +298,9 @@ the roster,
 the editor ensemble,
 the checker set,
 the quorum rule,
-the
-adjudication policy,
+the adjudication policy,
 the house policy,
 the naturalness lane,
-and the
-resolution-credit rule.
+and the resolution-credit rule.
 A precision delta will not be attributable to any single one of them.
 Say so in the verdict rather than implying otherwise.

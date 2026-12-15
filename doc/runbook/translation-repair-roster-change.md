@@ -1,13 +1,11 @@
 # Translation repair: adding, removing or changing a roster model
 
-The roster is one card per model in
-`package/translation-repair/shared-contract/src/model-cards.ts`,
+The roster is one card per model in `package/translation-repair/shared-contract/src/model-cards.ts`,
 keyed by the lists in `src/roster-id.ts`;
 every catalog,
 cap table and seat hold derives from the cards
 (`doc/decision/translation-repair-model-cards.md`).
-Run everything from the package directory
-`package/translation-repair`.
+Run everything from the package directory `package/translation-repair`.
 
 ## Add a model
 
@@ -34,8 +32,7 @@ Run everything from the package directory
     `HYPER_SERVED_IDS`,
     `OPENROUTER_SERVED_IDS`,
     `BEDROCK_SERVED_IDS`,
-    `NEURALWATT_SERVED_IDS`)
-    and add the roster id to `ROSTER_MODEL_IDS`.
+    `NEURALWATT_SERVED_IDS`) and add the roster id to `ROSTER_MODEL_IDS`.
     The roster id is the first serving provider's spelling:
     Synthetic,
     else Hyper,
@@ -69,10 +66,8 @@ Run everything from the package directory
 6.  Measure the model into its roles
     (`judge-fidelity-probe`,
     `producer-calibrate`,
-    a transcription measurement)
-    and remove each hold on the card as the measurement seats it,
-    recording the reading in
-    `doc/decision/translation-repair-roster-seating-2026-09-01.md`.
+    a transcription measurement) and remove each hold on the card as the measurement seats it,
+    recording the reading in `doc/decision/translation-repair-roster-seating-2026-09-01.md`.
 
 ## Add a decision-only model
 
@@ -80,8 +75,7 @@ A model OpenRouter serves only through its decisions endpoint
 (`POST /api/alpha/decisions`,
 typed answers to `choice`,
 `noul` and `score` questions over a state,
-no chat completion)
-gets a card with a `decisions` side instead of provider sides.
+no chat completion) gets a card with a `decisions` side instead of provider sides.
 
 1.  In `src/roster-id.ts`,
     add the served spelling to `OPENROUTER_DECISION_IDS`
@@ -91,11 +85,9 @@ gets a card with a `decisions` side instead of provider sides.
     so `roster-card` prints nothing for it;
     read the context length and prices off its OpenRouter model page.
 2.  In `src/model-cards.ts`,
-    write the card with
-    `decisions: { id, contextLength, promptUsdPerMillion, completionUsdPerMillion }`,
+    write the card with `decisions: { id, contextLength, promptUsdPerMillion, completionUsdPerMillion }`,
     `completionCap: 'pooled-p90'`
-    (typed answers carry no completion text)
-    and the three holds.
+    (typed answers carry no completion text) and the three holds.
 3.  In `src/roster-fixture.ts`,
     add its `SEAT_...` constant with an empty reach and no image input,
     and its claim in `src/roster-fixture.unit.test.ts`.
@@ -111,8 +103,7 @@ gets a card with a `decisions` side instead of provider sides.
     (consolidation slates,
     lane contests,
     panels,
-    gates)
-    calls chat and reads a decision seat as out of reach,
+    gates) calls chat and reads a decision seat as out of reach,
     so a decision seat votes only where a `StageDecision` is threaded
     and no quorum waits on it anywhere else.
     A state past the seat's context is out of reach for that ballot too:
@@ -121,8 +112,7 @@ gets a card with a `decisions` side instead of provider sides.
     ledger P13 in `package/translation-repair/doc/audit-ledger.md`).
 6.  Measure it with `judge-fidelity-probe -- --candidates <id>`
     as for any judge;
-    its ballots carry the reason prefix `typed decision`
-    with the probabilities the endpoint returned.
+    its ballots carry the reason prefix `typed decision` with the probabilities the endpoint returned.
 
 ## Remove a model
 
@@ -133,8 +123,7 @@ gets a card with a `decisions` side instead of provider sides.
     image input and holds exists;
     otherwise delete the seat and its claim,
     and the type check names every test that leaned on it).
-2.  Add every spelling both providers serve it under to `src/roster-blocklist.ts`
-    with the owner's words as the reason,
+2.  Add every spelling both providers serve it under to `src/roster-blocklist.ts` with the owner's words as the reason,
     so a catalog refresh labels it BLOCKED instead of proposing it again.
 3.  If it held an editor,
     refiner or checker seat in `src/corpus-run/run-config.ts`,
@@ -183,6 +172,5 @@ ledger P13 in `package/translation-repair/doc/audit-ledger.md`).
 Kill the pass by pid,
 build,
 freeze the new dist
-(`cp -r dist/final/node node_modules/.frozen-dist-<commit>`)
-and relaunch on it,
+(`cp -r dist/final/node node_modules/.frozen-dist-<commit>`) and relaunch on it,
 as the handover's always-kill-and-relaunch rule has it.

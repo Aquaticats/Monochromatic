@@ -76,8 +76,7 @@ On kernel `7.2.15-ogc1.1.fc45.x86_64` and systemd `262.1-1.fc45`:
 - The scoped Markdown lint task passed,
   and Pandoc's GFM renderer produced inspectable HTML without warnings.
 
-The fixture harness and installation inputs are under
-`${HOME}/temp/agent/btrfs-cleaner-io-weight.TNx5pe88`.
+The fixture harness and installation inputs are under `${HOME}/temp/agent/btrfs-cleaner-io-weight.TNx5pe88`.
 Installed files are authoritative;
 scratch files are verification artifacts.
 No reboot or I/O throughput benchmark was performed.

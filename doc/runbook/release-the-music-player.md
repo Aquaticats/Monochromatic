@@ -42,8 +42,7 @@ This is why the first real release of a new version is a deliberate act and not 
 ## The version
 
 The product has one version.
-Its single source is the `version` line of the `[package]` table in
-`package/music-player/desktop-app/Cargo.toml`.
+Its single source is the `version` line of the `[package]` table in `package/music-player/desktop-app/Cargo.toml`.
 The Android app reads it at build time:
 `versionName` is the version,
 and `versionCode` is `major * 10000 + minor * 100 + patch` (version `0.1.0` is code `100`,
@@ -77,8 +76,7 @@ and fails loudly on:
     readme,
     homepage and profiles,
     and `rust-catalog` renders the shared dependencies;
-    with both versions bumped
-    `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
+    with both versions bumped `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
     Run `mise run sync:files` after the edit anyway,
     as for any manifest change,
     and commit whatever it rewrites.
@@ -145,8 +143,7 @@ and fails loudly on:
 5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
     A run on `main` is the desktop builds (the two Alpine builds are the slowest,
-    because they are never cached)
-    in parallel with the Android build,
+    because they are never cached) in parallel with the Android build,
     then a checksum job and the release job.
     A proof run of a branch starts only the jobs of the platforms it named,
     which the first line of its `detect` job log and its summary page state.
@@ -482,8 +479,7 @@ Two steps of the workflow install mise with `jdx/mise-action`
 Both set `version: 2026.10.9`.
 The pin exists because,
 without it,
-`minimum_release_age` made every job list mise releases through the GitHub API
-with the workflow token,
+`minimum_release_age` made every job list mise releases through the GitHub API with the workflow token,
 and one `403 Forbidden` from that call failed the job with no retry
 (run 38688512043,
 attempt 1,
@@ -505,8 +501,7 @@ When to update it:
 when a release run needs a newer mise (a `mise.toml` change that an older mise rejects),
 or at the latest when you next touch the workflow after a few months.
 (`mise.lock` named the tool pins here until 2026-10-26;
-the pin record moved to `chromapm.lock.json`
-with `doc/decision/chromapm-adoption.md`.)
+the pin record moved to `chromapm.lock.json` with `doc/decision/chromapm-adoption.md`.)
 
 How to update it:
 
@@ -621,8 +616,7 @@ and nothing more.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
 the `test-alpine` job of the same workflow (`.github/workflows/music-player-release.yml`) runs the unit tests and a
 headless window and sound check in Alpine containers on both architectures,
-on debug builds and not on the released
-files,
+on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
 No released build has run on a real Android device other than the owner's Pixel 6,

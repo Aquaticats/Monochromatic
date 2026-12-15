@@ -149,8 +149,7 @@ TODO
     This command and `npm trust list` open a browser for npm's web authentication every time,
     even with a logged-in token,
     so they must run from your own terminal;
-    an agent's command tool only prints
-    `Open this URL in your browser to authenticate`.
+    an agent's command tool only prints `Open this URL in your browser to authenticate`.
 13. Wait for the registry index to replicate:
     `npm view @monochromatic-dev/logger-core version` until it prints `0.1.0`.
     Expected:

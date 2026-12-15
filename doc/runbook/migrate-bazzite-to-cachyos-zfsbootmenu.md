@@ -145,13 +145,11 @@ Pinned installation inputs:
   `959f6577f45e25ee9fd8c220fd221b08e4ea79412c7315c0f922dd6d86d5e33c`;
 - CachyOS signing-key fingerprint:
   `882D CFE4 8E20 51D4 8E25 62AB F3B6 0748 8DB3 5A47`;
-- `fnichol/cachyos-zfs-installer` commit
-  `9d587de2d34a35ea33094735002d8599afed7eac`,
+- `fnichol/cachyos-zfs-installer` commit `9d587de2d34a35ea33094735002d8599afed7eac`,
   version 0.5.1;
 - installer archive SHA-256:
   `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
-- sfwbar AUR commit
-  `46996951521a2b1d721382fa6db7164f25cbcd98`;
+- sfwbar AUR commit `46996951521a2b1d721382fa6db7164f25cbcd98`;
 - sfwbar beta17 source-archive SHA-256:
   `a4915bc7dd0873c45d0d6b01b070e39a91fd16cfadf730d6a9e48db68a8cd09e`.
 
@@ -553,8 +551,7 @@ TODO | DONE
        > /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/system/pcloud-binaries.sha256
      ```
 
-     Expect checksums
-     `7cb76325f9efdd9dc77896f23a12d455fccec2a9af87451998048afb9806f253`
+     Expect checksums `7cb76325f9efdd9dc77896f23a12d455fccec2a9af87451998048afb9806f253`
      and `48a08e70253fde0e4e2a8c6adcfaa98fdf9d76423ee4260f3a3bd53b92e89b45`.
 
 1.  Copy system libvirt state:
@@ -5277,8 +5274,7 @@ There is no instantaneous in-place rollback after the SPCC NVMe is erased.
 Returning to Bazzite means reinstalling Bazzite on the NVMe and restoring user data from the migration backup.
 The 4 TB SSD must remain disconnected during that reinstall for the same reason it was disconnected for CachyOS.
 
-1.  Download the current Bazzite desktop AMD image from
-    `https://bazzite.gg/#image-picker` on another working system.
+1.  Download the current Bazzite desktop AMD image from `https://bazzite.gg/#image-picker` on another working system.
     Expect the image picker to identify desktop hardware,
     AMD graphics,
     and KDE if reproducing the former environment.

@@ -10,8 +10,7 @@ Inside this checkout `mise run chromapm:install` installs the wrapper and links 
 and the committed `.config/mise/conf.d/20-env.toml` puts the tool exposure directory
 (`.cache/toolchain-bin`) first on `PATH`.
 The steps that follow configure the user's global mise;
-the toolchain migration accepted in `doc/decision/chromapm-adoption.md`
-on 2026-10-26
+the toolchain migration accepted in `doc/decision/chromapm-adoption.md` on 2026-10-26
 removes tool management from the repository's `mise.toml`
 but leaves this user-global setup unchanged.
 

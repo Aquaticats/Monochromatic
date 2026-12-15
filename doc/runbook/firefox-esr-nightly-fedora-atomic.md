@@ -15,8 +15,7 @@ The direct shell bridge was tried and worked.
 The installation and headless browser verification require no GUI automation.
 The final launcher,
 window grouping,
-and profile checks remain visual because they exercise the user's live desktop
-session.
+and profile checks remain visual because they exercise the user's live desktop session.
 
 The procedure was verified on x86_64 Bazzite 44,
 a Fedora Kinoite derivative.
@@ -24,8 +23,7 @@ The same commands select Mozilla's `linux64-aarch64` artifacts on AArch64.
 Verification covered both current product redirects,
 both detached OpenPGP signatures,
 archive layout,
-desktop-file
-validation,
+desktop-file validation,
 executable versions,
 and headless page rendering.
 
@@ -495,8 +493,7 @@ TODO | DONE
 3.  Remove only the program files,
      symlinks,
      and desktop entries created by this runbook,
-     then restore files from the
-    rollback directory when present.
+     then restore files from the rollback directory when present.
 
     ```sh
     (
@@ -551,5 +548,4 @@ TODO | DONE
      history,
      logins,
      extensions,
-     and
-    profiles owned by other Firefox installations.
+     and profiles owned by other Firefox installations.

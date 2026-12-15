@@ -91,8 +91,7 @@ TODO
 
     Expected:
      exactly one line;
-     on 2.1.215 it is
-    `["iTerm.app","kitty","WezTerm","ghostty","tmux","windows-terminal","WarpTerminal"]`.
+     on 2.1.215 it is `["iTerm.app","kitty","WezTerm","ghostty","tmux","windows-terminal","WarpTerminal"]`.
     If the line already starts with `["odytty",`,
      the patch is present;
      skip to What to check.

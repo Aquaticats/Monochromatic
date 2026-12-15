@@ -14,8 +14,7 @@ which runs before the clone command.
 `assertGithubClockInSync()` in coollabsio/coolify
 (`bootstrap/helpers/github.php`,
 line 153 in v4.4.6,
-line 155 on main at `9355728`)
-runs `Http::GitSource($apiUrl)->get("{$apiUrl}/zen")` once,
+line 155 on main at `9355728`) runs `Http::GitSource($apiUrl)->get("{$apiUrl}/zen")` once,
 with no retry,
 before it mints any GitHub App installation token.
 Laravel's HTTP client defaults `connect_timeout` to 10 seconds,
@@ -26,8 +25,7 @@ but not for this precheck.
 Upstream tracks the same failure in [#9785][].
 
 The outbound allowlist is not the first suspect:
-the applied `package/config/tofu` state covers
-the GitHub API addresses sampled on 2026-10-18,
+the applied `package/config/tofu` state covers the GitHub API addresses sampled on 2026-10-18,
 and `tofu plan` refreshes `api.github.com/meta`.
 This procedure does not change the firewall.
 
@@ -48,8 +46,7 @@ The live host was not touched from this repository.
 [`deploy-pnpr-registry.md`](deploy-pnpr-registry.md) records that host SSH,
 the Coolify API,
 and DNS credentials are not shared with agents.
-The anchor line and the replacement below were checked
-against the v4.4.6 and main copies of `github.php`;
+The anchor line and the replacement below were checked against the v4.4.6 and main copies of `github.php`;
 the patch has not been run on the live host.
 
 This patch covers the check that failed.
@@ -267,8 +264,7 @@ TODO | DONE
     prints `bool(true)`.
 2.  `docker exec coolify php -l bootstrap/helpers/github.php`
     prints `No syntax errors detected in bootstrap/helpers/github.php`.
-3.  `docker ps --filter name=coolify --format '{{.Status}}'`
-    prints a line starting with `Up`.
+3.  `docker ps --filter name=coolify --format '{{.Status}}'` prints a line starting with `Up`.
 4.  The pnpr deployment log contains `New container started.`
     and does not contain `cURL error 28`.
 5.  After each Coolify upgrade,

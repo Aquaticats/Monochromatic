@@ -17,8 +17,7 @@ and Trusted Publishing takes over afterwards.
 Bridges attempted before this handoff,
 on 2026-09-25 for `monochromatic-jsonc-edit` 0.1.0:
 
-- The token already stored in `~/.cargo/credentials.toml` was used for
-   `cargo publish --no-verify`;
+- The token already stored in `~/.cargo/credentials.toml` was used for `cargo publish --no-verify`;
    crates.io answered `status 403 Forbidden` with `authentication failed`,
    so that credential no longer authorizes publishing.
 - `gh secret list` in this repository returned seven secrets,
@@ -96,8 +95,7 @@ each verifiable on a clean machine:
 
 1.  A Linux host with this repository checked out and on `main`,
     at a commit that contains the version you intend to publish.
-    Check with `git -C <repo> log --oneline -1` and
-    `grep '^version' <repo>/package/jsonc-edit/core-rust/Cargo.toml`.
+    Check with `git -C <repo> log --oneline -1` and `grep '^version' <repo>/package/jsonc-edit/core-rust/Cargo.toml`.
 2.  The Rust toolchain this repository pins,
     installed by running `mise run chromapm:install` from the repository root
     (`chromapm.lock.json` records the version).
@@ -222,8 +220,7 @@ TODO
     a GitHub Actions publisher row appears,
     showing `Aquaticats/Monochromatic`,
     `cargo-publish.yml` and an empty environment.
-17. Open <https://crates.io/settings/tokens> again and click **Revoke** on
-    `monochromatic-jsonc-edit-bootstrap`.
+17. Open <https://crates.io/settings/tokens> again and click **Revoke** on `monochromatic-jsonc-edit-bootstrap`.
     Expected outcome:
     the token disappears from the list.
     From now on the workflow authenticates with a 30-minute OIDC token instead.
@@ -233,8 +230,7 @@ TODO
 Status:
 TODO for each new crate;
 done this way for `monochromatic-search-shadow` (config 29473),
-the previous package manager (config 29493)
-and `monochromatic-cargo-shadow` (config 30988,
+the previous package manager (config 29493) and `monochromatic-cargo-shadow` (config 30988,
 with `/var/home/user/temp/agent/trustpub-create.ts <crate>`,
 which reads the token in-process and prints only statuses and publisher fields).
 
@@ -246,8 +242,7 @@ with the owner's token from `cargo login` still in `~/.cargo/credentials.toml`:
     in an environment variable another process can read,
     or in any output;
     print only HTTP statuses and the returned ids.
-2.  `POST https://crates.io/api/v1/trusted_publishing/github_configs`
-    with the token in the `Authorization` header,
+2.  `POST https://crates.io/api/v1/trusted_publishing/github_configs` with the token in the `Authorization` header,
     a `User-Agent` naming the tool,
     and the body
     `{"github_config": {"crate": "<name>", "repository_owner": "Aquaticats", "repository_name": "Monochromatic",
@@ -280,14 +275,12 @@ TODO
     curl -sS -A 'publish-check' https://crates.io/api/v1/crates/monochromatic-jsonc-edit
     ```
 
-    The body must contain `"name":"monochromatic-jsonc-edit"` and
-    `"max_stable_version":"0.1.0"`.
+    The body must contain `"name":"monochromatic-jsonc-edit"` and `"max_stable_version":"0.1.0"`.
     A `404` means the upload did not land.
 2.  The version carries the right metadata.
     The same response must contain `"license":"LGPL-3.0-or-later"`,
     `"crate_size"` near `72070`,
-    which is the compressed upload size in bytes rather than the
-    `286.9KiB` that `cargo package` reports uncompressed,
+    which is the compressed upload size in bytes rather than the `286.9KiB` that `cargo package` reports uncompressed,
     and a non-empty `"description"`.
 3.  Documentation builds.
     Open <https://docs.rs/monochromatic-jsonc-edit/0.1.0/monochromatic_jsonc_edit/>.
@@ -325,24 +318,20 @@ TODO
     prove the OIDC route itself.
     While the version in `Cargo.toml` is already on crates.io,
     a **dry-run** unchecked dispatch authenticates and then skips the upload,
-    because the publish step curls
-    `https://crates.io/api/v1/crates/monochromatic-jsonc-edit/${VERSION}` first:
+    because the publish step curls `https://crates.io/api/v1/crates/monochromatic-jsonc-edit/${VERSION}` first:
 
     ```bash
     gh workflow run cargo-publish.yml --ref main -f crate=monochromatic-jsonc-edit -f dry-run=false
     ```
 
-    Confirm `Authenticate with crates.io (Trusted Publishing)` succeeded and that the publish
-    step logged
+    Confirm `Authenticate with crates.io (Trusted Publishing)` succeeded and that the publish step logged
     `##[notice]monochromatic-jsonc-edit 0.1.0 already on crates.io; skipping publish.`.
-    A failure at the authentication step means one of the four publisher fields does not match
-    the workflow's identity.
+    A failure at the authentication step means one of the four publisher fields does not match the workflow's identity.
     Measured on 2026-09-26,
     run `36217828047` concluded `success` with exactly that notice,
     and the registry still listed a single version afterwards.
 
-    A later real version is published by bumping `version` in
-    `package/jsonc-edit/core-rust/Cargo.toml`,
+    A later real version is published by bumping `version` in `package/jsonc-edit/core-rust/Cargo.toml`,
     pushing to `main`,
     and letting the workflow's `detect` job notice the bump
     (its `je-detect` job when this step was written);
@@ -354,8 +343,7 @@ Status:
 TODO
 
 1.  Revoke the bootstrap token if step 17 was skipped:
-    open <https://crates.io/settings/tokens> and click **Revoke** on
-    `monochromatic-jsonc-edit-bootstrap`.
+    open <https://crates.io/settings/tokens> and click **Revoke** on `monochromatic-jsonc-edit-bootstrap`.
 2.  Remove the stored credential from this machine with `cargo logout`.
     Expected outcome:
     `~/.cargo/credentials.toml` no longer holds a `token` entry for `crates.io`.
@@ -373,8 +361,7 @@ TODO
     which keeps the version downloadable for existing lockfiles while stopping new resolutions.
     Then bump the version in `Cargo.toml` and publish again.
 5.  Local build state created by the checks lives in
-    `package/jsonc-edit/core-rust/target` and in the disposable consumer directory under
-    `~/temp/agent`.
+    `package/jsonc-edit/core-rust/target` and in the disposable consumer directory under `~/temp/agent`.
     Both are untracked and safe to delete.
 
 ## monochromatic-lint 0.1.0
@@ -494,14 +481,11 @@ as measured:
   The runbook's own step 15 had told the agent to use `Aquaticat`,
   but the repository's owner is `Aquaticats` (id 343218767;
   `gh api repos/Aquaticats/Monochromatic --jq .owner.id`),
-  and
-  the workflow's OIDC identity carries the repository's owner,
+  and the workflow's OIDC identity carries the repository's owner,
   so the first CI publish would have failed at authentication.
   The agent found this when the workflow run URL showed `Aquaticats`.
-  The first token then answered
-  `403 authentication failed` on every call (revoked or expired),
-  so the owner created a second token with only the
-  `trusted-publishing` scope and ran `cargo login` again.
+  The first token then answered `403 authentication failed` on every call (revoked or expired),
+  so the owner created a second token with only the `trusted-publishing` scope and ran `cargo login` again.
   With it the agent listed the other crates' publishers,
   deleted config `29471` (HTTP 204) and created config `29473` with owner `Aquaticats`,
   owner id `343218767` (HTTP 200).
@@ -519,8 +503,7 @@ as measured the same day:
   `ss-publish-crate` (dry),
   `ss-release-state`
   and both `ss-build-binary` jobs (x86_64 on `ubuntu-24.04`,
-  aarch64 on `ubuntu-24.04-arm`) including the smoke run and the
-  archive verification,
+  aarch64 on `ubuntu-24.04-arm`) including the smoke run and the archive verification,
   and skipped `ss-create-release`.
 - Commit `7b3d373a07` bumped `version` to `0.1.1` and added `[package.metadata.binstall]` (the table is read from the
   published manifest,
@@ -748,8 +731,7 @@ so 0.1.2 must be on crates.io before any of them publishes a new version.
     so they only pass after steps 1 and 4.
     Before then the core answers
     ``failed to select a version for the requirement `monochromatic-jsonc-edit = "=0.1.2"` ``
-    and the cli answers
-    ``no matching package named `monochromatic-browserslist` found``.
+    and the cli answers ``no matching package named `monochromatic-browserslist` found``.
 6.  Tell the agent the five crates are published and the token is logged in.
     The agent creates the five Trusted Publishing configurations through the API,
     one `POST https://crates.io/api/v1/trusted_publishing/github_configs` per crate with the body
@@ -980,8 +962,7 @@ using the jobs `nws-detect`,
     that is already released,
     and `Tag ... does not exist yet.` for a new one.
     `nws-build-binary` runs for both targets either way,
-    and both pass `Smoke-run the binary` (the log prints equal `got:` and `want:` lines)
-    and `Verify the archive`.
+    and both pass `Smoke-run the binary` (the log prints equal `got:` and `want:` lines) and `Verify the archive`.
     `Attest binary provenance`,
     `nws-create-release` and the crates.io authentication stay skipped.
 3.  Download the artifacts `nws-bin-x86_64-unknown-linux-gnu` and `nws-bin-aarch64-unknown-linux-gnu`

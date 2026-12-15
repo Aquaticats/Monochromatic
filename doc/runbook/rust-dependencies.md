@@ -19,8 +19,7 @@ Design and rationale:
 2.  From the repository root,
     run `mise run sync:files`.
     The sync adopts the literal version into `rust-catalog.toml` as a `>=` floor
-     (or raises an existing floor to satisfy it)
-     and rewrites the crate's entry to `workspace = true`,
+     (or raises an existing floor to satisfy it) and rewrites the crate's entry to `workspace = true`,
      keeping its `features`,
     `optional`,
     and `default-features`.
@@ -83,8 +82,7 @@ the sync removes catalog entries no crate uses.
      and restores every lockfile.
      (`cargo update` through the shadow does the same for the one workspace that holds the current directory,
      as `pnpm update` does.)
-2.  `cargo-shadow update` re-resolves every `Cargo.lock`
-     to the newest releases older than `minimumReleaseAge`,
+2.  `cargo-shadow update` re-resolves every `Cargo.lock` to the newest releases older than `minimumReleaseAge`,
      checks every newly locked version against the release age and the trust policy,
      and keeps the result only when all of them pass.
 3.  `mise run catalog:tighten` raises each `>=` floor to the highest locked version.
@@ -104,8 +102,7 @@ runs the shadow's install step first,
 which makes each lockfile satisfy its manifests again;
 `cargo-shadow install` does it for every crate at once,
 and in CI it fails naming the stale lockfiles instead.
-See [`package/cargo-shadow/cli/README.md`](../../package/cargo-shadow/cli/README.md)
-for the policy details.
+See [`package/cargo-shadow/cli/README.md`](../../package/cargo-shadow/cli/README.md) for the policy details.
 
 ## Exceptions to the release age or trust policy
 

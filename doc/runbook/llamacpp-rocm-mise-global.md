@@ -26,8 +26,7 @@ Two non-obvious obstacles are baked into the config rather than left for the ope
   The install must run from a directory outside the checkout,
    where that setting does not apply.
   Toolchain migration note:
-   the monorepo's `disable_backends` retires with the `[tools]` removal
-   recorded in `doc/decision/chromapm-adoption.md`
+   the monorepo's `disable_backends` retires with the `[tools]` removal recorded in `doc/decision/chromapm-adoption.md`
    on 2026-10-26,
    so this obstacle holds only while the repository config still sets it.
 - The release `.zip` stores every entry as mode `0644` (no executable bit),
@@ -98,10 +97,8 @@ TODO
     ```
 
     Expected:
-     the final two lines are
-     `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ running custom postinstall hook`
-     and
-     `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ installed`,
+     the final two lines are `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ running custom postinstall hook`
+     and `mise github:lemonade-sdk/llamacpp-rocm@<tag> ✓ installed`,
      where `<tag>` is the resolved release (for example `b1292`).
     The download line names `llama-b1292-ubuntu-rocm-gfx110X-x64.zip`,
      confirming the `gfx110X` Linux asset was selected.
@@ -151,8 +148,7 @@ TODO
 
     Expected:
      a path ending in `/llama-server` under the install tree.
-    Inside the Monochromatic checkout this command instead resolves to the repo's own
-     `llama.cpp` tool (the CPU build),
+    Inside the Monochromatic checkout this command instead resolves to the repo's own `llama.cpp` tool (the CPU build),
      because the `github` backend is disabled there;
      that is expected and not a fault.
 
@@ -194,8 +190,7 @@ change `gfx110X` in `asset_pattern` to one of the published variants:
 `gfx120X`,
 `gfx908`,
 `gfx90a`.
-List the current assets with
-`gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
+List the current assets with `gh release view --repo lemonade-sdk/llamacpp-rocm --json assets --jq '.assets[].name'`.
 
 `version = "latest"` tracks the newest release,
 so `mise upgrade "github:lemonade-sdk/llamacpp-rocm"` moves to it.

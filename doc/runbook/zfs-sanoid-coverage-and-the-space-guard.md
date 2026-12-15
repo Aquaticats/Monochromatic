@@ -6,10 +6,8 @@ Plan step 20 of the ZFS route
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 "Step 20:
 Sanoid coverage,
-the exclusions and the guard's report")
-gives the home dataset recursive Sanoid coverage,
-names each excluded dataset in the one order Sanoid reads an exclusion out of
-effect,
+the exclusions and the guard's report") gives the home dataset recursive Sanoid coverage,
+names each excluded dataset in the one order Sanoid reads an exclusion out of effect,
 marks every exclusion for the other snapshotting tools,
 and reports what the space guard can actually prune.
 
@@ -23,8 +21,7 @@ by the owner's answers of 2026-11-26
 (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`,
 merged as `0a58781554`,
 2026-11-26T01:37:29-05:00):
-the agent runs each command below with sudo once plan step 20 is wired and
-proven in a guest,
+the agent runs each command below with sudo once plan step 20 is wired and proven in a guest,
 and records the command,
 its output and how to undo it.
 No step of the route writes `sanoid.conf`,
@@ -35,14 +32,11 @@ or changes a property on an existing dataset here.
 ## Why the order and the words matter
 
 Sanoid reads its sections in file order and copies a recursive section's
-settings onto every child dataset without checking for a child section of its
-own
+settings onto every child dataset without checking for a child section of its own
 (`/usr/bin/sanoid`,
 the `Config::IniFiles` tie and the recursion pass).
-So an exclusion section written before its recursive ancestor is snapshotted
-anyway,
-and `recursive = zfs` takes one `zfs snapshot -r` that no child can be left out
-of.
+So an exclusion section written before its recursive ancestor is snapshotted anyway,
+and `recursive = zfs` takes one `zfs snapshot -r` that no child can be left out of.
 Both were measured on Sanoid 2.3.0 and reproduced on the 2.2.0 the guest had
 (`doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md`,
 "Sanoid's section order,
@@ -52,8 +46,7 @@ A value is read as Sanoid reads it:
 both ends are trimmed,
 the first of a repeated key wins,
 and a trailing `# comment` stays part of the value,
-so `autosnap = no # keep` is a non-empty string and the dataset is
-snapshotted.
+so `autosnap = no # keep` is a non-empty string and the dataset is snapshotted.
 
 ## The pool this page names, as the machine held it
 
@@ -404,10 +397,8 @@ There is no confirmed remote backup of current checkout edits.
 ## What this page does not cover
 
 - The retention template's own body.
-  The route keeps `use_template = home` and the project's policy for
-  checkout underlays,
+  The route keeps `use_template = home` and the project's policy for checkout underlays,
   clone snapshots and pinned origins is measured in plan step 22.
 - The values a run of Sanoid 2.3.0 with a zero hourly retention prunes.
-  The guest arm in `package/git-policy/cli/e2e/sanoid-coverage-guest.ts`
-  measures them,
+  The guest arm in `package/git-policy/cli/e2e/sanoid-coverage-guest.ts` measures them,
   and this page ships no number from it.

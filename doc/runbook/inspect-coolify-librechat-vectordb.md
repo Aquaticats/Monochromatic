@@ -66,10 +66,8 @@ TODO
     The expected outcome is a settings page for that displayed card.
 
 4.  Record the final UUID in the first card's URL and the sentence beneath its **Vectordb** heading.
-    The expected sentence contains either
-    `Identity, image, and public access for this compose application.`
-    or
-    `Identity, image, and public access for this compose database.`
+    The expected sentence contains either `Identity, image, and public access for this compose application.`
+    or `Identity, image, and public access for this compose database.`
 
 5.  Return to **Configuration** and open the second **Vectordb** resource card in another browser tab.
     The expected outcome is a settings page for the other displayed card.
@@ -136,8 +134,7 @@ TODO
     do not select one by name.
     On self-hosted Coolify,
     complete steps 26 through 28 to obtain `TARGET_SERVICE_ID`,
-    then rerun this step with
-    `--filter 'label=coolify.serviceId=TARGET_SERVICE_ID'` in place of both filters.
+    then rerun this step with `--filter 'label=coolify.serviceId=TARGET_SERVICE_ID'` in place of both filters.
     Coolify Cloud requires an unambiguous label match or a supported API result.
 
 13. Inspect all Compose containers whose service key is `vectordb`:
@@ -275,8 +272,7 @@ TODO
       wget --no-verbose --tries=1 --spider http://127.0.0.1:3080/health
     ```
 
-    The expected healthy output includes
-    `remote file exists`.
+    The expected healthy output includes `remote file exists`.
     Record an exact `404 Not Found`,
     connection error,
     or missing-command error instead of substituting another tool.

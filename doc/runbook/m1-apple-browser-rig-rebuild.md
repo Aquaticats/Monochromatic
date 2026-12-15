@@ -3,8 +3,7 @@
 Purpose:
 if `m1` (Apple M1 Mac,
 16 GiB RAM) is wiped,
-rebuild every piece that lets agents on the Linux
-workstation see web pages in real Apple browsers,
+rebuild every piece that lets agents on the Linux workstation see web pages in real Apple browsers,
 top to bottom,
 from this file alone.
 Why each piece exists,
@@ -349,14 +348,12 @@ The UTM VM must be registered in UTM (open `macOS.utm` once) for `utmctl start m
 Safari allows one WebDriver session at a time,
 so two automation runs on port 4446 queue.
 Apple documents the limit in [About WebDriver for Safari][wd-about]:
-"Only one Safari browser instance can be active
-at any given time,
+"Only one Safari browser instance can be active at any given time,
 and only one WebDriver session at a time can be attached to the browser instance."
 Apple documents the way around it in [Testing with WebDriver in Safari][wd-testing]:
 "Safari and Safari Technology Preview each provide their own `safaridriver` executable",
 "Each `safaridriver` is capable of launching only the Safari version it's associated with,
-and the two can run
-simultaneously."
+and the two can run simultaneously."
 So Safari Technology Preview (STP) in the guest gets its own driver,
 port chain and Linux unit.
 It is a different WebKit than Safari 27.0 (the guest's STP was Release 254,
@@ -374,8 +371,7 @@ Nothing here edits the Safari chain (4445,
 
 Download the macOS 27 build from the [Safari download page][safari-download]
 (the link labelled "Safari Technology Preview for macOS 27";
-this run used `SafariTechPreview254.dmg`)
-to `m1`'s external disk,
+this run used `SafariTechPreview254.dmg`) to `m1`'s external disk,
 then unpack the signed installer package and copy only the app.
 The guest's `user` is in the `admin` group and `/Applications` is group-writable,
 so no `sudo` is needed
@@ -435,8 +431,7 @@ open STP in the guest,
 Settings,
 Developer (older macOS:
 Develop menu,
-Allow Remote
-Automation),
+Allow Remote Automation),
 and tick "Allow remote automation".
 Without a password the non-`sudo` run of `--enable` prints `Password is not valid, please try again.` and exits 1.
 
@@ -516,8 +511,7 @@ The STP capability is `{"alwaysMatch": {"browserName": "Safari Technology Previe
 ([Selenium's Safari page][selenium-safari] shows the same name as `browser_name` for STP;
 `safari` selects the plain Safari driver).
 Both browsers share the guest's one window server and one display,
-and the display mode set by `displayplacer`
-applies to both.
+and the display mode set by `displayplacer` applies to both.
 Apple's documentation says the two drivers can run simultaneously;
 the first concurrent run with the Safari endpoint
 (2026-10-18) had not happened when this was written,
@@ -795,14 +789,12 @@ so it proves nothing about a free session.
 When no live client knows the id (the script died before its `finally` ran),
 restart that driver's launch agent in
 the guest (`launchctl kickstart -k gui/$(id -u)/dev.monochromatic.safaridriver-stp`,
-or
-`dev.monochromatic.safaridriver` for regular Safari) and quit the leftover automation window;
+or `dev.monochromatic.safaridriver` for regular Safari) and quit the leftover automation window;
 this ends whatever
 that driver was running,
 so check that no other job holds its lock first.
 A common way to kill a script before cleanup is piping it into `head`:
-`head` exits after its lines and the script
-dies on SIGPIPE at its next write,
+`head` exits after its lines and the script dies on SIGPIPE at its next write,
 so redirect WebDriver scripts to a file instead.
 If it times out "connecting to a Safari instance",
 quit any normal Safari window in the guest

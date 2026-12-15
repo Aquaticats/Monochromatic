@@ -149,8 +149,7 @@ TODO
     Expected:
     every step is green,
     including **Push the image**,
-    and the run page shows the warning
-    **Playwright image is not public**.
+    and the run page shows the warning **Playwright image is not public**.
 3.  Open `https://github.com/orgs/Aquaticats/packages`.
     Expected:
     a package named **monochromatic-playwright** is listed.

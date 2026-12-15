@@ -12,8 +12,7 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 How the forbidden-strings deny-list is assembled after the de-root cutover,
-and the maintainer-only and contributor-only steps that keep the sensitive
-rules out of version control.
+and the maintainer-only and contributor-only steps that keep the sensitive rules out of version control.
 
 ## Where the rules live
 
@@ -22,20 +21,15 @@ and only one of them is a checked-in rules file:
 
 - The betterleaks-ported baseline ships inside the `forbidden-strings` binary.
   `package/forbidden-strings/cli/build.rs` precompiles
-  `package/forbidden-strings/cli/data/builtin-rules.txt` into a serialized
-  `RegexSet` at build time,
+  `package/forbidden-strings/cli/data/builtin-rules.txt` into a serialized `RegexSet` at build time,
   and every scan activates it with the `--builtin-rules` flag.
   There is no baseline file to place on disk.
-- The committed shared appendix `forbidden-strings.append.txt` at the
-  repository root holds non-sensitive,
-   repo-wide rules that every clone and
-  CI run share.
+- The committed shared appendix `forbidden-strings.append.txt` at the repository root holds non-sensitive,
+   repo-wide rules that every clone and CI run share.
 - The gitignored per-repo appendix `forbidden-strings.append.local.txt` at the
-  repository root holds sensitive literals that must never enter version
-  control (codenames,
+  repository root holds sensitive literals that must never enter version control (codenames,
    customer or partner identifiers,
-   politically charged
-  strings).
+   politically charged strings).
 
 There is no rules file at the repository root anymore.
 `.config/mise/conf.d/20-env.toml` points `FORBIDDEN_STRINGS_RULES` at the two appendixes directly,
@@ -57,8 +51,7 @@ the next scan reads it.
 The file is already covered by `.gitignore`;
 confirm with `git check-ignore forbidden-strings.append.local.txt`
 before adding anything sensitive.
-Non-sensitive shared rules belong in the checked-in
-`forbidden-strings.append.txt` instead,
+Non-sensitive shared rules belong in the checked-in `forbidden-strings.append.txt` instead,
 so that every clone and CI run inherit them.
 
 ## Refresh the CI secret (maintainer)
@@ -83,8 +76,7 @@ so its sensitive equivalent is the `FORBIDDEN_STRINGS_LIST` repository secret.
 Note 2026-12-06T15:34:00-05:00:
 the workflow named in the paragraph below was deleted this day,
 when `.github/workflows/push-checks.yml` replaced the nine per-push workflows.
-The composition it describes is unchanged and runs as the `forbidden-strings`
-check of that workflow,
+The composition it describes is unchanged and runs as the `forbidden-strings` check of that workflow,
 through the same program:
 `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts`.
 
@@ -116,22 +108,16 @@ Both appendixes and the secret must obey it:
 
 - Two shapes per line.
   A bare line is a case-sensitive literal substring.
-  A line shaped `/PATTERN/FLAGS` is a regex whose first and last `/` delimit
-  the pattern;
-  if the trailing flag run is not all ASCII-lowercase the whole line is
-  treated as a literal instead.
+  A line shaped `/PATTERN/FLAGS` is a regex whose first and last `/` delimit the pattern;
+  if the trailing flag run is not all ASCII-lowercase the whole line is treated as a literal instead.
 - `FLAGS` accepts only `m` and `x`,
   which the always-multiline,
-   always-verbose engine treats as no-ops and
-  drops.
+   always-verbose engine treats as no-ops and drops.
   Any other flag letter (for example `i` or `s`) is a hard,
-   fail-closed load
-  error;
-  the loader rejects the whole ruleset rather than silently change match
-  semantics.
+   fail-closed load error;
+  the loader rejects the whole ruleset rather than silently change match semantics.
   For case-insensitivity,
-   spell the alternatives (`[Aa][Bb][Cc]`) or use the
-  three-casing form the baseline port uses.
+   spell the alternatives (`[Aa][Bb][Cc]`) or use the three-casing form the baseline port uses.
 - The loader is strict and fail-closed.
   Unbounded quantifiers (`*`,
    `+`,
@@ -140,43 +126,32 @@ Both appendixes and the secret must obey it:
    lookaround,
   inline-flag groups,
    backreferences,
-   and `\xNN` byte escapes are compile
-  errors that name only an opaque rule index,
+   and `\xNN` byte escapes are compile errors that name only an opaque rule index,
    never the rule text.
   A pattern that can match the empty string is rejected.
 - Empty lines,
    whitespace-only lines,
-   and lines whose first non-whitespace
-  byte is `#` are ignored.
+   and lines whose first non-whitespace byte is `#` are ignored.
 
 The full construct list is in `package/forbidden-strings/cli/README.md`
-and the engine spec in
-`package/forbidden-strings/core/README.md`.
+and the engine spec in `package/forbidden-strings/core/README.md`.
 
 ## Porting existing out-of-band rules to the new dialect
 
 Rules written for the old resharp dialect (trailing `/i` flags,
-inline
-`(?i)` groups,
-unbounded quantifiers) do not load under the strict `0.2.0`
-loader and must be ported once.
+inline `(?i)` groups,
+unbounded quantifiers) do not load under the strict `0.2.0` loader and must be ported once.
 The porter that performed the committed-file port,
 `dialectport`,
-lives in the benchmark sidecar at
-`package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
-Issue #390 removed it (and its `caseexpand` support module) after the cutover
-settled;
-both were recovered when the baseline adopted the tail rule-file
-format,
-and `dialectport` is now the standing stage two of
-`mise run //package/forbidden-strings/cli:generate:rules`
+lives in the benchmark sidecar at `package/forbidden-strings/core.bench/src/bin/dialectport.rs`.
+Issue #390 removed it (and its `caseexpand` support module) after the cutover settled;
+both were recovered when the baseline adopted the tail rule-file format,
+and `dialectport` is now the standing stage two of `mise run //package/forbidden-strings/cli:generate:rules`
 (stage one is the TS porter `bin/port-betterleaks.ts`,
 which emits the tail-format intermediate the dialect port rewrites).
 The per-rule semantics the port applies (quantifier bounding,
-three-casing
-expansion of inline case-insensitivity,
-the two reshapes) are documented in
-`doc/planning/forbidden-strings-rule-port-review.md`.
+three-casing expansion of inline case-insensitivity,
+the two reshapes) are documented in `doc/planning/forbidden-strings-rule-port-review.md`.
 
 ## Verify
 
@@ -186,15 +161,12 @@ After changing either appendix or the secret:
   make a throwaway commit or run `git cli-git check` on a scratch file
   to confirm the appendixes load and the gate still fires on a canary.
 - CI:
-   the `forbidden-strings` check of `.github/workflows/push-checks.yml` scans
-  changed files on every pull request,
-   scans the tree-to-tree delta from its own last passing commit on every push
-   to `main`,
+   the `forbidden-strings` check of `.github/workflows/push-checks.yml` scans changed files on every pull request,
+   scans the tree-to-tree delta from its own last passing commit on every push to `main`,
    and scans the full tree when it holds no such baseline
    (Note 2026-12-06T15:34:00-05:00:
    this line named the deleted `forbidden-strings` workflow);
   a green run confirms the composed ruleset loaded,
-   and its output stays
-  redacted to path,
+   and its output stays redacted to path,
    line,
    and rule index.

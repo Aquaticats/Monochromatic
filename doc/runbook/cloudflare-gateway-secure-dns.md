@@ -24,14 +24,12 @@ the whole configuration is file and CLI driven (`tee`/`printf`,
 with no UI automation.
 Two points genuinely cannot be automated and are called out where they occur:
 
-- A full NetworkManager reactivation (`nmcli connection up <name>`) needs the Wi-Fi
-  pre-shared key,
+- A full NetworkManager reactivation (`nmcli connection up <name>`) needs the Wi-Fi pre-shared key,
    which the desktop stores agent-owned in the keyring and `nmcli` cannot
   read non-interactively (it fails with `Secrets were required, but not provided`).
   Bridged for the live session with `resolvectl revert`,
   and the saved profile reaches the same state on the next reconnect or reboot.
-- Confirming the queries land under the right Gateway location reads the authenticated
-  Cloudflare dashboard,
+- Confirming the queries land under the right Gateway location reads the authenticated Cloudflare dashboard,
    which no local tool can reach;
   that is the only UI step,
    in "What to check".
@@ -39,8 +37,7 @@ Two points genuinely cannot be automated and are called out where they occur:
 All host-specific addresses,
 the location id,
 the interface,
-and the connection names below
-are placeholders.
+and the connection names below are placeholders.
 Substitute your own values (see Setup).
 
 ## Setup
@@ -57,8 +54,7 @@ Prerequisites for a fresh machine:
   On Fedora atomic the `/etc` files edited here persist across image updates.
 - `sudo` (root) on the host.
 - A Cloudflare One (Zero Trust) account with a Gateway DNS **location** already created,
-  with its endpoints toggled on under **Gateway** -> **DNS locations** -> your location ->
-  **Select DNS endpoints**.
+  with its endpoints toggled on under **Gateway** -> **DNS locations** -> your location -> **Select DNS endpoints**.
 
 Gather these values from that dashboard panel and from your system,
 then substitute them everywhere a placeholder appears:
@@ -68,8 +64,7 @@ then substitute them everywhere a placeholder appears:
 - `<LOCATION_ID>`:
    the unique label inside the DoT/DoH hostname.
   The **DNS over TLS (DoT)** row reads `<LOCATION_ID>.cloudflare-gateway.com`;
-  the **DNS over HTTPS (DoH)** row reads
-  `https://<LOCATION_ID>.cloudflare-gateway.com/dns-query`.
+  the **DNS over HTTPS (DoH)** row reads `https://<LOCATION_ID>.cloudflare-gateway.com/dns-query`.
 - `<IPV4_DNS_1>`,
    `<IPV4_DNS_2>`:
    the two **IPv4 DNS** endpoint addresses.
@@ -89,8 +84,7 @@ TODO
 1.  Confirm the resolver stack:
      systemd-resolved active,
      NetworkManager present,
-     and
-    resolv.
+     and resolv.
     conf owned by the resolver stub.
 
     ```sh
@@ -177,10 +171,8 @@ TODO
     Expected:
      `Connection successfully reapplied to device '<WIFI_IFACE>'.`,
      then `resolvectl revert` returns with no output and no error.
-    `device reapply` activates the profile change without a reconnect (so it needs no
-    Wi-Fi password),
-     but on some NetworkManager versions it does not drop the DNS already
-    pushed to the live link;
+    `device reapply` activates the profile change without a reconnect (so it needs no Wi-Fi password),
+     but on some NetworkManager versions it does not drop the DNS already pushed to the live link;
     `resolvectl revert` clears that link's DNS at runtime so the global config takes over now.
     A full reconnect or reboot reaches the same state from the saved profile.
 
@@ -199,8 +191,7 @@ TODO
     Expected,
      under `Global`:
      `Protocols: ... +DNSOverTLS`,
-     a `DNS Servers:` block listing the three `...#<LOCATION_ID>.cloudflare-gateway.com`
-     entries,
+     a `DNS Servers:` block listing the three `...#<LOCATION_ID>.cloudflare-gateway.com` entries,
      and `DNS Domain: ~.`.
     Under `Link N (<WIFI_IFACE>)`:
      `Current Scopes: LLMNR/IPv4 LLMNR/IPv6` with no `DNS` scope,
@@ -230,8 +221,7 @@ TODO
      and no `ESTAB` to your router on `:53`.
 
 4.  Authenticated UI (the one manual step):
-     confirm Cloudflare attributes the queries to
-    your location.
+     confirm Cloudflare attributes the queries to your location.
 
     1.  In a browser,
          open `https://one.dash.cloudflare.com` and select your account.
@@ -245,16 +235,14 @@ TODO
          the endpoints shown match the `<IPV4_DNS_1>`,
          `<IPV4_DNS_2>`,
          `<IPV6_DNS>`,
-         and
-         `<LOCATION_ID>.cloudflare-gateway.com` values you configured.
+         and `<LOCATION_ID>.cloudflare-gateway.com` values you configured.
 
     3.  Open **Logs** -> **Gateway** -> **DNS** (or **Gateway** -> **Analytics**).
 
         Expected:
          your recent test lookups (`example.com`,
          `github.com`) appear,
-         tagged with the
-         location **<LOCATION_NAME>**.
+         tagged with the location **<LOCATION_NAME>**.
 
     Optional stronger proof:
      under **Gateway** -> **Firewall policies** -> **DNS**,
@@ -298,8 +286,7 @@ TODO
    network's plaintext resolver is never used),
    but `resolvectl status` lists its DHCP servers as inert entries until you run step 4 for it.
 - Captive portals (hotel,
-   airport sign-in pages) and split-horizon corporate DNS will not
-  resolve while this is active;
+   airport sign-in pages) and split-horizon corporate DNS will not resolve while this is active;
    restore temporarily,
    sign in,
    then reapply.

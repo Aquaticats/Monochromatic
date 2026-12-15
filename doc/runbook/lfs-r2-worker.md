@@ -3,8 +3,7 @@
 This repo serves its Git LFS objects from Cloudflare R2 through a Worker,
 not from GitHub LFS.
 The repo-root `.lfsconfig` points every clone at the Worker,
-so `git clone` and `git lfs pull` fetch objects from R2 (free egress)
-instead of GitHub's metered LFS bandwidth.
+so `git clone` and `git lfs pull` fetch objects from R2 (free egress) instead of GitHub's metered LFS bandwidth.
 Background and rationale live in `package/config/lfs-r2-worker/README.md`.
 
 This runbook is the operator procedure for the parts a human runs by hand:
@@ -22,8 +21,7 @@ Bridges tried,
 so this is not an unconsidered handoff:
 deploy,
 dry-run,
-and secret rotation are all wired as mise tasks and run headless
-once wrangler is authenticated,
+and secret rotation are all wired as mise tasks and run headless once wrangler is authenticated,
 so they are scripted,
 not manual clicks.
 The single step that cannot be done headless is the first `wrangler login`:
@@ -82,8 +80,7 @@ Prerequisites for a fresh machine and a fresh checkout:
     ```
 
     In the browser,
-     complete the two-factor prompt and click **Allow** on the
-    Cloudflare authorization screen.
+     complete the two-factor prompt and click **Allow** on the Cloudflare authorization screen.
     Expected:
      the terminal prints `Successfully logged in.`
 
@@ -118,8 +115,7 @@ TODO
 
     Expected:
      the output lists the bindings `env.INDEX (monochromatic-lfs-index)` and `env.BUCKET (monochromatic-lfs)`,
-    then `Deployed monochromatic-lfs triggers` and the URL
-    `https://monochromatic-lfs.aquaticat.workers.dev`.
+    then `Deployed monochromatic-lfs triggers` and the URL `https://monochromatic-lfs.aquaticat.workers.dev`.
 
 2.  To validate a change without shipping it,
      run the dry run instead.
@@ -517,8 +513,7 @@ and nothing global or system-wide is set
     ```
 
     Expected:
-     the push log includes a line like
-    `Uploading LFS objects: 100% (1/1), ... done`.
+     the push log includes a line like `Uploading LFS objects: 100% (1/1), ... done`.
 
 5.  Confirm that no Git config scope carries a credential.
 
@@ -534,8 +529,7 @@ and nothing global or system-wide is set
 
 ### Move a token out of an existing clone's `lfs.url`
 
-A clone configured before 2026-11-07 may hold the token in `lfs.url` and in the name of a
-`lfs.<url>.locksverify` key.
+A clone configured before 2026-11-07 may hold the token in `lfs.url` and in the name of a `lfs.<url>.locksverify` key.
 Never print either key unmasked:
 the key name embeds the token.
 Rotating the shared secret (above) or revoking the machine's row makes the old value useless,
@@ -669,12 +663,10 @@ TODO
     In GitHub,
      open **Settings**,
      then **Billing and licensing**,
-     then the
-    **Git LFS** usage detail,
+     then the **Git LFS** usage detail,
      and read the daily bandwidth figures.
     Expected:
-     the anonymous and unauthenticated bandwidth line trends toward
-    `0 GB` per day after the cutover date,
+     the anonymous and unauthenticated bandwidth line trends toward `0 GB` per day after the cutover date,
     since raw clones now read `.lfsconfig` and fetch from R2.
     Objects that predate the cutover remain in GitHub LFS storage (well under the free `10 GB`),
     so storage stays billed at `$0`.

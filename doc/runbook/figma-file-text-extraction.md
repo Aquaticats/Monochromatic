@@ -97,8 +97,7 @@ then nested groups.
 ## Comparing against a built site
 
 - Record each text-owning element's computed `font-size` per page at the design widths (390,
-  744 and 1440 in the
-  portfolio),
+  744 and 1440 in the portfolio),
   then match it to Figma text nodes in the same canvas and frame.
 - Match on normalized full text (letters and digits only,
   lowercased),

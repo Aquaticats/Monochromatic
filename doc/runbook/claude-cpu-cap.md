@@ -18,16 +18,14 @@ Before 2026-10-13 a drop-in from 2026-02-22 held `0-15`,
 which left the SMT siblings (threads 16 to 31) idle.
 
 Claude tool commands:
-the `claude-code-bash` cgroup under
-`/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/`.
+the `claude-code-bash` cgroup under `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/`.
 Claude Code creates it anew in each boot (it exists because `CLAUDE_CODE_TOOL_MEMORY_LIMIT` is set)
 and has no CPU limit setting,
 so a user service re-applies `cpu.max` to it.
 
 The service is `claude-cpu-watch.service` (enabled,
 linger on);
-its unit file in `~/.config/systemd/user/`
-is a symlink to
+its unit file in `~/.config/systemd/user/` is a symlink to
 `package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service`,
 which runs `package/claude-cpu-cap/daemon/src/cpu-watch.ts`.
 The package README has the install commands.
@@ -39,14 +37,12 @@ and writes `<threads * 100000> 100000` into the cgroup's `cpu.max` when the valu
 The same service writes `default 10` into the cgroup's `io.bfq.weight` and `io.weight` (the kernel default is 100 in
 both) whenever either differs.
 The weight is a share against sibling cgroups,
-so it costs nothing on an idle disk and only matters while the NVMe is
-contended.
+so it costs nothing on an idle disk and only matters while the NVMe is contended.
 `io.bfq.weight` is the file the BFQ scheduler reads,
 and `/etc/udev/rules.d/61-nvme-bfq.rules` sets BFQ on `nvme0n1`;
 `io.weight` is read only by the iocost controller,
 which is not configured here,
-so before 2026-11-01 (when the
-service wrote `io.weight` alone) the weight had no effect on the NVMe.
+so before 2026-11-01 (when the service wrote `io.weight` alone) the weight had no effect on the NVMe.
 Under `kyber` (the scheduler of `sda`) both files are accepted but ignored.
 The package README (`package/claude-cpu-cap/daemon/README.md`,
 "IO weight") has the kernel sources,
@@ -65,8 +61,7 @@ cd /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/claude-
 ```
 Terminal scopes get the same weight from
 `~/.config/systemd/user/app-ghostty-surface-transient-.scope.d/10-io-weight.conf` (`IOWeight=10`),
-which covers other
-agent harnesses,
+which covers other agent harnesses,
 builds and commits run from a terminal.
 Since the interim OdyTTY switch on 2026-11-02,
 the host also has `app-odytty@.service.d/10-io-weight.conf` and `app-odytty-.scope.d/10-io-weight.conf`
@@ -80,8 +75,7 @@ The Ghostty drop-in remains available for explicit Ghostty launches.
 ### Installed terminal coverage at 2026-11-03T01:00:12-05:00
 
 The user requested the existing Ghostty `IOWeight=10` policy for all terminals.
-The host's installed `TerminalEmulator` desktop entries now have persistent drop-ins
-under `~/.config/systemd/user/`:
+The host's installed `TerminalEmulator` desktop entries now have persistent drop-ins under `~/.config/systemd/user/`:
 
 - Ghostty:
   `com.mitchellh.ghostty`.
@@ -101,8 +95,7 @@ under `~/.config/systemd/user/`:
   `vscodium-pod-shell`.
 
 For each desktop ID after `systemd-escape`,
-`app-<id>@.service.d/10-io-weight.conf` and `app-<id>-.service.d/10-io-weight.conf`
-set `IOWeight=10` in `[Service]`;
+`app-<id>@.service.d/10-io-weight.conf` and `app-<id>-.service.d/10-io-weight.conf` set `IOWeight=10` in `[Service]`;
 `app-<id>-.scope.d/10-io-weight.conf` sets it in `[Scope]`.
 The existing Ghostty surface-scope drop-in remains in place.
 The change added 25 files,
@@ -142,8 +135,7 @@ Evidence and measurements:
 `doc/planning/agent-search-io-throttle.md`.
 To undo:
 delete the applicable terminal drop-ins and run `systemctl --user daemon-reload`,
-and set `DEFAULT_IO_WEIGHT` in
-`package/claude-cpu-cap/daemon/src/constants.ts` to 100.
+and set `DEFAULT_IO_WEIGHT` in `package/claude-cpu-cap/daemon/src/constants.ts` to 100.
 
 ## Tone the cap down or up
 
@@ -322,8 +314,7 @@ one-minute load and the cap,
 then seven columns that held the Corsair fan RPMs and the Corsair temperature reading (`fan1_rpm` to
 `corsair_probe_c`).
 Those seven are empty in rows from 2026-10-18 on:
-the user moved every fan from the Corsair controller to motherboard
-headers,
+the user moved every fan from the Corsair controller to motherboard headers,
 and the watcher no longer reads CoolerControl or its access token.
 In rows from 2026-10-13 to 2026-10-17 the last of them is the controller's temperature probe,
 which the user attached to the top of the air cooler (CoolerControl labels it `temp1`),
