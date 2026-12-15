@@ -254,23 +254,22 @@ the user has a recent export.
 Task {
   id: string (ULID)
   title: string
-  description: string | null
+  description?: string
   tags: string[]                    -- OR semantics
   locations: string[]               -- OR semantics; if AND is needed, AI suggests splitting into dependent tasks
-  priority: "low" | "medium" | "high" | null
-  dueDate: ISO8601 | null
-  complexity: "low" | "medium" | "high" | null
-  reminders: Reminder[]
+  priority?: "low" | "medium" | "high"
+  dueDate?: ISO8601
+  complexity?: "low" | "medium" | "high"
+  reminders: string[]               -- JSON array of ISO8601 timestamps
   blockedBy: TaskId[]               -- task cannot be completed until all blockers are done
   trackedTime: number               -- cumulative seconds
-  timerStartedAt: ISO8601 | null    -- non-null means timer is running (server-side)
-  attachments: Attachment[]
+  timerStartedAt?: ISO8601          -- present means timer is running (server-side)
   status: "inbox" | "in_progress" | "done"
   createdAt: ISO8601
   updatedAt: ISO8601
   source: "local" | "github" | "linear" | "calendar" | "codebase"
-  sourceId: string | null           -- external ID for sync
-  sourceMeta: JSON | null           -- lossless round-trip metadata from external source
+  sourceId?: string                 -- external ID for sync
+  sourceMeta?: JSON                 -- lossless round-trip metadata from external source
 }
 ```
 
@@ -475,12 +474,8 @@ Environment variables (configured in Coolify):
    Port range for user processes (e.g.,
    3100-3999)
 
-### FTS5 rowid note
+### Full-text search note
 
-libsql uses TEXT primary keys (ULIDs),
-so `rowid` is SQLite's implicit auto-assigned integer,
-not the ULID.
-FTS5 search queries JOIN on `tasks.rowid`,
-not `tasks.id`.
-This is correct but easy to confuse:
-be careful in implementation.
+Turso's `USING fts` index method attaches the `tasks_fts` index directly to `tasks`;
+search queries call `fts_match()` and `fts_score()` on `tasks`
+and join nothing on `rowid`.

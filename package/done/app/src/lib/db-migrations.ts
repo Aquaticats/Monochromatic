@@ -1,7 +1,8 @@
 /**
  Database migration SQL and runner for the Done app.
  
- Executed once at startup to ensure the schema is up to date.
+ Executed once at startup to create any missing tables and indexes;
+ existing tables are left unchanged.
  */
 import type { Database, } from '@tursodatabase/database';
 import {
@@ -110,7 +111,7 @@ export async function tryEnableFts(database: Database,): Promise<boolean> {
 }
 
 /**
- Executes all schema migrations (tables, indexes, and the guarded FTS index).
+ Creates missing tables, indexes, and the guarded FTS index.
  
  Table and index creation must succeed; FTS creation is guarded by
  {@link tryEnableFts} so a build without the experimental FTS index method still

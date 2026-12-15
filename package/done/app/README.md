@@ -30,7 +30,7 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
 3. **Server**:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
 4. **Database**:
-    SQLite (@tursodatabase/database) with FTS5 full-text search,
+    SQLite (@tursodatabase/database) with Turso's native FTS index,
     initialized via side-effect import at startup
 5. **Client**:
     Vanilla TypeScript with custom elements;
@@ -52,8 +52,7 @@ Drizzle ORM was evaluated as the strongest TypeScript ORM candidate for this pro
 It was rejected because the database layer relies heavily
 on SQLite-specific features that Drizzle cannot model natively:
 
-- **FTS5 virtual tables** for full-text search
-- **Triggers** that keep the FTS index in sync with the tasks table
+- **Native FTS index** (`USING fts`) and **`fts_match()`/`fts_score()`** functions for full-text search
 - **`json_each()`** table-valued function for querying JSON arrays stored in columns
 - **Partial indexes** (`WHERE due_date IS NOT NULL`,
    etc.)

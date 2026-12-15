@@ -33,9 +33,10 @@ unified by Node and tsdown.
 - **Build:
   ** h-css runtime-generated styles and tsdown client bundles are built through mise tasks.
 - **CSS:
-  ** CSS files use `@mixin`/`@apply` syntax processed by `@monochromatic-dev/build-css`.
-   Processed CSS is imported as text in client TS and injected at runtime;
-   no separate `<link>` tags needed.
+  ** h-css generates rule strings from typed TypeScript declarations;
+   there are no `.css` files and no separate CSS compiler.
+   The style strings are imported in client TS and injected at runtime;
+   no `<link>` tags are needed.
 - **Dev:
   ** `mise watch -w src -r -- node src/server.ts` restarts the server process on source changes.
 - **Operational advantage:
@@ -220,10 +221,10 @@ export function injectCSS(css: string,): void {
 - (1.0h) Write core tables SQL (tasks,
    attachments,
    settings) and run migration on first startup
-- (0.5h) Write FTS5 virtual table + sync triggers (insert/update/delete)
+- (0.5h) Create Turso's `USING fts` index on `tasks` (syncs on writes without triggers)
 - (0.5h) Write indexes for common query patterns
 - (0.5h) Verify migration runs cleanly on a fresh `.db` file,
-   test FTS5 triggers manually
+   test the FTS index manually
 
 libsql is SQLite-compatible,
 so all standard SQLite features work.
@@ -286,49 +287,14 @@ CREATE TABLE settings (
 --   'codebase_paths'       -- JSON array of local directory paths to scan for TODOs
 
 -- ============================================================
--- Full-text search (FTS5)
+-- Full-text search (native FTS index)
 -- ============================================================
 
--- FTS5 is a SQLite extension for full-text search. It tokenizes text
--- and builds an inverted index so you can search by words/phrases
--- instead of exact string matching (LIKE '%...%' is slow and limited).
---
--- content=tasks means FTS5 doesn't store its own copy of the text --
--- it references the tasks table. This saves disk space but means
--- we must manually keep it in sync via triggers (below).
+-- Turso's `USING fts` index method attaches a full-text index directly
+-- to the tasks table. It indexes existing rows at creation time and stays
+-- in sync on every write, so no sync triggers are needed.
 
-CREATE VIRTUAL TABLE tasks_fts USING fts5(
-  title,                            -- searchable: task title
-  description,                      -- searchable: task description
-  tags,                             -- searchable: tags as JSON string (matches individual tag names)
-  content=tasks,                    -- "contentless" mode: reads from tasks table, doesn't duplicate data
-  content_rowid=rowid               -- links FTS rows to tasks via SQLite's implicit rowid
-);
-
--- Triggers keep FTS5 in sync with the tasks table.
--- Without these, search results would go stale after inserts/updates/deletes.
-
--- On INSERT: add the new task's searchable fields to the FTS index.
-CREATE TRIGGER tasks_fts_insert AFTER INSERT ON tasks BEGIN
-  INSERT INTO tasks_fts(rowid, title, description, tags)
-  VALUES (new.rowid, new.title, new.description, new.tags);
-END;
-
--- On UPDATE: remove the old entry, add the new one.
--- FTS5 doesn't support UPDATE in-place for content= tables,
--- so we delete-then-insert.
-CREATE TRIGGER tasks_fts_update AFTER UPDATE ON tasks BEGIN
-  INSERT INTO tasks_fts(tasks_fts, rowid, title, description, tags)
-  VALUES ('delete', old.rowid, old.title, old.description, old.tags);
-  INSERT INTO tasks_fts(rowid, title, description, tags)
-  VALUES (new.rowid, new.title, new.description, new.tags);
-END;
-
--- On DELETE: remove the entry from the FTS index.
-CREATE TRIGGER tasks_fts_delete AFTER DELETE ON tasks BEGIN
-  INSERT INTO tasks_fts(tasks_fts, rowid, title, description, tags)
-  VALUES ('delete', old.rowid, old.title, old.description, old.tags);
-END;
+CREATE INDEX IF NOT EXISTS tasks_fts ON tasks USING fts (title, description, tags);
 
 -- ============================================================
 -- Indexes
@@ -354,7 +320,7 @@ CREATE INDEX idx_tasks_source_id ON tasks(source, source_id) WHERE source_id IS 
 CREATE INDEX idx_attachments_task_id ON attachments(task_id);
 ```
 
-### 1.3 Database helper functions (~3h) **partial** (tasks.ts done; attachments, settings, reminders not started)
+### 1.3 Database helper functions (~3h) **partial** (tasks.ts and settings.ts done; attachments, reminders not started)
 
 - (0.5h) Write `src/lib/db/tasks.ts`:
    CRUD functions (create,
@@ -389,21 +355,12 @@ The SQL patterns below are reference material for implementing these helpers.
 
 ```sql
 -- Search for tasks matching a query string (e.g. user types "milk walmart")
--- FTS5 tokenizes the query and matches against title, description, tags.
--- Results are ranked by relevance (BM25 algorithm, built into FTS5).
+-- Turso's native `fts_match` and `fts_score` functions query the tasks_fts
+-- index directly on the tasks table; no join is needed.
 SELECT tasks.*
-FROM tasks_fts
-JOIN tasks ON tasks.rowid = tasks_fts.rowid
-WHERE tasks_fts MATCH ?   -- ? = the search query, e.g. 'milk walmart'
-ORDER BY rank;             -- rank is a hidden column FTS5 provides (lower = more relevant)
-
--- Prefix search (as-you-type): append * to the query
--- e.g. 'wal*' matches 'walmart', 'wallet', etc.
-SELECT tasks.*
-FROM tasks_fts
-JOIN tasks ON tasks.rowid = tasks_fts.rowid
-WHERE tasks_fts MATCH 'wal*'
-ORDER BY rank;
+FROM tasks
+WHERE fts_match(title, description, tags, ?1)
+ORDER BY fts_score(title, description, tags, ?1) DESC, tasks.updated_at DESC;
 ```
 
 ### How to read/write JSON array columns
@@ -518,10 +475,9 @@ const blocked = await client.execute({
 const searchResults = await client.execute({
   sql: `SELECT tasks.*,
           CASE WHEN blocked_by != '[]' THEN 1 ELSE 0 END AS is_blocked
-        FROM tasks_fts
-        JOIN tasks ON tasks.rowid = tasks_fts.rowid
-        WHERE tasks_fts MATCH ?
-        ORDER BY rank`,
+        FROM tasks
+        WHERE fts_match(title, description, tags, ?1)
+        ORDER BY fts_score(title, description, tags, ?1) DESC, tasks.updated_at DESC`,
   args: [query,],
 },);
 ```
@@ -1105,6 +1061,7 @@ the UI shows a confirmation dialog.
 - No shadows,
    no gradients,
    no border-radius on cards;
+   the new-task panel has rounded top corners and a box-shadow;
    deliberately bare-bones
 
 ## Day 2 (Wed): Core CRUD UI (~4h)
@@ -1238,7 +1195,7 @@ the UI shows a confirmation dialog.
 ### 3.4 Search screen (~1.5h) `priority:low` **done**
 
 - (0.5h) Create `src/server/page/search.ts`:
-   runs FTS5 query from `?q=` param,
+   runs full-text search query from `?q=` param,
    embeds results with `is_blocked` flag
 - (0.5h) Create `src/client/search.ts`:
    search input with debounced navigation to `/search?q=...`,
@@ -1262,7 +1219,8 @@ Prompt engineering and structured output parsing are the focus.
 - (0.5h) Implement in-memory rate limiter:
    sliding window counter,
    max 30 requests/minute per process,
-   returns 429 when exceeded
+   returns an error result when exceeded;
+   the autofill endpoint answers with an empty suggestion list rather than an error status
 - (0.5h) Create `src/lib/ai/prompts.ts`:
    system prompt templates with clear separation of instructions vs user data (user content in `<user_tasks>` block)
 - (0.5h) Test:
@@ -1632,7 +1590,7 @@ volumes:
 - (0.25h) Test:
    trigger backup manually -> verify email arrives with valid JSON attachment
 
-### 6.6 Settings screen (~1.5h) `priority:low` **partial** (UI skeleton only; no API route, no DB persistence)
+### 6.6 Settings screen (~1.5h) `priority:low` **partial** (UI skeleton only; no API route; settings persistence in `src/lib/db/settings.ts`)
 
 - (0.5h) Create `src/server/page/settings.ts`:
    queries all settings,
@@ -1768,9 +1726,9 @@ no surprises expected during implementation.
 </thead>
 <tbody>
 <tr>
-<td>FTS5 full-text search</td>
-<td>low</td>
-<td>Standard SQLite extension, well-documented</td>
+<td>Native FTS index (`USING fts`)</td>
+<td>medium</td>
+<td>Experimental Turso index method; guarded fallback to LIKE search</td>
 </tr>
 <tr>
 <td>llama.cpp HTTP client + structured JSON output</td>
