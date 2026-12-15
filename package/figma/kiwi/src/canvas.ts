@@ -205,7 +205,7 @@ export function parseCanvasHeader(data: Uint8Array,): CanvasHeader {
  
  @example
  ```ts
- await parseCanvasFig(new Uint8Array([102, 105, 103, 45, 107, 105, 119, 105, 101, 0, 0, 0, 0, 0, 0, 0]));
+ const sections = await parseCanvasFig(await readFile('canvas.fig'));
  ```
  */
 export async function parseCanvasFig(canvasData: Uint8Array,): Promise<CanvasFigSections> {

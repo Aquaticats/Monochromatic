@@ -47,8 +47,10 @@ console.log(file.images.size,);
 console.log(file.canvasVersion,); // e.g. 101 or 106
 ```
 
-Any `canvas.fig` format version is accepted and reported as `canvasVersion`;
+Any `canvas.fig` format version is read from the header and reported as `canvasVersion`;
 only the 8-byte prelude selects the file type.
+The document is decoded only from a zstd frame,
+so a pre-zstd export yields `FIGMA_DOCUMENT_ABSENT` without a diagnostic.
 An unrecognized prelude throws an error that quotes it and lists the accepted ones.
 
 ## Decoded document structure

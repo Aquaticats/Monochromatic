@@ -188,7 +188,7 @@ export type FigmaFileType = 'deck' | 'fig' | 'jam';
  
  @example
  ```ts
- const meta: FigmaMeta = fallbackFigmaMeta();
+ const meta: FigmaMeta = file.meta;
  ```
  */
 export type FigmaMeta = {

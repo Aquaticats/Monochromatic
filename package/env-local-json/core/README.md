@@ -95,8 +95,9 @@ A store in a repository subdirectory is still accepted.
 
 ## Identity resolution
 
-The decryption identity mirrors mise,
-in this order:
+The decryption identity follows mise's environment variable order,
+then the configuration directory's `age.txt`;
+mise's `sops.age_key` and `sops.age_key_file` settings are not read:
 
 1. `MISE_SOPS_AGE_KEY`,
    inline key material.
