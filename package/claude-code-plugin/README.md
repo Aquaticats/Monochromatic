@@ -59,15 +59,18 @@ package/claude-code-plugin/
       handler/{plugin}.ts             Per-plugin handler function + parser + writer
       test-fixtures/hook-events/       Shared hook-event fixtures (per handler)
     package.json                       Exports `./runtime` and `./handler/{plugin}`
-  hook-types/                          Canonical hook-protocol type definitions
+  hook-type/                           Canonical hook-protocol type definitions; lint and format tasks only
   {plugin}/                            One per Claude Code plugin in marketplace.json
     .claude-plugin/plugin.json         Hand-maintained plugin manifest (hooks config, name, etc.)
     src/index.ts                       Four-line shim; imports handler from source and runs it
+    src/filter.ts                      bash-output-filter only; second entry, builds bundle/node/filter.mjs
+    src/cli.ts                         claude-spawn only; CLI shim resolving the SessionStart symlink target
     package.json                       Slim; declares bin name and depends on source
-    mise.toml                          Slim; lint tasks only
+    mise.toml                          Slim; build, watch and lint tasks
     tsconfig.json                      One-line extends
     rolldown.node.config.ts              Spreads the shared .node.ts config; overrides outDir
     bundle/node/index.mjs              Committed bundled entry; what marketplace install runs
+    bundle/node/filter.mjs             bash-output-filter only; committed filter bundle
     README.md                          Per-plugin documentation
   statusline/                          Not a Claude Code plugin; configured directly in
                                          ~/.claude/settings.json statusLine field
@@ -76,6 +79,9 @@ package/claude-code-plugin/
 
 The marketplace lives at `.claude-plugin/marketplace.json` at the repo root.
 Each entry's `source:` path points at one of the per-plugin directories under this cluster.
+Each plugin's `.claude-plugin/plugin.json` and marketplace entry carry the plugin version,
+maintained separately from the private workspace `package.json` version,
+which is never published.
 
 ## How a plugin is structured
 
@@ -298,7 +304,7 @@ tests colocated with handlers) is achieved without any of the trade-offs of opti
    `mise.toml`,
    and `package.json`.
    New plugins follow the pattern documented above.
-- Each plugin's standard tsdown build produces a self-contained bundle with
+- Each plugin's standard rolldown build produces a self-contained bundle with
   source-package contents inlined via `alwaysBundle: [/^@monochromatic-dev\//]`.
 - Future architecture reviews that suggest "consolidate the per-plugin
   packages into one" should be referred to this ADR.

@@ -12,6 +12,9 @@ both helpers follow JavaScript string conversion so objects can provide diagnost
 or `valueOf`.
 Those hooks can execute caller-defined behavior,
 so both functions expose that uncertainty through their `@mutates value` contracts.
+When no conversion hook can produce a primitive,
+such as for a null-prototype object,
+both helpers throw a `TypeError`.
 
 ```ts
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core';
