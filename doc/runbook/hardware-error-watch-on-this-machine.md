@@ -414,9 +414,11 @@ beside the interrupt rows,
 machine-check block counters and PCIe AER counters.
 A folder under `/sys/fs/btrfs` is a file system only when it holds a `devinfo` folder;
 `/sys/fs/btrfs/features` (and `debug` with `CONFIG_BTRFS_DEBUG`) is an attribute group the kernel puts beside
-the per-file-system folders and is passed over silently (`fs/btrfs/sysfs.c`, v7.3.8).
-Each file system is read and compared on its own, so one unreadable file system never hides another's
-reading, and messages call it `the file system` without writing the private identifier anywhere.
+the per-file-system folders and is passed over silently (`fs/btrfs/sysfs.c`,
+v7.3.8).
+Each file system is read and compared on its own,
+so one unreadable file system never hides another's reading,
+and messages call it `the file system` without writing the private identifier anywhere.
 So the transient `hardware-error-watch-counters.service` is no longer needed,
 and after a boot the one installed unit does all of the watch with no person or session starting anything.
 The counter findings are recorded before the pool and Btrfs reads run,
@@ -463,7 +465,8 @@ What a session on this workstation must do once the branch is merged into `main`
     confirm the live readings in `~/.local/state/hardware-error-watch/state.json`:
    `lastCounters.poolHealth.lastLine` reads `all pools are healthy` and
    `lastCounters.btrfsErrorStats.fileSystems` has an entry with `lastNonZero` reading an empty string and no
-   `unreadable` field (the workstation's `features` folder is passed over, not reported as failed).
+   `unreadable` field (the workstation's `features` folder is passed over,
+    not reported as failed).
    `mise run //package/hardware-error/watch:since-boot` lists both sources among the sources read.
    A first reading that is not clean,
     or any later change,
@@ -472,3 +475,24 @@ What a session on this workstation must do once the branch is merged into `main`
 Nothing in this round starts,
 stops or restarts a unit,
 and no session has run these steps yet.
+
+## The Btrfs read works and the transient poll is stopped, 2026-12-15T16:09:07-05:00
+
+The branch's first merge read the kernel's `features` folder as a file system,
+so the start of 2026-12-15T15:24:55-05:00 printed `SOURCES-FAILED btrfs-error-stats`.
+The branch's third commit,
+merged at 2026-12-15T15:47:55-05:00,
+passes over a folder without `devinfo`.
+
+Read by the session after the restart of 2026-12-15T15:56:05-05:00:
+`SOURCES-READ` names `zfs-pool-health` and `btrfs-error-stats`,
+no `SOURCES-FAILED` line followed,
+and `state.json` of 16:08:05 holds `all pools are healthy`
+and one Btrfs file system with no non-zero error line.
+On the merged tree `test:unit`,
+`lint`,
+`lint:types` and `check:installed-unit` each exited 0.
+
+`hardware-error-watch-counters.service` was then stopped at 2026-12-15T16:08:34-05:00,
+and `hardware-error-watch.service` is the one unit that remains.
+The start after the next boot has not been seen yet.

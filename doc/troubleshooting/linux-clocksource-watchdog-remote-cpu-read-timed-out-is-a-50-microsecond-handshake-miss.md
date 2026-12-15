@@ -93,6 +93,55 @@ which a reader takes for a stopped core;
 the length in question is 50 microseconds,
 and the reason now says so.
 
+### Why the kernel logs it at info level
+
+Asked by the owner on 2026-12-15:
+"Find out why it's info instead of something worse or less worse."
+
+Not higher,
+because the outcome changes nothing:
+the branch returns without marking the clocksource unstable,
+and the next watchdog pass tries again.
+The commit that wrote the check says of the late answer that it is
+["not affecting correctness"](https://github.com/gregkh/linux/commit/763aacf86f1baefb134c70813aa8c72d1675d738#:~:text=not%20affecting%20correctness).
+The watchdog keeps `pr_warn` for a measured skew,
+which does mark the clocksource unstable.
+
+Not lower,
+by the author's own provisional choice.
+Thomas Gleixner wrote during review on 2026-02-23:
+"I left the print at INFO level for now.
+We can either change it to pr_info_once() or to debug as you said."
+([message](https://lore-kernel.gnuweeb.org/all/87ms0zva5i.ffs@tglx/)).
+A tester with 1920 threads had reported excessive logging,
+and the final commit took `pr_info_once()`.
+No message found says why debug was passed over;
+the research note's reason,
+that a debug line can be compiled out and would then leave no record at all,
+is an inference.
+
+The mails and the history are in
+[the note on the log level](../research/why-the-clocksource-remote-timeout-line-is-logged-at-info-level-2026-12-15.md).
+
+### What others report, with Curve Optimizer and PBO
+
+Asked by the owner the same day.
+No source found ties this line to Curve Optimizer or Precision Boost Overdrive.
+Other Ryzen owners report the same line without naming either.
+Answering one report of repeated timeouts on 2026-10-25,
+Gleixner wrote
+["Nothing to worry about"](https://lists.openwall.net/linux-kernel/2026/10/25/979#:~:text=Nothing%20to%20worry%20about).
+An unstable per-core offset is reported to show itself otherwise:
+machine-check lines,
+segmentation faults,
+crashes or hangs.
+The watcher's records hold no machine-check line and no changed `MCE`,
+`THR` or `DFR` count near either occurrence here.
+The journal was incomplete at both moments,
+so that absence is weaker than it looks.
+The sources are in
+[the note on what others report](../research/what-others-report-about-the-clocksource-watchdog-line-with-curve-optimizer-and-pbo-2026-12-15.md).
+
 ## Verification
 
 - The kernel:
