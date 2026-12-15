@@ -10,8 +10,8 @@ import {
 } from '../dist/final/node/index.mjs';
 
 import {
-  PI_AI_1_8_0_THINKING_LEVEL_VALUES,
   piAiQwenTokenPlanIndividualCatalog,
+  thinkingLevelMapSincePiMovedIt,
 } from './test-fixtures/fixture.pi-ai-qwen-token-plan-individual-catalog.ts';
 
 /**
@@ -58,15 +58,12 @@ await describe({
                 return;
               }
               // `piAiQwenTokenPlanIndividualCatalog` records pi-ai 1.5.2; the
-              // levels 1.8.0 moved are recorded beside it and applied here, so
-              // this comparison uses Pi's current values, not a withdrawn
-              // record.
+              // levels later releases moved are recorded beside it and applied
+              // here, so this comparison uses Pi's current values, not a
+              // withdrawn record.
               expect(expandQwenTokenPlanThinkingLevelMap({
                 efforts: factsRow.efforts ?? {},
-              })).toEqual({
-                ...row.thinkingLevelMap,
-                ...PI_AI_1_8_0_THINKING_LEVEL_VALUES[row.id],
-              });
+              })).toEqual(thinkingLevelMapSincePiMovedIt(row));
             },
           });
         },

@@ -464,27 +464,11 @@ export const piAiQwenTokenPlanIndividualCatalog: Readonly<Record<string, PiAiQwe
 //region Values pi-ai moved after the extraction
 
 /**
- Thinking-level values the installed Pi moved after the extraction above,
- keyed by the fixture's row id and then by level.
- Every value here is what `@earendil-works/pi-ai` 1.8.0 states
- (`dist/providers/data/qwen-token-plan-individual.json`), so a projection built
- from this workspace's facts reproduces it where
- `piAiQwenTokenPlanIndividualCatalog` still carries the 1.5.2 value.
-
- These are the only catalog rows whose thinking-level map 1.8.0 changed: each
- moved `low` from `null` (level unsupported) to `"low"`, which makes `low` a
- level `getSupportedThinkingLevels` offers
- (`@earendil-works/pi-ai` 1.8.0 `dist/models.js:717`).
- A comparison against `piAiQwenTokenPlanIndividualCatalog` applies this overlay
- and says so.
+ Thinking-level values `@earendil-works/pi-ai` 1.8.0 moved after the extraction
+ above, by row id and then by level: `low` went from `null` (level unsupported)
+ to `"low"` on these two rows and on no other.
  */
-export type PiAiMovedThinkingLevelValues =
-  Readonly<Record<string, Readonly<Record<string, string>>>>;
-
-/**
- The moved values themselves, keyed as `PiAiMovedThinkingLevelValues` states.
- */
-export const PI_AI_1_8_0_THINKING_LEVEL_VALUES: PiAiMovedThinkingLevelValues = {
+const LEVELS_MOVED_BY_1_8_0: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'deepseek-v4-flash-0731': {
     low: 'low',
   },
@@ -492,5 +476,51 @@ export const PI_AI_1_8_0_THINKING_LEVEL_VALUES: PiAiMovedThinkingLevelValues = {
     low: 'low',
   },
 };
+
+/**
+ Rows whose `off` level `@earendil-works/pi-ai` 1.10.0 stopped mapping to
+ `null`: the key is gone from their map, which means "supported, send nothing".
+ The two GLM rows still refuse it.
+ */
+const ROWS_OFFERING_OFF_SINCE_1_10_0: ReadonlySet<string> = new Set([
+  'deepseek-v4-flash-0731',
+  'deepseek-v4-pro',
+  'deepseek-v4-pro-0813',
+  'qwen3.8-flash',
+  'qwen3.8-max',
+],);
+
+/**
+ Thinking-level map the installed Pi states for one extracted row: the row's own
+ 1.5.2 map with every later move applied, so a projection built from this
+ workspace's facts is compared with Pi's current values and not a withdrawn
+ record. `dist/providers/data/qwen-token-plan-individual.json` of 1.10.0 is
+ where the values were read.
+
+ @param row - extracted row that carries a thinking-level map
+
+ @returns that row's map as the installed Pi states it
+
+ @example
+ ```ts
+ const current = thinkingLevelMapSincePiMovedIt(row);
+ ```
+ */
+export function thinkingLevelMapSincePiMovedIt(
+  row: PiAiQwenTokenPlanIndividualCatalogRow,
+): NonNullable<PiAiQwenTokenPlanIndividualCatalogRow['thinkingLevelMap']> {
+  /**
+   The extracted map, its `off` level apart from the others.
+   */
+  const {
+    off,
+    ...levels
+  } = row.thinkingLevelMap ?? {};
+  return {
+    ...(((off === undefined) || ROWS_OFFERING_OFF_SINCE_1_10_0.has(row.id,)) ? {} : { off, }),
+    ...levels,
+    ...LEVELS_MOVED_BY_1_8_0[row.id],
+  };
+}
 
 //endregion Values pi-ai moved after the extraction

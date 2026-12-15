@@ -194,6 +194,33 @@ So the golden suite compares the twelve rows this plugin projects,
 and it names `qwen4-max` as the one builtin id it leaves unserved.
 That is what makes a row pi-ai adds still fail here.
 
+## The pi-ai 1.10.0 catalog move
+
+Recorded 2026-12-15.
+The daily dependency update of 2026-12-13 installed `@earendil-works/pi-ai` 1.10.0,
+and this package's tripwire failed on its Qwen catalog.
+The owner was told of the two differences and answered "Accept 1.10".
+No row was added or dropped.
+
+- `thinkingLevelMap.off`:
+  the five DeepSeek rows and the two `qwen3.8` rows no longer map it to `null`,
+  so Pi offers `off` for them.
+  Choosing it sends `enable_thinking: false` and no effort,
+  because a row with `thinkingFormat: "qwen"` sets that field from whether a level was chosen
+  (`dist/api/openai-completions.js:578`).
+  The two GLM rows still refuse `off`.
+- `compat.thinkingTokenBudgetField`:
+  `qwen3.6-flash`,
+  `qwen3.7-max` and `qwen3.7-plus`,
+  the rows that offer no efforts,
+  now name `thinking_budget`,
+  the request field Pi caps reasoning tokens with.
+
+A model this package serves with a sibling's facts follows its sibling:
+`deepseek-v4.1-flash-1214`,
+which Pi's catalog does not name yet,
+offers `off` as `deepseek-v4.1-flash-1017` does.
+
 ## Parity and settings invariants
 
 - Provider id `qwen-token-plan-individual`,

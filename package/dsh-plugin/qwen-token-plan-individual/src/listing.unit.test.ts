@@ -17,8 +17,8 @@ import {
   type QwenTokenPlanModelFacts,
 } from '../dist/final/node/index.mjs';
 import {
-  PI_AI_1_8_0_THINKING_LEVEL_VALUES,
   piAiQwenTokenPlanIndividualCatalog,
+  thinkingLevelMapSincePiMovedIt,
 } from '@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/test-fixtures';
 import {
   MEASURED_MEDIA_IDS,
@@ -312,12 +312,15 @@ await describe({
               // pin, so the facts table states none and pi-ai resolves the role
               // from its own detection (`@earendil-works/pi-ai` 1.8.0
               // `dist/api/openai-completions.js:1284`); every other pin the
-              // fixture records is compared as it stands.
+              // fixture records is compared as it stands. Since 1.10.0 Pi also
+              // names the reasoning-token budget field on the rows that offer no
+              // efforts.
               expect(model.compat).toEqual({
                 thinkingFormat: row.compat.thinkingFormat,
                 supportsStore: row.compat.supportsStore,
                 supportsStrictMode: row.compat.supportsStrictMode,
                 supportsReasoningEffort: row.compat.supportsReasoningEffort,
+                ...(row.compat.supportsReasoningEffort ? {} : { thinkingTokenBudgetField: 'thinking_budget', }),
               });
               if (row.thinkingLevelMap !== undefined) {
                 /**
@@ -329,15 +332,12 @@ await describe({
                 if ((efforts === undefined) || (efforts === false)) {
                   throw new Error(`expected a declared efforts dict for ${row.id}`);
                 }
-                // The frozen fixture records pi-ai 1.5.2; the levels 1.8.0
+                // The frozen fixture records pi-ai 1.5.2; the levels later releases
                 // moved are recorded beside it and applied here, so the
                 // projected map is compared with Pi's current value, not a
                 // withdrawn one.
                 expect(expandQwenTokenPlanThinkingLevelMap({ efforts, }))
-                  .toEqual({
-                    ...row.thinkingLevelMap,
-                    ...PI_AI_1_8_0_THINKING_LEVEL_VALUES[row.id],
-                  });
+                  .toEqual(thinkingLevelMapSincePiMovedIt(row,));
               } else if (row.reasoning) {
                 expect(Object.hasOwn(
                   model,

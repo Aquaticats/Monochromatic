@@ -15,7 +15,10 @@
  `low: 'low'` on 2026-12-04 because every row of the installed
  `@earendil-works/pi-ai` 1.8.0 catalog maps `low` to `low` for them
  (`dist/providers/data/qwen-token-plan-individual.json`), and the table's
- earlier maps sent the level as unsupported. @module
+ earlier maps sent the level as unsupported. The DeepSeek rows and the two
+ `qwen3.8` rows gained `off: null`, "supported, send nothing", on 2026-12-15,
+ because `@earendil-works/pi-ai` 1.10.0 no longer marks `off` as unsupported
+ for them. The two GLM rows still name no `off`, as Pi's do. @module
  */
 
 import type { QwenTokenPlanEffortsDict, } from './thinking-level-map.ts';
@@ -51,6 +54,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'qwen3.8-max',
     efforts: {
+      off: null,
       low: 'low',
       medium: 'medium',
       xhigh: 'xhigh',
@@ -59,6 +63,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'qwen3.8-flash',
     efforts: {
+      off: null,
       low: 'low',
       medium: 'medium',
       xhigh: 'xhigh',
@@ -91,6 +96,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4-flash-0731',
     efforts: {
+      off: null,
       low: 'low',
       high: 'high',
       max: 'max',
@@ -99,6 +105,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4-pro',
     efforts: {
+      off: null,
       high: 'high',
       max: 'max',
     },
@@ -106,6 +113,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4-pro-0813',
     efforts: {
+      off: null,
       low: 'low',
       high: 'high',
       max: 'max',
@@ -114,6 +122,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4.1-flash',
     efforts: {
+      off: null,
       low: 'low',
       high: 'high',
       max: 'max',
@@ -122,6 +131,7 @@ export const QWEN_TOKEN_PLAN_CATALOG_ROWS: readonly QwenTokenPlanCatalogRow[] = 
   {
     id: 'deepseek-v4.1-flash-1017',
     efforts: {
+      off: null,
       low: 'low',
       high: 'high',
       max: 'max',

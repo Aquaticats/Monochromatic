@@ -106,12 +106,23 @@ await describe({
               ],
               reasoning: true,
               efforts: {
+                off: null,
                 low: 'low',
                 high: 'high',
                 max: 'max',
               },
               imageInputLimits: CATALOG_IMAGE_INPUT_LIMITS,
               compat: QWEN_TOKEN_PLAN_COMPAT_PINS_WITH_EFFORTS,
+            });
+          },
+        }),
+        it({
+          name: 'maps deepseek-v4.1-flash-1214, which no row names, with the facts of the 1017 checkpoint before it',
+          fn: async () => {
+            expect(mappedModelOf('deepseek-v4.1-flash-1214')).toEqual({
+              ...mappedModelOf('deepseek-v4.1-flash-1017'),
+              id: 'deepseek-v4.1-flash-1214',
+              name: 'deepseek-v4.1-flash-1214',
             });
           },
         }),
