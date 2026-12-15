@@ -326,8 +326,8 @@ overrides:
   # construction. Only the default export is consumed; named serialize /
   # deserialize are intentionally omitted and can be added if a future
   # transitive dep reaches in.
-  # See package/pnpm-override/shim-ungap-structured-clone/README.md and
-  # doc/troubleshooting/dependencies.md for the audit trail.
+  # See package/pnpm-override/shim-ungap-structured-clone/README.md too;
+  # this comment holds the audit trail.
   '@ungap/structured-clone': 'link:package/pnpm-override/shim-ungap-structured-clone'
   # Remove abort-controller globally. It is a polyfill of the WHATWG
   # AbortController for Node < 15. Our supported runtimes (Node 22+, Bun)

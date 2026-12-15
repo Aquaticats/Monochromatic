@@ -3,9 +3,9 @@
 Property-based verification campaign for [`@monochromatic-dev/toml-edit-core`](../core/README.md).
 
 Non-runtime sidecar,
-mirroring `logger.fuzz`,
-`jsonc-edit.fuzz`,
-and `css-edit.fuzz`:
+mirroring `package/logger/core.fuzz`,
+`package/jsonc-edit/core-ts.fuzz`,
+and `package/css/core-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the generators,
 the semantic-equality oracle,

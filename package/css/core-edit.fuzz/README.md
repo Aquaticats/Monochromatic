@@ -3,7 +3,7 @@
 Property-based fuzz campaign for [`@monochromatic-dev/css-core-edit`](../core-edit/README.md).
 
 Non-runtime sidecar,
-mirroring `jsonc-edit.fuzz`:
+mirroring `package/jsonc-edit/core-ts.fuzz`:
 the runtime package's `src` stays pure production code
 while the fuzz generators,
 properties,
@@ -43,7 +43,7 @@ so no build step is needed.
 `fuzz:coverage` runs the deterministic `src/coverage-driver.ts` under
 `NODE_V8_COVERAGE` and gates the covered-function count per runtime source
 file against the frozen `coverage-baseline.json`
-(mirroring `jsonc-edit.fuzz`'s gate).
+(mirroring `package/jsonc-edit/core-ts.fuzz`'s gate).
 It measures the runtime package's `src/` reachability,
 not this sidecar:
 its `SOURCE_MARKER` targets `package/css/core-edit/src`.

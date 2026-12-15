@@ -107,7 +107,7 @@ stringifyCss({ state, },); // byte-identical to the input
 
 ## Sidecars
 
-- [`css-edit.fuzz`](../core-edit.fuzz/README.md):
+- [`core-edit.fuzz`](../core-edit.fuzz/README.md):
   fast-check properties (byte round-trip,
    totality,
    structural sharing) plus a postcss differential oracle

@@ -225,7 +225,7 @@ arg "[args]" var=#true help="Words passed on to cargo nextest run, such as --no-
 # cargo-nextest`, or `brew install cargo-nextest` on macOS); the tests are pure
 # logic with no audio backend, so they run identically on macOS and Windows.
 # SLINT_EMIT_DEBUG_INFO=1 makes slint-build embed element ids + source locations in
-# the generated UI so src/ui_binding_tests.rs's ElementHandle locators work; the
+# the generated UI so the ElementHandle locators of the src/ui_*_tests.rs files work; the
 # testing crate refuses to run without it. It is set here (not in [env]) so the
 # size-optimized production build/run binaries stay free of the extra metadata.
 shell = "node --input-type=module-typescript -e"

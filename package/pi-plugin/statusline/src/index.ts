@@ -168,7 +168,7 @@ function clearStatus({
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/statusline"] }
+ { "packages": ["./package/pi-plugin/statusline"] }
  ```
  */
 export default function statusline(pi: ForeignBorrowed<ExtensionAPI>,): void {

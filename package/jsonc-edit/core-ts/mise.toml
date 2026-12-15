@@ -46,8 +46,8 @@ run = ["mise run build", "mise run test:unit"]
 
 # Non-runtime tooling lives in sidecar packages so this package's src stays pure
 # production code: fuzz property tests + run budget + coverage gate in
-# jsonc-edit.fuzz, the parse benchmark in jsonc-edit.bench, the conformance corpus
-# in jsonc-edit.conformance.
+# core-ts.fuzz, the parse benchmark in core-ts.bench, the conformance corpus
+# in core-ts.conformance.
 
 [tasks."test:mutation"]
 description = "Run container-isolated oxc mutation tests"

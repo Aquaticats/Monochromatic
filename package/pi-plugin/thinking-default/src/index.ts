@@ -165,7 +165,7 @@ export function registerThinkingDefaults(
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- // { "packages": ["./packages/pi-plugin/thinking-default"] }
+ // { "packages": ["./package/pi-plugin/thinking-default"] }
  ```
  */
 export default function thinkingDefaults(pi: ForeignBorrowed<ExtensionAPI>,): void {

@@ -237,7 +237,7 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", 
 [features]
 alsa-fallback = ["dep:cpal"]
 
-# Headless UI regression tests (src/ui_binding_tests.rs). ElementHandle locates the
+# Headless UI regression tests (the src/ui_*_tests.rs files). ElementHandle locates the
 # seek/volume Sliders in the compiled AppWindow, fires the widget's imperative
 # accessibility SetValue action, then asserts the thumb still tracks engine-pushed
 # `position`/`volume` writes: the executable proof that the `value <=> ...` two-way

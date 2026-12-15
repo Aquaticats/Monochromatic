@@ -10,6 +10,8 @@ the body of this record is kept unchanged as the historical record.
 It was accepted on 2026-10-18 under `AGENTS.md` `DRR`:
 the user confirmed the revised rollout plan at `d94e50bec4` in Q7 and accepted this record,
 so implementation was permitted.
+While it was in force it replaced part of [the CI provider decision](ci-provider.md),
+whose first section says which part.
 
 This decision consolidates the operating model settled in the 2026-10-18 interview.
 It is supported by [the evaluation](../planning/depot-expanded-ci-evaluation.md),

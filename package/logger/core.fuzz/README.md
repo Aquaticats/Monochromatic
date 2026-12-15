@@ -3,7 +3,7 @@
 Property-based verification campaign for [`@monochromatic-dev/logger-core`](../core/README.md).
 
 Non-runtime sidecar,
-mirroring `jsonc-edit.fuzz` and `css-edit.fuzz`:
+mirroring `package/jsonc-edit/core-ts.fuzz` and `package/css/core-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the scripted fake sinks,
 the reference model,
