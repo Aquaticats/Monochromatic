@@ -410,7 +410,8 @@ pnpm --dir "$WORKTREE" install --trust-lockfile
 
 `pnpm install --help` describes `--trust-lockfile` as "Skip verifying the lockfile against supply-chain policies".
 
-Not investigated:
-why the verifier ignores the scope registry mapping for `@jsr` packages under pnpm 12.3.4.
-The pnpm source was not read for this section;
-treat the registry attribution as an observation from the error text only.
+The dedicated record,
+[pnpm 12.3.4 lockfile verification resolves the `@jsr` scope against registry.npmjs.org and fails every install](pnpm-12-jsr-scope-lockfile-verification.md),
+traces the verifier's registry choice in pnpm's source (tag `v12.3.4`,
+`create_npm_resolution_verifier.rs` and `resolution.rs`) and names the configuration layer it did not isolate.
+The earlier statement here that the source had not been read and the registry attribution rested on the error text is superseded by that trace.

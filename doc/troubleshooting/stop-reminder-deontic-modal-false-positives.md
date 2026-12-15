@@ -22,7 +22,7 @@ which is what the check exists to catch.
 
 ## Cause
 
-`uncertainty-phrases.ts` lists bare modal-plus-be forms among the trigger phrases:
+`package/claude-code-plugin/source/src/handler/stop-reminder/uncertainty-phrases.ts:31-50` lists bare modal-plus-be forms among the trigger phrases:
 
 ```text
   'may be', 'might be', 'could be', 'should be'
@@ -45,14 +45,15 @@ so the two non-epistemic uses fire every time.
 
 ## Evidence that this is unhandled rather than intended
 
--   `uncertainty.unit.test.ts` contains no case with `should be` at all,
+-   `package/claude-code-plugin/source/src/handler/stop-reminder/uncertainty.unit.test.ts:17-155` contains no case with `should be` at all,
      in either sense,
      so neither behaviour is pinned.
 -   Nothing in the handler mentions participles,
      obligation,
      or modal sense.
 -   The package already has the concept of DISMISSING a matched phrase on context:
-     `uncertainty-citations.ts` scopes a dismissal check to its own citation context.
+     `package/claude-code-plugin/source/src/handler/stop-reminder/uncertainty-citations.ts:276` checks the citation signal on one prose line,
+     which `package/claude-code-plugin/source/src/handler/stop-reminder/uncertainty.ts:176-183` applies per line.
      So a sense check has a natural home in the existing design rather than needing new machinery.
 
 ## A cheap discriminator, if one is wanted

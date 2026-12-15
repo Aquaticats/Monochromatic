@@ -142,7 +142,7 @@ The ask-user extension launches `answer-helper.mjs` in a new Node process.
 That child does not share Pi's ESM module cache and therefore reads the rebuilt helper file.
 
 The current extension writes the editor command at
-`package/pi-plugin/ask-user-question/src/request-external-answer.ts:203-212`:
+`package/pi-plugin/ask-user-question/src/request-external-answer.ts:224-233`:
 
 ```ts
 await writeHelperRequest({
@@ -157,7 +157,7 @@ await writeHelperRequest({
 },);
 ```
 
-The current helper requires it at `package/pi-plugin/ask-user-question/src/helper-request.ts:66-78`:
+The current helper requires it at `package/pi-plugin/ask-user-question/src/helper-request.ts:61-79`:
 
 ```ts
 return {

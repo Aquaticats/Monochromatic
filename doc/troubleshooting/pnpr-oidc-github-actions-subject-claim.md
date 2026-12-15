@@ -69,6 +69,7 @@ the trust regen commit `15e8a365d1` updated the names and IDs but kept the name-
 
 ### The trust generator pinned the name-only form
 
+Before the TypeScript file-enforcer was deleted on 2026-10-31 in `e7b5130459`,
 `file-enforcer.config.ts` generated the trust `subject` as
 `repo:${PNPR_GITHUB_IDENTITY.repository}:ref:${PNPR_GITHUB_IDENTITY.ref}`,
 which wrote `package/config/pnpr/config.yaml` as:
@@ -149,13 +150,16 @@ Runnable harnesses:
 - The customization read:
   `gh api /repos/Aquaticats/Monochromatic/actions/oidc/customization/sub`.
 - The token and response harness:
-  the `[DEBUG-401]` step of `.github/workflows/pnpr-publish.yml`,
+  the removed `[DEBUG-401]` step of `.github/workflows/pnpr-publish.yml`
+  (removed on 2026-10-21 in `c0796cbe2e`),
   run by dispatching `gh workflow run pnpr-publish.yml`.
-  It requests the workflow's ID token,
-  prints only the decoded claims (never the token),
-  and sends publish-shaped `PUT` requests for `@monochromatic-dev/oidc-claims-probe`,
+  It requested the workflow's ID token,
+  printed only the decoded claims (never the token),
+  and sent publish-shaped `PUT` requests for `@monochromatic-dev/oidc-claims-probe`,
   a package outside the trust list,
-  so nothing can be published.
+  so nothing could be published.
+  No equivalent step remains in the workflow;
+  the recorded run outputs below are the evidence from that probe.
 
 Patterns that fail:
 
@@ -201,30 +205,16 @@ the quoted line is the measured body.
 
 ### Pin the minted `sub` form in the generated trust
 
-`file-enforcer.config.ts` now composes `PNPR_GITHUB_WORKLOAD_SUBJECT` from the identity fields it
-already pinned (`repositoryOwner`,
+The trust `subject` is composed from the identity fields already pinned (`repositoryOwner`,
 `repositoryOwnerId`,
 `repositoryName`,
 `repositoryId`,
-`ref`):
+`ref`) in `package/config/pnpr/src/generated-config-settings.ts:112-114`,
+which `package/config/pnpr/src/generated-config-render.ts:74` renders as the workload subject.
+The original TypeScript `file-enforcer.config.ts` generator was deleted on 2026-10-31 in `e7b5130459`,
+when pnpr moved to its own generator.
 
-```diff
-# file-enforcer.config.ts
- const PNPR_GITHUB_IDENTITY = {
--  repository: 'Aquaticats/Monochromatic',
-+  repositoryOwner: 'Aquaticats',
-+  repositoryName: 'Monochromatic',
-   repositoryId: '710240121',
-   repositoryOwnerId: '343218767',
-   workflowPath: '.github/workflows/pnpr-publish.yml',
-   ref: 'refs/heads/main',
- } as const;
-+
-+const PNPR_GITHUB_WORKLOAD_SUBJECT = `repo:${PNPR_GITHUB_IDENTITY.repositoryOwner}@${PNPR_GITHUB_IDENTITY.repositoryOwnerId}`
-+  + `/${PNPR_GITHUB_IDENTITY.repositoryName}@${PNPR_GITHUB_IDENTITY.repositoryId}:ref:${PNPR_GITHUB_IDENTITY.ref}`;
-```
-
-`package/config/pnpr/config.yaml` then carries:
+`package/config/pnpr/config.yaml` carries:
 
 ```yaml
             subject: 'repo:Aquaticats@343218767/Monochromatic@710240121:ref:refs/heads/main'
@@ -350,8 +340,9 @@ and the green run `39690652845` closed this incident on the live `0.1.0-alpha.11
 per the landing decision recorded in `doc/handover/pnpr-fix-forward.md`,
 `## Owner decisions (2026-10-21)`.
 
-1.  Remove the `[DEBUG-401]` step from `.github/workflows/pnpr-publish.yml`,
+1.  The `[DEBUG-401]` step was removed from `.github/workflows/pnpr-publish.yml` on 2026-10-21 in `c0796cbe2e`,
     naming this subject-claim hypothesis in the commit body.
+    This item is complete.
 2.  The base repin to `0.1.0-alpha.16` and its `/npm` URL move stay held until the person runs the
     `pnpr upgrade-storage` conversion from `doc/runbook/deploy-pnpr-registry.md`,
     `## Move to a newer pnpr base`.

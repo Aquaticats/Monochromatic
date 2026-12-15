@@ -17,6 +17,16 @@ most of them on 2026-10-13 in `5db89c1b61`.
 `package/pi-plugin/auto-mode/native/build.ts` left the tree on 2026-10-19 in `ff55ced353`.
 `package/pi-plugin/auto-mode/src/native-return-fixture-types.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 
+Note 2026-12-15T17:57:55-05:00:
+the cited ranges in `package/pi-plugin/auto-mode/src/index.ts` and `package/pi-plugin/auto-mode/mise.toml` are from the pre-rebuild files;
+`index.ts` is now an export-free placeholder and `mise.toml` holds only the shared build,
+lint,
+and test tasks.
+The nominal dependency inventory this record describes came from a private contract script (`contract/sdk/inventory.mjs`),
+which is not in this repository;
+the current package's intended dependency inventory is `package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md` section `Dependency inventory`,
+and retired footprint measurements are in `package/pi-plugin/auto-mode/doc/dependency-footprint.md`.
+
 ## Pi 1.2.0 native migration loses the Shift+Tab bypass toggle
 
 ### Symptom
@@ -196,7 +206,7 @@ so this finding fails lint even when the runtime consumer passes.
 
 ### Rule and application boundaries
 
-The upstream implementation in `crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs:94`
+The upstream implementation in `crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs:102-104`
 reports syntactic loop ancestry:
 
 ```rust
@@ -206,7 +216,7 @@ if is_in_loop {
 }
 ```
 
-The [current rule source](https://github.com/oxc-project/oxc/blob/main/crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs)
+The [rule source at that commit](https://github.com/oxc-project/oxc/blob/288d8cc77984b0a3851c58c423ffe9e6edc79f2e/crates/oxc_linter/src/rules/eslint/no_await_in_loop.rs#L102-L104)
 defines a unit rule with no option parser or sequential-retry allow-list.
 The existing local source checkout at commit `288d8cc77984b0a3851c58c423ffe9e6edc79f2e`
 also contains that unconditional diagnostic.
@@ -4815,7 +4825,7 @@ but the task had not completed and no SDK test had run.
 
 ### Verified recovery
 
-The upstream [license](https://github.com/earendil-works/pi/blob/main/LICENSE) matched the retained MIT notice.
+The upstream [license](https://github.com/earendil-works/pi/blob/7c10bd4337495ee613f2224843ecdf349b80d1df/LICENSE#L1-L21) matched the retained MIT notice.
 The consumer now keeps that notice in `PI-LICENSE.txt`.
 Current `contract/integration/native-batch/prepare.mjs:50` copies it explicitly:
 

@@ -16,10 +16,10 @@ The reason for that exit was not established.
 This is a separate incident from the input stalls documented in
 [the Bazzite stall investigation](bazzite-desktop-input-stalls.md).
 
-The installed `/usr/lib/systemd/user/plasma-plasmashell.service:10` contains this recovery policy:
+The installed `/usr/lib/systemd/user/plasma-plasmashell.service:8-12` contains this recovery policy:
 
 ```ini
-# /usr/lib/systemd/user/plasma-plasmashell.service:8
+# /usr/lib/systemd/user/plasma-plasmashell.service:8-12
 [Service]
 ExecStart=/usr/bin/plasmashell --no-respawn
 Restart=on-failure

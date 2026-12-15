@@ -9,10 +9,11 @@ Our `parse-toml-edit.ts` TSDoc had incorrectly called the parser default TOML 1.
 
 ## Root cause
 
-`package/toml-edit/core/src/parse-toml-edit.ts:116` forwards `undefined` without selecting a version:
+`package/toml-edit/core/src/parse-toml-edit.ts:155-158` forwards the caller's `tomlVersion` into `safeParse`,
+and `package/toml-edit/core/src/safe-parse.ts:48-50` forwards `undefined` without selecting a version:
 
 ```ts
-// package/toml-edit/core/src/parse-toml-edit.ts
+// package/toml-edit/core/src/safe-parse.ts
 return parseTOML(
   source,
   tomlVersion === undefined ? undefined : { tomlVersion, },
