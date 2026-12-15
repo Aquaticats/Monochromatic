@@ -28,10 +28,12 @@
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::{
-    RegistrationRefusal,
     is_absent,
-    read_record,
     registration_of_pointer,
+};
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
+    RegistrationRefusal,
+    read_record,
 };
 use std::path::{
     Path,

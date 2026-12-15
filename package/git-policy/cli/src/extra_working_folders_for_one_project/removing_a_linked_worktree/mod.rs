@@ -20,10 +20,6 @@
 //!   each cause's message form,
 //!   the record rule that follows,
 //!   and the sentence a person reads.
-//! - `path_git_resolves_an_operand_to.rs`:
-//!   the path Git's own reading resolves one command operand to,
-//!   following every symbolic link and allowing the last component to be
-//!   missing.
 //! - `worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`:
 //!   whether another worktree this repository registers stands inside the one a removal names,
 //!   the reading that finds those registrations,
@@ -233,6 +229,9 @@
 //!   the removal a service makes around a volume that is not the removal's own,
 //!   in the service's own process,
 //!   and the words for what was left where a person finds it.
+//! - `worktree_remove_hand_over_managed_clone.rs`:
+//!   recheck a newly proven clone under its removal claim and refuse an ordinary deletion on failure.
+//!
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
@@ -323,11 +322,6 @@ pub mod worktree_removal_hidden_edits;
 /// in the words a person reads,
 /// asked by every route at the moment it decides.
 pub mod worktree_removal_git_work_it_would_destroy;
-
-/// The path Git's own reading resolves one command operand to,
-/// following every symbolic link and allowing the last component to be missing.
-#[cfg(unix)]
-pub(crate) mod path_git_resolves_an_operand_to;
 
 /// The plan of a `git worktree remove` that names one directory and no option.
 #[cfg(unix)]

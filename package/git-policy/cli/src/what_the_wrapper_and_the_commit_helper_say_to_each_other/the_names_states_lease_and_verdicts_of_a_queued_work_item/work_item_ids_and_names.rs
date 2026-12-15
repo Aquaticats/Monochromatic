@@ -17,6 +17,10 @@
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 
+/// The reference distinguishes a whole worktree from an already renamed subvolume.
+/// The queue and its callers must agree on the same wire value.
+pub(crate) const WORKTREE_REMOVAL_REFERENCE: &str = "refs/worktree/cli-git-service/worktree-remove";
+
 /// The most characters an object name has:
 /// 64 hexadecimal digits of a SHA-256 name.
 /// With the longest kind,

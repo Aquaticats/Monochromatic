@@ -1,17 +1,21 @@
 //! The commit service's unforced removal of a newly proven ZFS clone.
 
-use super::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::{
     Creation,
-    Path,
-    SecondLook,
-    WorkItem,
     creation_for_removal,
-    log,
-    registered_worktree,
-    why_the_worktree_stays_and_the_programs_it_went_past,
-    why_this_is_another_worktree,
 };
-
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::{
+    worktree_removal_second_look::{
+        SecondLook,
+        why_the_worktree_stays_and_the_programs_it_went_past,
+    },
+    worktree_remove_hand_over_records_beside_the_registration::why_this_is_another_worktree,
+    worktree_remove_registry::registered_worktree,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
+use std::path::Path;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::{
     a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence,
     the_removals_cancelling,
@@ -19,7 +23,6 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::{
     TheLiveCleanliness, TheSlotToCheck, TheSlotsCleanliness,
 };
-use super::GitContext;
 
 /// What:
 ///  Run only the unforced,

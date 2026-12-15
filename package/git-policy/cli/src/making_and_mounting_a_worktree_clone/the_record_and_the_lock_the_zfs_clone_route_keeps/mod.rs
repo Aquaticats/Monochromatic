@@ -179,6 +179,9 @@
 //!   the clone's intent facts,
 //!   and the one value the classification and the report share.
 //!
+//! - `clone_creation_proof.rs`:
+//!   the marker and registration that prove a particular completed clone add.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! import { refuseMoveOfABoundSlot } from '@monochromatic-dev/git-policy-cli/worktree-clone-move-refusal';
@@ -354,6 +357,10 @@ pub use registration_resume::{
 pub mod slot_state_mounts;
 
 pub mod slot_state_readings;
+
+/// The exact creation evidence used by the add,
+/// removal and mount retirement paths.
+pub(crate) mod clone_creation_proof;
 
 pub use slot_state_mounts::{
     CloneMount,

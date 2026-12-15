@@ -28,6 +28,11 @@
 //!   whether a directory is one of this repository's linked worktrees,
 //!   proved from the pointer and the registration Git wrote there,
 //!   which every command that changes state in a recorded worktree asks for first.
+//! - `path_git_resolves_an_operand_to.rs`:
+//!   the path Git's own reading resolves one command operand to,
+//!   following every symbolic link and allowing the last component to be missing.
+//! - `registered_worktree_paths.rs`:
+//!   read the list and match suffixes for repair and removal.
 //! - `worktree_added_by_the_wrapper.rs`:
 //!   the record that says the wrapper made one linked worktree,
 //!   which every automatic removal asks for first.
@@ -81,3 +86,11 @@ pub mod worktree_added_by_the_wrapper;
 /// proved from the pointer and the registration Git wrote there,
 /// which every command that changes state in a recorded worktree asks for first.
 pub mod worktree_registration_proof;
+
+/// The path Git's own reading resolves one command operand to,
+/// following every symbolic link and allowing the last component to be missing.
+#[cfg(unix)]
+pub(crate) mod path_git_resolves_an_operand_to;
+
+/// Read registered paths and identify a unique match for the command operand.
+pub(crate) mod registered_worktree_paths;
