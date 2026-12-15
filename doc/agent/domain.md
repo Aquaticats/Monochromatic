@@ -10,12 +10,10 @@ or new `doc/adr/` records.
 Cached code summaries stale quickly and create false confidence.
 Accepted decisions live in `doc/decision/`,
 beside the plan or package they govern,
-and the one early record that predates that practice stays at
-`doc/adr/0001-module-test-suite-primitive.md`.
+and the one early record that predates that practice stays at `doc/adr/0001-module-test-suite-primitive.md`.
 Working understandings,
 user-defined meanings,
-and accepted decisions are nevertheless recorded
-beside the relevant plan or package,
+and accepted decisions are nevertheless recorded beside the relevant plan or package,
 with dated evidence and explicit unknowns.
 The [understanding practice](understanding.md) describes that record.
 Instead:

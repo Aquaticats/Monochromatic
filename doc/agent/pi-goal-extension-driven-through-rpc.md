@@ -23,8 +23,7 @@ Two behaviors need the driver's attention:
   "There is no arbitrary consecutive-denial cap.
   The active run continues until approval,
   user abort,
-  or `/goal clear`"
-  (`doc/planning/pi-goal-tool-free-completion.md`).
+  or `/goal clear`" (`doc/planning/pi-goal-tool-free-completion.md`).
   The defect is that the cycles made no progress:
   the reviewer's remaining-work text told the primary to explain and ask the user,
   and the primary complied instead of trying again.
@@ -98,16 +97,14 @@ await send({ type: 'abort' });
 - Goal state is recorded as session entries,
   readable with `get_entries`.
   Seen in these runs:
-  custom entries of type `goal:state` with `kind` of
-  `run_started`,
+  custom entries of type `goal:state` with `kind` of `run_started`,
   `run_completed_model`,
   `review_denied`,
   `continuation_issued`,
   and `review_unavailable`,
   plus `goal:completion` (with `approvalSource: "model"`,
   `reviewerIdentity`,
-  and `reviewerRationale`)
-  and `goal:review-unavailable`.
+  and `reviewerRationale`) and `goal:review-unavailable`.
   Pi also emitted an `entry_appended` event as entries were added.
 - Timing for a driver:
   the review runs inside the settle window.

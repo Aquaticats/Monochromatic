@@ -33,6 +33,5 @@ such as real Git in a throwaway repository;
 it does not replace the cross-vendor reading of the same change.
 
 Never satisfy a hook
-or final response by writing a magic phrase such as
-`Advisor pass: no blockers found`
+or final response by writing a magic phrase such as `Advisor pass: no blockers found`
 unless a real independent reviewer produced that result.

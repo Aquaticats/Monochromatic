@@ -189,8 +189,7 @@ unknown options are ignored.
 local-only visible terminal smoke passed after explicit user authorization for visible terminals.
 Command shape was
 `terminal-exec --title="Codex regression local smoke" --dir=/var/home/user/Monochromatic --hold -- bash -lc ...`;
-the terminal wrote `VISIBLE_TERMINAL_SMOKE_OK`
-to `/tmp/codex-regression-visible-terminal.out`.
+the terminal wrote `VISIBLE_TERMINAL_SMOKE_OK` to `/tmp/codex-regression-visible-terminal.out`.
 
 2026-05-14:
 a real Codex child run was executed in a visible terminal with
