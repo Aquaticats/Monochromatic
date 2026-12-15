@@ -98,7 +98,15 @@ type StopRemindersOutput = StopOutput;
 
  @param event - parsed {@link StopEvent} event from Claude Code
 
- @param forcedContinuationAllowed - whether to append the continuation reason
+ @param forcedContinuationAllowed - whether to append the automatic continuation reason
+
+ @param situation - judge action for the final message; a block supplies its reason instead of the automatic continuation reason, and a release suppresses it
+
+ @param notice - diagnostic shown to the user as `systemMessage` when the judge could not answer
+
+ @param transcriptLines - transcript JSONL lines, oldest first, read by the once-per-turn gate inside a blocked chain
+
+ @param previousReminders - reminder texts already raised this turn, read by the once-per-turn gate
 
  @param questionAlreadyAsked - whether the question tool already asked (its call is open, or the script limit just closed it)
 

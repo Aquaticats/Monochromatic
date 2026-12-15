@@ -24,7 +24,7 @@ import { normaliseApostrophes, } from './normalise-apostrophes.ts';
  Phrases that indicate the user is correcting a substantive claim from the
  previous assistant response.
  
- Drawn from session evidence (`1cbe8d82`) where four consecutive user
+ Drawn from a session failure analysis where four consecutive user
  corrections produced four fresh errors: each revision shared the blind
  spot of the claim it replaced. The pattern this hook targets is treating
  a correction as a small patch rather than an approach-change moment that

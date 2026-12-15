@@ -2,7 +2,7 @@
  Append-only shadow record of cost-dismissal hits.
 
  The log lives on this machine and carries hashes and indexes only,
- never reasoning text.
+ never the scanned text.
 
  @module
  */
@@ -64,7 +64,7 @@ const SHADOW_TAIL_BYTES = 1_048_576;
 /**
  One shadow record, appended per stop.
 
- Carries no reasoning text: the log lives on this machine,
+ Carries no scanned text: the log lives on this machine,
  and everything recorded here is safe to read back as metadata.
  */
 type CostDismissalRecord = {
