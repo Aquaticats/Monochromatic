@@ -258,6 +258,15 @@ Program(node: ForeignBorrowed<ESTree.Program>,): void {
   },);
 ```
 
+Note 2026-12-15T17:59:04-05:00:
+this quoted visitor was in `prefer-readonly-parameter-types.ts` at the measured commit.
+That entry file is now 57 lines and returns `createReadonlyRuleVisitor` at `:51-55`;
+the `Program` visitor is at
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/readonly-rule-visitor.ts:80-118`
+and calls `readonlySourceEvidence` at `:91`,
+which opens the semantic project at `readonly-source-evidence.ts:106-112`
+and builds the effect index at `:125-128`.
+
 The semantic project contained 834 source files in the reproduction.
 Only 13 files were Oxlint targets.
 `effect-summaries.ts:87-145` starts from every TypeScript project source and retains non-declaration
@@ -622,10 +631,21 @@ End-to-end `mise run //package/file-enforcer/core:lint:oxlint` measured:
 commit `e7b5130459` (2026-10-31) deleted the TypeScript file-enforcer and its `mise.toml`.
 The Rust crate that replaced it is `package/file-enforcer/core-rust`,
 whose tasks are `build`,
+`build:debug`,
 `lint`,
+`lint:types`,
+`buildAndLint:types`,
 `lint:clippy`,
-and `test`,
+`format:clippy`,
+`test`,
+`schema:write`,
+`package`,
+`publish:dry-run`,
+`publish`,
+`release`
+and `release:wait`,
 with no Oxlint task.
+The root `lint:oxlint` task and `//package/config/oxlint:lint:oxlint` are the Oxlint tasks now.
 
 ## Verified workarounds
 
