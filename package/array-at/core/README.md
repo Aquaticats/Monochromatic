@@ -92,6 +92,11 @@ The proof covers `Number.isSafeInteger` only.
 It does not promise that the number is in range for a particular array.
 `arrayAt` performs that dependent check.
 
+The root export serves the built declaration and `./ts` serves the source declaration.
+Each declares its own `safeIntegerTag` unique symbol,
+so a proof from one surface does not satisfy the other.
+Import `arrayAt` and its proof helpers from the same surface.
+
 ### `ArrayAtError`
 
 `ArrayAtError` extends `Error` and exposes:
@@ -180,10 +185,10 @@ Single-digit subtraction uses tuples no longer than decimal base size.
 Runtime subtraction occurs only after `Number.isSafeInteger` succeeds,
 keeping directional distances exact.
 
-Diagnostic factory return annotations are the wording seam:
+Range and slot diagnostic factory return annotations are the wording seam:
 runtime validation calls those factories,
 while type-level validation reads their return types.
-The compiler therefore prevents static and runtime message templates from drifting independently.
+The compiler therefore prevents their static and runtime message templates from drifting independently.
 
 ## Development
 
