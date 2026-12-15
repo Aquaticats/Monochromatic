@@ -336,6 +336,12 @@ Claude Code added three files:
   `owner` reads under home directories and `/tmp`,
   for `ssh-keyscan -f`.
 
+At 2026-12-15T06:57:38-05:00 Claude Code added `local/busctl`,
+on the owner's "Allow the popup" for the reboot notice of CachyOS.
+It lets `busctl` start `systemd-run` under that program's own profile and send it `cont` and `term`.
+Keep both rules:
+without the signal rule `busctl` waits without end and pacman waits with it.
+
 Measurements and tradeoffs:
 [the AppArmor 5 upgrade record](cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md).
 

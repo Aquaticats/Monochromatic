@@ -6,7 +6,8 @@ not reviewed by the owner.
 The owner's request was "Resolve this" with the failed `arch-update` output.
 Claude Code rehearsed the repair in containers,
 then ran it on this machine.
-The owner was not asked before the change from the `-git` packages to the ones without `-git`.
+The owner was not asked before the change from the `-git` packages to the ones without `-git`,
+and chose "Keep release packages" when asked at 2026-12-15T06:56-05:00.
 Open:
 the machine has not been rebooted on the new packages.
 
@@ -314,14 +315,32 @@ and the hold is needed at each upgrade until CachyOS rebuilds the `-git` package
   because pacman reports no file conflict.
   Its effect during the swap itself was not tested.
 
-### Seen on the way: the reboot notice of CachyOS never appears
+### Seen on the way: the reboot notice of CachyOS never appeared
 
 The pacman hook `cachyos-reboot-required` runs `busctl --machine=…@.host --user` to show a desktop notice.
 The enforcing `busctl` profile denies it `/usr/bin/systemd-run`,
 so only the line in pacman's output remains.
 The profile is the same before and after this upgrade,
 so the upgrade did not cause it.
-Nothing was changed for it.
+
+The owner chose "Allow the popup" at 2026-12-15T06:56-05:00.
+`/etc/apparmor.d/local/busctl` now holds two rules:
+
+```apparmor
+# /etc/apparmor.d/local/busctl
+  @{bin}/systemd-run Px,
+  signal send set=(cont term) peer=systemd-run,
+```
+
+The first rule alone is worse than none:
+`busctl` reaches the desktop but may not end `systemd-run`,
+so it waits without end,
+and pacman would wait with it.
+With both rules the desktop accepted a test notification,
+and the hook itself finished in 93 ms with no denial.
+Tradeoff:
+root's `busctl` may start `systemd-run`,
+which runs under its own enforcing profile and may start other programs.
 
 ## Upstream filing decision
 

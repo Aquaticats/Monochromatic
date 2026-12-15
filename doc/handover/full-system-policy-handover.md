@@ -27,6 +27,7 @@ Unprofiled development processes remain a residual risk.
 - Since 2026-12-15 the policy comes from `apparmor` 5.0.2 and the CachyOS packages `apparmor.d`,
   `apparmor.d-base` and `apparmor.d-tools`,
   which replaced their `-git` versions.
+  The owner chose to keep them on 2026-12-15.
   New `local/tar`,
   `local/curl` and `local/ssh-keyscan` keep programs working that AppArmor 5 newly confines.
   Open:
