@@ -10,8 +10,7 @@ it is not an independent review.
 
 Current source was checked at `1ff392dbf4e593ae50b633f6327c06365fd5b8d9`,
 whose commit time is `2026-11-03T09:16:44Z`.
-The [incident evidence](../../troubleshooting/helium-window-freezes.md)
-and [upstream proposal](chromium-upstream.md)
+The [incident evidence](../../troubleshooting/helium-window-freezes.md) and [upstream proposal](chromium-upstream.md)
 remain the sources for the observed mechanism and proposed follow-up work.
 
 ## Reporting route
@@ -23,8 +22,7 @@ discussion,
 attachments,
 and links to related issues.
 
-The [current bug reporting guidelines][reporting]
-link the public tracker at <https://issues.chromium.org/new>.
+The [current bug reporting guidelines][reporting] link the public tracker at <https://issues.chromium.org/new>.
 They require a Google Account and ask reporters to verify against the latest Chromium or Chrome Canary.
 The main task is now acquiring and exercising a fresh upstream Chromium build.
 The ping must use the resulting measured evidence;
@@ -62,8 +60,7 @@ to main-thread shutdown hang crashes.
 It caches system-profile segment references to avoid scanning unrelated allocations.
 Its `Bug:` footer is `580929788`.
 The public [issue page][segment-issue] fetch returned only the application shell.
-The main task's subsequent `agent-browser` inspection rendered
-"Access is denied to this issue"
+The main task's subsequent `agent-browser` inspection rendered "Access is denied to this issue"
 and stated that access "may be resolved by signing in".
 The issue's contents remain unavailable in that anonymous session;
 the page does not prove that a signed-in account would have access.
@@ -140,8 +137,7 @@ and any user-facing blocker question.
 The [official download guide][downloads] identifies the Chromium snapshot archive
 and its `LAST_CHANGE` pointer.
 The Linux x64 pointer returned `1733707` when this source pass selected a build.
-Its [revision manifest][snapshot-revisions] identifies
-`986947eb4afc18471e51b7cb473f7c2f779f62bf`,
+Its [revision manifest][snapshot-revisions] identifies `986947eb4afc18471e51b7cb473f7c2f779f62bf`,
 commit position `refs/heads/main@{#1733707}`.
 The corresponding [version source][snapshot-version] is `159.0.8141.0`.
 The main task reported that a later pointer read returned `1733712`;
@@ -164,8 +160,7 @@ The [dispatcher contract][api-dispatcher] says it lives entirely on the UI threa
 and the [WebUI dispatch branch][api-webui-dispatch] invokes the function inline.
 This is not an ordinary website API.
 
-A disposable `agent-browser` session exercised the route on its bundled
-`HeadlessChrome/149.0.0.0` runtime.
+A disposable `agent-browser` session exercised the route on its bundled `HeadlessChrome/149.0.0.0` runtime.
 On `chrome://settings/`,
 `typeof chrome.metricsPrivate.recordBoolean`
 and `typeof chrome.metricsPrivate.recordSparseValue` both returned `function`.
@@ -191,14 +186,12 @@ Disable that checkbox when isolating browser-process observations.
 The [page source][histogram-query] documents `chrome://histograms/#NAME`
 as the canonical filter form;
 the historical pathname form can be misclassified by filename suffix.
-The runtime smoke used
-`chrome://histograms/#Monochromatic.BrowserMetricsRepro`.
+The runtime smoke used `chrome://histograms/#Monochromatic.BrowserMetricsRepro`.
 
 ## Verification results
 
 The source and Gerrit checks were read-only.
-Nontrivial commands used `systemd-run --user --scope`
-with `CPUQuota=200%`,
+Nontrivial commands used `systemd-run --user --scope` with `CPUQuota=200%`,
 `MemoryMax=2G`,
 `TasksMax=128` for source commands or `512` for browsers,
 and `IOWeight=10`.
@@ -208,8 +201,7 @@ GitHub line selections matched the fetched source and were highlighted.
 Other pages contained their expected rendered excerpts,
 including the denied-access message for issue `580929788`.
 The browser session closed successfully.
-The additional `9` reproduction-source citations passed their own browser pass
-at `2026-11-03T09:40:12.129Z`.
+The additional `9` reproduction-source citations passed their own browser pass at `2026-11-03T09:40:12.129Z`.
 Its browser and the API-smoke browser closed successfully;
 no owned `metrics-ping-*` systemd units remained.
 Scoped `mise run lint:monochromatic-lint` passed for this document.

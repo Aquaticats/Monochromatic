@@ -53,8 +53,7 @@ reference/group invariants,
 parser-boundary checks,
 and an isolated source-partition-guard omission.
 
-The private corpus is
-`~/temp/agent/voyage-concrete-heads-2026-09-28/corpus`.
+The private corpus is `~/temp/agent/voyage-concrete-heads-2026-09-28/corpus`.
 Constructed inputs/control source are retained at `572660e`;
 `95f7fef` freezes the 22-file corpus manifest.
 Manifest SHA-256:
@@ -97,8 +96,7 @@ or a production approval path.
 
 The listed owned assessment/fitting code and inputs are frozen at source `cf4362d`
 and input/control checkpoint `b2bfe95`.
-The 208-file execution-manifest SHA-256 is
-`c58d665d2e7dea46440a1ec37bfabbff6c3ff5a291d50467bd9fc574e1cf115b`.
+The 208-file execution-manifest SHA-256 is `c58d665d2e7dea46440a1ec37bfabbff6c3ff5a291d50467bd9fc574e1cf115b`.
 The inherited numerical/consumer/evaluator/candidate-gate controls are reused only with byte-identical source checks;
 no new run of those old controls is claimed.
 `proc_0222` exercised the new source/encoder/partition boundaries,
@@ -106,8 +104,7 @@ including real repeat/reverse bodies,
 reference exclusion,
 role-specific inference,
 and shared-clock work with an omitted-deadline control.
-The immutable fitting base remains
-`6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
+The immutable fitting base remains `6f45a4444f866fd6ff13665b85258f8bd9dfb366ee9476dcb6c14a6bde34ea6d`.
 `proc_eb09` completed the fixed 84-call fit/validation feature phase after the freeze.
 `proc_a3c5` rechecked request identities,
 raw responses,

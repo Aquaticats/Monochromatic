@@ -51,8 +51,7 @@ This validated version floor supports Node 22 or newer and has the required arra
 parameters.
 
 Call `excludeCidr(allowedNetworks, disallowedNetworks)` directly.
-The operation unions both arrays before subtraction and returns a minimized sorted set of IPv4 and IPv6
-networks.
+The operation unions both arrays before subtraction and returns a minimized sorted set of IPv4 and IPv6 networks.
 Do not build another merge or interval layer around it.
 
 ## Input format

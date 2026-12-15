@@ -73,8 +73,7 @@ Each item links to its decision section for evidence and rejected alternatives.
    counterpart),
    with dry run,
    then enforces release age (strict,
-  from the sparse index `pubtime`)
-   and the trust policy (heuristic levels from the crates.io API,
+  from the sparse index `pubtime`) and the trust policy (heuristic levels from the crates.io API,
    cached per `name@version`),
    refusing and reporting violations.
 - `catalog-tighten` gains a Cargo source that raises `>=` floors to the highest version locked across consuming crates;
@@ -256,8 +255,7 @@ use site `memchr = { workspace = true, default-features = false, features = ["al
 - `cargo tree --offline --edges features` listed `memchr feature "alloc"` only,
    while `itoa` (defaults kept) listed `itoa feature "default"`,
    so a member-side `default-features = false` override works on edition 2024.
-- `cargo package --offline --no-verify` produced a normalized `Cargo.toml` with literal
-   `version = "2.7.2"`,
+- `cargo package --offline --no-verify` produced a normalized `Cargo.toml` with literal `version = "2.7.2"`,
    `default-features = false`,
    `features = ["alloc"]`,
    and the exact pin `version = "=1.0.18"`,
@@ -295,8 +293,7 @@ pnpm catalogs,
 Bazel `crate_universe`,
 and Buck2 Reindeer all keep identity plus version centrally and leave variation (features,
 classifiers,
-optional) at
-the consumer.
+optional) at the consumer.
 pnpm alone offers enforcement modes (`catalogMode`:
 `manual`,
 `prefer`,
@@ -462,8 +459,7 @@ Why
 (the owner pointed out the earlier question should not have existed):
 pnpm's catalogs page lists "Maintain unique versions" as the first advantage,
 and `catalog-tighten`'s resolver (`src/version-resolve.ts`,
-`readInstalledVersion`) states
-"a catalog pins one version across all importers,
+`readInstalledVersion`) states "a catalog pins one version across all importers,
 so the first on-disk hit is the active version".
 Under that one-version premise a lowest-resolved floor would contradict the catalog's purpose.
 
@@ -498,8 +494,7 @@ Known consequence:
 (its README requires `=` matching `slint`,
 noted in `package/ide/app/Cargo.toml`).
 A recursive update moves `slint` to its newest release while the exact pin stays,
-so `package/ide/app` and `package/music-player/desktop-app` stop compiling their tests until the pin is raised
-by hand.
+so `package/ide/app` and `package/music-player/desktop-app` stop compiling their tests until the pin is raised by hand.
 The nine `ra_ap_*` exact pins share one version and move together,
 so they do not split.
 
@@ -576,10 +571,8 @@ each is offered to the owner for veto.
 
 The repo sets `minimumReleaseAge: 1440` in `pnpm-workspace.yaml`.
 On the repo's cargo (`1.101.0-nightly`),
-`cargo -Zunstable-options generate-lockfile --help` lists
-`--publish-time <yyyy-mm-ddThh:mm:ssZ>`,
-"Latest publish time allowed for registry packages (unstable)"
-(tracking issue [rust-lang/cargo#16271][]);
+`cargo -Zunstable-options generate-lockfile --help` lists `--publish-time <yyyy-mm-ddThh:mm:ssZ>`,
+"Latest publish time allowed for registry packages (unstable)" (tracking issue [rust-lang/cargo#16271][]);
 `cargo update --help` lists no such flag.
 So a release age can bound a full re-resolution but not a selective `cargo update <spec>`.
 The index `pubtime` field it relies on was stabilized in Rust 1.94.0.
@@ -795,8 +788,7 @@ then its Rust mapping.
 - Frozen install fails when the lockfile's recorded catalogs differ
    (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`):
    the CI drift check.
-- `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC` and
-   `ERR_PNPM_CATALOG_ENTRY_INVALID_RECURSIVE_DEFINITION`:
+- `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC` and `ERR_PNPM_CATALOG_ENTRY_INVALID_RECURSIVE_DEFINITION`:
    named diagnostics in the check.
 - Filtering counts a project as changed when a catalog version it takes changes:
    the check can list crates affected by a catalog edit.
@@ -830,8 +822,7 @@ Owner decisions:
 - The 25 files under `package/file-enforcer/core/src/toolchain/` and `src/package/` that were unmodified
    before this session stay modified (formatting only);
    their diff is saved at `${HOME}/temp/agent/rust-catalog/autofix-outside-scope.patch`.
-- `src/toolchain/plan.artifacts.ts` and `src/toolchain/plan.tools.ts` already held another session's uncommitted
-   work;
+- `src/toolchain/plan.artifacts.ts` and `src/toolchain/plan.tools.ts` already held another session's uncommitted work;
    they now also carry this autofix's formatting and are left as they are.
 Later autofix runs snapshot `src/` first and copy every file outside the catalog work back byte for byte.
 
@@ -937,8 +928,7 @@ which was asked to switch it when the batch lands.
   Rejected:
    a committed evidence file (about 4 to 5 MB estimated,
   regenerated on every update,
-   and CI would check the committed copy instead of crates.io)
-   and no cache (17 minutes on every run).
+   and CI would check the committed copy instead of crates.io) and no cache (17 minutes on every run).
 - Re-probed 2026-10-29 on `cargo 1.101.0-nightly (3960fa69b 2026-10-12)`:
    `cargo generate-lockfile --help` lists `--publish-time` and `cargo update --help` does not,
    with or without `-Zunstable-options`,
@@ -963,8 +953,7 @@ the pinned-nightly build images (`8652ba7d7f`),
 and the contributor runbook `doc/runbook/rust-dependencies.md`.
 
 The first real dry runs (systemd units,
-throwaway worktree) failed in their first crate
-with "the `-Z` flag is only accepted on the nightly channel":
+throwaway worktree) failed in their first crate with "the `-Z` flag is only accepted on the nightly channel":
 the host's systemd user manager exports `RUSTUP_TOOLCHAIN=1.98.1`
 (`systemctl --user show-environment`;
 rustup's own default is nightly,
@@ -981,8 +970,7 @@ as designed.
 The third run resolved all 24 crates on the pinned nightly and refused 6 first-publisher releases
 ([issue #1806](https://github.com/Aquaticats/Monochromatic/issues/1806));
 the owner approved all six (`trustPolicyExclude`,
-commit `f722a78ea5`)
-and amended the trust policy (commit `81fbb6ae68`):
+commit `f722a78ea5`) and amended the trust policy (commit `81fbb6ae68`):
 a listed individual crate owner counts as a known publisher,
 and only a change between two declared repositories fails.
 Re-checked against crates.io,
@@ -1033,8 +1021,7 @@ Measured for the design:
    tar order `crates.csv`,
   `crate_owners.csv`,
   `versions.csv`,
-  then `dependencies.csv` (1.8 GB)
-   and `version_downloads.csv` (0.96 GB).
+  then `dependencies.csv` (1.8 GB) and `version_downloads.csv` (0.96 GB).
    Public:
   `versions.{crate_id,num,created_at,published_by,repository}`,
   `crate_owners`,
@@ -1142,8 +1129,7 @@ question tool):
 
 Adopted from pnpm without asking (its documented behavior settles it):
 when a newly resolved version fails the trust check,
-the update sets it aside and re-resolves that crate
-with the version excluded,
+the update sets it aside and re-resolves that crate with the version excluded,
 up to a bound,
 before failing.
 Queued after the verify scope change.
@@ -1206,8 +1192,7 @@ Remaining:
      In progress (2026-10-29):
     three helper agents each own one disjoint cluster,
     edit only it,
-    never change a signature
-     used outside it,
+    never change a signature used outside it,
     and leave changes uncommitted for review:
      the update cluster (`update.resolvers.ts`,
     `update.render.ts`,
@@ -1266,23 +1251,19 @@ Remaining:
      `monochromatic-71` finished in `4dc59d9057`;
     the lock and mpm manifests were regenerated once in `920e76c1db`
       (search-shadow 0.2.0 `run` step plus omitted absent keys),
-    and `file-enforcer --check` reported no drift
-      in the generated root `mise.toml`.
+    and `file-enforcer --check` reported no drift in the generated root `mise.toml`.
      Landed since (2026-10-29):
       `d258e48a5b` (async artifact writes and bin config seeding,
     `ReleaseTagUrlError`,
     `NO_GITHUB_TOKEN`,
       linear `findBinUnder` walk),
-    `37ea4d8fec` (container tests heal the workspace packages they reach instead of
-      the removed `package/module`;
+    `37ea4d8fec` (container tests heal the workspace packages they reach instead of the removed `package/module`;
     both toolchain matrix cells pass,
     including the postinstall command suite),
       `18ac101cea` (`runPostinstallCommands` export),
-    `7a31de940c` and `b172391f8f` (plan guards clean and split into
-      `plan.load.guards.options.ts`),
+    `7a31de940c` and `b172391f8f` (plan guards clean and split into `plan.load.guards.options.ts`),
     `b64e268e8a` (the `bin-paths.ts` scoped disable,
-    justified in
-      `package/file-enforcer/core/src/toolchain/bin-paths.lint-exemption.md`),
+    justified in `package/file-enforcer/core/src/toolchain/bin-paths.lint-exemption.md`),
     `2b3290a61f` and `a2ff589e21`
       (single-line style findings).
     71 errors and 13 warnings remained after `a2ff589e21`.
@@ -1307,8 +1288,7 @@ Remaining:
     `PathEnv` is `Readonly<NodeJS.ProcessEnv>`);
       `monochromatic-71`'s replacement warning (`75dcb0dd7b`);
     the test-import migration (`4f8573c5bb`,
-    toolchain names
-      re-exported `@internal` from `src/index.ts`);
+    toolchain names re-exported `@internal` from `src/index.ts`);
     the `sync.order.ts` split (`703a69cd12`);
     the container-test
       resolver walking up to the root link (`dedupeDirectDeps`) instead of a wrong "run pnpm install" warning.
@@ -1322,8 +1302,7 @@ Remaining:
     29 findings,
     all in other sessions' active work
       (`prune.ts` and `prune.unit.test.ts` from the prune commits `2565250e26`/`71a5a49845`,
-    and one in the
-      CachyOS cells being added to `src/package/mise.container-test.ts`).
+    and one in the CachyOS cells being added to `src/package/mise.container-test.ts`).
      Queued (2026-10-29):
       done:
     the owner ran `pnpm prune && pnpm i` at the root for the 181 extraneous `node_modules/@monochromatic-dev/*`
@@ -1340,8 +1319,7 @@ Remaining:
     guard test proven);
       the three existing orphans go on the next real locked write.
     Owner decision:
-    no such sweep in
-      `writeFileAtomically` ("Leave it":
+    no such sweep in `writeFileAtomically` ("Leave it":
     0 orphans of its `<file>.<pid>.<uuid>.tmp` format in the worktree).
       Owner-approved cleanup:
     99 ignored `.<doc>.markdown-lint-<pid>-<uuid>.tmp` files from a retired markdown linter
@@ -1351,16 +1329,14 @@ Remaining:
      Open,
     not this session's files:
       `src/staleness-concurrency-regression.unit.test.ts` is load-sensitive:
-    its eight child writers share a fixed
-      10 s budget,
+    its eight child writers share a fixed 10 s budget,
     and single runs on 2026-10-29 took 481 ms (load 28),
     6.9 s (load 59) and over 10 s (load 31,
       failed).
     A helper agent also saw it fail with `TMPDIR` under the symlinked `/var/home/user/temp`
       (unreproduced here);
     `e655dcad15` (another session) moved its fixtures to `scratchRoot()`,
-    whose
-      `~/.cache` default is not a symlink here;
+    whose `~/.cache` default is not a symlink here;
       the `plan.unit.test.ts` and `generate.unit.test.ts` count failures after `cargo:monochromatic-mpm-shadow` landed
       were fixed by their owner `monochromatic-04` (`3659c961a1`,
     then invariants in `ee9a4848c9`);
@@ -1373,12 +1349,10 @@ Remaining:
     `generate.ts --global` rewrote the machine-global lock and mpm manifests in
       `~/.config/monochromatic-dev/toolchain/`;
     the global lock went from 119 `null` keys to 0,
-    and its stale
-      `package/dev-script/...` provenance lines now name `package/file-enforcer/core/...`;
+    and its stale `package/dev-script/...` provenance lines now name `package/file-enforcer/core/...`;
       owner-approved AGENTS.md rule `FDL` (list `find` matches,
     then delete them separately,
-    because `-delete`
-      implies `-depth` and disables `-prune`),
+    because `-delete` implies `-depth` and disables `-prune`),
     added after this session's own `-prune -delete` walked into
       `node_modules` (it deleted nothing outside the 99 intended files).
       done:
@@ -1394,8 +1368,7 @@ Remaining:
       (30 `manager`,
     30 `packageId`,
     59 `os`,
-    1 `requiresTool`)
-      and is read outside file-enforcer (`package/test-harness/core-matrix`,
+    1 `requiresTool`) and is read outside file-enforcer (`package/test-harness/core-matrix`,
     `package/ide/app/bin/inspect-language-toolchain.ts`,
       `package/translation-repair/typography`);
       `no-nullish-union` either becomes optional fields with omitted lock keys (a format change for those readers)

@@ -12,8 +12,7 @@ Owner's rule this serves:
 A commit service retried the pushes of `refs/heads/main` for two repositories that no longer existed,
 every 600 s for hours,
 reaching try 48 and climbing:
-`/tmp/lfs-login-proof-ikmLJW/repository-a/.git` and
-`/tmp/lfs-login-proof-ikmLJW/repository-b/.git`.
+`/tmp/lfs-login-proof-ikmLJW/repository-a/.git` and `/tmp/lfs-login-proof-ikmLJW/repository-b/.git`.
 Both were throwaway repositories another agent ran with the installed wrapper and then deleted.
 
 The journal line was:
@@ -103,11 +102,9 @@ and each was chosen so that the mistake loses nothing:
 - `a_path_behind_an_unmounted_mount_point_keeps_its_plans` keeps its plan on both releases,
   which is the behaviour the owner asked to preserve.
 
-The controls of the proof itself are
-`a_deleted_repository_is_proven_gone`,
+The controls of the proof itself are `a_deleted_repository_is_proven_gone`,
 `a_path_behind_an_unmounted_mount_point_may_return`,
-`the_root_of_a_mounted_filesystem_proves_the_repository_gone` and
-`the_line_names_the_path_the_proof_and_the_branches`.
+`the_root_of_a_mounted_filesystem_proves_the_repository_gone` and `the_line_names_the_path_the_proof_and_the_branches`.
 
 ## The same proof decides the units of the gone worktree
 
@@ -135,8 +132,7 @@ a Git directory that names a directory now is not dropped on the stale proof,
 and one that is still missing ends its plan as before.
 Every other forget (a push that landed,
 one that needs the person,
-one whose record is no longer acceptable)
-is a decision about the work and not a reading of the filesystem,
+one whose record is no longer acceptable) is a decision about the work and not a reading of the filesystem,
 so it is applied whatever the path shows.
 
 Control:
@@ -195,8 +191,7 @@ new try (`Replanning::keep_the_plan`).
 
 A review of the change that made this proof decide the units of a gone worktree too
 (2026-11-11,
-`doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md`)
-reported two defects in the proof,
+`doc/troubleshooting/git-policy-cli-service-units-of-deleted-worktrees.md`) reported two defects in the proof,
 and both held:
 
 - every metadata error was read as absence,
@@ -218,5 +213,4 @@ The review's third finding,
 that the cleanup of a gone repository deleted a valid plan it could not read,
 does not hold on this branch:
 `load` has kept an unreadable plan since `7d0e2f51bd`,
-and `a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end`
-holds that at the cleanup.
+and `a_valid_plan_that_cannot_be_read_stays_when_the_gone_plans_end` holds that at the cleanup.

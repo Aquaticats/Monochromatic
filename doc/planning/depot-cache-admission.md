@@ -16,8 +16,7 @@ Release workflow:
 
 ## Admitted formats
 
-The 2026-10-15 cache decision admits the existing GitHub Actions cache families for cargo
-target and registry bytes,
+The 2026-10-15 cache decision admits the existing GitHub Actions cache families for cargo target and registry bytes,
 the CodeQL action's entries,
 and the MSYS2 package downloads.
 Each family is restored on every ref and saved only from `main` or an explicit dispatch.
@@ -28,14 +27,12 @@ and each save step checks that flag.
 ## Gradle
 
 The Gradle cache is restore-only.
-The release workflow sets `save_gradle_cache=false` and the Gradle save step checks that separate
-flag.
+The release workflow sets `save_gradle_cache=false` and the Gradle save step checks that separate flag.
 The restore step is unchanged,
 so an already admitted cache can still be consumed without writing new bytes.
 
 Gradle is not yet admitted because the cache-off,
-invalidation and stale-output controls have not been demonstrated for the Gradle command
-boundary.
+invalidation and stale-output controls have not been demonstrated for the Gradle command boundary.
 Admitting it requires:
 
 - a cache-off run that builds and attests the same inputs without the cache;
@@ -57,13 +54,11 @@ These remain disabled and have no cache steps:
 - mise action cache,
   which saves nothing while `install: false`.
 
-The disabled formats are recorded in the cache decision and are not reintroduced by the release
-workflow.
+The disabled formats are recorded in the cache decision and are not reintroduced by the release workflow.
 
 ## Pruning
 
-The Gradle key family remains in `cache-prune.yml` so any entries written before this guard are
-eventually removed.
+The Gradle key family remains in `cache-prune.yml` so any entries written before this guard are eventually removed.
 The guard stops new writes;
 the existing prune schedule handles the old entries.
 

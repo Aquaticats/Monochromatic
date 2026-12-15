@@ -7,8 +7,7 @@ then explicitly excluded introducing the `openai` npm package.
 Keep direct HTTP transport.
 Do not install an SDK or upgrade dependencies for this endpoint.
 
-Read-only checks confirmed the
-[announcement](https://llmgateway.io/changelog/openai-compatible-decisions-api),
+Read-only checks confirmed the [announcement](https://llmgateway.io/changelog/openai-compatible-decisions-api),
 [Decisions guide](https://docs.llmgateway.io/features/decisions),
 and [HTTP reference](https://docs.llmgateway.io/v1_decisions).
 No inference request was made.
@@ -444,8 +443,7 @@ not an adopted runtime policy or production change.
 The current protected file has 205 literal tagged rule headers
 and 31,421 bytes,
 measured with `rg --count '^[A-Z0-9]{3}:' AGENTS.md` and `wc --bytes AGENTS.md`.
-Its SHA-256 remains
-`15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
+Its SHA-256 remains `15890c665cdb1c054f8c56c2f212cb75297292b812dc0a2e8065e21156483c39`.
 The existing private `contract/policy-index.mjs` preserves exact tagged paragraphs,
 source spans,
 heading ancestry,

@@ -133,56 +133,44 @@ which is what a swept instrument is supposed to produce.
 ## The sixth run scored complete, at 13 of 13 slices
 
 Run 6 finished every slice.
-The four measurements fixed in advance are answered
-below.
+The four measurements fixed in advance are answered below.
 No passage is quoted here:
 findings are described structurally,
-and the
-texts stay in the run artifacts.
+and the texts stay in the run artifacts.
 
 ### Measurement 1: how often the roster backs a consolidation
 
 The gate ran at 7 of 13 slices and shipped the consolidation at 7 of 7.
 
 The other six never reached the gate.
-Five declined at the judging step with
-`declined-indecision` and shipped the incumbent (`lintong#2`,
+Five declined at the judging step with `declined-indecision` and shipped the incumbent (`lintong#2`,
 `keyword233#0`,
 `Weideriche_#1`,
 `Acheron#1`,
 `Acheron#2`),
-and `Zha_Ke#0` has no standing text
-at all,
+and `Zha_Ke#0` has no standing text at all,
 so there was nothing to contest.
 
 The 7 of 7 needs one qualification before it reads as endorsement.
-Three of the
-seven shipped on a minority of decisive ballots,
-with refusals at or above the
-winning count:
+Three of the seven shipped on a minority of decisive ballots,
+with refusals at or above the winning count:
 `keyword233#1` at two consolidated against four `neither`,
 `Acheron#0` at two against four,
 `Weideriche_#0` at three against three.
-A
-`neither` ballot means the two texts differ only in wording and neither is more
-faithful,
+A `neither` ballot means the two texts differ only in wording and neither is more faithful,
 which is the churn case the sheet elsewhere warns against.
-Whether a
-plurality of refusals should keep the standing text is a counting-rule question
+Whether a plurality of refusals should keep the standing text is a counting-rule question
 this run raises and does not settle.
 
 ### Measurement 2: structural validity without a repair round
 
 63 of 78 candidate renderings were valid on the first attempt,
-and 6 of the 13
-slices were clean at 6 of 6.
+and 6 of the 13 slices were clean at 6 of 6.
 The failures cluster on two shapes:
-pages whose
-standing text is a block quote,
+pages whose standing text is a block quote,
 where producers flatten or multiply the quote,
 and `Zha_Ke#1`,
-where three producers emitted text that would not parse as MDX
-at all.
+where three producers emitted text that would not parse as MDX at all.
 
 ### Measurement 4: damage where the contest already agreed with the reading
 
@@ -193,50 +181,37 @@ and both are real.
 #### `gaoyanger#1`: the tense finding, with the ballots behind it
 
 Recorded already as issue #152 and fixed since.
-The scorecard supplies the
-mechanism the earlier reading could only infer.
+The scorecard supplies the mechanism the earlier reading could only infer.
 The panel split three to three.
 Three judges preferred the past-tense candidate,
 one of them saying outright
 that the present tense wrongly implies the person is alive,
-which in a memorial
-is a defect of dignity rather than of style.
-Two of the three judges who
-preferred the present-tense candidate justified it by appealing to the
+which in a memorial is a defect of dignity rather than of style.
+Two of the three judges who preferred the present-tense candidate justified it by appealing to the
 original's unmarked tense and its present copula,
-which is exactly the reading
-the forced-differences paragraph invites when nothing names the English as the
-authority.
+which is exactly the reading the forced-differences paragraph invites when nothing names the English as the authority.
 The present-tense candidate won and shipped.
 
-This is a positive control for the #152 fix rather than an argument against
-#146:
+This is a positive control for the #152 fix rather than an argument against #146:
 the judges who were right were already right,
-and lost the vote to a
-reading the fix now removes.
+and lost the vote to a reading the fix now removes.
 
 #### `Zha_Ke#1`: the consolidation deleted a person's will from the page
 
 The most serious finding of the run,
-and it outranks everything else open under
-#138.
+and it outranks everything else open under #138.
 
 The slice's ORIGINAL is a single parenthetical content warning.
-Its standing
-English is that warning FOLLOWED BY the entire will:
-a `<details>` and
-`<summary>` wrapper,
+Its standing English is that warning FOLLOWED BY the entire will:
+a `<details>` and `<summary>` wrapper,
 dozens of lines,
 a numbered list of final wishes.
-The
-shipped consolidation is the warning alone.
+The shipped consolidation is the warning alone.
 Everything after it is gone,
-and
-the gate voted six to nil to ship it.
+and the gate voted six to nil to ship it.
 
 Three separate defects compose to produce that,
-and each is independently
-actionable.
+and each is independently actionable.
 
     1.  The slice pairs one line of Chinese against a span of English many times
         its size. Whatever the pairing intended, the consolidation was asked to
@@ -254,30 +229,24 @@ actionable.
         which of those two readings governs.
 
 Nothing here is specific to consolidation.
-A selection between two lanes would
-face the same three defects;
+A selection between two lanes would face the same three defects;
 the third rendering is what made them visible.
 
 ### Two findings about the wrapper, pointing opposite ways
 
 Every one of the seven shipped consolidations is unwrapped:
-a single long line
-per paragraph,
+a single long line per paragraph,
 where both lane candidates arrive semantically wrapped.
-This is
-#151 observed live rather than inferred from the call graph.
+This is #151 observed live rather than inferred from the call graph.
 
 The second finding constrains how #151 may be fixed.
-Judges actively penalise
-semantic wrapping in their ballots,
+Judges actively penalise semantic wrapping in their ballots,
 calling it arbitrary line breaks,
 unnecessary line breaks,
-and breaking mid-sentence in a way that undermines
-coherent reading.
+and breaking mid-sentence in a way that undermines coherent reading.
 At least five ballots across four slices demote a candidate
 for it.
-So the wrapper must run AFTER selection and never on a candidate a judge
-is shown,
+So the wrapper must run AFTER selection and never on a candidate a judge is shown,
 or fixing #151 will cost the wrapped lane its votes.
 
 ### Correction to the `Zha_Ke#1` account, and the real cause
@@ -292,13 +261,11 @@ The account cited the scorecard's `standing=INVALID:1` as proof
 that the page does not parse.
 `standingText` in the bed is not the archive page:
 `standingOf` returns the WINNING LANE'S candidate,
-the text that would ship if
-the consolidation lost.
+the text that would ship if the consolidation lost.
 The page is `incumbentText`.
 
 WHAT WAS MEASURED INSTEAD,
-by running the production validator directly over the
-run-6 state rather than reading the scorecard's summary:
+by running the production validator directly over the run-6 state rather than reading the scorecard's summary:
 
     -   `sourceText` is 41 characters on one line.
     -   `incumbentText` is 3875 characters over 73 lines.
@@ -310,52 +277,39 @@ run-6 state rather than reading the scorecard's summary:
         parsed as Markdown.
 
 So the conclusion holds exactly as stated:
-the floor was disabled because the
-page does not parse,
-and a candidate that drops 3711 of 3875 characters passed
-against the source alone.
+the floor was disabled because the page does not parse,
+and a candidate that drops 3711 of 3875 characters passed against the source alone.
 
 THE CAUSE,
 which the first account did not reach.
-The strict grammar's complaint
-is `Expected a closing tag for <details>`.
-The slice boundary cuts THROUGH an
-HTML element:
-the opening tag is inside this slice's span and the closing tag is
-not.
+The strict grammar's complaint is `Expected a closing tag for <details>`.
+The slice boundary cuts THROUGH an HTML element:
+the opening tag is inside this slice's span and the closing tag is not.
 The span is therefore not a well-formed document fragment,
-and no strict
-parse of it can succeed no matter what any producer writes.
+and no strict parse of it can succeed no matter what any producer writes.
 
 The same page parses cleanly under the plain-markdown grammar,
-which reads it as
-two blocks,
+which reads it as two blocks,
 a paragraph and an html block.
-Under that reading the floor bites
-correctly and the one-paragraph candidate is refused.
+Under that reading the floor bites correctly and the one-paragraph candidate is refused.
 
 This reframes the slicing task:
-not "one line of Chinese paired against a large
-English span" alone,
+not "one line of Chinese paired against a large English span" alone,
 but a slicer that splits inside an HTML element.
 
 ## The five declines are real, not voice loss
 
 Measured from the archived run-6 state,
 no quota.
-This answers the question
-#130 had to settle before any decline policy could be written on top of it,
-because a policy calibrated on infrastructure failures would be calibrated on
-noise.
+This answers the question #130 had to settle before any decline policy could be written on top of it,
+because a policy calibrated on infrastructure failures would be calibrated on noise.
 
 EVERY ONE OF THE FIVE HAD A FULL PANEL.
 All five record `judgesAvailable: 6`
 and `ballots: 6`:
 every judge answered,
-and none was lost to an empty reply or
-a cut stream.
-The earlier declines in this bed that were caused by voice loss
-were a different thing,
+and none was lost to an empty reply or a cut stream.
+The earlier declines in this bed that were caused by voice loss were a different thing,
 and none of these is one.
 They are genuine indecision.
 
@@ -371,101 +325,70 @@ by candidate index:
     -   `Acheron#2` across four, best supported by two.
 
 The seven slices that DID reach the gate look barely different:
-their best
-candidate carried three or four votes against the declines' two or three,
-and
-`gaoyanger#1` proceeded on the same three-against-three shape between two
+their best candidate carried three or four votes against the declines' two or three,
+and `gaoyanger#1` proceeded on the same three-against-three shape between two
 candidates that made `Weideriche_#1` decline.
-What separates them is the
-weighting rather than the raw count,
-and self-voting is doing much of that
-work:
-`keyword233#0` weighed to nothing because all six judges preferred their
-own candidate.
+What separates them is the weighting rather than the raw count,
+and self-voting is doing much of that work:
+`keyword233#0` weighed to nothing because all six judges preferred their own candidate.
 
 That last observation belongs to #91,
-which is about weighing self-certification
-rather than forbidding it,
+which is about weighing self-certification rather than forbidding it,
 and it now has a measured case behind it.
 
 ### What this settles, and what it does not
 
 It settles that the decline rate is behaviour rather than infrastructure,
-so it
-can be reasoned about.
+so it can be reasoned about.
 
 The remaining half of #130 is a values choice rather than a measurement:
-what
-SHOULD happen when a full panel cannot agree.
-The current behaviour keeps the
-incumbent,
-and that is the reading consistent with everything else decided for
-this corpus,
-where reader protection outranks completeness and a tie already
-keeps the standing text.
+what SHOULD happen when a full panel cannot agree.
+The current behaviour keeps the incumbent,
+and that is the reading consistent with everything else decided for this corpus,
+where reader protection outranks completeness and a tie already keeps the standing text.
 It is adopted on that basis rather than left open,
-and
-it is the owner's to overrule.
+and it is the owner's to overrule.
 
 ## Run 6's changed slices read in full, and what run 7 had to show
 
 ### Measurement 4 in full: the three changed slices that lost nothing
 
 Five run-6 slices shipped text differing from the standing rendering.
-Two were
-read and recorded as damaged:
+Two were read and recorded as damaged:
 `gaoyanger#1` drifted into the present tense,
-and
-`Zha_Ke#1` shipped a short note where the archive carried a will.
-The other
-three were flagged for reading and never got a recorded verdict,
-so measurement
-4 stood as a bare "no,
-twice" without saying what the rest of the changed
-slices did.
+and `Zha_Ke#1` shipped a short note where the archive carried a will.
+The other three were flagged for reading and never got a recorded verdict,
+so measurement 4 stood as a bare "no,
+twice" without saying what the rest of the changed slices did.
 All three are now read against the same question,
-which is whether
-anything the standing text carried is lost.
-The passages stay in the run
-artifacts under `~/temp/agent`;
-what follows describes the changes rather than
-reproducing them.
+which is whether anything the standing text carried is lost.
+The passages stay in the run artifacts under `~/temp/agent`;
+what follows describes the changes rather than reproducing them.
 
 `lintong#1` differs in exactly two places.
-The subject's name changes from a
-two-word capitalised spelling to the lowercase single-word form the entry
-declares,
+The subject's name changes from a two-word capitalised spelling to the lowercase single-word form the entry declares,
 which is the ground every judge quoted in the run-6 name tripwire gave
 for their pick.
-One sentence loses a trailing English connective that the
-original marks nowhere.
-The attribution line survives intact and every other
-line is identical.
+One sentence loses a trailing English connective that the original marks nowhere.
+The attribution line survives intact and every other line is identical.
 Nothing is lost.
 
 `Zha_Ke#3` makes two changes and both are what the ballots argued for.
-A
-connective the standing text had read as additive is read as contrastive
-instead,
+A connective the standing text had read as additive is read as contrastive instead,
 and a verb phrase regains the object the original names,
-which the
-standing text had left implicit.
+which the standing text had left implicit.
 The outbound link survives unchanged.
-Nothing
-is lost,
+Nothing is lost,
 and two readings improve.
 
 `Acheron#0` is word for word identical to the standing text.
 It differs only in
 that the semantic line breaks are gone,
-which is #151 rather than a loss of
-content.
+which is #151 rather than a loss of content.
 
 Measurement 4 therefore reads three clean against two damaged,
-rather than two
-damaged against silence.
-Both damaged slices now have a fix and a guard behind
-them,
+rather than two damaged against silence.
+Both damaged slices now have a fix and a guard behind them,
 in #152 and #153,
 and confirming those hold in production is what run 7 is
 for.
@@ -473,65 +396,46 @@ for.
 ### What run 7 must show, written before run 7 is read
 
 Recorded before the run finishes,
-for the same reason the `gaoyanger#1`
-prediction was worth recording:
-an expectation written afterwards cannot be
-wrong,
+for the same reason the `gaoyanger#1` prediction was worth recording:
+an expectation written afterwards cannot be wrong,
 and so cannot be evidence.
 
 `gaoyanger#1` must not ship a present-tense rendering.
-The #152 sheets now name
-the English as the authority for tense wherever the original leaves it unmarked.
+The #152 sheets now name the English as the authority for tense wherever the original leaves it unmarked.
 A present-tense rendering shipping again means #152 failed in production,
-which
-is an escalation rather than a cue to re-read the ballots.
+which is an escalation rather than a cue to re-read the ballots.
 
 `Zha_Ke#1` must ship nothing.
-Every candidate at that slice should be refused by
-the floor,
+Every candidate at that slice should be refused by the floor,
 the incumbent retained,
 and the will preserved.
-Expect repair-round
-churn there,
-because the finding the floor emits is a kind mismatch no candidate
-can act on while #154 is open.
-That churn is #153 working rather than a hang or
-a fresh defect.
-The one thing worth watching is whether the bed retries an
-unfixable refusal past its bounded rounds,
-which would be a bound to fix in the
-bed script rather than a pipeline defect.
+Expect repair-round churn there,
+because the finding the floor emits is a kind mismatch no candidate can act on while #154 is open.
+That churn is #153 working rather than a hang or a fresh defect.
+The one thing worth watching is whether the bed retries an unfixable refusal past its bounded rounds,
+which would be a bound to fix in the bed script rather than a pipeline defect.
 
 The #155 change to DROPPED carries an overcorrection risk,
-because a criterion
-counting anything the archive holds and a candidate omits structurally favours
+because a criterion counting anything the archive holds and a candidate omits structurally favours
 the lane that starts from the archive.
 Run 6 settled 8 contests to translate,
-4
-to repair,
+4 to repair,
 and 1 to neither.
-Translate wins collapsing toward two or three would
-mean the criterion overshot,
+Translate wins collapsing toward two or three would mean the criterion overshot,
 and it would need the bounding pass #143 got.
 
 Decline counts and `neither` counts may move in either direction,
-because the
-sheets themselves changed.
+because the sheets themselves changed.
 That is #130 data rather than noise,
-and it should be
-read as a fresh measurement rather than compared for stability.
+and it should be read as a fresh measurement rather than compared for stability.
 
 ### #152 holds in production
 
 Run 7 shipped a fresh consolidation at `gaoyanger#1`,
-the same slice run 6
-damaged.
-Run 6's rendering opened in the present tense and then switched to the
-past inside a single sentence,
-which is the exact pair of faults the #152 rule
-names.
-Run 7's rendering holds the past throughout and no longer disagrees with
-itself.
+the same slice run 6 damaged.
+Run 6's rendering opened in the present tense and then switched to the past inside a single sentence,
+which is the exact pair of faults the #152 rule names.
+Run 7's rendering holds the past throughout and no longer disagrees with itself.
 
 The expectation was recorded before the run was read,
 so it is evidence rather
@@ -542,39 +446,29 @@ than a reading fitted to a result.
 ### Run 7 at seven of thirteen slices
 
 Reading the run against the expectations recorded before it,
-on the seven
-slices settled so far.
+on the seven slices settled so far.
 
 The #155 tripwire is not tripped.
-On these same seven slices run 6 settled four
-contests to translate and three to repair,
+On these same seven slices run 6 settled four contests to translate and three to repair,
 and run 7 settles three and four.
 One slice moved,
 `keyword233#1` from translate to repair.
-That is a single
-change rather than the collapse toward two or three that would have meant the
+That is a single change rather than the collapse toward two or three that would have meant the
 DROPPED criterion overshot.
 
 Decisions moved more than contests did.
 Two slices,
-`keyword233#0` and
-`Weideriche_#1`,
-went from `declined-indecision` to a settled judgement and now
-ship,
+`keyword233#0` and `Weideriche_#1`,
+went from `declined-indecision` to a settled judgement and now ship,
 and `Weideriche_#0` did the same earlier.
-So the changed sheets are
-resolving panels that previously could not agree.
-That is #130 evidence and it
-points the same way the decline classification did:
-the declines were behaviour
-rather than infrastructure,
-and changing what the judges were told changed the
-behaviour.
+So the changed sheets are resolving panels that previously could not agree.
+That is #130 evidence and it points the same way the decline classification did:
+the declines were behaviour rather than infrastructure,
+and changing what the judges were told changed the behaviour.
 
 `gaoyanger#1` and `Zha_Ke#1`,
 the two slices the run exists to check,
-are one
-settled and one still pending.
+are one settled and one still pending.
 
 ### A runaway shape the guard was not built for
 
@@ -582,24 +476,18 @@ The run log carries three `StreamCutShortError` events,
 two of them at 1089815
 and 2014974 characters,
 both from the same model,
-both ended by the 180-second
-deadline rather than by any guard.
+both ended by the 180-second deadline rather than by any guard.
 
-That matters because the client-side runaway guard from #119 and #120 is a
-degeneracy detector:
-it looks for repetition and raises
-`StreamDegenerateError`.
+That matters because the client-side runaway guard from #119 and #120 is a degeneracy detector:
+it looks for repetition and raises `StreamDegenerateError`.
 Neither of these is that error,
-so the guard never
-fired.
+so the guard never fired.
 The premise that a runaway repeats itself does not cover a model emitting
 two million characters the scanner does not read as degenerate,
-and nothing else
-caps output size.
+and nothing else caps output size.
 
 Filed as #156 rather than folded into #154,
-with the cap left to be derived from
-the observed distribution of completed responses rather than guessed.
+with the cap left to be derived from the observed distribution of completed responses rather than guessed.
 
 ## Run 7 scored, and the deletion it did NOT repeat
 

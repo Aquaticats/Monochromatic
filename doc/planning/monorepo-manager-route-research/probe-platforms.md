@@ -458,8 +458,7 @@ stock `qemu-x86_64-static` in the Fedora 44 image:
 - Verified:
    `-cpu Nehalem` and `-cpu qemu64` exited 132 for both builds,
    with stderr "qemu:
-   uncaught target signal 4 (Illegal instruction) - core dumped"
-   and no stdout (`c2-*`,
+   uncaught target signal 4 (Illegal instruction) - core dumped" and no stdout (`c2-*`,
    `c3-*`).
 
 aarch64,
@@ -635,8 +634,7 @@ Results (`platforms/logs/probe-results.jsonl`):
    and FEAT_PMULL (`library/std_detect/src/detect/arch/aarch64.rs:123-124`),
    and `pmull` detection is implied by the `aes` target feature (`:117-118`).
   std's runtime `aes` detection requires only the AES bit on most CPUs
-  (`library/std_detect/src/detect/os/linux/aarch64.rs:343`)
-   but AES and PMULL on the Exynos 9810 path (`:286`).
+  (`library/std_detect/src/detect/os/linux/aarch64.rs:343`) but AES and PMULL on the Exynos 9810 path (`:286`).
   Open question for the design:
    whether the check should also require `HWCAP_PMULL` (bit 4).
   gxhash's aarch64 code calls only `vaeseq_u8` and `vaesmcq_u8` among crypto intrinsics (Verified,

@@ -7,15 +7,13 @@ from `stat`),
 last edited 2026-11-30T04:35:46-05:00,
 by a Claude Sonnet 5.5 session that did not write the page.
 It is the same vendor as the first gate read,
-and nothing I read names the vendor behind the Pi runs that wrote the
-page,
+and nothing I read names the vendor behind the Pi runs that wrote the page,
 so it is a second pass and not shown to be an independent review in the project's sense (rule `IRW`).
 It changes nothing in the repository and is not a verdict on the page's design.
 Done and checked:
 the page whole (3154 lines),
 the first gate read whole,
-the decision record's section
-"Context limits are never typed as a number" with its rule-text subsection,
+the decision record's section "Context limits are never typed as a number" with its rule-text subsection,
 the removed lines of the revision diff,
 every source file the page cites at the cited lines
 (exceptions are under "What I did not check"),
@@ -128,8 +126,7 @@ No value was printed.
 Page:
 "Question 2" (line 2878 onward),
 option A (line 2908),
-the section on what the owner decided about reading such a
-number (line 836,
+the section on what the owner decided about reading such a number (line 836,
 "Those two bind the router"),
 and the pool-table text about the Kimi row (line 756).
 
@@ -147,8 +144,7 @@ the same words in `pool-limits.ts` lines 126 to 128 and 205).
 The refusal the driver's comment quotes ("6/6 slots in use ... Your subscription is in overage with auto-renew off")
 was an account state the owner then declared void.
 The same file records a withdrawn rule:
-"A first form of this comment said to lower the number by one at each such
-ending;
+"A first form of this comment said to lower the number by one at each such ending;
 that rule is withdrawn,
 because the answer comes at any count and the rule would only walk the pool down to
 nothing" (`pool-limits.ts` line 249).
@@ -172,13 +168,11 @@ and option A has the driver read a cap a 429 names and lower a pool by it.
 The 2026-11-19 decision is stated wider than it was made.
 The plugin README says:
 "If a 429 names that exception and reports a lower concurrency,
-the cap that refusal reports
-governs until the period ends or a quota read confirms the exception cleared,
+the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared,
 even when it sits below a published
 ceiling ... The program does not hard-code the historical cap or extrapolate it to another provider or lane"
 (`package/pi-plugin/rate-limit-fallback/README.md` lines 815 to 830;
-"that exception" is pay-as-you-go limits during
-overage with auto-renew off).
+"that exception" is pay-as-you-go limits during overage with auto-renew off).
 The question says "a cap a refusal reports governs even below a published ceiling" with no condition,
 and option A applies it to any named cap,
 to another component,
@@ -213,8 +207,7 @@ say which runs it affects.
 Page:
 "Option A" heading (line 3001),
 the ranking paragraph (line 3036),
-"What comes next"
-("Two readings are worth making before Questions 2 and 3 are put",
+"What comes next" ("Two readings are worth making before Questions 2 and 3 are put",
 line 2767),
 and the end of question 2 (line 2975).
 
@@ -251,8 +244,7 @@ leave option B out and say why.
 Page:
 "What the provider publishes today,
 and where the table disagrees" (line 482;
-"clearest evidence on the whole
-list that a typed copy drifts",
+"clearest evidence on the whole list that a typed copy drifts",
 line 492),
 "What a read from the provider would need" (line 508;
 "offers no read it can name as workable",
@@ -267,8 +259,7 @@ The settled decision records this pair:
 "The one recorded discrepancy:
 the research report documents 393,216 max
 output for the `deepseek-v4.1-flash` family while pi-ai's sibling catalog records 384,000;
-the catalog row wins"
-(`doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267),
+the catalog row wins" (`doc/planning/qwen-token-plan-individual-provider.md` lines 251 to 267),
 and the table's own header says the same (`model-facts.data.ts` lines 28 to 33).
 The audit recorded Alibaba's 393216 on 2026-11-11
 (`doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md` lines 316 to 333).
@@ -277,8 +268,7 @@ models.dev and the installed pi-ai 1.7.0 still hold 384000,
 and Alibaba's page still holds 393216.
 The same Alibaba page also says "384K-token maximum output" in prose beside 393216 in its limits table,
 and 384 times 1024 is 393,216,
-so 384,000 reads as a decimal rounding of "384K"
-(my inference;
+so 384,000 reads as a decimal rounding of "384K" (my inference;
 I did not check it against Pi's source).
 So question 3's "Since then your rule ... says" and "the table holds 384,000" present a decided disagreement as news.
 The first gate read's Finding 5 called it drift too;
@@ -310,8 +300,7 @@ all twelve equal;
 Pi 1.7.0 has `qwen4-max` at 262144 instead).
 The decision of 2026-11-11 names Pi's catalog row as the authority and keeps its numbers "byte for byte".
 Generating those twelve rows at build time from the installed catalog (the mechanism question 1's option A proposes
-for
-another number),
+for another number),
 or checking them against it in the unit tests (the shape the page picks for `opencode-go`),
 honours the decision and the rule's build-time allowance,
 leaves one documented row typed,
@@ -323,8 +312,7 @@ so it is an option to rank
 and not a free answer;
 its costs are that it couples the harness-neutral listing package (README lines 1 to 15:
 no Pi types,
-shared with the
-DSH plugin) to Pi or needs a person-run step.
+shared with the DSH plugin) to Pi or needs a person-run step.
 The page says at line 536 it "offers no read it can name as workable".
 
 Question 3 therefore asks "which governs,
@@ -358,8 +346,7 @@ The origin of the values is recorded.
 `doc/planning/pi-goal-stop-hook.md` lines 640 to 655:
 "Use these repository precedents as fixed review constants:
 ... 16,384 output tokens for request budgeting and cost ranking,
-matching Advisor's default maximum secondary-review
-output.
+matching Advisor's default maximum secondary-review output.
 256 reserved framing tokens and four estimated characters per token,
 matching Advisor's context-budget
 calculation ... Do not add global or project goal configuration for these values in this implementation."
@@ -383,8 +370,7 @@ Option B's "a verdict that is a few hundred tokens long" is an unmeasured size (
 
 The page's own working decision is left out.
 The page says (line 143 and the section around it) that "no fix types a window,
-a margin or a reserve"
-stands as the project's working decision.
+a margin or a reserve" stands as the project's working decision.
 Question 4 tells the owner the rule about someone else's limit does not reach the reserves
 but not that this working decision names reserves.
 
@@ -446,12 +432,10 @@ and which task would run the new checks is not said.
 
 Not every copy is "kept equal to Pi's".
 Neuralwatt says `max_output_tokens` null "means no separate output cap:
-prompt and output together must fit within
-`max_context_length`" (`docs.neuralwatt.com/api/models.md`,
+prompt and output together must fit within `max_context_length`" (`docs.neuralwatt.com/api/models.md`,
 field table).
 Twelve of the twenty-seven snapshot entries carry no output cap,
-and `listing.ts` lines 476 to 483 leaves `maxTokens`
-unset for them,
+and `listing.ts` lines 476 to 483 leaves `maxTokens` unset for them,
 so `projection.ts` lines 155 to 156 serves Pi's 16,384.
 In today's live list (`provider-reads/neuralwatt-v1-models.json`) three of those twelve are gone (`kimi-k3`,
 `kimi-k3-fast`,
@@ -485,8 +469,7 @@ Page:
 option C (line 2948 onward;
 "a minimum the provider calls a floor",
 line 2973;
-the example at line 2956)
-and the ranking.
+the example at line 2956) and the ranking.
 
 Wrong,
 in five parts.
@@ -544,8 +527,7 @@ with the veto open" (line 187 onward;
 the picks start at lines 193,
 215,
 231,
-242 and 251)
-and "Is a recorded copy of a listing a typed number".
+242 and 251) and "Is a recorded copy of a listing a typed number".
 
 Wrong:
 five picks decide the status of the two largest typed blocks (the 69 Neuralwatt values and the 26 Qwen values:
@@ -556,8 +538,7 @@ and of `opencode-go`.
 None is among the questions,
 so the owner meets the veto only if the page is read.
 Rule `QGR` asks that veto-open adoptions be asked in the same turn with options,
-and rule `UQT` puts what the owner must
-see in the question tool.
+and rule `UQT` puts what the owner must see in the question tool.
 The first gate read's mend for its Finding 10 allowed either marking each as a pick with its reason or turning it into
 the policy question;
 the page took the first,
@@ -565,8 +546,7 @@ which leaves the biggest blocks classed by the page's own pick.
 The recording pick does not cite the settled decision that adopted its shape:
 "Snapshot first,
 bounded live fetch,
-zero serviceable models keeps the snapshot"
-(`doc/planning/qwen-token-plan-individual-provider.md`,
+zero serviceable models keeps the snapshot" (`doc/planning/qwen-token-plan-individual-provider.md`,
 "Adopted from the NeuralWatt plan unasked").
 The stand-in exemption is also still used in the body as if settled (page lines 392 and 936),
 after the pick calls it the page's own.
@@ -590,8 +570,7 @@ in three parts.
 Line 1070 says `QUOTA_READ_INTERVAL_MS` "is a number read from its owner and written down,
 which is what `OLR` asks".
 By the page's own standard a number written down from a document is a typed copy,
-as the Pi defaults and the retry
-counts are called;
+as the Pi defaults and the retry counts are called;
 the sentence in Neuralwatt's guide has no machine form.
 The page puts it as satisfying the rule and asks nothing.
 
@@ -637,23 +616,20 @@ Wrong:
 
 - `provider-composer.js` "lines 380 to 383" (page lines 1255,
   3115 and the evidence list) are,
-  in the installed 1.7.0
-  file,
+  in the installed 1.7.0 file,
   the body of `streamWith`.
   The order the page says they prove (`applyExtension(applyModelsJson(...))`,
   then the override map) is lines 355 to 370.
   Question 5's text repeats the wrong lines.
 - The stand-in lines:
-  the list section cites `verify-stand-in-members.ts` "lines 38 and 39" and "lines 47 and 48"
-  (page line 1133 onward);
+  the list section cites `verify-stand-in-members.ts` "lines 38 and 39" and "lines 47 and 48" (page line 1133 onward);
   the file's lines are 42,
   43,
   51 and 52,
   which the page's own Finding 12 gives.
 - Finding 2 quotes the README for "The learned size is per session and never widens while the session lives."
   That sentence is the troubleshooting record's line 320;
-  the README says "It holds for the session and never widens"
-  at line 548.
+  the README says "It holds for the session and never widens" at line 548.
 - "The driver's own half landed earlier" (page line 171):
   the commit `41e87033c7` is earlier (2026-11-29T23:42:30-05:00),
   but it reached main with merge `e0dbf4d325` at 2026-11-30T02:43:19-05:00,
@@ -802,8 +778,7 @@ and fix the comment in the driver in the round that carries the driver's other c
 ### Finding 17: quoted-line coverage
 
 The page cites `pool-limits.ts` lines 301,
-312 and 333 for the quoted words
-"Synthetic's member belongs to no pool of this table".
+312 and 333 for the quoted words "Synthetic's member belongs to no pool of this table".
 Those words are at line 312 only;
 lines 301 and 333 say the same in other words.
 
@@ -817,8 +792,7 @@ Neuralwatt `max_model_len` and `metadata.limits.max_context_length` and `max_out
 (1048560,
 1048560 and 393216 for `deepseek-v4.1-flash-flex`),
 the `scope` field,
-and `GET /v1/rate_limits` with
-`floor`,
+and `GET /v1/rate_limits` with `floor`,
 `flex_floor`,
 `burst_ceiling`,
 `effective_concurrency`,
@@ -828,8 +802,7 @@ the guide's sentences on live shedding,
 "Do not hard-code the burst number" and the
 "2 requests per second per customer ... poll at most once per second" (all on lines 71 to 108 of the guide I fetched);
 Synthetic `context_length` 524288 and `max_output_length` 65536;
-OpenCode `limit.context` 1000000 and `limit.output` 384000
-with no `input` for `deepseek-v4.1-flash`;
+OpenCode `limit.context` 1000000 and `limit.output` 384000 with no `input` for `deepseek-v4.1-flash`;
 Alibaba "Max Input Length 1000000,
 Max Output Length 393216,
 Context Window 1000000" for the model and its `-1017` snapshot;
@@ -837,8 +810,7 @@ the FAQ's "Pro 6-8 Agents",
 "Standard 3-4 Agents" and "wait about 1 minute";
 Pi's documented 128000 and 16384;
 models.dev's `alibaba-token-plan` slice (31 models,
-384000 for both Flash rows and
-393216 for `qwen4-max-preview`).
+384000 for both Flash rows and 393216 for `qwen4-max-preview`).
 
 Rests on something that does not exist or does not mean what the page assumes:
 none is blocking in itself,
@@ -848,8 +820,7 @@ Where the page says a limit can only be learned from a refusal:
 the shipped size handoff exists
 (`rate-limit-evidence.ts`,
 `member-admission.ts`);
-the only proposed new learning (question 2's option A) is named as work
-to do,
+the only proposed new learning (question 2's option A) is named as work to do,
 but its reader is not named (finding 1).
 The page does not offer to learn the Qwen window from a refusal and says why (Pi needs a window at registration).
 
@@ -883,8 +854,7 @@ The driver as it stands:
 `CLOSED_POOL_LIMIT` at line 68,
 the Synthetic mentions,
 and `driver-constants.ts` lines 204,
-222 and 230 (and the commit `41e87033c7` adds `ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE`
-equal to one,
+222 and 230 (and the commit `41e87033c7` adds `ASKS_TO_GO_ON_AFTER_A_REFUSAL_FOR_SIZE` equal to one,
 which is the driver's own choice and not someone else's limit);
 none of the driver's cited files changed after the revision merge.
 Defects are in findings 9,
@@ -940,8 +910,7 @@ because the project's Markdown rule bans pipe tables.
   Synthetic's missing row,
   the closed row and runs against requests are mended and true.
   The two owner decisions of 2026-11-19 are cited wider than the README makes them,
-  the 2026-11-11 reversals and
-  "a 429 is Pi's" are still omitted (my finding 1),
+  the 2026-11-11 reversals and "a 429 is Pi's" are still omitted (my finding 1),
   and `flex_floor` is mischaracterised (my finding 6).
 - First finding 5 (the Qwen table has no question and no workable read,
   and the decision that made it is left out):
@@ -968,11 +937,9 @@ because the project's Markdown rule bans pipe tables.
   `truncate/src/truncate.ts` lines 25,
   45 and 50,
   `qwen-token-plan-individual/src/projection.ts` lines 56 to 64,
-  the two 60,000 waits at
-  `rate-limit-evidence.ts` lines 51 and 607,
+  the two 60,000 waits at `rate-limit-evidence.ts` lines 51 and 607,
   `member-capacity.ts` line 162,
-  the Codex lengths at
-  `codex-rate-limit-headers.ts` lines 46 to 71).
+  the Codex lengths at `codex-rate-limit-headers.ts` lines 46 to 71).
   My own search for other owner-published numbers outside the token words found none the page lacks.
 - First finding 8 (exclusions that contradict the owner's widening):
   stands on the list;
@@ -1081,8 +1048,7 @@ and an extension has no model registry until the session starts.
 Option A,
 generate them at build time from the installed Pi (recommended).
 - How:
-  a build step asks the installed Pi through its public `ModelRuntime` (as `verify-provisional-limits.ts`
-  already does)
+  a build step asks the installed Pi through its public `ModelRuntime` (as `verify-provisional-limits.ts` already does)
   which window it gives a model that declares none,
   and writes a generated file each place imports.
 - Example:
@@ -1092,11 +1058,9 @@ generate them at build time from the installed Pi (recommended).
   one generated file per package.
 - Gives up:
   each package needs the installed Pi when it builds (the Pi in the workspace,
-  which is the `pi` this machine
-  resolves today);
+  which is the `pi` this machine resolves today);
   the Qwen listing package is shared with the DSH plugin and carries no Pi types,
-  so it either gains a Pi
-  build dependency or keeps its two numbers typed and checked.
+  so it either gains a Pi build dependency or keeps its two numbers typed and checked.
 
 Option B,
 keep the typed numbers and add the existing comparison to the four unchecked copies.
@@ -1145,8 +1109,7 @@ per model,
 `floor` ("always yours"),
 `flex_floor` ("the concurrency enforced for flex-lane requests"),
 `burst_ceiling` ("an upper bound,
-not a guarantee")
-and `effective_concurrency` (which "does not reflect live shedding").
+not a guarantee") and `effective_concurrency` (which "does not reflect live shedding").
 You have said,
 on 2026-11-11,
 "It's Pi's native retry's responsibility to deal with 429s",
@@ -1154,10 +1117,8 @@ and after a downgrade to 6 and 7,
 "Why did you downgrade everything to 6 and 7?"
 and "Treat the prev Neuralwatt 429s void".
 On 2026-11-19 you decided for the router only:
-"If a 429 names that exception [overage with auto-renew off] and reports a
-lower concurrency,
-the cap that refusal reports governs until the period ends or a quota read confirms the exception
-cleared."
+"If a 429 names that exception [overage with auto-renew off] and reports a lower concurrency,
+the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared."
 Should the table stay your numbers,
 or take something from a refusal or from Neuralwatt?
 
@@ -1211,16 +1172,14 @@ read what Neuralwatt enforces at each launch.
 - Gives up:
   the account's key in the driver,
   one request per launch,
-  an admission-time read (the router's read is at
-  refusal,
+  an admission-time read (the router's read is at refusal,
   not admission),
   and your 22 minus 2.
 
 Ranking:
 A > B > C.
 A beats B because B reverses two statements of yours and adds a second reader of 429s,
-while A leaves the cost on
-runs pinned to a single provider,
+while A leaves the cost on runs pinned to a single provider,
 since the router already hands a 429 on in writer runs.
 B beats C because B uses your own refusal rule in the one state you have addressed and needs no credential in the
 driver,
@@ -1237,8 +1196,7 @@ with output caps of 131,072,
 65,536,
 384,000 or 393,216.
 The Qwen plan's settled decisions (`doc/planning/qwen-token-plan-individual-provider.md`,
-2026-11-11) record that a Pi
-catalog row wins and keeps Pi's numbers byte for byte,
+2026-11-11) record that a Pi catalog row wins and keeps Pi's numbers byte for byte,
 and name one discrepancy that was decided:
 Alibaba documents 393,216 maximum output for the DeepSeek V4.1 Flash family while Pi's catalog
 holds 384,000 (Alibaba's page also says "384K" in prose,
@@ -1255,14 +1213,12 @@ Option A,
 generate the twelve rows at build time from the installed Pi catalog and keep the documented row typed
 (recommended).
 - How:
-  a build step reads `dist/providers/data/qwen-token-plan-individual.json` of the installed
-  `@earendil-works/pi-ai`
+  a build step reads `dist/providers/data/qwen-token-plan-individual.json` of the installed `@earendil-works/pi-ai`
   and writes those rows;
   `qwen4-max-preview` stays as a recorded row citing the audit.
 - Example:
   today it writes the same numbers (384,000 for `deepseek-v4.1-flash`);
-  a later pi-ai carrying 393,216 would
-  write that with no edit.
+  a later pi-ai carrying 393,216 would write that with no edit.
 - Stores:
   one generated data file and one typed row.
 - Gives up:
@@ -1292,26 +1248,22 @@ while B keeps all thirteen typed.
 Not offered yet:
 generating from Model Studio's model list,
 because that needs a workspace id,
-a region host and a
-Model Studio console key,
+a region host and a Model Studio console key,
 and nobody has made the call that shows whether it returns these ids;
 if that call succeeds it can be put as a third option.
 
 ### Question 4: do the goal reviewer's and the advisor's own reserves count under "no fix types a reserve"?
 
 As put to the owner:
-the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens
-into
+the goal reviewer subtracts 16,384 tokens of output room and 256 of framing from a model's window and turns tokens into
 characters at four per token;
 the advisor subtracts 32,000 and 256 the same way
 (`package/pi-plugin/goal/src/constants.ts` lines 55,
 60 and 65;
-`package/agent-harness-shared/advisor/src/constants.ts`
-lines 51 and 56).
+`package/agent-harness-shared/advisor/src/constants.ts` lines 51 and 56).
 Their owner is us.
 The goal's three come from `doc/planning/pi-goal-stop-hook.md` lines 640 to 655,
-which copied the advisor's earlier
-default (16,384) as "fixed review constants";
+which copied the advisor's earlier default (16,384) as "fixed review constants";
 the advisor's 32,000 replaced 16,384 after a Kimi K3 call ended on `stopReason: "length"` because reasoning used the
 budget (`doc/troubleshooting/pi-advisor-reasoning-output-exhaustion.md`).
 The project's working reading of your sentence is "no fix types a window,
@@ -1352,8 +1304,7 @@ Ranking:
 A > B.
 A beats B because the advisor's reserve has a recorded failure behind it that a model's published cap would not have
 prevented (the model's cap was 16K and reasoning still used it),
-while B changes evidence room with no measurement of
-verdict lengths;
+while B changes evidence room with no measurement of verdict lengths;
 measure those first if B is to be put again.
 The ratio can be answered apart from the reserves.
 
@@ -1398,8 +1349,7 @@ each override goes or is replaced by a value a start reads from the provider.
   nothing.
 - Gives up:
   a start needs a provider read per overridden model,
-  and an override is sometimes the only way to correct a
-  catalog Pi ships wrong,
+  and an override is sometimes the only way to correct a catalog Pi ships wrong,
   short of a Pi release.
 
 Ranking:
@@ -1415,12 +1365,10 @@ two recordings are served before any live read:
 the Neuralwatt snapshot (27 entries,
 69 window and cap values,
 fetched 2026-10-22 by the `refresh-snapshot` task,
-which a
-person runs) and the Qwen facts table (extracted by a person from Pi's catalog on 2026-11-11,
+which a person runs) and the Qwen facts table (extracted by a person from Pi's catalog on 2026-11-11,
 see question 3).
 The Qwen plan's settled decisions (`doc/planning/qwen-token-plan-individual-provider.md`,
-2026-11-11) adopted the
-Neuralwatt plan's shape unasked:
+2026-11-11) adopted the Neuralwatt plan's shape unasked:
 "Snapshot first,
 bounded live fetch,
 zero serviceable models keeps the snapshot."
@@ -1456,8 +1404,7 @@ a recording served before a live read is a typed number.
   or nothing.
 - Gives up:
   offline builds (or a start that waits up to the listing's timeout for the endpoint),
-  and the snapshot-first
-  settled snapshot-first shape.
+  and the snapshot-first settled snapshot-first shape.
 
 Ranking:
 A > B.
@@ -1495,8 +1442,7 @@ B is the answer if you meant a build that produces the number itself.
 - The Neuralwatt drift,
   the 586 and 103 broad-pass counts,
   the two `.toml` lines,
-  the Qwen row and cap counts and the
-  Neuralwatt field counts (27,
+  the Qwen row and cap counts and the Neuralwatt field counts (27,
   27, 15) all reproduce.
 - The page marks itself unapproved and not final,
   says what it did not read,
@@ -1509,11 +1455,9 @@ B is the answer if you meant a build that produces the number itself.
   the faults are in particular questions,
   not in the form.
 - Sources I opened late and found as the page says:
-  the Neuralwatt snapshot's fetch date (2026-10-22) and pricing date
-  in `snapshot.ts` lines 18 to 23,
+  the Neuralwatt snapshot's fetch date (2026-10-22) and pricing date in `snapshot.ts` lines 18 to 23,
   the flex row at `snapshot-chunk-5.ts` lines 114 to 148,
-  both listing timeouts
-  at 10,000 milliseconds,
+  both listing timeouts at 10,000 milliseconds,
   `quota-endpoints.ts` line 61 ("not free slots"),
   `QUOTA_READ_TIMEOUT_MS` at 2,000,
   the `model-selection` fixture's use of named constants,
@@ -1546,15 +1490,13 @@ B is the answer if you meant a build that produces the number itself.
 - I did not establish whether `verify:extension` runs in any gate or CI (finding 5).
 - I did not check my K reading of "384K" against Pi's source:
   the 1.5.2 and 1.7.0 catalogs hold 384000,
-  and I did not
-  open the repository that generates them.
+  and I did not open the repository that generates them.
 - I did not read the Synthetic models documentation page (the cited host does not resolve and the other host is
   client-rendered),
   so the page's "documentation shows the same two field names" is unchecked.
 - I read the decision record only in the section the task named;
   other owner-answer records,
-  the driver README and
-  the pool table's comments were read where a finding needed them,
+  the driver README and the pool table's comments were read where a finding needed them,
   not whole.
 - No rendered check of this Markdown and no linter run;
   the review is unrendered text.
@@ -1562,7 +1504,6 @@ B is the answer if you meant a build that produces the number itself.
   overage exception,
   beyond the README's statement of it.
 - I read the removed lines of the revision diff in three passes;
-  the third left out blank lines and stopped at a cap of
-  150 printed lines,
+  the third left out blank lines and stopped at a cap of 150 printed lines,
   so the final removed lines may be unread.
   The added lines are the page I read whole.

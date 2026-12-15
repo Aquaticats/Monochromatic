@@ -54,8 +54,7 @@ The engine swap introduces no fail-open regression.
  Its regex engine is resharp;
  its output format is `PATH:LINE:COL_START..COL_END rule=N`.
 - New side:
- the live release binary at
- `package/forbidden-strings/cli/target/release/forbidden-strings`
+ the live release binary at `package/forbidden-strings/cli/target/release/forbidden-strings`
  (self-reports `0.2.0`),
  used as-is,
    never rebuilt.
@@ -66,8 +65,7 @@ The engine swap introduces no fail-open regression.
 
 Both runs pin the rules-file precedence so the gitignored local files
 (`forbidden-strings.local.txt`,
-`forbidden-strings.append.local.txt`)
-are entirely absent,
+`forbidden-strings.append.local.txt`) are entirely absent,
 and neither their bytes nor their derived cache
 (`.cache/forbidden-strings.rules.txt`) ever enters either scan.
 The gitignored local files were never read,
@@ -75,8 +73,7 @@ printed,
 or quoted during this work.
 
 - The measuring shell has `FORBIDDEN_STRINGS_RULES` pointed at the local cache;
- every scan invocation ran under `env -u FORBIDDEN_STRINGS_RULES -u FORBIDDEN_STRINGS_LIST`
- to remove it.
+ every scan invocation ran under `env -u FORBIDDEN_STRINGS_RULES -u FORBIDDEN_STRINGS_LIST` to remove it.
 - Old side ruleset:
  the old in-tree baseline `package/forbidden-strings/cli/data/builtin-rules.txt`,
  passed explicitly with `--rules` (highest precedence,
@@ -111,12 +108,10 @@ and the new-side baseline-only runs were confirmed to carry no user or local rul
 ## Rule numbering and the cross-side mapping
 
 The two sides number rules differently,
-so findings were normalized to a common key of
-`path` and `line` and source-line rule index before comparison.
+so findings were normalized to a common key of `path` and `line` and source-line rule index before comparison.
 
 The scheme was established empirically with a controlled two-rule fixture
-(two bare-literal rules separated by a comment line and a blank line)
-before the mapping was trusted:
+(two bare-literal rules separated by a comment line and a blank line) before the mapping was trusted:
 
 - Old `0.1.9` numbers a rule by its 1-based physical source-line number in the rules file.
  The fixture's first rule (physical line 2) reported `rule=2`;
@@ -126,8 +121,7 @@ before the mapping was trusted:
  The same two rules reported `rule=0` and `rule=1`.
 
 Both committed rule files are line-aligned:
-the parser confirmed identical rule-line positions across
-`builtin-rules.txt` and `builtin-rules.ported.txt`
+the parser confirmed identical rule-line positions across `builtin-rules.txt` and `builtin-rules.ported.txt`
 (259 rule lines,
 all regex,
 first at source line 41,
@@ -227,8 +221,7 @@ meta excluded):
    compiled index 42;
  rule 172 also carries the quantifier-bound,
   `\z`-to-`$`,
-   and CR/LF-class-drop
- categories,
+   and CR/LF-class-drop categories,
    all narrowing or neutral,
    so the gain direction is the curl reshape).
 
@@ -257,8 +250,7 @@ leading-repeat-strip (117 rules),
 three-casing inline-`(?i)` expansion (172 rules),
 `\z`-to-`$` (4 rules),
 CR/LF-class-drop (2 rules),
-and `m`-flag-drop categories produced no observed
-finding delta on this corpus:
+and `m`-flag-drop categories produced no observed finding delta on this corpus:
 the repository content does not exercise the inputs those adaptations touch,
 and none of them dropped a finding the corpus contains.
 
@@ -305,8 +297,7 @@ curl-anchored,
 continuation-windowed rule.
 The cutover accepted those gains and the standing preference originally ratified them.
 
-The later [curl authentication option boundary decision][curl-auth-user-boundary]
-partially supersedes that acceptance.
+The later [curl authentication option boundary decision][curl-auth-user-boundary] partially supersedes that acceptance.
 A separate `-u` or `--user` token may still match without `curl`,
 preserving continuation-line detection.
 A `-u` substring embedded inside a larger word or path no longer matches;
@@ -318,19 +309,16 @@ the port requires line start or horizontal whitespace before the option.
  met.
  No corpus produced a lost finding,
    so no fail-open regression exists,
- and the deliberate mixed-case narrowing of the three-casing expansion
- was not even reached by this corpus.
+ and the deliberate mixed-case narrowing of the three-casing expansion was not even reached by this corpus.
 - Every gained finding mapped to a reviewed port change:
  met.
  All eight distinct gains (six on `--all`,
-   two of them repeated in the changed set)
- attribute to the rule-518 or rule-172 reshape.
+   two of them repeated in the changed set) attribute to the rule-518 or rule-172 reshape.
 
 ## Reproduce
 
 From the repository root,
-with `OLD` the installed `0.1.9` binary and
-`NEW` the live release binary:
+with `OLD` the installed `0.1.9` binary and `NEW` the live release binary:
 
 ```sh
 # old side: old baseline via --rules, columns present, rule=source-line
@@ -344,8 +332,7 @@ env -u FORBIDDEN_STRINGS_RULES -u FORBIDDEN_STRINGS_LIST \
 
 Normalize both to `path` and `line` and source-line rule index
 (strip the old column span;
-map the new compiled index to its source line
-through the shared rule-line positions of the two committed rule files),
+map the new compiled index to its source line through the shared rule-line positions of the two committed rule files),
 then take the set difference.
 The old binary rejects the `--` argument separator;
 pass positional files without it.

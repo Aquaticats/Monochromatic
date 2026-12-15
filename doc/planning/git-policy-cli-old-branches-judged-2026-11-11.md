@@ -1,8 +1,7 @@
 # Old wrapper branches judged against the jam-fix integration, 2026-11-11T12:17:25-05:00
 
 What:
-the four local wrapper branches held out of
-`integrate/git-policy-cli-jam-fixes-after-alpha-9`,
+the four local wrapper branches held out of `integrate/git-policy-cli-jam-fixes-after-alpha-9`,
 with each branch's own commits grouped,
 a verdict for every group,
 and a proposal for each branch.
@@ -16,8 +15,7 @@ and nobody knows whether the integration already does what it does.
 
 How to read it:
 every verdict is one of three.
-"Carries the intent" means the integration has the same change or a later design that
-replaces it,
+"Carries the intent" means the integration has the same change or a later design that replaces it,
 and the commit or file that does is named.
 A group whose commits serve two designs can be carried in part,
 and each part then carries its own verdict.
@@ -29,8 +27,7 @@ Each branch section ends with a proposal for the coordinator.
 ## How the verdicts were reached
 
 - The integration was read at `fc9f7f5f4b` (2026-11-11T10:26:04-05:00).
-- `git cherry -v` against the integration marks all four branches as carrying no patch the
-  integration has (114,
+- `git cherry -v` against the integration marks all four branches as carrying no patch the integration has (114,
   223,
   1 and 4 patches).
   Patch identity therefore settles nothing here,
@@ -39,8 +36,7 @@ Each branch section ends with a proposal for the coordinator.
   `git diff` against the integration's own files,
   and `rg` over those files.
   No verdict rests on a commit subject alone.
-- Decision phrases are searched in a whitespace-normalized copy of
-  `package/git-policy/cli/SPEC.md`,
+- Decision phrases are searched in a whitespace-normalized copy of `package/git-policy/cli/SPEC.md`,
   because the file's line breaks fall inside them and split them:
   the owner's answer `End Git, hold hooks` occupies two lines there.
   A line-oriented search reports that answer missing while it is present.
@@ -156,14 +152,12 @@ Evidence:
   and it is nowhere else.
 - The integration reads the design as the live design and cites it six times in its body,
   outside that note,
-  for example in
-  "Commits,
+  for example in "Commits,
   merges and pushes that never fail",
   "Commits never fail,
   revision 6 (four questions)",
   "Commits never fail,
-  revision 9 (three choices)" and
-  "Commits never fail,
+  revision 9 (three choices)" and "Commits never fail,
   revision 11 (five choices)".
   `doc/planning/cli-git-delegated-picks-status.md` names the design at
   `fix/git-policy-cli-commits-never-fail@6d053403db` (revision 19) as one of the three
@@ -172,15 +166,12 @@ Evidence:
   ("The commit protocol paused on 2026-11-04",
   a questions-file section that left the file on 2026-11-19;
   this file keeps its answer),
-  and named this branch and
-  `feat/git-policy-cli-commit-protocol-models` as the two to compare with main
+  and named this branch and `feat/git-policy-cli-commit-protocol-models` as the two to compare with main
   "before anything is built".
   That keeps the record wanted and drops it behind the tokio plan.
 - The gate of that answer is not met yet.
-  `doc/planning/git-policy-cli-full-tokio.md` ends at step T13 and puts the commit path
-  last,
-  and the handover's tokio entries of 2026-11-10 record steps T12 and T13 as the
-  current work.
+  `doc/planning/git-policy-cli-full-tokio.md` ends at step T13 and puts the commit path last,
+  and the handover's tokio entries of 2026-11-10 record steps T12 and T13 as the current work.
 - The design's own open questions are closed:
   its "Open owner questions" section says "None.",
   and what remains is two unmeasured constants (`WAIT_DRAIN`,
@@ -188,8 +179,7 @@ Evidence:
   So the record is not waiting for an owner answer;
   it is waiting for the runtime it was written against.
 - Merging it as is would put text in the tree that the tree contradicts:
-  the record's "What exists on the branch from before the correction" names
-  `53e40e9fc0`,
+  the record's "What exists on the branch from before the correction" names `53e40e9fc0`,
   `7b7d9870f3` and `26db9e54af` as kept,
   and two of those three intents have since landed in the integration by another route
   (group 3 of this branch),
@@ -204,11 +194,9 @@ and carry the 108 commits in one go:
 they touch only `doc/planning` paths the integration lacks,
 so they apply without a conflict,
 and the one edit they need is an in-place note,
-in the record's "What exists on the branch from before the correction" and its
-"Item 1" and "Item 3" headings,
+in the record's "What exists on the branch from before the correction" and its "Item 1" and "Item 3" headings,
 recording that those two intents landed in the integration as
-`src/native/transaction/transaction_git.rs` and the SPEC section
-"Git steps,
+`src/native/transaction/transaction_git.rs` and the SPEC section "Git steps,
 tools and checks end only on no progress".
 Retire the branch only after that resume,
 or on the owner's word that the design is dead.
@@ -221,10 +209,8 @@ and the rest is **still wanted and missing**.
 
 Evidence,
 carried:
-the integration's SPEC section "Merges and commits never fail" and the section
-"Git steps,
-tools and checks end only on no progress" hold these of the branch's
-decisions,
+the integration's SPEC section "Merges and commits never fail" and the section "Git steps,
+tools and checks end only on no progress" hold these of the branch's decisions,
 reworded by later commits of their own:
 the correction `never fail doesn't primarily mean retries!`,
 the list of causes outside our control (and the person's editor added to it),
@@ -240,8 +226,7 @@ hold hooks" for a stuck step.
 
 Evidence,
 missing:
-five of the branch's decisions are absent from the integration's SPEC under any wording
-I could construct,
+five of the branch's decisions are absent from the integration's SPEC under any wording I could construct,
 checked in the whitespace-normalized copy:
 
 - a branch a foreign program keeps moving,
@@ -277,36 +262,29 @@ If the owner wants the decisions in the tree sooner,
 the insertion point is the SPEC section "Merges and commits never fail",
 and the text to insert is what `9ea50d6641`,
 `5f49bd57b1`,
-`d09c58e7d1` and
-`2c61abcb77` already write.
+`d09c58e7d1` and `2c61abcb77` already write.
 
 ### Group 3, the red controls and the retry attempt: carried, direction superseded
 
 Verdict:
 **carries the intent**,
-and the retry direction inside it is **superseded by a later design** that the owner's
-correction forced.
+and the retry direction inside it is **superseded by a later design** that the owner's correction forced.
 
 Evidence:
 
 - The four files this group edits no longer exist at those paths.
   The layout move took them apart:
-  `git diff --stat 5c0b660c27..fc9f7f5f4b` over
-  `src/native/child_watch.rs`,
+  `git diff --stat 5c0b660c27..fc9f7f5f4b` over `src/native/child_watch.rs`,
   `src/native/wait_progress.rs`,
-  `src/native/transaction_git.rs` and
-  `src/native/candidate_reader.rs` is 1773 deletions and no insertion.
+  `src/native/transaction_git.rs` and `src/native/candidate_reader.rs` is 1773 deletions and no insertion.
   They live under `src/native/push/` and `src/native/transaction/` today,
   which is also why `git cherry` can never show them as applied.
 - The commit-path half of the intent is in the integration.
-  `src/native/transaction/transaction_git.rs` prints
-  "showed no sign of work and was ended;
+  `src/native/transaction/transaction_git.rs` prints "showed no sign of work and was ended;
   running it again",
-  and `transaction_git_step_rerun_and_end_rules.rs` decides that only where
-  `may_be_rerun` holds.
+  and `transaction_git_step_rerun_and_end_rules.rs` decides that only where `may_be_rerun` holds.
   The SPEC section "Git steps,
-  tools and checks end only on no progress" states the rule
-  the branch's red control wanted:
+  tools and checks end only on no progress" states the rule the branch's red control wanted:
   a step that shows no sign of work for its window is ended and run once more,
   and a step that is quiet again fails with a sentence naming the window and the variable.
   That is a narrower rule than the branch's test asserts
@@ -315,8 +293,7 @@ Evidence:
   which the branch's own `26db9e54af` acknowledges.
 - The reader half is not in the integration and is superseded rather than missing.
   The branch stops a stalled `git cat-file --batch` and starts the reader again,
-  with twenty doublings of the window (`RESTART_DOUBLINGS` in its
-  `candidate_reader.rs`).
+  with twenty doublings of the window (`RESTART_DOUBLINGS` in its `candidate_reader.rs`).
   The integration stops the reader at `OBJECT_STEP_CEILING`,
   ten minutes,
   and reports the stop
@@ -342,8 +319,7 @@ It holds three things the integration does not:
 the design record,
 five owner decisions,
 and the specimen of the retry attempt.
-Two of them are unbuilt work the owner has already ordered resumed after the tokio
-commit-path step,
+Two of them are unbuilt work the owner has already ordered resumed after the tokio commit-path step,
 and the third is a decision list whose landing plan is recorded in the handover.
 
 ## `feat/git-policy-cli-commit-protocol-models`
@@ -397,10 +373,8 @@ Evidence:
   `commit_drain.rs`,
   `commit_flusher.rs`,
   `commit_spool.rs`,
-  `commit_inbox.rs` or any `model_*` file exists
-  under `package/git-policy/cli/src`,
-  and `rg -i 'flusher|doorbell|commit_lane|lane_service'` over the whole of
-  `package/git-policy/cli` finds nothing,
+  `commit_inbox.rs` or any `model_*` file exists under `package/git-policy/cli/src`,
+  and `rg -i 'flusher|doorbell|commit_lane|lane_service'` over the whole of `package/git-policy/cli` finds nothing,
   docs included.
   The service has no `--lane` mode.
 - The owner's answer is the same one that blocks the design record:
@@ -444,8 +418,7 @@ ordered the comparison that decides what of it ports.
 When the tokio commit-path step lands,
 run that comparison,
 then port by step rather than by branch:
-step 3's lane service is the piece that reaches into the shipped service and is the one
-to judge on its own.
+step 3's lane service is the piece that reaches into the shipped service and is the one to judge on its own.
 The integration's handover's list of kept branches,
 "The branches and worktrees this effort still holds",
 names this branch's sibling and not this one;
@@ -470,8 +443,7 @@ kind and module).
 
 Evidence:
 
-- The integration's `doc/planning/cli-git-source-layout.md` says it in its status
-  paragraph:
+- The integration's `doc/planning/cli-git-source-layout.md` says it in its status paragraph:
   "The child session's third proposal (branch `refactor/git-policy-cli-source-layout`,
   `671eb1c6d1`) is not used;
   only its measured edge data was looked at."
@@ -479,8 +451,7 @@ Evidence:
   so the supersession is not inferred from a similar title,
   it names the branch.
 - The same file records the owner's decision that produced it:
-  "I told the layout subagent to stop because it couldn't ever produce something good
-  enough.
+  "I told the layout subagent to stop because it couldn't ever produce something good enough.
   Lets do this ourselves."
   A design the owner stopped is not work at risk;
   it is a design the owner set aside with a record saying so,
@@ -488,8 +459,7 @@ Evidence:
 - The integration carries the second design's own artifacts instead:
   `cli-git-source-layout.md` (28918 bytes against the branch's 702 lines),
   `cli-git-source-layout-groups.json` (the folder groups),
-  `cli-git-source-layout-target-tree.md` and
-  `cli-git-source-layout-target-tree-files.md`,
+  `cli-git-source-layout-target-tree.md` and `cli-git-source-layout-target-tree-files.md`,
   all written after this branch's commit,
   as their own commits of 2026-11-07 and 2026-11-10 show.
 - The branch's mapping is a different target from the one the integration now plans.
@@ -508,24 +478,20 @@ which needs the owner's permission and is not this session's to take.
 Nothing to port.
 If the measured edge data behind the mapping is ever wanted again,
 it is in the branch's single commit,
-and the integration's `doc/planning/cli-git-source-layout.md` names that commit in its
-status paragraph,
+and the integration's `doc/planning/cli-git-source-layout.md` names that commit in its status paragraph,
 so the path back to it stays visible.
 
 ## `fix/git-policy-cli-open-issues-next-batch`
 
 ### The commits, grouped
 
-- 2 commits fix positional pointers in
-  `doc/handover/cli-git-rust-implementation.md`:
+- 2 commits fix positional pointers in `doc/handover/cli-git-rust-implementation.md`:
   `08cdb8979a` ("Still to do" two items said "closed by the section below";
-  both now name the section) and
-  `67eea12838` (the two line breaks the Markdown linter requires of those sentences).
+  both now name the section) and `67eea12838` (the two line breaks the Markdown linter requires of those sentences).
 - 2 commits add the fourth open-issues pass,
   `doc/planning/git-wrapper-open-issues-round-4.md` (331 lines):
   `395a70d4a5` (the 15 oldest open issues that name the wrapper,
-  read against the tree at `aca920cdf4`) and
-  `c2fe2c649a` (the two issues outside the 15 that the plan calls live,
+  read against the tree at `aca920cdf4`) and `c2fe2c649a` (the two issues outside the 15 that the plan calls live,
   `#4487` and `#6007`).
 
 ### Group 1, the two pointer fixes: carries the intent
@@ -538,15 +504,13 @@ Evidence:
 
 - `aeb87871b3` (2026-11-10T14:52:36-05:00,
   "docs(handover):
-  name the target instead of pointing at a position") made the same edit
-  across `doc/handover`:
+  name the target instead of pointing at a position") made the same edit across `doc/handover`:
   "ten lines in eight files that still pointed at a position ...
   Each now names the heading or record it means",
   and its rescan reports no line left.
 - The integration's handover,
   section "Still to do",
-  carries both items naming
-  "The landing records the stat data it can prove,
+  carries both items naming "The landing records the stat data it can prove,
   and the staleness question walks its entries in parallel".
 - The branch's exact bytes no longer apply:
   the integration later dropped the timestamp from those two bullets and added a
@@ -599,8 +563,7 @@ with the three the tree has resolved since named in their own place:
   24 of them `scenario-*-fixture.ts`.
 - `#3024`:
   `default_allowed_worktree_dirs` in
-  `src/native/invocation/effective_target.rs` still adds only uv's cache and mise's data
-  directory,
+  `src/native/invocation/effective_target.rs` still adds only uv's cache and mise's data directory,
   and no cargo build directory.
 - `#6007`:
   no `parse_layout` function exists in the crate.
@@ -617,8 +580,7 @@ with the three the tree has resolved since named in their own place:
 - `#3258`,
   `#3275`,
   `#3276` and `#3745`:
-  the named
-  `doc/decision/` sentences and paths stand as the pass states them,
+  the named `doc/decision/` sentences and paths stand as the pass states them,
   including the two issue ranges and the missing superseded note.
 - `#574`:
   the five built-in policies are still `require-root`,
@@ -634,8 +596,7 @@ with the three the tree has resolved since named in their own place:
   computes `WINDOWS_GIT_POLICY_CLI_PACKAGE_PATH` from it.
   The pass's reading was of the two hand-written literals at its lines 143 and 148.
 - `#1768`:
-  the triage comment the pass quotes is unchanged and the wrapper still cannot detect
-  its own absence,
+  the triage comment the pass quotes is unchanged and the wrapper still cannot detect its own absence,
   and a comment of 2026-11-10T18:26Z,
   written after the pass,
   corrects the link it names:
@@ -649,8 +610,7 @@ its line numbers for `#1332`,
 its Method line ("returned 89 issues on 2026-11-10";
 77 open wrapper issues on 2026-11-11),
 its heading "The one fix this branch carries",
-because the fix landed as `aeb87871b3` and the branch's own two commits are not
-carried,
+because the fix landed as `aeb87871b3` and the branch's own two commits are not carried,
 the two verdicts whose issues closed after it,
 the `#1332` and `#4487` verdicts the tree has resolved,
 and the `#1768` triage whose link name is stale.
@@ -687,8 +647,7 @@ with these edits:
 - `#1768` carrying the correction its own comment of 2026-11-10T18:26Z makes;
 - the open-issue count refreshed from 89 to 77;
 - the pointer section retitled to "The fix this pass named",
-  saying the fix landed as `aeb87871b3` rather than as the branch's own
-  `08cdb8979a` and `67eea12838`,
+  saying the fix landed as `aeb87871b3` rather than as the branch's own `08cdb8979a` and `67eea12838`,
   and recording that one data row in `doc/handover` is all the wider sweep left;
 - the `#1698` count reproduced (33 paths cited,
   16 missing).
@@ -701,8 +660,7 @@ The repository's only Markdown gate is `monochromatic-lint`,
 run as `mise run lint:monochromatic-lint -- <paths>`,
 and the ported file is clean under it.
 One filtered test run was made to re-check the `#4487` control the pass names:
-`mise run //package/git-policy/cli:native:test:host -- manual_push_range` gives
-14 tests run,
+`mise run //package/git-policy/cli:native:test:host -- manual_push_range` gives 14 tests run,
 14 passed,
 6854 skipped,
 `a_request_list_larger_than_a_pipe_is_written_while_the_answers_are_read` among them.
@@ -719,14 +677,11 @@ although no Rust file of this port differs from the integration's.
   `git diff --name-status`,
   `git diff --stat` and `git diff --shortstat` against
   `integrate/git-policy-cli-jam-fixes-after-alpha-9` for all four branches.
-- `git rev-list --left-right --count` and `git merge-base` for the distances in
-  "The four branches,
+- `git rev-list --left-right --count` and `git merge-base` for the distances in "The four branches,
   measured".
 - `git rev-list --count` over the integration for the two port-cost measurements:
-  749 commits over the paths
-  `feat/git-policy-cli-commit-protocol-models` rewrites,
-  and 11 over the four files
-  `fix/git-policy-cli-commits-never-fail` edits,
+  749 commits over the paths `feat/git-policy-cli-commit-protocol-models` rewrites,
+  and 11 over the four files `fix/git-policy-cli-commits-never-fail` edits,
   whose diff at the integration is 1773 deletions.
 - `rg` over `package/git-policy/cli/src`,
   `package/git-policy/cli/SPEC.md`,
@@ -736,8 +691,7 @@ although no Rust file of this port differs from the integration's.
   with a whitespace-normalized copy of SPEC for the phrases its line breaks split.
 - `gh issue list --repo Aquaticats/Monochromatic --state all --search 'git-policy in:title,body'`
   for the state of the 15 issues and the open count,
-  `gh issue view --json number,state,updatedAt` for each of the 15 and the two outside
-  them,
+  `gh issue view --json number,state,updatedAt` for each of the 15 and the two outside them,
   and `gh issue view --comments` for the comments the verdicts cite
   (2026-11-10T18:26Z on `#1768`,
   2026-11-10T19:48Z on `#4487`,

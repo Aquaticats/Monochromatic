@@ -14,8 +14,7 @@ Its branch is
 made from `main` at `f2e05db225`.
 
 It changed two of the three limits and left the third where it was,
-each with the measurement beside it in
-`package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs`,
+each with the measurement beside it in `package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs`,
 and it changed no other rule:
 the rung's fence,
 its index and its routes are as they were.
@@ -37,12 +36,10 @@ The words:
 > the wrapper should say what it did and still successfully do what the user asked.
 
 So a limit's value moves when the deciding ratio says the copy is slower where the rule clones,
-or quicker where the
-rule declines,
+or quicker where the rule declines,
 and it stays when the deciding ratio agrees with it.
 Every value here is a ratio of wall time,
-median with its range over the counted rounds and the count of rounds at or
-below 1.0,
+median with its range over the counted rounds and the count of rounds at or below 1.0,
 as the two pages before this one report theirs.
 
 ## The deciding run, from the source
@@ -58,8 +55,7 @@ unchanged,
 with Git's own checkout inside them.
 `worktree_copying/worktree_copy_forward_step_runner.rs` (lines 194 to 201) and
 `worktree/checkout_workers.rs` (`insert_parallel_checkout`,
-line 251) put `-c checkout.workers=0` in front of the
-subcommand when nothing the person set names the key,
+line 251) put `-c checkout.workers=0` in front of the subcommand when nothing the person set names the key,
 and `invocation/hooks_off.rs` (`hooks_off_arguments`,
 line 219) puts the hooks-off options there too.
 A real invocation of the shipped binary against a source below the size limit,
@@ -117,8 +113,7 @@ OpenZFS 2.4.4 (`keep/records/facts.txt`).
   mounted with `rw,relatime,discard=async,space_cache=v2,user_subvol_rm_allowed,subvolid=5,subvol=/`.
 - **ZFS**,
   a pool on a 14 GiB sparse file:
-  `zpool create -o cachefile=none -O mountpoint=none
-  -O recordsize=128K -O compression=off rungpool`,
+  `zpool create -o cachefile=none -O mountpoint=none -O recordsize=128K -O compression=off rungpool`,
   one dataset `rungpool/shapes` mounted at the round's folder,
   so every source and every destination of a round stayed in one dataset;
   `cp --reflink=always` wrote a second inode with one block where the source had 57.
@@ -140,8 +135,7 @@ read from each fixture's own index (`keep/records/facts.txt`):
 - `small2600`:
   10,002 paths,
   26,002,607 bytes,
-  ten flat directories of a thousand files of 2,600 bytes plus a
-  7-byte anchor,
+  ten flat directories of a thousand files of 2,600 bytes plus a 7-byte anchor,
   three tracked files rewritten and three files nobody tracks;
 - `small26000`:
   10,002 paths,
@@ -169,31 +163,26 @@ read from each fixture's own index (`keep/records/facts.txt`):
   10,002 paths,
   260,026,007 bytes,
   each file its own random bytes,
-  three tracked rewrites and
-  three files nobody tracks;
+  three tracked rewrites and three files nobody tracks;
 - `usual`:
   this repository's tracked tree at the branch's HEAD,
   33,994 paths and 878,333,266 bytes,
   extracted from a `git archive` and committed fresh,
-  its `filter=lfs` lines removed before anything was staged so
-  every byte is a byte a clone copies;
+  its `filter=lfs` lines removed before anything was staged so every byte is a byte a clone copies;
   measured at 3,
   250,
   500,
   1,000,
   2,000 and 4,249 rewritten tracked paths,
   with three untracked files throughout,
-  and two paths never rewritten because the wrapper reads one and the other
-  would move the fence's answers:
+  and two paths never rewritten because the wrapper reads one and the other would move the fence's answers:
   `.gitattributes` and `monochromatic-git-policy-cli.config.jsonc`.
 
 The first four shapes' content is a contiguous slice of one 1 MiB block of random bytes,
-at a different offset in each
-file:
+at a different offset in each file:
 distinct files with high entropy,
 but Git stores them as deltas of one base,
-so their inflate is cheaper than a
-real source tree's.
+so their inflate is cheaper than a real source tree's.
 The three `r`-shapes exist for that reason,
 and where the two disagree this page says which it used:
 on the 260 MB dirty shape the slice content gave 2.060 times the checkout's time and the random content 2.094,
@@ -222,12 +211,10 @@ two blocks of four rounds with the second block's rows reversed
    with no wrapper and no `-c` on its search path.
 
 Each round's worktrees were removed outside the timed window,
-and every wrapper arm's add record named the route it
-took (`a partial clone` or `clones`).
+and every wrapper arm's add record named the route it took (`a partial clone` or `clones`).
 Every worktree every arm made passed `git status --porcelain` empty,
 `HEAD` equal to its source's,
-and `diff --recursive --no-dereference --exclude=.git` against the plain arm's worktree of
-its own round empty,
+and `diff --recursive --no-dereference --exclude=.git` against the plain arm's worktree of its own round empty,
 in every counted round of every shape on every file system.
 
 ## The spread, measured first
@@ -256,8 +243,7 @@ A difference inside those ranges is read as no difference.
 
 The one configuration value the first shapes' `decide` arm left out,
 `core.lockfilePid=true`,
-was measured rather than
-assumed:
+was measured rather than assumed:
 the same words with and without it,
 8 rounds,
 gave a median of **1.038** (0.768 to 1.151),
@@ -268,8 +254,7 @@ inside the spread
 
 Ratios are `clone` over `decide` and `clone` over `plain`,
 in the same round,
-median with its range and the counted
-rounds at or below 1.0.
+median with its range and the counted rounds at or below 1.0.
 
 ### A source with changes, the whole-tree limit
 
@@ -322,11 +307,9 @@ rounds at or below 1.0.
 
 The copy loses every counted round at 26 MB and at 260 MB,
 and wins every counted round on this repository's tree,
-which
-sits 116,333,266 bytes above the pin.
+which sits 116,333,266 bytes above the pin.
 That is the bracket the value was already pinned in,
-so the deciding comparison
-does not move it:
+so the deciding comparison does not move it:
 every measured size below 762,000,000 loses and the one measured size above it wins.
 
 ### A clean source, the mean edge
@@ -377,12 +360,10 @@ The XFS edge moves to the smallest whole number above the last mean the copy los
 The cost this pins is named beside the value and here:
 a clean tree of 33,994 paths averaging 25,838 bytes a file,
 which is this repository's own tree,
-would now be declined although the same tree with three changed paths measured
-**0.910** of the checkout above.
+would now be declined although the same tree with three changed paths measured **0.910** of the checkout above.
 The mean is a blunt scalar:
 two trees with nearly the same mean,
-25,838 with 33,994
-paths and 26,000 with 10,002,
+25,838 with 33,994 paths and 26,000 with 10,002,
 give opposite verdicts,
 and no single mean places both.
 
@@ -390,8 +371,7 @@ and no single mean places both.
 
 btrfs takes neither size limit today,
 and the deciding comparison moved nothing there:
-on btrfs the parallel checkout
-buys nothing at all on the small shapes,
+on btrfs the parallel checkout buys nothing at all on the small shapes,
 so the checkout a declined add runs is plain Git's checkout
 (`decide` over `plain`:
 1.026 on `small2600`,
@@ -448,10 +428,8 @@ but the round of 2026-11-24
 (`doc/planning/cli-git-clone-rung-dirty-shapes-on-btrfs-measured.md`) measured the same comparison on the same shapes and
 found the copy quicker:
 0.73 at 26 MB and 0.24 on the clean twin.
-Two rounds of the same comparison disagree by a factor
-of about 1.8 on that shape,
-and the plain arm's own time is where they part (581.8 ms here for 10,002 files against
-889 ms there on four vCPUs).
+Two rounds of the same comparison disagree by a factor of about 1.8 on that shape,
+and the plain arm's own time is where they part (581.8 ms here for 10,002 files against 889 ms there on four vCPUs).
 This round does not re-decide an owner's answer on one contradictory reading,
 so the btrfs exemptions stay as they are,
 and the disagreement is named as the open point below.
@@ -531,8 +509,7 @@ The whole-tree limit holds here too:
 and 0.601 on this repository's tree.
 The mean edge moves:
 the copy lost every counted round at 2,600 (1.769) and at 8,000 (1.595),
-and at 26,000 it was not
-told apart from parity (0.779,
+and at 26,000 it was not told apart from parity (0.779,
 4 of 8),
 so ZFS's edge is the smallest whole number above 8,000,
 which is 8,001.
@@ -638,16 +615,14 @@ and the copy still took 0.88 to 0.96 of the checkout at 1,000,
 2,000 and 4,249 changed paths.
 The quarter the code keeps on ZFS,
 8,498 changed paths,
-is the value ZFS stood at before this round and the round did not
-change it;
+is the value ZFS stood at before this round and the round did not change it;
 the span from 4,250 to 8,498 changed paths was not measured.
 
 Between the round's two XFS states separated by 997 changed paths,
 the copy paid about half a millisecond for each,
 while the checkout it is judged against grows with the filesystem's own speed.
 On XFS and on btrfs the old cut of a quarter let a tree with 1,000 changed paths through,
-where the copy lost every
-counted round,
+where the copy lost every counted round,
 so those filesystems take a hundredth of the tracked paths and never fewer than 500 changed paths:
 the last counted count the copy did not clearly lose at,
 500,
@@ -662,8 +637,7 @@ The floor exists because a share alone would decline a tree of few paths and man
 where the copy wins:
 
 - a 500-path tree with three changed paths would have a cut of five without the floor,
-  so the floor is what keeps it
-  cloning,
+  so the floor is what keeps it cloning,
   and the round of 2026-12-01 measured why that matters:
   twenty files of 8,000,000 bytes with nothing changed
   copied at 0.208 of plain Git's checkout (`doc/planning/cli-git-clone-rung-shapes-on-xfs-measured.md`).
@@ -674,22 +648,19 @@ where the copy wins:
   762,000,000 bytes:
   unchanged.**
   Every measured size below it lost to the deciding checkout on XFS (2.486 at 26,002,607 bytes,
-  2.060 at 260,026,007 and
-  2.094 on the random-content twin) and on ZFS (1.933 and 1.418),
+  2.060 at 260,026,007 and 2.094 on the random-content twin) and on ZFS (1.933 and 1.418),
   and the one measured size above it won on both
   (0.910 and 0.601).
   The ground moved from plain Git's ratio,
   where the copy won at both small sizes,
-  to the deciding
-  comparison's,
+  to the deciding comparison's,
   where it loses at both,
   and the placement of the pin is the same either way.
 - **The mean edge:
   ZFS 2,600 to 8,001,
   and a filesystem nobody measured 2,600 to 26,001.**
   A clean tree copied 1.769 times the checkout's time at ZFS's old edge and 2.119 at XFS's,
-  and 1.595 and 2.092 at
-  8,000,
+  and 1.595 and 2.092 at 8,000,
   so the edges sit above those losses;
   XFS's own last loss was at 26,000,
   hence 26,001 there.
@@ -720,8 +691,7 @@ where the copy wins:
   with **more than a hundredth of its tracked paths changed
   and more than 500**:
   newly declined to Git's own checkout,
-  where the copy took 1.151 to 1.236 times its time above
-  1,000 changed paths.
+  where the copy took 1.151 to 1.236 times its time above 1,000 changed paths.
   On this repository's tree that is 501 changed paths or more (a hundredth of 33,994 is 339,
   so the floor of 500 is the cut),
   where before the clone ran up to 8,498.
@@ -741,13 +711,11 @@ where the copy wins:
   newly declined (before:
   cloned from 2,600 bytes a file up).
 - A **clean** source on XFS,
-  overlayfs or any filesystem nobody measured whose files average **26,000 bytes a file or
-  less**:
+  overlayfs or any filesystem nobody measured whose files average **26,000 bytes a file or less**:
   newly declined (before:
   cloned from 2,600 bytes a file up).
   This repository's own clean tree averages 25,838 bytes a file,
-  so a clean add of it is now declined although the
-  same tree with three changed paths measured 0.910 of the checkout.
+  so a clean add of it is now declined although the same tree with three changed paths measured 0.910 of the checkout.
   That is the cost of the edge,
   stated above.
 - A **clean** source with a mean above its filesystem's new edge:
@@ -758,10 +726,8 @@ where the copy wins:
 
 - **The btrfs disagreement.**
   Two rounds of the same comparison part by about 1.8 on the 26 MB shape.
-  Something differs
-  between the two machines or fixtures that this round did not isolate:
-  the plain arm's time for 10,002 files is
-  581.8 ms here and 889 ms there,
+  Something differs between the two machines or fixtures that this round did not isolate:
+  the plain arm's time for 10,002 files is 581.8 ms here and 889 ms there,
   on four vCPUs.
 - **A second shape for every mean.**
   The XFS edge of 26,001 rests on one tree of 10,002 paths at three means,
@@ -791,24 +757,20 @@ this page carries what it takes):
 - `keep/records/facts.txt`:
   the shape bytes and paths,
   the fixtures' status entries,
-  the ZFS pool's properties and the
-  module's version;
+  the ZFS pool's properties and the module's version;
 - `keep/setup-facts.log` and `keep/setup-facts-zfs.log`:
   the XFS and btrfs images,
   their mount lines,
-  reflink proofs and
-  the ZFS pool's creation;
+  reflink proofs and the ZFS pool's creation;
 - `keep/records/measure-<fs>-<shape>.tsv`:
   every arm's wall time per round,
   exit status,
   route and verification,
   and the per-round `diff` of every worktree against the plain arm's;
 - `keep/records/spread-xfs-clean2600.tsv`,
-  `keep/records/spread-zfs-clean2600.tsv` and
-  `keep/records/spreadlock-xfs-rclean8000.tsv`:
+  `keep/records/spread-zfs-clean2600.tsv` and `keep/records/spreadlock-xfs-rclean8000.tsv`:
   the deciding comparison against itself,
-  and with and without
-  `core.lockfilePid`;
+  and with and without `core.lockfilePid`;
 - `keep/records/declined-add-execve.txt`:
   the `execve` of one real declined add's children;
 - `keep/build-clone.log` (inside `keep/guest-build-clone-run.log`):
@@ -827,9 +789,7 @@ this page carries what it takes):
   and the fix above.
 
 Three runs failed and are kept as they failed:
-the first `small2600` run (a relative destination from the wrong working
-directory,
+the first `small2600` run (a relative destination from the wrong working directory,
 exit 128),
 the first ZFS spread (its fixture did not exist yet),
-and the btrfs 8,498-changed run (the
-fixture's config file rewritten by the round's own change generator).
+and the btrfs 8,498-changed run (the fixture's config file rewritten by the round's own change generator).

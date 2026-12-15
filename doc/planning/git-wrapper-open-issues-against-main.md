@@ -2,8 +2,7 @@
 
 What:
 the open GitHub issues that name the Git wrapper,
-checked against the code at
-`cf63cacad8`,
+checked against the code at `cf63cacad8`,
 and which of them still hold.
 
 Why:
@@ -31,11 +30,9 @@ Two mechanical passes ran over all 427:
  and 79 of those still have their quoted line in the tree somewhere while 149 do not.
 
 Those passes only say where to look.
-Every issue classified in the sections below was then read in full and checked by reading the
-code it names,
+Every issue classified in the sections below was then read in full and checked by reading the code it names,
 or by running the wrapper.
-Issues whose named module is gone but whose behaviour is not were marked
-"not as filed" rather than fixed or closed.
+Issues whose named module is gone but whose behaviour is not were marked "not as filed" rather than fixed or closed.
 
 ## Fixes made on this branch
 
@@ -62,14 +59,12 @@ Issues whose named module is gone but whose behaviour is not were marked
  and pins the refusal,
   the shared status and the unchanged commit count.
  Green:
-  `monochromatic-git-policy-cli::native_binary
- commit::an_amend_replaces_the_head_and_an_empty_commit_needs_its_flag`.
+  `monochromatic-git-policy-cli::native_binary commit::an_amend_replaces_the_head_and_an_empty_commit_needs_its_flag`.
 
 ## Already fixed on `main`
 
 - `#1757`:
-  `914edf657c` (git-policy/cli) and `cde7ee971e` (monochromatic-lint) moved the tasks to
- `cargo nextest run`;
+  `914edf657c` (git-policy/cli) and `cde7ee971e` (monochromatic-lint) moved the tasks to `cargo nextest run`;
   `rg 'cargo test' package --glob 'mise.toml' --glob '*.mjs'` now finds no test invocation,
  so the ide and wg-quicker-exempt rows are covered too.
 - `#1804`:
@@ -80,8 +75,7 @@ Issues whose named module is gone but whose behaviour is not were marked
  and `src/native/push/push_stacking_tests.rs` plus `src/native/binary/binary_push_stacking_tests.rs` cover it.
 - `#6261`:
   the crate's modules already sit in subsystem directories:
-  33 folders under
- `package/git-policy/cli/src/native`,
+  33 folders under `package/git-policy/cli/src/native`,
   one `mod.rs` each.
 - `#4504`:
   `adb421fabf` (`fix(git-policy-cli): keep an open batch when a Git question about its branch fails`).
@@ -102,8 +96,7 @@ Issues whose named module is gone but whose behaviour is not were marked
   the guard exists and fired on this session:
  an `/usr/bin/git commit --message ...` in a disposable repository was blocked with
  "this command calls Git through an absolute path to the real Git binary,
-  which skips the Git wrapper this
- repository installs on PATH".
+  which skips the Git wrapper this repository installs on PATH".
 
 ## Claims that no longer hold
 
@@ -118,12 +111,10 @@ Issues whose named module is gone but whose behaviour is not were marked
  The Rust and the incumbent agree,
  and `src/native/lock/index_lock_holders_tests.rs:33` pins it.
  A real divergence in the other direction could be filed instead:
-  `BigInt("+5")` is `5n` while the port returns
- `None`.
+  `BigInt("+5")` is `5n` while the port returns `None`.
 - `#5974`:
   `management` holds no landing lock at all today.
- Neither `OwnerLock` nor `hold_landing_lock` appears anywhere under
- `package/git-policy/cli/src/native/invocation/`,
+ Neither `OwnerLock` nor `hold_landing_lock` appears anywhere under `package/git-policy/cli/src/native/invocation/`,
  and the comment the issue quotes is gone.
 - `#2107`:
   `encode_last_pushed_record`,
@@ -145,14 +136,10 @@ Issues whose named module is gone but whose behaviour is not were marked
  and a name holding a line feed gave a report the capture split at every line feed,
  which moved every path after it.
  Measured with the built wrapper in throwaway repositories before the fix:
- a directory whose name is not UTF-8 failed its commit with
- "Git returned non-UTF-8 output.",
- and one whose name holds a line feed failed with
- "repository root is unreadable:
+ a directory whose name is not UTF-8 failed its commit with "Git returned non-UTF-8 output.",
+ and one whose name holds a line feed failed with "repository root is unreadable:
  No such file or directory (os error 2)".
- With `CLI_GIT_IN_PROCESS_READS=off`
- the first failed on a Git directory spelled with
- U+FFFD in place of the byte,
+ With `CLI_GIT_IN_PROCESS_READS=off` the first failed on a Git directory spelled with U+FFFD in place of the byte,
  and the second was refused by the identity reader.
  Branch `fix/git-policy-cli-layout-paths-keep-their-bytes` makes the layout the bytes Git printed,
  reads the report as bytes,
@@ -178,13 +165,11 @@ Issues whose named module is gone but whose behaviour is not were marked
  which is when it holds a line feed or begins with a double quote or a hash,
  and every other pathname stays the plain bytes it was.
  Git 2.56.0 reads that form:
- `odb/source-files.c:247` hands the file's contents to
- `parse_alternates(buf.buf, '\n', source->path, out)`,
+ `odb/source-files.c:247` hands the file's contents to `parse_alternates(buf.buf, '\n', source->path, out)`,
  `odb.c:154` sends a line that begins with a double quote through `unquote_c_style`
  and falls back to the unquoted reading when the quoting is broken,
  `quote.c:386` is that unquoting,
- which turns `\n` into a line feed (`quote.c:414`)
- and keeps `\"` and `\\` as themselves (`quote.c:419`).
+ which turns `\n` into a line feed (`quote.c:414`) and keeps `\"` and `\\` as themselves (`quote.c:419`).
  The environment variable was not needed:
  the file carries the quoting that the parser already reads.
  The same class of defect is closed beside it,
@@ -217,8 +202,7 @@ Issues whose named module is gone but whose behaviour is not were marked
  which is a refusal that sends those reads to Git and never a path with the wrong bytes.
 - `#6005`:
   `index_writer_coordination.rs` and `transaction_lease.rs` are gone,
- and no lossy-write against a strict `Path::to_str` compare survives in
- `src/native/lock/` or `src/native/landing/`.
+ and no lossy-write against a strict `Path::to_str` compare survives in `src/native/lock/` or `src/native/landing/`.
  The lease inheritance code moved with the landing redesign,
  so this needs a fresh audit rather than a close.
 - `#1135`,
@@ -252,19 +236,16 @@ Issues whose named module is gone but whose behaviour is not were marked
 ## Still true, and left in another agent's folder
 
 - `#4487` (folder `push/`):
-  `run_git_bytes` still writes every byte of standard input before
- `wait_with_output` reads standard output,
+  `run_git_bytes` still writes every byte of standard input before `wait_with_output` reads standard output,
  at `src/native/push/manual_push_range.rs:104` to `:108`,
  so a batch check whose output fills the pipe deadlocks the guard.
  This is the "nothing should ever wait forever" class and deserves the push agent's attention.
 - `#4489` (folder `merge/`):
-  `index_holds_the_merge` still looks each changed path up with a nested loop over the
- staged records,
+  `index_holds_the_merge` still looks each changed path up with a nested loop over the staged records,
   at `src/native/merge/merge_isolation_recovery_steps.rs:135` to `:140`.
 - `#4490` (folder `merge/`):
   not verified beyond the surviving quote;
-  `is_ignorable` still does not treat
- `--no-summary` as a `--no-stat` synonym.
+  `is_ignorable` still does not treat `--no-summary` as a `--no-stat` synonym.
 - `#4537`,
   `#6006` (folder `worktree_copying/`):
   not verified.
@@ -288,8 +269,7 @@ Issues whose named module is gone but whose behaviour is not were marked
   and every object of the configuration document passes through it.
 - `#2135`:
   four suites still hold `expect(true).toBe(true)`,
-  one of them this crate's
- `package/git-policy/cli/e2e/process-fixture.unit.test.ts:36`.
+  one of them this crate's `package/git-policy/cli/e2e/process-fixture.unit.test.ts:36`.
 - `#2108`:
   two `pub fn quote` remain,
  `src/native/foundation/json_record.rs:316` through serde and
@@ -322,8 +302,7 @@ Issues whose named module is gone but whose behaviour is not were marked
  which is where `libghostty-vt-sys` keeps the vendored Ghostty clone the issue reports.
  Three controls ran against the same debug binary:
  a clean linked worktree forwarded the same command and exited 0;
- a dirty linked worktree was refused with "rejected because this worktree has uncommitted changes to tracked
- files",
+ a dirty linked worktree was refused with "rejected because this worktree has uncommitted changes to tracked files",
   which is the message the issue quotes;
  and the documented hatch,
   `restore --no-enforce-worktree`,
@@ -334,8 +313,7 @@ Issues whose named module is gone but whose behaviour is not were marked
   so the build stays broken.
  Recommendation:
   add the cargo build directory (from `CARGO_BUILD_DIR`,
-  else `CARGO_TARGET_DIR`) to
- `default_allowed_worktree_dirs`,
+  else `CARGO_TARGET_DIR`) to `default_allowed_worktree_dirs`,
   beside uv and mise,
  and state the exemption's limit in that function's doc.
  This widens an exemption that protects data,
@@ -347,22 +325,18 @@ Issues whose named module is gone but whose behaviour is not were marked
   not a patch:
   no wrapper can notice its own absence.
  Recommendation:
-  have the launcher that builds a child environment verify the resolved `git` and fail loudly or
- restore the directory,
-  and keep a wrapper-side `doctor` check that answers whether policy is active for a
- repository.
+  have the launcher that builds a child environment verify the resolved `git` and fail loudly or restore the directory,
+  and keep a wrapper-side `doctor` check that answers whether policy is active for a repository.
 - `#2108`:
   needs one sentence saying which side owns the contract;
  Recommendation:
   the fixture-side one,
-  because Rust `&str` cannot hold a lone surrogate and `JSON.stringify`
- escapes one,
+  because Rust `&str` cannot hold a lone surrogate and `JSON.stringify` escapes one,
   and the release side keeps serde.
 - `#1698`,
   `#1911`,
   `#3796` and the module-doc family below:
-  one decision about how a stale citation is retired
- at scale,
+  one decision about how a stale citation is retired at scale,
   because each issue is a separate edit and they share one cause.
 - `#428`,
   `#492`,
@@ -372,8 +346,7 @@ Issues whose named module is gone but whose behaviour is not were marked
   feature or scope questions,
   unchanged by this check.
  `#358` (publish the npm package) may be moot:
-  the TypeScript wrapper and its package surface were deleted in
- `642b6d72cb`.
+  the TypeScript wrapper and its package surface were deleted in `642b6d72cb`.
 
 ## Module-doc and decision-doc citations (one family, still true)
 
@@ -385,15 +358,13 @@ They are still true by construction,
 and three samples were checked line by line:
 
 - `#4500`:
-  `src/native/policy/policy_root_context.rs:10` still names
- `package/git-policy/repository/src/index.ts`,
+  `src/native/policy/policy_root_context.rs:10` still names `package/git-policy/repository/src/index.ts`,
   which does not exist.
 - `#4499`:
   `src/native/policy/policy_registry_tests.rs:45` to `:51` still lists nine removed TypeScript files as
  the sources of the registry defaults.
 - `#4494`:
-  `src/native/dependent_version/dependent_version_policy.rs:18` still cites
- `dependent-version-bump-policy.ts:178-235`.
+  `src/native/dependent_version/dependent_version_policy.rs:18` still cites `dependent-version-bump-policy.ts:178-235`.
 
 They need the one decision named above:
 delete the citation and state the behaviour in the module's own words,
@@ -483,17 +454,13 @@ with counts:
  868 passed,
   4 aborted,
   3945 not run after the fail-fast stop.
- Every abort is the crate's own 120 second stuck-test watchdog (`RUN_LIMIT` in
- `src/native/testing/test_support.rs`),
+ Every abort is the crate's own 120 second stuck-test watchdog (`RUN_LIMIT` in `src/native/testing/test_support.rs`),
  and the four tests are in files this branch does not touch:
  `config::config_fsync` (two),
-  `conflict::discarded_prune` (one) and
- `foundation::earlier_log_lines_added_to_current_log` (one).
+  `conflict::discarded_prune` (one) and `foundation::earlier_log_lines_added_to_current_log` (one).
  They abort alone as well,
-  on a host whose load average was 132.80 with 5228 tasks while three other sessions
- ran their own nextest jobs,
-  and the wrapper's own log shows `git index-pack` making no sign of work for 50
- seconds.
+  on a host whose load average was 132.80 with 5228 tasks while three other sessions ran their own nextest jobs,
+  and the wrapper's own log shows `git index-pack` making no sign of work for 50 seconds.
  That is contention,
   measured rather than assumed,
   and it is not evidence about this branch;
@@ -535,8 +502,7 @@ Issues #661,
 #662,
 #675,
 #676,
-#677 and #678 lie inside the same numbering block but are not
-duplication campaigns;
+#677 and #678 lie inside the same numbering block but are not duplication campaigns;
 #661 and #662 were read and are listed,
 #675,
 #676,
@@ -548,15 +514,13 @@ and they are the reason a missing path is not a missing defect:
 - `592d78b143` dropped the `module`,
   `rust-module`,
   `dev-script`,
-  `desktop-app` and other category
- directories,
+  `desktop-app` and other category directories,
  so `package/module/logger` is now `package/logger/core`,
  `package/dev-script/file-enforcer` is `package/file-enforcer/cli`,
  `package/cli/mvm` is `package/mvm/cli`,
  and the fork sidecars are `package/upstream-fork/<fork>.fuzz`.
 - `642b6d72cb` deleted the TypeScript Git policy wrapper,
- so every `package/git-policy/cli/src/**/*.ts` citation in this group now names Rust under
- `src/native/`,
+ so every `package/git-policy/cli/src/**/*.ts` citation in this group now names Rust under `src/native/`,
  and `e7b5130459` deleted the TypeScript file-enforcer with `file-enforcer.config.ts`,
  while `5bc05682ec` deleted the five linter packages `monochromatic-lint` replaces.
 
@@ -593,8 +557,7 @@ and they are the reason a missing path is not a missing defect:
 - `#616`:
  still true.
  The vendored snapshot is at `package/upstream-fork/conf.fuzz/upstream-conf/index.ts`,
- both generated corpora are at
- `package/upstream-fork/deepmerge-ts.fuzz/src/type-soundness.generated.ts` and
+ both generated corpora are at `package/upstream-fork/deepmerge-ts.fuzz/src/type-soundness.generated.ts` and
  `declared-type-soundness.generated.ts`,
  and the archived scripts are still under `doc/handover/`.
  A marker-based classification step is a documentation and review change,
@@ -663,8 +626,7 @@ and they are the reason a missing path is not a missing defect:
  The config and message helpers are unchanged work.
 - `#625`:
  still true.
- Silent catches survive at
- `package/claude-code-plugin/source/src/handler/claude-spawn/hook-session-start.ts:148`,
+ Silent catches survive at `package/claude-code-plugin/source/src/handler/claude-spawn/hook-session-start.ts:148`,
  `:180` and `:296`,
  and the pi side still has its own decomposed copy under `package/pi-plugin/spawn/src/state.ts`.
  Adding the logging is three small edits;
@@ -672,10 +634,8 @@ and they are the reason a missing path is not a missing defect:
 - `#630`:
  still true.
  The shared base line is still generated independently at
- `package/git-policy/cli/e2e/scenario-subsumption-fixture.ts:126` and
- `scenario-shared-file-fixture.ts:214`,
- and the rename projections still disagree between
- `changeIds` at `commit-shape-trace-fixture.ts:605` and
+ `package/git-policy/cli/e2e/scenario-subsumption-fixture.ts:126` and `scenario-shared-file-fixture.ts:214`,
+ and the rename projections still disagree between `changeIds` at `commit-shape-trace-fixture.ts:605` and
  `selectedPaths` at `trace-replay-fixture.ts:243`.
  Deciding the rename order is small;
  sharing the arrangement is not.
@@ -683,22 +643,18 @@ and they are the reason a missing path is not a missing defect:
  gone.
  The file it names,
   `file-enforcer.config.ts`,
-  was deleted in
- `e7b5130459 feat(*): delete the TypeScript file-enforcer and file-enforcer.config.ts`.
+  was deleted in `e7b5130459 feat(*): delete the TypeScript file-enforcer and file-enforcer.config.ts`.
  What replaced it is `file-enforcer.config.jsonc` at the root,
  with the implementation under `package/file-enforcer/{cli,core,core-rust}`.
 - `#634`:
  gone.
  The crate it asks `monochromatic-lint` to consume,
   `rust-linter-core`,
-  was deleted in
- `5bc05682ec chore(*): delete the five linter packages monochromatic-lint replaces`,
+  was deleted in `5bc05682ec chore(*): delete the five linter packages monochromatic-lint replaces`,
  so there is no second span implementation to share with.
- `line_starts` at `package/linter/monochromatic-lint/src/rust_source.rs:50` is now that crate's
- only copy,
+ `line_starts` at `package/linter/monochromatic-lint/src/rust_source.rs:50` is now that crate's only copy,
  and the `end_line()` defect is gone with it:
-  no `end_line` or `end_column` exists under
- `package/linter/monochromatic-lint/src`.
+  no `end_line` or `end_column` exists under `package/linter/monochromatic-lint/src`.
 - `#635`:
  gone.
  `package/linter/rust` was deleted in
@@ -709,16 +665,14 @@ and they are the reason a missing path is not a missing defect:
 - `#636`:
  still true.
  `function isAbortError` is still written twice,
- at `package/search-fetch/core/src/client-http.ts:341` and
- `package/search-fetch/core/src/exa-http.ts:324`,
+ at `package/search-fetch/core/src/client-http.ts:341` and `package/search-fetch/core/src/exa-http.ts:324`,
  inside two complete JSON transports.
  The leaf helpers are a small move;
   the shared transport is not.
 - `#637`:
  still true.
  The two Electron main processes are still separate files,
- `package/electron-infra/app-counter/src/main.ts` and
- `package/file-manager/variant-electron/src/main.ts`,
+ `package/electron-infra/app-counter/src/main.ts` and `package/file-manager/variant-electron/src/main.ts`,
  and neither the lifecycle nor the Wayland switch list moved into `package/electron-infra`.
  Moving the Wayland switch list is small;
   the lifecycle framework is not.
@@ -731,8 +685,7 @@ and they are the reason a missing path is not a missing defect:
  One `ensureLoadedAndPlay` is a small change.
 - `#639`:
  still true.
- `renderOptionalComplement` is still copied at
- `package/i18n-compose/core/src/locale/ca/render-sentence-helpers.ts:83`,
+ `renderOptionalComplement` is still copied at `package/i18n-compose/core/src/locale/ca/render-sentence-helpers.ts:83`,
  `locale/en/render-sentence-helpers.ts:86` and `locale/zh/render-sentence.ts:72`,
  and `nounPlural` is still copied at `locale/ca/render-np.ts:32` and `locale/en/render-np.ts:31`,
  where the Catalan fallback still appends an English `s`.
@@ -743,23 +696,20 @@ and they are the reason a missing path is not a missing defect:
   one item left.
  `propertyValue`,
   `classifyArrayValue`,
-  `defaultLibraryDeclaration` and `inspectActual` each exist
- once now,
+  `defaultLibraryDeclaration` and `inspectActual` each exist once now,
  at `effect-result-reach.ts`,
   `readonly-collection-classification.ts`,
  `readonly-collection-suggestions.ts` and `effect-unresolved-capture.ts` under
  `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/`,
  so the four divergences the issue names are gone.
  `oxlintOffset` is still copied three times,
-  at
- `semantic-location.ts`,
+  at `semantic-location.ts`,
   `overload-consistency.ts` and `readonly-suggestions.ts` in that folder,
  which is a small extraction.
 - `#641`:
  still true.
  `unwrapExpression` is still three copies,
-  at
- `package/oxlint-plugin/no-restricted-syntax/src/rule/no-array-callback-reference.arity.ts:62`,
+  at `package/oxlint-plugin/no-restricted-syntax/src/rule/no-array-callback-reference.arity.ts:62`,
  `no-array-callback-reference.ts:130` and `no-immediate-mutation.syntax.ts:108`;
  `isTsdocBlock` is still two,
   at `package/oxlint-plugin/stylistic/src/rule/require-asterisk-prefix.ts:89`
@@ -783,8 +733,7 @@ and they are the reason a missing path is not a missing defect:
 - `#643`:
  still true.
  Three runtime-directory helpers remain,
-  at
- `package/wg/cli-quicker/src/opensnitch-operation.ts:80`,
+  at `package/wg/cli-quicker/src/opensnitch-operation.ts:80`,
  `tunnel-bypass-operation-lock.ts:18` and `tunnel-bypass-state.ts:150`,
  and the desired and installed identities still compute the same key,
  at `tunnel-bypass-route-owned.ts:114` and `:155`.
@@ -796,8 +745,7 @@ and they are the reason a missing path is not a missing defect:
   `run` at `package/vm-builder/cli/src/import.ts:98`,
  `build-and-import.ts:141` and `sign-and-push.ts:63`,
  and the chown drift is live,
-  `process.env.USER ?? 'user'` at `import.ts:278` against the
- `CURRENT_USER` constant at `build-and-import.ts:114`.
+  `process.env.USER ?? 'user'` at `import.ts:278` against the `CURRENT_USER` constant at `build-and-import.ts:114`.
  The glob,
   atomic-write and tracked-glob halves are gone with the TypeScript file-enforcer
  (`e7b5130459`).
@@ -807,8 +755,7 @@ and they are the reason a missing path is not a missing defect:
  `isValidVmName` is character-identical at `package/mvm/cli/src/config.ts:145` and
  `package/vmsync/cli/src/config.ts:145`,
  and `validateName` at `:171` in both.
- `hetznerClone` at `package/mvm/cli/src/backend/hetzner/lifecycle.ts:428` still validates only the
- destination.
+ `hetznerClone` at `package/mvm/cli/src/backend/hetzner/lifecycle.ts:428` still validates only the destination.
  Validating the source name is small;
  sharing the skeleton is not.
 - `#646`:
@@ -838,11 +785,9 @@ and they are the reason a missing path is not a missing defect:
  Importing the four helpers is small.
 - `#648`:
  still true.
- `jsonResponse` is still identical at `package/done/app/src/server/api/tasks.ts:52` and
- `timer.ts:38`,
+ `jsonResponse` is still identical at `package/done/app/src/server/api/tasks.ts:52` and `timer.ts:38`,
  and `toSearchTask` is still defined twice in one file,
-  at
- `package/done/app/src/lib/db/tasks-queries.ts:204` and `:232`.
+  at `package/done/app/src/lib/db/tasks-queries.ts:204` and `:232`.
  Deleting the duplicate mapper is small.
 - `#649`:
  still true.
@@ -850,39 +795,31 @@ and they are the reason a missing path is not a missing defect:
   `deriveQuestionId` and `renderOption` are still parallel in
  `package/ssg/aquati.cat/src/component/question-checkbox.ts:162`,
   `:119`,
-  `:203` and
- `question-radio.ts:160`,
+  `:203` and `question-radio.ts:160`,
   `:117`,
   `:201`,
  `langPage` at `src/page/lang.ts:34` and `tagPage` at `src/page/tag.ts:41` are still the same page,
- and `lightTokenDecls` at `src/style/tokens.ts:27` and `darkTokenDecls` at `:70` are still
- unenforced parallel maps.
+ and `lightTokenDecls` at `src/style/tokens.ts:27` and `darkTokenDecls` at `:70` are still unenforced parallel maps.
  Merging the two token maps behind one table is small.
 - `#650`:
  still true.
  `sumValues` is still two copies,
-  at
- `package/git-clone-size/cli/src/combine.ts:65` and
- `package/monorepo-task/core-exec/src/depends-strategy.ts:58`,
+  at `package/git-clone-size/cli/src/combine.ts:65` and `package/monorepo-task/core-exec/src/depends-strategy.ts:58`,
  and `formatPosition` is still two,
-  at
- `package/open-code-review-issue/cli/src/cli-output.ts:64` and `authority.ts:74`.
+  at `package/open-code-review-issue/cli/src/cli-output.ts:64` and `authority.ts:74`.
  Each item is a small move,
   which is why the issue asked for a per item decision.
 - `#651`:
  still true.
  `flushOnExit` is still written twice,
-  at `package/cloudflare-worker/rand/src/worker.ts:35` and
- `package/config/lfs-r2-worker/src/worker.ts:81`,
+  at `package/cloudflare-worker/rand/src/worker.ts:35` and `package/config/lfs-r2-worker/src/worker.ts:81`,
  and `which` is still written twice,
-  at `package/terminal-exec/cli/src/validate.ts:86` and
- `windows.ts:48`.
+  at `package/terminal-exec/cli/src/validate.ts:86` and `windows.ts:48`.
  The PATH lookup is a small move.
 - `#652`:
  still true in part.
  The JSONL parsers survive as separate policies,
-  for example
- `parseRecord` returning `UNPARSABLE` at
+  for example `parseRecord` returning `UNPARSABLE` at
  `package/claude-code-plugin/source/src/handler/stop-reminder/continuation-depth.ts:172`
  and `parseLine` at `package/git-policy/cli/e2e/jsonl-event-fixture.ts:93`.
  The Git LFS oid pair is no longer a pair of TypeScript files:
@@ -894,26 +831,21 @@ and they are the reason a missing path is not a missing defect:
 - `#653`:
  still true.
  `write` is still declared in four buffered sinks,
-  at
- `package/logger/core/src/sink/indexed-db.ts:294`,
+  at `package/logger/core/src/sink/indexed-db.ts:294`,
   `local-storage.ts:160`,
-  `opfs.ts:182` and
- `session-storage.ts:106`,
+  `opfs.ts:182` and `session-storage.ts:106`,
  and `handOffBatch` and `flush` are still paired at `indexed-db.ts:272`,
-  `:310` and
- `opfs.ts:159`,
+  `:310` and `opfs.ts:159`,
   `:198`.
  One buffered-sink helper is a contained change.
 - `#654`:
  still true.
  `fn event_time` is still two,
-  at
- `package/nested-wayland-session/cli/src/input.rs:80` and `dnd.rs:462`;
+  at `package/nested-wayland-session/cli/src/input.rs:80` and `dnd.rs:462`;
  `fn rgba` is still two,
   at `package/ide/app/src/native/render.rs:34` and `annotate.rs:170`;
  the language-server executable probe is still two,
-  at
- `package/ide/app/src/language/launch.rs:190` and `confine.rs:248`;
+  at `package/ide/app/src/language/launch.rs:190` and `confine.rs:248`;
  and `SLINT_MCP_PORT` is still handled separately in
  `package/music-player/desktop-app/src/main.rs` and `package/terminal/app/src/main.rs`.
  The event clock and the executable probe are small each.
@@ -927,18 +859,15 @@ and they are the reason a missing path is not a missing defect:
   before `7ac15b19b4` removed the rest of the source on 2026-10-19.
  The section `Issue 655 checked` in this file also records that
  the two survivors named here were removed by `8fd971ff72`.
- Still true are `envWrappedCursor` at
- `package/agent-harness-shared/terminal-title/src/command-wrappers.ts:48` beside
+ Still true are `envWrappedCursor` at `package/agent-harness-shared/terminal-title/src/command-wrappers.ts:48` beside
  `niceWrappedCursor` at `:88`,
  and the duplicated source-carrying visitors at
  `package/rolldown-plugin/import-attributes/src/scan-importer.ts:140` and `transform.ts:126`.
  Each survivor is a small extraction.
 - `#660`:
  still true.
- `createGate` is still identical at
- `package/upstream-fork/p-limit/src/test-support.ts:49`,
- `package/upstream-fork/p-map/src/test-support.ts:50` and
- `package/upstream-fork/p-memoize/src/test-support.ts:83`,
+ `createGate` is still identical at `package/upstream-fork/p-limit/src/test-support.ts:49`,
+ `package/upstream-fork/p-map/src/test-support.ts:50` and `package/upstream-fork/p-memoize/src/test-support.ts:83`,
  and the eight items are still undecided.
  The work is a decision per item,
   not a patch.
@@ -960,8 +889,7 @@ and they are the reason a missing path is not a missing defect:
  `const evicted: string[] = [];` at
  `package/upstream-fork/quick-lru.fuzz/src/coverage-driver.ts:30` is still written to and then
  discarded by `void evicted;` at `:317`,
- and `deleteIfExpired` still appears eight times in
- `package/upstream-fork/quick-lru/src/quick-lru-iteration.ts`.
+ and `deleteIfExpired` still appears eight times in `package/upstream-fork/quick-lru/src/quick-lru-iteration.ts`.
  Both are small,
   but each needs the decision the issue asks for.
 - `#665`:
@@ -1005,21 +933,18 @@ and they are the reason a missing path is not a missing defect:
 - `#672`:
  cannot tell,
   and the pair it names is now a single site.
- `stripAttrQuery` survives at
- `package/rolldown-plugin/import-attributes/src/patterns.ts`,
+ `stripAttrQuery` survives at `package/rolldown-plugin/import-attributes/src/patterns.ts`,
  but `modulePath` went with the TypeScript Git policy wrapper in `642b6d72cb`,
  and no `module_path` exists under `package/git-policy/cli/src/native`.
  Deciding this needs the owner's answer on whether one site plus a convention is worth a package.
 - `#673`:
  still true.
- The batch wrappers are still eight hand-written bodies in
- `package/forbidden-strings/core/src/regex/batch.rs`,
+ The batch wrappers are still eight hand-written bodies in `package/forbidden-strings/core/src/regex/batch.rs`,
  for example `is_match_batch_scalar` at `:221`,
   `is_match_batch_interleaved` at `:247`,
  `batch_inter_w` at `:296`,
   `batch_tight_w` at `:323`,
-  `batch_sheng` at `:351` and
- `batch_sheng2` at `:378`,
+  `batch_sheng` at `:351` and `batch_sheng2` at `:378`,
  with `is_match_batch_bucketed` at `:165` correctly left out of the family.
  The macro is a contained change.
 - `#679`:
@@ -1034,8 +959,7 @@ and they are the reason a missing path is not a missing defect:
  Adding the task and covering `doc/**` is the same work it was.
 - `#680`:
  still true as an index.
- `doc/audit/regex-necessity.md` and the harness under `doc/audit/regex-necessity/`
- are still in the tree,
+ `doc/audit/regex-necessity.md` and the harness under `doc/audit/regex-necessity/` are still in the tree,
  and it names no source of its own to check.
 - `#358`:
  gone.
@@ -1048,8 +972,7 @@ and they are the reason a missing path is not a missing defect:
 - `#573`:
  still true.
  The message still comes from the buffered sinks,
-  for example
- `sink verification failed` in `package/logger/core/src/sink/session-storage.ts`,
+  for example `sink verification failed` in `package/logger/core/src/sink/session-storage.ts`,
  `local-storage.ts`,
   `opfs.ts` and `indexed-db.ts`,
  and the logger's own `DECISIONS.md` records the verification step.
@@ -1065,10 +988,8 @@ and they are the reason a missing path is not a missing defect:
  still true in part.
  A note naming `642b6d72cb` was added beside the first excerpt,
  but `doc/troubleshooting/starship-cli-git-command-timeout.md` still says
- "The same identity reaches final forwarding at" the deleted
- `package/git-policy/cli/src/bin.ts:338-348`,
- and still names the deleted
- `package/git-policy/cli/src/read-only-forwarding.unit.test.ts` as the regression fixture.
+ "The same identity reaches final forwarding at" the deleted `package/git-policy/cli/src/bin.ts:338-348`,
+ and still names the deleted `package/git-policy/cli/src/read-only-forwarding.unit.test.ts` as the regression fixture.
  Relabelling two excerpts and naming the Rust test that inherited the guard is a small edit.
 
 ## What was run for this section
@@ -1083,8 +1004,7 @@ and they are the reason a missing path is not a missing defect:
  59 open in that block,
   plus the four named ones.
 - Every open body read in full.
-- Every "still true" line was checked with `rg` or `read` at the cited path on this branch at
- `b942a2f9dd`.
+- Every "still true" line was checked with `rg` or `read` at the cited path on this branch at `b942a2f9dd`.
 - `mise run //:format:monochromatic-lint -- doc/planning/git-wrapper-open-issues-against-main.md`:
  reformatted the file as shown here.
 - `mise run //:lint:monochromatic-lint -- doc/planning/git-wrapper-open-issues-against-main.md`:
@@ -1127,8 +1047,7 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
  `doc/decision/private-npm-registry.md` lines 165 to 168 name
  `package/git-policy/cli/src/policy-engine/apply-policy-patches.ts`,
   which `git log --follow` shows deleted 2026-10-13 in `642b6d72cb`,
-  and lines 178 to 188 name the root task
- `mise run //package/git-policy/repository:bump:dependents` and its runner
+  and lines 178 to 188 name the root task `mise run //package/git-policy/repository:bump:dependents` and its runner
  `package/git-policy/repository/src/bump-dependents.ts`,
   whose calling line `changeset:version` dropped in `d39c883c4d` and which `a2b56c548c` deleted with the package,
   both on 2026-10-13.
@@ -1200,15 +1119,13 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
  `doc/troubleshooting/cli-git-windows-nested-registry-acls.md` was rebuilt in `37d69e10e6`,
   one of the commits merge `5ac11cf09e` brought in on 2026-11-10.
   Its dated opening note names `642b6d72cb`,
-  the 112 files of `package/git-policy/cli/src/trust/` and the deleted
- `.github/workflows/cli-git-trust.yml`,
+  the 112 files of `package/git-policy/cli/src/trust/` and the deleted `.github/workflows/cli-git-trust.yml`,
   the retired command at `package/git-policy/cli/src/native/invocation/management.rs:71` and `:93`,
   and states that no registry ACL carrier is left in the tree.
   `Verified workarounds` and `What does not work` replaced the old headings,
   and the six numbered constraints of `Upstream filing decision` replaced the one-sentence status.
  Each of those citations was re-read here:
-  `management.rs:71` is `RetiredCommand::Trust => return "trust",` and `:93` is the signature of
- `retired_explanation`.
+  `management.rs:71` is `RetiredCommand::Trust => return "trust",` and `:93` is the signature of `retired_explanation`.
  `git show --name-status --format='' 642b6d72cb -- package/git-policy/cli/src/trust/` counts 112 deleted files,
   and the same commit deletes the workflow.
  `rg` finds `ensureRegistryRoot` and `TrustStorageError` in that record and in the 2026-10-07 cluster ledger under
@@ -1233,8 +1150,7 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
  The issue can be closed against `6de0037d96`.
  Two citations the rebuild left in that record were wrong,
   and both are corrected on this branch:
- `package/git-policy/cli/src/native/lfs_bounded_push` is
- `package/git-policy/cli/src/native/lfs/lfs_bounded_push.rs`,
+ `package/git-policy/cli/src/native/lfs_bounded_push` is `package/git-policy/cli/src/native/lfs/lfs_bounded_push.rs`,
   where `run_push` is declared at line 142,
   and `Reconcile and bounds` sits at `package/git-policy/cli/SPEC.md:6174`,
   not at the line the note gave.
@@ -1247,8 +1163,7 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
   its `Root cause` walks the chain to the read-only `.git/lfs` and the absent `tmp` subdirectory,
   and `Reading the observation as an unidentified boundary failure` now sits under `What does not work`,
   so the two records no longer disagree about whether the cause is known.
- `doc/troubleshooting/git-policy-wrapper-launcher-path.md` keeps a three-line pointer to it instead of a
-  second copy.
+ `doc/troubleshooting/git-policy-wrapper-launcher-path.md` keeps a three-line pointer to it instead of a second copy.
  The issue can be closed against `7d9121d810`.
  One citation in it was off:
   the excerpt it presents as `fn link_directory_entries` is at
@@ -1313,8 +1228,7 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
   read by `classify_effective_target` in the same file and by
  `package/git-policy/cli/src/native/policy/policy_linked_worktree.rs:126`,
   and the `trust`,
- `untrust` and `status` commands are retired commands in
- `package/git-policy/cli/src/native/invocation/management.rs`,
+ `untrust` and `status` commands are retired commands in `package/git-policy/cli/src/native/invocation/management.rs`,
   whose explanation says the wrapper reads its settings file as data and runs no repository-supplied code.
  No trust registry survives under `package/git-policy`:
  `package/git-policy/cli/src/trust/` was the last of it,
@@ -1330,8 +1244,7 @@ while 4103 and the three rebuilt records only needed a re-check against `main`.
  `bump-dependents`,
  `ensureRegistryRoot`,
  `ensurePrivateRegistryDirectory`,
- `TrustStorageError` and
- `AreAccessRulesProtected`.
+ `TrustStorageError` and `AreAccessRulesProtected`.
 - `git ls-files` and `git log --follow` for the three deleted paths,
   and `git log -S` for each of those names and for `bump:dependents`.
 - every backticked `package/`,

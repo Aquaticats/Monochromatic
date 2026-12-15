@@ -6,8 +6,7 @@ with a one-second foreground timeout.
 Grilling is complete.
 The user confirmed shared understanding on 2026-11-25T18:02:17-05:00
 and authorized implementation.
-The accepted contract is recorded in
-`doc/decision/claude-code-bash-blocking-timeout.md`.
+The accepted contract is recorded in `doc/decision/claude-code-bash-blocking-timeout.md`.
 
 State recorded 2026-11-25T18:00:40-05:00.
 
@@ -36,8 +35,7 @@ The `agent_id` field identifies native subagent calls.
 still applies the output-filter command rewrite to subagent calls.
 Only forced backgrounding excludes them.
 
-`package/claude-code-plugin/bash-output-filter/README.md`
-records the existing owner decision,
+`package/claude-code-plugin/bash-output-filter/README.md` records the existing owner decision,
 the opt-out,
 the subagent boundary,
 and the result-collection contract.
@@ -66,8 +64,7 @@ The hook can wrap a command in an output-filter pipeline before Claude Code exec
 The exact leading-sleep behavior therefore needs a real hooked-session probe before final acceptance;
 the original command text alone does not prove which native branch will run.
 
-The prior feature-flagged sleep block in
-`doc/troubleshooting/claude-code-foreground-sleep-block.md`
+The prior feature-flagged sleep block in `doc/troubleshooting/claude-code-foreground-sleep-block.md`
 is a different mechanism and is not evidence for this timeout design.
 
 ## Settled decisions
@@ -296,8 +293,7 @@ and is retracted after the user's correction.
 
 ## Native probe evidence
 
-Disposable hooks and session logs live under
-`/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/`
+Disposable hooks and session logs live under `/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -324,8 +320,7 @@ The final review calculated a later result arrival,
 so this evidence does not establish a one-second return.
 The task later exited 0.
 A retained copy of its output at
-`/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/wrapped-chained-sleep.output`
-contains `done`
+`/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/wrapped-chained-sleep.output` contains `done`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -390,8 +385,7 @@ only startup and resume received live event probes.
 
 Noninteractive text output did not display the warning and returned only `ok`.
 An interactive PTY session using a disposable HOME did display
-`SessionStart:startup says: Claude Code background tasks are disabled ...`
-with the full consequence and remedies.
+`SessionStart:startup says: Claude Code background tasks are disabled ...` with the full consequence and remedies.
 The evidence therefore supports interactive warning visibility and headless structured-hook output,
 not a claim that every output surface renders `systemMessage`.
 

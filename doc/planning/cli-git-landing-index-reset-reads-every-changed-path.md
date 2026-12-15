@@ -104,8 +104,7 @@ four passes a shape:
   and pays neither the proof nor a carry.
   The figure is recorded because a reader would otherwise read shape `a`'s gain as the whole of the change.
 - **What a plain `git status` reads after such a landing.**
-  An `strace` of `openat` counted 4,098 of the landed files opened by the next `git status`
-  in both arms,
+  An `strace` of `openat` counted 4,098 of the landed files opened by the next `git status` in both arms,
   so this page's earlier finding stands and this round claims nothing for `git status`:
   the landing installs the index with the live index's older times,
   and Git hashes every landed file either way.

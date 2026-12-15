@@ -276,8 +276,7 @@ added bytewise without carry.
    `gxhash64`,
    `gxhash128` read the low 4,
    8,
-   or 16 bytes of the final state as a little-endian integer
-  through a pointer cast (`mod.rs:15-20`,
+   or 16 bytes of the final state as a little-endian integer through a pointer cast (`mod.rs:15-20`,
    `:32-37`,
    `:49-54`).
 - The seed touches the state only after compression,
@@ -362,8 +361,7 @@ Used only when `1 <= n <= 16`:
    `Hasher` output never equals the one-shot functions,
    and splitting the same bytes across two `write` calls changes the result.
   Upstream documents this as intended (README "Consistency of Hashes When Using the `Hasher` Trait",
-   `README.md:45-46`)
-  and closed issue #127 on that basis.
+   `README.md:45-46`) and closed issue #127 on that basis.
 
 ### Stability promise
 
@@ -377,8 +375,7 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 - `scratchpad/gxhash/lab/src/owned.rs` implements the one-shot `gxhash64` and `gxhash128`
   from the description above for x86_64 and aarch64,
   with no raw pointers and no read past the slice.
-- `lab/src/bin/difftest.rs` compares it with `gxhash` 3.5.0 for every length from 0 to 2100
-  at offsets 0,
+- `lab/src/bin/difftest.rs` compares it with `gxhash` 3.5.0 for every length from 0 to 2100 at offsets 0,
    1,
    7,
    15,
@@ -435,8 +432,7 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
    reusing the `KEYS` table and the construction,
    is safest treated as derived,
    so the owned crate would ship the MIT notice
-   (for example `LICENSES/MIT.txt` with that copyright line)
-   next to the repository's `LGPL-3.0-or-later`,
+   (for example `LICENSES/MIT.txt` with that copyright line) next to the repository's `LGPL-3.0-or-later`,
    and credit ogxd and the DOI in its README.
   Citation is a request,
    not a license term.
@@ -459,8 +455,7 @@ last release `3.5.0` (commit `6438a7b`,
 
 - #111 "Panic when debug-assertions=true in release profile":
    OPEN since 2025-01-10.
-  The panic text is
-   "unsafe precondition(s) violated:
+  The panic text is "unsafe precondition(s) violated:
    ptr::copy_nonoverlapping requires that both pointer arguments are aligned and non-null
    and the specified memory ranges do not overlap",
    reported on Apple Silicon with Rust 1.84 and gxhash 3.4.1,
@@ -472,8 +467,7 @@ last release `3.5.0` (commit `6438a7b`,
    not a bounds check.
 - Local reproduction attempts,
    nightly-2026-09-12 (Verified command output):
-   the reproducer plus extra short stack and heap inputs printed `part2 = 31` and exited 0
-   in all of x86_64 debug,
+   the reproducer plus extra short stack and heap inputs printed `part2 = 31` and exited 0 in all of x86_64 debug,
    x86_64 release with `debug-assertions`,
    aarch64 debug,
    and aarch64 release with `debug-assertions` (QEMU user mode).
@@ -507,8 +501,7 @@ last release `3.5.0` (commit `6438a7b`,
 - Miri,
    nightly-2026-09-16,
    `scratchpad/gxhash/miri-probe` (Verified):
-   upstream 3.5.0 with a `gxhash::HashMap<usize, usize>` insert stops with
-   "Undefined Behavior:
+   upstream 3.5.0 with a `gxhash::HashMap<usize, usize>` insert stops with "Undefined Behavior:
    memory access failed:
    attempting to access 16 bytes,
    but got alloc311 which is only 8 bytes from the end of the allocation",
@@ -543,8 +536,7 @@ last release `3.5.0` (commit `6438a7b`,
    simd_masked_load:
    2.5433 ns,
    portable_simd:
-   2.5748 ns"
-   (Apple M1:
+   2.5748 ns" (Apple M1:
    5.2783,
    1.2450,
    1.2444,
@@ -686,8 +678,7 @@ last release `3.5.0` (commit `6438a7b`,
 - Ecosystem precedent (Verified):
    crate `whasher` 0.1.8 wraps gxhash 3.5.0 and says it routes inputs of 32 KiB
    and more to independent streaming checksums
-   "规避 gxhash 单次直算的结构性碰撞族" (to avoid gxhash one-shot's structural collision family)
-   (`whasher-0.1.8/src/lib.rs:22`,
+   "规避 gxhash 单次直算的结构性碰撞族" (to avoid gxhash one-shot's structural collision family) (`whasher-0.1.8/src/lib.rs:22`,
    also `:12-14`).
 - Earlier fixed defects,
    for history:
@@ -921,8 +912,7 @@ Shape:
 
 - Copy upstream `src/` (983 lines at `3.5.0`,
    56 occurrences of the word `unsafe`,
-   Verified by script)
-  or `main` (inline assembly read) into the repository with its MIT license,
+   Verified by script) or `main` (inline assembly read) into the repository with its MIT license,
   optionally with history,
   then modify.
 
@@ -992,8 +982,7 @@ Cons:
   which content hashing hits for at least the 89 tracked files under 16 bytes.
   A wrapper that copies inputs of 16 bytes or fewer into a zeroed 32-byte buffer and passes `&buf[..n]` keeps the output
   but still reads past the slice:
-   Miri with its default Stacked Borrows reports
-   "Undefined Behavior:
+   Miri with its default Stacked Borrows reports "Undefined Behavior:
    attempting a read access using <1477> at alloc742[0x1],
    but that tag does not exist in the borrow stack for this location",
    while `-Zmiri-tree-borrows` prints `wrapper ok` (`miri-probe/src/bin/wrapper.rs`,
@@ -1639,8 +1628,7 @@ band:
 `nofeat-probe`:
 the second-shape owned hash behind a cached `is_x86_feature_detected!` check,
 built without any `target-feature` flag (`runtime_detect_no_aes_flag`,
-entry called out of line)
-and with `+aes,+sse2` (`compile_time_aes_flag`,
+entry called out of line) and with `+aes,+sse2` (`compile_time_aes_flag`,
 entry inlined),
 3 container runs each.
 

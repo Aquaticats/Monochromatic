@@ -15,8 +15,7 @@ This record keeps the names of its time.
 
 Accepted by the user on 2026-10-25,
 then amended the same day:
-review found that a link to one version directory goes
-stale when an upgrade runs inside the repository,
+review found that a link to one version directory goes stale when an upgrade runs inside the repository,
 and the user approved linking through the `latest` symlink instead.
 Every experiment ran either read-only on the host or inside podman with a throwaway `HOME`.
 The amended block passed the podman check,
@@ -30,8 +29,7 @@ The runbook for another machine is `doc/runbook/cli-git-global-install.md`.
 ## Problem
 
 The native Git policy wrapper (`cli-git-native`,
-installed as `git`) reaches `PATH` only through this repository's
-`mise.toml` `[env] _.path`,
+installed as `git`) reaches `PATH` only through this repository's `mise.toml` `[env] _.path`,
 which names the gitignored per-worktree directory `.cache/cli-git-bin`.
 A command that works in another repository leaves that scope and resolves `git` to `/usr/bin/git`.
 Commits made there carry no policy checks,
@@ -89,12 +87,10 @@ A `git` link in `~/.local/bin` therefore wins in terminals and in any Claude Cod
 - A user-level link `~/.local/bin/git` to the wrapper,
   with no hook:
   `claude -p` resolved to the link,
-  and a commit with
-  a pathspec reached a bare remote (local and remote `247ab88`).
+  and a commit with a pathspec reached a bare remote (local and remote `247ab88`).
 - An entry for the crate in a global mise config,
   with a `postinstall` that creates the link:
-  `mise install` ran the
-  `postinstall` from outside any project,
+  `mise install` ran the `postinstall` from outside any project,
   created `~/.local/bin/git`,
   and `git --version` worked through it.
   mise created a shim only for `cli-git-native`,
@@ -115,8 +111,7 @@ A `git` link in `~/.local/bin` therefore wins in terminals and in any Claude Cod
   three interleaved rounds:
   plain 32,
   29 and 30 ms;
-  a second plain arm as
-  the same-binary control 29,
+  a second plain arm as the same-binary control 29,
   29 and 31 ms;
   direct link 64,
   64 and 63 ms;
@@ -132,8 +127,7 @@ A `git` link in `~/.local/bin` therefore wins in terminals and in any Claude Cod
 ### Upgrades from a project context (podman)
 
 - With the global entry and a repository-style entry for the same tool key,
-  installing the newest version from the
-  project directory ran only the project entry's `postinstall`.
+  installing the newest version from the project directory ran only the project entry's `postinstall`.
 - A link to one version directory (the first form of this proposal) still resolved to 0.2.7 afterwards.
 - A link through the `latest` symlink resolved to 0.2.8 afterwards,
   because mise moves `latest` on every install.
@@ -180,8 +174,7 @@ The same link is now the `postinstall` link of the
 (that file was `plan.tools.ts` when this note was written;
 the toolchain cutover renamed it,
 and the old file is left as `plan.tools.data.ts.pre-cutover`),
-and `mise run toolchain:sync:global` re-links `~/.local/bin/git` to
-`~/.cargo/bin/cli-git-native` on every converge.
+and `mise run toolchain:sync:global` re-links `~/.local/bin/git` to `~/.cargo/bin/cli-git-native` on every converge.
 
 The temporary-name-then-move form copies the atomic relink used by the repository's own entry.
 The link targets mise's `latest` symlink in the tool's install directory,
@@ -189,8 +182,7 @@ not one version directory.
 Inside this repository the repository's own entry for the same tool wins over the global entry,
 so an upgrade run there runs only the repository's `postinstall`;
 a link to one version directory would then keep pointing at the old version,
-while the `latest` symlink moves with
-every install (see `Upgrades from a project context`).
+while the `latest` symlink moves with every install (see `Upgrades from a project context`).
 
 No Claude Code hook is needed,
 because `~/.local/bin` is already on the `PATH` that Claude Code sessions inherit.
@@ -208,8 +200,7 @@ because `~/.local/bin` is already on the `PATH` that Claude Code sessions inheri
 - A mise `git` shim:
   works,
   but costs about 4 ms more per call than the link,
-  and every `git` call then depends on
-  `mise` starting correctly.
+  and every `git` call then depends on `mise` starting correctly.
 - Warn when `git` is not the wrapper:
   rejected by the user.
 
@@ -219,8 +210,7 @@ because `~/.local/bin` is already on the `PATH` that Claude Code sessions inheri
   No client-side change can force the wrapper there,
   and auto-push cannot run server-side.
   Server-side rulesets or CI that run the same policies are the only enforcement that holds,
-  and they need a separate
-  decision.
+  and they need a separate decision.
 - Operating systems other than Linux;
   the tool entry is `os = ["linux"]` because only Linux archives are released.
 - The wording of `APG` and `APQ` in `AGENTS.md`,
@@ -253,8 +243,7 @@ because `~/.local/bin` is already on the `PATH` that Claude Code sessions inheri
     and run `mise install`.
 3.  Verify at the user boundary:
     `type -a git` in a clean login shell,
-    and a `claude -p` commit in a scratch clone with
-    a bare remote reaches the remote.
+    and a `claude -p` commit in a scratch clone with a bare remote reaches the remote.
 4.  Write a short runbook for setting up another machine the user controls,
     and settle the `AGENTS.md` wording.
 5.  Update or close issue 1796 with the evidence.

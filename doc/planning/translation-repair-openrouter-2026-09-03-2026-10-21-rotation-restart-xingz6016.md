@@ -40,8 +40,7 @@ so none is given here.
   2026-09-26,
   `readers=5`,
   Synthetic and Hyper dry,
-  and the note concluded
-  "the stop is the bench's reach while Synthetic is dry,
+  and the note concluded "the stop is the bench's reach while Synthetic is dry,
   not a code defect".
 
 ### Who served what
@@ -296,8 +295,7 @@ NeuralWatt (free energy covers only two models):
   (`gemma-4-31b`,
   `qwen-3.8-27b`,
   `kimi-k3`,
-  `mimo-v2.6-pro`)
-  bill the owner's normal plan,
+  `mimo-v2.6-pro`) bill the owner's normal plan,
   so they are not wet for this purpose.
 
 OpenRouter with `zdr: true` (the count of zero-retention endpoints in brackets):
@@ -545,5 +543,4 @@ The owner ruled on two points just before the machine was rebooted
 
 An empty reply cut at the length cap being asked again
 (remedy 1,
-today only refusals are re-asked)
-is queued with the picture bench fix.
+today only refusals are re-asked) is queued with the picture bench fix.

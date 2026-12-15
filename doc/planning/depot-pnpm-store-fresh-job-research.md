@@ -72,8 +72,7 @@ No payment method or account setting is changed to inspect that endpoint.
 The actual repository limit remains unverified.
 
 Remove only the completed native experiment's cache `9109200675`,
-whose `942,152,318` bytes belong to
-`refs/heads/trial/depot-native-long-path-20261018T035939491Z`.
+whose `942,152,318` bytes belong to `refs/heads/trial/depot-native-long-path-20261018T035939491Z`.
 The retained [native cleanup receipt](../audit/depot-native-worktree-cleanup-2026-10-18.evidence.json)
 establishes that branch's experiment ownership.
 Record the exact entry before deletion and confirm that identifier is absent afterward.
@@ -105,8 +104,7 @@ and asserts the resulting exact versions before measuring anything.
 The [request-binding investigation](../troubleshooting/mise-lock-pins-repo-tool-version.md)
 records the deciding source and verified repair.
 
-Corrected cold run `39099920300` passed every job on immutable harness
-`f8727149508e091e77799c2b25313f3bb9b40589`.
+Corrected cold run `39099920300` passed every job on immutable harness `f8727149508e091e77799c2b25313f3bb9b40589`.
 Each pool used separate allocations for the repeated samples.
 Workspace installation,
 the plugin build and both existing artifact-consumer tasks passed.
@@ -141,15 +139,13 @@ the local reproduction establishes the harness defect without recovering the old
 Corrected source `165e0fb3f7` uses the supported option,
 an abortable stream pipeline and child cleanup on failure.
 A real 1 MiB fixture produces a 166-byte archive successfully.
-The same actual guard with an intentionally invalid compressor option exits with failure promptly
-instead of hanging.
+The same actual guard with an intentionally invalid compressor option exits with failure promptly instead of hanging.
 The corrected workflow has a 5-minute job limit and a 2-minute archive-guard limit.
 
 The coherent cohort is complete on source `2a155eec4935e5df225cb7a90af573357c3a94dc`.
 It repeats cache-disabled and explicit-miss controls before seeding,
 then runs fresh warm consumers and the separate branch-isolation probe.
-The [verified receipt](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json)
-retains the exact source hashes,
+The [verified receipt](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json) retains the exact source hashes,
 terminal job metadata,
 step intervals and original artifact-member hashes.
 All 16 final-cohort jobs passed;
@@ -180,14 +176,12 @@ The independent pnpm-command timer excludes restoration.
   cache-disabled preparation is 9 to 10 seconds;
   warm restore plus install is 11 to 12 seconds,
   including a 5 to 6 second restore.
-  The pnpm command alone falls from 8.075 to 9.177 seconds disabled
-  to 4.833 to 5.694 seconds warm.
+  The pnpm command alone falls from 8.075 to 9.177 seconds disabled to 4.833 to 5.694 seconds warm.
 - Depot `depot-ubuntu-24.04-4`:
   cache-disabled preparation is 3 seconds in both samples;
   warm restore plus install is 4 to 5 seconds,
   including a 2 second restore.
-  The pnpm command alone falls from 2.496 to 2.789 seconds disabled
-  to 1.864 to 1.881 seconds warm.
+  The pnpm command alone falls from 2.496 to 2.789 seconds disabled to 1.864 to 1.881 seconds warm.
 
 All warm installs report 582 reused packages and zero downloads.
 The plugin build,

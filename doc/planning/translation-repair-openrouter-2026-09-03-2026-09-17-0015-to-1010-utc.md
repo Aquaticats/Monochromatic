@@ -47,8 +47,7 @@ since a slice holds one heading and nothing in a slice's evidence names another 
 the consolidation wrote from it;
 and the publish guard
 (`assertHeadingsStayDistinct`,
-built for the twenty-third hakureico read)
-refused the page after 205 minutes:
+built for the twenty-third hakureico read) refused the page after 205 minutes:
 "would render 13 distinct source heading(s) as 12 distinct page heading(s)".
 The launcher's re-attempt resumed the same cached slice texts and would have died the same way,
 so it was killed at 09:54 UTC.
@@ -58,8 +57,7 @@ the one stage that sees every heading the page would carry sat after the last de
 Fixed in `978bd7d20`
 (guard red first at `b6bfd2b96`,
 the commit before it):
-`restoreCollidingHeadings` (`corpus-run/heading-collision-restore.ts`)
-runs inside `guardPageAssembly`,
+`restoreCollidingHeadings` (`corpus-run/heading-collision-restore.ts`) runs inside `guardPageAssembly`,
 which now takes the original's text.
 It reads the headings the page would carry slice by slice
 (the replacement where one ships,
@@ -72,8 +70,7 @@ it puts the archive's heading back into that slice's text.
 The restored slice is recorded as a page assembly override
 (the same `trimmed` row a footnote trim writes;
 `would-ship-text.ts` reads it as the page's wording,
-`decidedBy: page-assembly`)
-with a finding naming both headings.
+`decidedBy: page-assembly`) with a finding naming both headings.
 Measured at pin `a41fc607` no archive renders two distinct source headings identically,
 so the archive's rendering is always a distinct fallback;
 the publish guard keeps the last word for a page the restoration cannot mend
@@ -112,16 +109,14 @@ OpenRouter 258.20 USD.
 What the log says before the error:
 the attestation bought the one cited reference
 (cq.gov.cn,
-2,525 characters)
-and answered nothing on it twice
+2,525 characters) and answered nothing on it twice
 (`ATTESTED heard=5 answered=0 verified=0 needed=3`),
 which is the healthy reading of a government page cited for a date;
 72 slices translated with no `carries the sheet's own` refusal
 (class forty-four's first live measurement:
 zero of the pass's candidates carried a label);
 the 长夜 heading was argued at length by the slate judges
-("Long Night" against "The Long Night")
-and stayed distinct.
+("Long Night" against "The Long Night") and stayed distinct.
 The ruby annotation,
 the Sakura component and the footnote were never read,
 since no page was written;
@@ -168,8 +163,7 @@ the judges chose it,
 the contest chose translate five of five without a ballot naming the block,
 and the consolidation replaced it three of five because the standing was "10.9x" the original,
 not because anyone named the block.
-The judge sheet labels the transcript
-"WHAT THE PICTURES HERE SAY,
+The judge sheet labels the transcript "WHAT THE PICTURES HERE SAY,
 transcribed by two readers that agreed",
 which the judges read as a heading of the original.
 The deterministic rule had no opinion:
@@ -217,10 +211,8 @@ So the confirmation ratified rather than rescued;
 its rescue path is still unmeasured on a live entry.
 
 Slice 2.
-The repair lane kept the sister clause and wrote
-"With her brilliant mind and clever hands,
-she was studying at a local 985 (one of China's elite universities)"
-with an em dash before the gloss;
+The repair lane kept the sister clause and wrote "With her brilliant mind and clever hands,
+she was studying at a local 985 (one of China's elite universities)" with an em dash before the gloss;
 the translate lane dropped the clause.
 The contest chose repair five of six,
 four ballots naming the attestation
@@ -236,8 +228,7 @@ so the standing repair text stood
 (`gate-kept-standing`).
 The polish
 (class forty-one's first pass):
-deepseek-v4.1-flash's proposal changed "handles everything at home" to "homemaker" and "clever hands" to
-"deft hands",
+deepseek-v4.1-flash's proposal changed "handles everything at home" to "homemaker" and "clever hands" to "deft hands",
 kept the clause,
 and the polish gate chose it five of five,
 two ballots saying so in words
@@ -378,8 +369,7 @@ and a candidate confirmed by at least half the confirming voices is attested wit
 No candidate means no second round;
 a confirmation nobody answers leaves the extraction quorum standing.
 The log prints `ATTESTED CONFIRM heard=H candidates=C needed=N confirmed=K` before the `ATTESTED` line,
-and the findings carry
-`reference attestation confirmed K of C candidates by H voices`.
+and the findings carry `reference attestation confirmed K of C candidates by H voices`.
 Not fixed here:
 deepseek's cap cut and GLM-5.3-Flash's runaway on a 5,000-token sheet,
 which the confirmation's shorter question may or may not repeat;
@@ -405,8 +395,7 @@ then the page's sentence on the sister,
 then slice 16's rendering
 (`cat -A` on the page's last lines:
 the poem's quote lines end in two spaces when the breaks survived,
-and the translate log carries
-`ORIGINAL blockquote block(s) carry 5 explicit line break(s)` on any flat candidate),
+and the translate log carries `ORIGINAL blockquote block(s) carry 5 explicit line break(s)` on any flat candidate),
 then any `repeats the ORIGINAL untranslated` finding in the log,
 then `attempts.json`
 (Mio25 needed two),
@@ -415,8 +404,7 @@ then the Mio25 reading.
 ## Classes forty-one and forty-two, 2026-09-17, 03:20 UTC: the polish strips the attested clause, the verse loses its breaks under a substitute paragraph
 
 Class forty-one.
-On Mio25's slice 2 the consolidation slate gate kept the consolidated text with
-the sister clause four ballots to one
+On Mio25's slice 2 the consolidation slate gate kept the consolidated text with the sister clause four ballots to one
 (three of the four name the attestation),
 and the consolidation polish then removed the clause:
 three refiners heard,
@@ -476,8 +464,7 @@ per block kind the page never rendered,
 the original's break count for that kind,
 counted per kind because the candidate carries the page's paragraph beside the original's quote and
 indexes do not align;
-run on Mio25's own rendering it refuses with
-"ORIGINAL blockquote block(s) carry 5 explicit line break(s),
+run on Mio25's own rendering it refuses with "ORIGINAL blockquote block(s) carry 5 explicit line break(s),
 but your blockquote block(s) carry 0",
 and it passes Mio23's.
 The same commit refuses a candidate that repeats a Han-carrying original character for character
@@ -529,8 +516,7 @@ and the re-attempt is the recovery.
 
 Class forty was not exercised:
 no `lane texts offered on the slate` line,
-because the second attempt's contest on slice 16 chose translate six of six with the archive flawed on
-every ballot,
+because the second attempt's contest on slice 16 chose translate six of six with the archive flawed on every ballot,
 the consolidation terminal is `slate-endorsed-standing` and the translate text shipped unchanged.
 The page ends on `May you rest in peace, Mio.`,
 then the poem as a blockquote,
@@ -541,8 +527,7 @@ and no hard break on any line
 Mio23's page had them on every verse line):
 class forty-two.
 
-`ATTESTED heard=6 answered=13 verified=12 needed=3 details=1`
-on the second attempt
+`ATTESTED heard=6 answered=13 verified=12 needed=3 details=1` on the second attempt
 (heard 5,
 verified 11 on the first):
 the sister by five of six voices
@@ -555,8 +540,7 @@ minimax's graduation-certificate and surgery-money items and deepseek's five oth
 
 Slice 2.
 The repair lane kept the sister clause and wrote
-"she attended a local 985 (a top-tier university) at the time of her death"
-for 生前;
+"she attended a local 985 (a top-tier university) at the time of her death" for 生前;
 the translate lane wrote "and she has an older sister" and "during her lifetime".
 The contest chose translate four of six with two `neither`,
 every ballot weighing the repair lane's unsupported "at the time of her death" against the translate
@@ -634,8 +618,7 @@ Read first any `lane texts offered on the slate` line
 (one per slice whose standing was neither contest-endorsed nor eligible),
 then slice 17's settlement:
 which candidate won,
-whether the page carries the poem as a blockquote with its line breaks and
-`https://space.bilibili.com/246513889`,
+whether the page carries the poem as a blockquote with its line breaks and `https://space.bilibili.com/246513889`,
 then slice 2's sister clause and the contest,
 then the first chat block,
 then the Mio21 reading and the spend.
@@ -671,10 +654,8 @@ and the entry stopped after 76.7 minutes with `slate-declined-standing`.
 The repair lane's text
 (`> Lament for Autumn`,
 five lines,
-the attribution with the link)
-and the translate lane's
-(the same with the farewell line kept above it)
-both passed the rule,
+the attribution with the link) and the translate lane's
+(the same with the farewell line kept above it) both passed the rule,
 both carried the blockquote,
 the line breaks and the link,
 and neither was on any slate.
@@ -705,8 +686,7 @@ Not changed:
 the contest's `neither` still leaves the archive standing,
 which is the consolidation's retry by design;
 the slate judges' reading of the one-line standing as the scope of the passage
-("the task is to replace only the current English passage")
-is noted,
+("the task is to replace only the current English passage") is noted,
 not fixed.
 
 ## Mio24 read, 2026-09-17, 00:15 UTC: the attestation and the repair lane hold, the entry stops at slice 17
@@ -727,14 +707,12 @@ What could be read:
   Kimi-K3),
   mercury's two extra items
   (the depression hospitalisation,
-  the graduation certificate)
-  verified but fell to quorum.
+  the graduation certificate) verified but fell to quorum.
 - Slice 2,
   the repair lane:
   both addition claims on the sister
   ("Translation adds that the sister is trans",
-  "adds that the older sister is also trans")
-  rejected before the panel with the reference-attested finding,
+  "adds that the older sister is also trans") rejected before the panel with the reference-attested finding,
   the mistranslation claim on "handles everything at home" rejected by the panel,
   the omission of 当地 accepted,
   and the lane kept "She has an older sister who is also trans."

@@ -276,8 +276,7 @@ Variant B rewrites the five buildable sibling specifiers
 `module-logger`,
 `module-toml-edit`,
 `module-caught-value`,
-`module-matrix`)
-to bare package names,
+`module-matrix`) to bare package names,
 so tsc and the rule read the bundled `dist/final/*/index.d.mts` declarations and the dist runtime;
 the bundled declarations were checked to import no sibling package.
 Per variant:
@@ -342,8 +341,7 @@ so its saving is an upper bound on the program-size effect alone.
 - Retraction:
   `--allow prefer-readonly-parameter-type/prefer-readonly-parameter-types` (and `--allow=`,
    `-A`,
-   rule-name-only)
-  does not disable this JS plugin rule.
+   rule-name-only) does not disable this JS plugin rule.
   A fixture probe kept its 11 findings under every spelling,
   and a cold sweep under `--allow` still wrote the rule cache and reported 22 findings.
   Every rule-allowed timing in `Measurements (2026-09-06, this machine)`

@@ -20,11 +20,9 @@ The blank and corrupt frames at these limits are traced and reproduced in [the V
 
 The 262 MiB are two things.
 Vello 0.11 asks for seven bump-allocated buffers whose element counts are constants (165 MiB,
-as the harness document
-found),
+as the harness document found),
 and wgpu's default `MemoryHints::Performance` hands device memory out in blocks of 128 to 256 MiB,
-so one more
-256 MiB block is reserved the moment the first block is full.
+so one more 256 MiB block is reserved the moment the first block is full.
 The 97 MiB that were "not attributed" are allocator slack,
 reserved block space that nothing occupies:
 in the IDE-like case (a 1113 by 8160 tile plus the sign) wgpu's own allocator report lists 211.6 MiB allocated inside
@@ -35,23 +33,20 @@ Shrinking the seven constants as well,
 which needs a patched Vello,
 takes it to 194.4 (hint `MemoryUsage`) or 162.4
 (hint `Manual` 8 to 32 MiB),
-but the smaller buffers are only safe if the IDE first stops clipping with full-height
-rectangles,
+but the smaller buffers are only safe if the IDE first stops clipping with full-height rectangles,
 because Vello 0.11 answers an overflow by silently drawing nothing.
 
 A separate finding matters more than any memory figure,
 and belongs to whoever owns `src/tile_scene/`:
 with the constants as they are today,
 `split` clips a selected row with rectangles as tall as the whole texture,
-and a
-tile 8160 pixels tall overflows the tiles buffer from 58 selected rows on (56 rows rendered,
+and a tile 8160 pixels tall overflows the tiles buffer from 58 selected rows on (56 rows rendered,
 58 did not).
 A window 2000 pixels tall shows 83 rows,
 so selecting one screenful already produces a blank or stale tile.
 Section "Two findings for the IDE" has the numbers;
 this was reproduced in a probe that copies the clip structure,
-not
-in the application.
+not in the application.
 
 ## Where the sizes come from
 
@@ -127,8 +122,7 @@ the allocator report of an area-only renderer lists no MSAA buffer.
 `num_init_threads` and `pipeline_cache` concern shader compilation.
 `use_cpu: true` does remove memory (measured:
 263.1 instead of 456.9 MiB for a 697 by 1392 tile plus the sign,
-because
-lines,
+because lines,
 tiles and segment counts then live in host memory) but a render took 31 to 37 ms instead of 3 to 4 ms.
 That is ten times slower on the CPU;
 it was measured once per setting,
@@ -140,8 +134,7 @@ the renderer never reads it,
 and glyph runs are not estimated
 (`vello-0.11.0/src/scene.rs:436`:
 `// TODO: Integrate BumpEstimator with the glyph cache.`),
-so it knows nothing about
-the IDE's scenes,
+so it knows nothing about the IDE's scenes,
 which are all glyph runs.
 
 ### The allocator under the constants
@@ -162,15 +155,13 @@ used at `src/vulkan/adapter.rs:2951`):
   host half of it.
 
 The IDE builds its device with `..wgpu::DeviceDescriptor::default()` (`src/gpu_device.rs:216` to `219`),
-so it gets
-`Performance`.
+so it gets `Performance`.
 Slint offers the same field on a device it creates itself (`WGPUSettings::device_memory_hints`,
 `i-slint-core-1.18.1/graphics/wgpu_30.rs:49`),
 which matters only if a path lets Slint open the device.
 
 `device.generate_allocator_report()` (wgpu 30,
-`src/api/device.rs:630`) shows the effect for a 1113 by 8160 tile and
-the sign,
+`src/api/device.rs:630`) shows the effect for a 1113 by 8160 tile and the sign,
 both textures kept:
 
 - `Performance`:
@@ -196,17 +187,14 @@ for a process without a renderer).
 Those figures equal one device block plus one host block plus 1.6 MiB (128 + 64 + 1.6,
 8 + 4 + 1.6,
 16 + 8 + 1.6),
-and
-the report after the renders lists exactly those blocks plus one of 256 MiB.
+and the report after the renders lists exactly those blocks plus one of 256 MiB.
 That the 256 MiB block is added by Vello's first render,
-because the first 128 MiB block cannot also hold the 96 MiB of
-lines and segments buffers and the rest,
+because the first 128 MiB block cannot also hold the 96 MiB of lines and segments buffers and the rest,
 is an inference from those sums;
 the report was not taken at each step.
 It gives 256 MiB for the block and 6 MiB for small dedicated allocations,
 which is the 262 MiB measured,
-and a first
-render with the seven constants at 1,024 elements added 6.0 MiB only.
+and a first render with the seven constants at 1,024 elements added 6.0 MiB only.
 So the unattributed 97 MiB are allocator slack,
 not buffers.
 
@@ -228,8 +216,7 @@ coarse 16):
 `coarse.wgsl:166` (segment counts).
 A failed stage makes the later ones return,
 and `path_tiling_setup.wgsl:22` to `26` writes `ptcl[0] = ~0u`,
-after which
-`fine.wgsl:1070` to `1074` returns before it writes a single pixel:
+after which `fine.wgsl:1070` to `1074` returns before it writes a single pixel:
 
 ```wgsl
 if ptcl[0] == ~0u {
@@ -242,8 +229,7 @@ and `Renderer::render_to_texture` still returns `Ok(())`
 nothing in the IDE would notice.
 There is no retry.
 `render_to_texture_async_internal` reads the bump buffer back only when `robust` is true,
-which is
-`cfg!(feature = "debug_layers")` (`lib.rs:732`),
+which is `cfg!(feature = "debug_layers")` (`lib.rs:732`),
 and carries the comment
 `// TODO: apply logic to determine whether we need to rerun coarse, and also allocate the blend stack as needed.`
 (`lib.rs:764`).
@@ -264,8 +250,7 @@ binning,
 tiles,
 segments,
 ptcl all 0),
-so one
-failed render does not show what the later buffers need.
+so one failed render does not show what the later buffers need.
 
 Measured with the probe (section "The probe"),
 on a fresh texture after a failed frame:
@@ -297,8 +282,7 @@ so the floor never binds at the default and binds any smaller value.
 This also bears on the harness document's open question whether the 64 MiB byte rule should rise for the GPU tile:
 with the default `ptcl`,
 a texture above 128 MiB (131,072 tiles of RGBA8) corrupts silently with `failed = 0`,
-so
-raising the rule needs a `ptcl` computed from the target.
+so raising the rule needs a `ptcl` computed from the target.
 
 ## What the IDE's scenes need
 
@@ -308,14 +292,12 @@ raising the rule needs a `ptcl` computed from the target.
 Parley 0.11,
 JetBrains Mono,
 the 560-line `dense.rs` corpus of `~/temp/agent/ide-vello-spike2`,
-tokenized into six inks as that
-spike did).
+tokenized into six inks as that spike did).
 It renders the scenes of this section,
 reads the process's own `drm-memory-vram` from `/proc/self/fdinfo`,
 and can print the allocator report.
 A local copy of `vello_encoding` reads `VELLO_BUMP_SIZES` (seven element counts) in `BufferSizes::new`,
-and a local
-copy of `vello` sets `robust = true` so that `render_to_texture_async` returns the bump counters.
+and a local copy of `vello` sets `robust = true` so that `render_to_texture_async` returns the bump counters.
 Both live under the scratch directory and reach the probe through `[patch.crates-io]` path entries.
 The repository was not touched.
 
@@ -355,8 +337,7 @@ line numbers in the tile scenes):
   40 and all 340 rows selected,
   encoded the way `src/tile_scene/split.rs:98` to `130` does:
   three `push_clip_layer` clips per selected row,
-  each as
-  tall as the texture (`src/tile_scene/encode.rs:59` to `65`),
+  each as tall as the texture (`src/tile_scene/encode.rs:59` to `65`),
   the row drawn once inside each.
 
 ### Peak use per scene (default sizes, counters read back)
@@ -365,8 +346,7 @@ The counters,
 in elements,
 with the default size in parentheses (lines 2,097,152;
 tiles 2,097,152;
-segment counts and
-segments 2,097,152;
+segment counts and segments 2,097,152;
 dynamic ptcl 8,388,608 minus 64 per tile;
 binning 262,144):
 
@@ -436,16 +416,14 @@ the same noise as between two default renders).
 The cost per selected row is the whole tile area,
 because the three clips of a row together span the texture's width
 and every clip spans its height:
-(310,774 - 17,004) / 8 = 36,721 tiles for 8 rows and (1,485,872 - 17,004) / 40 =
-36,722 for 40.
+(310,774 - 17,004) / 8 = 36,721 tiles for 8 rows and (1,485,872 - 17,004) / 40 = 36,722 for 40.
 The default 2,097,152 tiles therefore run out after about 56 selected rows on a tile 8160 pixels tall:
 `tilesel56` needed 2,073,414 tiles and rendered,
 `tilesel58` needed 2,146,856 and failed (`failed = 2`).
 A shorter tile raises the limit in proportion (a tile 6000 pixels tall allows about 76 rows).
 With the default constants,
 a tile of 340 selected rows already fails,
-which this probe reproduces but the application
-was not run on.
+which this probe reproduces but the application was not run on.
 `split` emits the clips when the selected ink differs from the ordinary ink;
 `src/selection_ink.rs` picks white or black for the selected ink,
 which no syntax ink equals in the spike's palette,
@@ -508,8 +486,7 @@ bin data 1,048,576;
 tiles 16,777,216;
 counts and segments 4,194,304;
 blend 1,048,576;
-ptcl
-16,777,216) never overflowed in these scenes.
+ptcl 16,777,216) never overflowed in these scenes.
 Each profile was rendered in a fresh process and compared byte for byte with `big`:
 
 - `ide_sized` matched `big` within one level (at most 283 bytes in 36 to 73 million differed by one) on `small`,
@@ -520,18 +497,15 @@ Each profile was rendered in a fresh process and compared byte for byte with `bi
   `mini`,
   `mini2x`,
   and on `tilesel8`,
-  `tilesel40` and `tilesel` with row-height
-  clips.
+  `tilesel40` and `tilesel` with row-height clips.
   It failed on `minimax` (lines) and on the three full-height-clip selections (a tiles buffer of 262,144 elements
   cannot hold the 310,774 that `tilesel8` needs).
 - `default` matched on everything except `minimax` and the full-height `tilesel`.
 - `half` matched except `tilemax` (the ptcl floor,
   silent corruption) and `tilesel40`,
-  `tilesel` and `minimax`
-  with full-height clips.
+  `tilesel` and `minimax` with full-height clips.
 - Every render that matched differed from `big` by at most one level in at most a few hundred bytes,
-  as two default
-  renders do among themselves (92 to 138 bytes in `tile`);
+  as two default renders do among themselves (92 to 138 bytes in `tile`);
   the harness document accepted that tolerance.
 
 ### Video memory of the whole process
@@ -595,21 +569,17 @@ and sign):
 4.0 GiB;
 with `ide_sized` 156.9 MiB each,
 3.2 GiB;
-the floor with
-`MemoryUsage` and no bump buffers is 36.9 MiB each,
+the floor with `MemoryUsage` and no bump buffers is 36.9 MiB each,
 0.8 GiB.
 
 ### The integrated GPU
 
 The host's second Vulkan adapter is the Raphael integrated GPU (`AMD Ryzen 9 7950X ... RADV RAPHAEL_MENDOCINO`,
-picked
-with `PROBE_ADAPTER=RAPHAEL`);
-sysfs `mem_info_vram_total` gives it a dedicated pool of 512 MiB (536,870,912 bytes)
-next to the RX 7600's 8 GiB.
+picked with `PROBE_ADAPTER=RAPHAEL`);
+sysfs `mem_info_vram_total` gives it a dedicated pool of 512 MiB (536,870,912 bytes) next to the RX 7600's 8 GiB.
 The probe reads `drm-memory-gtt` as well:
 it stayed between 2 and 8 MiB in every run,
-so the blocks are all counted as
-`drm-memory-vram` here too.
+so the blocks are all counted as `drm-memory-vram` here too.
 For `testtile` and the sign,
 total `drm-memory-vram` of the process:
 
@@ -639,8 +609,7 @@ A `tile` scene on the integrated device was not run.
 Can be removed without touching Vello:
 the allocator slack,
 224 MiB in the IDE-like case (458.2 to 234.4),
-by the
-device hint alone.
+by the device hint alone.
 The 180 MiB the device reserves before Vello exists (193.6 to 13.6) go with it,
 for the test processes as well.
 
@@ -655,11 +624,9 @@ and minimap slices under about 1,600 rows at 1/6.
 Cannot be removed by any size setting:
 the tile texture (36.2 MiB for 1113 by 8160),
 `vello.scene` (4.0),
-the unlabeled
-texture (4.1,
+the unlabeled texture (4.1,
 kept even by `tiny`),
-`vello.tagmonoid_buf` (1.5) and the other scene-sized buffers (about 25 MiB
-beyond the texture in the `tiny` run),
+`vello.tagmonoid_buf` (1.5) and the other scene-sized buffers (about 25 MiB beyond the texture in the `tiny` run),
 and the 13.6 MiB the device reserves even under `MemoryUsage`.
 The `ptcl` buffer cannot go below 64 elements per 16 by 16 tile.
 
@@ -697,18 +664,15 @@ d beats e2 because e2 saves memory at ten times the render time and moves work o
 
 Saves 224 MiB for the IDE-like process (458.2 to 234.4),
 260 MiB for a test process (456.9 to 196.9),
-and the 180 MiB
-of device baseline.
+and the 180 MiB of device baseline.
 Change:
 one field,
 `memory_hints: wgpu::MemoryHints::MemoryUsage` (or `Manual` with a range),
-at
-`src/gpu_device.rs:216` to `219`;
+at `src/gpu_device.rs:216` to `219`;
 the native tests' device is built by the same function.
 Risk:
 Slint's FemtoVG and everything else share the device and its allocator,
-and smaller blocks mean more driver
-allocation calls.
+and smaller blocks mean more driver allocation calls.
 The probe shows no render-time change for Vello,
 but the application with Slint was not run (see "Not measured").
 `Manual` 8 to 32 MiB equals `MemoryUsage` with the default sizes and is better with smaller ones
@@ -718,18 +682,14 @@ at the price of choosing a number.
 ### Option b: patch `vello_encoding` and size the buffers
 
 Saves another 40 to 72 MiB on top of e1 (194.4 or 162.4 against 234.4),
-and 256 MiB for small-scene test processes
-under the default `Performance` hint (456.9 to 200.9);
-it is the only way to leave the hint alone and still shrink the
-tests.
+and 256 MiB for small-scene test processes under the default `Performance` hint (456.9 to 200.9);
+it is the only way to leave the hint alone and still shrink the tests.
 Change,
 smallest form:
 a copy of `vello_encoding` 0.11.0 (192 KB,
-4,905 lines of source) under `[patch.crates-io]`
-with a path,
+4,905 lines of source) under `[patch.crates-io]` with a path,
 and a setter or a profile type read in `BufferSizes::new` (a few dozen lines in `config.rs`;
-the probe's
-reader is ten).
+the probe's reader is ten).
 The IDE reaches the patched crate through `vello::low_level::vello_encoding`,
 so `vello` itself needs no patch.
 Pull request 1861 is the clean form of the same change (`BumpAllocationSizes`,
@@ -741,8 +701,7 @@ so applying it means vendoring `vello` (270 KB) too.
 What the repository allows:
 lockfiles are regenerated by cargo,
 never edited by hand,
-so a path patch means running
-cargo in `package/ide/app` and reviewing the `Cargo.lock` diff.
+so a path patch means running cargo in `package/ide/app` and reviewing the `Cargo.lock` diff.
 The IDE's containers run with `--network=none` after `cargo fetch --locked` (`package/ide/app/mise.toml:9`),
 so a path patch of vendored sources builds offline,
 while a git patch would have to be known to the fetch step.
@@ -777,8 +736,7 @@ because it blocks (issue 366).
 
 Pull request 1861,
 "Make Vello Classic bump-buffer reservations configurable",
-was opened on 2026-08-31 (author
-Quik2007,
+was opened on 2026-08-31 (author Quik2007,
 prepared with an AI tool by its own statement) and is open.
 GitHub reported it as conflicting on 2026-10-20,
 after the repository reorganisation of 2026-09-07 and 2026-09-08
@@ -793,13 +751,11 @@ issue 366 (robust dynamic memory;
 the maintainers chose "fire and forget" with a later readback),
 pull request 606 (robust allocation work in progress,
 "not shippable" by its own description),
-issue 541 (estimate the
-buffers at resolve time),
+issue 541 (estimate the buffers at resolve time),
 pull request 708 (one size for `segments` and `seg_counts`).
 No merged change sizes the buffers from the scene or retries on overflow;
 `research/vello_encoding/src/config.rs` on `main` still has the literals (checked with `gh api` on 2026-10-20;
-the last
-commit to the file is the reorganisation of 2026-09-07).
+the last commit to the file is the reorganisation of 2026-09-07).
 Owner-side work would be a rebased pull request or a comment with the figures of this document.
 It saves nothing in the IDE until a release carries it.
 
@@ -813,8 +769,7 @@ No risk and no work.
 
 Not available.
 Vello 0.10.0 has the same literals (`vello_encoding-0.10.0/src/config.rs:402` to `408`),
-0.11.0 is the newest on
-crates.io (released 2026-10-02),
+0.11.0 is the newest on crates.io (released 2026-10-02),
 and `main` has them too.
 The sparse-strip renderers in the same repository (`vello_gpu` 0.3.0,
 `vello_hybrid` 0.2.0) have another architecture;
@@ -826,16 +781,14 @@ their video memory and their fit with the IDE's wgpu 30 device were not measured
 and CPU load.
 The owner decided on 2026-10-19 that nothing in the IDE paints on the CPU;
 the stages moved here are not painting,
-but
-the cost makes the question moot.
+but the cost makes the question moot.
 
 ## Not measured
 
 - The application itself:
   every figure is from the headless probe with its own device.
   Whether Slint's FemtoVG renderer,
-  the glyph atlases and the shared device behave the same under `MemoryUsage` or
-  `Manual` was not tried,
+  the glyph atlases and the shared device behave the same under `MemoryUsage` or `Manual` was not tried,
   and neither was the frame cadence under scrolling.
 - Other drivers and other GPUs:
   the integrated Raphael device was measured with the same probe
@@ -878,8 +831,7 @@ not in the repository):
 - `probe/`:
   `cargo build --release --offline` (video memory and allocator report,
   `PROBE_REPORT=1`,
-  `PROBE_KEEP=1`) and
-  the same with `--features bump` into `CARGO_TARGET_DIR=target-bump` (counters and pixel dumps).
+  `PROBE_KEEP=1`) and the same with `--features bump` into `CARGO_TARGET_DIR=target-bump` (counters and pixel dumps).
   Scenes are arguments;
   `PROBE_HINT` is `usage` or `manual:8-32`;
   `PROBE_CLIP=band` cuts the clips to their row;

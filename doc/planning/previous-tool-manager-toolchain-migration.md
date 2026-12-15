@@ -16,8 +16,7 @@ this file carries only the concrete shapes the implementation must produce.
  print observed versus locked versions and exit non-zero on drift.
  Also runnable as `node package/file-enforcer/core/src/toolchain/status.ts`.
 - `mise run toolchain:update`:
- re-resolve the floating requests and channel stamps to their current
- upstream versions,
+ re-resolve the floating requests and channel stamps to their current upstream versions,
  rewrite `toolchain.lock.json`,
  regenerate the manifests,
  and print `id old -> new` per tool.
@@ -182,12 +181,10 @@ The maintainer chose the installer per tool family:
  installed by `bin install <source spec>` at the repository boundary and
  inventoried and upgraded afterwards by MPM's `bin` manager
  (`https://mpm.run/managers/bin/`,
- whose own `install` operation is deliberately absent because listings report
- absolute paths,
+ whose own `install` operation is deliberately absent because listings report absolute paths,
  not source specs).
  Measured constraint (2026-10-26):
- `bin` installs exactly one file per invocation and re-downloads the asset on
- every call,
+ `bin` installs exactly one file per invocation and re-downloads the asset on every call,
  so `bin-sourced` covers single-binary payloads
  (alias names such as `bunx` or `pnpm` link to the one inode),
  and the `archive` fallback covers multi-binary or whole-tree payloads
@@ -229,8 +226,7 @@ so the explicit pins (`bun` `1.3.14`,
 `llama.cpp` `b9829`,
 `cargo:cargo-fuzz` `0.13.2`) still install exactly.
 Sync semantics follow pnpm (maintainer 2026-10-26):
-`toolchain:sync` installs the locked versions the way `pnpm install`
-honors `pnpm-lock.yaml`,
+`toolchain:sync` installs the locked versions the way `pnpm install` honors `pnpm-lock.yaml`,
 and re-resolving versions is a separate update action,
 the `pnpm update` analogue.
 
@@ -242,8 +238,7 @@ the `pnpm update` analogue.
  (resolution order `BIN_CONFIG`,
  `$HOME/.bin/config.json`,
  `$XDG_CONFIG_HOME/bin/config.json`,
- `$HOME/.config/bin/config.json`)
- so the first-run download-directory prompt never appears;
+ `$HOME/.config/bin/config.json`) so the first-run download-directory prompt never appears;
  alias names are links to the one installed inode.
 - `archive`:
  download to a temp file in the toolchain root,
@@ -337,8 +332,7 @@ and the Mise installs stay as the rollback until the maintainer prunes them.
 
 - `package/ide/app/src/language/mise/*` becomes `language/toolchain/*`,
  querying `bin-paths.ts` output instead of `mise config ls --json` / `mise bin-paths`.
-- `package/vm-builder/cli/Containerfile` and
- `package/config/dotfiles/mise/config.toml` stop seeding tool management.
+- `package/vm-builder/cli/Containerfile` and `package/config/dotfiles/mise/config.toml` stop seeding tool management.
 - `package/mutation-test/cli/runtime/Containerfile` installs from `toolchain.lock.json` pins
  (or keeps its own pins and cites the lock).
  The root `Dockerfile`,
@@ -369,8 +363,7 @@ and the Mise installs stay as the rollback until the maintainer prunes them.
 - Floating requests keep today's semantics
  (intent floats,
  resolution is locked);
- the floating-versus-exact preference stays open in
- `doc/planning/mise-removal-coverage.md`.
+ the floating-versus-exact preference stays open in `doc/planning/mise-removal-coverage.md`.
 - `mise.lock`'s Linux-only artifact rows are carried over as-is;
  resolving the other platforms is follow-up work.
 
@@ -387,27 +380,22 @@ the shapes above stand otherwise.
  the postinstall link,
  bin aliases,
  and bootstrap metadata).
-- `env` values are toolchain-root relative paths (`java/<version>`)
- or literal strings (`RUSTUP_TOOLCHAIN`),
+- `env` values are toolchain-root relative paths (`java/<version>`) or literal strings (`RUSTUP_TOOLCHAIN`),
  never machine-absolute;
  `toolchain:sync` resolves them when writing `.cache/toolchain.env.json`.
 - The plan declares two bootstrap entries besides the 59 tools:
  `bin`
  (standalone release binary,
- SHA-256 checked against the release `checksums.txt` values)
- and `mpm`.
+ SHA-256 checked against the release `checksums.txt` values) and `mpm`.
  `mpm`'s distribution is the PyPI wheel `meta-package-manager` 8.2.0,
  SHA-256 checked against PyPI's published digest
  and installed with `uv tool install`.
  Corrected 2026-10-26:
- an earlier draft of this record said the GitHub release assets returned
- 404;
+ an earlier draft of this record said the GitHub release assets returned 404;
  those probes addressed a misspelled repository
  (`kdeldyde` instead of `kdeldycke`),
- and `gh repo view kdeldycke/meta-package-manager` reports the repository
- public.
- The wheel route stands as implemented because it is verified and matches
- mpm.run's own PyPI-first install guidance,
+ and `gh repo view kdeldycke/meta-package-manager` reports the repository public.
+ The wheel route stands as implemented because it is verified and matches mpm.run's own PyPI-first install guidance,
  not because GitHub is absent.
  `uv` is staged before `mpm` for that reason.
 - Staging order is `bin`,
@@ -456,8 +444,7 @@ the shapes above stand otherwise.
  the three Mise plugins the removed `cmake = "latest"` declaration left behind
  (`cmake`,
  `vfox-cmake`,
- `vfox-jdx-vfox-cmake`) were pruned with
- `mise plugins uninstall`,
+ `vfox-jdx-vfox-cmake`) were pruned with `mise plugins uninstall`,
  so `mise self-update` no longer touches toolchain state on this machine.
  The incident and its wrapper-version gap are recorded in
  `doc/troubleshooting/mise-plugin-update-linked-worktree-guard.md`:
@@ -468,10 +455,8 @@ the shapes above stand otherwise.
  regenerated rows in `1ff804a928`),
  and it surfaced two update-flow defects:
  a moved resolution left the `packageId` and `env` pin literals stale,
- first in memory (`applyResolutions`)
- and then in the plan source (`patchPlanVersions`),
+ first in memory (`applyResolutions`) and then in the plan source (`patchPlanVersions`),
  so sync would install one toolchain while status looked for another.
  Fixed in `517f979b5b`,
  covered by unit tests on both paths.
- `toolchain:status` then reported
- `61 tools in sync with toolchain.lock.json`.
+ `toolchain:status` then reported `61 tools in sync with toolchain.lock.json`.

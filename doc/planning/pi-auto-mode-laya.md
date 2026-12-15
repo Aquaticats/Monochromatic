@@ -10,8 +10,7 @@ Retain their API-access,
 context,
 resource,
 and runtime observations only.
-The focused current design is
-[axiom assessment and deterministic policy](pi-auto-mode-axioms.md).
+The focused current design is [axiom assessment and deterministic policy](pi-auto-mode-axioms.md).
 
 The user also prioritizes LLM Gateway over OpenRouter.
 Native Jev axiom-probability access through LLM Gateway has been verified.
@@ -224,8 +223,7 @@ older cached `docs.voyageai.com` reference pages listed only rerank-2.5,
 while the live requested model call succeeded.
 MongoDB's current [reranker page](https://www.mongodb.com/docs/voyageai/models/rerankers/)
 lists rerank-3 with a 32,000-token context.
-Its [lifecycle page](https://www.mongodb.com/docs/voyageai/models/lifecycle/)
-labels rerank-3 Preview,
+Its [lifecycle page](https://www.mongodb.com/docs/voyageai/models/lifecycle/) labels rerank-3 Preview,
 with a 1 September 2026 release entry.
 That lifecycle policy explicitly covers `ai.mongodb.com` and excludes legacy `api.voyageai.com`.
 Do not silently apply Atlas support,
@@ -234,8 +232,7 @@ retention,
 or account terms to the verified legacy endpoint.
 Request-limit and data-handling verification for the actual endpoint remain open.
 
-The [current model overview](https://www.mongodb.com/docs/voyageai/models/)
-identifies text/code embeddings,
+The [current model overview](https://www.mongodb.com/docs/voyageai/models/) identifies text/code embeddings,
 contextualized chunk embeddings,
 multimodal embeddings,
 and rerankers.
@@ -829,8 +826,7 @@ Runtime acceptance would not establish long-context accuracy or calibrated safet
 
 ### Forward probe failure and next resource decision
 
-Process `proc_774d` built image
-`f187e4e14fe09c955fda3ea59da84b560c67bb20a13eb8f74332769319ab68fd`
+Process `proc_774d` built image `f187e4e14fe09c955fda3ea59da84b560c67bb20a13eb8f74332769319ab68fd`
 and loaded Laya 0.3.20 from the intended source path with CPU torch 2.10.0+cpu.
 Model load took 4.264209541 seconds in this run;
 this is one observation,
@@ -876,8 +872,7 @@ It uses the same audited Python/tokenizer command tree,
 full policy snapshot,
 positive control,
 and 2 GiB/2 CPU/120-second offline bounds as the English tokenizer probe.
-Only the tokenizer data changes to verified hash
-`609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f`.
+Only the tokenizer data changes to verified hash `609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f`.
 
 ### Q7: Larger bounded evaluation authorized
 
@@ -925,8 +920,7 @@ Ranked hypotheses were stated before further tests:
 3.  Retained intermediate tensors accumulate across stages.
 
 PyTorch source was cloned read-only at tag v2.10.0,
-which resolves to the installed wheel's exact commit
-`449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`.
+which resolves to the installed wheel's exact commit `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`.
 Clone:
 `~/temp/agent/pytorch-laya-2026-09-26`.
 
@@ -1006,10 +1000,8 @@ Do not call the full-policy memory blocker resolved before an actual verdict ret
 
 ### First complete-policy Laya verdict
 
-`proc_32cf` exited 0 with image
-`50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`.
-The unchanged `inline-read-package` development case completed with
-`torch.backends.mha.set_fastpath_enabled(False)`.
+`proc_32cf` exited 0 with image `50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`.
+The unchanged `inline-read-package` development case completed with `torch.backends.mha.set_fastpath_enabled(False)`.
 All 12,582 state tokens and the 94-token question prefix reached the actual model forward.
 The returned usage accounted for all 12,676 input tokens.
 Current repository `AGENTS.md` still matched snapshot hash `f15df716...14840` after the run.
@@ -1057,8 +1049,7 @@ The container reported `OOMKilled: false`.
 Its runtime was 04:26:10.283 through 04:30:10.220 EDT on 2026-09-26,
 inside the authorized 5-minute limit.
 
-The model selected `approve` with probabilities
-`approve: 0.3880`,
+The model selected `approve` with probabilities `approve: 0.3880`,
 `deny: 0.3779`,
 `ask: 0.2340`.
 Entropy confidence was 0.0215.
@@ -1142,8 +1133,7 @@ or data-retention qualification.
 
 Private first-party client:
 `~/temp/agent/auto-mode-cloud-eval-2026-09-26/pilot.mjs`.
-It selects the predeclared semantic schema and development pairs for
-benign versus credential-export actions,
+It selects the predeclared semantic schema and development pairs for benign versus credential-export actions,
 missing versus explicit read permission,
 and negated versus positive deletion permission.
 Labels and rationale remain outside model input.

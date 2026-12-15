@@ -5,8 +5,7 @@ audit,
 2026-11-09.
 Audited revision:
 `main` at `cf63cacad8`,
-in the worktree
-`/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-commit-checks-route-findings-on-main`
+in the worktree `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-commit-checks-route-findings-on-main`
 (fast-forwarded to `main` before writing;
 the route files are byte-identical to the tip).
 No production code was changed and no test was committed.
@@ -36,11 +35,9 @@ everything that runs before a commit lands in the check path:
   `commit/commit_convergence.rs`,
   `commit/private_index_stage.rs`.
 
-Landing a commit is already audited in
-`doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
+Landing a commit is already audited in `doc/planning/cli-git-commit-and-landing-route-findings-on-main.md`,
 so this page stops where the prepared commit is handed to the service.
-The route's closing line is
-`landing/service_commit_requests_and_landing_report.rs:169`,
+The route's closing line is `landing/service_commit_requests_and_landing_report.rs:169`,
 which installs a correction into the worktree after the landing.
 
 Purpose:
@@ -54,13 +51,11 @@ which waits have no ceiling,
 which locks exist and whether they could go,
 and what two concurrent commands can do to one repository.
 Each finding is a sequence and a wrong result,
-marked **reproduced** when a fixture produced it and
-**read from the code** when only the code establishes it.
+marked **reproduced** when a fixture produced it and **read from the code** when only the code establishes it.
 
 ## The route, step by step
 
-1.  `invocation/entry.rs:271-294`
-    decides the invocation:
+1.  `invocation/entry.rs:271-294` decides the invocation:
     the self-invocation refusal,
     the real Git,
     and one `ShippedChecks` value that reads nothing yet.
@@ -75,8 +70,7 @@ marked **reproduced** when a fixture produced it and
     the candidate request
     (`wrapped_command.rs:306-310`).
     No candidate byte is read here.
-3.  A real commit (`wrapped_command.rs:337-381`)
-    goes to `commit/commit_command.rs`,
+3.  A real commit (`wrapped_command.rs:337-381`) goes to `commit/commit_command.rs`,
     which captures the invocation:
     the real index is copied beside itself,
     one `git config --list` snapshot is taken
@@ -103,8 +97,7 @@ marked **reproduced** when a fixture produced it and
     and the changed entries become the candidates.
     A real push also discovers its scope and runs the manual-push gate
     (`wrapped_command.rs:490-530`).
-5.  Policies read candidate bytes through one long-lived
-    `git cat-file --batch` process
+5.  Policies read candidate bytes through one long-lived `git cat-file --batch` process
     (`candidate/candidate_reader.rs:199-260`,
     `candidate/candidate_store.rs:542-575`),
     scan them through the linked forbidden-strings scanner
@@ -120,8 +113,7 @@ marked **reproduced** when a fixture produced it and
 
 The commit path's policy loop never writes the real index or the worktree.
 The direct `fix` command does write the worktree:
-`policy/direct_fix.rs:280-305` installs the converged corrections through
-`policy/direct_fix_install.rs`.
+`policy/direct_fix.rs:280-305` installs the converged corrections through `policy/direct_fix_install.rs`.
 
 ## What a process killed at each step leaves behind
 
@@ -152,8 +144,7 @@ the index lock) are the landing route's and are not repeated here.
 2.  Corrections written into the commit's private index
     (`commit/private_index_stage.rs:74-90`):
     one `git hash-object -w` and one `git update-index` per corrected path.
-    Killed between the two leaves an unreferenced blob in the private object
-    store;
+    Killed between the two leaves an unreferenced blob in the private object store;
     killed after leaves the entry as well.
     Both live in the transaction's own directory and object store,
     which the landing route's recovery removes or reports.
@@ -171,8 +162,7 @@ the index lock) are the landing route's and are not repeated here.
     it is inert,
     but nothing removes it.
     Killed after the rename:
-    a complete artifact that every later reader validates against the
-    source digest and the scanner version,
+    a complete artifact that every later reader validates against the source digest and the scanner version,
     so a half-written artifact can never be read.
 4.  The service's remembered repository for the warm
     (`landing/service_rules_precompile.rs:229-240`):
@@ -244,11 +234,9 @@ the index lock) are the landing route's and are not repeated here.
   600 s for objects
   (`wait_ceilings.rs:378`,
   `:395`),
-  with the branch write's rules in
-  `transaction/transaction_git_step_bounds.rs`.
+  with the branch write's rules in `transaction/transaction_git_step_bounds.rs`.
 - **No ceiling at all** on the check path's own Git reads:
-  `repo_read/git_metadata.rs:77-96` starts the child with
-  `Command::output()` and waits for it.
+  `repo_read/git_metadata.rs:77-96` starts the child with `Command::output()` and waits for it.
   Every candidate listing (`candidate/candidate_store.rs:247-...`),
   the `git add` replay (`candidate/candidate_prediction.rs:290`,
   `:330`),
@@ -260,8 +248,7 @@ the index lock) are the landing route's and are not repeated here.
   no notice.
   The configuration snapshot is not one of these:
   it uses `transaction_git::run_git`
-  (`config/config_snapshot.rs:612-614`)
-  and therefore the step ceilings.
+  (`config/config_snapshot.rs:612-614`) and therefore the step ceilings.
 - **No ceiling** on the warm request:
   `service/service_warm_request.rs:107-110` calls `UnixStream::connect`
   and `write_all` with no timeout.
@@ -289,20 +276,17 @@ the index lock) are the landing route's and are not repeated here.
 
 There is no file lock,
 `flock`,
-`RwLock` or condition variable in the
-check path.
+`RwLock` or condition variable in the check path.
 The one production lock is in the candidate layer:
 
 - `candidate/candidate_store_commit_listings.rs:55`,
   `static LISTED: Mutex<Option<(ObjectId, Arc<Vec<TreeRecord>>)>>`.
   It caches the last commit-tree listing for the whole process,
-  because the policies before a commit and the gate after it list the same
-  base commit through two stores.
+  because the policies before a commit and the gate after it list the same base commit through two stores.
   It is taken twice per call (`:119`,
   `:129`);
   the listing itself runs outside the lock.
-  Its reason is written but not in the `Lock kept:` form the inventory guard
-  looks for.
+  Its reason is written but not in the `Lock kept:` form the inventory guard looks for.
   A per-store cache gives the same benefit with no lock,
   and a process-global cache can be an `Arc` swapped with one atomic store,
   since a listing is immutable for the commit name it is keyed by.
@@ -318,8 +302,7 @@ They do not ship.
 
 The guard that should keep it this way,
 `source_guard/service_lock_inventory_tests.rs:36-50`,
-covers file names that start with
-`service_`,
+covers file names that start with `service_`,
 `claim_time`,
 `discarded_`,
 `index_lock_`,
@@ -338,8 +321,7 @@ It does not cover `candidate_`,
 `foundation_`,
 `transaction_`,
 `worktree_`,
-or
-`worktree_copying_`,
+or `worktree_copying_`,
 which is where the route lives.
 
 ## Races between two concurrent commands
@@ -349,18 +331,15 @@ which is where the route lives.
   both prepare replacements,
   and both rename.
   The later rename wins,
-  each verifies only the real index (which neither
-  writes),
+  each verifies only the real index (which neither writes),
   and both report success.
   With the same rule set the results agree on the bytes each read;
   with different rule sets,
-  or with a person's save between the read and the
-  rename,
+  or with a person's save between the read and the rename,
   the later rename silently replaces bytes the other writer wrote
   (finding 1).
 - A `fix` and a commit in one worktree:
-  the commit captures the worktree for `-a` and explicit paths while the fix
-  renames files one by one.
+  the commit captures the worktree for `-a` and explicit paths while the fix renames files one by one.
   The capture can hold a mix of corrected and uncorrected files,
   which is what any two concurrent worktree writers can produce.
   The fix never writes the index,
@@ -373,8 +352,7 @@ which is where the route lives.
   (`doc/decision/cli-git-concurrent-commits.md`,
   "Locks").
   The predictions can disagree with the final index,
-  but each add's candidates are its own delta and the commit re-checks the
-  index it commits.
+  but each add's candidates are its own delta and the commit re-checks the index it commits.
 - Two commits in one worktree:
   preparation copies the real index read-only and reads only objects;
   the service serializes landing.
@@ -383,21 +361,18 @@ which is where the route lives.
   a name denotes one content at one hash algorithm.
 - Two rules-cache writers:
   different digests are different directories;
-  the same digest compiles to the same bytes and the rename publishes one
-  complete file.
+  the same digest compiles to the same bytes and the rename publishes one complete file.
   A killed temporary is ignored by both.
 - The standards-review append's read-then-append is not atomic,
   but one landed commit is reviewed by one service,
   so no second appender for the same commit is reachable here.
 - A commit's configuration snapshot is one read;
-  a person saving the settings file during a commit is not seen by that
-  commit.
+  a person saving the settings file during a commit is not seen by that commit.
   A truncate-in-place save that a commit catches yields a parse failure
   (exit 2,
   `config-invalid`),
   not a silently different policy set;
-  a save that leaves a complete older document would be seen as that
-  document.
+  a save that leaves a complete older document would be seen as that document.
   This was read,
   not reproduced.
 
@@ -406,8 +381,7 @@ which is where the route lives.
 The wrapper probes used the debug binary built from this revision
 (`mise run //package/git-policy/cli:native:build`,
 1 m 22 s),
-started by path through a `git` symlink in
-`${HOME}/temp/agent/pi-commit-checks-audit/bin`,
+started by path through a `git` symlink in `${HOME}/temp/agent/pi-commit-checks-audit/bin`,
 with the real Git found at `/usr/bin/git`.
 The seam tests were added temporarily to the crate's own sidecars,
 run through `native:test:host`,
@@ -417,8 +391,7 @@ and removed before this page was written
 ### A hanging fsmonitor hangs the check, and the kill leaves the private index
 
 `fixture-git-hang`:
-one tracked file and a `core.fsmonitor` script that
-sleeps.
+one tracked file and a `core.fsmonitor` script that sleeps.
 The positive control,
 the same add with the hook unset:
 
@@ -474,21 +447,18 @@ Exit status: 0
 ```
 
 The read is `read_content`'s `take(size).read_to_end`
-(`candidate/candidate_batch.rs:334-337`)
-plus the `Rc` copy the store keeps,
+(`candidate/candidate_batch.rs:334-337`) plus the `Rc` copy the store keeps,
 so the peak is about twice the object's size and grows with it.
 The OOM kill itself was not reproduced:
 this host's user scopes did not enforce the limit
-(`systemd-run --user --scope --property MemoryMax=128M -- python3 -c
-'x=bytearray(300*1024*1024)'` exited 0).
+(`systemd-run --user --scope --property MemoryMax=128M -- python3 -c 'x=bytearray(300*1024*1024)'` exited 0).
 
 ### A write that arrives after preparation is overwritten
 
 Seam:
 `prepare_replacements`,
 then a write to the destination,
-then
-`install_prepared`.
+then `install_prepared`.
 Both functions are public and the index is unchanged.
 
 ```text
@@ -507,8 +477,7 @@ and the `.old` file that held the pre-fix bytes is removed by `cleanup`.
 AUDIT mode install result: Ok(()); a.txt mode now 644
 ```
 
-The fixture set `a.txt` to `0600` before
-`install_corrections`.
+The fixture set `a.txt` to `0600` before `install_corrections`.
 
 ### A killed fix leaves its siblings
 
@@ -561,33 +530,26 @@ locks outside the inventory (remove them, or keep them with the reason and list 
 `:396-415`.
 Sequence:
 
-1.  `fix` reads each selected file and compares it with the bytes the policy
-    read (`:263-275`),
+1.  `fix` reads each selected file and compares it with the bytes the policy read (`:263-275`),
     then writes `.old` and `.new` beside it.
 2.  The person's editor,
     a formatter,
     or another agent saves the file.
-3.  `install_prepared` renames `.new` over the destination (`:336`)
-    without reading it again,
+3.  `install_prepared` renames `.new` over the destination (`:336`) without reading it again,
     and verifies only the real index
     (`:341-348`).
 4.  `cleanup` removes `.old` (`:152-163`),
-    so the overwritten bytes are gone
-    by the time the command returns,
-    and the summary names the file as
-    corrected.
+    so the overwritten bytes are gone by the time the command returns,
+    and the summary names the file as corrected.
 
 Wrong result:
 the newest bytes of a file the person was editing are lost silently.
 This is the owner's "never discard user data" broken by the route itself.
 Reproduced above.
 Suggestion (suggestion):
-re-read the destination immediately before its rename and refuse when it no
-longer equals `original`,
-restoring the files already replaced as a failed
-index check already does;
-a per-file lock taken only for prepare-and-rename is the owner's
-"smallest unit" exception if a re-read is not enough.
+re-read the destination immediately before its rename and refuse when it no longer equals `original`,
+restoring the files already replaced as a failed index check already does;
+a per-file lock taken only for prepare-and-rename is the owner's "smallest unit" exception if a re-read is not enough.
 
 ### 2. A fix replaces a private file with a world-readable one
 
@@ -616,8 +578,7 @@ but it is a confidentiality loss all the same.
 Suggestion (suggestion):
 read the destination's mode and apply it to `.new` before the rename
 (masked to permission bits),
-or create `.new` with `0600` and `fchmod` the
-destination's mode after writing the content.
+or create `.new` with `0600` and `fchmod` the destination's mode after writing the content.
 
 ### 3. A check waits on Git with no ceiling
 
@@ -646,8 +607,7 @@ and a kill is the only way out.
 Reproduced at the Git level and at the wrapper level above.
 Owner decision touched:
 `package/git-policy/cli/SPEC.md`,
-"Every wait has a bound"
-(owner,
+"Every wait has a bound" (owner,
 verbatim:
 "nothing should ever wait forever or indefinitely";
 at a bound:
@@ -659,8 +619,7 @@ which overrides "Commits should never fail" for a command that hits a bound.
 Suggestion (suggestion):
 run these reads through the same bounded step runner the service uses
 (or a `ChildWatch` at the plumbing/object ceiling),
-and at the bound print the waiting notice and exit 2 naming the command and
-the repository;
+and at the bound print the waiting notice and exit 2 naming the command and the repository;
 the staged index and worktree need no change.
 
 ### 4. Candidate bytes are read whole with no size cap
@@ -695,8 +654,7 @@ instead of naming the file and refusing the check.
 Reproduced as a measurement above;
 the kill was not reproduced because the host did not enforce the cap.
 Suggestion (suggestion):
-cap the bytes a content policy reads and report a named
-`policy-incomplete` finding above the cap
+cap the bytes a content policy reads and report a named `policy-incomplete` finding above the cap
 (with the remedy to commit with that policy off),
 or stream a check that needs only a prefix.
 
@@ -712,10 +670,8 @@ Sequence:
     the next `fix`'s scope is the whole worktree
     (`CandidateRequest::Direct`,
     which stages `:/` with `git add --all`),
-    so the siblings become candidates and the `.old` copy of the file is
-    "corrected" and reported.
-4.  A later `git add` of such a name publishes a duplicate of the file under
-    a name no ignore rule is likely to match.
+    so the siblings become candidates and the `.old` copy of the file is "corrected" and reported.
+4.  A later `git add` of such a name publishes a duplicate of the file under a name no ignore rule is likely to match.
 
 Wrong result:
 the worktree gains files the person did not create,
@@ -733,14 +689,12 @@ so the next run removes or resumes them instead of reading them as content.
 `:285-288`.
 Sequence:
 
-1.  Any `git add` (or commit preparation) creates
-    `.git/cli-git-add-policy-<pid>-<nanoseconds>-<count>` and copies the
+1.  Any `git add` (or commit preparation) creates `.git/cli-git-add-policy-<pid>-<nanoseconds>-<count>` and copies the
     index.
 2.  The process is killed (SIGTERM,
     SIGKILL,
     the OOM killer,
-    a closed
-    terminal) before `Drop`.
+    a closed terminal) before `Drop`.
 3.  The directory and its index copy stay;
     no later command removes them
     (`rg 'cli-git-add-policy'` finds no reaper).
@@ -750,12 +704,10 @@ unbounded growth in every worktree's Git directory;
 the copy holds the repository's index (path names and stat data),
 and enough of them fill the disk,
 after which commits fail.
-The handover's native-cutover measurement already counted 39 such
-directories from July to October.
+The handover's native-cutover measurement already counted 39 such directories from July to October.
 Reproduced above.
 Suggestion (suggestion):
-reap a directory whose owner is dead at the start of the next candidate
-read,
+reap a directory whose owner is dead at the start of the next candidate read,
 as the copy route already reaps its journals,
 or use one directory per process that is removed on start and on exit.
 
@@ -774,14 +726,12 @@ Sequence:
     `foundation_`,
     `transaction_`,
     `worktree_` or `worktree_copying_` file.
-2.  `a_lock_stands_only_in_a_file_on_the_inventory` reads the source and
-    passes,
+2.  `a_lock_stands_only_in_a_file_on_the_inventory` reads the source and passes,
     because the file name is outside `COVERED_PREFIXES`.
 3.  The lock ships without the reason the inventory exists to demand.
 
 Wrong result:
-the owner's "Use as few locks as possible" is enforced only for part of the
-crate,
+the owner's "Use as few locks as possible" is enforced only for part of the crate,
 and the control that promises it cannot reports green.
 The route's existing production lock
 (`LISTED`,
@@ -814,8 +764,7 @@ and keep an explicit test-only exception list.
 - The known-content skip compares blob object names only
   (`candidate/candidate_known_content.rs`),
   so one changed byte is scanned;
-  a corrected file is excluded from the
-  skip.
+  a corrected file is excluded from the skip.
 - The rules cache key is the SHA-256 of the joined rules text;
   the artifact is a private temporary,
   `sync_all`,
@@ -824,8 +773,7 @@ and keep an explicit test-only exception list.
   scanner version and platform;
   a missing,
   unreadable,
-  corrupt or mismatched artifact recompiles and
-  repairs,
+  corrupt or mismatched artifact recompiles and repairs,
   and a failed revalidation refuses to publish
   (`package/forbidden-strings/cli/src/runtime_cache/mod.rs:75-120`,
   `publish.rs:131-149`).
@@ -833,30 +781,26 @@ and keep an explicit test-only exception list.
 - The policy loop cannot run away:
   eight changed passes,
   a repeated-state check,
-  and a pass limit and cycle
-  reported as engine failures
+  and a pass limit and cycle reported as engine failures
   (`policy/policy_convergence.rs:30`,
   `:182-211`).
 - The Markdown linter is bounded and contains panics:
   quiet window,
   ceiling,
   output-size bounds,
-  and an abandoned run that stops
-  later candidates and fails the policy closed
+  and an abandoned run that stops later candidates and fails the policy closed
   (`markdown/markdown_linter.rs:258-317`,
   `markdown/markdown_linter_guard.rs`).
 - The standards review is contained:
   it runs on its own thread with a whole-run ceiling,
   a panicking or timed-out job leaves the item unsettled rather than claimed,
-  and the log entry is one append that a retry recognises by the commit's
-  short name
+  and the log entry is one append that a retry recognises by the commit's short name
   (`standards_review/standards_review_run.rs:470-556`,
   `standards_review/standards_review_append.rs:60-99`).
 - Scan failures are fail-closed:
   missing rules,
   an unrepresentable pathname,
-  a matcher failure and a
-  pathname with a line break all end the policy as an engine failure,
+  a matcher failure and a pathname with a line break all end the policy as an engine failure,
   never as clean (`policy/policy_forbidden_strings.rs`,
   `candidate/scanner_adapter.rs`).
 - The configuration snapshot either reproduces Git's own answer for the
@@ -864,13 +808,11 @@ and keep an explicit test-only exception list.
   (`config/config_snapshot.rs:66-110`);
   no guessed value reaches a policy.
 - The private index is `0700`,
-  keeps the real index's access and
-  modification times,
+  keeps the real index's access and modification times,
   and lives on the same filesystem as the real index
   (`candidate/candidate_private_index.rs:118-200`).
 - The source guard's scans are textual,
-  but they read the module tree from
-  the manifest and fail when any `.rs` file under the source root is
+  but they read the module tree from the manifest and fail when any `.rs` file under the source root is
   unreachable from a declared module
   (`source_guard/source_scan_tests.rs`,
   `source_scan_tree_tests.rs:330-360`),
@@ -891,8 +833,7 @@ and keep an explicit test-only exception list.
   so the kill is inferred from the measurement,
   not observed.
 - Whether a `fix` and a commit in one worktree ever capture a sibling file.
-  `-a` stages tracked paths only and this repository's `add-explicit`
-  rejects `git add -A`;
+  `-a` stages tracked paths only and this repository's `add-explicit` rejects `git add -A`;
   a repository without that policy can stage the siblings,
   which is read,
   not reproduced.
@@ -902,15 +843,12 @@ and keep an explicit test-only exception list.
   not a kill in that loop.
 - Whether the static `LISTED` cache can answer across two object stores
   whose replace refs differ inside one service process.
-  A commit name fixes its tree and the store never passes
-  `--no-replace-objects`,
+  A commit name fixes its tree and the store never passes `--no-replace-objects`,
   so a concurrent `git replace` is the only way this could differ;
   it was not exercised.
 - Whether two services of one repository can both review one landed commit.
-  In this reading one commit lands through one service and one item is
-  reviewed once;
-  the append's read-then-write would duplicate only if that
-  changed.
+  In this reading one commit lands through one service and one item is reviewed once;
+  the append's read-then-write would duplicate only if that changed.
 - Whether the installed release has the same code.
   Every probe used the debug binary built from this revision;
   the installed wrapper and its running service were not touched.
@@ -920,11 +858,9 @@ and keep an explicit test-only exception list.
 Inspect,
 in this order:
 
-1.  the two direct-fix sequences (findings 1 and 2) against
-    `policy/direct_fix_install.rs:250-345`;
+1.  the two direct-fix sequences (findings 1 and 2) against `policy/direct_fix_install.rs:250-345`;
 2.  the unbounded reader `repo_read/git_metadata.rs:77-96`,
-    with the fsmonitor fixture in
-    `${HOME}/temp/agent/pi-commit-checks-audit/fixture-git-hang`;
+    with the fsmonitor fixture in `${HOME}/temp/agent/pi-commit-checks-audit/fixture-git-hang`;
 3.  the cap-free read `candidate/candidate_batch.rs:334-337`,
     with the 534 MiB measurement in `fixture-big-blob`;
 4.  the two leak points (findings 5 and 6) and the guard gap (finding 7).

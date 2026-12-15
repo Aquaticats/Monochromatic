@@ -44,8 +44,7 @@ Synthetic dry at 0 percent of the week,
 Bedrock 199.99 USD,
 Hyper 664,
 OpenRouter 0.01 USD.
-`JUDGE SEATS phase=preparation` reads
-`wide=6 select=5 late=7 slate=6 checkers=3 translators=6 readers=3 roster=8`,
+`JUDGE SEATS phase=preparation` reads `wide=6 select=5 late=7 slate=6 checkers=3 translators=6 readers=3 roster=8`,
 `withheld=hf:Qwen/Qwen3.8-27B,hf:moonshotai/Kimi-K3`,
 the Hyper-slow judges held out because Hyper would serve them with Synthetic dry.
 The first pass in which Bedrock takes the two seats it shares with Hyper.
@@ -95,8 +94,7 @@ The translate lane started at 21:58:46 UTC and every Hyper-only writer
 Kimi-K3,
 minimax-m3,
 deepseek-v4-pro-0813,
-glm-5.3)
-was refused as `NoProviderForModelError` in the same millisecond,
+glm-5.3) was refused as `NoProviderForModelError` in the same millisecond,
 leaving the two Bedrock seats to write;
 `every proposal was the incumbent`,
 `winner short of the minimum vote weight; keeping the incumbent`,
@@ -162,10 +160,8 @@ read against the source:
 
 - Transit.
   Source:
-  `不仅关注着城市公交，还经常坐火车，偶尔，她也坐上飞机看看蓝天。`
-  Archive:
-  `She was interested in city buses, rail transit and national railways.`
-  Page:
+  `不仅关注着城市公交，还经常坐火车，偶尔，她也坐上飞机看看蓝天。` Archive:
+  `She was interested in city buses, rail transit and national railways.` Page:
   `Not only did she follow city buses, she often rode the trains as well.`
   The archive's national railways were its own;
   the page is the source.
@@ -354,8 +350,7 @@ not about the minute.
 Fixed at `c9cd537e6`:
 `isPaymentRefusal` names HTTP 402;
 `markRefused({ paymentRequired })` marks the provider with the meter level it read
-(`openrouterUsd=0.01`)
-and `read()` folds it as dry while that level stands,
+(`openrouterUsd=0.01`) and `read()` folds it as dry while that level stands,
 with no timed hold,
 so `holds()` reports nothing for it and the seat wait targets the hold that would bring a bench back.
 The mark clears when the meter moves,
@@ -507,8 +502,7 @@ and chooses the damaged text no more often than the seated judge who chooses it 
 a candidate that declines its way below the floor stays out.
 On the eight so far `google.gemma-4-e2b` meets both clauses
 (7 against a median of 7;
-one damaged pick against `deepseek-v4-flash-0731`'s one and `minimax-m3`'s one)
-and `google.gemma-4-31b` meets neither
+one damaged pick against `deepseek-v4-flash-0731`'s one and `minimax-m3`'s one) and `google.gemma-4-31b` meets neither
 (4 against 7,
 on declines).
 The translator seat is `producer-calibrate`'s to give,

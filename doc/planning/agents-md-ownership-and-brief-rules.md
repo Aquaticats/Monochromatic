@@ -53,8 +53,7 @@ with no toggle and always enforced,
 is the user's policy for the wg tools,
 and `AGENTS.md` does not generalize it to other tools.
 The wg rewrite branch `worktree-agent-a6f97f5da6f22de4d` (tip `a2b8a0005a`,
-not yet merged)
-already quotes the policy in `package/wg/cli-quicker/README.md`
+not yet merged) already quotes the policy in `package/wg/cli-quicker/README.md`
 and `package/wg/cli-quicker-exempt/README.md`,
 each with a section on warning at every start and failing loudly.
 `main` still describes the removed `MONOCHROMATIC_TOOLCHAIN_CLEARNET=off` switch
@@ -86,12 +85,10 @@ it does not:
   The ownership rule,
   firing at brief time,
   is what rejects that design.
-- The pin note did cite a source ("per the bootstrap design")
-  but paraphrased it as "naming 0.2.0's archive".
+- The pin note did cite a source ("per the bootstrap design") but paraphrased it as "naming 0.2.0's archive".
   The bootstrap decision says "a prebuilt `mpm-shadow` archive with its SHA-256 in the lock"
   (`doc/decision/file-enforcer-rust-rewrite.md`,
-  "Bootstrap")
-  and names no version.
+  "Bootstrap") and names no version.
   Citing alone would not have caught it;
   quoting would.
 - The opt-in policy was stated as a requirement with no source,
@@ -353,8 +350,7 @@ BRQ:
   Running `node package/file-enforcer/core/src/cli.ts --help` also runs the full sync instead of printing help.
 - `forbidden-strings.append.local.txt` is gitignored (`.gitignore` pattern `*.local.*`),
   so reserving `CWN` and `LKF` there is a local change that no commit carries.
-- The closing commit states that the wg policy is carried by the wg READMEs
-  on `worktree-agent-a6f97f5da6f22de4d`,
+- The closing commit states that the wg policy is carried by the wg READMEs on `worktree-agent-a6f97f5da6f22de4d`,
   not by `AGENTS.md`.
 
 ## Landed

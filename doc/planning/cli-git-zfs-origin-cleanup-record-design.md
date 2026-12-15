@@ -7,8 +7,7 @@ unapproved design proposal by an agent.
 Nothing in it is approved,
 and only the project owner declares a design of this route final.
 It designs the open item "The record that carries origin cleanup" of the accepted ZFS worktree design.
-The implementation plan lists that item for step 16 as
-"blocking for the settle-while-blocked acceptance item,
+The implementation plan lists that item for step 16 as "blocking for the settle-while-blocked acceptance item,
 writer design work,
 with the owner asked only if its home changes the settle decision"
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md:2823` to `:2827`).
@@ -49,8 +48,7 @@ The second gate pass read it at `987a3ba886`
 (`~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review-second-pass.md`;
 scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-with the two sibling documents beside it,
+what this record uses from it is stated here) with the two sibling documents beside it,
 and found every first finding fixed.
 Its verdict on this document is "fit after the listed fixes",
 and on the set of three "not yet",
@@ -584,11 +582,9 @@ and its job is to pick among them and say why.
   "so a repository in which no removal left anything pays one open that finds no folder"
   (`worktree/worktree_removal_leavings_a_command_queues_again.rs:82` to `:84`).
   Its reader proves what it can and leaves what it cannot,
-  "because a person's directory must never be deleted for a leaving this program lost"
-  (`:24` to `:27`).
+  "because a person's directory must never be deleted for a leaving this program lost" (`:24` to `:27`).
   It destroys nothing:
-  "Nothing here destroys a subvolume"
-  (`:22` to `:24`).
+  "Nothing here destroys a subvolume" (`:22` to `:24`).
 - `foundation/private_storage.rs` writes a record whole or not at all.
   `staging_beside` makes a hidden sibling named `.<name>.<random>.partial` with mode `0600`
   (`:198` to `:210`),
@@ -689,8 +685,7 @@ which adds `guid`,
 F3 `defer_destroy` is a read-only property of snapshots only,
 spelled `defer_destroy` and typed as a boolean index
 (`module/zcommon/zfs_prop.c:544` to `:546`),
-and `zfs destroy` uses `defer_destroy` and `userrefs`
-"to determine eligibility and marked status"
+and `zfs destroy` uses `defer_destroy` and `userrefs` "to determine eligibility and marked status"
 (`man/man8/zfs-destroy.8:117` to `:123`).
 F4 The kernel refuses a snapshot destroy with `EBUSY` while the snapshot has user references,
 and with `EEXIST` when it has more than one child,
@@ -708,8 +703,7 @@ and the check's own comment at `module/zfs/zfs_ioctl.c:842` to `:845` says
 "Destroying snapshots with delegated permissions requires descendant mount and destroy permissions."
 F7 A head dataset cannot be destroyed while it has snapshots:
 the kernel refuses with `EBUSY` on the branch check
-(`module/zfs/dsl_destroy.c:783` to `:790`)
-and with `EEXIST` while it has child datasets (`:795` to `:800`).
+(`module/zfs/dsl_destroy.c:783` to `:790`) and with `EEXIST` while it has child datasets (`:795` to `:800`).
 The snapshot-name table is destroyed with the head
 (`:1120` to `:1122`),
 and destroying a clone's head can reap an origin snapshot that is already marked for deferred destroy
@@ -727,25 +721,19 @@ from `ZFS_MAX_DATASET_NAME_LEN` 256 including the terminator
 F10 The `zfs` program refuses a snapshot with a dependent clone before it sends any ioctl.
 Its pre-check runs before the gather
 (`cmd/zfs/zfs_main.c:1605` to `:1616`),
-and it prints
-"snapshot has dependent clones"
-with the snapshot named in the message
+and it prints "snapshot has dependent clones" with the snapshot named in the message
 and with the dependent datasets' names
 (`:1437` to `:1450`).
 Measurements owed item 14 recorded that refusal with the ioctl count at 0
 (`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md:560` to `:575`).
-F11 The kernel's own per-name error path prints
-"cannot destroy snapshot <name>"
-with the auxiliary text
-"snapshot is cloned"
-for `EEXIST`,
+F11 The kernel's own per-name error path prints "cannot destroy snapshot <name>" with the auxiliary text
+"snapshot is cloned" for `EEXIST`,
 and a holds message naming `zfs holds -r` for `EBUSY`
 (`lib/libzfs/libzfs_dataset.c:3972` to `:3996`).
 The two records' wordings differ,
 so no design of this route may decide anything by parsing a message.
 F12 `zfs destroy -n` skips the destroy entirely
-(`cmd/zfs/zfs_main.c:1785` to `:1789`)
-and is documented as a dry run that deletes no data
+(`cmd/zfs/zfs_main.c:1785` to `:1789`) and is documented as a dry run that deletes no data
 (`man/man8/zfs-destroy.8:74` to `:78`).
 F13 Measured on this host.
 The kept log is `keep/host-zfs-snapshot-facts.log`,
@@ -759,8 +747,7 @@ so the absence proof on such a dataset is 25 listing calls in the worst case.
 F14 Measured on this host.
 The kept log is `keep/host-zfs-missing-dataset.log`,
 written at 2026-11-22T17:22:37-05:00 after the commands ran:
-`zfs get` and `zfs list` on a dataset name that does not exist printed
-"dataset does not exist"
+`zfs get` and `zfs list` on a dataset name that does not exist printed "dataset does not exist"
 with the dataset named in the message,
 and exited 1.
 The kernel's snapshot listing answers `ESRCH` for a dataset it cannot hold,
@@ -782,8 +769,7 @@ The registration's name was the slot folder's basename.
 The message is Git's own
 (`builtin/worktree.c:336` to `:339` at `v2.56.1`).
 F16 The wrapper already makes one look per command at a folder of durable records,
-and in a repository with no such record that look is
-"one open that finds no folder"
+and in a repository with no such record that look is "one open that finds no folder"
 (`worktree/worktree_removal_leavings_a_command_queues_again.rs:82` to `:84`).
 The same module's record is written whole by one rename
 (`worktree/worktree_removal_leaving_that_outlives_its_record.rs:132` to `:138`).
@@ -806,11 +792,9 @@ F19 The closest record bound in this package is the leaving record's 16,384 byte
 derived from three short lines and one work item that names three paths
 (`worktree/worktree_removal_leaving_that_outlives_its_record.rs:63` to `:69`).
 F20 A promote moves more than the snapshot it names.
-`zfs-promote(8)` says
-"The snapshot that was cloned,
+`zfs-promote(8)` says "The snapshot that was cloned,
 and any snapshots previous to this snapshot,
-are now owned by the promoted clone"
-(`man/man8/zfs-promote.8:53` to `:54` at `zfs-2.4.4`),
+are now owned by the promoted clone" (`man/man8/zfs-promote.8:53` to `:54` at `zfs-2.4.4`),
 and item 11 measured exactly that:
 the checkout's origin snapshot and its older snapshot moved to the worktree with their GUIDs unchanged,
 the checkout acquired the worktree's snapshot as its origin,
@@ -837,8 +821,7 @@ a sync task commits its transaction and then waits for that group
 and `module/zfs/dsl_synctask.c:87` to `:101`),
 and transaction groups sync in order.
 A record written and published before the destroy is therefore on disk when the destroy returns,
-if the Git directory and the pool are on one machine and one pool's commit paths are what the record's folder
-inherits.
+if the Git directory and the pool are on one machine and one pool's commit paths are what the record's folder inherits.
 The premise is not stated by any of the three record designs (L8).
 F22 Source reading,
 not measured:
@@ -927,10 +910,8 @@ Its section 2 bound is `10,128 + 340 * count`,
 with memory bounded by the file's own length,
 and no count ceiling;
 its header's seven-digit count is a format width and not a policy.
-F26 The start-probe decision answers that a probe arm that ran and failed
-"refuses new managed attaches,
-and every other operation keeps its route"
-(`doc/decision/cli-git-zfs-start-probe.md:183` to `:193`).
+F26 The start-probe decision answers that a probe arm that ran and failed "refuses new managed attaches,
+and every other operation keeps its route" (`doc/decision/cli-git-zfs-start-probe.md:183` to `:193`).
 F27 Source reading,
 not measured:
 OpenZFS logs directory intents synchronously by default.
@@ -961,15 +942,13 @@ and the earlier claim that OpenZFS logs a rename only when `sync` is `always` is
 
 ### Where two records disagree on the refusal's wording
 
-The proposal says
-"The kernel's `snapshot has dependent clones` refusal is the dependency check"
+The proposal says "The kernel's `snapshot has dependent clones` refusal is the dependency check"
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md:950` to `:951`),
 and the measurement record quotes that same sentence from a command's output
 (`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md:573`).
 At `zfs-2.4.4` that sentence is printed by the `zfs` program's own pre-check,
 before any ioctl (F10),
-and the kernel's answer to the same request is `EEXIST` with the text
-"snapshot is cloned" (F11).
+and the kernel's answer to the same request is `EEXIST` with the text "snapshot is cloned" (F11).
 
 The difference matters to this design in one way and no other.
 The dependency check is still the kernel's:
@@ -1081,8 +1060,7 @@ where F16's leavings precedent pays one open of a folder that is not there.
 ## What this round ran
 
 Three probes.
-Their logs are under
-`~/temp/agent/zfs-origin-cleanup-record-design-2026-11-22/keep/`
+Their logs are under `~/temp/agent/zfs-origin-cleanup-record-design-2026-11-22/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -1427,8 +1405,7 @@ and only the third and the fourth leave a record standing:
   the snapshot stands and the record stays `owed`,
   and the look finishes it when the block goes.
   The dirty-main design states the same at `04ce55a880`:
-  a marked snapshot another clone or a hold pins
-  "answers `EEXIST` or `EBUSY`,
+  a marked snapshot another clone or a hold pins "answers `EEXIST` or `EBUSY`,
   and that is not a failed settle:
   the snapshot stands,
   the origin cleanup record stays `owed`,
@@ -1619,8 +1596,7 @@ A look is the five worktree commands' look.
   and for the finish pass's,
   which runs the same tail.
   A kill of the settling command is another order and not this one:
-  that command removes the registration and the plan before the binding (the binding design's "The settling
-  command"),
+  that command removes the registration and the plan before the binding (the binding design's "The settling command"),
   so a kill inside it does leave a binding with no plan and no registration,
   and the finisher there is that command's own next run,
   which treats a registration its recipe already removed as that step done.
@@ -1699,8 +1675,7 @@ and a record that lived in the slot would be destroyed with it or mistaken for t
 
 A record's file name is exactly the origin snapshot's name:
 the prefix `git-worktree-clone-origin-`
-(`worktree_clone_mount_handler/sweep_clone_check.rs:53`)
-followed by the add's nonce,
+(`worktree_clone_mount_handler/sweep_clone_check.rs:53`) followed by the add's nonce,
 which is 32 lowercase ASCII hexadecimal digits
 (`package/git-policy/cli/SPEC.md:6100`).
 The whole name is 59 bytes,
@@ -2044,10 +2019,8 @@ a dataset whose name now holds another dataset,
 a dataset whose origin is at or above the recorded group (F20),
 and a dataset that is gone all produce.
 None of them completes,
-which is the accepted rule that a destroy is settled
-"only after proving the expected objects are gone,
-never from a missing name alone"
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md:963` to `:964`).
+which is the accepted rule that a destroy is settled "only after proving the expected objects are gone,
+never from a missing name alone" (`doc/planning/cli-git-zfs-worktree-design-proposal.md:963` to `:964`).
 The dataset-gone case is the sharpest:
 the snapshot may be alive under a promoted dataset (F20),
 so its absence from a dataset that is not there proves nothing,
@@ -2441,8 +2414,7 @@ as every informational line of this program does (F17).
 ### When the route's gate refuses, or the device cannot be opened
 
 The look makes no ioctl when the route's runtime gate refuses
-(the implementation plan's step 6 check)
-or when `/dev/zfs` cannot be opened.
+(the implementation plan's step 6 check) or when `/dev/zfs` cannot be opened.
 A failed probe arm refuses new attaches and keeps every other operation's route (F26),
 and a gate that refuses means the request layout has not been approved for this kernel,
 so an attempt would be a request this design cannot justify.
@@ -2485,8 +2457,7 @@ the reason code
 (`dependency`,
 `deferred`,
 `unproved`,
-`refused` or the gate refusal)
-and the detail the attempt read for it.
+`refused` or the gate refusal) and the detail the attempt read for it.
 The detail is what a person would act on:
 the clone count and the hold count for a dependency,
 the presence of the mark for a deferral,
@@ -2752,8 +2723,7 @@ The points this design names are forced in two ways and no third.
   The test binary reaches the same hooks,
   so a guest arm that must be killed at a publication,
   at a destroy,
-  or between a read and a write
-  kills that process there with `SIGKILL`,
+  or between a read and a write kills that process there with `SIGKILL`,
   and the arm asserts what the next command's look does.
   No production seam is added for a test,
   and a guest arm that cannot use the test binary asserts only what a real command shows.
@@ -2880,8 +2850,7 @@ resumes A so it writes a refusal,
 and asserts that the next look proves the absence and removes the record.
 T18 The look never reads Git and takes no claim.
 A control with a recording Git context
-(`testing/recording_git.rs`)
-asserts that no Git question is asked while a record is attempted,
+(`testing/recording_git.rs`) asserts that no Git question is asked while a record is attempted,
 and that no claim file is created.
 
 ### Controls that need a guest
@@ -3028,8 +2997,7 @@ both statements were true of earlier revisions and neither is true of the commit
 ### 5. Whether a blocked origin keeps the slot
 
 The accepted words decide it:
-"Settling frees the slot but requires recovery without its Git entry"
-(the proposal `:1462` to `:1463`),
+"Settling frees the slot but requires recovery without its Git entry" (the proposal `:1462` to `:1463`),
 and settling does not wait for the origin (`:469` to `:470`).
 This design states the rule in "A settled registration and a pending record".
 The binding design's revision removed the binding whether or not the origin's cleanup is still blocked (F24),
@@ -3235,8 +3203,7 @@ because it is the step that builds `doctor`
   blocked,
   unreadable,
   wrongly owned,
-  litter and unaccounted lines of
-  "What doctor reports and what a person can do".
+  litter and unaccounted lines of "What doctor reports and what a person can do".
 - The control T16.
 
 Two steps build what this design reads and does not own.
@@ -3246,8 +3213,7 @@ and steps 10 and 13 own the Git lock whose release settling performs (the propos
 The list's other points belong to the steps that own them:
 the two deferred-destroy checks to step 15,
 the forced request to step 17,
-and the add that destroys what it made to step 11 (and to the dirty-main and binding designs that build its
-fallback).
+and the add that destroys what it made to step 11 (and to the dirty-main and binding designs that build its fallback).
 The look's five call sites are built where each command's own work is:
 `remove` at step 16,
 `add` at step 10 with the binding design's fallback,
@@ -3281,8 +3247,7 @@ and `doctor`'s lines join the ZFS part of `health/doctor_filesystem.rs`.
 
 The plan needs three amendments when this design is accepted:
 
-- Step 16's "What it builds" gains
-  "the origin cleanup record at its moment in the order,
+- Step 16's "What it builds" gains "the origin cleanup record at its moment in the order,
   the look the five worktree commands make at it,
   and the place each of them runs it".
 - Step 18's `doctor` list gains the record's lines and the unaccounted snapshot line.
@@ -4075,8 +4040,7 @@ and this design cites them and designs no second.
 ### The commands that may destroy a leftover origin snapshot
 
 The record's answer,
-headed "Which commands may destroy a leftover origin snapshot"
-(`:22` to `:40`),
+headed "Which commands may destroy a leftover origin snapshot" (`:22` to `:40`),
 is the "B" option it names "worktree commands only".
 In its words:
 "Only `git worktree add`,
@@ -4101,8 +4065,7 @@ and L6 states it.
 ### What trace outlives the removal
 
 The record's answer,
-headed "What trace of a destruction outlives the removal"
-(`:42` to `:51`),
+headed "What trace of a destruction outlives the removal" (`:42` to `:51`),
 is the "A" option it names "the printed report only".
 In its words:
 "Nothing beyond what the removal printed,
@@ -4119,8 +4082,7 @@ which is the cost the record states.
 ### How often a pending record speaks
 
 The record's answer,
-headed "How often a pending origin cleanup speaks"
-(`:53` to `:60`),
+headed "How often a pending origin cleanup speaks" (`:53` to `:60`),
 is the "A" option it names "on a change only".
 In its words:
 "One line when it destroys,
@@ -4146,8 +4108,7 @@ and nothing while it stays the same.
 ### A record that cannot be read
 
 The record's answer,
-headed "A record that cannot be read"
-(`:62` to `:75`),
+headed "A record that cannot be read" (`:62` to `:75`),
 is the "A" option it names "refuse and name the file".
 In its words:
 "Change nothing,
@@ -4164,8 +4125,7 @@ That is the record's answer and not a choice of this design.
 ### A slot whose recorded clone is gone and cannot be proved gone
 
 The record's answer,
-headed "A slot whose recorded clone is gone and cannot be proved gone"
-(`:77` to `:88`),
+headed "A slot whose recorded clone is gone and cannot be proved gone" (`:77` to `:88`),
 is the "B" option it names "offer a settling command",
 in its words:
 "Print an explicit command that removes the record after you confirm."
@@ -4197,8 +4157,7 @@ not on this one.
 ### How long the plan a cancellation keeps stays
 
 The record's answer,
-headed "How long the plan a cancellation keeps stays"
-(`:90` to `:101`),
+headed "How long the plan a cancellation keeps stays" (`:90` to `:101`),
 is the "A" option it names "until that clone's next removal".
 In its words:
 "The next removal of that clone reads the record,
@@ -4219,8 +4178,7 @@ This design cites the answer and designs nothing for it.
 
 The record's answer,
 headed "Whether a forced removal records who it ended,
-beyond the journal"
-(`:103` to `:110`),
+beyond the journal" (`:103` to `:110`),
 is the "A" option it names "the journal alone".
 in its words:
 "The handler's journal lines are the record."
@@ -4523,8 +4481,7 @@ and the proposal's steps 3 to 5 at `:894` to `:957`.
   Its findings and where each is fixed:
   - Z2,
     the promote guard:
-    the proof's second step now refuses a dataset whose origin snapshot's `createtxg` is at or above the recorded
-    one,
+    the proof's second step now refuses a dataset whose origin snapshot's `createtxg` is at or above the recorded one,
     with F20 corrected to the man page's "and any snapshots previous to this snapshot" and item 11's measurement,
     L11 restated,
     T10's three arms and G6's two promote arms;

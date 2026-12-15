@@ -3,13 +3,10 @@
 **Non-final draft by an agent,
 unapproved.**
 It records guest observations and design implications,
-not design
-acceptance.
+not design acceptance.
 A section heading's stamp is the commit time of the commit that landed that section.
-This file's own
-revision stamp is what `git log --format=%cI -1` prints for the file,
-which before this revision's commit reported
-2026-11-19T01:34:47-05:00 at `6a678f1b5b`.
+This file's own revision stamp is what `git log --format=%cI -1` prints for the file,
+which before this revision's commit reported 2026-11-19T01:34:47-05:00 at `6a678f1b5b`.
 The account ownership decision in the
 [planning record](cli-git-zfs-worktree.md#owners-answers-of-2026-11-18) makes the refusal repeat a pre-acceptance
 condition,
@@ -19,26 +16,20 @@ not something to postpone until implementation.
 
 The 2026-11-18 gate review of proposal `71fa25ece8` and the dated corrections in the
 [clones research](cli-git-zfs-clones-mounted-under-the-checkout.md) supplied the open measurements.
-The guest probe
-reused the descriptor calls from that research's `guest-extra-commands.txt`.
+The guest probe reused the descriptor calls from that research's `guest-extra-commands.txt`.
 Full commands,
-output and assertions
-are in `~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/keep/`
+output and assertions are in `~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
-in `guest-probe.py` and the
-per-item logs.
+in `guest-probe.py` and the per-item logs.
 Each item uses a separate encrypted file-backed pool in `zfs-acceptance-mvm`,
-an Ubuntu 24.04 `mvm`
-libvirt guest.
+an Ubuntu 24.04 `mvm` libvirt guest.
 The checkout and worktree clone parent are sibling datasets under the guest home dataset.
-The Git fixtures use
-plain `git` in the guest,
+The Git fixtures use plain `git` in the guest,
 with a disposable `HOME` and `XDG_RUNTIME_DIR`.
 The guest Git is `2.43.0`;
-the host wrapper
-reports Git `2.56.1`.
+the host wrapper reports Git `2.56.1`.
 The probe is not an execution of the proposed Rust binding or product handler.
 
 Host,
@@ -68,16 +59,14 @@ Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace `2.4.4-1`,
 module `2.4.4-1` (`item-1-exact.log`).
-The kernel differs
-from the host;
+The kernel differs from the host;
 the ZFS module release matches.
 A separate setup run used the guest package module `2.2.2-0ubuntu9.5`
 with 2.4.4-1 userspace and also passed (`item-1-packaged-module.log`);
 the results here are from the matched run.
 
 The account made an empty slot under its own `.claude/worktrees`,
-ran
-`git worktree add --no-checkout --detach <slot> HEAD`,
+ran `git worktree add --no-checkout --detach <slot> HEAD`,
 then root ran `zfs snapshot` and `zfs clone` in that order.
 The root fixture opened the checkout and walked the target components with `openat2` and
 `RESOLVE_NO_SYMLINKS | RESOLVE_BENEATH | RESOLVE_NO_XDEV | RESOLVE_NO_MAGICLINKS`,
@@ -87,11 +76,9 @@ owner,
 mode and ACL of the parent and slot.
 It used `fsopen`,
 `fsconfig` with the clone as source,
-`fsmount`
-with `nosuid,nodev`,
+`fsmount` with `nosuid,nodev`,
 and `move_mount` onto the checked descriptor.
-A fresh walk from the checkout crossed the
-final mount only and matched mount ID,
+A fresh walk from the checkout crossed the final mount only and matched mount ID,
 device,
 inode,
 filesystem and source to the mounted descriptor.
@@ -105,14 +92,11 @@ post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed1/home/worktree-clone-datas
 
 The clone's root had a `.git` directory;
 the nested copy of the slot had the exact underlay pointer,
-proving the
-snapshot included the registration.
+proving the snapshot included the registration.
 The account moved the directory aside,
-installed the pointer and ran
-`git read-tree HEAD`.
+installed the pointer and ran `git read-tree HEAD`.
 `rev-parse --show-toplevel`,
-`rev-parse --git-common-dir` and the byte count of
-`status --porcelain --untracked-files=no` returned:
+`rev-parse --git-common-dir` and the byte count of `status --porcelain --untracked-files=no` returned:
 
 ```text
 /var/lib/zfs-acceptance-fixtures/item-1/home/account/Monochromatic/.claude/worktrees/registered
@@ -124,10 +108,8 @@ underlay pointer unchanged after unmount
 The specified order works in this fixture.
 Keep both pointer copies,
 recheck the canonical mount before fill,
-and
-never run Git against the copied administration.
-Moving that directory aside did not measure the deletion cost or
-prove recovery after interruption.
+and never run Git against the copied administration.
+Moving that directory aside did not measure the deletion cost or prove recovery after interruption.
 
 ## 2. Refusals with account-owned parent and slot
 
@@ -162,11 +144,9 @@ post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed2/home/worktree-clone-datas
 
 The account-created link is a changed result:
 creation now **succeeds** and the descriptor walk refuses it.
-The
-magic-link arm used a real procfs descriptor link;
+The magic-link arm used a real procfs descriptor link;
 it did not make procfs reachable below the checkout.
-The ACL
-arms changed the access and default ACL separately while preserving mode bits.
+The ACL arms changed the access and default ACL separately while preserving mode bits.
 Mode alone missed both changes.
 
 In a bounded rename loop,
@@ -176,8 +156,7 @@ not the canonical path.
 Each fresh walk from the checkout refused,
 and the probe confirmed the clone at the renamed path,
 moved that mount to staging and unmounted it.
-It asserted
-no mount remained at the canonical slot or staging;
+It asserted no mount remained at the canonical slot or staging;
 the final undisturbed descriptor attach worked.
 
 ```text
@@ -188,27 +167,23 @@ rename trial 6: canonical post-check: openat2: ENOENT
 
 Refuse identity changes without adopting them.
 A held parent descriptor can move with its ancestor,
-so only a fresh
-canonical walk catches this case.
+so only a fresh canonical walk catches this case.
 The post-check and rollback are necessary;
 this is not a proof of atomic placement
 or coverage of every free-running interleaving.
 The rollback was in a private namespace;
-item 3 measures the
-propagation precondition.
+item 3 measures the propagation precondition.
 
 ## 3. Shared propagation and a confined reader
 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-3-fresh-signals.log`).
-The kernel differs from
-the host;
+The kernel differs from the host;
 the module release matches.
 The mount topology and units ran in the guest boot namespace so the guest
 PID 1 could start confined readers from the mount tree being tested.
-The guest's `/home` was a bind in an independent
-shared group,
+The guest's `/home` was a bind in an independent shared group,
 not a separate ZFS home as on the host;
 the ZFS fixture home under it was also shared.
 
@@ -220,23 +195,18 @@ the ZFS fixture home under it was also shared.
 ```
 
 In both arms the probe created a clone with the item 1 descriptor route.
-Before attachment a guest systemd unit
-used `PrivateMounts=yes` and `ReadOnlyPaths=` on an unrelated directory,
+Before attachment a guest systemd unit used `PrivateMounts=yes` and `ReadOnlyPaths=` on an unrelated directory,
 outside the checkout.
-A readiness file
-confirmed its own `findmnt` and marker looked absent before attach.
+A readiness file confirmed its own `findmnt` and marker looked absent before attach.
 After attach,
-the mounting process wrote a
-marker and signaled the reader.
+the mounting process wrote a marker and signaled the reader.
 Once the reader finished,
-a fresh process tried the same descriptor move to the
-same private staging bind in both arms.
+a fresh process tried the same descriptor move to the same private staging bind in both arms.
 The source parent and staging propagation were re-read at each move.
 
 With the **checkout shared**,
 the unit saw the later mount and marker,
-but the move refused and the clone stayed
-at its slot.
+but the move refused and the clone stayed at its slot.
 Excerpts from the reader,
 move and subsequent `findmnt`:
 
@@ -263,28 +233,21 @@ clone mount ID 267 absent from mountinfo after unmount
 ```
 
 The shared-parent refusal predicted by gate review GM1 held.
-The proposal's stronger claim that the checkout's
-ancestors must also be private did not:
+The proposal's stronger claim that the checkout's ancestors must also be private did not:
 only the checkout changed.
-That narrower option still loses delivery of
-later mounts to already-confined consumers.
+That narrower option still loses delivery of later mounts to already-confined consumers.
 The design needs to state which property it requires,
-and must not
-assume both with the same move-to-staging route.
+and must not assume both with the same move-to-staging route.
 Check visibility from the actual caller namespace.
-The probe did
-not choose a propagation policy or test a different unmount mechanism.
+The probe did not choose a propagation policy or test a different unmount mechanism.
 
 Two fixture attempts are not the comparison:
 the first bind accidentally left `/home` a peer of `/`,
-duplicating
-mounts,
+duplicating mounts,
 and the staging assertion mistook the staging bind for a surviving clone (`item-3-exact.log`).
-The next
-attempt reused a readiness marker (`item-3-corrected.log`).
+The next attempt reused a readiness marker (`item-3-corrected.log`).
 The recorded run separated the peer groups,
-checked the
-clone's mount ID after unmount,
+checked the clone's mount ID after unmount,
 and deleted each arm's readiness,
 completion and result files before launching it.
 
@@ -293,8 +256,7 @@ completion and result files before launching it.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-4-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
 The attach process recorded the mounted root and closed its descriptors.
 A new process opened the slot relative to the checkout,
@@ -305,8 +267,7 @@ The new process matched mount ID from its own descriptor record,
 device and inode from `fstat`,
 and filesystem
 and dataset source from its own mountinfo.
-With those values equal it called `move_mount` with the two
-descriptors,
+With those values equal it called `move_mount` with the two descriptors,
 closed them,
 then ran `umount` at the private staging path.
 
@@ -323,8 +284,7 @@ A second canonical walk saw the checkout dataset instead of the clone.
 The fixture
 refused to move anything and verified the clone remained at the renamed path with its held identity unchanged.
 A separate different-clone control put another ZFS mount at the canonical slot.
-The old record missed only the
-dataset source:
+The old record missed only the dataset source:
 **mount ID 276,
 device 48 and inode 34 were reused**.
 The fixture refused the stale record
@@ -349,17 +309,13 @@ umount: /var/lib/zfs-acceptance-fixtures/item-4/staging: target is busy.
 
 Open and verify the actual mounted object in each handler process;
 do not treat an old mount ID,
-even together
-with device and inode,
+even together with device and inode,
 as durable identity.
-Check the source and the live dataset GUID from the binding before
-moving or destroying;
+Check the source and the live dataset GUID from the binding before moving or destroying;
 the probe did not substitute a new dataset under the same dataset name.
-Recheck the canonical
-relationship without using it as the action operand.
+Recheck the canonical relationship without using it as the action operand.
 Keep explicit staged state after a busy refusal;
-absence
-at the slot is not absence from the namespace.
+absence at the slot is not absence from the namespace.
 The probe did not exercise reattach or staged-state crash recovery.
 
 ## 5. Encrypted fixture and an unloaded key
@@ -367,15 +323,12 @@ The probe did not exercise reattach or staged-state crash recovery.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-5-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
-Every numbered item used a separate 1 GiB file-backed pool with an encryption root
-at the pool root,
+Every numbered item used a separate 1 GiB file-backed pool with an encryption root at the pool root,
 `encryption=aes-256-gcm`,
 `keyformat=raw` with a guest-local key file,
-`recordsize=32K` and
-`compression=zstd-3`.
+`recordsize=32K` and `compression=zstd-3`.
 Each log records the inherited checkout properties.
 This matches the host values requested,
 not the host's storage topology,
@@ -383,8 +336,7 @@ pool feature flags or physical I/O.
 
 For the unloaded-key arm the probe took the origin snapshot,
 unmounted checkout and fixture home,
-and ran
-`zfs unload-key zfsowed5`.
+and ran `zfs unload-key zfsowed5`.
 With stdin closed,
 root's `zfs clone` still exited 0.
 The clone's `zfs get` output was:
@@ -402,22 +354,18 @@ detached mount while key unavailable: fsconfig(create): EACCES
 The detached mount failed before `fsmount` or any target attach.
 The test set a user property on the clone;
 a guest ZED daemon delivered the history event to a root-owned test zedlet,
-which queried `keystatus` and
-recorded the following.
+which queried `keystatus` and recorded the following.
 The product handler does not yet exist.
 
 ```text
 ZED test zedlet: uid=0 keystatus=unavailable; action=defer without mount
 ```
 
-`zfs load-key zfsowed5` followed by mounting the fixture home and checkout changed clone `keystatus` to
-`available`;
+`zfs load-key zfsowed5` followed by mounting the fixture home and checkout changed clone `keystatus` to `available`;
 a descriptor attach then passed.
 A successful clone is not mount or fill readiness.
-Identify the
-encryption root and report an unavailable key separately from mount identity or permission failures,
-before
-attaching.
+Identify the encryption root and report an unavailable key separately from mount identity or permission failures,
+before attaching.
 Reconcile after key load and verified checkout mount rather than relying on another add request.
 The root CLI probe did not exercise delegated clone permission with the key unloaded or automatic post-load retry.
 
@@ -430,16 +378,13 @@ Git `2.43.0` (`item-6-exact.log`).
 The kernel
 and Git releases differ from the host;
 the ZFS module release matches.
-No `gc.worktreePruneExpire` override
-was set.
+No `gc.worktreePruneExpire` override was set.
 In each arm the account registered and filled a clone-backed worktree,
 root unmounted the clone
 and checked the slot was not a mountpoint,
 then the account unlinked its underlay `.git`.
-The locked arm ran
-`git worktree lock --reason 'ZFS test underlay' <slot>` before unlink.
-The probe ran real
-`git worktree prune --verbose`,
+The locked arm ran `git worktree lock --reason 'ZFS test underlay' <slot>` before unlink.
+The probe ran real `git worktree prune --verbose`,
 not a dry run,
 then `--expire now`,
 and checked the administrative directory.
@@ -454,8 +399,7 @@ registration after --expire now: True
 ```
 
 With the locked arm's pointer restored and the clone still unmounted,
-Git refused both normal and
-single-`--force` move and remove.
+Git refused both normal and single-`--force` move and remove.
 With `--force --force` each operation exited 0,
 and the dataset still existed
 after Git removed the registration.
@@ -467,11 +411,9 @@ zfsowed6/home/worktree-clone-datasets/locked
 ```
 
 The lock guards registration against normal pruning even when the account deletes the pointer.
-It is not an
-authority boundary and is not a substitute for the clone binding or the wrapper's separate move refusal.
+It is not an authority boundary and is not a substitute for the clone binding or the wrapper's separate move refusal.
 If the design uses a managed lock,
-distinguish it from a user lock and release it only as part of a verified
-removal,
+distinguish it from a user lock and release it only as part of a verified removal,
 not by forwarding force.
 Preserve both pointer copies;
 the lock does not repair either.
@@ -481,16 +423,12 @@ the lock does not repair either.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-7-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
-The account installed a compiled executable that only prints its real and
-effective UIDs.
+The account installed a compiled executable that only prints its real and effective UIDs.
 Root supplied ownership and mode `4755` for the positive control:
-a setuid program owned by
-the executing account would not elevate even with no mount restriction.
-The probe ran the same executable as the
-account on the same clone mounted first with no added VFS restrictions,
+a setuid program owned by the executing account would not elevate even with no mount restriction.
+The probe ran the same executable as the account on the same clone mounted first with no added VFS restrictions,
 then with `nosuid,nodev` via `fsmount`.
 
 ```text
@@ -501,8 +439,7 @@ real=1000 effective=1000
 ```
 
 The second run did not gain privilege despite unchanged root ownership and setuid mode.
-Enforce and verify the
-mount flag independently of dataset properties;
+Enforce and verify the mount flag independently of dataset properties;
 the control deliberately let setuid work at the dataset level.
 This measures the setuid half of gate 5 for the descriptor primitive,
 not the installed handler.
@@ -518,12 +455,10 @@ The kernel differs from the host;
 the module release matches.
 
 With the checkout **unmounted**,
-the account could rename its underlay folder and create a replacement at
-the original path.
+the account could rename its underlay folder and create a replacement at the original path.
 Root snapshotted the parent dataset and ran `chattr +i` on the underlay directory.
 With the same ownership and now an immutable directory,
-the account's `mv --no-target-directory` and
-`rmdir` both exited 1,
+the account's `mv --no-target-directory` and `rmdir` both exited 1,
 ending with `Operation not permitted`.
 `zfs mount -a` still mounted the checkout there;
 after unmount,
@@ -534,10 +469,8 @@ rebooted the VM,
 reloaded the exact module,
 imported with `-N`,
 loaded the key and mounted only the parent.
-The boot ID changed from
-`00ee24e6-a78a-4f9c-aeef-cd896fa0763b` to `df936c8d-fd5b-4b35-b763-ecbd06b8349e`.
-The flag remained and
-the account's rename and remove still refused.
+The boot ID changed from `00ee24e6-a78a-4f9c-aeef-cd896fa0763b` to `df936c8d-fd5b-4b35-b763-ecbd06b8349e`.
+The flag remained and the account's rename and remove still refused.
 Next,
 root cleared the flag,
 rolled back to the snapshot
@@ -551,15 +484,11 @@ rollback to pre-flag snapshot removed immutable
 ```
 
 The account again renamed and replaced the unprotected folder after the second rollback.
-An immutable
-entry is a viable protection for this directory under that ancestor layout,
-but not an invariant after a
-parent rollback.
-Verify the underlay protection and intended mount identity before an automated checkout
-attach,
+An immutable entry is a viable protection for this directory under that ancestor layout,
+but not an invariant after a parent rollback.
+Verify the underlay protection and intended mount identity before an automated checkout attach,
 and after reimport or rollback.
-This was persistence across a normal reboot with manual import and
-key load,
+This was persistence across a normal reboot with manual import and key load,
 not a test of the production boot service or of replacing an ancestor of the protected entry.
 
 ## 9. Automatic mounts below a legacy checkout
@@ -567,8 +496,7 @@ not a test of the production boot service or of replacing an ancestor of the pro
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-9-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
 Host `zfs list` reported `zpcachyos/nosnap/vm-builder-output` mounted at
 `/home/user/Monochromatic/package/vm-builder/cli/output`.
@@ -576,23 +504,18 @@ The owner destroyed that dataset on 2026-11-30,
 so that sentence is what the host said when the measurement was taken;
 `zfsowed9/nosnap/vm-builder-output` in the lines below is the guest's fixture name,
 which builds its own pool.
-The guest output dataset was likewise separate
-in dataset ancestry but nested by path.
+The guest output dataset was likewise separate in dataset ancestry but nested by path.
 The checkout had `mountpoint=legacy`.
-The probe created the
-output dataset without mounting it (`zfs create -u`),
+The probe created the output dataset without mounting it (`zfs create -u`),
 then ran `zfs mount -a`.
 
 The checkout was still not mounted,
 but the output dataset was attached to the home underlay.
-The probe
-wrote a marker into that dataset,
+The probe wrote a marker into that dataset,
 then attached the checkout by descriptor.
-The two mounts had the same
-parent ID, 361.
+The two mounts had the same parent ID, 361.
 The checkout hid the output marker,
-even though the output mount still appeared in
-`findmnt --mountpoint` and mountinfo:
+even though the output mount still appeared in `findmnt --mountpoint` and mountinfo:
 
 ```text
 362    361 zfsowed9/nosnap/vm-builder-output private     rw,relatime
@@ -611,23 +534,19 @@ A legacy checkout boot scheme must
 exclude all path descendants from automatic early mounting and order their attachment after the verified
 checkout mount,
 or refuse if that ordering cannot be proved.
-Include datasets outside the checkout's ZFS
-ancestry and verify path reachability,
+Include datasets outside the checkout's ZFS ancestry and verify path reachability,
 not only mount-table membership.
-This did not exercise a failed
-ordinary-checkout mount or production boot units.
+This did not exercise a failed ordinary-checkout mount or production boot units.
 
 ## 10. Explicit ZFS mount of a legacy clone
 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-10-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
 `zfs get` showed inherited `mountpoint=legacy`,
-default `canmount=on` and
-`mounted=no`.
+default `canmount=on` and `mounted=no`.
 An explicit `zfs mount <clone>` exited 1 and left the slot unmounted:
 
 ```text
@@ -637,28 +556,23 @@ use mount(8) to mount this filesystem
 
 The descriptor attach of that same dataset succeeded,
 with `rw,nosuid,nodev,relatime`.
-This confirms the
-explicit-mount branch of `zfs-2.4.4`'s `cmd/zfs/zfs_main.c:7240` to `:7248`.
+This confirms the explicit-mount branch of `zfs-2.4.4`'s `cmd/zfs/zfs_main.c:7240` to `:7248`.
 The proposal's citation at the time
 (its lines 118 to 119) pointed at the unmount branch instead;
 the current proposal cites this branch.
-Treat the
-refusal as expected:
+Treat the refusal as expected:
 an inherited legacy property does not name a target slot,
-and the design must not fall back
-to a path-based mount.
+and the design must not fall back to a path-based mount.
 
 ## 11. Promote and the checkout's snapshot history
 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace/module `2.4.4-1` (`item-11-exact.log`).
-The kernel differs from the
-host;
+The kernel differs from the host;
 the module release matches.
 The probe made checkout snapshots `@earliest`,
-`@origin` and
-`@checkout-later`,
+`@origin` and `@checkout-later`,
 cloned `@origin`,
 and made `@worktree-own` on the clone.
 It recorded the origin and
@@ -668,10 +582,8 @@ The checkout started independent and the worktree depended on checkout's `@origi
 Promotion reversed
 that dependency:
 checkout now depended on the worktree's `@origin`.
-Checkout's origin snapshot and its
-older snapshot moved to the worktree without changing GUIDs;
-the later checkout and worktree-owned snapshots
-stayed where they were.
+Checkout's origin snapshot and its older snapshot moved to the worktree without changing GUIDs;
+the later checkout and worktree-owned snapshots stayed where they were.
 This matches `zfs-promote(8)`.
 After promotion:
 
@@ -685,8 +597,7 @@ zfsowed11/home/worktree-clone-datasets/promotion@worktree-own	151279868522977430
 ```
 
 `zfs destroy -r <promoted-clone>` exited 1 with the snapshot list unchanged.
-A **dry run** with `-n -v -R`
-included the checkout itself and its later snapshot:
+A **dry run** with `-n -v -R` included the checkout itself and its later snapshot:
 
 ```text
 cannot destroy 'zfsowed11/home/worktree-clone-datasets/promotion': filesystem has dependent clones
@@ -695,10 +606,8 @@ would destroy zfsowed11/home/checkout
 ```
 
 Promoting the checkout back restored the full pre-promotion snapshot map and origins.
-The unmounted
-worktree and its own snapshot then destroyed together with `zfs destroy -r` exit 0,
-and the checkout
-retained all its snapshots.
+The unmounted worktree and its own snapshot then destroyed together with `zfs destroy -r` exit 0,
+and the checkout retained all its snapshots.
 This control is not a requirement to issue a recursive destroy in the wrapper.
 
 A second promotion showed why the ordinary recursive refusal is not protection for the proposal's
@@ -714,51 +623,38 @@ explicit removal lost checkout @earliest before the protected origin stopped it
 ```
 
 Include the binding primitive as decided,
-but do not let ordinary add or remove promote from the protected
-checkout into a removable worktree.
+but do not let ordinary add or remove promote from the protected checkout into a removable worktree.
 For any explicit lineage change,
-prove who owns the affected snapshot
-GUIDs,
+prove who owns the affected snapshot GUIDs,
 what will depend on the result,
 and where protected history will remain.
-Removal must reject a
-promoted or otherwise mismatched lineage **before deleting the first snapshot**.
-A successful reverse
-promotion in this fixture is a recovery control,
+Removal must reject a promoted or otherwise mismatched lineage **before deleting the first snapshot**.
+A successful reverse promotion in this fixture is a recovery control,
 not a guarantee for conflicting snapshot names,
-changed
-history,
+changed history,
 other encryption roots or other clone relationships.
 
 ## Differences from the proposal and gate review
 
 - The account-owned-parent refusal repeat belongs before design acceptance,
   as GH1 says.
-  The permission denial
-  GH1 predicted for account-created links is not part of this layout:
+  The permission denial GH1 predicted for account-created links is not part of this layout:
   link creation worked;
-  the descriptor walk
-  refused it.
+  the descriptor walk refused it.
 - GM1's shared-checkout prediction held and its narrower private-checkout control worked.
-  The proposal and the
-  clones research then required private ancestors too;
+  The proposal and the clones research then required private ancestors too;
   this item disproved that requirement for the move,
-  and the
-  current proposal requires only a verified private immediate parent.
-  The cost is the loss of propagation into an
-  already-confined reader.
+  and the current proposal requires only a verified private immediate parent.
+  The cost is the loss of propagation into an already-confined reader.
 - GM4 and GM5 reviewed a version before the project selected inclusion of `promote` and immediate destruction
   of the removed worktree's own snapshots.
   Those decisions stand;
-  the measurements show why inherited checkout
-  history must not be mistaken for the worktree's own history.
+  the measurements show why inherited checkout history must not be mistaken for the worktree's own history.
 - The rename loop used synchronized,
   bounded interleavings,
   not a tight stress loop.
-  Item 3 used the disposable
-  VM's boot namespace so its real systemd units inherited the tested mount topology.
-  The host was not used for
-  either mount or rename probes.
+  Item 3 used the disposable VM's boot namespace so its real systemd units inherited the tested mount topology.
+  The host was not used for either mount or rename probes.
 
 ## What this did not show
 
@@ -770,20 +666,16 @@ other encryption roots or other clone relationships.
   Rust binding,
   ZED reconciliation,
   confinement variants or boot orchestration:
-  the fixture used
-  direct kernel calls,
+  the fixture used direct kernel calls,
   guest Git,
   a limited systemd reader and a test zedlet.
-  Item 8 explicitly imported and loaded
-  the key after reboot;
+  Item 8 explicitly imported and loaded the key after reboot;
   it was not an unattended startup or shutdown test of the design.
 - Free-running rename and replacement interleavings,
   recreation under the same dataset name,
-  failed rollback or
-  reattach,
+  failed rollback or reattach,
   and process interruption at lifecycle steps.
-  The controls synchronized selected windows and verified
-  state,
+  The controls synchronized selected windows and verified state,
   rather than claiming exhaustive scheduling coverage.
 - Promotion reversal with name collisions,
   other encrypted lineage shapes,
@@ -799,8 +691,7 @@ This non-final,
 unapproved repeat addresses the delta gate review of proposal `652b51d74d`.
 Its first item commit
 is `cc87958f37` at 2026-11-18T23:04:53-05:00 and its last is `666d6e2617` at 2026-11-18T23:16:35-05:00.
-The guest was
-`zfs-delta-measurements`,
+The guest was `zfs-delta-measurements`,
 an Ubuntu 24.04 `mvm` libvirt VM.
 Each probe reused the encrypted file-backed fixture:
 `aes-256-gcm`,
@@ -819,14 +710,12 @@ The project decisions to destroy the worktree and its own snapshots at once and 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-12-exact.log`).
-Root enabled pool
-`delegation`,
+Root enabled pool `delegation`,
 set `zfs allow -l -u ubuntu create,mount` on the clone parent,
 `-d -u ubuntu clone` on the checkout,
 and `-d -u ubuntu mount,destroy,userprop` on the clone parent.
 No other ZFS grants were set.
-The proposal also
-lists local checkout `snapshot`;
+The proposal also lists local checkout `snapshot`;
 the DH1 repeat deliberately omitted it as requested,
 and root made the origin.
 `id` under `runuser` returned `uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)`.
@@ -848,8 +737,7 @@ zfsowed12/home/worktree-clone-datasets/replacement	createtxg	21
 
 `identity-destroy.lua` reads `guid`,
 `origin` and `createtxg` using `zfs.get_prop`,
-and calls `zfs.sync.destroy`
-only if all match.
+and calls `zfs.sync.destroy` only if all match.
 `zfs program -- <pool> <script> <dataset> <guid> <origin> <createtxg>` as `ubuntu` with the
 original clone's matching tuple exited 1,
 with the clone unchanged:
@@ -870,11 +758,9 @@ naming the replacement's GUID,
 [string "channel program"]:36: identity mismatch: guid=7645651087564023451 origin=- createtxg=21
 ```
 
-The account then replaced that filesystem
-with a new clone of the **same** origin.
+The account then replaced that filesystem with a new clone of the **same** origin.
 The root program again exited 1 on the original tuple,
-and the new clone
-was unchanged.
+and the new clone was unchanged.
 With its actual tuple it exited 0;
 `zfs list` then exited 1 with `dataset does not exist`:
 
@@ -889,21 +775,17 @@ Channel program fully executed and produced output:
         origin: 'zfsowed12/home/checkout@replacement'
 ```
 
-The probe passed GUIDs as exact signed 64-bit decimal strings to match Lua's representation of unsigned ZFS
-GUID bits.
+The probe passed GUIDs as exact signed 64-bit decimal strings to match Lua's representation of unsigned ZFS GUID bits.
 The `--` prevents a negative GUID from being parsed as a CLI option.
 Two setup attempts caught
 that argument issue and that `delegation` is a `zpool set` property,
 not a `zfs set` property.
 
-This confirms DH1's same-name replacement with the three grants and the root-only conditional destroy on this
-release.
+This confirms DH1's same-name replacement with the three grants and the root-only conditional destroy on this release.
 A GUID read identifies the object at the time of the read;
-even matching the old origin name does not
-identify a replacement.
+even matching the old origin name does not identify a replacement.
 The test does not demonstrate the timing of a concurrent replacement,
-verify a product
-removal path,
+verify a product removal path,
 or authorize a new privileged destroy service.
 
 ### 13. Creation transaction groups and a bookmark after promote
@@ -911,12 +793,10 @@ or authorize a new privileged destroy service.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-13-exact.log`).
-The probe repeated
-item 11's `zfs snapshot`,
+The probe repeated item 11's `zfs snapshot`,
 `zfs clone` and `zfs promote` sequence.
 Between `@earliest` and `@origin`,
-it ran
-`zfs bookmark zfsowed13/home/checkout@earliest 'zfsowed13/home/checkout#from-earliest'`.
+it ran `zfs bookmark zfsowed13/home/checkout@earliest 'zfsowed13/home/checkout#from-earliest'`.
 It read the clone with `zfs get -H -p -o value createtxg,guid` and listed snapshots and bookmarks under both
 heads with `zfs list -H -p -o name,createtxg,guid -r`,
 selecting each object type in turn.
@@ -940,22 +820,17 @@ bookmark tuple unchanged: True
 ```
 
 Both transferred snapshots retained their `createtxg` and GUID.
-The checkout's later snapshot stayed on the
-checkout;
+The checkout's later snapshot stayed on the checkout;
 the clone's own snapshot stayed on the clone.
 The checkout acquired the promoted clone's `@origin`
 as its direct origin,
 and the promoted clone's own origin became `-`.
-The bookmark moved to the promoted
-clone with the same tuple and was no longer listed on the checkout.
-Promoting the checkout back restored the
-snapshot map and printed `bookmark restored by reverse promote: True`.
+The bookmark moved to the promoted clone with the same tuple and was no longer listed on the checkout.
+Promoting the checkout back restored the snapshot map and printed `bookmark restored by reverse promote: True`.
 
 The transaction-group comparisons separated transferred and own snapshots in this topology,
-and a snapshot-only
-inventory missed the transferred bookmark.
-This is not proof of provenance based on `createtxg` alone for other
-lineage changes,
+and a snapshot-only inventory missed the transferred bookmark.
+This is not proof of provenance based on `createtxg` alone for other lineage changes,
 different encryption roots,
 or creation of multiple objects in one transaction group.
 
@@ -966,12 +841,9 @@ Guest:
 OpenZFS userspace and module `2.4.4-1` (`item-14-exact.log`).
 This item ran as root:
 the log runs `zfs destroy` and `/usr/bin/python3 /root/guest-delta-probe.py` from the root shell,
-and drops to the
-account with `runuser` only to create its own fixture directory.
-The probe repeated item 11's promote with an
-extra worktree-owned snapshot for the positive control.
-It traced each destroy with
-`strace -X raw -e trace=ioctl` and counted `0x5a3b`,
+and drops to the account with `runuser` only to create its own fixture directory.
+The probe repeated item 11's promote with an extra worktree-owned snapshot for the positive control.
+It traced each destroy with `strace -X raw -e trace=ioctl` and counted `0x5a3b`,
 `ZFS_IOC_DESTROY_SNAPS` in OpenZFS `include/sys/fs/zfs.h`.
 `zfs destroy zfsowed14/home/worktree-clone-datasets/promotion@earliest,origin` exited 1:
 
@@ -983,18 +855,15 @@ ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 0
 
 The CLI refused before submitting the batch,
 so this command did not measure kernel atomicity.
-In the `zfs-2.4.4`
-source,
+In the `zfs-2.4.4` source,
 `snapshot_to_nvl_cb` in `cmd/zfs/zfs_main.c` checks dependents while gathering the snapshot names.
 To exercise the kernel,
 the guest helper submitted exactly those two names in one `lzc_destroy_snaps` call
 with `defer=false` (`argtypes` and call at `guest-delta-items.py:156` to `:165`).
-That the counted ioctl carried no
-`defer` key is reasoning,
+That the counted ioctl carried no `defer` key is reasoning,
 not something the trace read:
 it ran with `-X raw` and shows the request's address,
-so the
-inference rests on the helper's `defer=false` call,
+so the inference rests on the helper's `defer=false` call,
 on `libzfs_core` adding the key only when it defers
 (`lib/libzfs_core/libzfs_core.c:475` to `:476`,
 `zfs-2.4.4`),
@@ -1019,11 +888,9 @@ zfsowed14/home/worktree-clone-datasets/promotion@origin	14	7714848456831525633
 ```
 
 Positive control:
-`zfs destroy <promoted-clone>@worktree-own,worktree-own-next` exited 0 with
-`ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 1`.
+`zfs destroy <promoted-clone>@worktree-own,worktree-own-next` exited 0 with `ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 1`.
 Both own snapshots disappeared and no others did.
-This supports
-DM2's all-or-nothing result for this kernel request,
+This supports DM2's all-or-nothing result for this kernel request,
 but not its premise that the refused CLI command issues it.
 It does not prove ownership,
 make the subsequent dataset destroy atomic with the batch,
@@ -1031,23 +898,19 @@ test batch limits,
 or establish safety if an unprotected foreign snapshot appears in a submitted set.
 Because every call ran as root,
 it does not show that the delegated account may submit the same batch under the proposed grants;
-the only
-delegated destroy measured is item 12's head destroy.
+the only delegated destroy measured is item 12's head destroy.
 
 ### 15. Mount namespaces created after attach
 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-15-exact.log`).
-Both arms ran in the
-VM boot namespace so that PID 1 could start the reader unit after attach.
+Both arms ran in the VM boot namespace so that PID 1 could start the reader unit after attach.
 `/`,
-`/home` and the fixture home
-were shared;
+`/home` and the fixture home were shared;
 staging was private.
 After attaching with the descriptor calls from item 3,
-the probe started
-`unshare --mount --propagation unchanged -- sleep 65` and a bounded `systemd-run` unit with
+the probe started `unshare --mount --propagation unchanged -- sleep 65` and a bounded `systemd-run` unit with
 `--property=PrivateMounts=yes`.
 Both readers inherited the clone;
 neither worked in the clone directory.
@@ -1055,10 +918,8 @@ neither worked in the clone directory.
 
 With a private checkout,
 a fresh process moved the clone mount to staging and unmounted it.
-The clone vanished
-from the first namespace,
-but **both** readers' `/proc/<pid>/mountinfo` still had a ZFS row for the clone at the
-slot.
+The clone vanished from the first namespace,
+but **both** readers' `/proc/<pid>/mountinfo` still had a ZFS row for the clone at the slot.
 As guest root,
 the probe grouped PIDs by `/proc/<pid>/ns/mnt`,
 read a representative `mountinfo` for each,
@@ -1079,12 +940,10 @@ root scan: mnt:[4026532397] representative /proc/127998/mountinfo; hits=1
 
 With the readers alive,
 the probe created and destroyed a disposable own snapshot (both exit 0),
-and confirmed
-it was gone.
+and confirmed it was gone.
 `zfs destroy` of the clone then exited 1.
 After stopping both readers,
-no scanned namespace still
-listed it and retrying the same clone destroy exited 0:
+no scanned namespace still listed it and retrying the same clone destroy exited 0:
 
 ```text
 # item-15-exact.log, selected destroy output while readers were alive
@@ -1094,12 +953,10 @@ private checkout destroy with readers alive: 1
 ```
 
 With a shared checkout,
-the `unshare` reader was a peer and the unit's copy had a `master` pointing to the
-first namespace's group.
+the `unshare` reader was a peer and the unit's copy had a `master` pointing to the first namespace's group.
 The descriptor move refused with `EINVAL`,
 as in item 3.
-A plain path `umount` in
-the first namespace was used only as the shared propagation control.
+A plain path `umount` in the first namespace was used only as the shared propagation control.
 While both readers were still alive:
 
 ```text
@@ -1115,16 +972,13 @@ shared checkout destroy with readers alive: 0
 
 All scanned namespaces had zero hits after the shared unmount.
 DM3's distinction holds:
-a private move and
-unmount can succeed locally while another namespace keeps the clone busy,
+a private move and unmount can succeed locally while another namespace keeps the clone busy,
 and snapshot destruction can succeed
 before the clone destroy refuses.
 The scan detected the live,
 process-visible holders in this VM.
-It was not
-a race-free proof of absence and did not test namespace references without a visible member PID,
-processes
-with different root directories,
+It was not a race-free proof of absence and did not test namespace references without a visible member PID,
+processes with different root directories,
 the default `unshare --mount` propagation,
 or the installed Pi driver.
 
@@ -1133,8 +987,7 @@ or the installed Pi driver.
 The guest used for items 12 to 15 booted `6.8.0-147-generic` and printed `zfs-2.4.4-1` and `zfs-kmod-2.4.4-1`.
 The host,
 read-only,
-reported `7.3.5-1-cachyos` from `uname --kernel-release` and `2.4.4-1` from
-`/sys/module/zfs/version`.
+reported `7.3.5-1-cachyos` from `uname --kernel-release` and `2.4.4-1` from `/sys/module/zfs/version`.
 The package ownership and tool queries returned:
 
 ```text
@@ -1151,11 +1004,9 @@ zfs-utils 2.4.4-3
 The [image documentation](../../package/mvm/cli/README.md#available-images) and `IMAGES` in
 `package/mvm/cli/src/registry.ts` resolve those to Ubuntu 24.04 LTS,
 Fedora 43 Cloud Base,
-Alpine 3.23 and
-Windows Server 2025.
+Alpine 3.23 and Windows Server 2025.
 There is no `linux-cachyos` image in that libvirt registry.
-`ls --format=single-column`
-of `~/.local/share/mvm/images/`,
+`ls --format=single-column` of `~/.local/share/mvm/images/`,
 the `resolveImage` custom-template directory,
 returned only:
 
@@ -1174,21 +1025,17 @@ which is the folder `package/mvm/cli/doc/where-mvm-keeps-images-and-guests.md` d
 No offered local image boots the target package combination.
 The Hetzner backend defines no CachyOS shorthand;
 its remote catalog and arbitrary image IDs were not queried or provisioned.
-The `mvm` custom-template route
-would need a bootable x86-64 CachyOS qcow2 with `linux-cachyos` `7.3.5-1`,
-its matching `linux-cachyos-zfs`
-module (or the same OpenZFS release built against the exact guest kernel headers),
+The `mvm` custom-template route would need a bootable x86-64 CachyOS qcow2 with `linux-cachyos` `7.3.5-1`,
+its matching `linux-cachyos-zfs` module (or the same OpenZFS release built against the exact guest kernel headers),
 OpenZFS `2.4.4` userspace,
 and an enabled `qemu-guest-agent`.
 It must boot that kernel,
 not just have the package on disk.
-Verify
-`uname --kernel-release` and `zfs version` in that guest before repeating item 1 with a disposable encrypted
+Verify `uname --kernel-release` and `zfs version` in that guest before repeating item 1 with a disposable encrypted
 file-backed pool.
 No exact-kernel guest was available,
 so item 1's calls were not rerun.
-Matching the module
-release in the Ubuntu guest does not establish that the host kernel passes the calls.
+Matching the module release in the Ubuntu guest does not establish that the host kernel passes the calls.
 
 Amended 2026-11-26 by an agent:
 the repeat this section asks for ran on such a guest,
@@ -1200,26 +1047,21 @@ The owner has not declared the release qualified.
 
 - No run on `7.3.5-1-cachyos`,
   because no built-in or locally supplied image booted it.
-  No probe ran against
-  the host's `zpcachyos` pool.
+  No probe ran against the host's `zpcachyos` pool.
 - No product-level removal,
   handler readiness gate,
   or concurrency guarantee.
-  The same-name test sequenced
-  the substitution;
+  The same-name test sequenced the substitution;
   the privileged program was a fixture,
   not a delegated primitive or a production service.
 - No universal transaction-group provenance rule,
-  destroy batch limit or proof against a change between
-  inspection and use.
+  destroy batch limit or proof against a change between inspection and use.
   Only the selected promote,
   batch and hold cases were exercised.
 - No snapshot batch submitted by the delegated account under the proposed grants.
-  Item 14 ran its batch as
-  root,
+  Item 14 ran its batch as root,
   and the only delegated destroy measured is item 12's head destroy;
-  the account's permission on a clone's
-  snapshots under the `-d` grants is unmeasured.
+  the account's permission on a clone's snapshots under the `-d` grants is unmeasured.
 - No complete namespace or mount-reference exclusion.
   The guest scan had readable,
   live representatives
@@ -1230,31 +1072,23 @@ The owner has not declared the release qualified.
 
 This non-final,
 unapproved section answers finding L6 of the second delta review of `7fe84c7be8`:
-item 14's batch
-ran as root,
+item 14's batch ran as root,
 and the delegated account had been measured destroying only a head (item 12).
-It also answers the
-delta section's "What this repeat did not show" bullet about a delegated batch.
-The guest was
-`zfs-item-17-measurements`,
+It also answers the delta section's "What this repeat did not show" bullet about a delegated batch.
+The guest was `zfs-item-17-measurements`,
 an Ubuntu 24.04 `mvm` libvirt VM,
 destroyed after the run
 (`item-17/keep/mvm-destroy.log`).
-Scripts are in
-`~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/item-17/`
+Scripts are in `~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/item-17/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
-`guest-probe.py` and
-`guest-delta-items.py` are unchanged copies of the kept harness,
-`guest-item-17-items.py` adds the arms and
-`run-item-17.ts` runs them through `mvm exec` in a private mount namespace,
-and `keep/item-17-exact-3.log` holds
-every command and output quoted here.
+`guest-probe.py` and `guest-delta-items.py` are unchanged copies of the kept harness,
+`guest-item-17-items.py` adds the arms and `run-item-17.ts` runs them through `mvm exec` in a private mount namespace,
+and `keep/item-17-exact-3.log` holds every command and output quoted here.
 The host,
 read-only,
-reported `7.3.5-1-cachyos` from
-`uname --kernel-release` and `2.4.4-1` from `/sys/module/zfs/version` in this run.
+reported `7.3.5-1-cachyos` from `uname --kernel-release` and `2.4.4-1` from `/sys/module/zfs/version` in this run.
 
 The run printed its own versions before any pool existed:
 
@@ -1270,8 +1104,7 @@ zfs-kmod-2.4.4-1
 ```
 
 The guest kernel differs from the host's.
-OpenZFS userspace and module came from the `zfs-2.4.4` release
-tarball built against that guest kernel,
+OpenZFS userspace and module came from the `zfs-2.4.4` release tarball built against that guest kernel,
 and their release matches the host module's.
 
 ### Item 1: one batch by the delegated account
@@ -1282,13 +1115,11 @@ The pool was `zfsowed17` in the fixture layout above:
 `compression=zstd-3`,
 a `legacy`,
 `canmount=off` clone parent,
-and the checkout dataset mounted under the guest
-home.
+and the checkout dataset mounted under the guest home.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-17-exact-3.log`).
-Root set item
-12's three `zfs allow` grants and no others,
+Root set item 12's three `zfs allow` grants and no others,
 then printed them:
 
 ```text
@@ -1307,14 +1138,11 @@ uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
 
 The proposal's delegation section also lists local `snapshot` on the checkout dataset.
 It was not set,
-as in item
-12,
+as in item 12,
 because root made every snapshot.
 That grant could not reach a clone's snapshots either:
-the checkout dataset
-is not an ancestor of the clone,
-and a snapshot's permission is checked as a descendant grant from its own dataset
-upward (`module/zfs/dsl_deleg.c:576`,
+the checkout dataset is not an ancestor of the clone,
+and a snapshot's permission is checked as a descendant grant from its own dataset upward (`module/zfs/dsl_deleg.c:576`,
 `zfs-2.4.4`).
 
 Root then made the clone as items 11 and 14 do,
@@ -1322,8 +1150,7 @@ with `@earliest`,
 `@origin` and `@checkout-later` on the checkout,
 `zfs clone <checkout>@origin <clone>`,
 `@worktree-own` and `@worktree-own-next` on the clone,
-and
-`zfs promote <clone>`.
+and `zfs promote <clone>`.
 The clone stayed unmounted,
 and the promotion left the checkout as a clone of it:
 
@@ -1338,10 +1165,8 @@ zfsowed17/home/worktree-clone-datasets/removal@worktree-own-next	22	636691825497
 ```
 
 The account then ran one `python3` process under `strace -X raw -e trace=ioctl`.
-It submitted both
-`@worktree-own` and `@worktree-own-next` through `lzc_destroy_snaps` with `defer=false`,
-the same direct path item
-14 used (`guest-delta-items.py:164`);
+It submitted both `@worktree-own` and `@worktree-own-next` through `lzc_destroy_snaps` with `defer=false`,
+the same direct path item 14 used (`guest-delta-items.py:164`);
 `libzfs_core` adds no `defer` key for that value
 (`lib/libzfs_core/libzfs_core.c:475` to `:476`,
 `zfs-2.4.4`).
@@ -1360,8 +1185,7 @@ No per-name error entries were printed:
 the helper prints them only when the call filled an error list
 (`guest-delta-items.py:166` to `:172`).
 The snapshot list afterwards,
-in the log's order and with the command line
-elided:
+in the log's order and with the command line elided:
 
 ```text
 # item-17-exact-3.log, excerpt
@@ -1379,13 +1203,11 @@ It does not show a held snapshot,
 a `defer` key,
 names from more than one dataset,
 a set larger than two,
-an
-unpromoted clone,
+an unpromoted clone,
 another OpenZFS release,
 or the host kernel.
 Why the grants allow it is a source reading,
-not
-this run:
+not this run:
 the request's policy requires `mount` and `destroy` for each name (`module/zfs/zfs_ioctl.c:824` to
 `:834` and `:843` to `:877`),
 and a snapshot is checked for descendant grants only
@@ -1400,8 +1222,7 @@ the log quotes that clone's `origin` and `mounted no`.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-17-exact-3.log`).
-The account then sent the
-same direct batch naming both snapshots:
+The account then sent the same direct batch naming both snapshots:
 
 ```text
 # item-17-exact-3.log, names elided
@@ -1415,22 +1236,18 @@ item 2 named snapshots still present: ['...@with-dependent', '...@without-depend
 ```
 
 It shows that the account's batch kept the all-or-nothing result item 14 measured as root:
-one dependent clone made
-the request return `EEXIST`,
+one dependent clone made the request return `EEXIST`,
 the per-name error named only the dependent snapshot,
 one request was sent,
-and the
-snapshot without a dependent was not deleted either.
+and the snapshot without a dependent was not deleted either.
 It does not show a user hold instead of a clone,
-several
-dependent names in one request,
+several dependent names in one request,
 or a name outside the account's grants.
 
 ### Item 3: the same request as root
 
 After item 1,
-root created `@root-control-one` and `@root-control-two` and ran the same helper and trace as
-`uid=0`.
+root created `@root-control-one` and `@root-control-two` and ran the same helper and trace as `uid=0`.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-17-exact-3.log`):
@@ -1446,22 +1263,18 @@ item 3 named snapshots still present: []
 ```
 
 It is the control that the request the account sent is well formed on this guest:
-the same call shape returned 0 and
-deleted both names as root too.
+the same call shape returned 0 and deleted both names as root too.
 It does not show a root-only refusal for a name outside a grant.
 
 ### Item 4: not needed
 
 Item 1 was accepted,
 so no refusal had a permission to name and no grant was added.
-The log records
-`item 4: not run, item 1 was accepted`.
+The log records `item 4: not run, item 1 was accepted`.
 Which permission such a refusal would name,
-and whether adding only a
-descendant `destroy` grant on each clone would change it,
+and whether adding only a descendant `destroy` grant on each clone would change it,
 remain unmeasured:
-no run in this record produced that
-refusal.
+no run in this record produced that refusal.
 
 ### What item 17 did not show
 
@@ -1470,12 +1283,10 @@ refusal.
   larger set,
   split or batch limit.
   Item 14 left request limits unmeasured,
-  and they
-  remain unmeasured.
+  and they remain unmeasured.
 - No route through the proposed binding,
   the root handler or a conditional channel program;
-  the helper is the
-  fixture item 14 used,
+  the helper is the fixture item 14 used,
   called as the account.
 - No unpromoted clone,
   other clone topology or encryption root,
@@ -1485,15 +1296,12 @@ refusal.
   its own.
 - No head destroy after the batch,
   no interleaving with a snapshot created between inspection and request,
-  and
-  no interleaving with a mount or unmount.
+  and no interleaving with a mount or unmount.
   The limits of items 14 and 15 stand.
 - No request naming a transferred snapshot,
   a foreign snapshot or one outside the clone parent.
-  The design names
-  only the clone's own snapshots;
-  what the same account could do to a transferred one under these grants was not
-  measured.
+  The design names only the clone's own snapshots;
+  what the same account could do to a transferred one under these grants was not measured.
 
 ## 18. Delegated batch, unpromoted clone, 2026-11-19T01:25:34-05:00
 
@@ -1501,34 +1309,28 @@ This non-final,
 unapproved section answers the third bullet of item 17's "What item 17 did not show" and the
 unpromoted-clone limitation item 17 states under its item 1:
 removal destroys verified unpromoted clones,
-and no
-unpromoted clone had been measured.
+and no unpromoted clone had been measured.
 The fixture,
 account,
-grants and direct `lzc_destroy_snaps` path are item
-17's;
+grants and direct `lzc_destroy_snaps` path are item 17's;
 the removal arms differ only in that the clone is never promoted,
-and `lists` calls were added to print both
-datasets' snapshot names after each request (`guest-item-18-items.py`,
+and `lists` calls were added to print both datasets' snapshot names after each request (`guest-item-18-items.py`,
 against unchanged copies of `guest-probe.py`
 and `guest-delta-items.py`).
 The guest was `zfs-item-18-measurements`,
 an Ubuntu 24.04 `mvm` libvirt VM,
 destroyed after the run (`keep/mvm-destroy.log`).
-Scripts are in
-`~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/item-18/`
+Scripts are in `~/temp/agent/zfs-measurements-owed-before-acceptance-2026-11-18/item-18/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
 `prepare-item-18.ts` prepared the guest
 and built OpenZFS,
 `run-item-18.ts` pushed the probe and ran the arm,
-and `keep/item-18-exact.log` holds every
-command and output quoted here.
+and `keep/item-18-exact.log` holds every command and output quoted here.
 The host,
 read-only,
-reported `7.3.5-1-cachyos` from `uname --kernel-release` and
-`2.4.4-1` from `/sys/module/zfs/version` in this run.
+reported `7.3.5-1-cachyos` from `uname --kernel-release` and `2.4.4-1` from `/sys/module/zfs/version` in this run.
 
 The run printed its own versions before any pool existed:
 
@@ -1547,11 +1349,9 @@ zfs-kmod-2.4.4-1
 ```
 
 The guest kernel differs from the host's.
-`prepare-item-18.ts` built the `zfs-2.4.4` release tarball in that
-guest,
+`prepare-item-18.ts` built the `zfs-2.4.4` release tarball in that guest,
 configuring `--with-linux` for the guest's own kernel headers,
-and both userspace and module report release
-`2.4.4-1`,
+and both userspace and module report release `2.4.4-1`,
 the host module's release (`keep/guest-build-driver.log`).
 
 ### Grants and layout before the batch
@@ -1563,13 +1363,11 @@ in the layout item 17 used:
 `compression=zstd-3`,
 a `legacy`,
 `canmount=off` clone parent,
-and the checkout dataset mounted under the guest
-home.
+and the checkout dataset mounted under the guest home.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-18-exact.log`).
-Root set item 12's
-three `zfs allow` grants and no others,
+Root set item 12's three `zfs allow` grants and no others,
 then printed them:
 
 ```text
@@ -1594,11 +1392,9 @@ uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
 As in items 12 and 17,
 the checkout's local `snapshot` grant was not set,
 because root made every snapshot,
-and it
-could not reach a clone's snapshots either:
+and it could not reach a clone's snapshots either:
 the checkout dataset is not an ancestor of the clone,
-and a
-snapshot's permission is checked as a descendant grant from its own dataset upward (`module/zfs/dsl_deleg.c:576`,
+and a snapshot's permission is checked as a descendant grant from its own dataset upward (`module/zfs/dsl_deleg.c:576`,
 `zfs-2.4.4`).
 
 Root made the clone as items 11 and 14 do,
@@ -1606,8 +1402,7 @@ with `@earliest`,
 `@origin` and `@checkout-later` on the checkout,
 `zfs clone <checkout>@origin <clone>`,
 then `@worktree-own` and `@worktree-own-next` on the clone,
-and did not
-promote it.
+and did not promote it.
 The clone stayed unmounted,
 and the checkout kept all three snapshots and its own origin role:
 
@@ -1625,23 +1420,18 @@ zfsowed18/home/checkout@checkout-later	19	9491771657209599626
 ```
 
 The clone's snapshot list held only the two names made on it,
-so the set a removal batch builds from that list is
-exactly the clone's own snapshots.
-`@earliest` and `@origin` are listed under the checkout and not under the
-clone,
+so the set a removal batch builds from that list is exactly the clone's own snapshots.
+`@earliest` and `@origin` are listed under the checkout and not under the clone,
 which is the difference promotion made in item 17:
-there both transferred names were listed under the
-promoted clone and stayed after its own snapshots were destroyed.
+there both transferred names were listed under the promoted clone and stayed after its own snapshots were destroyed.
 
 ### Item 1: one batch by the delegated account
 
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-18-exact.log`).
-The account then ran one
-`python3` process under `strace -X raw -e trace=ioctl`.
-It submitted both `@worktree-own` and
-`@worktree-own-next` through `lzc_destroy_snaps` with `defer=false`,
+The account then ran one `python3` process under `strace -X raw -e trace=ioctl`.
+It submitted both `@worktree-own` and `@worktree-own-next` through `lzc_destroy_snaps` with `defer=false`,
 the same direct path item 14 used
 (`guest-delta-items.py:164`);
 `libzfs_core` adds no `defer` key for that value
@@ -1677,17 +1467,14 @@ zfsowed18/home/checkout@checkout-later	19	9491771657209599626
 It shows that the account holding exactly these grants destroyed both snapshots made on the unpromoted clone in
 one kernel request,
 with return value 0 and one `ZFS_IOC_DESTROY_SNAPS` call,
-that the per-name error list was
-empty,
+that the per-name error list was empty,
 and that the checkout's three snapshots kept their transaction groups and GUIDs.
-It does not show a held
-snapshot,
+It does not show a held snapshot,
 a `defer` key,
 names from more than one dataset,
 a set larger than two,
 another OpenZFS release,
-or the
-host kernel.
+or the host kernel.
 Why the grants allow it is a source reading,
 not this run:
 the request's policy requires `mount` and
@@ -1704,8 +1491,7 @@ the log quotes that clone's `origin` and `mounted no`.
 Guest:
 `6.8.0-147-generic`,
 OpenZFS userspace and module `2.4.4-1` (`item-18-exact.log`).
-The account then sent the same
-direct batch naming both snapshots:
+The account then sent the same direct batch naming both snapshots:
 
 ```text
 # item-18-exact.log, names elided
@@ -1718,18 +1504,14 @@ item 2 process exit: 17
 item 2 named snapshots still present: ['...@with-dependent', '...@without-dependent']
 ```
 
-It shows that on an unpromoted clone the account's batch kept the all-or-nothing result items 14 and 17
-measured:
+It shows that on an unpromoted clone the account's batch kept the all-or-nothing result items 14 and 17 measured:
 one dependent clone made the request return `EEXIST`,
-the per-name error named only the dependent
-snapshot,
+the per-name error named only the dependent snapshot,
 one request was sent,
 and the snapshot without a dependent was not deleted either.
-The checkout's three
-snapshots kept their transaction groups and GUIDs.
+The checkout's three snapshots kept their transaction groups and GUIDs.
 It does not show a user hold instead of a clone,
-several
-dependent names in one request,
+several dependent names in one request,
 or a name outside the account's grants.
 
 ### Item 3: the same request as root
@@ -1756,15 +1538,13 @@ It is the control that the request the account sent is well formed on this guest
 the same call shape returned 0
 and deleted both names as root too,
 and the checkout's snapshots were unchanged.
-It does not show a root-only
-refusal for a name outside a grant.
+It does not show a root-only refusal for a name outside a grant.
 
 ### Item 4: not needed
 
 Item 1 was accepted,
 so no refusal had a permission to name and no grant was added.
-The log records
-`item 4: not run, item 1 was accepted`.
+The log records `item 4: not run, item 1 was accepted`.
 Which permission such a refusal would name on an unpromoted clone,
 and
 whether adding only a descendant `destroy` grant on each clone would change it,
@@ -1777,32 +1557,26 @@ remain unmeasured.
   larger set,
   split or batch limit.
   Item 14 left request limits unmeasured,
-  and they
-  remain unmeasured.
+  and they remain unmeasured.
 - No route through the proposed binding,
   the root handler or a conditional channel program;
-  the helper is the
-  fixture item 14 used,
+  the helper is the fixture item 14 used,
   called as the account.
 - No promoted clone in this guest.
   Item 17 promoted its clone in a separate guest on the same releases,
-  so the
-  two results agree across guests,
+  so the two results agree across guests,
   not within one.
 - No other clone topology or encryption root,
   other OpenZFS release,
   or `7.3.5-1-cachyos`.
 - No head destroy after the batch,
   no interleaving with a snapshot created between inspection and request,
-  and
-  no interleaving with a mount or unmount.
+  and no interleaving with a mount or unmount.
   The limits of items 14 and 15 stand.
 - No request naming a transferred snapshot or a foreign snapshot.
-  On an unpromoted clone the transferred names
-  are not in the clone's snapshot list,
+  On an unpromoted clone the transferred names are not in the clone's snapshot list,
   so a batch built from that list cannot name them;
-  what the same account
-  could do to a checkout snapshot under these grants was not measured.
+  what the same account could do to a checkout snapshot under these grants was not measured.
 
 ## Tier 0 on two kernels and Tier 1 on ZFS, 2026-11-23T18:44:55-05:00
 
@@ -1815,8 +1589,7 @@ It replaces the Tier 0 section at 2026-11-23T05:24:20-05:00.
 Every arm of that group was run again,
 the arms the design's review asked for were added,
 the whole group ran a second time on this machine's kernel,
-and a third pass ran the whole group again on both kernels from one program whose hash every one of its logs
-prints.
+and a third pass ran the whole group again on both kernels from one program whose hash every one of its logs prints.
 It decides nothing the design decides and nothing the design leaves open.
 
 The arms are those of `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md` in
@@ -1835,10 +1608,8 @@ one program.
 - **The guests**,
   two of them,
   one per pass that ran a guest:
-  `zfs-tier1-handle-and-68-reruns` for the second pass and
-  `zfs-probe-third-round-handle-and-quota` for the third,
-  each made through `mvm --backend libvirt create` from the cached
-  template `template-ubuntu.qcow2`,
+  `zfs-tier1-handle-and-68-reruns` for the second pass and `zfs-probe-third-round-handle-and-quota` for the third,
+  each made through `mvm --backend libvirt create` from the cached template `template-ubuntu.qcow2`,
   nothing downloaded,
   and each destroyed through `mvm` when its pass ended.
   Both report kernel `6.8.0-147-generic` and `Ubuntu 24.04.5 LTS`,
@@ -1853,8 +1624,7 @@ one program.
   Tier 0's arms ran inside fresh private mount namespaces in each,
   as before.
 - **The container**,
-  a rootless `podman` container from the repository's CachyOS base image
-  `docker.io/cachyos/cachyos-v4:latest`,
+  a rootless `podman` container from the repository's CachyOS base image `docker.io/cachyos/cachyos-v4:latest`,
   which was already in the local store.
   It runs on this machine's own kernel,
   `7.3.5-2-cachyos`,
@@ -1962,8 +1732,7 @@ every phase in a fresh private mount namespace H (`unshare(CLONE_NEWNS)`,
 then `mount(NULL, "/", NULL, MS_REC|MS_PRIVATE, NULL)`).
 
 The second pass's logs are `arm-<arm>-round2-zfs-tier1-handle-and-68-reruns.log` (the guest,
-6.8) and
-`arm-<arm>-kernel73-tier0-kernel73.log` (the container,
+6.8) and `arm-<arm>-kernel73-tier0-kernel73.log` (the container,
 7.3);
 the third pass's are `arm-<arm>-round3-zfs-probe-third-round-handle-and-quota.log` and
 `arm-<arm>-kernel73-round3-tier0-kernel73.log`.
@@ -1971,14 +1740,11 @@ The drivers' own lines are in `guest-tier0-round2-driver.log`,
 `container-driver-kernel73.log`,
 `guest-round3-driver.log` and `container-driver-round3.log`,
 and `container-confinement-round3.log` records what the container's confinement is,
-read from the files that
-hold it (`uid_map`,
+read from the files that hold it (`uid_map`,
 `/proc/self/status`,
 the root's mount row and `/sys/module/zfs/version`),
-by the kept
-`confinement-round3.py`;
-the second pass's log of the same name was made by a script that is not kept and
-mis-parsed two values,
+by the kept `confinement-round3.py`;
+the second pass's log of the same name was made by a script that is not kept and mis-parsed two values,
 so this section cites only the third pass's.
 
 Two kept checkers produce the agreement this section reports,
@@ -1994,24 +1760,20 @@ at two strengths.
   descriptor numbers
   and socket inodes,
   23 of 34 logs are identical;
-  the eleven that differ do so in mount ids the kernel
-  reused,
+  the eleven that differ do so in mount ids the kernel reused,
   socket inodes of files made in each run,
   and ZFS's own `used` figures.
   Under its strong mask,
   which also hides mount ids,
   parent ids,
   group numbers,
-  devices and inodes while
-  keeping every tag's shape,
+  devices and inodes while keeping every tag's shape,
   33 of 34 are identical;
   the one that differs is `Z1-2`,
-  in a `zpool list`
-  line's `used` figure,
+  in a `zpool list` line's `used` figure,
   which is a report of the pool's state and not an arm's row.
 - `check-kernels.py` compares each arm's guest log with its container log over every line,
-table rows
-  included,
+table rows included,
   as a set.
   Ten of the sixteen Tier 0 arms are identical on both kernels:
   T0-1,
@@ -2027,8 +1789,7 @@ table rows
   the attempt on the file system's own root (T0-5a,
   T0-5a-literal,
   T0-5b,
-  T0-5c open it and get `EINVAL`
-  from the unmount on 6.8,
+  T0-5c open it and get `EINVAL` from the unmount on 6.8,
   and get `ESTALE` from the container's `fuse-overlayfs` root on 7.3),
   the copy's device number (T0-8,
   `0:51` against `0:102`),
@@ -2046,21 +1807,18 @@ and the last two changed a result before they were dealt with.
 
 - **User namespace.**
   `uid_map` inside reads `0 1000 1` and `1 100000 65536`,
-  so the container's root is this
-  account and its capabilities are the ones the user namespace grants.
+  so the container's root is this account and its capabilities are the ones the user namespace grants.
   Every mount-family call ran inside it;
   none reached the host,
   and none needed to.
 - **Capabilities.**
   `CapEff` is `00000000802405ff`:
-  the podman default set plus `sys_admin` and
-  `dac_read_search`.
+  the podman default set plus `sys_admin` and `dac_read_search`.
   Without `sys_admin`,
   `unshare(CLONE_NEWNS)` and `mount` answered `EPERM`.
 - **`open_by_handle_at` and its flags.**
   With `O_PATH` alone it answers `EPERM` on 7.3;
-  with
-  `O_PATH|O_DIRECTORY` it opens the same handle.
+  with `O_PATH|O_DIRECTORY` it opens the same handle.
   `fs/fhandle.c` at `v7.3` says why:
   `may_decode_fh` lets a caller without `CAP_DAC_READ_SEARCH` in the initial user namespace through only when
   the flags carry `O_DIRECTORY`,
@@ -2087,8 +1845,7 @@ and the last two changed a result before they were dealt with.
   A run with the default profile would have recorded a present syscall as missing.
 - **AppArmor.**
   `/proc/self/attr/current` inside the container reads `unconfined`,
-  so the host's profiles do not
-  mediate the arms,
+  so the host's profiles do not mediate the arms,
   and the rows are the kernel's,
   not a confinement's.
 - **Locked mounts.**
@@ -2097,8 +1854,7 @@ and the last two changed a result before they were dealt with.
   so no locked mount refused a step of the common start.
 - **Mount ids are reused.**
   The kernel hands out freed mount ids again,
-  so a mount made later can carry a lower
-  id than its parent;
+  so a mount made later can carry a lower id than its parent;
   the first container pass read a tmpfs over a copy as `id=1110 parent=1235`.
   The program now takes the topmost mount at a path as the one no other row at that path has as its parent,
   a chain rule rather than the greatest id.
@@ -2122,8 +1878,7 @@ and U,
 S and V the namespaces an arm makes.
 In the quoted rows `$B` stands for the per-run fixture base (`/var/lib/zfs-tier0-probe/<arm>/run-<n>-<phase>`
 in the guest,
-`/probe/work/<arm>/run-<n>-<phase>` in the container) and `$W` for the container's host-side path of that
-base;
+`/probe/work/<arm>/run-<n>-<phase>` in the container) and `$W` for the container's host-side path of that base;
 the mount ids,
 parent ids,
 group numbers and devices are the kernel's own for that run.
@@ -2143,8 +1898,7 @@ and their actions ran with the control false,
 which their own paragraphs say.
 Only those two phases run an action after a control that did not fire.
 
-Every phase has its arm's bound as a wall-clock deadline and the parent kills the phase's process group when
-it passes.
+Every phase has its arm's bound as a wall-clock deadline and the parent kills the phase's process group when it passes.
 No phase reached its bound;
 the longest were T0-7's,
 at 10.11 s in the guest and 10.27 s in the container,
@@ -2177,8 +1931,7 @@ handle bytes,
 descriptor numbers and socket inodes,
 so eleven logs differ there in mount ids the kernel reused,
 in the inode of a socket file each run makes,
-and in
-ZFS's own `used` figures.
+and in ZFS's own `used` figures.
 The strong mask also hides mount ids,
 parent ids,
 group numbers,
@@ -2186,14 +1939,12 @@ devices and inodes and keeps every tag's shape;
 the one log that still differs is `Z1-2`'s `zpool list` line,
 whose `used` figure is the pool's own report.
 So every arm's two runs agree on every row's shape and relation,
-and 33 of 34 agree even on the kernel's own
-numbers.
+and 33 of 34 agree even on the kernel's own numbers.
 Between the kernels,
 six arms differ and only in three things:
 the attempt on the file system's own root (T0-5a and its literal start,
 T0-5b,
-T0-5c open it and answer
-`EINVAL` on the unmount on 6.8,
+T0-5c open it and answer `EINVAL` on the unmount on 6.8,
 and get `ESTALE` from the container's `fuse-overlayfs` root on 7.3,
 a fuse mount being unable to resolve another file system's handle),
 the copy's device number (T0-8,
@@ -2684,8 +2435,7 @@ and the arm ran:
 What the `uid_map` line answers,
 and what it does not:
 `/proc/self/ns/pid` equals `/proc/1/ns/pid` in any container,
-because `/proc/1` there is the container's own
-init,
+because `/proc/1` there is the container's own init,
 so that comparison distinguishes nothing and the log no longer claims it does;
 the map does,
 reading `0 0 4294967295` only in the initial user namespace.
@@ -2715,8 +2465,7 @@ and not the pinned one.
 `kernel/nscommon.c` at `v7.3` says why,
 and this is a reading of source and not a measurement:
 `may_list_ns` lets a caller list only its own namespaces unless `may_see_all_namespaces()`,
-which needs the caller to be in the initial pid namespace and to hold `CAP_SYS_ADMIN` in the initial user
-namespace;
+which needs the caller to be in the initial pid namespace and to hold `CAP_SYS_ADMIN` in the initial user namespace;
 a rootless container has neither.
 The handler the design describes runs as root in the host's init namespaces,
 so the arm's route is open to it and closed to this container;
@@ -2838,8 +2587,7 @@ once unmounting by the recorded handle,
 once by the path.
 The controls are the copy's arrival in the holder (or,
 for `unrelated`,
-the holder's own copy being present) and
-a second mount in H under P reaching the holder.
+the holder's own copy being present) and a second mount in H under P reaching the holder.
 
 ```text
 # arm-T0-13-round3-zfs-probe-third-round-handle-and-quota.log, run 1, one phase per shape
@@ -2877,8 +2625,7 @@ All four shapes answer the design's open question,
 on both kernels,
 and every run agrees:
 where the holder only receives from the host's mount,
-whether as a pure slave or as a slave with a group of its
-own or with no relation at all,
+whether as a pure slave or as a slave with a group of its own or with no relation at all,
 the holder's unmount removes its own copy and the host's copy stays;
 where the holder shares with the host both ways,
 the same unmount removes the host's copy as well.
@@ -3075,8 +2822,7 @@ Shown on both kernels,
 with the delivery probe between the repair and the change.
 T0-12:
 a namespace that holds no copy stops receiving the service's later mounts under P after way 7.
-Shown on both
-kernels.
+Shown on both kernels.
 T0-13:
 where the holder only receives from the host's mount
 (a slave with a group of its own,
@@ -3115,13 +2861,11 @@ and no line of that kernel's source was compiled or traced here.
 - A service the manager started,
   `PrivateMounts=yes`,
   or a unit's own mount flags:
-  every namespace here is made by
-  `unshare` and `mount` by hand.
+  every namespace here is made by `unshare` and `mount` by hand.
 - Live blockers,
   `EBUSY`,
   kills,
-  or the wait between `SIGTERM` and `SIGKILL` beyond the one blocker T0-7 writes
-  through.
+  or the wait between `SIGTERM` and `SIGKILL` beyond the one blocker T0-7 writes through.
 - Way 7 end to end:
   no arm unmounts at the destination or removes the short-lived directory.
 - A read-only parent,
@@ -3154,8 +2898,7 @@ and no line of that kernel's source was compiled or traced here.
   What a profile would do to the handler's `setns`,
   `umount2`,
   `move_mount`,
-  `open_by_handle_at` and its reads
-  of other tasks' `/proc/<pid>/exe` was not measured,
+  `open_by_handle_at` and its reads of other tasks' `/proc/<pid>/exe` was not measured,
   and no denial from the host's kernel log was read.
 - The design's T0-3 delivery control as the merged text now names it
   ("a mount made in H under P reaches S before the change"):
@@ -3174,8 +2917,7 @@ and no line of that kernel's source was compiled or traced here.
 - ZFS `2.4.4` in a guest:
   the guest's pool is `2.2.2`,
   and the `2.4.4` rows are the container's,
-  over the host's
-  module.
+  over the host's module.
 - Any timing claim:
   every phase was bounded and none reached its bound.
 
@@ -3227,8 +2969,7 @@ and no line of that kernel's source was compiled or traced here.
   on both kernels.
 - The closure's seed:
 from the holder's own group the host is not a member in systemd's own shape,
-and from the
-  slaves' master it is:
+and from the slaves' master it is:
   T0-13's oracle lines.
 - A listed namespace id becomes a descriptor and is entered,
 and an id the caller may not see answers `ESTALE`:
@@ -3254,8 +2995,7 @@ as the review left them:
 Unapproved and non-final.
 The heading is the commit time of `c3084fbc96`,
 the commit that wrote this section.
-This section records the three Tier 0 arms the third read listed as unrun or open and that need no step 17
-code:
+This section records the three Tier 0 arms the third read listed as unrun or open and that need no step 17 code:
 T0-14 in the shape that read's P1 names,
 T0-10 as the handler would run it,
 and T0-3's delivery control.
@@ -3297,8 +3037,7 @@ and every log ends `0 failing phase(s)`:
 
 ### T0-14. A holder that is a systemd unit, and what a user namespace does to its copy
 
-The third read's P1 reads that a sandboxed unit of a person's own user manager is in the class the design
-refuses,
+The third read's P1 reads that a sandboxed unit of a person's own user manager is in the class the design refuses,
 because systemd gives such a unit a user namespace of its own,
 and that the design's lock read cannot be made from `mountinfo`.
 This arm measures the class instead of reading it:
@@ -3579,8 +3318,7 @@ It decides nothing the design or the record decides.
 
 One guest,
 `zfs-r11-locked-unit`,
-made through `mvm --backend libvirt create` from `mvm`'s Ubuntu image by the
-forced act's own driver
+made through `mvm --backend libvirt create` from `mvm`'s Ubuntu image by the forced act's own driver
 (`package/git-policy/cli/e2e/forced-act-guest.ts`,
 its `create` and `prepare` steps),
 and destroyed through `mvm` when the round ended.
@@ -3618,8 +3356,7 @@ as well,
 and once by the arm's own phase.
 The step's doc comment said so before either was run.
 
-Each time the slot's copy is one `tmpfs` mount made in the guest's root mount
-namespace,
+Each time the slot's copy is one `tmpfs` mount made in the guest's root mount namespace,
 which is the namespace the account's user manager and its units descend from,
 and the unit is a transient service started with
 `systemd-run --user --property=PrivateMounts=yes /usr/bin/sleep infinity`.
@@ -3647,14 +3384,12 @@ What each line is:
   and the inode it answers (`4026532396`) is not the guest's own user namespace
   (`user:[4026531837]`).
   So the kernel locks every mount that namespace received.
-- `move=EINVAL` and `unmount=EINVAL` are `mount(MS_MOVE)` and `umount2` called
-  through `ctypes`,
+- `move=EINVAL` and `unmount=EINVAL` are `mount(MS_MOVE)` and `umount2` called through `ctypes`,
   after the copy's parent was made a slave inside that namespace,
   because `util-linux`'s `umount` prints `not mounted` for that same `EINVAL`
   and a program's phrasing is not the kernel's answer.
 - `after-state=inactive`,
-  `after-namespace=gone` and `after-tasks=gone` are
-  `systemctl --user is-active`,
+  `after-namespace=gone` and `after-tasks=gone` are `systemctl --user is-active`,
   the presence of `/proc/<pid>/ns/mnt`,
   and the task's own `/proc/<pid>/cgroup`,
   read half a second after `systemctl --user stop` returned.
@@ -3666,16 +3401,14 @@ What each line is:
 
 The forced act's guest arm
 (`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_tests.rs`,
-its phase `locked-holder-stopped-through-its-unit`)
-makes the state its third time and runs the route's own code on it,
+its phase `locked-holder-stopped-through-its-unit`) makes the state its third time and runs the route's own code on it,
 with a `6 GiB` `zpool` of its own rather than a `tmpfs` slot:
 
 ```text
 FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=refused:T_stop stopped=forced-act-holder.service stopped-namespace=mnt:[4026532400] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=1285
 ```
 
-- `manager=running` is the account's own manager answering
-  `systemctl --user is-system-running`.
+- `manager=running` is the account's own manager answering `systemctl --user is-system-running`.
 - `owner=another` is `read_the_owner`'s answer for the unit's mount namespace,
   which is the same read the preflight makes.
 - `unit=forced-act-holder.service` is `the_unit_of_the_accounts_manager`'s answer
@@ -3685,13 +3418,11 @@ FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=ano
   refused with the locked holder's word.
 - `way7=holder-structural` is way 7 refusing one stage earlier,
   and `way7-said=mkdirat` says which call refused:
-  way 7's directory in the checkout could not be made inside that unit's
-  namespace,
+  way 7's directory in the checkout could not be made inside that unit's namespace,
   which is a refusal that changes nothing as well.
   The hand-made holder of the earlier arm refused way 7 at its unmount instead,
   and the two shapes disagree there.
-- `checkout-after=unmounted` is the phase taking its own checkout mount out of the
-  guest's root namespace again,
+- `checkout-after=unmounted` is the phase taking its own checkout mount out of the guest's root namespace again,
   so the pool is not left busy.
 - `stop-wait=refused:T_stop` is `the_stop_wait` refusing,
   because the wait has no value in this build.
@@ -3699,17 +3430,14 @@ FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=ano
   are the manager's stop and the namespace the journal line names with it.
 - `namespace-after=gone` and `tasks-after=gone` are the wait's own reads.
 - `hosts-copy=stays` is the root namespace's own row at the slot,
-  and `unmount-after=accepted` and `destroy-after=gone` are the removal's own
-  calls after the stop.
+  and `unmount-after=accepted` and `destroy-after=gone` are the removal's own calls after the stop.
 - `ms=1285` is the phase's own wall clock,
   which is context and not a finding.
 
-The run that produced this line built the crate in `39m 22s` and the whole arm
-took `34.99 s`,
+The run that produced this line built the crate in `39m 22s` and the whole arm took `34.99 s`,
 with every one of the eight phases in its log.
 `keep/forced-act-arm-run-final.log` is that log,
-and `keep/forced-act-arm-run-before-the-way-7-assertion-was-widened.log` is the
-run before it,
+and `keep/forced-act-arm-run-before-the-way-7-assertion-was-widened.log` is the run before it,
 whose phase line carried neither the `way7-said` nor the `checkout-after` field.
 
 ### What this does not show
@@ -3724,8 +3452,7 @@ whose phase line carried neither the `way7-said` nor the `checkout-after` field.
   not this section's.
 - A unit of another account or of the system manager:
   both are refused by the reads and no arm meets one.
-- Why the earlier guest reading of 2026-11-23 answered differently for a
-  `ubuntu` account's unit
+- Why the earlier guest reading of 2026-11-23 answered differently for a `ubuntu` account's unit
   (`doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
   "What the question rested on"):
   that reading is of a `ubuntu` account's unit on `7.0.0-43`,

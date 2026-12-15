@@ -2,13 +2,11 @@
 
 Status:
 RESOLVED 2026-07-20 by maintainer instruction
-("migrating the rules so every rule can have a sanitized name that
-forbidden-string rule match outputs can refer to";
+("migrating the rules so every rule can have a sanitized name that forbidden-string rule match outputs can refer to";
 local rules hide even their subject area).
 Outcome:
 findings render named rules as `rule=<name>` (tail-format section names;
-baseline names are betterleaks ids embedded at build time as a name
-sidecar),
+baseline names are betterleaks ids embedded at build time as a name sidecar),
 unnamed legacy rules keep the offset numeric fallback,
 cross-set name collisions fail the load closed,
 and local-appendix rules take opaque sequential `local-NNN` names.
@@ -19,8 +17,7 @@ The analysis stays for the record.
 
 Context:
 the forbidden-strings engine migration
-(`doc/planning/forbidden-strings-engine-migration.md`)
-shipped 0.2.0 with redacted findings `PATH:LINE rule=N`.
+(`doc/planning/forbidden-strings-engine-migration.md`) shipped 0.2.0 with redacted findings `PATH:LINE rule=N`.
 This doc captures the follow-up question,
 "how does one know which rule triggered?",
 and the full design space for answering it,
@@ -34,16 +31,14 @@ and the rule text is never printed.
 That is the redaction invariant:
 a sensitive rule's pattern must never reach a shared log such as CI output.
 There is no lookup affordance in the CLI,
-so a blocked developer cannot tell what `rule=N` is
-without opening the rule file and counting non-comment lines.
+so a blocked developer cannot tell what `rule=N` is without opening the rule file and counting non-comment lines.
 
 Worse,
 `N` is not stable.
 Rules load into a single index space:
 the runtime rules (the local and shared appendix files) take indices `0..k`,
 and the embedded builtin baseline is offset above them at `k..`.
-So the same baseline rule has a different `N`
-depending on how many local rules loaded.
+So the same baseline rule has a different `N` depending on how many local rules loaded.
 Measured example:
 an AWS access-key baseline rule is `rule=20` against the embedded baseline alone,
 but `rule=58` in the commit-gate configuration,
@@ -58,10 +53,8 @@ codenames,
 customer or partner identifiers,
 and politically charged literals in the gitignored appendix.
 The 259 builtin baseline rules are public:
-they are generated into the checked-in
-`package/forbidden-strings/cli/data/builtin-rules.txt`.
-So there is real room to make baseline findings self-describing
-without disclosing anything,
+they are generated into the checked-in `package/forbidden-strings/cli/data/builtin-rules.txt`.
+So there is real room to make baseline findings self-describing without disclosing anything,
 while keeping local findings opaque.
 
 ## Key constraint: the baseline cannot identify itself at runtime
@@ -83,15 +76,13 @@ so it still holds them.
 Consequence:
 any scheme that resolves,
 names,
-or hashes a baseline rule
-needs an identity artifact embedded at build time,
+or hashes a baseline rule needs an identity artifact embedded at build time,
 aligned to the compiled set.
 The `build.rs` step already parses `builtin-rules.txt`,
 so emitting an aligned sidecar
 (source patterns,
 per-rule hashes,
-or names)
-next to the `.bin` blob is a small addition.
+or names) next to the `.bin` blob is a small addition.
 Local-rule resolution needs no embed.
 
 ## The hash idea, assessed
@@ -100,8 +91,7 @@ A hash of the rule text is a legitimate stable identifier
 and has one edge an index lacks:
 it is stable across baseline version changes,
 since the same rule text hashes the same regardless of position.
-That would matter if a suppression or allowlist mechanism keyed by rule id
-is ever added (none exists today).
+That would matter if a suppression or allowlist mechanism keyed by rule id is ever added (none exists today).
 
 Two caveats temper it.
 First,
@@ -130,8 +120,7 @@ Findings become `rule=builtin:N` and `rule=local:N`.
 Each `N` is an index within its own source,
 so it stops drifting when the other source's count changes,
 and the prefix names the file to consult.
-A new `explain <id>` subcommand prints the rule
-from the same sources the scan loaded:
+A new `explain <id>` subcommand prints the rule from the same sources the scan loaded:
 baseline freely,
 local rules behind an explicit `--include-local`
 so default `explain` output stays CI-safe.
@@ -169,8 +158,7 @@ and is still a format and parser change.
 ### Option D: document the manual lookup
 
 No code change;
-document that a developer maps `rule=N`
-by counting non-comment lines and subtracting the local-rule offset.
+document that a developer maps `rule=N` by counting non-comment lines and subtracting the local-rule offset.
 Pros:
 zero work,
 redaction stays pristine.
@@ -223,5 +211,4 @@ Whatever rule-identity option lands should be cut in the same 0.2.1 release
 so there is one publish,
 not two.
 That release will also turn the index.html full-tree finding green,
-since that finding is the same short-literal base64 collision
-the word-boundary gating resolves.
+since that finding is the same short-literal base64 collision the word-boundary gating resolves.

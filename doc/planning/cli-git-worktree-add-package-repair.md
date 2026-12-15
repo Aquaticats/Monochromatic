@@ -127,8 +127,7 @@ so artifacts built at the source checkout's path are wrong for the worktree's ow
 while registry and git dependencies hold nothing path-specific and can be reused.
 The owner chose that on 2026-11-03 as "Reuse deps,
 rebuild own",
-done with "Run cargo clean -p"
-(`doc/handover/cli-git-rust-implementation.md:10195-10197`,
+done with "Run cargo clean -p" (`doc/handover/cli-git-rust-implementation.md:10195-10197`,
 `doc/planning/lean-build-dirs.md:990-992`).
 The toolchain repair exists because mpm-shadow's launcher records hold absolute paths,
 and the owner accepted an online install during the add
@@ -154,8 +153,7 @@ Two limits the build directory's layout puts on any replacement:
   The clean has to be Cargo's own command.
 - `cargo metadata` reports the build and target directories of a workspace,
   so the wrapper reads no configuration,
-  and `doc/decision/cargo-build-dir-host-cache.md:179-186` records that the hash keys the workspace
-  root,
+  and `doc/decision/cargo-build-dir-host-cache.md:179-186` records that the hash keys the workspace root,
   which is why a new worktree starts with no build state at all.
 
 A shared build directory is not a hazard here:
@@ -169,8 +167,7 @@ and nothing of this change addresses that.
 
 ## The change
 
-The Cargo repair no longer clones and cleans a workspace whose build state lives only in the
-source checkout.
+The Cargo repair no longer clones and cleans a workspace whose build state lives only in the source checkout.
 It writes one `prewarm` work item naming each such workspace (its `cargo metadata` directories and
 its members) and wakes the commit service,
 exactly as a snapshot's trash is handed over
@@ -217,8 +214,7 @@ run under `strace -f -c` with a fresh destination.
 The before binary is the parent commit's tree,
 extracted with `git archive` and built the same way.
 The fixture is not a btrfs subvolume,
-so every add took Git's checkout route and copied 27 ignored
-entries,
+so every add took Git's checkout route and copied 27 ignored entries,
 in both arms.
 
 The Cargo repair's own steps,
@@ -257,8 +253,7 @@ So the add no longer makes the clone's and the clean's 40,000 to 92,000 system c
 and the Cargo repair's own time falls from 2.7 to 7.6 s to 0.6 to 0.9 s.
 
 Wall time cannot be attributed to this change on this host,
-and this document claims no wall-time
-saving from it:
+and this document claims no wall-time saving from it:
 the six adds took 48.18 s,
 54.14 s and 13.28 s before and 4.33 s,
 2.52 s and 38.62 s after,
@@ -285,8 +280,7 @@ the worktree's own crate is cleaned out of it,
 and the source checkout's build directory is untouched.
 That control checks both incremental settings,
 because the container gate's image sets `CARGO_INCREMENTAL=0`
-(`package/git-policy/cli/bin/native-test-containerfile.ts:110`)
-and a developer's host has it on,
+(`package/git-policy/cli/bin/native-test-containerfile.ts:110`) and a developer's host has it on,
 and a crate's state lives in different places under the two:
 the first release of the control read `debug/incremental` alone,
 passed on a host,
@@ -310,8 +304,7 @@ so a lock that no longer matches its manifest is rewritten and a missing one is 
 after the add has returned and the person may be working in the worktree.
 The first fix read the lock before the clean and put it back exactly as checked out,
 through the same `package_repair_cargo_lock.rs` the add's own clean uses.
-The second review showed the windows a put-back cannot close ("What the second review of the filling
-found").
+The second review showed the windows a put-back cannot close ("What the second review of the filling found").
 The clean now passes `--locked`,
 so it writes no lock at all,
 and the report names the lock,
@@ -324,14 +317,12 @@ so a stale lock costs the filling nothing
 
 ### A directory at the staging name was removed without proof of ownership
 
-`fill_one` ran `remove_dir_all` on `<destination>.monochromatic-prewarm` whenever the destination
-was absent,
+`fill_one` ran `remove_dir_all` on `<destination>.monochromatic-prewarm` whenever the destination was absent,
 so a directory at that name that this job did not make was deleted.
 The reviewer's own path to it,
 a build directory named `<other>.monochromatic-prewarm`,
 cannot happen:
-`doc/decision/cargo-build-dir-host-cache.md` hashes the workspace root into
-`<cache>/<two hex>/<fourteen hex>`,
+`doc/decision/cargo-build-dir-host-cache.md` hashes the workspace root into `<cache>/<two hex>/<fourteen hex>`,
 and no name with a suffix can be one of those hashes.
 The deletion itself is the defect,
 so the names are now claimed by a marker this job writes exclusively before it clones,
@@ -406,8 +397,7 @@ a reader-less named pipe at the marker name stayed blocked for a second,
 a person's `Cargo.lock` written while the clean ran came back as the checked-out bytes,
 and a foreign file planted at the marker name was gone
 (`${HOME}/temp/agent/pi-runs/prewarm-fix-run/base-evidence/review-reproductions-at-ee545033ad.log`).
-This package's own controls for all five findings fail on that commit's product code and pass on
-`1885e5cb6e`
+This package's own controls for all five findings fail on that commit's product code and pass on `1885e5cb6e`
 (`${HOME}/temp/agent/pi-runs/prewarm-fix-run/base-evidence/this-branchs-controls-at-the-base-product.log`).
 
 ### A foreign named pipe at the marker name held the filling for ever
@@ -437,8 +427,7 @@ No restore can tell the two writers apart,
 so the filling's clean no longer writes the lock at all:
 `locked_clean_arguments` passes `--locked`,
 and `cargo clean --locked` exits 101 in Cargo's own words
-("cannot update the lock file ... because --locked was passed to prevent this")
-with the file untouched,
+("cannot update the lock file ... because --locked was passed to prevent this") with the file untouched,
 which was measured for a matching,
 a stale and an absent lock.
 The report names the lock,
@@ -482,10 +471,8 @@ so no later command repeats it.
 
 ### A foreign file that won the marker race was removed
 
-`write_marker` answered every `AlreadyExists` as success and `give_back` removes the marker
-unconditionally,
-so a file another command created between this run's look at the name and this run's exclusive
-write was deleted,
+`write_marker` answered every `AlreadyExists` as success and `give_back` removes the marker unconditionally,
+so a file another command created between this run's look at the name and this run's exclusive write was deleted,
 although this run never wrote it.
 The exclusive write now answers whether this run created the marker (`TheMarkersAnswer`),
 and a name another writer holds makes this run stage under names of its own,
@@ -513,14 +500,12 @@ and what one measured pair of adds says they cost.
 Why:
 neither run reads the worktree's files.
 `pnpm install --offline --frozen-lockfile` relinks `node_modules` for the new depth,
-`mpm-shadow install --frozen-lockfile` rebuilds the toolchain links and launchers for the new
-checkout,
+`mpm-shadow install --frozen-lockfile` rebuilds the toolchain links and launchers for the new checkout,
 and each is a whole program run through the shadow of the tool it repairs,
 so an add that waits for them queues behind every other add on the same disk.
 The owner's trace of the installed release `0.6.1-alpha.8`
 (2026-11-10T18:00:41Z,
-section "The time split of one traced add" of this document)
-puts 49.6 s in `pnpm install`,
+section "The time split of one traced add" of this document) puts 49.6 s in `pnpm install`,
 11.8 s in `mpm-shadow install`,
 and eleven `pnpm list --global --depth=0` runs inside that install,
 all on the add's waiting path.
@@ -564,8 +549,7 @@ and why:
 - The two tools themselves,
   when no commit service can be reached,
   as in a session with no user service manager such as a container.
-  A worktree whose copied `node_modules` was never relinked
-  resolves the source checkout's packages without an error,
+  A worktree whose copied `node_modules` was never relinked resolves the source checkout's packages without an error,
   and one whose launchers were never rebuilt runs the source checkout's tool versions,
   so in that one case the add does what every release before this one did,
   and the line it prints names the command that does the same work by hand.
@@ -593,8 +577,7 @@ and the add's stderr and its own timing record kept per run.
 - Before:
   a binary built from the branch's first commit,
   extracted with `git archive`,
-  and built with
-  `cargo build --locked --offline --release --bin monochromatic-git-policy-cli`.
+  and built with `cargo build --locked --offline --release --bin monochromatic-git-policy-cli`.
 - After:
   this branch's binary,
   built with `mise run //package/git-policy/cli:native:build:release`.
@@ -663,12 +646,10 @@ What this fixture cannot show:
   while other checkouts read it,
   so the fixture repository carries no `.cache/toolchain-launchers`,
   and the toolchain lane only reads there.
-  The 11.8 s and the eleven `pnpm list` calls are therefore the owner's trace
-  of the installed release,
+  The 11.8 s and the eleven `pnpm list` calls are therefore the owner's trace of the installed release,
   and the service's run of the same command is proven by
   `repair::package_repair_relink_job::tests::both_tools_run_in_the_worktree_in_the_records_order`
-  and
-  `repair::package_repair_relink_job::tests::a_tool_that_fails_is_named_and_the_next_still_runs`.
+  and `repair::package_repair_relink_job::tests::a_tool_that_fails_is_named_and_the_next_still_runs`.
 - The pnpm relink at this repository's size:
   the fixture's `node_modules` holds two packages,
   so its 1,130 ms is a small checkout's cost,
@@ -678,5 +659,4 @@ What this fixture cannot show:
   and the driver only observed that the record left `pending`.
 
 The runs,
-their stderr and their timing records are in
-`${HOME}/temp/agent/git-policy-add-package-tools/measure`.
+their stderr and their timing records are in `${HOME}/temp/agent/git-policy-add-package-tools/measure`.

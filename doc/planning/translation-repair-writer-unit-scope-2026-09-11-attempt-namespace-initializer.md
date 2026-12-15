@@ -18,8 +18,7 @@ that record is neither correspondence nor automatic prompt context.
 Future reference-based relabeling still requires qualified current group evidence
 and freshly materialized conditional inputs.
 The namespace initializer is now implemented in `create-preparation-attempt.ts`,
-with fixed-file native I/O in `preparation-attempt-storage.ts` and
-`PreparationAttemptError` diagnostics.
+with fixed-file native I/O in `preparation-attempt-storage.ts` and `PreparationAttemptError` diagnostics.
 It creates a fresh private directory,
 writes and file-content-syncs exact `root-plan.json` bytes,
 then generates and writes the matching `attempt.json` identity marker.
@@ -41,8 +40,7 @@ hold write-completion gates and observe native file sync.
 The initializer promises file-content sync only,
 not containing-directory power-loss durability.
 R2 passes every verification phase under Node 26.8.2.
-The actual full-suite `unit exit 0` was inspected at line 9840 of
-`preparation-attempt-unit-r2-20260912.out`.
+The actual full-suite `unit exit 0` was inspected at line 9840 of `preparation-attempt-unit-r2-20260912.out`.
 The tests include separately held root/identity writes,
 native file-sync invocation and completion,
 independent SHA-256 of stored bytes,
@@ -205,8 +203,7 @@ Combined file-indirection and post-read metadata removals prove their joint boun
 not necessity of every redundant mechanism separately.
 
 The harness-diagnostic follow-up is complete:
-[called symbol-spy diagnostics](../troubleshooting/sinon-called-symbol-spy-diagnostics.md)
-records the source path,
+[called symbol-spy diagnostics](../troubleshooting/sinon-called-symbol-spy-diagnostics.md) records the source path,
 consumer workaround,
 bounded disposable prototype and local additive-comment draft.
 No upstream communication or installed dependency edit occurred.

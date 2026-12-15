@@ -5,8 +5,7 @@ this pass was written on branch `fix/git-policy-cli-open-issues-next-batch`
 (`395a70d4a5` and `c2fe2c649a`) and carried into this tree on its own,
 because that branch is unmerged and its reading is worth keeping.
 Its tree reading is `aca920cdf4`.
-The facts a later change could have moved were re-checked at `fc9f7f5f4b` on
-2026-11-11,
+The facts a later change could have moved were re-checked at `fc9f7f5f4b` on 2026-11-11,
 and the verdicts carry what that check found:
 the two issues that closed after the pass are marked historical,
 `#4487` is closed and `#1332` is fixed by commits that are in the integration,
@@ -75,15 +74,13 @@ said two open items were "closed by the section below".
 Both are closed by one recorded section,
 so both now name it:
 "The landing records the stat data it can prove,
-and the staleness question walks its entries in parallel"
-(2026-11-08T19:20:00-05:00).
+and the staleness question walks its entries in parallel" (2026-11-08T19:20:00-05:00).
 
 Those two commits are not ported,
 because the edit landed by another route:
 `aeb87871b3` (2026-11-10T14:52:36-05:00,
 "docs(handover):
-name the target instead of pointing at a position")
-made the same edit across `doc/handover`,
+name the target instead of pointing at a position") made the same edit across `doc/handover`,
 reading ten lines in eight files and reporting none left.
 What it did not reach is one data row of
 `doc/handover/two-lane-outcome-vocabulary-rendering-audit-design-population-and-settled-run.md`,
@@ -101,9 +98,7 @@ after `aeb87871b3`,
 the data row that points at a later row of its own table.
 The two `on-tokio` lines the pass left
 (`doc/handover/git-policy-cli-on-tokio.md`,
-"the section above" and
-"the previous section")
-are gone as well,
+"the section above" and "the previous section") are gone as well,
 because `aeb87871b3` swept the whole folder.
 
 ## Verdicts
@@ -123,8 +118,7 @@ The triage comment's defaults (warning-only findings,
 skip dry runs and Markdown-free pushes,
 bounded timeouts,
 silent offline skip,
-an opt-out variable) are recorded as defaults to adopt
-once a consumer exists,
+an opt-out variable) are recorded as defaults to adopt once a consumer exists,
 and nothing in the tree consumes the stage today.
 
 ### `#574` non-descriptive short-form names
@@ -221,15 +215,13 @@ which the launcher preflight is meant to use beside the `realpath` comparison.
 Updated by the issue's own comment of 2026-11-10T18:26Z,
 written after this pass:
 the verdict stands,
-the identity signal is spelled `git monochromatic-git-policy-cli --help` after the
-program rename,
+the identity signal is spelled `git monochromatic-git-policy-cli --help` after the program rename,
 and the link the triage names is stale.
 `mise.no-env.toml` and `<worktree>/.cache/cli-git-bin/` are gone;
 the per-worktree link is `<worktree>/.cache/monochromatic-git-policy-cli-bin/git`,
 and in a correctly protected session it resolves to the main checkout's launcher,
 so a check against the worktree's own link target fails there.
-The comment measures a hole in
-`package/agent-harness-shared/shell-command-analyzer/src/real-git-mutation.ts`
+The comment measures a hole in `package/agent-harness-shared/shell-command-analyzer/src/real-git-mutation.ts`
 for a `PATH`-prefixed real-Git invocation,
 and asks the owner which surface carries the check rather than naming a repair.
 
@@ -260,8 +252,7 @@ The edit belongs in a decision record this branch may not touch.
 
 Holds,
 and needs the owner.
-`src/native/invocation/effective_target.rs` exempts a repository only when its Git directory sits under
-a tool cache,
+`src/native/invocation/effective_target.rs` exempts a repository only when its Git directory sits under a tool cache,
 and `default_allowed_worktree_dirs` names exactly two:
 uv's cache and mise's data directory.
 A cargo build directory is not one of them,
@@ -397,8 +388,7 @@ on 2026-11-11:
   `parse_layout`,
   `os_from_path_bytes`,
   the five built-in policies and the `e2e` fixture count.
-- `mise run //package/git-policy/cli:native:test:host -- manual_push_range`
-  against this tree,
+- `mise run //package/git-policy/cli:native:test:host -- manual_push_range` against this tree,
   to re-check the `#4487` control rather than trust the pass's run:
   14 tests run,
   14 passed,

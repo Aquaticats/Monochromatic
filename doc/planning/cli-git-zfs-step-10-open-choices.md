@@ -4,15 +4,13 @@
 
 The owner answered the three choices on 2026-11-24T14:10:00-05:00,
 through the question tool,
-and the answers are recorded at
-`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`.
+and the answers are recorded at `doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`.
 
 This is the third revision of this document.
 The first was merged in `dce1e893a3`,
 the second in `dc0635971e`,
 and the questions the second carried were built from a same-vendor read of it,
-whose full text is in that round's
-`keep/read-of-the-step-10-open-choices-revision.md`,
+whose full text is in that round's `keep/read-of-the-step-10-open-choices-revision.md`,
 under `~/temp/agent/gate-review-zfs-step-10-open-choices-revision-2026-11-24/`
 (scratch,
 deleted on 2026-11-27;
@@ -27,8 +25,7 @@ and nothing here is built:
 only the project declares a design complete,
 and no wrapper code changed for this round.
 
-It was written in the worktree
-`.claude/worktrees/zfs-step-10-answers-into-proposal-and-plan`,
+It was written in the worktree `.claude/worktrees/zfs-step-10-answers-into-proposal-and-plan`,
 branch `docs/planning-cli-git-zfs-step-10-answers-and-plan-order`,
 made from `main` at `1ef4afefa8` and merged with `main` at `28267d769d`.
 
@@ -102,29 +99,24 @@ so a reader can check the folding without reading the document twice.
   not the design.
   It is the shared fact "A checkout with uncommitted changes takes the ladder
   until step 11",
-  and the build of these answers carries the fall-through with its narrow
-  condition.
+  and the build of these answers carries the fall-through with its narrow condition.
 - H2,
   reach before a removal exists.
   The owner answered it:
   the migration runs after steps 14 to 16,
   so no route-made worktree stands on a machine whose wrapper cannot remove it.
-  It is the shared fact "What the route makes can be removed only once steps
-  14 to 16 land",
+  It is the shared fact "What the route makes can be removed only once steps 14 to 16 land",
   and the plan's step 19 records the order.
 
 ### The medium findings
 
 - M1,
   the `root` field that `MountHoldingAPath` does not have,
-  is corrected in the shared fact
-  "The checkout path must be its dataset's own mount point"
-  and again in Finding 1.
+  is corrected in the shared fact "The checkout path must be its dataset's own mount point" and again in Finding 1.
   The second revision's "correction" was the error.
 - M2,
   2F's `gone` arm,
-  is corrected in that option's own entry under
-  "The options not chosen",
+  is corrected in that option's own entry under "The options not chosen",
   and the correction is what puts it below 2C.
 - M3,
   that a plan cannot stand before step 14,
@@ -155,15 +147,12 @@ so a reader can check the folding without reading the document twice.
 
 - L1 is corrected:
   `doctor` judges the configuration file's facts
-  (`handler_checks.rs`:329 to :342)
-  and does not call the owner-argument reader,
+  (`handler_checks.rs`:329 to :342) and does not call the owner-argument reader,
   whose release callers are the sweep and the probe only.
 - L2's citation is fixed:
-  the design's sentence is at
-  `cli-git-zfs-worktree-design-proposal.md`:1557 to :1558.
+  the design's sentence is at `cli-git-zfs-worktree-design-proposal.md`:1557 to :1558.
 - L3 is corrected in the shared fact about the source refusals:
-  `source_refusal` also refuses a sparse checkout and a worktree-scope Git
-  configuration,
+  `source_refusal` also refuses a sparse checkout and a worktree-scope Git configuration,
   and `snapshot_blocker` is a refusal of its own.
 - L4 is the heading "What the add reads today,
   and what it prints":
@@ -185,23 +174,19 @@ Every option is measured on the example the build round used:
   and its checkout is the root of dataset `tank/home/u/work/Monochromatic` in pool `tank`;
 - the account is user 1000;
 - the person runs `git worktree add .claude/worktrees/fix-flaky-test`,
-  so the destination is
-  `/home/u/work/Monochromatic/.claude/worktrees/fix-flaky-test`;
+  so the destination is `/home/u/work/Monochromatic/.claude/worktrees/fix-flaky-test`;
 - the clone container the code names today is the checkout dataset's sibling,
   `tank/home/u/work/monochromatic-git-worktree-clone-datasets`,
   which `the_designs_container_beside` makes by replacing only the last component
   (`the_designs_datasets_in_the_mount_table.rs`:255 to :260);
-- the origin snapshot the route would take is
-  `tank/home/u/work/Monochromatic@git-worktree-clone-origin-<nonce>`,
-  and the clone is
-  `tank/home/u/work/monochromatic-git-worktree-clone-datasets/fix-flaky-test`.
+- the origin snapshot the route would take is `tank/home/u/work/Monochromatic@git-worktree-clone-origin-<nonce>`,
+  and the clone is `tank/home/u/work/monochromatic-git-worktree-clone-datasets/fix-flaky-test`.
 
 Three facts about this machine decide what could be probed here,
 and what the person in the example would meet on it today.
 
 `/home/user/Monochromatic` is not its own dataset here.
-`/proc/self/mountinfo` holds `zpcachyos/ROOT/cos/home` at `/home` with the
-`shared:216` tag,
+`/proc/self/mountinfo` holds `zpcachyos/ROOT/cos/home` at `/home` with the `shared:216` tag,
 re-read this round,
 so the checkout's dataset leaf is `home`,
 and the checkout is a subtree of `zpcachyos/ROOT/cos/home`.
@@ -216,23 +201,20 @@ The home dataset's mount is shared,
 and it was already shared when the first revision measured it.
 The same table holds `zpcachyos/nosnap/vm-builder-output` at
 `/home/user/Monochromatic/package/vm-builder/cli/output` with `shared:246`,
-which is the nested dataset the owner's answer of 2026-11-24 sets
-`canmount=noauto` and orders a unit after the gate
+which is the nested dataset the owner's answer of 2026-11-24 sets `canmount=noauto` and orders a unit after the gate
 (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 "V4 and V9,
 nested datasets under the checkout").
 The owner destroyed that dataset on 2026-11-30,
 so the row above is what the table held on the day it was read,
 and the pool has no nested mount now.
-That second fact decides whether naming this checkout in a root-owned file
-would make the route run here,
+That second fact decides whether naming this checkout in a root-owned file would make the route run here,
 and it would not:
 the sweep records a shared checkout mount as `not-ready`
 (`sweep_preconditions.rs`:401 to :430),
 and the add refuses a `not-ready` record
 (`clone_mount_readiness_admission.rs`:144 to :148).
-So on this host the route needs step 19's private propagation before it needs
-anything else.
+So on this host the route needs step 19's private propagation before it needs anything else.
 
 This repository's tree at `06d3e542b8` is 526,754,210 tracked bytes in 25,276 files,
 a mean of 20,840 bytes a file,
@@ -306,8 +288,7 @@ narrowed to exactly this refusal,
 with a control that shows no other preflight refusal falls through.
 It applies before and after the migration,
 because the route refuses a dirty source wherever it reaches:
-a person with uncommitted changes gets the ladder's worktree today and after
-step 19 moves the checkout.
+a person with uncommitted changes gets the ladder's worktree today and after step 19 moves the checkout.
 
 ### The source refusals the preflight already makes
 
@@ -369,8 +350,7 @@ and this round re-read the three arms:
   and the path comes from that dataset's one own-root mount
   (`sweep_configuration.rs`:193 to :195).
 
-So a file that names one checkout is the only form of that name the code on
-`main` reads,
+So a file that names one checkout is the only form of that name the code on `main` reads,
 and the root side acts on a name only root writes.
 The answer E builds exactly that writer as a command,
 with the identity proved.
@@ -388,8 +368,7 @@ delivered to another namespace; this route requires a not-shared immediate paren
 (`sweep_preconditions.rs`:420 to :427).
 Two controls cover it
 (`sweep_preconditions_tests.rs`,
-`a_shared_checkout_is_refused_with_its_own_reason` and
-`a_shared_checkout_is_not_ready`).
+`a_shared_checkout_is_refused_with_its_own_reason` and `a_shared_checkout_is_not_ready`).
 
 Nothing in `worktree_clone_mount_handler/` sets propagation:
 the folder reads the tag and refuses on it,
@@ -452,8 +431,7 @@ It is therefore a precondition of E,
 and the fix takes one of the two shapes the code already has:
 carry `MountFacts.root` through `holding_of`,
 or take the row from `instances_of`
-(`the_designs_datasets_in_the_mount_table.rs`:137)
-and ask `shows_the_datasets_own_root`
+(`the_designs_datasets_in_the_mount_table.rs`:137) and ask `shows_the_datasets_own_root`
 (`mounted_dataset_instance.rs`:91).
 
 ### The handler must be installed, and this boot's record must have been published
@@ -477,27 +455,22 @@ and neither is the migration.
 
 A worktree the route makes is locked,
 and the lock's sentence sends the person to Git's own removal:
-"remove the worktree with git worktree remove"
-(`lock_words.rs`:34).
+"remove the worktree with git worktree remove" (`lock_words.rs`:34).
 The wrapper leaves a locked worktree to Git
 (`worktree_remove.rs`:343 to :348),
-and Git refuses it "plain and with one force"
-(`cli-git-zfs-add-time-git-lock-design.md`:344).
+and Git refuses it "plain and with one force" (`cli-git-zfs-add-time-git-lock-design.md`:344).
 No removal of a route-made clone is built:
 the plan's own status says step 1 alone is built (plan `:18` to `:19`),
 and removal is steps 14 to 16.
 
-So reach without removal leaves a person holding a worktree the wrapper cannot
-take back,
+So reach without removal leaves a person holding a worktree the wrapper cannot take back,
 and until the owner's answer below,
-step 19's own dependency list named none
-of them,
+step 19's own dependency list named none of them,
 because the migration's own code reads no removal record.
 The owner's answer is the order:
 "After removal exists",
 steps 14 to 16 land before the migration runs,
-so every worktree the route makes on this machine can be removed with the
-wrapper from the first day.
+so every worktree the route makes on this machine can be removed with the wrapper from the first day.
 The plan now records that order in step 19.
 
 ## Choice 1: a root command records the checkout (E)
@@ -508,8 +481,7 @@ The plan now records that order in step 19.
 a root command records it (Recommended)".
 The answer and the sentence below it are the record's,
 section "Choice 1,
-which checkouts the route serves"
-(`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
+which checkouts the route serves" (`doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md`).
 
 The record's sentence:
 a root command records the checkout's path,
@@ -520,21 +492,18 @@ refusing a dataset swapped in under the same name.
 
 What the route is worth to a person is measured on this machine,
 and the measurement is of today's ladder:
-ten adds through the wrapper build of 2026-11-17T18:33:13-05:00 took
-13.0 to 58.4 s each (median 24.6 s),
+ten adds through the wrapper build of 2026-11-17T18:33:13-05:00 took 13.0 to 58.4 s each (median 24.6 s),
 and one new worktree is 5,820 MiB by `du`
 (`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`:25 and :28).
 That is the baseline the route exists to beat,
 and no round has measured the route against it;
-what the chosen answer adds is the reach that makes the comparison possible on
-a checkout other than the design's own.
+what the chosen answer adds is the reach that makes the comparison possible on a checkout other than the design's own.
 
 ### What E builds
 
 A root command,
 run once per repository,
-that proves each name it is given against the pool and then writes them to a
-root-owned record:
+that proves each name it is given against the pool and then writes them to a root-owned record:
 
 - the checkout path and its dataset;
 - that dataset's GUID;
@@ -550,8 +519,7 @@ This is a design for the next round and not built.
 Two things it closes over do not exist yet in the shape it needs:
 the checkout name today is the fixed leaf `monochromatic-git-checkout`
 (`the_designs_datasets_in_the_mount_table.rs`:236 to :238),
-and the readiness record carries "no field that names the checkout dataset or
-the container" (Finding 2).
+and the readiness record carries "no field that names the checkout dataset or the container" (Finding 2).
 
 ### What a person sees
 
@@ -576,8 +544,7 @@ before the snapshot.
 With no record,
 or a record that does not name this repository,
 the add keeps the ladder.
-The accepted answer of 2026-11-22 is "no file needed"
-(`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
+The accepted answer of 2026-11-22 is "no file needed" (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 "With no configuration file"),
 so a missing record is not an error and the route simply does not serve the add.
 
@@ -589,13 +556,10 @@ and the difference is narrower than the second revision's ranking said.
 
 A dataset renamed after the name was written is refused under both:
 the record proves the path,
-and the add's identity read (`add_preflight.rs`:89) refuses a dataset name that
-does not answer,
+and the add's identity read (`add_preflight.rs`:89) refuses a dataset name that does not answer,
 which is the sentence the second revision already charged to C.
-What C cannot refuse is a dataset destroyed and re-created under the same name at
-the same path,
-because C's name is text and the record it is checked against proves the path and
-the pool and nothing else.
+What C cannot refuse is a dataset destroyed and re-created under the same name at the same path,
+because C's name is text and the record it is checked against proves the path and the pool and nothing else.
 E refuses that case at the GUID comparison.
 
 The price is the mirror image:
@@ -614,8 +578,7 @@ C does not refuse that restore.
 - a reader in every later step that names a checkout:
   the removal at step 14 and `doctor` at step 18;
 - the own-root check on the pair the record holds,
-  which is the gate fix the heading
-  "The checkout path must be its dataset's own mount point" describes;
+  which is the gate fix the heading "The checkout path must be its dataset's own mount point" describes;
 - the record's shape,
   which names one checkout per machine until the readiness record can name
   more (the second axis of the second revision's choice 1,
@@ -694,16 +657,14 @@ what the add prints beside a standing removal plan"
 
 The record's sentence:
 once removal plans exist,
-the add reads the plan's head word and whether a child of the container still
-carries the clone,
+the add reads the plan's head word and whether a child of the container still carries the clone,
 and prints the one command that ends the plan,
 the finish-pass wait line where the pool cannot prove the clone gone,
 and the cancel command when nothing has started.
 
 ### What the add reads today, and what it prints
 
-`refuse_while_a_plan_names_the_clone` (`plan_folder_read.rs`:160)
-lists the plan folder,
+`refuse_while_a_plan_names_the_clone` (`plan_folder_read.rs`:160) lists the plan folder,
 takes only entries whose name is a clone's canonical decimal GUID,
 refuses when a plan's `cloneGuid=` or `cloneDataset=` line names this clone
 (:127 to :141),
@@ -743,8 +704,7 @@ The two readings that sentence needs are both absent:
   which the plan design's "Which resume path a removal takes" makes the other half of the decision
   and which the add never reads.
 
-`command_for` (`add_state_commands.rs`:175)
-already holds the decided answer for every combination of the two facts,
+`command_for` (`add_state_commands.rs`:175) already holds the decided answer for every combination of the two facts,
 and it has no release caller:
 `rg` finds it in `mod.rs`'s re-export and in controls,
 and nowhere else.
@@ -770,8 +730,7 @@ the refusal also names the cancel command,
 "so a person who wants the worktree kept is not told only how to finish removing it"
 (`cli-git-zfs-add-binding-record-design.md`:6024 to :6028).
 That clause came in with `57d1e966f6` (2026-11-23T19:20:03-05:00),
-the next commit to that design after the `aa6a5f18f0` the decision record
-accepts.
+the next commit to that design after the `aa6a5f18f0` the decision record accepts.
 
 ### When a person can meet it
 
@@ -830,8 +789,7 @@ where the all-planned clause applies,
 the cancel command beside it.
 
 For the example,
-a removal refused at its second deferred-origin check leaves a plan at
-`head=present` beside the live clone,
+a removal refused at its second deferred-origin check leaves a plan at `head=present` beside the live clone,
 and the person reads the removal,
 which is the right command.
 The rest of the states print the one command the pair allows:
@@ -882,8 +840,7 @@ and the wait line where waiting is the route.
   (`add_preflight.rs`:85 and :88),
   because presence needs the device,
   which also means a plan that stops the add no longer stops it before the device opens;
-- an adapter from the preflight's opened device to the `DatasetReader` seam
-  `each_child` takes
+- an adapter from the preflight's opened device to the `DatasetReader` seam `each_child` takes
   (`sweep_dataset_reader.rs`:302 to :320),
   because `ZfsDatasetReader` owns its own device (:196 to :205);
 - one stats read per child for the GUID match,
@@ -971,8 +928,7 @@ because it asks only whether the report passed.
 ### The nine permissions and the three groups
 
 The proposal splits the nine itself,
-in "Scoped delegation"
-(`cli-git-zfs-worktree-design-proposal.md`:336 to :343):
+in "Scoped delegation" (`cli-git-zfs-worktree-design-proposal.md`:336 to :343):
 
 - the six the unprivileged lifecycle needs:
   `snapshot` local to the checkout,
@@ -983,8 +939,7 @@ in "Scoped delegation"
   added on the container's descendants;
 - the checkout-origin grant the project decided,
   `mount` and `destroy` on the checkout's descendants,
-  which the origin cleanup uses and which the proposal warns "lets the account
-  destroy **any checkout snapshot**".
+  which the origin cleanup uses and which the proposal warns "lets the account destroy **any checkout snapshot**".
 
 For the example,
 account 1000 and the two datasets,
@@ -1032,8 +987,7 @@ the mount and the filled worktree.
 A machine missing one of the six is refused before the claim,
 with the sentence that names the permission and its `zfs allow`
 (`add_grants.rs`:105 to :114,
-and the read's probe line for a missing clone `destroy` in
-`review-probes-output-three.txt`):
+and the read's probe line for a missing clone `destroy` in `review-probes-output-three.txt`):
 
 ```text
 the ZFS clone route cannot run with this account's delegation: zfs: delegation:
@@ -1063,8 +1017,7 @@ the command the finding names, then run the add again; the add changed nothing.
 ### What 3C costs
 
 - a way to name the missing permissions in a form the caller can read,
-  which means `check_delegation` or a sibling giving back the values rather than
-  only formatting them into a sentence;
+  which means `check_delegation` or a sibling giving back the values rather than only formatting them into a sentence;
 - the group table,
   which needs `check_delegation`'s own order to survive it,
   because the check stops at the first kind it finds;
@@ -1096,8 +1049,7 @@ No `destroy` appears in any non-test file of `worktree_clone_add_route/` on `mai
 so the table holds today.
 
 After step 11 it does not:
-the add itself then uses the removal group's `destroy` and the origin group's
-`destroy` on its own failure path,
+the add itself then uses the removal group's `destroy` and the origin group's `destroy` on its own failure path,
 so the six become eight,
 and 3C's warning would tell a person the wrapper cannot destroy a clone or an
 origin the wrapper is about to try to destroy.
@@ -1108,11 +1060,9 @@ and the two builds have to meet.
 The expiry is not 3C's alone.
 3B's premise,
 "the six the add's own steps use",
-ends at the same step and for
-the same reason,
+ends at the same step and for the same reason,
 so the six-and-three split buys one step's worth of difference.
-That is why the owner's answer is a rewrite owed at step 11 and not a rule that
-lasts.
+That is why the owner's answer is a rewrite owed at step 11 and not a rule that lasts.
 
 ## The options not chosen
 
@@ -1141,10 +1091,8 @@ because `route_checks` has no live caller
 
 A delivers a worktree for every add,
 and the ladder's block-sharing copy inside the source's dataset.
-What decided against it is that the route then has no first live run before the
-migration,
-and the migration is the least forgiving moment for a path that takes a
-snapshot,
+What decided against it is that the route then has no first live run before the migration,
+and the migration is the least forgiving moment for a path that takes a snapshot,
 a clone,
 a claim,
 a lock and a record.
@@ -1154,8 +1102,7 @@ a lock and a record.
 The add reads the same file the sweep and the probe read,
 `/etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc`,
 and serves an add only when the repository's root is its `cloneMounts.checkout`,
-with the dataset and container from `cloneMounts.checkoutDataset` and
-`cloneMounts.parent`.
+with the dataset and container from `cloneMounts.checkoutDataset` and `cloneMounts.parent`.
 
 For the example the file holds:
 
@@ -1184,16 +1131,14 @@ or `parse_configuration` refuses with `CheckoutsDiffer`
 
 What decided against it is the identity:
 a dataset re-created under the same name at the same path passes C,
-because the record C is checked against proves the path and the pool and
-nothing else,
+because the record C is checked against proves the path and the pool and nothing else,
 and E refuses that case.
 C's own four limits stand as evidence:
 
 - one checkout per machine under the current record;
 - the file's names are text;
 - no file names this repository's checkout unless setup writes one:
-  the step 8 record says the setup writes both names and that
-  "no person edits that file by hand"
+  the step 8 record says the setup writes both names and that "no person edits that file by hand"
   (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
   "The datasets the sweep acts on"),
   and the example's dataset is not one step 19 creates,
@@ -1207,8 +1152,7 @@ C's own four limits stand as evidence:
 #### G: serve the checkouts a root-owned file lists
 
 C's file with a list of checkouts.
-What decided against it is that the list delivers nothing until the readiness
-record can name a second checkout:
+What decided against it is that the list delivers nothing until the readiness record can name a second checkout:
 one record file serves the whole machine
 (`READINESS_DIRECTORY`,
 `clone_mount_readiness.rs`:43,
@@ -1234,11 +1178,9 @@ or one a root-written name points at,
 which E serves.
 
 The regression is narrower than the second revision said:
-an own-root checkout under a leaf name other than the design's is refused
-under B,
+an own-root checkout under a leaf name other than the design's is refused under B,
 because the gate stops answering `Ok(None)` and no record names it,
-while a subtree checkout such as the example's keeps the ladder exactly as
-today,
+while a subtree checkout such as the example's keeps the ladder exactly as today,
 because it fails B's own own-root test.
 The read's M7 is this correction.
 
@@ -1260,8 +1202,7 @@ and `check_delegation` becomes what refuses an unmanaged checkout.
 
 What decided against it is that it is the weaker half of B's mistake:
 it opens the add and leaves the root side unable to name the checkout,
-and it adds a device read and a delegation judgement to every ZFS add in a
-repository of any dataset,
+and it adds a device read and a delegation judgement to every ZFS add in a repository of any dataset,
 including the ones the ladder serves today.
 It delivers nothing B does not.
 
@@ -1282,8 +1223,7 @@ the plan keeps those in step 19's dependency list for that reason,
 and an interrupted migration has nothing a person can read until those land.
 
 The owner answered the order question,
-and the answer is not "now in the plan's old order" and not "keep the route
-unreachable":
+and the answer is not "now in the plan's old order" and not "keep the route unreachable":
 the migration happens after steps 14 to 16,
 and the agent runs it with sudo when no process has the checkout open.
 So H is no longer an alternative to A.
@@ -1322,8 +1262,7 @@ which a person now reads as written,
 is right in eight states and wrong in seven.
 Where the clone is proved gone and the plan's head is `present` or `refused`,
 the removal refuses and names the settling command;
-where the pool could not prove the absence it refuses and names the settling
-command,
+where the pool could not prove the absence it refuses and names the settling command,
 except at a head of `gone`,
 where the finish pass is the route and no command accepts the state.
 What decided against it is the seventh state:
@@ -1335,8 +1274,7 @@ The option the second revision invented,
 and the read corrected its `gone` arm:
 
 - `requested` and `unknown` print the removal;
-- `present` and `refused` print the removal and the settling command with the
-  fact that chooses;
+- `present` and `refused` print the removal and the settling command with the fact that chooses;
 - `gone` prints the removal **plus the finish-pass line**:
   where the pool cannot prove the absence,
   the removal refuses naming no command,
@@ -1346,12 +1284,10 @@ and the read corrected its `gone` arm:
   `:1754 to :1765`).
 
 That corrected arm is right in thirteen of the fifteen states,
-and its two wrong ones are `requested` and `unknown` beside an unprovable
-absence,
+and its two wrong ones are `requested` and `unknown` beside an unprovable absence,
 where the removal refuses and names the settling command.
 The correction also takes away the two reasons the second revision used for it:
-it never names a wrong command that has no next step only because of the
-finish-pass line,
+it never names a wrong command that has no next step only because of the finish-pass line,
 and "thirteen of fifteen" is at most twelve without it.
 
 What decided against it is that it asks the person a question in the nine states
@@ -1363,8 +1299,7 @@ so it keeps the plan read where it is.
 
 #### 2E: print both commands with the condition that chooses
 
-The add prints the head word's two candidate commands with the fact that decides
-between them,
+The add prints the head word's two candidate commands with the fact that decides between them,
 and the person looks at the container.
 
 What decided against it is that it hands the person a judgement the wrapper can
@@ -1378,15 +1313,11 @@ which is not enough against a right one.
 
 The add parses `head=` and calls `command_for` with `clone: None`.
 In V24's own example that is the settling command,
-because that is what `command_beside_a_standing_plan` answers for `present` when
-no clone was looked for
+because that is what `command_beside_a_standing_plan` answers for `present` when no clone was looked for
 (`add_state_commands.rs`:238 to :251,
-and the read's probe line
-`head=present clone=not-looked-for => TheSettlingCommand`).
-The settling command refuses a binding whose clone stands and names
-`git worktree remove`,
-so the add sends the person to a command that refuses in the scene V24 uses to
-justify the rule.
+and the read's probe line `head=present clone=not-looked-for => TheSettlingCommand`).
+The settling command refuses a binding whose clone stands and names `git worktree remove`,
+so the add sends the person to a command that refuses in the scene V24 uses to justify the rule.
 
 #### 2D: print the facts and no command
 
@@ -1397,8 +1328,7 @@ and `DGT` asks a diagnostic to name what a person runs.
 
 #### 3A: judge all nine, as today
 
-The person with only the clone removal's `destroy` missing sees the refusal
-quoted in choice 3,
+The person with only the clone removal's `destroy` missing sees the refusal quoted in choice 3,
 runs one `zfs allow` as root,
 and adds again.
 The permission they granted is one the add never uses;
@@ -1406,10 +1336,8 @@ it is the clone removal's,
 four steps later for the removal,
 and six for the destroy that step 16 makes.
 
-What decided against it is that it blocks an add for a permission the add does
-not use,
-and it costs a root command and a second add in a state where the first add
-would otherwise have finished.
+What decided against it is that it blocks an add for a permission the add does not use,
+and it costs a root command and a second add in a state where the first add would otherwise have finished.
 Its compensating value stands:
 the add and `doctor` judge the same bytes.
 
@@ -1417,8 +1345,7 @@ the add and `doctor` judge the same bytes.
 
 The add finishes and the missing permission meets the person at the removal.
 The design requires that removal's preflight to read the same grants:
-"keep descendant `destroy` and require `doctor` and removal preflight to verify
-the scoped effective grants"
+"keep descendant `destroy` and require `doctor` and removal preflight to verify the scoped effective grants"
 (`cli-git-zfs-worktree-design-proposal.md`:1557 to :1558).
 With that read built,
 the first removal refuses before any plan is written,
@@ -1445,8 +1372,7 @@ beside a standing clone (`add_state_commands.rs`:239 to :241),
 so the add at that slot names the removal,
 which refuses again on the same missing grant.
 
-What decided against it is that it leaves the person to meet the refusal at the
-removal,
+What decided against it is that it leaves the person to meet the refusal at the removal,
 with a plan already written,
 where 3C names the permission before it is needed.
 Its premise also ends at step 11,
@@ -1454,8 +1380,7 @@ as the last heading of choice 3 sets out.
 
 #### 3D: judge only the forbidden nine
 
-Missing required permissions are left to the kernel's own `EPERM` at the first
-request that needs them.
+Missing required permissions are left to the kernel's own `EPERM` at the first request that needs them.
 A machine missing `snapshot` takes the claim,
 writes the binding,
 registers the worktree,
@@ -1465,8 +1390,7 @@ and then the snapshot is refused.
 What decided against it is that it moves a refusal the wrapper can make for free
 to a point where it has already written four durable objects,
 which is the opposite of A0's reason for existing.
-It also leaves a too-wide removal `destroy` uncaught and an unproved
-delegation unjudged.
+It also leaves a too-wide removal `destroy` uncaught and an unproved delegation unjudged.
 
 ## What these answers add to the plan's steps
 
@@ -1476,11 +1400,9 @@ now records the answers where they are work,
 and the record of 2026-11-24 is the authority for each.
 
 - Step 10 gains three things.
-  The add's gate reads the record root's command writes and serves the checkout
-  it names,
+  The add's gate reads the record root's command writes and serves the checkout it names,
   refusing a dataset swapped in under the same name (choice 1).
-  The preflight reads a standing removal plan's head word and the container's
-  children,
+  The preflight reads a standing removal plan's head word and the container's children,
   and prints the one command that pair allows (choice 2).
   The grant judgement splits:
   the six the add uses refuse,
@@ -1493,8 +1415,7 @@ and the record of 2026-11-24 is the authority for each.
   its migration runs after steps 14 to 16,
   and the agent runs the migration of steps 12,
   18 and 19 and the `canmount=noauto` change on
-  `zpcachyos/nosnap/vm-builder-output` with sudo at a time no process has the
-  checkout open.
+  `zpcachyos/nosnap/vm-builder-output` with sudo at a time no process has the checkout open.
   The owner destroyed that dataset on 2026-11-30,
   so that one change is owed on no dataset now.
 
@@ -1509,8 +1430,7 @@ so each of these is described and left for the round that takes the code it live
 ### Finding 1: the gate does not prove the checkout is its dataset's own root
 
 `the_checkout_dataset_at` takes the mount holding the path
-(`the_designs_datasets_in_the_mount_table.rs`:229 to :235)
-and compares the dataset's leaf name (:236 to :238).
+(`the_designs_datasets_in_the_mount_table.rs`:229 to :235) and compares the dataset's leaf name (:236 to :238).
 It never compares the mount's own mount point with the path,
 and the struct it receives carries no root
 (`mounted_dataset_instance.rs`:50 to :58),
@@ -1524,8 +1444,7 @@ On `main` the add is then refused at the readiness record,
 so the defect is latent;
 it becomes reachable through the chosen answer's record,
 which makes it a precondition of E.
-On this host a record naming the home dataset would make the route snapshot and
-clone all of `/home`.
+On this host a record naming the home dataset would make the route snapshot and clone all of `/home`.
 The fix is to carry `MountFacts.root` through `holding_of`,
 or to use `instances_of` (`the_designs_datasets_in_the_mount_table.rs`:137) and
 `shows_the_datasets_own_root` (`mounted_dataset_instance.rs`:91).
@@ -1543,12 +1462,10 @@ No field names the checkout dataset or the container.
 Today the leaf rule makes the dataset name nearly a constant,
 so the gap is masked;
 the chosen answer unmasks it,
-because the add then takes a dataset name from a record the root side's
-readiness record does not compare.
+because the add then takes a dataset name from a record the root side's readiness record does not compare.
 Closing it means a field in a record the project decided,
 which is a design change and not a build's to make.
-The same record's one-checkout shape is what stops E from serving two
-repositories.
+The same record's one-checkout shape is what stops E from serving two repositories.
 
 ### Finding 3: the file a root side owns is readable by the account, and two edges of that
 
@@ -1559,8 +1476,7 @@ The reader takes its owner as an argument,
 `read_file_only_root_may_write_owned_by(path, owner)`
 (`file_only_root_may_write.rs`:162),
 the public wrapper passes `geteuid()` (:140),
-and `doctor`'s own handler-configuration check demands exactly
-"owner is 0 and no group or other write bit"
+and `doctor`'s own handler-configuration check demands exactly "owner is 0 and no group or other write bit"
 (`handler_checks.rs`:329 to :342).
 So the add calls the existing function with `0`,
 which is the same two terms `doctor` judges,
@@ -1572,11 +1488,9 @@ Two edges stand:
   so `doctor` can pass where the add's read would fail with `EACCES`.
   The mode this feature needs is a root-owned `0644`,
   and no check in the tree says so;
-- the `Owner` refusal's sentence says
-  "its owner is user {found} and this program runs as user {wanted}"
+- the `Owner` refusal's sentence says "its owner is user {found} and this program runs as user {wanted}"
   (`file_only_root_may_write.rs`:107 to :108),
-  which for an add run as account 1000 with `wanted = 0` reads
-  "this program runs as user 0" and is false.
+  which for an add run as account 1000 with `wanted = 0` reads "this program runs as user 0" and is false.
   The chosen answer meets this refusal path,
   so the sentence needs a form that names the caller and the wanted owner.
 
@@ -1611,9 +1525,7 @@ and `DGT` asks a diagnostic to name the cause the person can act on.
 
 ### Finding 6: the too-wide delegation finding promises a command and prints none
 
-`finding("scope", ...)` says
-"the narrowed command is printed for each"
-and joins no command into the line
+`finding("scope", ...)` says "the narrowed command is printed for each" and joins no command into the line
 (`delegation_checks.rs`:519 to :528).
 Its control asserts the field name and the two dataset names and nothing else
 (`delegation_checks_tests.rs`:115 to :124).
@@ -1648,8 +1560,7 @@ and the probe outputs the read kept in its `keep/`:
 - the three delegation sentences,
   including the too-wide one (`review-probes-output-three.txt`);
 - the package's two control runs the read repeated,
-  `125 passed` and `83 passed` (`rerun-controls-first-command.txt` and
-  `rerun-controls-second-command.txt`).
+  `125 passed` and `83 passed` (`rerun-controls-first-command.txt` and `rerun-controls-second-command.txt`).
 
 What this round did itself:
 
@@ -1660,8 +1571,7 @@ What this round did itself:
   the `scope` control's range,
   `instances_of` and `the_one_mounted_checkout`'s ranges in the mount table,
   and the second revision's "`doctor` already calls" the owner-argument reader;
-- measured this host's mount table for the shared tag on `/home` and for the
-  nested dataset under the checkout;
+- measured this host's mount table for the shared tag on `/home` and for the nested dataset under the checkout;
 - measured this repository's tree at `06d3e542b8`;
 - read plan steps 10,
   11,
@@ -1700,8 +1610,7 @@ and why:
 For choice 1's answer:
 the root recording command and its record,
 the add's gate rebuilt on the names it holds,
-Finding 1's own-root comparison in the same round because that gate is the one
-being opened,
+Finding 1's own-root comparison in the same round because that gate is the one being opened,
 the record's shape for one checkout,
 and the statement that the add keeps the ladder with no record.
 The readiness record's per-checkout shape is a design question first,
@@ -1730,5 +1639,4 @@ and the guest arm that withholds one of the three.
 For the order:
 nothing in code,
 because the plan's step 19 now records it,
-and the migration is run by the agent with sudo when no process has the
-checkout open.
+and the migration is run by the agent with sudo when no process has the checkout open.

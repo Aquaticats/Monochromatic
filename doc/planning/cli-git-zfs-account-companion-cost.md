@@ -11,8 +11,7 @@ M11).
 ## What was measured, and why it is two terms
 
 The design's ratio is "the same add with the companion disabled,
-interleaved in
-the same round".
+interleaved in the same round".
 This host cannot serve the ZFS route the companion sits in:
 `package/git-policy/cli/src/native/worktree_clone_add_route/add_route_gate.rs`
 serves only a checkout on the design's own dataset,
@@ -27,11 +26,9 @@ in one round and on one build:
   (`companion_parent::run_under(Switch::None, COMPANION_DEADLINE)`).
 
 The identical-binary control is the second copy of each arm in the same round,
-and the ratio reported stands only above the difference between two copies of
-one command.
+and the ratio reported stands only above the difference between two copies of one command.
 
-The measurement is
-`package/git-policy/cli/src/native/account_companion/companion_cost_measurement_tests.rs`,
+The measurement is `package/git-policy/cli/src/native/account_companion/companion_cost_measurement_tests.rs`,
 an ignored test:
 
 ```sh
@@ -90,16 +87,12 @@ and every companion sample is 0.0012 to 0.0028 seconds.
 
 ## The deadline this sizes
 
-`companion_deadline.rs` ships
-`COMPANION_DEADLINE = 100 ms`,
-which is the slowest measured run (2.759 ms) plus
-`COMPANION_DEADLINE_MARGIN = 97 ms`.
+`companion_deadline.rs` ships `COMPANION_DEADLINE = 100 ms`,
+which is the slowest measured run (2.759 ms) plus `COMPANION_DEADLINE_MARGIN = 97 ms`.
 
-The margin is stated on its own because rule `LQM` asks for the measurement
-beside the value and not hidden inside it.
+The margin is stated on its own because rule `LQM` asks for the measurement beside the value and not hidden inside it.
 97 ms is 68 times the measured spread of 1.42 ms,
-and it is sized for this host's cold and loaded samples rather than for the
-median:
+and it is sized for this host's cold and loaded samples rather than for the median:
 the same round's first add ran 91.4 ms against an 11.4 ms median,
 an excursion of about eight times,
 and this host is known to load heavily
@@ -113,20 +106,15 @@ the arms and the second child.
 ## What this measurement does not cover
 
 - It is not a whole add through the ZFS route,
-  so it does not include the
-  route's own steps beside the companion.
-  The ratio it reports is the companion's cost against a real add on this
-  host,
+  so it does not include the route's own steps beside the companion.
+  The ratio it reports is the companion's cost against a real add on this host,
   not against a managed add on a guest.
 - It ran on this host only.
   The guest arm of M11 in this round reports the arm's own evidence (the skip
   on a guest whose profile denies the capabilities inside a namespace),
-  not a
-  second timing.
-- The preflight without the companion is reported at 0.000 ms because it does
-  no work at all;
-  the arm exists so a ratio cannot be reported without a
-  denominator measured in the same round.
+  not a second timing.
+- The preflight without the companion is reported at 0.000 ms because it does no work at all;
+  the arm exists so a ratio cannot be reported without a denominator measured in the same round.
 
 ### The companion in a guest that builds beside it
 

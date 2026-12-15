@@ -21,10 +21,8 @@ Every number below came from the campaign described under "How to repeat it".
 
 ## The guest
 
-- Built as a CachyOS root filesystem by `pacman --root` inside a privileged
-  container,
-  from the CachyOS and Arch repositories as they stood at
-  2026-11-11T03:32:00+00:00.
+- Built as a CachyOS root filesystem by `pacman --root` inside a privileged container,
+  from the CachyOS and Arch repositories as they stood at 2026-11-11T03:32:00+00:00.
 - Kernel `7.2.11-2-cachyos-hardened`,
   measured with `uname -r`.
   The host runs `7.2.15-ogc1.1.fc45.x86_64`,
@@ -39,14 +37,11 @@ Every number below came from the campaign described under "How to repeat it".
 - 4 virtual CPUs,
   15 983 MiB of memory (`free -m`),
   no balloon.
-  The first attempt ran at mvm's default of 8 192 MiB and the guest's out-of-memory
-  killer ended a round:
-  twenty concurrent checkouts inside ZFS's ARC pressure
-  left nothing for them (`dmesg`,
+  The first attempt ran at mvm's default of 8 192 MiB and the guest's out-of-memory killer ended a round:
+  twenty concurrent checkouts inside ZFS's ARC pressure left nothing for them (`dmesg`,
   2026-11-11T04:02:00+00:00,
   `Out of memory: Killed process 419 (systemd)`).
-  16 GiB is the smallest size that kept both arms out of the killer at this
-  concurrency,
+  16 GiB is the smallest size that kept both arms out of the killer at this concurrency,
   and both arms got the same total.
 - One system disk (ext4,
   20 GiB,
@@ -68,8 +63,7 @@ Every number below came from the campaign described under "How to repeat it".
 ## Why both filesystems are encrypted
 
 The repository volume is LUKS plus btrfs,
-and a ZFS install would use native
-encryption,
+and a ZFS install would use native encryption,
 so each arm pays for encryption the way an install of it would:
 btrfs inside LUKS2 (`aes-xts-plain64`,
 512-bit key,
@@ -78,20 +72,15 @@ ZFS with `encryption=aes-256-gcm`,
 `keyformat=raw`,
 `keylocation=file://`.
 
-`man 4 zfs` on the installed 2.4.4 says the default suite for
-`encryption=on` is `aes-256-gcm`,
+`man 4 zfs` on the installed 2.4.4 says the default suite for `encryption=on` is `aes-256-gcm`,
 and `keyformat=raw` needs exactly 32 random bytes
 (`man 7 zfsprops`,
 `keyformat`),
 which is what `keylocation=file:///root/exp/zfs.key` holds.
 
-The dm-crypt options come from
-`Documentation/admin-guide/device-mapper/dm-crypt.rst:129-134`
-in the 7.2 kernel tree:
-they "bypass dm-crypt internal workqueue and process read requests
-synchronously",
-which removes a thread hop and a context switch per I/O on a single-device
-volume.
+The dm-crypt options come from `Documentation/admin-guide/device-mapper/dm-crypt.rst:129-134` in the 7.2 kernel tree:
+they "bypass dm-crypt internal workqueue and process read requests synchronously",
+which removes a thread hop and a context switch per I/O on a single-device volume.
 With one device there is nothing for a workqueue to overlap,
 so the option costs nothing and saves two dispatches per request.
 
@@ -102,8 +91,7 @@ One round is the repository's own shape at the host's concurrency:
 - 20 workers start together.
 - Each snapshot or clone the base tree:
   `btrfs subvolume snapshot` of a writable subvolume,
-  or
-  `zfs clone` of `tank/base@base`.
+  or `zfs clone` of `tank/base@base`.
 - Each runs `git worktree add` inside its copy,
   which checks out the tracked files of this repository,
   with plain Git defaults (`git version 2.56.0`,
@@ -123,25 +111,21 @@ The base tree is this repository's tracked files at most 32 KiB each:
 20 357 files,
 143.9 MiB,
 in the repository's own directory layout.
-Files above that size were left out so that twenty concurrent checkouts fit
-inside a round's time budget;
+Files above that size were left out so that twenty concurrent checkouts fit inside a round's time budget;
 the count,
 the names and the directory fan-out are the repository's.
 
 Three instruments run during every round:
 
-- A same-filesystem probe writes 400 bytes and `fsync`s once a second in its
-  own subvolume or dataset,
+- A same-filesystem probe writes 400 bytes and `fsync`s once a second in its own subvolume or dataset,
   recording every duration.
   This is both the `fsync` latency figure and the longest stall figure.
 - A sampler reads `/proc/<pid>/stack` and `wchan` for each filesystem's
   background threads and for the 20 workers every 200 ms,
   and tallies the first frame past the scheduler,
   so `cv_wait_common` becomes the ZFS function that called it.
-- Before and after each round the harness records the filesystem's own
-  counters:
-  btrfs `commit_stats` from
-  `/sys/fs/btrfs/<uuid>/commit_stats`
+- Before and after each round the harness records the filesystem's own counters:
+  btrfs `commit_stats` from `/sys/fs/btrfs/<uuid>/commit_stats`
   (`fs/btrfs/sysfs.c:1143-1191` in 7.2),
   ZFS `txgs`,
   `dmu_tx` and `zil` kstats and `zpool get freeing`.
@@ -192,15 +176,13 @@ Mounted:
   30 seconds,
   `BTRFS_DEFAULT_COMMIT_INTERVAL` in `fs/btrfs/fs.h:349`.
   A shorter interval buys nothing here:
-  `git`'s own `fsync` already forces a
-  commit on the log path,
+  `git`'s own `fsync` already forces a commit on the log path,
   and every round's work is measured while `git` waits.
 - `flushoncommit` left off,
   its default:
   `fs/btrfs/super.c:234` parses it.
   Turning it on makes every commit wait for all dirty data,
-  which lengthens
-  `commit` for work nobody asked to be synced.
+  which lengthens `commit` for work nobody asked to be synced.
 - Metadata profile `DUP`,
   which is `mkfs.btrfs`'s default on one device,
   and data `single`.
@@ -208,14 +190,12 @@ Mounted:
 - Quotas off:
   `btrfs quota disable`,
   the default.
-  The host volume's qgroups were the first suspect in the stall
-  investigation and are absent here on purpose,
+  The host volume's qgroups were the first suspect in the stall investigation and are absent here on purpose,
   so this run measures btrfs without them.
 - `autodefrag` off,
   its default (`fs/btrfs/super.c:219`).
   It rewrites files in the background,
-  which is more of the load being
-  measured,
+  which is more of the load being measured,
   not less.
 - `block-group-tree` not enabled.
   It is a `mkfs` time feature that `mkfs.btrfs` credits with a faster mount,
@@ -252,24 +232,20 @@ Everything else stayed at its default and is listed with its default below.
   `man 7 zfsprops` documents `atime=off` as not updating access time on read,
   the same reason as `noatime` above.
 - `xattr=sa`:
-  `man 7 zfsprops` says with `xattr=sa` "no additional internal objects are
-  normally required" for extended attributes;
+  `man 7 zfsprops` says with `xattr=sa` "no additional internal objects are normally required" for extended attributes;
   with `xattr=on` (the default) each file that has one gets extra objects.
   Git and a checkout write modes and ownership,
   not xattrs,
-  but the repository has files that carry them and
-  `sa` removes an object per such file.
+  but the repository has files that carry them and `sa` removes an object per such file.
 - `dnodesize=auto`:
   `man 7 zfsprops` says to consider `auto` "if the dataset uses the
-  `xattr=sa` property setting and the workload makes heavy use of extended
-  attributes";
+  `xattr=sa` property setting and the workload makes heavy use of extended attributes";
   it needs the `large_dnode` pool feature,
   which 2.4.4 enables by default.
 - `recordsize=128K`,
   the default:
   `man 7 zfsprops` says `recordsize` is "designed solely for use with database
-  workloads" and "use of this property for general purpose file systems is
-  strongly discouraged".
+  workloads" and "use of this property for general purpose file systems is strongly discouraged".
   A repository of small files is the general purpose case,
   so the default stays.
 - `logbias=latency`,
@@ -277,27 +253,21 @@ Everything else stayed at its default and is listed with its default below.
   `man 7 zfsprops` says `latency` (the default) uses log devices for low
   latency and `throughput` optimises for pool throughput.
   There is no separate log device here,
-  so this arm runs with the default that
-  a fresh install gets.
+  so this arm runs with the default that a fresh install gets.
 - `sync=standard`,
   the default:
-  `fsync` and its dependants wait for the intent
-  log;
+  `fsync` and its dependants wait for the intent log;
   `disabled` would be a durability trade and is not used.
 - `zfs_per_txg_dirty_frees_percent=100` (default 30 in 2.4.4,
   5 in 2.2.2):
   `module/zfs/dmu.c:77` holds the default,
-  `module/zfs/dmu.c:1047-1050` turns it into
-  `percent * zfs_dirty_data_max / 100`,
+  `module/zfs/dmu.c:1047-1050` turns it into `percent * zfs_dirty_data_max / 100`,
   and `dmu_free_long_range_impl` waits for the next transaction group to open
   once the frees it has queued reach that threshold.
-  The earlier VM run measured every deleter waiting 98.8 to 99.6 percent of its
-  blocked time in exactly that wait
+  The earlier VM run measured every deleter waiting 98.8 to 99.6 percent of its blocked time in exactly that wait
   (`doc/planning/zfs-and-btrfs-delete-stalls-in-a-vm.md`).
-  100 is the largest value the code takes before it falls back to
-  `zfs_dirty_data_max / 20`,
-  so this is the most free work one transaction
-  group can absorb without an extra wait.
+  100 is the largest value the code takes before it falls back to `zfs_dirty_data_max / 20`,
+  so this is the most free work one transaction group can absorb without an extra wait.
 - `zfs_txg_timeout=1` (default 5,
   `module/zfs/txg.c:116`):
   when the free throttle is reached,
@@ -305,8 +275,7 @@ Everything else stayed at its default and is listed with its default below.
   so a deleter waits for the open transaction group to close.
   A group closes when it has 20 percent of `zfs_dirty_data_max` dirty
   (`zfs_dirty_data_sync_percent`,
-  `module/zfs/dsl_pool.c:120`)
-  or when `zfs_txg_timeout` expires,
+  `module/zfs/dsl_pool.c:120`) or when `zfs_txg_timeout` expires,
   whichever is first
   (`module/zfs/txg.c:62`:
   "There is always a txg in the open state").
@@ -329,8 +298,7 @@ Everything else stayed at its default and is listed with its default below.
     every new transaction is delayed
     (`dmu_tx_delay`,
     `module/zfs/dmu_tx.c`).
-    Lowering them trades latency for throughput and is not a durability
-    question,
+    Lowering them trades latency for throughput and is not a durability question,
     but nothing here shows it would help this workload.
   - `zfs_free_min_time_ms` 500 and `zfs_async_block_max_blocks` unlimited
     (`module/zfs/dsl_scan.c:198,209`):
@@ -344,24 +312,17 @@ Everything else stayed at its default and is listed with its default below.
     deeper queues only lengthen it.
   - ARC size:
     `zfs_arc_max` is set to 8 589 934 592 bytes,
-    half the guest's
-    memory.
+    half the guest's memory.
     Without it,
-    the measured default `c_max` was 7 242 817 536 bytes of
-    8 316 559 360 bytes of memory (87 percent),
-    and at 8 GiB of RAM that
-    default ended a round in the out-of-memory killer with twenty concurrent
-    checkouts.
+    the measured default `c_max` was 7 242 817 536 bytes of 8 316 559 360 bytes of memory (87 percent),
+    and at 8 GiB of RAM that default ended a round in the out-of-memory killer with twenty concurrent checkouts.
     Half the memory is the documented way to keep ZFS's cache from crowding
     out the workload's own memory on a workstation
     (`man 4 zfs`,
     `zfs_arc_max`),
-    and it is a page-cache equivalent for the
-    other arm:
-    btrfs's page cache is reclaimable on demand by the same
-    memory-pressure path that left ARC unbounded.
-    This is the one setting where the two arms do not get the same cache
-    ceiling,
+    and it is a page-cache equivalent for the other arm:
+    btrfs's page cache is reclaimable on demand by the same memory-pressure path that left ARC unbounded.
+    This is the one setting where the two arms do not get the same cache ceiling,
     and it is listed again under what these runs cannot tell.
 
 ### What both were given that neither defaults to
@@ -372,23 +333,19 @@ Everything else stayed at its default and is listed with its default below.
 - Equal compression level.
 - Equal encryption presence.
 - Equal fault injection at the device:
-  both disks are throttled by the same
-  mechanism to the same profile,
+  both disks are throttled by the same mechanism to the same profile,
   or neither is.
 - A fresh filesystem for each phase,
-  so no round inherits fragmentation from
-  an earlier round's deletes.
+  so no round inherits fragmentation from an earlier round's deletes.
 
 ## Throttling the subject disks to the 860's profile
 
-The repository's volume measures 99 percent busy at about 6 200 operations a
-second,
+The repository's volume measures 99 percent busy at about 6 200 operations a second,
 about 3 ms each,
 mean queue 20.6 of 32
 (`doc/planning/filesystem-for-the-repository-volume.md`,
 section "The drive").
-The limited phase caps both subject disks at that operation rate with
-libvirt's own throttle:
+The limited phase caps both subject disks at that operation rate with libvirt's own throttle:
 
 ```bash
 # host, per subject disk, from the same libvirt that runs the VM
@@ -402,8 +359,7 @@ and the guest's own `/proc/diskstats` shows the rate it actually got.
 `iotune` cannot add the drive's 3 ms per operation,
 only cap the rate;
 with twenty writers keeping the queue full,
-the average operation still waits
-about queue depth divided by 6 200 per second.
+the average operation still waits about queue depth divided by 6 200 per second.
 That is an approximation and is listed again under what these runs cannot tell.
 
 The unlimited phase resets the cap:
@@ -417,16 +373,13 @@ virsh blkdeviotune mvm-btrfs-zfs-best vdc --total_iops_sec 0 --live
 
 With both filesystems tuned,
 neither wins the time a person waits.
-The twenty-worker round took 66 to 131 seconds on btrfs and 64 to 127 on ZFS in
-the throttled phase,
+The twenty-worker round took 66 to 131 seconds on btrfs and 64 to 127 on ZFS in the throttled phase,
 and 86 to 122 against 78 to 188 unthrottled;
 the paired difference changes sign between rounds,
 so that spread is the answer,
 not a ranking.
-What does separate them is the ordinary `fsync` latency a probe sees while the
-round runs:
-btrfs's median is 208 to 491 ms in every throttled round and 192 to
-380 unthrottled,
+What does separate them is the ordinary `fsync` latency a probe sees while the round runs:
+btrfs's median is 208 to 491 ms in every throttled round and 192 to 380 unthrottled,
 ZFS's is 19 to 30 ms and 19 to 78,
 against a host control probe whose own median in the same windows was 3 to 39 ms:
 btrfs sits 8 to 27 times above the host's own `fsync` median,
@@ -434,13 +387,10 @@ ZFS 1.0 to 3.1 times.
 Both filesystems still produce multi-second stalls,
 and the host's own probe stalls by the same seconds in the same windows,
 so the worst-case stalls in this VM cannot be attributed to either filesystem.
-ZFS pays for its steadier latency in bytes (3.5 to 4.3 GiB written per round
-against btrfs's 2.6 to 2.9),
-in clone destruction (2 to 9 seconds against 0.02
-to 0.1),
+ZFS pays for its steadier latency in bytes (3.5 to 4.3 GiB written per round against btrfs's 2.6 to 2.9),
+in clone destruction (2 to 9 seconds against 0.02 to 0.1),
 and in a background free queue that is still working after the round
-ends when `zfs_per_txg_dirty_frees_percent` and `zfs_txg_timeout` are left at
-their defaults.
+ends when `zfs_per_txg_dirty_frees_percent` and `zfs_txg_timeout` are left at their defaults.
 
 ## Run-to-run spread first
 
@@ -448,8 +398,7 @@ Five rounds per arm per profile,
 arms alternating inside each round
 (btrfs first on odd rounds,
 ZFS first on even ones),
-and a fresh filesystem for each profile so no round inherits an earlier round's
-fragmentation.
+and a fresh filesystem for each profile so no round inherits an earlier round's fragmentation.
 
 Round length,
 in seconds,
@@ -489,8 +438,7 @@ in the order the rounds ran:
   range 109.9.
 
 Paired by round,
-the throttled difference (btrfs minus ZFS) was
-+51.7,
+the throttled difference (btrfs minus ZFS) was +51.7,
 -3.6,
 -6.4,
 +2.2 and -30.2 seconds:
@@ -521,8 +469,7 @@ nothing is averaged away.
 "Steps" are the median and the worst of the twenty workers,
 "device" is what the guest's `/proc/diskstats` counted for the subject device
 between the start and the end of the round,
-and "background threads" is where the sampler found the filesystem's own
-threads when it looked every 200 ms.
+and "background threads" is where the sampler found the filesystem's own threads when it looked every 200 ms.
 
 ### Limited profile rounds
 
@@ -1188,12 +1135,10 @@ threads when it looked every 200 ms.
   not running.
 - ZFS's own threads were waiting in `z_wr_iss`,
   `z_wr_int`,
-  `z_rd_int` and
-  `z_null_iss`,
+  `z_rd_int` and `z_null_iss`,
   the write,
   compression and read taskqs,
-  spread across the
-  samples rather than concentrated in one thread.
+  spread across the samples rather than concentrated in one thread.
 - btrfs's deletions finish before the command returns:
   `btrfs subvolume delete` returned in 15 to 96 ms in every round,
   and the build-tree delete
@@ -1210,10 +1155,8 @@ threads when it looked every 200 ms.
 ### btrfs
 
 The stall the owner reports is in the commit path,
-and this VM reproduces the
-shape of it:
-ordinary `fsync` from an unrelated probe waited 208 to 491 ms at
-the median while twenty workers checked out files.
+and this VM reproduces the shape of it:
+ordinary `fsync` from an unrelated probe waited 208 to 491 ms at the median while twenty workers checked out files.
 
 The source lines those waits come from:
 
@@ -1224,20 +1167,16 @@ The source lines those waits come from:
   (`fs/btrfs/file.c`,
   `btrfs_sync_file`,
   in 7.2).
-- A commit that the running transaction cannot join waits for the previous one
-  to finish:
+- A commit that the running transaction cannot join waits for the previous one to finish:
   `wait_current_trans` in `fs/btrfs/transaction.c`,
   the function the owner's host samples put 41 percent of blocked time in
   (`doc/planning/filesystem-for-the-repository-volume.md`).
 - Metadata reservation waits in `btrfs_reserve_metadata_bytes`
   (`fs/btrfs/space-info.c`),
-  which is `handle_reserve_ticket` at 25 percent on
-  the owner's host.
-  In this VM it shows up in the worker samples of
-  throttled round 2 (`handle_reserve_ticket` 4.2 percent).
+  which is `handle_reserve_ticket` at 25 percent on the owner's host.
+  In this VM it shows up in the worker samples of throttled round 2 (`handle_reserve_ticket` 4.2 percent).
 - The commit interval is the 30 second default,
-  and every `git` `fsync` can
-  force one:
+  and every `git` `fsync` can force one:
   `BTRFS_DEFAULT_COMMIT_INTERVAL`,
   `fs/btrfs/fs.h:349`.
 
@@ -1245,14 +1184,12 @@ btrfs's deletions are cheap and synchronous:
 `btrfs subvolume delete` only marks extents free and returns,
 and the cleaner finishes the work afterwards
 (`fs/btrfs/async-thread.c` holds the cleaner kthread's queue),
-which is why its `destroy` step is 0.02 to 0.1 seconds and its
-build-tree delete is seconds rather than minutes.
+which is why its `destroy` step is 0.02 to 0.1 seconds and its build-tree delete is seconds rather than minutes.
 
 ### ZFS
 
 ZFS's ordinary `fsync` is much cheaper in this workload:
-`zil_commit` writes to the intent log and returns without waiting for a
-transaction group,
+`zil_commit` writes to the intent log and returns without waiting for a transaction group,
 except when the log has crashed or is suspended
 (`module/zfs/zil.c:4010-4037`) or when a log record's data cannot be read
 (`module/zfs/zil.c:2484-2508`).
@@ -1260,12 +1197,10 @@ The measured median of 19 to 30 ms is what that looks like from outside.
 
 Where ZFS still waits:
 
-- Snapshot creation is a sync task that waits for its transaction group to
-  reach disk:
+- Snapshot creation is a sync task that waits for its transaction group to reach disk:
   `dsl_dataset_snapshot` calls `dsl_sync_task`
   (`module/zfs/dsl_dataset.c:1990-1994`),
-  and `dsl_sync_task_common` ends in
-  `txg_wait_synced` (`module/zfs/dsl_synctask.c:101`).
+  and `dsl_sync_task_common` ends in `txg_wait_synced` (`module/zfs/dsl_synctask.c:101`).
   A `zfs clone` of an existing snapshot is not that path,
   which is why the clone step was 0.16 to 0.75 seconds.
 - Mass frees are paced per transaction group:
@@ -1274,30 +1209,23 @@ Where ZFS still waits:
   then waits for the next group to open
   (`module/zfs/dmu.c:1041-1050` for the threshold,
   `txg_wait_open` in the same loop).
-  This is the wait the earlier VM run measured at 98.8 to 99.6 percent of
-  blocked deleter samples
+  This is the wait the earlier VM run measured at 98.8 to 99.6 percent of blocked deleter samples
   (`doc/planning/zfs-and-btrfs-delete-stalls-in-a-vm.md`).
   Raising the percent to 100 is what this run did;
   it does not remove the wait,
   it raises how much free work one group absorbs.
-- A transaction group closes on the `zfs_txg_timeout` timer or on dirty-data
-  pressure,
+- A transaction group closes on the `zfs_txg_timeout` timer or on dirty-data pressure,
   and there is always one open (`module/zfs/txg.c:55-70`),
   so the timer is the ceiling on each free step when little data is dirty.
   This run set it to 1 second.
-  That choice follows from the source and is not
-  measured against the default here:
+  That choice follows from the source and is not measured against the default here:
   no round in this campaign ran with `zfs_txg_timeout=5` and the same workload,
   so what the default costs is argued,
-  not shown (see what these runs cannot
-  tell).
-- Background frees of destroyed datasets run inside each transaction group's
-  sync,
-  paced by `zfs_free_min_time_ms` (500 ms) with
-  `zfs_async_block_max_blocks` unlimited for the block count
+  not shown (see what these runs cannot tell).
+- Background frees of destroyed datasets run inside each transaction group's sync,
+  paced by `zfs_free_min_time_ms` (500 ms) with `zfs_async_block_max_blocks` unlimited for the block count
   (`module/zfs/dsl_scan.c:198,209`).
-  That is why `zfs destroy` returns in seconds and why the free queue is still
-  draining after the round.
+  That is why `zfs destroy` returns in seconds and why the free queue is still draining after the round.
 
 ### One extra pair, sampled where the work itself blocked
 
@@ -1323,8 +1251,7 @@ not how long a round takes.
     `handle_reserve_ticket` 44.3 percent,
     `btrfs_opendir` 1.0 percent,
     `wait_current_trans` 0.1 percent.
-  - `btrfs-transaction` and `btrfs-cleaner` were each waiting in their own
-    kthread loop for half the samples.
+  - `btrfs-transaction` and `btrfs-cleaner` were each waiting in their own kthread loop for half the samples.
 - Throttled ZFS,
   146.9 s:
   probe p50 59.9 ms,
@@ -1336,14 +1263,12 @@ not how long a round takes.
     `txg_hold_open` 1.0 percent.
   - `z_wr_int`,
     `z_wr_iss`,
-    `z_rd_int` and `z_null_iss` took about a quarter of
-    the thread samples each,
+    `z_rd_int` and `z_null_iss` took about a quarter of the thread samples each,
     and `txg_sync` sat in `__cv_timedwait_io` for 8.4 percent of them.
 
 After the parents' own `do_wait`,
 btrfs's remaining wait is metadata reservation:
-`handle_reserve_ticket` is `btrfs_reserve_metadata_bytes` in
-`fs/btrfs/space-info.c`,
+`handle_reserve_ticket` is `btrfs_reserve_metadata_bytes` in `fs/btrfs/space-info.c`,
 the wait the owner's host shows at 25 percent.
 ZFS's remaining wait is I/O completion plus holding a transaction group open,
 which is its free and sync path rather than a reservation.
@@ -1351,30 +1276,24 @@ which is its free and sync path rather than a reservation.
 ### The write throttle both of them have
 
 ZFS has its own delay path:
-above `zfs_delay_min_dirty_percent` (60 percent of
-`zfs_dirty_data_max`) every transaction is delayed by `dmu_tx_delay`
+above `zfs_delay_min_dirty_percent` (60 percent of `zfs_dirty_data_max`) every transaction is delayed by `dmu_tx_delay`
 (`module/zfs/dsl_pool.c:118-142`,
 `module/zfs/dmu_tx.c`).
 It is a smooth delay,
 not a lock,
 and with 16 GiB of memory
 (`zfs_dirty_data_max` would be 10 percent of it,
-capped at 25 percent)
-this workload never filled it:
-the write path stayed in the microseconds-to-
-milliseconds part of that curve.
+capped at 25 percent) this workload never filled it:
+the write path stayed in the microseconds-to- milliseconds part of that curve.
 
 btrfs's equivalent is not a delay but a wait:
-writers either join the running
-transaction or wait for a commit,
-which is why btrfs's waits are quantised in
-commit-sized steps while ZFS's ordinary path is not.
+writers either join the running transaction or wait for a commit,
+which is why btrfs's waits are quantised in commit-sized steps while ZFS's ordinary path is not.
 
 ## Host interference, measured
 
 The host ran between load average 66 and 97,
-with I/O pressure `some` between
-36 and 45 percent during the campaign
+with I/O pressure `some` between 36 and 45 percent during the campaign
 (other sessions' work,
 not this experiment's),
 and the control probe that writes 400 bytes and `fsync`s once a second on the
@@ -1391,11 +1310,9 @@ NVMe directory holding the VM's disk images saw:
   worst 6 342 ms.
 
 Per round,
-the host probe inside the same wall-clock window is listed with the
-rounds above.
+the host probe inside the same wall-clock window is listed with the rounds above.
 The reading that matters:
-the guest's worst stall exceeds the host's own worst in some rounds and not in
-others,
+the guest's worst stall exceeds the host's own worst in some rounds and not in others,
 so no single worst-case number here can be attributed to a filesystem.
 The medians can,
 compared with the host's median in the same window:
@@ -1405,15 +1322,12 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
 ## What these runs cannot tell
 
 1.  **A throttled NVMe is not the 860.**
-    `blkdeviotune` caps operations per second but adds no per-operation
-    latency,
+    `blkdeviotune` caps operations per second but adds no per-operation latency,
     no SATA queue,
     no NCQ,
     no drive scheduler,
-    no TRIM timing and no
-    bad-block retries.
-    The 6 200 operations a second and its 3 ms each come from a real drive
-    under a real workload;
+    no TRIM timing and no bad-block retries.
+    The 6 200 operations a second and its 3 ms each come from a real drive under a real workload;
     here only the rate is real.
 2.  **The two phases did not differ as much as expected.**
     The unthrottled rounds were not faster than the throttled ones
@@ -1423,8 +1337,7 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
     with `cache=none` every guest flush is an `O_DIRECT` flush of a file on a
     host volume at 82 percent full under load 66 to 97.
     So the "unlimited" arm measures the host's NVMe through a VM,
-    not a
-    fast device.
+    not a fast device.
 3.  **The two arms do not have the same cache ceiling.**
     ARC was capped at half the guest's memory (8 of 16 GiB) because the
     unbounded default ended a round in the guest's out-of-memory killer;
@@ -1441,23 +1354,19 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
 5.  **The round is a proxy for a working day.**
     It runs the four operations once each per worker,
     all at once,
-    for a
-    hundred seconds.
+    for a hundred seconds.
     The owner's machine runs them interleaved with builds,
     editors and package installs for hours,
-    and filesystem state accumulates
-    in ways a fresh filesystem does not.
+    and filesystem state accumulates in ways a fresh filesystem does not.
 6.  **No qgroups,
     no snapshots of the real volume,
     no send/receive.**
-    btrfs ran without quotas because the host volume's qgroups are a separate
-    suspect;
+    btrfs ran without quotas because the host volume's qgroups are a separate suspect;
     ZFS ran one dataset tree with no `zfs send`.
 7.  **The background work after a round is bounded,
     not measured.**
     The settle detector waits for free space to stop changing,
-    up to 180
-    seconds.
+    up to 180 seconds.
     It returned in about 1.5 seconds on both arms in every round,
     which means the metric is too coarse to show ZFS's async destroy draining;
     `zpool get freeing` was non-zero after some rounds,
@@ -1474,17 +1383,14 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
 
 The harness is scratch,
 not repository code,
-and lives at
-`/var/home/user/nvme-agent/btrfs-zfs-best/`:
+and lives at `/var/home/user/nvme-agent/btrfs-zfs-best/`:
 
 - `build/guest-in-container.sh` builds the CachyOS root filesystem,
   its kernel,
   initramfs and grub into a raw image,
-  inside a privileged
-  container on an Arch base,
+  inside a privileged container on an Arch base,
   with no mount of the host's own filesystems.
-- `harness/make-payload.py` builds the source tree from this repository's
-  tracked files and the payload disk.
+- `harness/make-payload.py` builds the source tree from this repository's tracked files and the payload disk.
 - `harness/harness.py` is the in-guest campaign driver
   (`setup`,
   `round`,
@@ -1499,5 +1405,4 @@ and lives at
 
 Raw per-round JSON,
 including every probe duration and every sampler tally,
-is under `/var/home/user/nvme-agent/btrfs-zfs-best/results/` in the guest and
-is not committed.
+is under `/var/home/user/nvme-agent/btrfs-zfs-best/results/` in the guest and is not committed.

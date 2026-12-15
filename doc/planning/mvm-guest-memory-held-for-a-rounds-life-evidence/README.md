@@ -141,8 +141,7 @@ a default guest on the same container-built binaries.
 
 The round the owner asked for on 2026-11-28
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"Building the test binaries outside the guest")
-measured the container side of the build-location route three times
+"Building the test binaries outside the guest") measured the container side of the build-location route three times
 and the route's control arm inside one guest,
 `gb-i1`,
 which built the lock driver's narrowed test target inside itself at the default 8,192 MiB.
@@ -242,8 +241,7 @@ because the repository is public.
 - `gb-o1-outside-lock-place.log.txt`:
   what the push left at the crate's path,
   the wrapper starting from it,
-  and the guest's own answer that `cargo`
-  is not on `PATH`.
+  and the guest's own answer that `cargo` is not on `PATH`.
 - `gb-o1-outside-lock-release.log.txt`,
   `gb-o1-outside-lock-kernel-release.log.txt`:
   the release and kernel the machine booted,
@@ -273,8 +271,7 @@ whole CA$0.09799 an hour):
 
 - the lock driver's own test target built inside a machine of that size,
   with that driver's own cargo words,
-  timed by
-  the guest's own log;
+  timed by the guest's own log;
 - and this host's container build of the same target,
   timed by its own log,
   so the two can be put beside each other.
@@ -348,15 +345,13 @@ and the driver's own marker checks afterwards.
 ## The two attempts at the outside arm that ran no step of it
 
 Both were the revision of 2026-11-28T17:00-05:00 trying to run the arm on `b3-8-flex`,
-and neither is a reading of
-the route;
+and neither is a reading of the route;
 each is kept because it names a bound or a defect that a reader of the section needs.
 
 - `gb-o4-outside-lock-stopped-before-the-arm.txt`:
   a machine's create,
   preparation and both pushes,
-  then the round's own unpack step failing because it unpacked the
-  artifacts tarball and not the source tree,
+  then the round's own unpack step failing because it unpacked the artifacts tarball and not the source tree,
   and the destroy.
   It is what a round costs before its arm,
   and it is a defect of the round's own script.
@@ -436,8 +431,7 @@ and one round on a `b3-8-flex` machine in which that build is issued when the ma
 - `nextest-archive-shape-2026-11-29.txt`:
   the installed nextest's own words for `--archive-file`,
   `--extract-to`,
-  `--workspace-remap` and
-  `--target-dir-remap`,
+  `--workspace-remap` and `--target-dir-remap`,
   and the list of cargo options an archive refuses,
   which is what the section's archive route is priced from.
 
@@ -445,8 +439,7 @@ and one round on a `b3-8-flex` machine in which that build is issued when the ma
 
 - `compile-time-paths.txt`:
   every `env!` site of `CARGO_MANIFEST_DIR`,
-  `CARGO_BIN_EXE_monochromatic-git-policy-cli` and `CARGO_TARGET_TMPDIR` in
-  `package/git-policy/cli/src`,
+  `CARGO_BIN_EXE_monochromatic-git-policy-cli` and `CARGO_TARGET_TMPDIR` in `package/git-policy/cli/src`,
   with the counts and the command that read them,
   against the commit named at its top.
 

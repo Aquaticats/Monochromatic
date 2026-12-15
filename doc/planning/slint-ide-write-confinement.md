@@ -26,8 +26,7 @@ and answer the network question under "Open decisions for the coordinator".
 ## Recommendation in short
 
 - Wrap every language server in `/usr/bin/bwrap` (bubblewrap 0.12.0,
-   already installed)
-  with the whole file system read-only,
+   already installed) with the whole file system read-only,
   one private state directory and a private `/tmp` writable,
   `/run` hidden,
   and,
@@ -62,8 +61,7 @@ and answer the network question under "Open decisions for the coordinator".
    systemd 259.9.
    podman 5.8.7.
 - Landlock is in `/sys/kernel/security/lsm`;
-   `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)`
-  returns ABI 10.
+   `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` returns ABI 10.
 - `/home` is a symlink to `var/home`.
    The home directory is on btrfs,
    `/tmp` is tmpfs.
@@ -255,8 +253,7 @@ and a double-forked child in its own session that writes after a delay.
   The first runs used an enumeration mode
   (bubblewrap with a discarded tmpfs overlay on the home directory,
    the project writable,
-   `strace` inside)
-  to learn every default write.
+   `strace` inside) to learn every default write.
   The unconfined baselines then ran with a private cargo home holding a copy of the host `config.toml`,
   private `TMPDIR`,
    `XDG_CACHE_HOME`,
@@ -680,8 +677,7 @@ Error numbers as reported inside the process tree.
    40 are read-only.
   The writable ones are the private state,
    `/tmp` (a state subdirectory),
-   the private `/dev` tmpfs and its
-  device nodes,
+   the private `/dev` tmpfs and its device nodes,
    `/dev/pts`,
    the fresh `/proc`,
    the `/run` tmpfs,

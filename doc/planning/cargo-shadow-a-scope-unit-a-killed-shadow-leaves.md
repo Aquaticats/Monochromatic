@@ -3,15 +3,13 @@
 **Unapproved and non-final.**
 This is a proposal for the project owner to decide from.
 It was written by an agent in the Pi harness on 2026-11-27,
-in the worktree of the branch
-`fix/cargo-shadow-cli-issue-6578-scope-that-no-retire-follows-is-found-and-closed`.
+in the worktree of the branch `fix/cargo-shadow-cli-issue-6578-scope-that-no-retire-follows-is-found-and-closed`.
 It answers the fourth item of [issue 6578][issue],
 changes no code,
 no test and no SPEC for it,
 and declares nothing complete:
 the owner declares completion.
-A second road to the same leftover was added on 2026-11-27
-from the alpha.13 release read,
+A second road to the same leftover was added on 2026-11-27 from the alpha.13 release read,
 by an agent in the worktree of the branch
 `docs/cargo-shadow-cli-cargo-shadow-alpha-13-release-pass-a-scope-whose-empty-notification-the-manager-lost`:
 its section "The second road to the same leftover" is that round's,
@@ -248,8 +246,7 @@ root's own user manager started with `systemctl start user@0.service`,
 `max_user_instances` 1024,
 `max_queued_events` 16384,
 and 82 watches held by root when the failed-watch arm began.
-Every launcher command in the arms is byte for byte the shape
-`cargo-shadow` builds (`control_group.rs:303` to `317`):
+Every launcher command in the arms is byte for byte the shape `cargo-shadow` builds (`control_group.rs:303` to `317`):
 
 ```sh
 systemd-run --user --scope --quiet --collect --property=Delegate=yes \
@@ -459,8 +456,7 @@ and that is the whole of what the readings say about its life.
 
 Before a run asks for its own scope,
 list the `cargo-shadow-*.scope` units,
-take those whose control group holds no member and whose unit has been active longer than a
-grace,
+take those whose control group holds no member and whose unit has been active longer than a grace,
 and stop them with the same step `stop_everything` uses.
 
 - Pros:
@@ -479,8 +475,7 @@ and stop them with the same step `stop_everything` uses.
   a listing was not);
   stopping a live run's scope that is momentarily empty would kill a build,
   and only the grace makes that unlikely rather than impossible;
-  the package's own tests plant such units and would be swept by their neighbours unless a test
-  hook excludes them.
+  the package's own tests plant such units and would be swept by their neighbours unless a test hook excludes them.
 
 ### B. A unit property that makes the manager collect an empty scope
 
@@ -493,8 +488,7 @@ Ask the launcher for a property that ends or collects a scope whose group is emp
   the manager does the work.
 - Cons:
   no such property exists today.
-  `CollectMode=inactive-or-failed` is already passed by every run and frees a unit only once it is
-  inactive or failed,
+  `CollectMode=inactive-or-failed` is already passed by every run and frees a unit only once it is inactive or failed,
   which a stuck scope never becomes.
   `RuntimeMaxSec` does end a stuck scope,
   but it also ends a legitimate run at that bound,
@@ -544,8 +538,7 @@ with the same gate and bound.
 
 ### E. A sweep in the lean service
 
-Add "stop loaded `cargo-shadow-*.scope` units with no member" to the pass the service already
-runs.
+Add "stop loaded `cargo-shadow-*.scope` units with no member" to the pass the service already runs.
 
 - Pros:
   no cost on a run's own path;
@@ -651,8 +644,7 @@ and each adjacent pair for a stated reason:
   and that is still the only option with that property.
   What this state changes is the size of A's advantage,
   not its kind:
-  A reaches both roads where D reaches the killed-run one and the window before a run's
-  completion marker,
+  A reaches both roads where D reaches the killed-run one and the window before a run's completion marker,
   and the journal-gone state is not the accident "Ranking" called it,
   since any run that finishes leaves one.
   The reason D still ranks first is what A costs and what its extra reach buys:
@@ -672,8 +664,7 @@ and each adjacent pair for a stated reason:
 - A above E:
   unchanged and now the stronger pair of the two:
   both clear this state,
-  and A does it wherever a run is made while E needs a service this host
-  has disabled.
+  and A does it wherever a run is made while E needs a service this host has disabled.
 - E above C:
   unchanged;
   both leave the work to something that is not a run,
@@ -717,8 +708,7 @@ not a rank taken here.
    may a recovery ask the manager to stop a unit,
    which is a write outside the repository and outside the journal?
 3. If nothing is chosen:
-   should the state be documented in the package's README where a person meeting such a unit
-   would look?
+   should the state be documented in the package's README where a person meeting such a unit would look?
 4. The manager-side prototype in the troubleshooting doc is a human's filing decision,
    not an agent's;
    does the owner want the fact sheet kept for that?

@@ -8,21 +8,16 @@ no task file changed.
 
 ## Corrections applied 2026-10-29
 
-Two corrections from the user
-re-derived the decisions in this document.
+Two corrections from the user re-derived the decisions in this document.
 
 - "We don't care about how much work hop 2 would take."
  Hop 2's cost is not a design input.
- Every decision that was justified
- by making hop 2 cheap is re-derived
- on capability for the target workload alone.
+ Every decision that was justified by making hop 2 cheap is re-derived on capability for the target workload alone.
 - "`task-run` (task CLI) is an extremely ugly hack we did because Mise was bugging out."
  `@monochromatic-dev/monorepo-task-cli`
- and its `task.ts` mirrors
- are a stopgap,
+ and its `task.ts` mirrors are a stopgap,
  not an owner to extend.
- The plan retires them
- instead of building on them.
+ The plan retires them instead of building on them.
 
 ## Scope
 
@@ -49,12 +44,10 @@ Keep `//package/<path>:<task>`.
 This is not incumbent fidelity
 and not a hedge for hop 2.
 It is the target's own grammar:
-a Pants spec is `path:target_name`
-with an optional `//` prefix
+a Pants spec is `path:target_name` with an optional `//` prefix
 that `src/rust/engine/src/externs/address.rs` strips.
 After the name change below,
-`//package/cow:build.js.node`
-is a literal Pants spec.
+`//package/cow:build.js.node` is a literal Pants spec.
 
 Measured call-site surface today
 (2026-10-29,
@@ -74,20 +67,16 @@ They become root-level specs
 
 ### Task names
 
-Rename the task-name separator from `:` to `.`
-at the source.
+Rename the task-name separator from `:` to `.` at the source.
 One vocabulary,
 no map,
 no translation layer.
 
 `BANNED_CHARS_IN_TARGET_NAME`
-(`src/rust/engine/src/externs/address.rs:73`)
-bans `: # ! @ ? / \ =`,
-so the colon form is not addressable
-in Pants at all.
+(`src/rust/engine/src/externs/address.rs:73`) bans `: # ! @ ? / \ =`,
+so the colon form is not addressable in Pants at all.
 
-Measured 2026-10-29 over `mise.toml` and `mise.no-env.toml`
-outside worktrees:
+Measured 2026-10-29 over `mise.toml` and `mise.no-env.toml` outside worktrees:
 508 distinct task names,
 408 of which contain a colon,
 0 of which contain a dot,
@@ -108,15 +97,12 @@ Why rename rather than mangle behind a map:
   drops a permanent translation artifact.
 
 The hierarchy survives.
-`build.js` fans out over `build.js.*`
-exactly as `build:js` fans out over `build:js:*` today,
+`build.js` fans out over `build.js.*` exactly as `build:js` fans out over `build:js:*` today,
 so umbrella fanout
-and the `category[--modifier].child` grammar
-are unchanged apart from the separator.
+and the `category[--modifier].child` grammar are unchanged apart from the separator.
 
 The naming convention at `mise.toml:624-625`
-(`${category}${optional(`--${modifier}`)}:${child}`)
-is documented in the incumbent's own config
+(`${category}${optional(`--${modifier}`)}:${child}`) is documented in the incumbent's own config
 and retires with it.
 
 This is the largest single change in the plan
@@ -133,33 +119,26 @@ and expensive after wave 3.
   one entry per argv element,
   no shell strings.
 - Use a local-workspace environment target
-  (`LocalWorkspaceCompatiblePlatformsField`)
-  so the process is a pure exec.
-  Without it `prepare_adhoc_process` wraps argv
-  in `bash -c "cd <workdir> && <shlex.join(argv)>"`,
+  (`LocalWorkspaceCompatiblePlatformsField`) so the process is a pure exec.
+  Without it `prepare_adhoc_process` wraps argv in `bash -c "cd <workdir> && <shlex.join(argv)>"`,
   which is safe against injection
   but puts a `bash` in the tree.
 - `runnable_dependencies` always generate bash shims;
   keep them out of the slice
   unless a body truly needs them.
-- Intentional failure tolerance
-  stays expressible in the body.
+- Intentional failure tolerance stays expressible in the body.
   `adhoc_tool` has no `allowFailure` field,
-  so a tolerant task exits 0 from its own body
-  rather than being marked tolerant by the runner.
+  so a tolerant task exits 0 from its own body rather than being marked tolerant by the runner.
 
 ### The acceptance boundary
 
-`package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
-is the gate.
+`package/monorepo-task/core-exec/src/build-and-test.unit.test.ts` is the gate.
 It checks that tests still run after build failure,
 that either phase failing makes the aggregate fail,
 and that explicitly tolerant tasks remain tolerant.
 
-It currently drives generated `mise.toml`
-through real Mise subprocesses.
-Under hop 1 its subject changes
-to the generated Pants layer
+It currently drives generated `mise.toml` through real Mise subprocesses.
+Under hop 1 its subject changes to the generated Pants layer
 and the dispatcher,
 and its assertions stay.
 
@@ -169,27 +148,22 @@ and its assertions stay.
 
 `@monochromatic-dev/monorepo-task-cli`
 (`package/monorepo-task/cli`,
-the `task-run` bin)
-is a stopgap built because Mise was misbehaving,
+the `task-run` bin) is a stopgap built because Mise was misbehaving,
 per the user on 2026-10-29.
 It resolves `//package/<path>:<task>`,
 honours `depends`,
 `extends`,
-`usage_*` and umbrella fanout
-over 21 `task.ts` files
+`usage_*` and umbrella fanout over 21 `task.ts` files
 that mirror each package's `mise.toml`.
 
 None of that is a platform to extend.
-The 21 `task.ts` files are a derived mirror
-of the `mise.toml` corpus
+The 21 `task.ts` files are a derived mirror of the `mise.toml` corpus
 and retire with the CLI.
 
 Consequence:
 `doc/decision/mise-free-ci.md`
 (accepted 2026-10-25,
-in force)
-is superseded on the runner half
-once the Pants layer serves CI.
+in force) is superseded on the runner half once the Pants layer serves CI.
 Its other half,
 that no workflow installs or invokes Mise,
 stands unchanged.
@@ -198,16 +172,13 @@ and waits for explicit acceptance.
 
 ### `monorepo-task/core-exec`
 
-`command.ts` (`task-command --allowFailure`)
-and the `depends-*.ts` make-style checker
-exist for the same reason,
+`command.ts` (`task-command --allowFailure`) and the `depends-*.ts` make-style checker exist for the same reason,
 to paper over Mise limitations.
 `allowFailure` is a real duty
 ("intentional failure tolerance"),
 so that behavior survives,
 but as a body concern rather than a runner shim.
-The `depends` staleness machinery
-is superseded by Pants caching.
+The `depends` staleness machinery is superseded by Pants caching.
 
 ## Integration boundary
 
@@ -236,8 +207,7 @@ as the endpoint decision already records.
 ## Source of truth
 
 The `mise.toml` corpus
-(root `mise.no-env.toml` plus the package `mise.toml` files)
-stays the source of truth through hop 1.
+(root `mise.no-env.toml` plus the package `mise.toml` files) stays the source of truth through hop 1.
 `task.ts` is derived and retires.
 The Pants layer is generated.
 
@@ -252,8 +222,7 @@ Nothing here is chosen to spare hop 2.
 
 One generator,
 extending the pipeline that already emits task config:
-`file-enforcer.config.ts:691` `generateMiseToml`
-already generates root `mise.toml`.
+`file-enforcer.config.ts:691` `generateMiseToml` already generates root `mise.toml`.
 That is the nearest real owner of task-config emission,
 and extending it is what `RCI` asks.
 
@@ -274,12 +243,10 @@ Generator duties:
   (1,159 of 1,836 tasks carry `{{vars.`);
 - apply the `:` to `.` name change;
 - emit `dependencies`
-  (or `execution_dependencies` where order is required)
-  from the `depends` lists;
+  (or `execution_dependencies` where order is required) from the `depends` lists;
 - emit `timeout`,
   `environment`,
-  and `output` fields
-  from the body shape.
+  and `output` fields from the body shape.
 
 ## The four carry-in items
 
@@ -293,8 +260,7 @@ because upstream does not provide them.
 - Aggregate exit that survives a raised failure.
   The engine's `concurrently` path is fail-fast
   (`future::try_join_all`),
-  so one raised `ProcessExecutionFailure`
-  aborts before any summary.
+  so one raised `ProcessExecutionFailure` aborts before any summary.
   Keep bodies failing as captured results
   (nonzero exit from `adhoc_tool`),
   which is the path that continues independents,
@@ -303,8 +269,7 @@ because upstream does not provide them.
   `AdhocToolTimeoutField` defaults to 30.
   Emit a repo default
   (proposal:
-  900 seconds)
-  on every generated target
+  900 seconds) on every generated target
   and allow per-task overrides.
 - Watch and cache configuration the repo owns.
   `pants.toml` carries `loop_max`,
@@ -319,20 +284,16 @@ The last two are generator and config work.
 ## Command surface
 
 The old ranking
-(`meow`-shaped stub first)
-rested entirely
-on saving a hop-2 token change,
+(`meow`-shaped stub first) rested entirely on saving a hop-2 token change,
 so it is void.
 
 Re-derived:
 the label is already a Pants spec,
 so a dispatcher adds nothing to addressing.
-Its only remaining jobs
-are the two reporting duties
+Its only remaining jobs are the two reporting duties
 (dependents summary,
 aggregate exit),
-which need a thin runner in the loop
-either way.
+which need a thin runner in the loop either way.
 
 1.  A thin `task` dispatcher
     that resolves the spec,
@@ -343,12 +304,10 @@ either way.
     Con:
      one more binary.
 2.  `pants` goals directly,
-    with the reporter as a separate step
-    on the root aggregates and in CI.
+    with the reporter as a separate step on the root aggregates and in CI.
     Fewest moving parts.
     Con:
-     call sites that need the summary
-     must remember the reporter.
+     call sites that need the summary must remember the reporter.
 3.  A `meow`-shaped stub.
     Con:
      its only merit was hop-2 token stability,
@@ -356,8 +315,7 @@ either way.
      and it names a binary after a tool it is not.
 
 Ranking 1 > 2 > 3,
-because the two reporting duties
-are wanted on every call
+because the two reporting duties are wanted on every call
 and a dispatcher is the only shape
 that guarantees them;
 2 leaves that to caller discipline;
@@ -394,8 +352,7 @@ and on a dual-run diff.
 
 Docs (`AGENTS.md` `CM3`,
 `CM5`,
-and the 2,422 mentions)
-follow wave 3,
+and the 2,422 mentions) follow wave 3,
 not before.
 
 From lines 49449 to 49450 of the old handover
@@ -405,8 +362,7 @@ moved verbatim on 2026-11-23:
 - Task definitions wait for Pants,
   and the session focuses on the Git wrapper:
   "Wait for Pants.
-  And you focus
-  on the git wrapper.",
+  And you focus on the git wrapper.",
   2026-11-10T08:04:14-05:00.
 
 ## Reversal
@@ -443,13 +399,11 @@ and the call sites keep their labels.
   (proposal:
   extend file-enforcer,
   which already emits task config).
-- Whether the dispatcher's reporting
-  is worth its own binary
+- Whether the dispatcher's reporting is worth its own binary
   or is a root-aggregate and CI-only step
   (ranking above).
 - Whether docs rewrite in wave 3
   or in a separate wave
   (proposal:
   wave 3,
-  with `AGENTS.md` `CM3` and `CM5`
-  updated in the same commit).
+  with `AGENTS.md` `CM3` and `CM5` updated in the same commit).

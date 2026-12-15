@@ -22,8 +22,7 @@ and then measures the one wait it explains.
 
 Two records the wrapper writes anyway:
 
-- `.git/monochromatic-git-policy-cli-commit-timing.jsonl`
-  in the common Git directory of this repository,
+- `.git/monochromatic-git-policy-cli-commit-timing.jsonl` in the common Git directory of this repository,
   with its one generation `.1`,
   holds one line per wrapped commit:
   each phase,
@@ -245,8 +244,7 @@ and what is left in a phase is the time the command spent there without a Git ch
   53.7 percent of all uncovered time.
   186 commits hold more than 1000 ms of it and 103 more than 5000 ms.
   Two commits hold 845 s of the total between them
-  (2026-11-08T23:26:54.998Z at 493 591 ms and
-  2026-11-08T23:26:55.001Z at 351 540 ms);
+  (2026-11-08T23:26:54.998Z at 493 591 ms and 2026-11-08T23:26:55.001Z at 351 540 ms);
   without them the total is 1 658 176 ms.
 - `prepareMs`:
   median 332 ms,
@@ -298,8 +296,7 @@ The copy is where a durable write happens:
 the preparation published `conclusion/store-held.json` with a file sync,
 one flush per commit.
 Measured in a throwaway repository of this tree's shape,
-`strace -f -T` put one such `fsync` at
-24.9 s,
+`strace -f -T` put one such `fsync` at 24.9 s,
 2.5 s,
 1279 ms,
 386 ms,
@@ -383,18 +380,15 @@ Native Git was bounded two ways.
 
 The first bound is the wrapper's own Git children:
 every step the record names is work native Git also does for the same commit,
-so a commit's whole time minus the sum of its step durations
-is time native Git plausibly does not spend.
+so a commit's whole time minus the sum of its step durations is time native Git plausibly does not spend.
 Taking all of them,
 retries included,
 is generous to native,
 so the share it gives is a lower bound.
 
-- 217 of 866 commits (25.1 percent)
-  took more than 5000 ms beyond their own Git steps.
+- 217 of 866 commits (25.1 percent) took more than 5000 ms beyond their own Git steps.
 - Counting instead the excess over a whole-commit native estimate of 200,
-  500 or 2000 ms
-  moves that count by little:
+  500 or 2000 ms moves that count by little:
   24.6,
   23.7 and 20.7 percent.
   A native commit does not plausibly take 2000 ms here,
@@ -413,8 +407,7 @@ so neither owns a position.
 A files-backend repository keeps none,
 so the record said `{}` on every commit and was still published with a file sync
 (`package/git-policy/cli/src/native/commit/conclusion_copy.rs`).
-The flush sat in the `buildMs` uncovered time that holds
-53.7 percent of the record's waiting,
+The flush sat in the `buildMs` uncovered time that holds 53.7 percent of the record's waiting,
 and it waited for the disk 24.9 s in one measured commit.
 
 The record is now written only where it can name something:
@@ -431,10 +424,8 @@ Red controls first,
 both failing on the code as it stood:
 
 - `commit::conclusion_copy::tests::a_files_copy_names_nothing_in_the_store_so_it_writes_no_record_and_syncs_no_file`
-  failed with
-  `nothing in the copy is flushed: [".../transaction/conclusion/store-held.json"]`.
-- `commit::conclusion_cleanup::tests::store_records_must_be_json`
-  failed with
+  failed with `nothing in the copy is flushed: [".../transaction/conclusion/store-held.json"]`.
+- `commit::conclusion_cleanup::tests::store_records_must_be_json` failed with
   `reading .../transaction/conclusion/store-held.json failed: No such file or directory (os error 2)`
   for a files-backend transaction.
 
@@ -447,8 +438,7 @@ out of a copies directory with no record in it,
 which now names nothing:
 `a_merge_in_progress_is_copied_to_the_shadow` in `shadow_create_tests.rs`,
 `a_late_switch_keeps_the_batch_open_while_its_cleanup_is_pending` in `service_land_head_tests.rs`,
-and the two `service_land_tests.rs` scenes
-`a_cleanup_that_fails_does_not_make_the_index_update_replayable`
+and the two `service_land_tests.rs` scenes `a_cleanup_that_fails_does_not_make_the_index_update_replayable`
 and `a_restart_after_a_switch_keeps_the_batch_open_while_its_cleanup_is_pending`.
 Each now writes a record that is not JSON,
 which is damage in every backend and keeps the subject it was written for.
@@ -470,8 +460,7 @@ three commits per arm through `strace -f -T -e trace=%file,%desc,fsync`:
   After:
   median 4 ms,
   max 6 ms over 6 commits.
-  Earlier runs of the same fixture before the change showed that stretch at
-  1279 ms,
+  Earlier runs of the same fixture before the change showed that stretch at 1279 ms,
   2530 ms and 5569 ms.
 - Whole-commit wall time:
   before median 1359 ms (355 to 3136 ms),
@@ -532,8 +521,7 @@ the table of what a torn pre-landing record does
 (`doc/planning/cli-git-spawn-and-sync-reduction.md`,
 "J3 outcome:
 what recovery does with emptied,
-halved and dropped records")
-covers `T/conclusion/store-held.json` and no other file of `T/conclusion`,
+halved and dropped records") covers `T/conclusion/store-held.json` and no other file of `T/conclusion`,
 so the two copies of a conclusion entry are outside the evidence that rule asks for before a pre-landing record's file sync goes
 (`doc/planning/cli-git-spawn-and-sync-reduction.md`,
 "Journal syncs").
@@ -549,8 +537,7 @@ and the paragraphs above hold only of the tree they measured.
 Its record argues the flush bought nothing on either copy:
 `write_then_publish` and `settle_exclusive_publish` sync no directory,
 and a power loss ends the transaction that reads either file.
-The controls and the traced commits are in
-"A merge commit's conclusion copies no longer flush,
+The controls and the traced commits are in "A merge commit's conclusion copies no longer flush,
 and the checkout it lands in".
 
 What it costs a control:
@@ -616,8 +603,7 @@ and that commit's 36.6 s says the look can find none while the step is still run
 Two things follow for the owner:
 a ceiling of 3006 ms on a step whose tail is contention on this host refuses commits
 that would have landed,
-and
-the check that arms it is not the same for every commit,
+and the check that arms it is not the same for every commit,
 which is why one instance of that tail refused a commit and another did not.
 
 ## The otherMs share split, and the removal off the path (2026-11-09T06:41:47-05:00)
@@ -769,8 +755,7 @@ and ownership decides:
   (`cli-git-service v2 0 <pid> <birth>`,
   `service_index_marker.rs`),
   naming its process and that process's birth identity.
-- A later command's preparation reads that marker and removes the tree at once when `/proc`
-  proves the process is gone,
+- A later command's preparation reads that marker and removes the tree at once when `/proc` proves the process is gone,
   at most `SCRATCH_TREES_REMOVED_PER_COMMAND` (eight) of them,
   and leaves a live command's tree alone however old it is.
 - A tree with no marker,
@@ -817,8 +802,7 @@ all of them landed (exit 0):
   not time.
 - The host was at load average 124.81,
   105.99 and 89.60 (one,
-  five and fifteen minutes)
-  at 2026-11-09T07:41:33-05:00,
+  five and fifteen minutes) at 2026-11-09T07:41:33-05:00,
   before the round,
   and at 58.83,
   59.99 and 70.51 at 2026-11-09T08:12:52-05:00,
@@ -837,8 +821,7 @@ each control run against the branch's own change undone:
   `a made tree is renewed while the command lives: ["git_policy_cli-", "landing::servic", "unit-test-watch"]`
   once the renewal was no longer started.
 - `a_cleanup_names_only_a_scratch_directory_of_the_worktree` failed with
-  `.../monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-`
-  accepted at the decoder,
+  `.../monochromatic-git-policy-cli-scratch/monochromatic-git-policy-cli-service-` accepted at the decoder,
   once the cleanup was checked with the earlier rule
   (`is_absolute` and `starts_with(git_dir)`) again.
   That rule was also the one that refused the place this release makes the tree in,
@@ -870,8 +853,7 @@ in whole milliseconds:
 
 - `index`,
   the build of the private commit index,
-  which is where the question whether the real index's stat data still
-  describes the worktree is asked:
+  which is where the question whether the real index's stat data still describes the worktree is asked:
   median 3,811,
   max 13,405,
   59 of the 68 commits over 1,000 ms,
@@ -911,8 +893,7 @@ in whole milliseconds:
   and `git config` and `git rev-parse` one to nine,
   in all sixty-eight commits.
   So a preparation is either one long Git child (the cold refresh) or the in-process `index` stretch,
-  and nothing else is
-  large enough to look at.
+  and nothing else is large enough to look at.
 
 What `index` spends it on:
 `initialize_commit_index` asks `refresh_stat_data_when_stale`,
@@ -978,10 +959,8 @@ because every phase and every Git step carries its offset from the command's sta
 and it is where 93 to 99 percent of each measured hour's `buildMs` sits,
 except the last hour of the window,
 19:00,
-where it is 56 percent and the
-machine stopped stalling,
-so measuring `buildMs` and measuring the creation were the same measurement in
-every hour that stalled.
+where it is 56 percent and the machine stopped stalling,
+so measuring `buildMs` and measuring the creation were the same measurement in every hour that stalled.
 
 ### What it costs in the records
 
@@ -1011,8 +990,7 @@ Over the day ending 2026-11-09T19:01Z,
   3 ms and 4 ms and maxima of 250 ms,
   8815 ms and 1924 ms.
 
-A read-only probe of the calls themselves says the Git directory was not charging
-more per lookup than a fixture:
+A read-only probe of the calls themselves says the Git directory was not charging more per lookup than a fixture:
 2000 `stat` calls on the repository's own `.git` (79 entries) took 5.8 us each,
 2.7 us for a name that does not exist and 26.0 us for a directory listing,
 against 3.5 to 4.5 us,
@@ -1040,27 +1018,23 @@ and the rest under 10 each.
 
 Two of those groups were the wrapper's own doing and nothing else's:
 
-- Every entry of the real common directory that the transaction does not keep
-  privately was linked into the shadow,
+- Every entry of the real common directory that the transaction does not keep privately was linked into the shadow,
   and the wrapper's private copy of an index sat on neither list.
-  The copy is made beside the real index once per command that predicts what
-  `git add` would stage,
+  The copy is made beside the real index once per command that predicts what `git add` would stage,
   and the person's common directory held 39 of them,
   left by commands that died before they removed their own.
   Every commit created two filesystem entries for each.
 - Each link was preceded by a lookup of the name it would be made at,
   to remove a template entry that only the reftable path's `git init` creates.
   On the files path a fresh shadow holds nothing at those names,
-  so the lookup was one call per entry per commit for an answer that is always
-  "nothing there".
+  so the lookup was one call per entry per commit for an answer that is always "nothing there".
 
 ### The change, in four commits
 
 - `is_private_shadow_entry` now names the private index copies by their prefix,
   read from `PRIVATE_INDEX_PREFIX` (`shadow_links.rs`),
   so the writer and the reader of the name are one constant.
-- A link is made first and a refused one removes what sits at the name and links
-  again,
+- A link is made first and a refused one removes what sits at the name and links again,
   so the common case is one call per entry (`shadow_links.rs`).
   Windows,
   where a shared file is a copy and not a link,
@@ -1080,14 +1054,12 @@ Two of those groups were the wrapper's own doing and nothing else's:
   `git update-ref`,
   which the third step replaces,
   follows such a chain;
-  a direct write at the first name would turn the chain into a direct ref that a
-  hook can tell apart.
+  a direct write at the first name would turn the chain into a direct ref that a hook can tell apart.
 
 Red controls first,
 for the two steps that changed what the wrapper does:
 
-- `shadow::shadow_links::tests::the_wrappers_private_index_copies_stay_out_of_the_shadow`
-  failed with
+- `shadow::shadow_links::tests::the_wrappers_private_index_copies_stay_out_of_the_shadow` failed with
   `assertion failed: std::fs::symlink_metadata(shadow.join(dead.file_name().expect("name"))).is_err()`.
 - `shadow::shadow_refs::tests::a_files_snapshot_writes_every_ref_without_a_git_start`
   failed with the three starts that wrote a few bytes each
@@ -1108,18 +1080,15 @@ and `git symbolic-ref` of a symbolic ref.
 The reftable and byte-named-ref controls are unchanged and pass.
 The link step is a shape with no behaviour of its own;
 the existing controls for a replaced template entry,
-a linked worktree's private
-`info` and the shared `rr-cache` cover it.
+a linked worktree's private `info` and the shared `rr-cache` cover it.
 
 ### After
 
 The same method,
 the same fixture shape,
 the same 39 private index copies,
-one
-commit traced with that call filter (each trace is its own fixture,
-so the
-figures are per call and not per run of the same tree):
+one commit traced with that call filter (each trace is its own fixture,
+so the figures are per call and not per run of the same tree):
 
 - 306 calls against 392;
   `symlink` 8 against 47,
@@ -1130,22 +1099,19 @@ figures are per call and not per run of the same tree):
   with `symlink` 44 to 5 and `statx` 470 to 426.
 - the commit started one Git for the shadow's refs where it started three:
   `git for-each-ref` stays,
-  and the `git symbolic-ref` and `git update-ref` are gone from the trace
-  entirely,
+  and the `git symbolic-ref` and `git update-ref` are gone from the trace entirely,
   and from the records:
   3 starts in each of 8 commits before,
   1 in each of 8
   after.
   The person's own records count four before the change,
   one `git for-each-ref`,
-  one `git update-ref` and two `git symbolic-ref` per
-  commit,
+  one `git update-ref` and two `git symbolic-ref` per commit,
   and the shaped fixtures have one symbolic ref fewer than that repository.
 
 Three arms of 8 commits each,
 alternating which arm went first,
-in fixtures of this tree's shape that carry the common directory's 39 private
-index copies,
+in fixtures of this tree's shape that carry the common directory's 39 private index copies,
 where the first two arms are the same binary on unchanged code:
 
 - whole commit,
@@ -1181,8 +1147,7 @@ and why:
   and the conclusion copy's directory:
   they are the repository Git is handed,
   and each is one call.
-- the `readlink` calls in path resolution and the `getdents64` of the one
-  directory listing,
+- the `readlink` calls in path resolution and the `getdents64` of the one directory listing,
   which the links need to know what to link.
 
 ## What remains
@@ -1190,8 +1155,7 @@ and why:
 Each entry is a step this wrapper adds,
 with the measurement that sizes it,
 and its share of the record's uncovered time.
-The ranking weighs how much of the measured tail each can take
-against how much of the shared,
+The ranking weighs how much of the measured tail each can take against how much of the shared,
 owner-held machinery it would move.
 
 ### The preparation's private policy index and its in-process work
@@ -1275,8 +1239,7 @@ owner-held machinery it would move.
 ### The rest of the shadow's creation
 
 - Taken:
-  measured and made cheaper by the section
-  "The shadow's creation,
+  measured and made cheaper by the section "The shadow's creation,
   measured and made cheaper".
   It was 93 to 99 percent of each hour's `buildMs`,
   and its calls fell from 392 to 306 in a fixture of this tree's shape,
@@ -1293,8 +1256,7 @@ owner-held machinery it would move.
   not thirty-nine,
   and no measurement says a hook needs them,
   so this record does not take them;
-  the private index copies were taken because
-  a common directory had collected one per command that died.
+  the private index copies were taken because a common directory had collected one per command that died.
 
 ## The preparation's split, measured on a shaped fixture
 
@@ -1337,8 +1299,7 @@ How the split was measured:
 - The host was under the pressure other sessions keep up:
   load average 61 to 109 on eight CPUs,
   and no synthetic load was generated.
-  Every probe ran in a `systemd-run --user --scope` with
-  `CPUQuota=700%`,
+  Every probe ran in a `systemd-run --user --scope` with `CPUQuota=700%`,
   `MemoryMax=12G`,
   `TasksMax=900` and `IOWeight=10`.
 - No run waited for a quiet host and none called this one quiet:
@@ -1346,8 +1307,7 @@ How the split was measured:
   and the two runs of the unchanged wrapper on the same fixture
   (paired delta median 6,629 ms and 7,685 ms,
   p95 19,725 ms and 25,659 ms,
-  and 13 then 12 of the 20 rounds over the owner's five seconds)
-  show how much of any single figure is the host.
+  and 13 then 12 of the 20 rounds over the owner's five seconds) show how much of any single figure is the host.
 
 The split over 20 wrapped commits:
 
@@ -1419,8 +1379,7 @@ on the same 20 rounds:
 ## What the split changed
 
 Three commits came out of the split,
-and the third was measured against the unchanged binary rather than against a
-single run.
+and the third was measured against the unchanged binary rather than against a single run.
 
 ### The record lists the reads the in-process readers decline
 
@@ -1498,8 +1457,7 @@ while the direct arm moved only from 82.3 ms to 85.0 ms.
 A clone of a freshly written index waits for that index's own writeback inside the copy the commit is waiting on,
 and a byte copy leaves that writeback to happen after the commit.
 One run under a lighter disk put the same binary at 452 ms,
-which is why every figure here is repeated beside the
-unchanged binary and none is reported alone.
+which is why every figure here is repeated beside the unchanged binary and none is reported alone.
 
 What the trace of a later commit shows the reverted copy was:
 `copy_file_range`,
@@ -1599,16 +1557,14 @@ and the phases of those rounds name three causes:
 - The scanner's first use of a rule cache:
   one round holds 24,669 ms in `policy security/forbidden-strings at pre-forward`,
   and the trace of a commit in a fresh `HOME` shows what it is:
-  `fsync` calls of 6.7 s and 3.0 s and a `rename` of 1.5 s on
-  `$HOME/.cache/forbidden-strings/<release>/<hash>/`,
+  `fsync` calls of 6.7 s and 3.0 s and a `rename` of 1.5 s on `$HOME/.cache/forbidden-strings/<release>/<hash>/`,
   the compiled rules written and flushed inside the commit that first needs them.
   Every run of this fixture starts from an empty `HOME`,
   so its first commit pays that;
   a machine pays it once per cache invalidation,
   not per commit.
   The commit no longer waits on that write:
-  "The scanner's compiled rules are published off the commit's path"
-  holds the change and its measurement.
+  "The scanner's compiled rules are published off the commit's path" holds the change and its measurement.
 - What is left of the preparation:
   three rounds hold 5,938 ms,
   4,538 ms and 3,531 ms there,
@@ -1630,8 +1586,7 @@ Not this change,
 and not the ones this record could make inside the client alone:
 the tail is the landing's queue and lock,
 the scanner's first cache write,
-and the host's own stalls inside reads
-native Git also makes.
+and the host's own stalls inside reads native Git also makes.
 What would,
 in the order the numbers rank it:
 
@@ -1656,8 +1611,7 @@ in the order the numbers rank it:
 ## The scanner's compiled rules are published off the commit's path (2026-11-09T16:45:00-05:00)
 
 What this answers:
-the wait one commit of the window above held for 24 669 ms in
-`policy security/forbidden-strings at pre-forward`,
+the wait one commit of the window above held for 24 669 ms in `policy security/forbidden-strings at pre-forward`,
 whose trace was `fsync` calls of 6.7 s and 3.0 s and a `rename` of 1.5 s on
 `$HOME/.cache/forbidden-strings/<release>/<hash>/`.
 
@@ -1711,8 +1665,7 @@ the red one run against the branch's change undone
 - `candidate::scanner_adapter::tests::a_load_writes_the_cache_only_when_it_may` failed with
   `a load that may not write wrote: [".../forbidden-strings/v0.6.2/linux-x86_64/<digest>/rules.bin"]`,
   and passes with the change.
-- `policy::policy_forbidden_strings::tests::a_command_with_no_service_publishes_the_rules_itself`
-  holds the other side:
+- `policy::policy_forbidden_strings::tests::a_command_with_no_service_publishes_the_rules_itself` holds the other side:
   a worktree with no running service publishes,
   and the load after it reads that artifact.
 
@@ -1750,8 +1703,7 @@ The measurement:
   `/proc/pressure/io` reporting `full` at 19 to 38 percent over ten seconds,
   while these runs went end to end from 15:48 to 16:37.
   No load was generated,
-  and every probe ran in a `systemd-run --user --scope` with
-  `CPUQuota=600%`,
+  and every probe ran in a `systemd-run --user --scope` with `CPUQuota=600%`,
   `MemoryMax=24G`,
   `TasksMax=900` and `IOWeight=10`.
 - Each arm ran twice,
@@ -1927,8 +1879,7 @@ which is the host's own spread and not a change:
 every figure below is stated with both runs beside it.
 
 The three documents the runs wrote are `perf/commit-landing-2026-11-09-overlapping-a.json`,
-`perf/commit-landing-2026-11-09-overlapping-b.json` and
-`perf/commit-landing-2026-11-09-solo.json`;
+`perf/commit-landing-2026-11-09-overlapping-b.json` and `perf/commit-landing-2026-11-09-solo.json`;
 each holds the phases of every commit,
 every landing line as the service wrote it,
 and the landing figures the records carry.
@@ -2033,8 +1984,7 @@ The tail is elsewhere:
 - the post-commit gate,
   p95 2 701 ms in run A and 4 380 ms in the run one commit at a time,
   which "Where the gate's seconds were,
-  and what a gate spends now" settles as the gate's own copy
-  of the real index,
+  and what a gate spends now" settles as the gate's own copy of the real index,
   gone from this worktree since `195f167602`;
 - the per-commit refresh of the real index by the preparation,
   which the landing of a batch waits for and which a batch needs once;
@@ -2065,8 +2015,7 @@ with `strace --follow-forks` over one batch of two commits in a disposable clone
 (`${HOME}/temp/agent/pi-commit-preparation-before-after/cause-lock.strace`):
 the missing child
 (`execve("/usr/bin/git", [..., "update-index", "--refresh", ...])`,
-pid 1576606)
-opened `.git/index.lock` with `O_RDWR|O_CREAT|O_EXCL`,
+pid 1576606) opened `.git/index.lock` with `O_RDWR|O_CREAT|O_EXCL`,
 and its sibling (pid 1576613) was refused that file with `EEXIST`
 and refreshed its own `commit.index.lock` instead.
 So the batch's members did contend on the one file the landing needs,
@@ -2082,8 +2031,7 @@ and `lock_place_ms` is the wait for a holder (`service_index_found.rs`,
 `WaitNotes`).
 Over the landing agent's own run B document,
 `package/git-policy/cli/perf/commit-landing-2026-11-09-overlapping-b.json`,
-the three are
-10,539 ms,
+the three are 10,539 ms,
 5,818 ms
 and 17 ms at the median,
 with `lock_place_ms` at most 4,720 ms.
@@ -2134,12 +2082,10 @@ base.
 The harness is the one this section's runs used
 (`native-commit-landing-perf.ts`,
 `${HOME}/temp/agent/gitp-bin`),
-and the four documents are
-`perf/commit-landing-2026-11-09-base-a.json`,
+and the four documents are `perf/commit-landing-2026-11-09-base-a.json`,
 `...-mine-a.json`,
 `...-mine-b.json`
-and `...-base-b.json`
-beside this record.
+and `...-base-b.json` beside this record.
 
 The commit's own time,
 median of 32 commits,
@@ -2386,14 +2332,12 @@ A measurement of a Markdown commit's gate would need a run whose agents commit M
   and this host has no profiler.
 - How much of the 351 s and 493 s stalls of 2026-11-08T23:26 was the conclusion copy's flush.
   Both sit in the stretch the section "The shadow's creation,
-  measured and made
-  cheaper" now sizes,
+  measured and made cheaper" now sizes,
   between the shadow's `git config` read and its first reference write,
   so they are the creation's stall and not a phase boundary one;
   the flush was one call inside it,
   and the same stretch reproduced at 1279 ms,
-  2530 ms and 5569 ms
-  with a 24.9 s flush measured inside it.
+  2530 ms and 5569 ms with a 24.9 s flush measured inside it.
   No record separates that flush from the 95 other calls of the file work around it,
   so which call a given stall held cannot be told from the log.
 - How much of the 7.1 percent of `otherMs` is the scratch removal
@@ -2406,11 +2350,9 @@ A measurement of a Markdown commit's gate would need a run whose agents commit M
 - Whether a torn ref file of a shadow changes any recovery outcome.
   The ref store is written unsynced and not through a lock file,
   on the argument
-  that nothing reads a shadow's refs after a crash and recovery removes the tree
-  whole.
+  that nothing reads a shadow's refs after a crash and recovery removes the tree whole.
   The `packed-refs` half of that argument already rested on it,
-  and both comments that state it cite
-  `binary_recovery_tearing_shadow_tests.rs`,
+  and both comments that state it cite `binary_recovery_tearing_shadow_tests.rs`,
   which this branch does not hold:
   `git log --all` finds no such path and no `binary/` control mentions tearing.
   The argument stands on the code's own shape,
@@ -2435,8 +2377,7 @@ A measurement of a Markdown commit's gate would need a run whose agents commit M
   so the files-backend case now answers `{}` where it used to fail closed.
   The other reading is to keep writing and flushing the record everywhere,
   which costs every commit a flush of the disk,
-  and to take the wait off the
-  command's path another way.
+  and to take the wait off the command's path another way.
 - The gate's two figures are settled,
   and no step of a gate is worth removing for a commit of one text file.
   Its p95 was the gate's own copy of the real index,
@@ -2624,8 +2565,7 @@ which is the change below.
 One wrapped commit of the release built from this branch,
 in a disposable repository of twelve files whose common directory holds the 40 private index copies this one does,
 its own service under a runtime directory of its own,
-traced with
-`strace -f -ttt -T -e trace=%file,%desc`:
+traced with `strace -f -ttt -T -e trace=%file,%desc`:
 
 - from the first call that names the shadow directory to the `execve` of the step that reads its refs:
   193 to 194 calls in 8.0 to 10.2 ms of wall time,
@@ -2774,8 +2714,7 @@ Nothing in the creation can be removed without changing what a commit is allowed
   Taken on 2026-11-11,
   by the brief on the pooled shadow's refusals:
   the links are a named list now
-  (`SHARED_ENTRY_NAMES` in `shadow_links.rs`)
-  and a claim of the pool is judged on it,
+  (`SHARED_ENTRY_NAMES` in `shadow_links.rs`) and a claim of the pool is judged on it,
   so an entry no commit reads costs neither a link nor a refused member.
   The list holds `modules`,
   `lfs`,
@@ -2819,8 +2758,7 @@ A stall cannot be called on:
 the wrapper's own rules forbid generating load on the host,
 and the stall is the host's.
 So the measurement watched the commits that ran and added nothing to them:
-four times a second
-`/proc/<pid>/syscall` named the call each wrapper process and each process it started was in,
+four times a second `/proc/<pid>/syscall` named the call each wrapper process and each process it started was in,
 `/proc/<pid>/wchan` named the kernel function it waited in,
 and `/proc/<pid>/io` gave a count of finished system calls,
 so a call held past 300 ms with an unchanged count is one call waiting,
@@ -3105,8 +3043,7 @@ and the previous commit's objects and refs go.
 
 What it must prove:
 a shadow is used by one commit at a time,
-and a second commit in the same worktree takes
-a second one,
+and a second commit in the same worktree takes a second one,
 so agents still never wait on each other;
 a shadow left by a process killed at any instruction is never trusted,
 which needs a generation written before use and read back after the claim;
@@ -3167,10 +3104,8 @@ a cross-device `rename` never happens on the commit's path;
 the wrapper's own recorded reason for keeping scratch in the repository
 (`doc/planning/cli-git-scratch-locations.md`:
 "on the repository's own device,
-needs no environment
-variable (hooks and sandboxes may lack `HOME`),
-and is collected with the repository")
-is replaced by a new one,
+needs no environment variable (hooks and sandboxes may lack `HOME`),
+and is collected with the repository") is replaced by a new one,
 which is the owner's decision.
 
 What breaks it:
@@ -3193,16 +3128,14 @@ when the tree lived in the repository.
    and it needs no new trust in anything the wrapper made earlier.
    It ranks below the pool because it changes where a commit's private state lives,
    which the record above argues against,
-   and because it still leaves the landing's writes
-   on the stalled volume.
+   and because it still leaves the landing's writes on the stalled volume.
 3.  **One shadow per worktree,
    reset between commits.**
    It removes the same calls after the first commit,
    but its reset makes the same class of call it saves,
    and its one dangerous failure,
    a half-reset shadow,
-   is the one the owner's data rule forbids
-   without a proof the other two do not need.
+   is the one the owner's data rule forbids without a proof the other two do not need.
 4.  **Fewer metadata operations in the creation.**
    Measured at no call worth removing,
    and the 13 links that would matter are required in writing.
@@ -3223,8 +3156,7 @@ when the tree lived in the repository.
   which removes 40 percent of a commit's blocking calls and contradicts the recorded reason for
   repository-local scratch.
 - Whether `chmod`'s 314 ms rarity is enough to leave the mode calls alone,
-  which this record takes as
-  yes:
+  which this record takes as yes:
   they are three calls,
   none of them waited in a way worth a change,
   and the parent `mkdir` calls that answer `EEXIST` cost what a read costs.
@@ -3232,10 +3164,8 @@ when the tree lived in the repository.
 ### A defect this measurement found beside the question
 
 Every shadow links the repository scratch root into itself:
-`monochromatic-git-policy-cli-scratch` is not in `PRIVATE_SHADOW_ENTRIES` and does not carry the
-private index prefix,
-so the creation makes a fourteenth link whose target is the directory the
-shadow lives in.
+`monochromatic-git-policy-cli-scratch` is not in `PRIVATE_SHADOW_ENTRIES` and does not carry the private index prefix,
+so the creation makes a fourteenth link whose target is the directory the shadow lives in.
 No removal follows it (`remove_dir_all` removes the link,
 never its target),
 so nothing in the wrapper deletes through it today,
@@ -3267,8 +3197,7 @@ and no hook reads one either.
   which no wrapper change makes cheaper.
 - That the numbers hold at another hour.
   The two sampled windows differ by a factor of six in I/O pressure,
-  and the records differ by
-  the same before them.
+  and the records differ by the same before them.
 
 ### Where the evidence of this reading sits
 
@@ -3305,10 +3234,8 @@ or one that reuses a finished one.
 
 The two records the wrapper writes for every wrapped commit,
 copied aside before they were read because the machine keeps committing:
-`.git/monochromatic-git-policy-cli-commit-timing.jsonl` and its one generation `.1`
-of the main checkout,
-271 records of the releases `0.6.1-alpha.6` and `0.6.1-alpha.7`
-between 2026-11-10T06:33:22Z and 2026-11-10T10:31:01Z,
+`.git/monochromatic-git-policy-cli-commit-timing.jsonl` and its one generation `.1` of the main checkout,
+271 records of the releases `0.6.1-alpha.6` and `0.6.1-alpha.7` between 2026-11-10T06:33:22Z and 2026-11-10T10:31:01Z,
 about twenty agents committing.
 The figures of this repository's own shape,
 which are what a creation costs here rather than in a fixture:
@@ -3324,8 +3251,7 @@ which are what a creation costs here rather than in a fixture:
 ### Which commits need a shadow at all
 
 A commit builds in a shadow only when Git must build it:
-the preparation forces that route for
-`config_native || unborn || detached || state_present || changes.is_none()`
+the preparation forces that route for `config_native || unborn || detached || state_present || changes.is_none()`
 (`service_prepare.rs`,
 `ready.needs_native = forced`),
 and `build_with_git` is the only caller of the creation on the commit path
@@ -3413,8 +3339,7 @@ and the Git children a shadow runs
 `write-tree`,
 `update-index`,
 `update-ref`,
-`symbolic-ref`)
-read `info` for attributes and a sparse checkout and `lfs` for the filter's store.
+`symbolic-ref`) read `info` for attributes and a sparse checkout and `lfs` for the filter's store.
 They are kept,
 because the decision record requires the set,
 and a pool amortizes them over many commits.
@@ -3618,8 +3543,7 @@ four `write` and two `chmod` of the skeleton and the config).
 ### What the harness's arms could and could not resolve
 
 The method is the one the sections above used:
-`mise run //package/git-policy/cli:native:perf` with
-`--only commit-signed-service --samples 8`,
+`mise run //package/git-policy/cli:native:perf` with `--only commit-signed-service --samples 8`,
 its fixtures copied from a prepared repository shaped like this repository's own
 (thirteen tracked files,
 a common Git directory holding the forty private index copies and a dozen shared entries),
@@ -3630,8 +3554,7 @@ and the arms alternated:
 base,
 this change,
 base.
-The documents are
-`perf/commit-pool-2026-11-10-before-a.json`,
+The documents are `perf/commit-pool-2026-11-10-before-a.json`,
 `...-after-a.json` and `...-before-b.json` beside this record.
 
 The whole wrapped command,
@@ -3681,8 +3604,7 @@ the host's commits were waiting tens of seconds whatever the wrapper did,
 which is the volume stall this record names elsewhere,
 not the creation.
 So the arms overlap completely,
-and the whole-command times of this host cannot resolve a change of 27 calls
-under this load,
+and the whole-command times of this host cannot resolve a change of 27 calls under this load,
 as the record's own 18.6-times spread warned.
 
 What the runs do say,
@@ -3734,8 +3656,7 @@ and the commit makes its creation as it did before.
 - A common directory whose entry set changes
   (the first timing record,
   a rotation that creates `.1`,
-  a tool's own directory)
-  refuses the member that was made before the change,
+  a tool's own directory) refuses the member that was made before the change,
   once per change.
   Measured:
   one refusal in the probe's first commit of a fresh repository.
@@ -3763,8 +3684,7 @@ Both are the check that catches leaked scratch:
   (`src/native/binary/binary_markdown_tests.rs`) failed with
   `nothing is left in .../repo/.git/monochromatic-git-policy-cli-scratch after 30s: ["shadow-pool"]`;
 - `service_scratch::a_commit_leaves_no_scratch_directory_once_its_landing_is_over`
-  (`src/native/binary/binary_service_scratch_tests.rs`) failed with
-  `the repository scratch directory holds nothing`.
+  (`src/native/binary/binary_service_scratch_tests.rs`) failed with `the repository scratch directory holds nothing`.
 
 Neither control is wrong.
 A member of the pool is standing state the owner asked for
@@ -3791,8 +3711,7 @@ and each one leaves a member alone by construction rather than by a list:
 
 - the sweep a command that takes scratch runs
   (`scratch_location.rs`,
-  `prepare_repository_scratch`)
-  reaches entries of the scratch directory only,
+  `prepare_repository_scratch`) reaches entries of the scratch directory only,
   and of the earlier directory an earlier release made
   (`sweep_earlier_repository_scratch`);
 - the release of a commit's scratch tree after its landing
@@ -3802,8 +3721,7 @@ and each one leaves a member alone by construction rather than by a list:
   (`is_scratch_path`);
 - the age decision both of them share
   (`service_scratch_abandonment.rs`,
-  `may_go`)
-  is asked about an entry of a scratch place and about nothing else;
+  `may_go`) is asked about an entry of a scratch place and about nothing else;
 - `doctor` and the reclamation of a removed worktree's state read no scratch entry at all
   (searched:
   no read of the scratch directory or of the pool in `invocation/management*.rs`,
@@ -3837,12 +3755,10 @@ and the occasion for it is the named list rather than a denylist.
   after a landed commit the scratch directory holds nothing,
   and a mark left in the pool's folder still holds its bytes,
   so the release and the sweep leave standing state alone.
-- `shadow::shadow_pool::tests::the_pool_is_its_own_folder_beside_the_scratch_directory`
-  pins the place,
+- `shadow::shadow_pool::tests::the_pool_is_its_own_folder_beside_the_scratch_directory` pins the place,
   and `a_pooled_shadow_survives_a_sweep_of_the_scratch_directory`
   shows a stale tree of the scratch directory removed while a member older still stays.
-- `shadow::shadow_links::tests::the_pool_of_finished_shadows_never_reaches_the_shadow`
-  pins the link rule.
+- `shadow::shadow_links::tests::the_pool_of_finished_shadows_never_reaches_the_shadow` pins the link rule.
 
 ## What a commit waited for under fifty agents, and the two waits that were silence (2026-11-10T19:20:00Z)
 
@@ -3920,8 +3836,7 @@ which is the one thing the client's silence bound must not be.
   and the check's answer goes through the same single writer,
   so a request for another worktree still never lands here.
 - `1b995c2aaa`:
-  a request that names this worktree's own Git directory exactly is this instance's without the
-  resolution at all,
+  a request that names this worktree's own Git directory exactly is this instance's without the resolution at all,
   because the same text names the same directory;
   only a request spelling it another way waits for the filesystem.
 
@@ -3937,8 +3852,7 @@ one control each:
 - `where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing`:
   before,
   FAILED with "the instance of a Git directory could not be looked at:
-  the system refused a thread for a
-  blocking step";
+  the system refused a thread for a blocking step";
   after,
   PASS in 0.075 s.
 
@@ -4139,8 +4053,7 @@ and what the largest wait `main` keeps was worth before and after starting it ea
 
 The two commit timing records of the main checkout
 (`.git/monochromatic-git-policy-cli-commit-timing.jsonl` and its `.1`,
-read only)
-hold 382 records of the release `0.6.1-alpha.8`,
+read only) hold 382 records of the release `0.6.1-alpha.8`,
 2,350,865 ms in all,
 from `2026-11-10T17:29:09.065Z` to `2026-11-10T22:29:17.766Z`.
 Their Git steps took 463,635 ms of that.
@@ -4861,8 +4774,7 @@ from `native:test:host`:
   and `landing_state_carried_by_its_task`'s:
   `Summary [ 1.514s] 22 tests run: 22 passed, 6268 skipped`.
 
-What these arms can and cannot say is the same limit the section
-"What the pool removes from a commit,
+What these arms can and cannot say is the same limit the section "What the pool removes from a commit,
 counted in calls" recorded for its own arms:
 two rounds of one program on this host differ by more than the change does,
 so the wall times of the whole command do not resolve it.
@@ -4898,8 +4810,7 @@ three times the slowest measured commit step).
 
 Two records the wrapper writes anyway,
 read at 2026-11-10T22:37:35Z and covering 2026-11-10T17:29:09.065Z to 2026-11-10T22:37:21.395Z:
-`.git/monochromatic-git-policy-cli-commit-timing.jsonl` and its one generation `.1`
-of the main checkout,
+`.git/monochromatic-git-policy-cli-commit-timing.jsonl` and its one generation `.1` of the main checkout,
 395 wrapped commits,
 every one from the installed `0.6.1-alpha.8`,
 so every number here comes from that release and not from this branch.
@@ -4972,8 +4883,7 @@ reads the conclusion entries the worktree holds
 `CHERRY_PICK_HEAD`,
 `REVERT_HEAD`,
 `MERGE_RR`,
-and the `sequencer` directory)
-and writes each one twice:
+and the `sequencer` directory) and writes each one twice:
 once into the shadow repository,
 where the native `git commit` reads it,
 and once into the transaction,
@@ -5024,8 +4934,7 @@ On it:
   which made the merge commit look more expensive than it is;
   those numbers are not quoted here.
 
-Two binaries were built from this branch with
-`mise run //package/git-policy/cli:native:build:release`:
+Two binaries were built from this branch with `mise run //package/git-policy/cli:native:build:release`:
 `before` from `9695badc11` (the branch head with the control committed and the fix not applied),
 and `after` from `75de8b98a8`.
 Each arm starts its own services from the arm's binary,
@@ -5051,8 +4960,7 @@ Host at the time,
 read rather than waited for:
 at 2026-11-10T17:40:33-05:00,
 about two hours before this run began,
-load average was 155.89 on eight CPUs and
-`/proc/pressure/io` `full` was 20.86 percent over ten seconds,
+load average was 155.89 on eight CPUs and `/proc/pressure/io` `full` was 20.86 percent over ten seconds,
 14.03 over sixty and 10.83 over five minutes.
 Nothing waited for a quieter host,
 and no load was made for this measurement:
@@ -5208,8 +5116,7 @@ Read as four cells:
 
 ### The flushes, counted
 
-Two arms were traced with
-`strace --follow-forks --decode-fds=path --timestamps=ms --trace=fsync,fdatasync`,
+Two arms were traced with `strace --follow-forks --decode-fds=path --timestamps=ms --trace=fsync,fdatasync`,
 one merge commit each,
 over paths no measured arm touches.
 
@@ -5281,12 +5188,10 @@ Why neither needs the flush:
   (`write_then_publish` and `settle_exclusive_publish`),
   so the flush could not make the entry findable after a power loss even before this change.
   It made every merge commit wait for the disk eight times and bought nothing.
-- What the landing does with a copy that is not there is pinned by two controls that passed in
-  the suite run below:
+- What the landing does with a copy that is not there is pinned by two controls that passed in the suite run below:
   `absent_copies_change_nothing`
   (`conclusion_cleanup_tests.rs`),
-  where a transaction with no copies directory removes nothing and the
-  worktree's `MERGE_MSG` stays,
+  where a transaction with no copies directory removes nothing and the worktree's `MERGE_MSG` stays,
   and `entries_are_removed_only_while_unchanged`,
   where an entry goes only while it was copied,
   is gone from the shadow,
@@ -5373,11 +5278,9 @@ and this merge joins the two into the one pair of copy calls the tree has.
   That is this harness's doing and not the wrapper's;
   the arms themselves landed on their first attempt.
 - There is no native-Git arm in this measurement,
-  so the bar "commits vs native git should not take 5s longer" is answered here only for the wrapper
-  against itself,
+  so the bar "commits vs native git should not take 5s longer" is answered here only for the wrapper against itself,
   which is where the conclusion copies lived.
-  The bar against native Git is measured by
-  `mise run //package/git-policy/cli:native:perf`.
+  The bar against native Git is measured by `mise run //package/git-policy/cli:native:perf`.
 - Three samples per cell,
   which is enough to show a 7 s cost disappearing and not enough to state a percentile.
   The percentile of this cost comes from the installed wrapper's own 55 records,
@@ -5387,21 +5290,18 @@ and this merge joins the two into the one pair of copy calls the tree has.
 
 What this answers:
 which recorded step carried a wrapped commit over the owner's bound
-("commits vs native git should not take 5s longer")
-in the records of the installed `0.6.1-alpha.10` on this machine,
+("commits vs native git should not take 5s longer") in the records of the installed `0.6.1-alpha.10` on this machine,
 and the two changes that took the two largest of them off the commit's path,
 each with its own figure before and after.
 
 ### Where the numbers come from
 
-The five generations of the main checkout's
-`.git/monochromatic-git-policy-cli-commit-timing.jsonl`
+The five generations of the main checkout's `.git/monochromatic-git-policy-cli-commit-timing.jsonl`
 (`.4` to the current file),
 read only,
 as every section above reads them.
 
-- 99 records of the release `0.6.1-alpha.10`
-  between `2026-11-11T12:33:40.727Z` (the commit that installed it,
+- 99 records of the release `0.6.1-alpha.10` between `2026-11-11T12:33:40.727Z` (the commit that installed it,
   `a10e75ceac`) and `14:14:28.027Z`.
   Their whole time is 413,882 ms.
 - The distribution of `totalMs`:
@@ -5449,8 +5349,7 @@ as every section above reads them.
 ### The two changes
 
 1.  A commit makes its scratch tree and collects nothing;
-    the resident service collects the repository scratch directory
-    beside its landing loop
+    the resident service collects the repository scratch directory beside its landing loop
     (`package/git-policy/cli/src/native/service/service_repository_scratch_sweep.rs`,
     commit `7dd97d64de`).
     A commit never reads what the collection answered,
@@ -5475,11 +5374,9 @@ as every section above reads them.
 Red controls first:
 
 - `foundation::scratch_location::tests::a_commits_scratch_tree_collects_nothing_on_the_commits_own_path`
-  FAILED on the code as it stood with
-  "the commit's own path collects nothing,
+  FAILED on the code as it stood with "the commit's own path collects nothing,
   so the stale entry is still there for the service's collection".
-- `commit::conclusion_copy::tests::a_merge_conclusion_copies_its_entries_without_flushing_the_disk`
-  FAILED with
+- `commit::conclusion_copy::tests::a_merge_conclusion_copies_its_entries_without_flushing_the_disk` FAILED with
   "nothing of a merge conclusion's copy is flushed:
   [.../shadow/MERGE_HEAD,
   .../transaction/conclusion/MERGE_HEAD,
@@ -5579,8 +5476,7 @@ The stalls the audit recorded on the same script
 (2 to 53 s a commit,
 five of ten rounds over native plus five seconds,
 one round with single fsyncs of 13.8 s,
-17.3 s and 8.1 s)
-are what the count turns into:
+17.3 s and 8.1 s) are what the count turns into:
 no flush is left to wait for the disk.
 
 ### What this leaves
@@ -5588,8 +5484,7 @@ no flush is left to wait for the disk.
 - `shadow pool`,
   18,076 ms over the 99 records and 6,708 ms in one:
   the claim is one `rename` plus about seventy questions to the file system,
-  thirty of them `read_link` and
-  `symlink_metadata` per shared entry of the member (`shadow_pool_member.rs`,
+  thirty of them `read_link` and `symlink_metadata` per shared entry of the member (`shadow_pool_member.rs`,
   `refusal`).
   Two ways off it,
   neither taken here because each weakens a recorded guarantee
@@ -5682,10 +5577,8 @@ That child is the whole-index stat refresh of a private index,
 and it is what the second change below replaces.
 
 One traced commit of the clone (`b-round-3-1`),
-whose record names
-`prepareParts.index` 2,182 ms,
-`buildParts."shadow pool"` 3,126 ms and
-`prepareParts.stagedDeletions` 66 ms:
+whose record names `prepareParts.index` 2,182 ms,
+`buildParts."shadow pool"` 3,126 ms and `prepareParts.stagedDeletions` 66 ms:
 
 - The claim of a finished member:
   the member's `rename` out of the pool's directory took **1,678 ms**,
@@ -5709,8 +5602,7 @@ whose record names
   the stretch holds **no child at all** in the record's step ledger,
   and no record of any commit holds one there.
   It is answered in process:
-  `commit_staged_deletions.rs` runs
-  `git diff-index --cached --name-only --diff-filter=D -z <base> -- <pathspecs>`,
+  `commit_staged_deletions.rs` runs `git diff-index --cached --name-only --diff-filter=D -z <base> -- <pathspecs>`,
   and `repo_read_query::diff_cached` answers exactly that form,
   so the request never reaches a child and no step names it.
   What that answer reads is the real index (3,220,000 bytes on this checkout),
@@ -5798,8 +5690,7 @@ holds that the entry of a path the commit stages from the worktree keeps its old
 which a whole-index refresh rewrites;
 `commit::commit_index_stat_refresh::tests::a_named_refresh_keeps_the_entry_of_a_file_the_worktree_lost`
 holds that a lost file's entry is still there;
-and
-`commit::commit_index_stat_staleness::tests::the_walk_names_every_stale_path_and_no_other`
+and `commit::commit_index_stat_staleness::tests::the_walk_names_every_stale_path_and_no_other`
 holds the paths and the index's size the walk answers with,
 which the yes-or-no answer had no shape for.
 
@@ -5845,13 +5736,11 @@ which is the state a restored or copied worktree is in.
 
 - The refresh child,
   by the record's own steps:
-  the branch point names `git update-index`
-  16,135,
+  the branch point names `git update-index` 16,135,
   67,677,
   9,886,
   7,032 and 3,929 ms (104,659 ms in all);
-  this branch names `git add` for the same five commits
-  2,254,
+  this branch names `git add` for the same five commits 2,254,
   27,339,
   31,781,
   1,966 and 1,317 ms (64,657 ms in all).
@@ -5957,8 +5846,7 @@ because the write this replaces passes `core.logAllRefUpdates=false`.
 The file is written where a per-worktree reference lives,
 which is the worktree's own Git directory
 (measured on Git 2.56.0:
-in a linked worktree `update-ref` writes
-`.git/worktrees/<id>/refs/worktree/cli-git-service/<batch>`,
+in a linked worktree `update-ref` writes `.git/worktrees/<id>/refs/worktree/cli-git-service/<batch>`,
 and `git rev-parse --git-path` names that same file).
 A repository that sets `core.lockfilePid` gets the `~pid.lock` mark Git writes beside the lock,
 with this process's number,
@@ -5983,8 +5871,7 @@ Git writes the reference and words its refusal as it always did.
 Red controls first:
 
 - `landing::service_land_objects_of_batch::tests::a_batch_side_reference_is_written_without_a_git_start`
-  FAILED on the code as it stood with
-  "the objects of a batch Git built are written without a Git start,
+  FAILED on the code as it stood with "the objects of a batch Git built are written without a Git start,
   and this landing answered Unavailable",
   because the only writer of that reference was a Git child.
 - The controls that hold the other side are
@@ -6024,8 +5911,7 @@ The same write by a Git child costs 1 to 6 ms in a commit's own step ledger (`gi
 1,
 2,
 2,
-3 and 6 ms
-across these runs) and 13 to 36 ms traced from its `execve` to its exit,
+3 and 6 ms across these runs) and 13 to 36 ms traced from its `execve` to its exit,
 before any stall:
 the journal's 5,314 ms and 12,659 ms records are that same span,
 stalled.
@@ -6103,8 +5989,7 @@ and the runs repeated with the order flipped between them.
   79,
   91,
   23,
-  2 and 0
-  against 2,
+  2 and 0 against 2,
   2,
   2,
   2,
@@ -6154,14 +6039,11 @@ Asked whether the three findings the sixth review of the stat-data landing left 
 the owner answered at 2026-11-10T07:24:16-05:00:
 "yes,
 when we finish the kimi trial."
-The round ran on
-2026-11-10 on Kimi K3.1 Pro and named one new finding it could not reproduce on this host's btrfs:
+The round ran on 2026-11-10 on Kimi K3.1 Pro and named one new finding it could not reproduce on this host's btrfs:
 on a filesystem with whole-second timestamps,
-a same-size edit whose modification time is restored inside one
-second can be recorded as clean.
+a same-size edit whose modification time is restored inside one second can be recorded as clean.
 The agent `kimi-trial-findings-on-main` takes that one;
-the three older
-findings stay,
+the three older findings stay,
 veto open,
 because two need another program to set a trap inside a microsecond window and the
 third is the stalled read the owner's "Keep waiting and say so" covers.

@@ -229,8 +229,7 @@ Each fact names the command or source it came from.
   objects in `garage:files/Plain` with a `LastModified` in the 14 days before the check were
   `main.kdbx` (2026-11-23 08:01),
   `main.kdbx.conflict3` and `main.kdbx.conflict4` (2026-11-18),
-  and one `Music/Tenjin_Kotone/` file (2026-11-17)
-  (`rclone lsl --use-server-modtime --max-age 14d`).
+  and one `Music/Tenjin_Kotone/` file (2026-11-17) (`rclone lsl --use-server-modtime --max-age 14d`).
 - Cost of a run that finds no change,
   from the unit's own accounting lines for the hourly runs on 2026-11-25:
   3.1 to 6.6 seconds wall clock
@@ -426,8 +425,7 @@ which the fallback would have to clear first:
   the status bisync exits with when it aborts.
   Read at 2026-11-25T18:51:49-05:00 on the owner's go-ahead:
   every run since the agent's log began (2026-09-14 16:00,
-  682 runs) aborted
-  with "cannot find prior Path1 or Path2 listings",
+  682 runs) aborted with "cannot find prior Path1 or Path2 listings",
   none succeeded,
   and `~/Library/Caches/rclone/bisync/` is empty;
   recorded in `doc/handover/garage-file-sync.md` "Client check (macOS,

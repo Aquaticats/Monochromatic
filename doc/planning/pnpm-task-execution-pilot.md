@@ -48,8 +48,7 @@ per [workspace-task-orchestration, selected](https://pnpm.io/workspace-task-orch
 - 476 edges are cross-package and land on a direct workspace dependency;
   every one of them becomes a `^name` over-approximation.
   Example:
-   `translate-stage`'s edge to `adjudication:build:js:node` would also run
-  `build:js:node` in 16 other dependencies.
+   `translate-stage`'s edge to `adjudication:build:js:node` would also run `build:js:node` in 16 other dependencies.
 - 33 edges reach only transitive dependencies,
   so they hold only when intermediate packages run the same-named task first.
 - 5 edges are inexpressible:
@@ -71,19 +70,16 @@ which the parity gate's failure-tolerance items forbid.
 The fixture compiles one representative inline-TS body
 (template literal with `${name}`,
 a single-quoted string with an escaped quote,
-and a literal `literal-${x}` string)
-into `package.json` scripts:
+and a literal `literal-${x}` string) into `package.json` scripts:
 
-- Baseline `node --input-type=module-typescript -e <body>` prints
-  `hello world quote=it's fine dolar=literal-${x}`.
+- Baseline `node --input-type=module-typescript -e <body>` prints `hello world quote=it's fine dolar=literal-${x}`.
 - Naive double-quoted compilation **silently corrupts**:
   the shell expands backticks and `${...}`,
   prints `sh: line 1: hello: command not found`,
   and exits 0 with the intended output gone.
 - Single-quoted compilation with `'"'"'` escaping reproduces the baseline.
 - A body file (`node scripts/hello.ts`) reproduces the baseline trivially.
-- `pnpm --filter @pilot/app run <script>` works as the partial-invocation form
-  of `mise run //package/<path>:<task>`.
+- `pnpm --filter @pilot/app run <script>` works as the partial-invocation form of `mise run //package/<path>:<task>`.
 - `run = ["seq-a", "seq-b"]` maps to a same-project `dependsOn` chain;
   `pnpm -r run --dry-run --json seq-b` shows the edge and the run order holds.
 
@@ -120,11 +116,9 @@ Error: ERR_PNPM_PIPELINE_FAIL
 The dependent is skipped,
 exactly like `pnpm -r --no-bail run test`.
 "Keeps going after a task fails,
-so one run reports every failure"
-therefore means independent failures aggregate,
+so one run reports every failure" therefore means independent failures aggregate,
 not that dependents run.
-Both execution paths fail the gate item
-"tests continuing after build failure where required".
+Both execution paths fail the gate item "tests continuing after build failure where required".
 
 ## Parity gate verdicts
 
@@ -200,16 +194,12 @@ plan-only):
 Under the parity gate as written:
 meow > pnpm 12.16 with adapters > keep Mise.
 
-- meow beats pnpm because 38 task edges need reshaping and the
-  failure-tolerance gate fails at the scheduler level,
+- meow beats pnpm because 38 task edges need reshaping and the failure-tolerance gate fails at the scheduler level,
   which is exactly meow's designed surface;
   a pilot cannot remove those facts.
-- pnpm with adapters beats keeping Mise because the incumbent's task
-  surface carries the measured defects of
-  [`mise-task-usage.md`](monorepo-manager-route-research/mise-task-usage.md)
-  (no caching,
-  root `mise run test` misses 15 packages)
-  while the accepted endpoint is Mise removal.
+- pnpm with adapters beats keeping Mise because the incumbent's task surface carries the measured defects of
+  [`mise-task-usage.md`](monorepo-manager-route-research/mise-task-usage.md) (no caching,
+  root `mise run test` misses 15 packages) while the accepted endpoint is Mise removal.
 
 Conditional ranking if the user accepts three semantic shifts
 (new `package.json` edges for the 5 unreachable targets,
@@ -222,8 +212,7 @@ Risks:
 
 - `pnpm pipeline` is documented as experimental;
   its configuration and output may change.
-- The over-approximation changes aggregate failure semantics in ways the
-  current Node fanout does not.
+- The over-approximation changes aggregate failure semantics in ways the current Node fanout does not.
 - The compiler path is proven only on one representative body;
   a full audit of template bodies is still open.
 

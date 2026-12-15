@@ -93,8 +93,7 @@ and resumption details are in [the handover][handover].
   (definition,
   references,
   hover,
-  and server-state notes)
-  landed the same day.
+  and server-state notes) landed the same day.
   Source-view rendering of hints and diagnostics,
   quiet server shutdown,
   and the confined nested-session check of all five paths remain.

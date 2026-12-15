@@ -7,8 +7,7 @@ the fix landed 2026-11-11.
 Branch:
 `fix/git-policy-cli-commits-that-stop-after-their-add-steps`,
 from `main` at `e498914475`,
-merged with `integrate/git-policy-cli-jam-fixes-after-alpha-9`
-at `ba87cce901`.
+merged with `integrate/git-policy-cli-jam-fixes-after-alpha-9` at `ba87cce901`.
 Measured release:
 the installed wrapper,
 `0.6.1-alpha.8`,
@@ -22,8 +21,7 @@ of which 71 landed.
 Paths below are relative to `package/git-policy/cli/src/native/` unless they start with `doc/`.
 
 Purpose:
-the owner counted commits that never landed and said
-"Prioritize fixing the jams",
+the owner counted commits that never landed and said "Prioritize fixing the jams",
 "commits vs native git should not take 5s longer",
 and "Commits should never fail".
 This page records what those commits stopped on,
@@ -37,8 +35,7 @@ The timing records in the common Git directory,
 (`.jsonl.1`,
 `.jsonl.2`,
 and so on),
-which move aside at `ROTATE_AT_BYTES` = 1 MiB and are kept up to
-`LOG_HISTORY_BYTES` = 32 MiB
+which move aside at `ROTATE_AT_BYTES` = 1 MiB and are kept up to `LOG_HISTORY_BYTES` = 32 MiB
 (`foundation/log_lines_appended_without_a_lock.rs`,
 `foundation/log_generations_kept_to_a_bound.rs`),
 read at 2026-11-10T22:40:48Z:
@@ -53,8 +50,7 @@ read at 2026-11-10T22:40:48Z:
   so those 29 are every commit of that span that did not land.
 
 The coordinator's earlier count (20 of 245,
-17 of them `stopped` with exit `2`)
-was taken over a shorter window.
+17 of them `stopped` with exit `2`) was taken over a shorter window.
 A read has to name the files it read,
 because the span grows while the files rotate:
 a read of the current file alone sees only what was written since the last rotation of a mebibyte,
@@ -114,8 +110,7 @@ found 415 records over 2026-11-10T19:56:21.832Z to 2026-11-11T03:02:38.791Z:
   because the release predates the stop reason (`b84807a6c0`);
   that record landed again on its branch 21 s later.
 
-The 12 exit `2` records of that read are the nine of the list below and the three later
-ones the second read quotes,
+The 12 exit `2` records of that read are the nine of the list below and the three later ones the second read quotes,
 so the class is closed at 2026-11-11T00:11:47Z,
 and no `0.6.1-alpha.9` record stopped with exit `2` at all.
 No read of the records can say why the `0.6.1-alpha.9` stop ended at exit `1`:
@@ -199,8 +194,7 @@ but their own text is not quotable:
 - 2026-11-10T22:37:14Z,
   `pi-ignored-path-and-waiting-path-review-findings`.
 
-The nine worktree records of that list kept their event only inside a tool result the
-feed truncated,
+The nine worktree records of that list kept their event only inside a tool result the feed truncated,
 and the main checkout's commit has no feed at all.
 
 The reproduction below runs the command shape the ten quotable records name.
@@ -215,8 +209,7 @@ git commit -- package/ssg/aquati.cat/src/build/project-source-scanning.ts ... -m
 The message is written after `--`,
 so Git reads `-m` and every word of the message as a pathspec.
 The private staging asks Git for exactly those elements,
-and `git add --update` answered
-`fatal: pathspec '-m' did not match any files`.
+and `git add --update` answered `fatal: pathspec '-m' did not match any files`.
 
 ## The commit service never saw them
 
@@ -242,14 +235,11 @@ and end with exit `1`,
 which is Git's own status:
 the one whose worktree feed quotes it
 (2026-11-10T22:36:45Z,
-`pi-worktree-add-tree-fill-cost`)
-shows
-`error: there was a problem with the editor 'hx'`
+`pi-worktree-add-tree-fill-cost`) shows `error: there was a problem with the editor 'hx'`
 and `Please supply the message using either -m or -F option`
 for a commit line that named no message.
 The ninth (2026-11-10T18:58:08Z,
-`pi-ready-issues-861-872`) stopped after two
-`git rev-parse` starts and one `git diff-index`,
+`pi-ready-issues-861-872`) stopped after two `git rev-parse` starts and one `git diff-index`,
 before any preparation span,
 and its feed does not quote the text.
 
@@ -266,12 +256,10 @@ and `commit/commit_command.rs` renders a `TransactionStop::Failed` as an
 A commit whose pathspec matched nothing cannot have landed,
 so the hint sent the agent looking for a landing that could not exist,
 and the exit status `2` (`doc/decision/cli-output-and-exit-codes.md`,
-"the caller or configuration is wrong")
-was the only part of the report that was right.
+"the caller or configuration is wrong") was the only part of the report that was right.
 
 The wrapper already had one finding of exactly this kind:
-a commit naming a path an ignore rule matches stops with
-`explicit-path-commit/named-path-ignored`,
+a commit naming a path an ignore rule matches stops with `explicit-path-commit/named-path-ignored`,
 exit `1`,
 naming every rejected path and both ways forward
 (`commit/commit_named_ignored_files.rs`,
@@ -283,8 +271,7 @@ Every other refusal of the staging had no finding of its own.
 
 A disposable repository made by the probe
 (`${HOME}/temp/agent/pi-commits-stop/probe.ts`),
-with the wrapper built from this branch at `e498914475` reached through a
-`git`-named link on the probe's own `PATH`,
+with the wrapper built from this branch at `e498914475` reached through a `git`-named link on the probe's own `PATH`,
 its own `HOME`,
 a short `XDG_RUNTIME_DIR`,
 one commit service started by the probe itself,
@@ -302,8 +289,7 @@ At 2026-11-10T22:57:35.102Z,
   `git commit --message='one two' -- a.txt`,
   landed at 2026-11-10T22:57:35.149Z (`45611fb`),
   so the repository,
-  the index and the service were all able to land a commit
-  at that moment.
+  the index and the service were all able to land a commit at that moment.
 
 ## The fix
 
@@ -312,10 +298,8 @@ and the merge kept one implementation.
 The integrated one
 (`fix/git-policy-cli-commit-pathspec-matching-nothing-is-an-input-refusal`,
 merged into the integration branch at `b0ee8414e1`,
-fixing issue 6283)
-classifies the staging's own failure.
-This branch's own answer was dropped there for the three reasons
-"How the two answers met" records;
+fixing issue 6283) classifies the staging's own failure.
+This branch's own answer was dropped there for the three reasons "How the two answers met" records;
 the behaviour both aimed at is the one below.
 
 `commit/commit_selection_staging.rs` gives the private staging's failure a type,
@@ -328,8 +312,7 @@ and only after that start failed,
 so a commit that stages its selection starts no Git it did not start before,
 and every other start of the staging keeps the class and the wording it had.
 
-`commit/commit_pathspec_matching_nothing.rs` reads the refusal from the words of that
-`git add`:
+`commit/commit_pathspec_matching_nothing.rs` reads the refusal from the words of that `git add`:
 
 - a token is read only between Git's own `pathspec '` and one of the two wordings Git
   closes that sentence with (`' did not match any files` for `git add`,
@@ -344,8 +327,7 @@ and every other start of the staging keeps the class and the wording it had.
   and a token that begins with a hyphen also says that options belong before `--`
   (`git commit --message <text> -- <paths>`),
   which is the shape issue 6283 reported and the shape every record above carries;
-  a token without a hyphen is told to correct its spelling or to
-  `git add -- <path>` what it names.
+  a token without a hyphen is told to correct its spelling or to `git add -- <path>` what it names.
 
 `commit/commit_index.rs` returns that type from `initialize_commit_index`,
 and `landing/service_prepare.rs` reports the two arms apart:
@@ -387,22 +369,19 @@ Git refused the person's own command line,
 nothing landed,
 nothing was staged,
 and the exit status is `1` rather than `2`.
-Two implementations of one refusal would leave which finding appears to the order of
-branches inside the wrapper,
+Two implementations of one refusal would leave which finding appears to the order of branches inside the wrapper,
 so the merge kept the integrated one,
 on three grounds:
 
 - it adds no Git start to a refusal.
-  The per-element question started one `git ls-files` for every element that named no
-  file,
+  The per-element question started one `git ls-files` for every element that named no file,
   and the probe of this branch's own answer at 2026-11-11T01:42:53.192Z took 109 ms for
   three refusals where the before-fix run of 2026-11-10T22:57:35.102Z took 47 ms.
   The two runs were not made under the same host load,
   so that difference measures nothing by itself;
   the starts are still a cost that reading the refusal already in hand does not pay.
 - it asks only the start whose pathspecs are the caller's own elements,
-  so a file that disappears between the wrapper's check and the staging stays that
-  start's Git failure,
+  so a file that disappears between the wrapper's check and the staging stays that start's Git failure,
   rather than being reported as a spelling.
 - it tells the hyphen shape where the option belongs,
   which is the shape issue 6283 reported and the shape of every stopped record above.
@@ -420,8 +399,7 @@ and the branch's red-first commit stays in its history.
 ## The reproduction, after the fix
 
 The same probe,
-run at 2026-11-11T03:04:57.777Z against the wrapper built from this branch after
-`ba87cce901`,
+run at 2026-11-11T03:04:57.777Z against the wrapper built from this branch after `ba87cce901`,
 the merge with the integration branch,
 in a fresh disposable repository:
 
@@ -445,8 +423,7 @@ in a fresh disposable repository:
   807 and 196,
   and inside that,
   the one `git add` of the private staging is 551.955 ms,
-  501.957 ms and
-  179.702 ms;
+  501.957 ms and 179.702 ms;
 - the control at 2026-11-11T03:05:12.184Z,
   `git commit --message='one two' -- a.txt`,
   landed as `9115c63`,
@@ -477,8 +454,7 @@ and the counting above says the one `git add` is where a refusal's time goes.
 
 - Elements read from a pathspec file whose bytes do not fit one command line
   (`Selected::File`) and elements of one this reader cannot take
-  (`Selected::Unreadable`)
-  keep the old ending:
+  (`Selected::Unreadable`) keep the old ending:
   those starts carry the caller's file rather than the caller's own elements,
   so nothing asks the question,
   and Git's own refusal comes back as the engine failure it was.
@@ -493,8 +469,7 @@ and the counting above says the one `git add` is where a refusal's time goes.
 - A `git add` refusal of a named file for a reason other than a missing path
   (a path outside the worktree,
   a path inside `.git`,
-  content Git cannot read)
-  keeps the old ending for the same reason:
+  content Git cannot read) keeps the old ending for the same reason:
   no pathspec of that start matches nothing,
   so nothing names it.
   `a_staging_failure_that_is_not_a_pathspec_matching_nothing_stays_an_engine_failure`
@@ -503,15 +478,13 @@ and the counting above says the one `git add` is where a refusal's time goes.
 
 ## The three shapes the first fix missed (2026-11-11T07:13:22-05:00)
 
-Branch
-`fix/git-policy-cli-kimi-findings-large-pathspec-files-get-the-input-refusal`,
+Branch `fix/git-policy-cli-kimi-findings-large-pathspec-files-get-the-input-refusal`,
 from `6df69b62f8` on the jam-fix integration.
 A cross-vendor review of the branches merged into that integration read the
 classifier above and found three shapes of the same refusal,
 issue 6283's class,
 still ending as `engine-failure` with exit `2`.
-Each was reproduced here on `6df69b62f8`
-in a disposable repository with its own `HOME` and `XDG_RUNTIME_DIR`,
+Each was reproduced here on `6df69b62f8` in a disposable repository with its own `HOME` and `XDG_RUNTIME_DIR`,
 with a service started by the probe,
 and the wrapper built from that commit:
 
@@ -538,10 +511,8 @@ what each got wrong is the class of the ending and its exit status.
 Causes,
 in the files the fix touched:
 
-- `commit_selection_staging.rs` sent `Selected::File` straight through
-  `explain_a_git_failure`,
-  and the classifier's only call site was the
-  `WrittenPathspecs::Elements` one,
+- `commit_selection_staging.rs` sent `Selected::File` straight through `explain_a_git_failure`,
+  and the classifier's only call site was the `WrittenPathspecs::Elements` one,
   so `FromTheCallersFile` had no caller at all;
 - `commit_pathspec_matching_nothing.rs` recognized only the English wordings,
   and the staging start inherited the person's locale,
@@ -550,14 +521,12 @@ in the files the fix touched:
   and a token may hold that wording itself,
   so `x' did not match any files` was read as `x`,
   matched no element,
-  and
-  left the failure an engine failure.
+  and left the failure an engine failure.
 
 The fix:
 
 - the `Selected::File` start is classified too,
-  through
-  `stage_the_callers_pathspec_file` with `WrittenPathspecs::FromTheCallersFile`;
+  through `stage_the_callers_pathspec_file` with `WrittenPathspecs::FromTheCallersFile`;
 - `private_index_request.rs`'s `caller_pathspec_request` pins `LC_ALL=C`,
   so every start whose words this wrapper reads prints English ones,
   and the person's own language stays on the interactive selection,
@@ -572,8 +541,7 @@ the question is still asked of the refusal already in hand,
 which is the ground the merged answer was chosen on above.
 
 One wording stays as issue 6283 left it:
-a refused token that begins with a hyphen gets the sentence about where an option
-belongs and no spelling remedy.
+a refused token that begins with a hyphen gets the sentence about where an option belongs and no spelling remedy.
 That is right for the shape issue 6283 reported,
 an option written after `--`,
 and it is also what a missing path whose name begins with a hyphen gets,
@@ -590,9 +558,7 @@ The controls are in `commit_pathspec_matching_nothing_tests.rs`,
 and each failed on `6df69b62f8` before the fix.
 The locale control needs a German catalogue for Git installed on the host that runs it;
 where the host has none,
-Git prints English under that locale anyway and the control
-asserts the same behavior without reproducing the miss.
-`the_request_whose_words_are_read_asks_for_english_ones` is the control that holds
-on any host:
+Git prints English under that locale anyway and the control asserts the same behavior without reproducing the miss.
+`the_request_whose_words_are_read_asks_for_english_ones` is the control that holds on any host:
 it asks the request builder those starts use,
 and on the commit before the fix it failed because nothing reached that request's environment.

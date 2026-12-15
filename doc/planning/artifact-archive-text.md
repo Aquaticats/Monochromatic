@@ -47,8 +47,7 @@ So the cost argument that made this a decision does not exist.
 The three options `#96` names,
 re-read against the measurement:
 
--   PER-SLICE `incumbentText` IS ALREADY THERE and is already enough for
-    every analysis run so far.
+-   PER-SLICE `incumbentText` IS ALREADY THERE and is already enough for every analysis run so far.
     `#115`'s rendering audit reads `sourceText` and `incumbentText` straight out
     of the delivery ledger and never re-slices,
     deliberately:
@@ -62,8 +61,7 @@ re-read against the measurement:
 
 The measurement removes the only argument for the third option over the second.
 The third is cheaper by under a percent of a file,
-and it buys that by making every future reader need a corpus checkout
-pinned to the right commit.
+and it buys that by making every future reader need a corpus checkout pinned to the right commit.
 
 ## The argument for storing it whole
 
@@ -102,8 +100,7 @@ A LARGER CORPUS CHANGES THE RATIO,
 but in the direction that helps.
 Artifact size grows with slices and judge exchanges;
 document text grows with the document.
-An entry with few slices and a long untouched document would be the case where
-storing it costs a larger share.
+An entry with few slices and a long untouched document would be the case where storing it costs a larger share.
 Nothing like that exists in this corpus,
 and the four measured entries are the only version 2 artifacts there are,
 so this is unmeasured rather than dismissed.
@@ -125,30 +122,23 @@ and storing text without it would be a record nobody could check.
 ## Implementable now, and still undecided
 
 The freeze that blocked this has lifted and returned.
-The 92-entry pass stopped at six entries on
-2026-08-17,
+The 92-entry pass stopped at six entries on 2026-08-17,
 and a second,
-targeted pass over five flagged entries started at 01:29Z and holds the
-producing path again until it finishes.
+targeted pass over five flagged entries started at 01:29Z and holds the producing path again until it finishes.
 
 So the obstacle is no longer capability,
-it is that this is the user's call and they have not made
-it.
+it is that this is the user's call and they have not made it.
 `settleEntry` is the producing path,
 and writing a new artifact field means rebuilding,
-which a
-running pass makes unresumable.
+which a running pass makes unresumable.
 Between passes it is a small change.
 
 WHAT IS STILL WAITING ON A PERSON:
 the licence question.
 Storing more licensed material in a file
 that gets copied between machines is a policy question rather than a size question,
-and it is the
-only remaining argument for a hash over the text.
+and it is the only remaining argument for a hash over the text.
 Everything measurable has been measured:
-the
-premise that storing it doubles artifact size is false,
+the premise that storing it doubles artifact size is false,
 at 0.6 to 0.9 percent,
-and reconstruction
-from the corpus was verified against a preparation recomputed at HEAD.
+and reconstruction from the corpus was verified against a preparation recomputed at HEAD.

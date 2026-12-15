@@ -43,8 +43,7 @@ and repeats that resolution for every `read` event.
 The resulting `ENOENT` records are expected candidate misses,
 not failed Git commands.
 
-The diagnosis and reproduction are in
-[`doc/troubleshooting/pi-auto-mode-repeated-git-path-probes.md`][diagnosis].
+The diagnosis and reproduction are in [`doc/troubleshooting/pi-auto-mode-repeated-git-path-probes.md`][diagnosis].
 
 Two owned modules currently implement real-Git resolution:
 
@@ -59,8 +58,7 @@ Two owned modules currently implement real-Git resolution:
   and logs every expected miss.
 
 Both paths above are gone from the tree.
-`package/git-policy/cli/src/resolve-git.ts` was deleted on 2026-08-28 in
-`2aef2d409a` (refactor(git-policy-cli):
+`package/git-policy/cli/src/resolve-git.ts` was deleted on 2026-08-28 in `2aef2d409a` (refactor(git-policy-cli):
 use shared Git resolver);
 that resolver is now `package/git-executable/core/src/resolve-real-git.ts`,
 which moved to that path on 2026-10-29 in `592d78b143`.

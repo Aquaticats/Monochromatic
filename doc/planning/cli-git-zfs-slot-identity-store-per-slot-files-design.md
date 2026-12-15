@@ -53,10 +53,8 @@ changed nothing this design decided and five things it records:
 - ZFS step 7's `slot_name.rs` is the only definition of the slot-name rule,
   and the store's files import it;
   the build's own copy in `slot_identity_store_records.rs` is gone.
-- The code keeps `SLOT_IDENTITY_STORE_PATH` and
-  `SlotIdentityStore::open_under_root_control`,
-  where section 6's text names `SLOT_IDENTITY_STORE_FOLDER_PATH` and
-  `open_the_store_folder_under_root_control`:
+- The code keeps `SLOT_IDENTITY_STORE_PATH` and `SlotIdentityStore::open_under_root_control`,
+  where section 6's text names `SLOT_IDENTITY_STORE_FOLDER_PATH` and `open_the_store_folder_under_root_control`:
   the path is the folder's,
   and the open is the store's own method.
   Section 6 also lists `BEFORE_THE_STORE_OPENS` as a deleted lock-hold hook;
@@ -158,8 +156,7 @@ The store's single file could not be made safe by an atomic rename,
 because two first-recording sweeps that both rebuilt the file would let the later rename record an identity
 taken from a folder that changed in between,
 which is the refresh the accepted design forbids (`package/git-policy/cli/SPEC.md:5475`,
-and the design's own rule at
-[`doc/planning/cli-git-zfs-worktree-design-proposal.md:612` to
+and the design's own rule at [`doc/planning/cli-git-zfs-worktree-design-proposal.md:612` to
 `:613`](cli-git-zfs-worktree-design-proposal.md)):
 "Never refresh a slot identity just because a new inode or permissions appeared there."
 One file per slot removes that reason with the file:
@@ -226,8 +223,7 @@ so no later writer can take an identity from a folder that moved under it.
   and almost every control in `clone_slot_walk_tests.rs`,
   `attach_post_check_tests.rs` and `parent_adoption_decision_tests.rs` (whose `recording_slots` writes a
   version 1 file and calls `SlotIdentityStore::read`) builds one.
-- The publication primitives in
-  `package/git-policy/cli/src/native/worktree_copying/worktree_copy_publish_file.rs`:
+- The publication primitives in `package/git-policy/cli/src/native/worktree_copying/worktree_copy_publish_file.rs`:
   `open_unnamed` at `:218`,
   `link_unnamed` at `:282` (which takes a destination path) and `move_temporary_into_place` at `:333`,
   all of them private `fn`s,
@@ -280,8 +276,7 @@ so no later writer can take an identity from a folder that moved under it.
   at this path" at `:597`,
   step 8's sweep,
   which records "the slot's first-observation identity before attach",
-  and `doctor`'s report of "the recorded parent and slot identities with the failing field or component" at
-  `:1636`.
+  and `doctor`'s report of "the recorded parent and slot identities with the failing field or component" at `:1636`.
 - Issue 6327,
   now closed,
   whose body names the defect this design must not reintroduce:
@@ -447,8 +442,7 @@ No fact in this document comes from the replaced probe.
   because nothing on this host may write under `/var/lib` as the account.
   A guest arm or a gate image must settle it,
   and section 7 lists that arm.
-- That `/var/lib/monochromatic-git-policy-cli` is created root-owned with mode `0755` by the setup run of plan
-  step 19,
+- That `/var/lib/monochromatic-git-policy-cli` is created root-owned with mode `0755` by the setup run of plan step 19,
   which does not exist yet.
   This design fixes what that run must do and cannot cite a line that already does it.
 - That a checkout's slot name is at most `NAME_MAX` bytes.
@@ -667,8 +661,7 @@ not only the filesystem's limit:
 the accepted design's sweep derives a slot name from the dataset name (lowercase letters and digits with
 interior hyphens,
 bounded by the slot component limit and the remaining dataset-name budget,
-[`doc/planning/cli-git-zfs-worktree-design-proposal.md:559` to
-`:561`](cli-git-zfs-worktree-design-proposal.md)),
+[`doc/planning/cli-git-zfs-worktree-design-proposal.md:559` to `:561`](cli-git-zfs-worktree-design-proposal.md)),
 `slot_name_refusal` sets no length limit,
 and the probe created a 255-byte name in the store's folder and was refused a 256-byte one
 (`create-a-255-byte-name`,
@@ -772,8 +765,7 @@ not by writing to it:
 Why this order,
 and not the record first:
 
-- The accepted design refuses managed mutations on a parent that differs from the recorded one ("Until
-  adoption,
+- The accepted design refuses managed mutations on a parent that differs from the recorded one ("Until adoption,
   refuse managed mutations on the mismatched parent",
   [`doc/planning/cli-git-zfs-worktree-design-proposal.md:625`](cli-git-zfs-worktree-design-proposal.md)),
   and a slot record is what later lets an attach proceed under that parent.
@@ -937,8 +929,7 @@ then write,
 `fchmod` and `fsync`,
 then `linkat(AT_FDCWD, "/proc/self/fd/<n>", folder, name, AT_SYMLINK_FOLLOW)` and
 `linkat(fd, "", folder, name, AT_EMPTY_PATH)` where the first answers `ENOENT` or `EPERM`.
-The probe measured the file starting at link count zero and both spellings answering zero on a fresh unnamed
-file,
+The probe measured the file starting at link count zero and both spellings answering zero on a fresh unnamed file,
 each answering `EEXIST` onto a taken name (`openat-O_TMPFILE-accepted`,
 `tmpfile-nlink-before-the-proc-arm`,
 `linkat-proc-arm-on-an-unnamed-file`,
@@ -1060,8 +1051,7 @@ so D both waits on nothing and cannot refuse.
 
 ## 3. Replacing the parent record when the adoption changes it
 
-The constraint is the accepted design's sentence at
-`doc/planning/cli-git-zfs-worktree-design-proposal.md:623`:
+The constraint is the accepted design's sentence at `doc/planning/cli-git-zfs-worktree-design-proposal.md:623`:
 "Never overwrite surviving slot identities or implicitly adopt a replacement for an existing binding."
 This layout meets that sentence with its shape and not with a check:
 the parent's record is one file that holds nothing but the parent's identity,
@@ -1246,8 +1236,7 @@ so "must exist" already holds without a second rename.
 B is second because it narrows that race for one read without ever exposing an unjudged record.
 C and D are third and fourth because each buys a detection with a window in which an unjudged record stands,
 and D's extra rename buys only the must-exist proof that the never-removed invariant already gives.
-E is last because it moves a "highest complete generation" ladder into every parent read and adds a removal
-step.
+E is last because it moves a "highest complete generation" ladder into every parent read and adds a removal step.
 
 ## 4. What a reader refuses
 
@@ -1435,10 +1424,8 @@ each on device `57`.
 3.  `fsmount` and `move_mount` need no store file,
     and the post-attach check compares the mount's identity against what the walk and the attach proved,
     never against the store.
-4.  The recheck rule at `doc/planning/cli-git-zfs-worktree-design-proposal.md:425` ("Recheck recorded
-    identities,
-    the mount and the visible pointer before resuming") is satisfied without a second read of the slot's
-    record,
+4.  The recheck rule at `doc/planning/cli-git-zfs-worktree-design-proposal.md:425` ("Recheck recorded identities,
+    the mount and the visible pointer before resuming") is satisfied without a second read of the slot's record,
     because that record has exactly one version for its whole life:
     section 2 publishes it once,
     no code path replaces or removes it,
@@ -1736,8 +1723,7 @@ this is the list the build follows and the review judges.
   It keeps `STORE_OWNER`,
   `WRITABLE_BY_OTHERS` and `store_control_refusal`,
   and it grows past the repository's line limit,
-  so its parts split into sibling files in the same folder (`slot_identity_store_records.rs` keeps the
-  grammar,
+  so its parts split into sibling files in the same folder (`slot_identity_store_records.rs` keeps the grammar,
   and the publisher,
   the reader and the refusals get one file each),
   re-exported by `mod.rs`,
@@ -1784,8 +1770,7 @@ this is the list the build follows and the review judges.
   and `SlotNotListed` now also answers a slot that appeared between the two listings.
 - The attach itself,
   `clone_slot_walk.rs`:
-  `hold_clone_slot` reads the folder store at `:333` and compares the parent at `:338` before the slot at
-  `:342`,
+  `hold_clone_slot` reads the folder store at `:333` and compares the parent at `:338` before the slot at `:342`,
   which stays the order,
   and `hold_clone_slot_under_root_control` at `:384` opens the folder under root control once.
   `HoldCloneSlotRequest.store` stays the store's path,
@@ -1833,8 +1818,7 @@ this is the list the build follows and the review judges.
   a torn-record repair and the folder's free space,
   "The administrator's adoption" at `:5644`,
   whose surviving-slots sentence at `:5658` is the folder's own `slot_names`,
-  and the guest driver's doc comment at
-  `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts:5`,
+  and the guest driver's doc comment at `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts:5`,
   which names the store path it writes.
 - Plan step 4's `:597` to `:600`,
   which names the store as one path the attach reads,
@@ -1881,8 +1865,7 @@ this is the list the build follows and the review judges.
   and `probe-reaches-storage.py`,
   which is kept so that question can be asked again.
   Its name would then lie about its content (rule `VGW`),
-  so it becomes `package/git-policy/cli/doc/slot-identity-store-write-cost.md` with its probe folder beside
-  it,
+  so it becomes `package/git-policy/cli/doc/slot-identity-store-write-cost.md` with its probe folder beside it,
   the lock sections and every arithmetic line about the wait deleted,
   and the publication's own measured cost added where section 7's arm measures it.
   Its status line stays "measurement record by an agent,
@@ -1930,8 +1913,7 @@ Named here by what they prove:
   and `binary_zfs_adoption_guest_tests.rs`'s `store_bytes` and `write_store`.
 - Two arms `main` tests and this design keeps are moved,
   and section 7 says where each lands:
-  the `NoParentRecord` arm of `a_slot_is_recorded_once_and_never_refreshed` (`slot_identity_store.rs:332` to
-  `:334`,
+  the `NoParentRecord` arm of `a_slot_is_recorded_once_and_never_refreshed` (`slot_identity_store.rs:332` to `:334`,
   asserted at `slot_identity_store_tests.rs:199` to `:201`) becomes the publisher's `NoParentRecord` control
   (section 7's control 12),
   and that test's name loop (`""`,
@@ -1941,8 +1923,7 @@ Named here by what they prove:
   `.hidden`,
   `with space`,
   `with<TAB>tab`,
-  `slot_identity_store_tests.rs:194` to `:197`) becomes the publisher's `SlotName` control (section 7's
-  control 13).
+  `slot_identity_store_tests.rs:194` to `:197`) becomes the publisher's `SlotName` control (section 7's control 13).
 
 ### The fixture seam the controls run on
 
@@ -1950,8 +1931,7 @@ Named here by what they prove:
 a root-free `read`,
 `append_slot_identity` and `record_parent_identity`,
 and the `_under_root_control` forms the route uses,
-and its controls drive the root-free pair on fixture files they own (`slot_identity_store_tests.rs`'s `store`
-helper,
+and its controls drive the root-free pair on fixture files they own (`slot_identity_store_tests.rs`'s `store` helper,
 `parent_adoption_decision_tests.rs`'s `recording_slots`).
 The split survives,
 and section 7 depends on it:
@@ -1960,8 +1940,7 @@ while the `_under_root_control` forms are the only ones that check the owner and
 Without that split,
 the root-free controls of section 7 could not run on a fixture folder the account owns,
 because the route's open would refuse a folder that is not root's;
-the alternative is hosting those controls in the user namespace that `root_namespace_test_support.rs` already
-provides,
+the alternative is hosting those controls in the user namespace that `root_namespace_test_support.rs` already provides,
 which costs a re-execution per control and is what the two root-control arms use.
 
 ## 7. The tests a build of this design must have
@@ -2001,8 +1980,7 @@ and each refusal arm has its accepted fixture as well as its rejected one (rule 
     the record untouched,
     the unknown one left for `doctor`,
     and the names the same listing answers holding no staging entry.
-    `doctor`'s own removal keeps its four controls in
-    `store_staging_removal_tests.rs`,
+    `doctor`'s own removal keeps its four controls in `store_staging_removal_tests.rs`,
     so neither remover's path relies on the other's control.
 6.  `the_publication_falls_back_where_the_folder_refuses_a_link`:
     the link is refused by an injected error,
@@ -2114,8 +2092,7 @@ not by oversight.
 
 If the project accepts section 2's option B instead,
 one more control is owed:
-both link spellings answering `ENOENT` or `EPERM` takes the staged path or a `Write` refusal naming both
-calls,
+both link spellings answering `ENOENT` or `EPERM` takes the staged path or a `Write` refusal naming both calls,
 which is the case section 2 states.
 
 ### Guest arms, and why each needs root or a real pool
@@ -2202,10 +2179,8 @@ or that a filesystem the gate never mounts answers the fallbacks the way the arm
   and the gate's tmpfs fixture root is where the control runs for real.
 - The adoption's second window stays open:
   a slot published between the second listing and the rename is not verified by that adoption,
-  and the design's argument that this is safe rests on a slot record holding no field of the parent's
-  identity.
-  Section 2's parent compare narrows that window to a sweep that passed its compare before the replacement
-  stood.
+  and the design's argument that this is safe rests on a slot record holding no field of the parent's identity.
+  Section 2's parent compare narrows that window to a sweep that passed its compare before the replacement stood.
 - The parent compare before a publication is check-then-act,
   so a `.parent` replacement that lands between that read and the link is not detected by the publisher;
   what notices it is the adoption's second listing and the next adoption's reconciliation.

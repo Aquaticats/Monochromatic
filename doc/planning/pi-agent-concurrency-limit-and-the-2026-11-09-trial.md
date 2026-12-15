@@ -59,16 +59,14 @@ so it may be noise.
 
 The coordinator's pick,
 with the veto open,
-was that the trial passes after sixty minutes with twenty running and no
-error shaped like a rate limit;
+was that the trial passes after sixty minutes with twenty running and no error shaped like a rate limit;
 the first such error ends it
 (`${HOME}/temp/agent/pi-runs/watch-trial-of-twenty-pi-agents.ts`).
 
 ## What the owner said
 
 On how many run at once,
-the owner said
-"Try 20,
+the owner said "Try 20,
 and if it doesn't blow up (in terms of api rate limits),
 we're permanently raising the practical limit to 20."
 On going higher:

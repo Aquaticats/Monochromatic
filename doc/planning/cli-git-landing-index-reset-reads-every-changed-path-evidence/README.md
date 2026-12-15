@@ -19,12 +19,10 @@ That round mended the walk and measured it beside the walk it mends on a rented 
 The page is unapproved and not final,
 and so is every file here.
 
-The files whose names begin `measured-2026-12-01-carried-stat-` and
-`measured-2026-12-01-status-opens-`,
+The files whose names begin `measured-2026-12-01-carried-stat-` and `measured-2026-12-01-status-opens-`,
 with `carried-stat-measure.py`,
 `status-opens-probe.py`,
-`run-the-measurement-on-the-rented-machine.sh` and
-`build-a-release-binary-on-the-rented-machine.sh`,
+`run-the-measurement-on-the-rented-machine.sh` and `build-a-release-binary-on-the-rented-machine.sh`,
 are the round of 2026-12-01 that taught a landing to carry the stat data of the index a commit was staged through.
 That round built two release binaries on one rented machine,
 the build of `11cdf582ad` and the build of its own branch,

@@ -2,13 +2,11 @@
 
 Purpose:
 the implementation plan for `package/dsh-plugin/advisor`,
-the in-process DSH adapter of the pi advisor
-on the shared core `package/agent-harness-shared/advisor`.
+the in-process DSH adapter of the pi advisor on the shared core `package/agent-harness-shared/advisor`.
 This is a design-only document;
 implementation follows in a later series.
 
-Canonical decisions live in
-`doc/handover/pi-advisor-dsh-variant-grilling.md`
+Canonical decisions live in `doc/handover/pi-advisor-dsh-variant-grilling.md`
 (Q1 to Q13,
 forced adoptions,
 rejections).
@@ -82,17 +80,14 @@ Inspection used the harness inspect providers named by `cordis_inspect_list`:
 Capability gap found during this probe:
 in this design session the tool-call transport delivers the untyped
 `input` parameter of `cordis_inspect_query` as a raw string,
-so every keyed query fails host validation with
-`rejected input: "input" must be an object`.
+so every keyed query fails host validation with `rejected input: "input" must be an object`.
 Catalog-mode calls (no `input`) work,
-and typed object parameters
-decode correctly,
+and typed object parameters decode correctly,
 which isolates the fault to the untyped `json` parameter.
 Fallback used here:
 catalog signatures above,
 plus installed `lib/types/**/*.d.ts` and README declarations of the harness packages.
-Fixture verification runs the keyed queries inside a normal
-`dsh --profile <fixture>` session,
+Fixture verification runs the keyed queries inside a normal `dsh --profile <fixture>` session,
 where the agent loop JSON-parses whole argument objects.
 
 ## Host API surface
@@ -100,8 +95,7 @@ where the agent loop JSON-parses whole argument objects.
 ### Plugin entry and bundle shape
 
 Host plugin export form,
-per the `cordis-plugin-development` skill
-reference `references/host-plugin.md`:
+per the `cordis-plugin-development` skill reference `references/host-plugin.md`:
 
 ```ts
 export function apply(ctx, config) { /* register with ctx.effect */ }
@@ -118,8 +112,7 @@ export const Config = z.object({ /* Schemastery structural fields */ });
   and `icon.svg`.
 - `Config` is a Schemastery schema
   (`z` from `@deepseek-ai/schemastery`,
-  as `@deepseek-ai/dsh-tools/lib/index.js`
-  shows in `ToolRuntime.Config`),
+  as `@deepseek-ai/dsh-tools/lib/index.js` shows in `ToolRuntime.Config`),
   validated at activation against the row's `config`.
 - Registration cleanup goes through `ctx.effect` or `ctx.on`,
   returning the dispose function.
@@ -155,8 +148,7 @@ defineTool<const S extends ParameterSchemaSpec, const O extends ValueSchemaSpec>
   (`{ type: 'string', description, required?: true }` per property).
 - `output` is a mandatory `ToolOutputDefinition`:
   `schema: JsonSchemaNode` plus `render(args, value): ContentBlock[]`.
-- `execute(args, exec: ToolRunContext): Promise<unknown>` returns only the
-  canonical JSON value;
+- `execute(args, exec: ToolRunContext): Promise<unknown>` returns only the canonical JSON value;
   the registry validates it against `output.schema`
   and projects model content through `output.render`.
   This is the "tool results as JSON" convention.
@@ -169,8 +161,7 @@ defineTool<const S extends ParameterSchemaSpec, const O extends ValueSchemaSpec>
   `concludeTurn`.
 - `ToolRestriction { allow?: readonly string[]; deny?: readonly string[] }`
   (host `Service` `tools`,
-  method `restrict(filter: ToolRestriction): () => void`)
-  is the DSH form of pi's `setActiveTools` toggling,
+  method `restrict(filter: ToolRestriction): () => void`) is the DSH form of pi's `setActiveTools` toggling,
   used by `/advisor off` and `/advisor on`.
 - `ToolExecutionSuccess` and `ToolExecutionFailure`
   (`@deepseek-ai/dsh-tools/lib/types/index.d.ts`) have no `usage` member;
@@ -209,8 +200,7 @@ and subcommand parsing reads `invocation.rawInput`.
 ### LLM seam
 
 Host `Service` provider `llm`,
-the abstract adapter registry plus streaming
-model-call API.
+the abstract adapter registry plus streaming model-call API.
 Methods the plugin uses:
 
 - `listProviders(): LlmProviderInfo[]`,
@@ -242,8 +232,7 @@ Stream chunks are `block-start`,
 `block-end`,
 `usage`,
 `finish`;
-`BlockAssembler` (`@deepseek-ai/dsh-llm`) is the canonical
-chunk-to-message assembly.
+`BlockAssembler` (`@deepseek-ai/dsh-llm`) is the canonical chunk-to-message assembly.
 
 What `LlmModelInfo` actually carries:
 
@@ -262,19 +251,16 @@ What `LlmModelInfo` actually carries:
 - `LlmDiscoveredModel` (`id`,
   `name?`,
   `contextWindow?`,
-  `maxTokens?`)
-  is the draft-interrogation shape from `discoverModels`,
+  `maxTokens?`) is the draft-interrogation shape from `discoverModels`,
   not the live catalog shape.
 - No text pricing exists anywhere in the seam.
-  The only pricing entry point is
-  `imageRequestPricing(provider, model)` for image occurrences
+  The only pricing entry point is `imageRequestPricing(provider, model)` for image occurrences
   (`LlmImageRequestPricing`),
   whose doc comment states that the caller prices `text` with its own estimator.
   This confirms the Q12 premise;
   a pi-ai-style text price side table stays rejected.
 
-Failure vocabulary (`@deepseek-ai/dsh-llm/lib/types/error.d.ts` and the package
-README):
+Failure vocabulary (`@deepseek-ai/dsh-llm/lib/types/error.d.ts` and the package README):
 `HarnessError` carries a stable `code`;
 canonical codes include `NO_ADAPTER`,
 `MISSING_CREDENTIAL`,
@@ -289,10 +275,8 @@ Route on `code`,
 never on message text.
 
 Retry boundary (README of `@deepseek-ai/dsh-llm`):
-each `stream` call is exactly one provider attempt and the service never
-re-runs a request;
-`@deepseek-ai/dsh-llm-retry` re-runs failed requests at
-durable agent-step boundaries.
+each `stream` call is exactly one provider attempt and the service never re-runs a request;
+`@deepseek-ai/dsh-llm-retry` re-runs failed requests at durable agent-step boundaries.
 There is no per-call retry switch on `GenerateOptions`,
 so the advisor cannot disable route retries the way pi does with `maxRetries`.
 
@@ -304,8 +288,7 @@ validated at activation by the Loader.
 Live schemas are discoverable through host `Config` `listConfigs`
 (directory,
 then one entry's projected JSON Schema).
-Deviations from pi's single-file approach are deliberate (Q11) and documented
-in the plugin `README.md`:
+Deviations from pi's single-file approach are deliberate (Q11) and documented in the plugin `README.md`:
 DSH `Config` holds structural fields only,
 while tunables stay in the unified advisor JSON files read by the shared loader.
 
@@ -329,12 +312,10 @@ Exact transcript access path found:
 
 - `Session.deriveMessages(): Message[]`
   (`@deepseek-ai/dsh-session/lib/types/index.d.ts`),
-  documented as "the derived LLM message history" rebuilt from the ordered
-  surface,
+  documented as "the derived LLM message history" rebuilt from the ordered surface,
   with compaction `replace` nodes deleting shadowed history.
   This is the compaction-aware equivalent of pi's context entries.
-- `session.surface` (`get surface(): SessionSurface`) is the ordered event
-  surface behind that derivation.
+- `session.surface` (`get surface(): SessionSurface`) is the ordered event surface behind that derivation.
 - host `Service` `sessionProjections`,
   methods `stateOf(session, key)` and `snapshot(session, keys?)`,
   reads fold state (`SessionProjectionMap`).
@@ -347,8 +328,7 @@ Exact transcript access path found:
   `userQuestions`,
   `agentTeam`.
   There is no message-history key,
-  so `deriveMessages()` is the transcript source and projection state is
-  auxiliary (usage and pressure facts only).
+  so `deriveMessages()` is the transcript source and projection state is auxiliary (usage and pressure facts only).
 - host `Service` `sessions` (`get`,
   `list`) resolves a `Session` by id
   when the caller holds only an id.
@@ -373,8 +353,7 @@ From host `Event` `listEvents`:
 - `commands/change` (emit) fires on command registration changes.
 - `agent/status`,
   `agent/created`,
-  `agent/disposed` (emit/serial)
-  are available if lifecycle hooks are needed later.
+  `agent/disposed` (emit/serial) are available if lifecycle hooks are needed later.
 
 ## Advisor tool definition
 
@@ -410,39 +389,32 @@ and `package/pi-plugin/advisor/README.md`.
 
 - Name `advisor` (`ADVISOR_TOOL_NAME` in the shared core `constants.ts`).
 - Description:
-  "Consult independent scoped reviewer models using the current
-  conversation context.
+  "Consult independent scoped reviewer models using the current conversation context.
   Empty params start with the highest expected-cost
   eligible non-current model and recover through other scoped models on failure.
-  Optional configured overlap collects completed reviews together after bounded
-  straggler grace.
+  Optional configured overlap collects completed reviews together after bounded straggler grace.
   Explicit model requests never switch models."
-- `promptSnippet` and the four `promptGuidelines` carry over
-  from `package/pi-plugin/advisor/src/tool.ts` unchanged.
+- `promptSnippet` and the four `promptGuidelines` carry over from `package/pi-plugin/advisor/src/tool.ts` unchanged.
 - `executionMode: 'sequential'` carries over as the tool's call policy.
 
 ### Execution semantics (parity)
 
-- Session-disabled calls throw
-  `advisor: disabled for this session. Run /advisor on to re-enable.`
+- Session-disabled calls throw `advisor: disabled for this session. Run /advisor on to re-enable.`
 - `execute` runs `runAdvisor` with the tool call id,
   config snapshot,
   serialized project context,
   optional `requestedSlug` and `question`,
   the abort signal,
   and an `onUpdate` progress callback.
-- Default calls recover serially through untried eligible scoped candidates
-  within the original deadline;
+- Default calls recover serially through untried eligible scoped candidates within the original deadline;
   explicitly requested models stay exact with no fallback and no overlap.
 - Overlap (hedging) semantics,
   collection grace,
   credit-exhaustion provider exclusion,
   bounded no-text retry,
-  and the operation ledger are shared-core behavior (forced adoption)
-  and are not re-specified here.
+  and the operation ledger are shared-core behavior (forced adoption) and are not re-specified here.
 - Failure accounting persists a `pi-advisor.operation` record;
-  the DSH adapter logs the same operation payload
-  through host `Service` `sessionPersistence` append
+  the DSH adapter logs the same operation payload through host `Service` `sessionPersistence` append
   or a session event of its own custom type,
   since DSH has no `pi.appendEntry` equivalent.
 
@@ -453,18 +425,15 @@ and `package/pi-plugin/advisor/README.md`.
   attempted models,
   aggregate usage when available).
 - `output.render` projects that value as text `ContentBlock`s
-  (`renderAdvisorSummary` and `renderAdvisorOperationSummary`
-  from the shared core are the plain-text summarizers).
+  (`renderAdvisorSummary` and `renderAdvisorOperationSummary` from the shared core are the plain-text summarizers).
 
 ## `/advisor` command parity surface
 
-Behavior transcribed read-only from
-`package/pi-plugin/advisor/src/commands.ts`,
+Behavior transcribed read-only from `package/pi-plugin/advisor/src/commands.ts`,
 `command-message.ts`,
 `status.ts`,
 and `index.ts`.
-The DSH definition registers one command named `advisor`
-with description "Run Advisor,
+The DSH definition registers one command named `advisor` with description "Run Advisor,
 inspect scoped models,
 or toggle Advisor
 for this session" and default `recordInput: true`.
@@ -473,8 +442,7 @@ Parsing uses `invocation.rawInput` trimmed (pi passes `args?.trim()`):
 
 1.  Bare `/advisor`:
     run an immediate review with the default reviewer.
-    pi waits for pending work to settle (`ctx.waitForIdle()`)
-    before reading prompt options;
+    pi waits for pending work to settle (`ctx.waitForIdle()`) before reading prompt options;
     the DSH form awaits `invocation.agent.whenIdle()`
     before reading `session.deriveMessages()`.
     Success returns `{ kind: 'success', text: result.text }`.
@@ -534,8 +502,7 @@ Parity strings for the disabled and failure paths:
 - Failed review:
   `Advisor review failed: <caught value text>`.
 - On `AdvisorOperationError`,
-  the operation payload is persisted
-  the same way tool failures are.
+  the operation payload is persisted the same way tool failures are.
 
 There is no `/advisor set` command (README):
 persistent model overrides would bypass scoped tool-parameter selection.
@@ -545,8 +512,7 @@ pi sends a rendered custom message (`pi-advisor.review` custom type,
 `display: true`,
 `details`);
 DSH returns the review as the command result text instead.
-The custom-message renderer (`pi.registerMessageRenderer`) has no DSH
-counterpart;
+The custom-message renderer (`pi.registerMessageRenderer`) has no DSH counterpart;
 this is part of the rendering gap.
 
 ## Config resolution
@@ -587,12 +553,10 @@ this is part of the rendering gap.
   is never a value of the DSH `Config` row,
   and is never a schema default.
   Shared-core requirement:
-  add `defaultReviewerModel: v.exactOptional(v.string())`
-  to `AdvisorConfigFileSchema` with no default,
+  add `defaultReviewerModel: v.exactOptional(v.string())` to `AdvisorConfigFileSchema` with no default,
   and carry it through `AdvisorConfig`;
   today's schema omits the key and valibot strips unknown keys.
-- Current live user value (read from `~/.pi/agent/extensions/pi-advisor.json`
-  on 2026-10-20):
+- Current live user value (read from `~/.pi/agent/extensions/pi-advisor.json` on 2026-10-20):
   `"defaultReviewerModel": "opencode-go/kimi-k3"`.
   That value stays user-owned;
   no package ships it.
@@ -600,8 +564,7 @@ this is part of the rendering gap.
 ## Model selection order
 
 Q12 order,
-implemented in shared `selectAdvisorModel` with a variant
-ranking seam:
+implemented in shared `selectAdvisorModel` with a variant ranking seam:
 
 1.  Explicit `model` tool argument or `/advisor <slug>`:
     exact request,
@@ -612,8 +575,7 @@ ranking seam:
     when it resolves in the current scope.
     Resolution means its provider id appears in `ctx.llm.listProviders()`
     (host `Service` `llm`,
-    method `listProviders`)
-    and its model id or name appears in `ctx.llm.listModels(provider)`.
+    method `listProviders`) and its model id or name appears in `ctx.llm.listModels(provider)`.
     An explicitly cleared key,
     or a name absent from the scope,
     falls through to the variant fallback without error.
@@ -637,14 +599,11 @@ Ranking seam requirement in the shared core:
 `selectAdvisorModel` currently calls `selectDefaultModel`
 from `@monochromatic-dev/agent-harness-shared-model-selection`
 (highest expected cost using pi `model.cost` fields).
-Add an explicit ranking input (for example a
-`rankDefaultCandidates` callback or a `defaultRanking` discriminator),
-with pi passing the expected-cost ranking and DSH passing
-the `contextWindow` then `name` ranking,
+Add an explicit ranking input (for example a `rankDefaultCandidates` callback or a `defaultRanking` discriminator),
+with pi passing the expected-cost ranking and DSH passing the `contextWindow` then `name` ranking,
 and insert the `defaultReviewerModel` lookup before ranking.
 Until that seam lands,
-the DSH adapter must not fake tier 2
-through `requestedSlug`,
+the DSH adapter must not fake tier 2 through `requestedSlug`,
 because that would silently make tier 2 exact.
 
 No text pricing is used or consulted anywhere in this order (Q12).
@@ -652,13 +611,11 @@ A pi-ai-style cost side table is explicitly rejected;
 do not propose one.
 
 Related capability adaptation:
-pi filters the scope to endpoints advertising
-`model.maxTokens >= maxAdvisorOutputTokens`.
+pi filters the scope to endpoints advertising `model.maxTokens >= maxAdvisorOutputTokens`.
 DSH advertises `defaultMaxTokens` as an adapter-configured request default,
 not an endpoint advertisement.
 Fallback rule:
-exclude a candidate only when `defaultMaxTokens` is present and lower than
-`maxAdvisorOutputTokens`;
+exclude a candidate only when `defaultMaxTokens` is present and lower than `maxAdvisorOutputTokens`;
 treat unknown capacity as eligible,
 and send `GenerateOptions.maxTokens = maxAdvisorOutputTokens`
 so an incapable route fails at dispatch and enters normal recovery.
@@ -687,8 +644,7 @@ Primary path (probed):
     Command call:
     `invocation.agent.session.deriveMessages()`.
 2.  Map the returned `Message[]` into `AdvisorSessionEntry` values
-    (`{ type: 'message', message, timestamp }` shape) for
-    `AdvisorTranscript.buildContextEntries()`,
+    (`{ type: 'message', message, timestamp }` shape) for `AdvisorTranscript.buildContextEntries()`,
     and let the shared filter and budgeting run unchanged.
 3.  Auxiliary facts from host `Service` `sessionProjections`
     (`stateOf`,
@@ -704,12 +660,10 @@ Parity notes:
 - The snapshot is built once per operation;
   the core never re-reads the session mid-operation
   (`AdvisorTranscript` contract).
-- Project context is captured separately and appended to the advisor system
-  prompt:
+- Project context is captured separately and appended to the advisor system prompt:
   DSH source is host `Service` `systemPrompt`,
   method `assemble`,
-  rendered to text and passed as `projectContext`
-  to `serializeAdvisorProjectContext` semantics,
+  rendered to text and passed as `projectContext` to `serializeAdvisorProjectContext` semantics,
   so `AGENTS.md` and other context instructions survive compaction.
 - Content-block mapping is adapter-owned.
   DSH `ContentBlockMap` kinds `tool-addition` and `tool-removal`
@@ -724,39 +678,32 @@ Fallback (Q4 clause):
 when the session binding proves insufficient
 (for example a resumed session whose derived history is unavailable),
 the tool's `question` parameter carries the content;
-the adapter passes it as the review subject and records
-the degraded acquisition in `/advisor status` output.
+the adapter passes it as the review subject and records the degraded acquisition in `/advisor status` output.
 
 ## Text-ContentBlocks-only rendering gap
 
 Documented gap (Q4),
 restated with probed shapes:
 
-- `ToolDefinition.output.render(args, value): ContentBlock[]`
-  produces text blocks only for advisor results;
+- `ToolDefinition.output.render(args, value): ContentBlock[]` produces text blocks only for advisor results;
   markdown formatting rides inside the text content.
   There is no pi-tui component tree and no theme token channel.
 - No progress channel exists:
   a tool call settles once,
   so the pi `onUpdate` progress stream
-  (`formatAdvisorProgress` metadata-only updates)
-  has nowhere to render live.
+  (`formatAdvisorProgress` metadata-only updates) has nowhere to render live.
   The operation ledger still reaches the final result;
   progress text is folded into the final result text or omitted,
   and the plugin `README.md` states this.
-- `AdvisorTheme` (the `fg` and `bold` port) is implemented as plain text
-  in the DSH adapter,
+- `AdvisorTheme` (the `fg` and `bold` port) is implemented as plain text in the DSH adapter,
   since no styled channel exists.
-- No custom message type equivalent to `pi-advisor.review` and no
-  `registerMessageRenderer`;
+- No custom message type equivalent to `pi-advisor.review` and no `registerMessageRenderer`;
   command reviews return as `CommandResult` text.
-- No tool usage field exists on `ToolExecutionSuccess` or
-  `ToolExecutionFailure`,
+- No tool usage field exists on `ToolExecutionSuccess` or `ToolExecutionFailure`,
   unlike pi's top-level tool usage field.
   Aggregate nested usage therefore folds into the canonical JSON value
   and the operation ledger,
-  and `TokenUsage` projections remain readable
-  through host `Service` `sessionProjections` key `tokenUsage`.
+  and `TokenUsage` projections remain readable through host `Service` `sessionProjections` key `tokenUsage`.
 - Authoritative implementation records of these choices land in the plugin
   `README.md` and the end-of-series behavior-pick report (Q5).
 
@@ -796,8 +743,7 @@ and keeps state under `$DSH_HOME/profiles/<fixture>`.
   `advisor` is present with `model` and `question` parameters
   and the JSON output schema.
 - host `Config` `listConfigs` (entry for `@monochromatic-dev/dsh-plugin-advisor`):
-  `status: "schema"` and the projected Config schema contains
-  only structural fields.
+  `status: "schema"` and the projected Config schema contains only structural fields.
 - host `Service` `listService`:
   `tools`,
   `commands`,
@@ -805,8 +751,7 @@ and keeps state under `$DSH_HOME/profiles/<fixture>`.
   `sessions`,
   `sessionProjections`,
   `systemPrompt`,
-  `workingDirectory` contracts match the signatures cited in
-  this document (drift check against the probe).
+  `workingDirectory` contracts match the signatures cited in this document (drift check against the probe).
 - After `/advisor off`:
   `Tool.listTools` no longer lists `advisor`;
   after `/advisor on` it lists again.
@@ -822,8 +767,7 @@ Behavioral checks without live providers:
 unknown slug,
 ambiguous slug,
 empty scope,
-and disabled-session errors
-all produce the exact parity strings,
+and disabled-session errors all produce the exact parity strings,
 which needs no credentials and no model call.
 
 ### Measured fixture findings (2026-10-20)
@@ -837,8 +781,7 @@ a disposable LLM overlay;
 and provider keys exported from the launching environment.
 
 Fixture 1 exposed a plugin defect:
-every `advisor` tool call failed with
-`prompt variable "{{model}}" has no value for this assembly`
+every `advisor` tool call failed with `prompt variable "{{model}}" has no value for this assembly`
 (section `deployment:persona-prefix`),
 because `buildDshAdvisorProjectContext` called `systemPrompt.assemble()`
 without the agent assembly context the prompt variables read.
@@ -858,26 +801,20 @@ while `/advisor status` config echo needs command dispatch.
 ### Q10 live install and rollback
 
 1.  After fixture checks pass:
-    `plugin_manager` `install_bundle`
-    with `target` set to the absolute `package/dsh-plugin/advisor` directory.
+    `plugin_manager` `install_bundle` with `target` set to the absolute `package/dsh-plugin/advisor` directory.
 2.  Read `application` and `warnings` from the result;
     `application: applied` is the live signal.
 3.  Confirm the new rows.
-    The filtered `cordis_inspect_query` check is blocked by the
-    harness-wide input coercion recorded in
+    The filtered `cordis_inspect_query` check is blocked by the harness-wide input coercion recorded in
     [`dsh-cordis-inspect-query-input-coerced-to-string.md`](../troubleshooting/dsh-cordis-inspect-query-input-coerced-to-string.md),
-    so this step deviates from the inspect preference toward
-    `plugin_manager` `list_plugins`/`list_bundles`
+    so this step deviates from the inspect preference toward `plugin_manager` `list_plugins`/`list_bundles`
     plus an unfiltered `Tool.listTools` call.
-4.  Exercise `/advisor status` at the user boundary
-    in the web GUI chat input (no provider call needed),
+4.  Exercise `/advisor status` at the user boundary in the web GUI chat input (no provider call needed),
     the VB1 trigger for command capability.
 5.  Rollback path:
     `plugin_manager` `remove_bundle` with the same target identity,
-    then re-run the `Config.listConfigs` and `Tool.listTools` checks
-    to confirm the rows are gone.
-6.  Report the Q5 behavior-pick list with before/after evidence
-    in the end-of-series report.
+    then re-run the `Config.listConfigs` and `Tool.listTools` checks to confirm the rows are gone.
+6.  Report the Q5 behavior-pick list with before/after evidence in the end-of-series report.
 
 ## Build order
 
@@ -899,8 +836,7 @@ Then `package/dsh-plugin/advisor`
 directory per `AP1`,
 name per `SGD`,
 `/ts` subpath exports per `ST3`,
-`README.md` and sibling-mirroring `mise.toml` tasks including
-a `verify:extension` analogue).
+`README.md` and sibling-mirroring `mise.toml` tasks including a `verify:extension` analogue).
 
 ### Imports from the shared core
 
@@ -1019,8 +955,7 @@ From `@monochromatic-dev/agent-harness-shared-model-selection/ts`
 - `ctx.commands.register(...)` and the five-form `rawInput` parser.
 - Port implementations:
   model resolution over `ctx.llm`
-  (including a pi-ai `Provider.streamSimple` shim that calls
-  `ctx.llm.stream` and assembles with `BlockAssembler`),
+  (including a pi-ai `Provider.streamSimple` shim that calls `ctx.llm.stream` and assembles with `BlockAssembler`),
   transcript over `Session.deriveMessages()`,
   theme as plain text,
   project context over `ctx.systemPrompt.assemble()`.
@@ -1031,10 +966,8 @@ From `@monochromatic-dev/agent-harness-shared-model-selection/ts`
 
 Per-call `maxTokens` is set to `maxAdvisorOutputTokens`,
 `GenerateOptions.purpose` stays unset,
-and route retry policy from `providerRetryPolicy` is accepted as part of one
-logical attempt (documented gap:
-pi disables provider-internal retries with
-`maxRetries`;
+and route retry policy from `providerRetryPolicy` is accepted as part of one logical attempt (documented gap:
+pi disables provider-internal retries with `maxRetries`;
 the DSH seam has no such switch).
 
 ## Capability gaps and fallbacks
@@ -1069,8 +1002,7 @@ the DSH seam has no such switch).
     `Session.deriveMessages()` is the transcript path;
     projection state carries usage and pressure only.
 11. `LlmModelInfo` has no context window:
-    read `LlmResolvedModelInfo.context.contextWindow` via
-    `resolveModelInfo` for the fallback ranking.
+    read `LlmResolvedModelInfo.context.contextWindow` via `resolveModelInfo` for the fallback ranking.
 
 ## Open coordination points
 
@@ -1101,8 +1033,7 @@ Landing commits:
 `07ad8133c5`;
 every behavior pick landed with its test.
 Q10 live install:
-`plugin_manager install_bundle` reported
-`application: applied`,
+`plugin_manager install_bundle` reported `application: applied`,
 `warnings: []`,
 and `dsh --profile web --dump-config` shows `id: advisor`,
 `config: {}`.

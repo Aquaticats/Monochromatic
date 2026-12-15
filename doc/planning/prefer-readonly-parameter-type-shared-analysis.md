@@ -32,8 +32,7 @@ scripts and outputs are under `/var/home/user/temp/agent/tr-fan/s245/split/lint/
   and the deliberately omitted callables were the same in every project.
 - For all 992 files,
   the dependency closure (`dependencyDigests`,
-  compared as sorted entries)
-  was the same in every project,
+  compared as sorted entries) was the same in every project,
   as were the augmentation surface and the lockfile digest,
   and no closure was unresolved.
 - What differed for all 992 files are three whole-program inputs:
@@ -46,8 +45,7 @@ scripts and outputs are under `/var/home/user/temp/agent/tr-fan/s245/split/lint/
   (searched with a pattern that matches one file elsewhere in `package/`).
 
 Each entry is addressed by its project key (`effect-summary-persistent-cache.ts`,
-`cacheIdentity`)
-and validated against all five surface digests (`effect-cache-envelope.ts`,
+`cacheIdentity`) and validated against all five surface digests (`effect-cache-envelope.ts`,
 `surfacesMatch`),
 so no entry written under one project is ever read under another.
 The TSDoc of `projectSourceText` in `effect-project-fingerprint.ts` says entries
@@ -68,8 +66,7 @@ and the comment should be corrected whatever is decided here.
   (`strict`,
   `exactOptionalPropertyTypes`,
   `lib`,
-  `target`)
-  and module resolution (`paths`,
+  `target`) and module resolution (`paths`,
   `baseUrl`,
   `rootDirs`,
   `moduleResolution`).
@@ -91,14 +88,12 @@ so that two projects that agree on all of it share one entry:
     so the file list and the resolution-only options
     (`paths`,
     `baseUrl`,
-    `rootDirs`)
-    no longer need to be in the key.
+    `rootDirs`) no longer need to be in the key.
 2.  Keep a narrow ambient surface in the key:
     declaration files that apply without an import
     (global scripts,
     the `types` entries,
-    `lib` files)
-    and the augmentation surface the key already has.
+    `lib` files) and the augmentation surface the key already has.
 3.  Keep in the key the compiler options that change checking,
     named by an explicit list,
     and refuse to share (keep today's per-project key) when an option outside both lists is set,
@@ -120,12 +115,10 @@ so that two projects that agree on all of it share one entry:
   and report every mismatch;
   the measured agreement of 992 of 992 payloads is evidence for the family as it stands,
   not proof for other projects.
-- The plugin's existing cache tests (`effect-summary-invalidation.unit.test.ts` and siblings)
-  must keep passing,
+- The plugin's existing cache tests (`effect-summary-invalidation.unit.test.ts` and siblings) must keep passing,
   plus new cases where two projects differ only in an unreachable file (share),
   in a reachable declaration file (do not share),
-  in a checking option (do not share)
-  and in `paths` that change one resolution (do not share).
+  in a checking option (do not share) and in `paths` that change one resolution (do not share).
 
 ## What it would buy
 
@@ -196,8 +189,7 @@ The 22 commits landed on 2026-10-18 as `1008a5999f` to `62ba3e10a6`,
 with the plugin tree identical to the verified one.
 Profiling the remaining cold time runs in `w177-notes/profile/`.
 The owner also chose to profile the remaining cold time
-(about 131 s against 11.5 s without the plugin)
-after landing,
+(about 131 s against 11.5 s without the plugin) after landing,
 not before.
 
 ## Prototype results
@@ -295,8 +287,7 @@ DOM,
 CLI,
 config,
 plugin and harness packages;
-lists in `w177-notes/extra-list.txt` and `group2-list.txt`)
-showed no speedup claim:
+lists in `w177-notes/extra-list.txt` and `group2-list.txt`) showed no speedup claim:
 cold 56.2 against 57.7 s and 124.2 against 111.6 s in single paired runs.
 Sharing there is thin:
 166 shared hits,
@@ -479,8 +470,7 @@ and the hit rate stays at 70.99 percent.
   summary line and diagnostic headers cold and warm.
   The one package whose full output differs,
   `translation-repair/consistency`,
-  prints the same error with its
-  stack window shifted by the memo's wrapper frame.
+  prints the same error with its stack window shifted by the memo's wrapper frame.
 - Gate g107 at `abab8e541a`:
   the plugin's build,
   type check,
@@ -570,8 +560,7 @@ logs and per-process files are in `/var/home/user/temp/agent/w209-notes/`.
 - The installed `typescript@7.0.2` records `gitHead` `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`,
   and `pnpm-lock.yaml` pins 7.0.2 (the catalog entry is `>=7.0.2`).
 - That commit exists in `microsoft/typescript-go`,
-  as "Merge branch 'main' into ts7-release"
-  (author date 2026-07-08 04:22:40 UTC),
+  as "Merge branch 'main' into ts7-release" (author date 2026-07-08 04:22:40 UTC),
   and not in `microsoft/TypeScript`,
   whose `v7.0.2` tag (`1e4744d68260`) is a merge commit with the same subject and date.
 - I cloned `microsoft/typescript-go` at that commit and read `internal/api/session.go`
@@ -607,8 +596,7 @@ logs and per-process files are in `/var/home/user/temp/agent/w209-notes/`.
   of which 21,985 were repeats,
   and two of them repeated none:
   `getSymbolsAtLocations` (26,437 requests,
-  all distinct)
-  and `getSymbolOfType` (12,092,
+  all distinct) and `getSymbolOfType` (12,092,
   all distinct).
 - Repeats by method in the first baseline run (the second run in parentheses):
   - `getIndexInfosOfType`:
@@ -679,8 +667,7 @@ Read and not added:
   4,431,
   2,615,
   17 and 3 requests repeated on a snapshot.
-  Adding them would store answers (2.5 KB per `getSymbolsAtLocations` answer)
-  and save no request.
+  Adding them would store answers (2.5 KB per `getSymbolsAtLocations` answer) and save no request.
 - `typeToString` returns a rendering and not a handle.
   The printer resolves type members lazily while it prints (a comment in `internal/checker/printer.go` says so),
   and nothing here shows the text independent of earlier queries.
@@ -804,8 +791,7 @@ so another memo kind cannot buy more than the 4,600 repeats listed.
 #### Findings are unchanged
 
 - All 36 family packages gave the same exit code,
-  summary line and sorted diagnostic headers
-  in the first baseline run,
+  summary line and sorted diagnostic headers in the first baseline run,
   the second,
   and both later runs.
   The family has no diagnostics in this tree (every package says 0 warnings and 0 errors),

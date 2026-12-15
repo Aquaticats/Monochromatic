@@ -2,8 +2,7 @@
 
 ## Purpose
 
-This proposal records a maintainable decomposition for
-`package/oxlint-plugin/no-restricted-syntax/`.
+This proposal records a maintainable decomposition for `package/oxlint-plugin/no-restricted-syntax/`.
 It does not select a new public namespace or authorize an implementation.
 
 ## Current shape

@@ -55,12 +55,10 @@ issue 563 carries a pointer comment.
 - Narrow-typed helpers (`copyArray`,
    `numbersOf`,
    `collect`,
-   `codePointsOf`) make TypeScript 7.0.2 reject
-  every wrong receiver pairing tried (8 `@ts-expect-error` controls;
+   `codePointsOf`) make TypeScript 7.0.2 reject every wrong receiver pairing tried (8 `@ts-expect-error` controls;
    a TS2578 positive control proves the probe).
 - Because `copyArray` only accepts arrays,
-   a syntax-only rule can report `copyArray(x.m())` as a useless copy
-  with no false positive in code that type-checks.
+   a syntax-only rule can report `copyArray(x.m())` as a useless copy with no false positive in code that type-checks.
   It must not autofix:
    on code that fails type-checking the unwrap would recreate the silent break.
 - Learning cost of the helper vocabulary:
@@ -93,12 +91,10 @@ arrays,
 and typed arrays but not strings;
 `array.toSpliced(0,)` copies arrays only.
 What built-ins cannot do without types:
-tell a needless `x.map(f,).values().toArray()` on an array
-from a needed one on a typed array.
+tell a needless `x.map(f,).values().toArray()` on an array from a needed one on a typed array.
 The user noted progressive enhancement applies:
 a type-free baseline,
-with type information
-narrowing messages and enabling safe fixes where the bridge can answer.
+with type information narrowing messages and enabling safe fixes where the bridge can answer.
 
 ## Candidate policies
 
@@ -160,8 +156,7 @@ and only `package/i18n-compose/core/src/render-helpers.ts:147` is left in the tr
   `x.slice()` fixes only when types prove an array.
   Without types it still reports,
    without a fix (user correction:
-   code without types holds itself to a higher
-  standard to compensate),
+   code without types holds itself to a higher standard to compensate),
    naming the unambiguous spellings:
    `[...x]` for arrays,
   `new Uint8Array(x,)` style constructors for typed arrays,

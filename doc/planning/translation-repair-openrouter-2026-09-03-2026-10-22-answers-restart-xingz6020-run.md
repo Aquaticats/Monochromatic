@@ -44,15 +44,12 @@ The passes before this one on the same entry are in
 [the XingZ6019 record](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6019.md);
 the pass after it,
 on the build that carries the fixes of this read,
-is in
-[the run of XingZ6021](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-run.md).
+is in [the run of XingZ6021](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-run.md).
 
 ## How this record was made
 
-A first reader read the log
-`corpus-pass-XingZ6020.log` (39,957 lines;
-11,421,860 bytes)
-and the run directory `corpus-pass-XingZ6020/` beside it,
+A first reader read the log `corpus-pass-XingZ6020.log` (39,957 lines;
+11,421,860 bytes) and the run directory `corpus-pass-XingZ6020/` beside it,
 and quoted the source at the run's tip `1d462324574c`
 (`git show 1d462324574cdd651ffaf3ba9b7784c3e2ee96d4:<path>`,
 read only).
@@ -124,8 +121,7 @@ and a figure the check did not recompute is marked as read by the first reader o
   The scripts only read local files:
   the log,
   the run directory,
-  the public corpus at the pinned commit (`git show a41fc607ea:<path>`)
-  and the source at the run's tip.
+  the public corpus at the pinned commit (`git show a41fc607ea:<path>`) and the source at the run's tip.
   No provider was called,
   no built runner,
   probe or corpus pass was run,
@@ -145,11 +141,9 @@ and a figure the check did not recompute is marked as read by the first reader o
   three lines after the `TALLY`,
   not on line 39940 as the read had it).
   One artifact (`artifacts/XingZ60.json`,
-  11,245,948 bytes)
-  and one page (`fixed/people/XingZ60/page.en.md`,
+  11,245,948 bytes) and one page (`fixed/people/XingZ60/page.en.md`,
   34,637 bytes,
-  538 lines)
-  were written.
+  538 lines) were written.
 - The page ends part way through the ninth friend's section.
   Thirty of the 118 slices (88 to 117) were never filled.
   They hold 5,277 of the 16,733 source code points
@@ -714,8 +708,7 @@ line 15111).
 - The benches would not have been better either way.
   The first reading of the run,
   with every meter wet,
-  already printed `wide 3 of 7 reachable, quorum 4` (line 212)
-  and `select 3 of 7 reachable, quorum 4` (line 19172),
+  already printed `wide 3 of 7 reachable, quorum 4` (line 212) and `select 3 of 7 reachable, quorum 4` (line 19172),
   so Synthetic's two seats lifted the bench to three of seven and no more.
   The missing time is recoverable;
   the missing voices are not.

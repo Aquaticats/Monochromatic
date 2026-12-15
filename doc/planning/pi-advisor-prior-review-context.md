@@ -103,15 +103,13 @@ approximately `0.56%` of that input.
 This is not a new measurement of current sessions or of the compacted branch.
 
 The same incident records `363290` characters when using compaction-aware entries.
-Current preparation already calls `buildContextEntries()` in
-`package/pi-plugin/advisor/src/run-preparation.ts:77`.
+Current preparation already calls `buildContextEntries()` in `package/pi-plugin/advisor/src/run-preparation.ts:77`.
 The default-history proposal is therefore a separate review-policy question,
 not an established remedy for the diagnosed context duplication.
 
 ## Verification
 
-A disposable Node `v26.8.2` probe imported the current source
-`package/pi-plugin/advisor/src/context.ts`
+A disposable Node `v26.8.2` probe imported the current source `package/pi-plugin/advisor/src/context.ts`
 and called `buildAdvisorContext` on synthetic entries,
 without truncation,
 provider calls,
@@ -131,8 +129,7 @@ Observed results:
 
 This verifies the filter's information boundary,
 not the effect of that filtering on model judgment.
-The existing custom-message test is in
-`package/pi-plugin/advisor/src/context.unit.test.ts`.
+The existing custom-message test is in `package/pi-plugin/advisor/src/context.unit.test.ts`.
 No model-quality experiment was performed.
 
 ## Alternatives and ranking

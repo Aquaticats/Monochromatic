@@ -1078,8 +1078,7 @@ not a guest's.
   `ProtectKernelTunables=`,
   `ProtectKernelModules=`,
   `ProtectKernelLogs=`,
-  `ProtectClock=` and
-  `ProtectHostname=`.
+  `ProtectClock=` and `ProtectHostname=`.
   The check answers false for the system manager before it reads any option,
   so a system unit with the same options gets no user namespace from them,
   and the code's own comment says it implies `PrivateUsers=` only for user managers;
@@ -4164,8 +4163,7 @@ and the check and the tables are recorded.
   systemd's own (`U` a slave that is shared with a group of its own,
   `shared:<own> master:<H's>`),
   a pure slave (`master:<H's>`),
-  a peer (`shared:<H's>`) and
-  a namespace with no relation to H's group (`tags=[]`);
+  a peer (`shared:<H's>`) and a namespace with no relation to H's group (`tags=[]`);
   then U unmounts the copy,
   once by the recorded handle and once by its path,
   and H's table is read after,

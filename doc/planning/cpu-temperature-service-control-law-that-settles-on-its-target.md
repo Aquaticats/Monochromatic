@@ -14,8 +14,7 @@ and the guard that keeps a reading at the floor from starting a cut;
 its suggestion to dead-band the ceiling writes waits on a measurement.
 The owner's interface constraint of the same day is:
 "We are not gonna use unofficial undocumented interfaces."
-[Owner answers of 2026-12-15][answers]
-The measurements and the prior art are in the sections
+[Owner answers of 2026-12-15][answers] The measurements and the prior art are in the sections
 "Measured accuracy of the step controller" and "Prior art for holding a CPU temperature target" of the research record.
 [CPU temperature research record][research]
 
@@ -243,8 +242,7 @@ and the average clock beside it.
 - Measure the write rate the new law produces and what it costs.
 
 The ACPI passive cooling law is built.
-Commit `42d462c22b` replaces the percentage steps in `package/cpu-temperature/cli`
-with a ceiling in kilohertz,
+Commit `42d462c22b` replaces the percentage steps in `package/cpu-temperature/cli` with a ceiling in kilohertz,
 an aim in millidegrees,
 a period and two gains settable on the service command,
 and a journal line for each target change and each change between holding and releasing the ceilings.

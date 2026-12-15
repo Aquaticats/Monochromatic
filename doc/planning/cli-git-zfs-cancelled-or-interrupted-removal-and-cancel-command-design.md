@@ -22,8 +22,7 @@ a cancellation after part of the history is gone attaches the clone again and re
 The record is [the forced-removal record][forced-record],
 whose "Four further answers",
 "One more answer:
-a unit whose main process is a script"
-and "The unmount inside a holder's namespace,
+a unit whose main process is a script" and "The unmount inside a holder's namespace,
 confirmed as a direction on 2026-11-23" hold what is decided.
 It designs three open items of the accepted ZFS worktree design that describe one thing,
 the state a removal leaves when it does not finish and the way back from it:
@@ -240,8 +239,7 @@ lines 1872 to 1875).
 
 The record's second acceptance
 ([forced-record][forced-record],
-"Four further answers")
-decides four things.
+"Four further answers") decides four things.
 Two shape what a forced removal's refusal leaves,
 and the forced arm builds both:
 a holder in a namespace whose mounts are shared is reached by an unmount inside that namespace,
@@ -355,8 +353,7 @@ and the sentence this design applies is:
 
 The default it qualifies ([proposal][proposal],
 "Decided defaults",
-lines 1492 to 1498)
-keeps `No implicit remount after a failure or restart`,
+lines 1492 to 1498) keeps `No implicit remount after a failure or restart`,
 and the exception the accepted sentence names is:
 
 > The exception is the checked reattach of a removal that cancels itself without `--force`,
@@ -764,8 +761,7 @@ and the line numbers are those of the tree it names.
   not the slot identity store's folder record,
   which the mount hides.
   When the step answers so,
-  this boot's `first-attach` record names the standing mount (its number and flags)
-  rather than staying `started`;
+  this boot's `first-attach` record names the standing mount (its number and flags) rather than staying `started`;
   the owner kept that on 2026-11-25T22:58-05:00:
   "Record the standing mount (Recommended)".
 - A6.
@@ -974,8 +970,7 @@ which is the same rule the cancel command's proof follows.
     nothing was destroyed;
     the folder may hold the handler's bind.
     The scan before the move is the forced arm's own addition,
-    adopted there as
-    "every scan under the force word" ([forced][forced],
+    adopted there as "every scan under the force word" ([forced][forced],
     "V4.
     When the forced arm acts"),
     so this point exists only while that choice stands.
@@ -1532,8 +1527,7 @@ on `main`):
 `caller-protected-holds`,
 `holder-unendable`,
 `holder-unseen`,
-`holder-blind` and
-`holder-structural`.
+`holder-blind` and `holder-structural`.
 
 Refused by the preflight,
 before anything is changed:
@@ -1569,8 +1563,7 @@ before anything is changed:
     and records the difference so a later pass can settle which word the forced arm means.
     A kept receiver with a mount at the slot outside the namespaces the act handles is not a refusal:
     it means way 8 is not used and the act falls to way 7,
-    which reports the namespace and what it stops
-    receiving ([forced][forced],
+    which reports the namespace and what it stops receiving ([forced][forced],
     "The preflight" and "What is still refused").
 3.  A holder in the protected set,
     which is the never-end set's refusal `caller-protected-holds`.
@@ -1774,8 +1767,7 @@ The design's answer is that the records a removal leaves have four different fat
   the head's state and the dead owner stand,
   and no field of it is written,
   which is the same rule the plan design states for its finish pass:
-  "a settle is not an outcome"
-  ([plan-record][plan-record],
+  "a settle is not an outcome" ([plan-record][plan-record],
   "The finish pass that settles a registration").
   An all-`planned`,
   `head=present` plan witnesses nothing and is unlinked,
@@ -2577,8 +2569,7 @@ the removal claim decides:
 - A removal run with `--force` does not cancel itself at a blocked unmount or a refused head destroy,
   because the answer's promise is that the holders are ended.
   Where the forced arm cannot end a holder,
-  the failure path under "What a removal that cancels itself restores" is
-  the state both designs refer to,
+  the failure path under "What a removal that cancels itself restores" is the state both designs refer to,
   and the command is the way back from it.
 
 ## The records this design adds
@@ -2750,8 +2741,7 @@ and the plan it leaves",
 A retry after a cancel is one of four states,
 not one,
 and the deferred-destroy design's early look runs in only the first of them,
-because the look "runs only when the clone carries no removal intent and no plan exists for it"
-([deferred][deferred],
+because the look "runs only when the clone carries no removal intent and no plan exists for it" ([deferred][deferred],
 "The look before the unmount").
 The plan design's text gives each state's rule,
 and where it does not,
@@ -2773,8 +2763,7 @@ State by state:
   The retry finds the intent `mount` and the plan beside it.
   The plan design's rule is that an intent reading `mount` while the head stands "is not an absence ... so a plan beside
   it is adopted on the head-present path under the nonce rule above,
-  and every tuple and outcome it holds is kept"
-  ([plan-record][plan-record],
+  and every tuple and outcome it holds is kept" ([plan-record][plan-record],
   "The removal intent").
   No check refuses it,
   the look does not run because a plan exists,
@@ -2804,8 +2793,7 @@ State by state:
   and the removal is run again",
   so the person is told the name and GUID and the read that failed,
   and runs the removal again;
-  and
-  a live snapshot carrying the GUID with another `createtxg`,
+  and a live snapshot carrying the GUID with another `createtxg`,
   which is a permanent refusal:
   the run names the snapshot,
   its recorded GUID and group and the live snapshot's,
@@ -2814,8 +2802,7 @@ State by state:
   No wrapper command settles it,
   and the plan design leaves two things to a person:
   a read,
-  comparing the two identities with `zfs get` of the name `doctor` prints against the plan's recorded GUID and
-  group;
+  comparing the two identities with `zfs get` of the name `doctor` prints against the plan's recorded GUID and group;
   and a decision with two ends,
   taking the line as describing an object the pool no longer holds and ending that snapshot with the pool's own
   `zfs destroy <name>`,
@@ -2864,8 +2851,7 @@ and this design asks it nothing further.
 ### The answer a stopped unmount files
 
 The cancelled-removal receipt this design has cited since its first revision,
-and the answer the project decided on
-2026-11-23,
+and the answer the project decided on 2026-11-23,
 are one thing ([staging-record][staging-record],
 "The answer a stopped unmount files,
 answered 2026-11-23"):
@@ -2926,8 +2912,7 @@ The intent is the account's property,
 and one place must write it or two designs will disagree about the nonce.
 This design writes it:
 the automatic arm,
-the forced failure path and the command all send `v1:<fresh nonce>:mount` through
-`clone_mount_intent_write.rs`.
+the forced failure path and the command all send `v1:<fresh nonce>:mount` through `clone_mount_intent_write.rs`.
 The forced arm never writes the intent itself;
 it produces the refusal and the record of who was ended,
 and this design produces the restored state.
@@ -3348,8 +3333,7 @@ and every one is now decided:
 S1 to S7 and S12 by [the forced-removal record][forced-record],
 S13 by its "One more answer:
 a unit whose main process is a script",
-and S8 and S11 by [the records record][records-record]
-("How long the plan a cancellation keeps stays",
+and S8 and S11 by [the records record][records-record] ("How long the plan a cancellation keeps stays",
 lines 90 to 101,
 and "Whether a forced removal records who it ended,
 beyond the journal",
@@ -3416,8 +3400,7 @@ using the stand-in device and the seams the route already has.
 - The plan action a cancellation takes,
   over a stand-in plan folder:
   an all-`planned`,
-  `head=present` plan is unlinked after the clone and the plan are proved and before the claim is
-  released,
+  `head=present` plan is unlinked after the clone and the plan are proved and before the claim is released,
   a plan with a destroyed tuple is left untouched,
   and a plan that cannot be read refuses rather than being removed.
 - The removal claim's folder,
@@ -3587,8 +3570,7 @@ as the plan's own arms do.
   where neither can be made in the guest,
   the arm is not reproducible there,
   and what is asserted instead is that the report names the blocker and the ended set separately,
-  with a task that
-  ignores `SIGKILL` replaced by a task of another account the handler's authority does not reach.
+  with a task that ignores `SIGKILL` replaced by a task of another account the handler's authority does not reach.
   Assert the refusal,
   the tasks it did end still ended and named,
   the blocker named,
@@ -3855,8 +3837,7 @@ it names each.
   the built handler,
   which is plan step 17's code.
   Against the built handler,
-  request the unmount of a clone that is mounted nowhere and assert the answer is `done`
-  with no mount identity,
+  request the unmount of a clone that is mounted nowhere and assert the answer is `done` with no mount identity,
   no bind,
   and no move.
   The control is the same request for a mounted clone,
@@ -4061,8 +4042,7 @@ and this section is where a later pass reconciles them.
   The forced arm's refusal words `caller-protected-holds`,
   `holder-unendable`,
   `holder-unseen`,
-  `holder-blind` and `holder-structural` ride in the receipt's free
-  `failed-step` field,
+  `holder-blind` and `holder-structural` ride in the receipt's free `failed-step` field,
   which fits its 64-byte bound,
   and so does the word the forced arm gives a locked copy.
   This design asks for the fourth outcome word the project chose for a stopped unmount,
@@ -4095,8 +4075,7 @@ and this section is where a later pass reconciles them.
 - The in-flight step 9 work.
   This design builds on three things.
   The stopped-unmount answer is decided:
-  the project extended the answer format on 2026-11-23 with a fourth
-  outcome word ([staging-record][staging-record],
+  the project extended the answer format on 2026-11-23 with a fourth outcome word ([staging-record][staging-record],
   "The answer a stopped unmount files,
   answered 2026-11-23"),
   and the word,
@@ -4379,8 +4358,7 @@ oldest first.
 - `a432d9250a`,
   2026-11-22T18:29:40-05:00:
   reads an already-cancelled removal from the intent,
-  the claim and the clone rather than from a plan that may not
-  exist,
+  the claim and the clone rather than from a plan that may not exist,
   and corrects the last citation ranges.
 - The commit that carries this entry,
   written 2026-11-22T18:29:43-05:00:
@@ -4513,8 +4491,7 @@ oldest first.
   splits a forced removal's refusals into four kinds in three groups,
   corrects what the structural stage leaves (a slave parent that stays a slave,
   a directory removed when safe,
-  no copy
-  moved),
+  no copy moved),
   and takes the forced arm's two liveness values,
   its progress file's name and V7's `doctor` role;
   removes the stale ask of the plan design and the dangling pointer to the deferred design's deleted words;
@@ -4548,8 +4525,7 @@ oldest first.
   updates the deadline report's example,
   the standing-request paragraph,
   F13's bound,
-  the `attached` and `bind` veto
-  entries,
+  the `attached` and `bind` veto entries,
   the step 9 build bullet and the step 9 assumptions;
   and takes the plan design at `2a333a511e` (its ordering answer and "no command is named") and the accepted deferred
   design's wording.
@@ -4565,15 +4541,12 @@ oldest first.
   answers the seventh read.
   It stops refusing a kept receiver on way 8's route and says,
   in one sentence,
-  that way 8 is not used and the act
-  falls to way 7;
+  that way 8 is not used and the act falls to way 7;
   restates the forced arm's liveness whole at `b62601213f`,
-  with the stage word and the accepted receipt wait before
-  the first counter;
+  with the stage word and the accepted receipt wait before the first counter;
   turns the veto entry's "every other receipt is unchanged" from a con into the truth it is;
   cites the plan record at `28c590b4c4` and tells its two unsettled cases apart (an unreadable pool,
-  where the removal
-  is run again,
+  where the removal is run again,
   and a live snapshot with another `createtxg`,
   a permanent refusal with no command);
   and cites the forced arm at `b62601213f` in the sources and the liveness.

@@ -1256,8 +1256,7 @@ so this package counts its framing with the estimator in hand and keeps no margi
 A candidate record that publishes no usable cap is passed over with a line in the selection reason,
 and so is one whose cap leaves no room beside its counted framing.
 An explicit request for it is refused.
-The advisor's half of the answer of 2026-11-30T08:03:14-05:00
-replaces the framing allowance with that count,
+The advisor's half of the answer of 2026-11-30T08:03:14-05:00 replaces the framing allowance with that count,
 and adds the path that shortens the evidence after a refusal for size in
 `package/agent-harness-shared/advisor/src/evidence-size-retry.ts`.
 The path is described under "The answer that followed it",

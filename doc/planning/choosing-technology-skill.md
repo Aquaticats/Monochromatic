@@ -133,8 +133,7 @@ CI,
 fuzzing,
 and integration checks found evidence that registry metadata would not expose.
 Examples include Pitchfork's proxy trust behavior in `doc/audit/pitchfork-jdx.md` and
-image-library build and runtime failures in
-`doc/handover/image-processing-library-vet.md`.
+image-library build and runtime failures in `doc/handover/image-processing-library-vet.md`.
 
 ### Maintenance checks require interpretation
 
@@ -157,8 +156,7 @@ This criterion should remain orthogonal to feature fit.
 
 ### Blocker: the recommendation lifecycle contradicts itself
 
-The skill says SaaS candidates cannot be named before vetting at
-`.agents/skills/choosing-technology/SKILL.md:103-106`.
+The skill says SaaS candidates cannot be named before vetting at `.agents/skills/choosing-technology/SKILL.md:103-106`.
 The `Maintain a decision document` section says the document is written after the user picks,
 but `Quality check before naming a candidate` requires that document before any candidate is named.
 The `Worked example` section also names candidates before the described vetting is complete.
@@ -432,8 +430,7 @@ No new rule code is needed because the documentation allowance refines existing 
 The rewrite must preserve these current requirements explicitly:
 
 - open-source options precede proprietary options unless the user requests proprietary technology or
-  every open-source option
-  fails a hard constraint;
+  every open-source option fails a hard constraint;
 - hard constraint fit precedes stack familiarity;
 - existing tools precede a custom implementation;
 - discovery names at least two concrete alternatives with evidence-backed exit or ranking reasons;
@@ -1769,8 +1766,7 @@ The user has Linux x64,
 macOS arm64,
 and Windows x64 machines.
 The validation design should use those targets when relevant rather than inventing an unavailable-hardware
-exception for
-common desktop platforms.
+exception for common desktop platforms.
 
 Pros:
 
@@ -2316,8 +2312,7 @@ but lets irrelevant soft facts lower a candidate's rank.
 
 Ranking:
 universal inspection plus relevance-gated scoring beats activated-only inspection because discovery should not
-depend on
-already knowing the risk.
+depend on already knowing the risk.
 Activated-only inspection beats scoring every domain because relevance still matters more than rubric uniformity.
 
 ### Decision 13: vet-report timing and reuse

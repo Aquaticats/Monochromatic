@@ -34,8 +34,7 @@ not by the place:
 `environment_value` answers with the first match it meets.
 So the four places that hand an environment to a landing,
 an add,
-a ladder snapshot and a removal's clean check
-put the caller's entries before the process's own,
+a ladder snapshot and a removal's clean check put the caller's entries before the process's own,
 where they appended them after it until `c1a3b33db5`
 and the process's own value won.
 
@@ -76,8 +75,7 @@ but an option that hands the work variables needs it.
 
 `delete_subvolume_of_with`
 and `remove_the_worktree_of`
-and `the_service_git`
-take the `&GitContext` their caller runs every other Git child in,
+and `the_service_git` take the `&GitContext` their caller runs every other Git child in,
 and `the_service_git`'s own resolution of Git goes.
 
 ```rust
@@ -174,8 +172,7 @@ Pros:
 Cons:
 
 - the refusal is release code that behaves differently under `cfg!(test)`,
-  which this crate does once already (`invocation/git_version.rs`)
-  for the process-wide version ask,
+  which this crate does once already (`invocation/git_version.rs`) for the process-wide version ask,
   and calls a limit;
 - several callers catch a panic and turn it into a declined answer
   (`call_catching_panics`

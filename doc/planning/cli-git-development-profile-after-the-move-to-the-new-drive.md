@@ -6,18 +6,15 @@ Status:
 unapproved and not final.
 The owner answered questions 1 to 3 on 2026-11-28,
 before 16:39:08 -05:00,
-and the answers are recorded in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+and the answers are recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The wrapper's development profile and the cleanup service".
 Under those three answers the ranking gives form D,
 which is taken as this file's pick with the owner's veto open:
-`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside
-`[profile.dev] incremental = false`,
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
 which writes incremental data for this crate's own units and for no other crate,
 and it is unapproved and non-final until the owner says otherwise.
 This file decides nothing by itself:
-the setting form D names was changed on the branch that carries this file by
-`b6e5e5a3d0`,
+the setting form D names was changed on the branch that carries this file by `b6e5e5a3d0`,
 and the owner declares completion.
 
 Three same-vendor gate reads have read earlier versions of this file,
@@ -67,15 +64,13 @@ incremental = false
 ## The first screen
 
 The owner answered questions 1 to 3 on 2026-11-28,
-and the answers are recorded in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+and the answers are recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "The wrapper's development profile and the cleanup service":
 the two lines of 2026-11-13 stand,
 the six path crates do not count as the dependencies the words of 2026-11-04 name,
 and the compiler's own code generation unit count is not the change those words forbid.
 With those three answers the ranking in this file gives form D,
-`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside
-`[profile.dev] incremental = false`,
+`[profile.dev.package.monochromatic-git-policy-cli] incremental = true` beside `[profile.dev] incremental = false`,
 which writes incremental data for this crate's own units and for no other crate,
 and it is taken as the pick with the owner's veto open,
 unapproved and non-final until the owner says otherwise.
@@ -123,8 +118,7 @@ the scope's peak to 0.75 to 0.88 and anonymous memory to 0.63 to 0.72.
 What D costs:
 2,325 MiB of this crate's own incremental data in a round's one tree;
 a first library test build at 1.24 of the controls' wall
-(164.9 s against 136.1 and 129.7 s)
-and 1.07 of their processor time,
+(164.9 s against 136.1 and 129.7 s) and 1.07 of their processor time,
 both measured in an empty build folder;
 no wall difference on the first library build,
 whose controls sit 24.5% apart,
@@ -726,8 +720,7 @@ and naming the process from the kernel is what is still not read.
 
 The owner's answer of 2026-11-28
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The unit's cap")
-puts the guests' unit at three quarters of the machine's memory,
+"The unit's cap") puts the guests' unit at three quarters of the machine's memory,
 set on the running unit at 2026-11-28T05:45:26-05:00 as 49,664,753,664 bytes,
 and bounds guests alive at six.
 The same answer says what that leaves:
@@ -1723,8 +1716,7 @@ which is the third question.
 Both quotations are carried as standing rules for the wrapper's work by two later records,
 `doc/planning/git-policy-cli-full-tokio.md`
 (under "Standing rules that bind every step",
-last changed 2026-11-25T22:06:53-05:00)
-and `doc/research/wrapper-git-free-jobs-and-published-crates.md`
+last changed 2026-11-25T22:06:53-05:00) and `doc/research/wrapper-git-free-jobs-and-published-crates.md`
 (under "The owner's words that bind this research"),
 so the reading that the words bounded that planning pass alone
 is weaker than the records this file cited before made it look.

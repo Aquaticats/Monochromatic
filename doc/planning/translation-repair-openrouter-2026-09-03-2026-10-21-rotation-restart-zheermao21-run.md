@@ -97,8 +97,7 @@ each read with `rg` on the same phase lines):
 - Consolidation to `publish`:
   4.0 min against 4.0 min.
 - Inside the first phase,
-  the step the log words `read N characters without a model` (a local read of each photo)
-  took 98 s,
+  the step the log words `read N characters without a model` (a local read of each photo) took 98 s,
   120 s and 47 s for `photo1.webp`,
   `photo2.webp` and `photo3.webp` here,
   against 1.6 s,
@@ -211,16 +210,14 @@ Stop:
   `neuralwatt-meter.ts`) is:
   no day start,
   a blocked key,
-  or less left than
-  `NEURALWATT_SMALLEST_ESTIMATE_WH` (0.0011364 Wh at the tip,
+  or less left than `NEURALWATT_SMALLEST_ESTIMATE_WH` (0.0011364 Wh at the tip,
   the smallest first-bucket mean times the margin of 1).
   The lowest remaining read was 424.911 Wh,
   so the rule was never near.
 
 Energy and the meter:
 
-- The energy tally script on the log gives
-  247 settled calls and 44.7156 Wh measured.
+- The energy tally script on the log gives 247 settled calls and 44.7156 Wh measured.
   A second script,
   `meter-reconcile`,
   gives the same 247 calls and 44.7156 Wh,
@@ -253,8 +250,7 @@ Energy and the meter:
   from `zheermao19`);
   64 of 177 `deepseek-v4.1-flash` calls and 20 of 60 `glm-5.3-flash` calls in that bucket came in over their estimate.
 - `neuralwattWh` (what the meter reports as left of the 550 Wh day):
-  468.773 Wh at the first `METERS` line (05:21:51 UTC)
-  to 424.911 Wh at the last (06:01:35 UTC);
+  468.773 Wh at the first `METERS` line (05:21:51 UTC) to 424.911 Wh at the last (06:01:35 UTC);
   a fall of 43.862 Wh.
 - The 231 calls settled between those two lines sum to 43.490 Wh.
   The meter's `neuralwattAccountWh` (the account's own covered energy) rose from 81.226 Wh to 124.717 Wh,
@@ -353,8 +349,7 @@ Read against the `zheermao20` seat table (its read):
   which equal the `SEAT` figures.
   The other 6 are the picture reads:
   `rg` for `failed outright` finds 6 lines,
-  three each for
-  `gemma-4-26b-a4b-it` and `google.gemma-4-31b` (the Bedrock-only vision route,
+  three each for `gemma-4-26b-a4b-it` and `google.gemma-4-31b` (the Bedrock-only vision route,
   `credential refused this run (bedrock)`).
 - `gemma-4-26b-a4b-it` answers text calls through OpenRouter (`served by "DeepInfra"`)
   after the credential hold-out moved it,
@@ -382,8 +377,7 @@ Read against the `zheermao20` seat table (its read):
   Kimi is in the withheld list and was dropped from the benches on purpose,
   Qwen stays seated and no wet provider serves it ([the causes](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-causes.md),
   "Finding 10");
-  cause not yet traced (before that tracing)
-  (in `zheermao20` Kimi was `withheld=` and Qwen was not listed at all;
+  cause not yet traced (before that tracing) (in `zheermao20` Kimi was `withheld=` and Qwen was not listed at all;
   here Qwen is listed as `unserved=`).
 - The repair lane's re-seat line ends `unserved-checkers=hf:Qwen/Qwen3.8-27B`,
   23 lines,
@@ -400,8 +394,7 @@ and nothing threw.
   repair lane,
   05:53:10 UTC:
   `introduced-defect-probe: bench short of quorum, reachable 1 of 3; closing on 2 voices`,
-  then
-  `introduced-defect-probe round: 1/3 heard ... no quorum (1 of 2 needed)`,
+  then `introduced-defect-probe round: 1/3 heard ... no quorum (1 of 2 needed)`,
   then
   `a stage heard fewer than quorum (stage-quorum-unmet (introduced-defect-probe 1/3)), so the slice ships unchanged and is NOT cached`.
   Its cause is the Synthetic hold:
@@ -427,8 +420,7 @@ and nothing threw.
 
 Bedrock,
 Synthetic,
-Hyper and
-OpenRouter:
+Hyper and OpenRouter:
 
 - Bedrock:
   the key was still expired.

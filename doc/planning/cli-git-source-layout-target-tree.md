@@ -78,8 +78,7 @@ verbatim:
 - "Principle 2:
   every name of a dirent must be understandable to a monkey.
   If jargon is unavoidable,
-  the file's top doc
-  must explain everything,
+  the file's top doc must explain everything,
   in a way that would make any monkey understand."
 - "Principle 3:
   Who depends on who must be immediately visible from looking at the file structure."
@@ -87,8 +86,7 @@ verbatim:
 - "Layout + linting fixes are the biggest priority."
 - On crates:
   "We should not put everything in one crate."
-  and
-  "Crates obviously have to be reusable,
+  and "Crates obviously have to be reusable,
   otherwise there's no point.
   Also I refuse to believe C means splitting into fewer crates."
 - Where crates live:
@@ -123,8 +121,7 @@ verbatim:
 - 2026-11-07,
   where releases go:
   "deploy all releases on pnpr,
-  but only publish rc and stable releases on crates.io"
-  (versions ending `-alpha.N` or `-beta.N` go to pnpr only;
+  but only publish rc and stable releases on crates.io" (versions ending `-alpha.N` or `-beta.N` go to pnpr only;
   `-rc.N` and plain numbers go to pnpr and crates.io;
   owner's pick "Label decides").
 - 2026-11-07T02:44:49-05:00,
@@ -139,8 +136,7 @@ verbatim:
   - The test helpers:
     "Not yet."
   - The program's folders:
-    "One level of groups"
-    (one level of group folders in the program,
+    "One level of groups" (one level of group folders in the program,
     so a rule for how a group folder and its child folders relate is still needed from the owner).
   - Where the libraries live and what they are named:
     "Not yet."
@@ -167,8 +163,7 @@ verbatim:
     `dependent-version-bump-check`.
     The rest of `safe-file-saving`,
     `linux-file-and-disk-calls`,
-    `text-time-and-log-line-formats` and
-    `talking-to-the-systemd-user-manager` folds into the program.
+    `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` folds into the program.
   - How a library writes log lines:
     "tracing (Recommended)":
     libraries emit through the `tracing` crate;
@@ -235,16 +230,14 @@ verbatim:
   - Then,
     on the runtime:
     picked "Multi-thread,
-    sized to budget"
-    (worker count from the wrapper's existing budget for parallel work),
+    sized to budget" (worker count from the wrapper's existing budget for parallel work),
     and verbatim:
     "Full on tokio.
     Multi-thread."
     So the wrapper moves to tokio as a whole,
     not only for D-Bus and HTTPS;
     the migration plan is `doc/planning/git-policy-cli-full-tokio.md`,
-    and nothing is rewritten before the owner
-    has seen it.
+    and nothing is rewritten before the owner has seen it.
   - On the toolchain,
     verbatim:
     "Rust nightly should always be latest."
@@ -262,29 +255,24 @@ verbatim:
   "Each file and folder name says what its contents do;
   a word that fits any code (`native`,
   `core`,
-  `helpers`)
-  never stands alone:
+  `helpers`) never stands alone:
   `helpers_for_git_push`,
   not `helpers`.
   Package folders are exempt."
 - LYD:
   "Show who depends on whom in the tree:
-  every source folder inside a crate holds a `uses/` folder of links to the
-  folders its code uses."
+  every source folder inside a crate holds a `uses/` folder of links to the folders its code uses."
 - LYL:
   "Two source folders never use each other,
-  and the package's lint fails when a folder's `uses/` folder of links and
-  its code disagree."
+  and the package's lint fails when a folder's `uses/` folder of links and its code disagree."
 - LYC:
   "A crate lists the crates it uses in its `Cargo.toml` dependencies,
   never in a `uses/` folder;
-  cargo refuses loops
-  between crates."
+  cargo refuses loops between crates."
 - LYF:
   "Files inside one folder never use each other in a loop;
   the folder's top doc lists them in dependency order,
-  and
-  the package's lint fails any loop."
+  and the package's lint fails any loop."
 
 Decision records that bear on it:
 
@@ -297,11 +285,9 @@ Decision records that bear on it:
   `Cargo.lock` and `target` folder.
 - `.out-of-scope/cargo-workspace.md`:
   profiles belong to each package,
-  which is why a repository-wide Cargo workspace
-  is out of scope.
+  which is why a repository-wide Cargo workspace is out of scope.
 - Since 2026-11-05 the split crates were to be `publish = false` (`doc/planning/cli-git-source-layout.md`,
-  end of section
-  "Splitting into crates",
+  end of section "Splitting into crates",
   and `doc/planning/crates-io-footprint.md`).
   Superseded 2026-11-07:
   every release of every crate goes to pnpr,
@@ -316,8 +302,7 @@ with the planning doc's scanners copied unchanged into the scratch folder
 `refs.ts`,
 `crossings.ts`,
 `inside.ts`,
-`modules.ts`)
-plus three new ones for this proposal (`engine.ts` for the crate,
+`modules.ts`) plus three new ones for this proposal (`engine.ts` for the crate,
 folder and file graph,
 `testrefs.ts` for test references,
 `reexports.ts` for named re-exports).
@@ -350,16 +335,14 @@ folder and file graph,
   and the new key `target` that gives every production module its crate,
   folder and new file name.
 - File loops between files of one group:
-  17 loops touching 53 files (the planning doc said 27 and 79 before the
-  lint split).
+  17 loops touching 53 files (the planning doc said 27 and 79 before the lint split).
   Every one is listed with its edges in section "Loops between files,
   as they stand".
 
 ### Lint baseline
 
 The repository's installed `monochromatic-lint` does not know the two layout rules yet,
-so the linter was built from
-`package/linter/monochromatic-lint` on `main` into the scratch folder
+so the linter was built from `package/linter/monochromatic-lint` on `main` into the scratch folder
 (`mise run //package/linter/monochromatic-lint:build:debug` with `CARGO_TARGET_DIR` set there),
 and run on the wrapper with a throwaway configuration that switches both rules on
 (`package/git-policy/cli/**/*.rs`,
@@ -380,14 +363,12 @@ severity error),
 
 A fact the owner may trip on:
 the linter's README shows the file-list marker split over two lines,
-but the rule reads
-the exact single line `Files in this folder, each using only files listed before it:`
+but the rule reads the exact single line `Files in this folder, each using only files listed before it:`
 (`package/linter/monochromatic-lint/src/layout_top_doc.rs`,
 `LIST_MARKER`).
 Measured on a throwaway crate (scratch folder `rootcheck/`):
 the two-line form reports "no file list",
-the one-line form
-passes.
+the one-line form passes.
 The same experiment shows a crate root `lib.rs` that holds only `pub mod x;` lines needs no `uses/` folder,
 and adding `pub use x::Thing;` to it makes the root use `x` and demands `src/uses/x`.
 So every `lib.rs` in the target tree holds only `mod` lines and its top doc,
@@ -538,8 +519,7 @@ several fail MKY alone today (names to revisit are listed in the section "One le
 
 ### What the scan found, and the named changes it needs
 
-Placing the files and changing nothing else gave
-one loop between crates,
+Placing the files and changing nothing else gave one loop between crates,
 four uses of a program file by a library file
 (`blocking_job` and `lazy_runtime` use `panic_notice`,
 `scratch_location` uses `wrapper_names_old_and_new`,
@@ -564,8 +544,7 @@ The seventh change is for a loop the engine cannot count.
 - `lfs_output_mask` moves whole to the text library as a Git-free file
   (and is renamed,
   for example `hiding_the_password_in_web_addresses_in_text`,
-  because the name says `lfs`)
-  (it is a masker of the user and password part of a URL inside text;
+  because the name says `lfs`) (it is a masker of the user and password part of a URL inside text;
   only its doc comments say `git-lfs`,
   which is reworded).
   `diagnostic_log` uses it,
@@ -655,8 +634,7 @@ Measured on `aba76005c3`,
 `main`'s tip when this round began,
 with the crate already formatted by the root `rustfmt.toml`
 (`57bf0918fc`,
-merged `00b6a940b4`)
-and the two layout rules already on
+merged `00b6a940b4`) and the two layout rules already on
 (`44e8ef805e`,
 merged `a1b9b1e850`).
 The scan was run on that commit and run again on the same tree merged with `fcdbdf72de`
@@ -1033,8 +1011,7 @@ because none of the jobs they hold existed on 2026-11-07:
   and the gate before a Git command.
 - `the_root_start_probe`:
   the nine probe arms,
-  their private namespace and the record under
-  `/run`.
+  their private namespace and the record under `/run`.
 - `making_a_clone_of_a_worktree_with_zfs`:
   the execution half of the ZFS add route,
   from the claimed slot to a verified fill.
@@ -1119,8 +1096,7 @@ because a later split took its contents:
 `stale_ref_lock_nested_numbers`,
 `standards_review_append`,
 `what_a_command_hands_back`,
-`worktree_command_facts` and
-`worktree_copy_git_steps`.
+`worktree_command_facts` and `worktree_copy_git_steps`.
 Five of them named a change the move order still asks for
 (`command_options_types`,
 `current_step_record`,
@@ -1155,8 +1131,7 @@ offered here for the veto round and decided by no one.
 - The four largest program folders stay larger than the file lists they will carry:
   `the_commit_command` (76 files),
   `landing_commits` (64),
-  `making_a_worktree_quickly` (61) and
-  `merging_without_touching_your_files` (42).
+  `making_a_worktree_quickly` (61) and `merging_without_touching_your_files` (42).
   The plan already says a large folder gets folders inside it the same way,
   and these four are the first to reach for it.
 - Measured under this placement,
@@ -1178,8 +1153,7 @@ offered here for the veto round and decided by no one.
   `fix-packages-after-copying-a-folder` 20,
   `parallel-work-within-a-budget` 5,
   `safe-file-saving` 3,
-  `text-time-and-log-line-formats` 3 and
-  `linux-file-and-disk-calls` 1.
+  `text-time-and-log-line-formats` 3 and `linux-file-and-disk-calls` 1.
   The plan's seven stand-alone changes answer most of them;
   the ones the plan does not name are new,
   and they are the watcher's and the service's own records:
@@ -1226,8 +1200,7 @@ and every moved item's own uses are cut out of its source and charged to its new
 
 The redo added one check to a copy of `engine.ts` (`scan/engine5.ts`).
 The redo's scratch folder is `~/temp/agent/wrapper-redo/` (the first draft's is `~/temp/agent/wrapper-target-tree/`);
-the chain that produces every number and table here is
-`spec/survivors.txt` (the eight),
+the chain that produces every number and table here is `spec/survivors.txt` (the eight),
 `spec/overrides.txt` (files moved between crates),
 `spec/changes.txt` and `spec/edges.txt` (the named changes),
 `mkspec5.py` (writes `spec/spec5.txt`),
@@ -1426,8 +1399,7 @@ the folder names are in section "Inside each crate"):
   Git's lock files.
   Folds,
   except three Git-free files (which processes hold a file open,
-  and process numbers inside nested containers)
-  that go to `starting-and-watching-programs`.
+  and process numbers inside nested containers) that go to `starting-and-watching-programs`.
 - `typed-command-reader`:
   reads Git command lines.
   Folds.
@@ -1649,8 +1621,7 @@ and ends a program that shows no sign of work."
   and the new `current_step_record`.
 - Joins:
   `index_lock_holders` and `index_lock_holder_parsers` (which processes hold a file open,
-  renamed
-  `programs_holding_a_file_open` and `reading_the_output_of_a_holder_scan`),
+  renamed `programs_holding_a_file_open` and `reading_the_output_of_a_holder_scan`),
   `stale_ref_lock_nested_numbers` (process numbers inside nested containers),
   and the new `how_a_child_program_ended`,
   which receives `ChildOutcome` and `outcome_of` from `forwarding`.
@@ -1676,11 +1647,9 @@ and ends a program that shows no sign of work."
   319);
   the program's `child_class` builds the terms.
   The default ceiling of `output_watched` (`OBJECT_STEP_CEILING`,
-  line 35 and 361) and the subject text
-  `git cat-file --batch` (line 303) are passed in.
+  line 35 and 361) and the subject text `git cat-file --batch` (line 303) are passed in.
   The environment variable names (`CLI_GIT_WAIT_NOTICE_SECONDS`,
-  `CLI_GIT_CHILD_WAIT_SECONDS`) and the program name in
-  thread names,
+  `CLI_GIT_CHILD_WAIT_SECONDS`) and the program name in thread names,
   the anonymous file name and notices become values the caller passes in.
   The after-stop lock sweep is already handed in by the draft's "After-stop action".
 - Tests:
@@ -1746,8 +1715,7 @@ first paragraph:
 "Repairs the installed packages of a copied folder
 (linked `node_modules`,
 Cargo build state,
-toolchain launchers)
-so they work at the new location."
+toolchain launchers) so they work at the new location."
 
 - API:
   `package_repair_cargo_workspaces` runs `git ls-files -z -- *Cargo.toml` (lines 132 to 138),
@@ -2133,8 +2101,7 @@ The wrapper's `target` is 1.4 GB today,
 and each package is its own workspace,
 so dependencies such as `serde_json` compile once per package unless the packages share one `CARGO_TARGET_DIR`
 (open point "One shared build folder").
-File-enforcer's manifests globs (`package/*/*/Cargo.toml`) already cover new packages
-two folders deep,
+File-enforcer's manifests globs (`package/*/*/Cargo.toml`) already cover new packages two folders deep,
 so the lints and workspace blocks arrive without a new entry.
 The exact-pin cascade (a bump at the bottom edits every dependent `Cargo.toml` and lockfile)
 now reaches the program and a few libraries instead of dozens of manifests.
@@ -2332,15 +2299,13 @@ or nothing published fits so the library stays.
   `worktree_add_plan_path_questions`),
   random names in a layout (`random_id`,
   131 lines;
-  `uuid` with `v4` is the published candidate)
-  and recovery file helpers.
+  `uuid` with `v4` is the published candidate) and recovery file helpers.
   Where the remainder belongs:
   the program,
   in the folder that keeps the name `saving_files_so_a_crash_leaves_no_half_file`;
   it shrinks again when the 38 callers become asynchronous (tokio step T11).
   The tier-one evidence of the table (siblings that write,
-  sync and replace files)
-  no longer argues for a crate of ours,
+  sync and replace files) no longer argues for a crate of ours,
   because the siblings can use the same published calls.
 - `linux-file-and-disk-calls`:
   a crate does part (the syscall layer),
@@ -2386,8 +2351,7 @@ or nothing published fits so the library stays.
   so the library stays,
   smaller where `rustix` and tokio take over.
   Evidence:
-  no inactivity-based watcher on the first page of 274 results of "run command inactivity timeout"
-  (page one;
+  no inactivity-based watcher on the first page of 274 results of "run command inactivity timeout" (page one;
   `command_timeout` 0.1.3 is a tokio command timeout by elapsed time,
   which the owner ruled out as a reason to end a child),
   the study screened `process-wrap` and `wait-timeout` by description and read the source of `kill_tree`,
@@ -2479,8 +2443,7 @@ or nothing published fits so the library stays.
   no library),
   `json_record` (347,
   its ordered object writer and the safe-integer rules,
-  readers not compared)
-  and `js_text` (121,
+  readers not compared) and `js_text` (121,
   its readers not compared).
   Where the remainder belongs:
   the program.
@@ -2509,8 +2472,7 @@ or nothing published fits so the library stays.
   So no crate of ours is needed,
   and the few lines of call and deadline belong in the program,
   in the folder that starts the commit service's unit.
-  The tier-two evidence of the table (a sibling that starts a unit by `systemd-run`)
-  is moot,
+  The tier-two evidence of the table (a sibling that starts a unit by `systemd-run`) is moot,
   because the sibling uses `zbus` itself.
 - `fix-packages-after-copying-a-folder`:
   nothing published fits,
@@ -2583,8 +2545,7 @@ not a proposal to decide:
   `shell_quote` (2 files),
   `json_record` (`quote`,
   `MAX_SAFE_INTEGER`,
-  2 files)
-  and `private_storage::copy_file_exclusive` (1 file).
+  2 files) and `private_storage::copy_file_exclusive` (1 file).
   Each has a published or standard-library form
   (`tracing` or the `log` facade for the lines,
   `str::trim` and `str::parse` once the readers are compared,
@@ -2680,8 +2641,7 @@ the section "The rule the owner must word" gives the options.
   - `waits_logs_names_and_checksums_used_everywhere/` (a group folder):
     How long the program waits for a Git step,
     the log lines and journal entries it writes,
-    the names of
-    this release,
+    the names of this release,
     checksums,
     and the other small things every other entry may use.
     Child folders:
@@ -2700,8 +2660,7 @@ the section "The rule the owner must word" gives the options.
   - `reading_what_git_saved_on_disk/` (a group folder):
     Git keeps commits and settings as files in the hidden `.git` folder;
     this reads them directly,
-    which is
-    faster than starting Git.
+    which is faster than starting Git.
     Child folders:
     `finding_the_git_folders`,
     `reading_and_writing_the_index_file_of_git`,
@@ -2716,8 +2675,7 @@ the section "The rule the owner must word" gives the options.
     This wrapper only pretends to be `git`;
     this finds the real one,
     starts it,
-    and answers some questions
-    without starting it.
+    and answers some questions without starting it.
     Child folders:
     `answering_questions_without_starting_git`,
     `clearing_leftover_reference_locks`,
@@ -2752,8 +2710,7 @@ the section "The rule the owner must word" gives the options.
     `waits_logs_names_and_checksums_used_everywhere`.
   - `what_the_wrapper_and_the_commit_helper_say_to_each_other/` (a group folder):
     The messages,
-    log lines and saved "still to do" notes that pass between a command and the background
-    commit helper.
+    log lines and saved "still to do" notes that pass between a command and the background commit helper.
     Child folders:
     `log_lines_of_the_commit_service`,
     `messages_between_the_wrapper_and_the_commit_service`,
@@ -2774,8 +2731,7 @@ the section "The rule the owner must word" gives the options.
     `waits_logs_names_and_checksums_used_everywhere`.
   - `names_kept_from_the_earlier_release/` (a group folder):
     Moves files kept under the old program name to the new name,
-    and checks whether the old commit helper
-    still runs.
+    and checks whether the old commit helper still runs.
     Child folders:
     `moving_kept_files_to_the_new_names`,
     `telling_whether_an_earlier_commit_service_still_runs`.
@@ -2785,8 +2741,7 @@ the section "The rule the owner must word" gives the options.
   - `reading_what_a_commit_would_save/` (a group folder):
     Loads each file a commit would save,
     scans it for forbidden strings,
-    and writes corrected files into the
-    private index.
+    and writes corrected files into the private index.
     Child folders:
     `putting_corrected_files_into_the_private_index`,
     `reading_the_bytes_a_commit_would_save`,
@@ -2798,8 +2753,7 @@ the section "The rule the owner must word" gives the options.
     `your_settings_for_this_wrapper`.
   - `reviewing_landed_commits_against_standards/` (one folder,
     no group folder):
-    Reviews landed commits against the written standards with one HTTPS call and keeps the log of the
-    answers.
+    Reviews landed commits against the written standards with one HTTPS call and keeps the log of the answers.
     `uses/` links of the entry:
     `running_the_real_git_program`,
     `waits_logs_names_and_checksums_used_everywhere`,
@@ -2817,8 +2771,7 @@ the section "The rule the owner must word" gives the options.
   - `waiting_your_turn_to_change_git_files/` (a group folder):
     Git puts a lock file beside a file it changes;
     this waits for those,
-    holds the one the commit helper
-    needs,
+    holds the one the commit helper needs,
     and finds who holds one.
     Child folders:
     `finding_who_holds_a_lock_file`,
@@ -2832,8 +2785,7 @@ the section "The rule the owner must word" gives the options.
     When two people changed the same file,
     this merges the text,
     tries again word by word,
-    and finishes a
-    merge a dead process left half done.
+    and finishes a merge a dead process left half done.
     Child folders:
     `merging_text_by_line_and_by_word`,
     `recovering_a_merge_that_was_cut_short`,
@@ -2847,16 +2799,14 @@ the section "The rule the owner must word" gives the options.
   - `converting_the_main_checkout/` (one folder,
     no group folder):
     btrfs is a kind of disk that can copy a whole folder instantly;
-    this converts the main project folder so
-    it can be copied that way.
+    this converts the main project folder so it can be copied that way.
     `uses/` links of the entry:
     `names_kept_from_the_earlier_release`,
     `running_the_real_git_program`,
     `waits_logs_names_and_checksums_used_everywhere`.
   - `a_hidden_copy_of_git_data_for_preparing_commits/` (a group folder):
     Prepares a commit in a hidden second Git folder,
-    and re-applies prepared changes onto commits that
-    landed meanwhile.
+    and re-applies prepared changes onto commits that landed meanwhile.
     Child folders:
     `replaying_changes_onto_new_commits`,
     `the_hidden_second_git_folder`.
@@ -2894,8 +2844,7 @@ the section "The rule the owner must word" gives the options.
     `your_settings_for_this_wrapper`.
   - `running_every_check_in_order/` (a group folder):
     Runs every check one after another for a commit or a push,
-    including the version bump check and the
-    Markdown fixer.
+    including the version bump check and the Markdown fixer.
     Child folders:
     `checking_version_bumps_in_a_commit`,
     `fixing_markdown_in_process`,
@@ -2929,8 +2878,7 @@ the section "The rule the owner must word" gives the options.
   - `pushing_after_a_commit_and_pushing_by_hand/` (a group folder):
     The push the wrapper makes after each commit,
     the push you type,
-    and what happens when someone else
-    pushed first.
+    and what happens when someone else pushed first.
     Child folders:
     `pushing_what_the_commit_service_saved`,
     `working_out_what_a_typed_push_would_send`.
@@ -2951,8 +2899,7 @@ the section "The rule the owner must word" gives the options.
     Makes,
     converts,
     cleans and removes the extra working folders ("worktrees") of one project,
-    copying the
-    files Git ignores.
+    copying the files Git ignores.
     Child folders:
     `converting_a_linked_worktree`,
     `copying_ignored_files_around_one_git_command`,
@@ -2989,8 +2936,7 @@ the section "The rule the owner must word" gives the options.
     The background helper itself:
     lands commits in batches,
     pushes them and tidies up,
-    and finishes what an
-    earlier helper left open.
+    and finishes what an earlier helper left open.
     Child folders:
     `after_commit_work_of_the_service`,
     `finishing_what_an_earlier_commit_service_left_open`,
@@ -3039,8 +2985,7 @@ the section "The rule the owner must word" gives the options.
     The first stop of every command:
     reads what was typed,
     then hands it to the real Git,
-    runs one of the
-    others,
+    runs one of the others,
     or refuses and says why.
     `uses/` links of the entry:
     `asking_the_commit_service_to_save_a_commit`,
@@ -3164,8 +3109,7 @@ so what each lint would check is measured where the installed linter already dec
   a `uses/` folder with one link per other entry that any of its children uses.
   Draft wording:
   "A group folder holds only folders,
-  its top doc and a `uses/` folder with one link per other group or one-folder entry
-  its children use.
+  its top doc and a `uses/` folder with one link per other group or one-folder entry its children use.
   The lint fails when the group's links and its children's code disagree."
   - Pros:
     principle 3 is answered at two scales:
@@ -3259,8 +3203,7 @@ Note 2026-11-26:
 the folder list below is the 2026-11-07 proposal,
 74 program folders and 14 library folders,
 and it is superseded by section "Rescan of main after the reformat (2026-11-26)",
-which places today's files in 110 program folders and 13 library folders and names the 32 folders
-today's tree adds.
+which places today's files in 110 program folders and 13 library folders and names the 32 folders today's tree adds.
 The file-by-file list that follows the table is in the companion file,
 regenerated from that placement.
 Kept as the record of the proposal the owner has not answered yet.
@@ -3269,8 +3212,7 @@ Kept as the record of the proposal the owner has not answered yet.
   listed in dependency order in the top doc of `lib.rs`.
   Its folder name from the table is only a label and appears nowhere on disk.
 - A crate with several folders holds one folder per label below,
-  each with a `mod.rs` that lists its files in
-  dependency order,
+  each with a `mod.rs` that lists its files in dependency order,
   and a `uses/` folder of links to the folders of the same crate it uses.
   A crate root `lib.rs` holds only `mod` lines.
 - Superseded 2026-11-07T10:43:12-05:00:
@@ -4100,8 +4042,7 @@ Kept as the record of the proposal the owner has not answered yet.
   the new top doc is written without it (section "The crate split").
 - File names:
   279 of the 590 placed files get a new name (the `target` table of the group map),
-  the rest keep theirs because
-  the name already says what the file does.
+  the rest keep theirs because the name already says what the file does.
   Ten files are new (section "Changes the tree needs before files can move").
   The old folder `mod.rs` files and the old `lib.rs` are replaced by the new index files.
 - Sidecar tests follow their subject:
@@ -4113,8 +4054,7 @@ Kept as the record of the proposal the owner has not answered yet.
   reference lock,
   btrfs subvolume,
   LFS,
-  D-Bus) stays in the
-  name where it is Git's or Linux's own word and is explained in that file's top doc,
+  D-Bus) stays in the name where it is Git's or Linux's own word and is explained in that file's top doc,
   as MKY requires.
 
 ## Changes the tree needs before files can move
@@ -4141,8 +4081,7 @@ Four other moves came in sideways
 (`StopCause` into `push/stop_cause_and_words.rs`,
 `trash_location_is_ignored` into `worktree/worktree_trash_ignore_rule.rs`,
 `IndexPaths` into `landing/service_land_follow_index_reset.rs`
-and `CONFLICT_PHRASE` into `push/push_retry_failure.rs`)
-changed the loops' shapes without closing any.
+and `CONFLICT_PHRASE` into `push/push_retry_failure.rs`) changed the loops' shapes without closing any.
 
 The file loops stand at 67,
 touching 281 files over 560 uses;
@@ -4216,8 +4155,7 @@ that wording is kept.
   `foundation/private_storage_replacing_a_record.rs` uses `foundation/private_storage.rs` (the child module).
   Break:
   `private_storage_replacing_a_record` is declared in `mod.rs` instead of by `#[path]`,
-  and
-  `AFTER_THE_STAGING_FILE_IS_WRITTEN` moves into it.
+  and `AFTER_THE_STAGING_FILE_IS_WRITTEN` moves into it.
   Note of 2026-11-27T05:10-05:00,
   from round 3's `foundation/` branch
   (`refactor/git-policy-cli-break-wrapper-file-loops-in-foundation`):
@@ -4227,11 +4165,9 @@ that wording is kept.
   because `write_then_publish` there reads it too:
   a hook moved into the child would be a use from the parent to the child,
   and the loop would stand where it was.
-  What closed it is the declaration in `mod.rs` together with the deletion of the
-  re-export,
+  What closed it is the declaration in `mod.rs` together with the deletion of the re-export,
   which was the parent's own use of the child,
-  and the eleven callers outside the folder now name
-  `crate::private_storage_replacing_a_record` themselves.
+  and the eleven callers outside the folder now name `crate::private_storage_replacing_a_record` themselves.
 
 - Loop of 2,
   `invocation/typed_network_command_relay`:
@@ -4435,8 +4371,7 @@ that wording is kept.
   `policy/direct_fix_install_attributes_reading.rs` uses `policy/direct_fix_install_attributes.rs` (the child module).
   Break:
   `direct_fix_install_attributes_reading` is declared in `mod.rs` instead of by `#[path]`,
-  and
-  `ATTRIBUTE_ATTEMPTS` moves into it.
+  and `ATTRIBUTE_ATTEMPTS` moves into it.
 
 - Loop of 2,
   `process`:
@@ -4467,11 +4402,9 @@ that wording is kept.
   `push/stacked_merge_push.rs` uses `push/push_stacking.rs` (`STACKED_PUSH_MARKER`,
   `run_stacked_push`).
   Break:
-  the wiring that hands
-  `gated_merge_push` to the stack moves from `push_stacking` to its caller,
+  the wiring that hands `gated_merge_push` to the stack moves from `push_stacking` to its caller,
   which imports both files,
-  so
-  `push_stacking` stops naming `stacked_merge_push`.
+  so `push_stacking` stops naming `stacked_merge_push`.
 
 - Loop of 2,
   `service`:
@@ -4549,8 +4482,7 @@ that wording is kept.
   `worktree/worktree_ladder_finish_clones.rs` uses `worktree/worktree_ladder_finish.rs` (the child module).
   Break:
   `worktree_ladder_finish_clones` is declared in `mod.rs` instead of by `#[path]`,
-  and
-  `checkout_like_git_with` moves into it.
+  and `checkout_like_git_with` moves into it.
 
 - Loop of 2,
   `worktree`:
@@ -4673,8 +4605,7 @@ that wording is kept.
   `conflict/discarded_prune.rs` (`Limits`,
   `list_stamped_below`).
   Break:
-  a new file
-  `where_discarded_copies_live` receives `SAVED_DIRECTORY`,
+  a new file `where_discarded_copies_live` receives `SAVED_DIRECTORY`,
   `Limits`,
   `Problem` and `list_stamped_below`,
   so the prune pass and the report use it instead of each other.
@@ -4703,8 +4634,7 @@ that wording is kept.
   `foundation/diagnostic_log.rs` uses `foundation/diagnostic_lines_off_the_calling_thread.rs` (`write`).
   `foundation/lines_written_by_a_thread.rs` uses `foundation/diagnostic_log.rs` (`debug`).
   Break:
-  the one
-  `debug` line `lines_written_by_a_thread` prints moves into `diagnostic_lines_off_the_calling_thread`,
+  the one `debug` line `lines_written_by_a_thread` prints moves into `diagnostic_lines_off_the_calling_thread`,
   which already holds that file's other queue operations.
   Note of 2026-11-27T05:12-05:00,
   from round 3's `foundation/` branch
@@ -4715,12 +4645,9 @@ that wording is kept.
   the moved line calls `diagnostic_log::debug`,
   so `diagnostic_lines_off_the_calling_thread` comes to use `diagnostic_log`,
   which already uses its `write`,
-  and the linter answers that both files sit inside one tolerated loop with no
-  line recording the use,
-  that `lines_written_by_a_thread` now uses
-  `diagnostic_lines_off_the_calling_thread` the same way,
-  and that the line
-  `file-uses src/native/foundation lines_written_by_a_thread.rs -> diagnostic_log.rs`
+  and the linter answers that both files sit inside one tolerated loop with no line recording the use,
+  that `lines_written_by_a_thread` now uses `diagnostic_lines_off_the_calling_thread` the same way,
+  and that the line `file-uses src/native/foundation lines_written_by_a_thread.rs -> diagnostic_log.rs`
   tolerates nothing any more.
   A loop of two replaces the loop of three,
   and a round must choose one of three moves to close it:
@@ -4730,14 +4657,12 @@ that wording is kept.
   `diagnostic_log::write_line` saying the notice after the hand-over,
   which changes a signature of the door and leaves the notice unsaid for the two callers
   that hand a line in without the door;
-  the queue records that a reader just stopped and the door takes the record after each
-  write,
+  the queue records that a reader just stopped and the door takes the record after each write,
   which changes no signature and defers the notice the same way;
   or the words move below the queue,
   with `verbose_enabled`,
   `warnings_suppressed`,
-  `diagnostic_line` and the per-thread memory of the lines written moving into a file of
-  their own,
+  `diagnostic_line` and the per-thread memory of the lines written moving into a file of their own,
   `diagnostic_lines_off_the_calling_thread` saying the notice through its own `write`,
   and `diagnostic_log` keeping only the door over those words,
   which keeps the behaviour and cuts the door's file in two.
@@ -4766,8 +4691,7 @@ that wording is kept.
   that shape let a caller whose answer was already stopped win the saying,
   lost a second notice for a reader a control replaced,
   and read the queue's reader state in release code);
-  `foundation/diagnostic_log.rs` keeps `debug` and `warn` and re-exports the three published
-  names,
+  `foundation/diagnostic_log.rs` keeps `debug` and `warn` and re-exports the three published names,
   so a consumer's path still resolves.
   No signature changed,
   and the notice keeps its words,
@@ -4811,8 +4735,7 @@ that wording is kept.
   `say_settled_batch_record_cannot_be_read`).
   Break:
   `kept_reference` moves from `held_commit_settle` into `held_commit_settle_move`,
-  and
-  `record_of`,
+  and `record_of`,
   `settle_a_recorded_hold` and `say_settled_batch_record_cannot_be_read` move into `service_land_finish`.
 
 - Loop of 3,
@@ -4871,8 +4794,7 @@ that wording is kept.
   `unique_refs`,
   `uploads_nothing`).
   Break:
-  a new file
-  `the_upload_plan_itself` receives `UploadPlan`,
+  a new file `the_upload_plan_itself` receives `UploadPlan`,
   `Source`,
   `Destinations` and the pure plan readers,
   so the arguments,
@@ -4902,8 +4824,7 @@ that wording is kept.
   Break:
   `Conflict`,
   `GitReply` and `GitRunner` move into `merge_second_pass_git_lines`,
-  and
-  `Merged` moves into `merge_second_pass_report`.
+  and `Merged` moves into `merge_second_pass_report`.
 
 - Loop of 3,
   `policy`:
@@ -4923,8 +4844,7 @@ that wording is kept.
   `policy/direct_fix_install_judging.rs` uses `policy/direct_fix_install.rs` (`Prepared`).
   `policy/direct_fix_install_messages.rs` uses `policy/direct_fix_install.rs` (`Prepared`).
   Break:
-  a new file
-  `what_a_direct_fix_prepares` receives `Prepared`,
+  a new file `what_a_direct_fix_prepares` receives `Prepared`,
   which the install,
   the judging and the messages all name.
 
@@ -4941,8 +4861,7 @@ that wording is kept.
   `process/signal_report.rs` uses `process/signal_relay.rs` (`is_process_sender`).
   Break:
   `RELAY_FD` moves into `signal_relay_descriptor`,
-  and
-  `is_process_sender` moves into `signal_report`.
+  and `is_process_sender` moves into `signal_report`.
 
 - Loop of 3,
   `push`:
@@ -4958,8 +4877,7 @@ that wording is kept.
   `range_error`,
   `run_git_bytes`).
   Break:
-  a new file
-  `what_a_push_would_update` receives `PushUpdate`,
+  a new file `what_a_push_would_update` receives `PushUpdate`,
   `ManualPushRangeError`,
   `range_error`,
   `lines_of` and `run_git_bytes`,
@@ -5004,8 +4922,7 @@ that wording is kept.
   `SweepContext`);
   `worktree_clone_mount_handler/sweep_one_clone_answers.rs` (`receipt_of`).
   Break:
-  a new file
-  `the_sweep_context_and_what_it_outcomes` receives `CloneOutcome`,
+  a new file `the_sweep_context_and_what_it_outcomes` receives `CloneOutcome`,
   `RECEIPT_STEP` and `SweepContext`,
   which the sweep and both answer files name.
 
@@ -5023,8 +4940,7 @@ that wording is kept.
   `worktree_clone_removal_proof_and_plan/removal_settle_step.rs` uses
   `worktree_clone_removal_proof_and_plan/removal_completion.rs` (`RemovalCompletion`).
   Break:
-  a new file
-  `what_a_removal_completes` receives `RemovalCompletion`,
+  a new file `what_a_removal_completes` receives `RemovalCompletion`,
   which the completion,
   the origin step and the settle step all name.
 
@@ -5072,8 +4988,7 @@ that wording is kept.
   `entries_oldest_first`,
   `id_of_entry`).
   Break:
-  a new file
-  `the_record_of_one_work_item` receives `WorkItem`,
+  a new file `the_record_of_one_work_item` receives `WorkItem`,
   `WorkKind` and the six state constants,
   so the queue,
   the holding pass and the id listing use it.
@@ -5097,8 +5012,7 @@ that wording is kept.
   `policy/policy_linked_worktree_nested_repositories.rs` uses `policy/policy_checks.rs` (`clean`,
   `rejected`).
   Break:
-  a new file
-  `the_answers_a_policy_gives` receives `clean`,
+  a new file `the_answers_a_policy_gives` receives `clean`,
   `fact_unavailable` and `rejected`,
   which the three policies share.
 
@@ -5116,10 +5030,8 @@ that wording is kept.
   `repair/package_repair_prewarm_job_filling.rs` uses `repair/package_repair_cargo.rs` (`locked_clean_arguments`,
   `manual_command`).
   Break:
-  the three
-  `#[path]` children are declared in `mod.rs`,
-  and
-  `locked_clean_arguments` and `manual_command` move into a new file `the_commands_a_repair_prints`.
+  the three `#[path]` children are declared in `mod.rs`,
+  and `locked_clean_arguments` and `manual_command` move into a new file `the_commands_a_repair_prints`.
 
 - Loop of 4,
   `repair`:
@@ -5135,10 +5047,8 @@ that wording is kept.
   `repair/package_repair_toolchain_install.rs` uses `repair/package_repair_toolchain_copy_removal.rs` (the child
   module).
   Break:
-  the
-  `#[path]` children are declared in `mod.rs`,
-  and
-  `MANUAL_COMMAND` moves into a new file `the_commands_a_repair_prints`,
+  the `#[path]` children are declared in `mod.rs`,
+  and `MANUAL_COMMAND` moves into a new file `the_commands_a_repair_prints`,
   which the notice and the toolchain repair both use.
 
 - Loop of 4,
@@ -5160,8 +5070,7 @@ that wording is kept.
   `shadow/shadow_pool_member.rs` (`refusal`).
   `shadow/shadow_pool_member.rs` uses `shadow/shadow_create.rs` (`ShadowTemplate`).
   Break:
-  a new file
-  `the_template_a_shadow_is_drawn_from` receives `ShadowTemplate` and `create_shadow_template`,
+  a new file `the_template_a_shadow_is_drawn_from` receives `ShadowTemplate` and `create_shadow_template`,
   so the pool,
   the drawn shadow and the pool member use it instead of the create file.
 
@@ -5202,8 +5111,7 @@ that wording is kept.
   `OptionErrorKind`,
   `OptionValue`).
   Break:
-  a new file
-  `command_options_types` receives `Occurrence`,
+  a new file `command_options_types` receives `Occurrence`,
   `OptionError`,
   `OptionErrorKind`,
   `OptionSpec`,
@@ -5247,12 +5155,10 @@ that wording is kept.
   `lock/stopped_git_locks.rs` uses `lock/stale_ref_lock_judge.rs` (`Judge`);
   `lock/stale_ref_locks.rs` (`clear_stale_ref_locks`).
   Break:
-  a new file
-  `stale_ref_lock_names` receives `LOCK_SUFFIX`,
+  a new file `stale_ref_lock_names` receives `LOCK_SUFFIX`,
   `PID_LOCK_SUFFIX`,
   `pid_named_by` and `pid_file_beside`,
-  and
-  `Verdict` moves into `stale_ref_lock_found`,
+  and `Verdict` moves into `stale_ref_lock_found`,
   as the 2026-11-07 plan already said.
 
 - Loop of 7,
@@ -5290,8 +5196,7 @@ that wording is kept.
   `landing/service_work_items_side_by_side.rs` uses `landing/service_round.rs` (`REPOSITORY_MEMORY`).
   Break:
   `REPOSITORY_MEMORY` moves into a new file `the_memory_one_round_keeps`,
-  and the
-  `#[path]` child `service_work_drains_awaiting` is declared in `mod.rs`.
+  and the `#[path]` child `service_work_drains_awaiting` is declared in `mod.rs`.
 
 - Loop of 7,
   `repo_read`:
@@ -5319,8 +5224,7 @@ that wording is kept.
   `repo_read/repository_facts_untracked_files.rs` uses `repo_read/repository_facts.rs` (`GitFacts`);
   `repo_read/repository_facts_ignored_files.rs` (`tree_paths`).
   Break:
-  a new file
-  `the_facts_a_repository_reads` receives `GitFacts` and `RepositoryFacts`,
+  a new file `the_facts_a_repository_reads` receives `GitFacts` and `RepositoryFacts`,
   which the worktree entries,
   the staged entries and the selection passes all name.
 
@@ -5369,8 +5273,7 @@ that wording is kept.
   `it_had_said`,
   `waiting_for`).
   Break:
-  a new file
-  `the_words_a_service_message_repeats` receives `ClientFailure`,
+  a new file `the_words_a_service_message_repeats` receives `ClientFailure`,
   `Platform`,
   `WhatTheBranchShows`,
   `NOTHING_CHANGED`,
@@ -5469,8 +5372,7 @@ that wording is kept.
   `flooded`,
   `wait_line_words` and `WAIT_NOTE_PHRASE` move into `push_wait_until_done`;
   `StopCause` moves into `push_progress`;
-  and
-  `STOP_GRACE` and `Patience` are read from the files that define them.
+  and `STOP_GRACE` and `Patience` are read from the files that define them.
 
 - Loop of 10,
   `worktree`:
@@ -5524,8 +5426,7 @@ that wording is kept.
   `worktree/worktree_trash_own_manifest.rs` (`read`).
   Break:
   `trash_location_is_ignored` moves into `worktree_trash_ignore_rule`,
-  and a new file
-  `the_names_and_the_manifest_of_the_trash` receives `TRASH_PARENT`,
+  and a new file `the_names_and_the_manifest_of_the_trash` receives `TRASH_PARENT`,
   `TRASH_REFERENCE`,
   `MANIFEST_FILE_NAME`,
   `OwnManifest` and `PendingTrash`,
@@ -5600,8 +5501,7 @@ that wording is kept.
   `fnv_hex` moves into a new file `file_name_of_one_branch`;
   `PUSH_FAILED_NOTE` moves into `push_failure_notice`;
   `CONFLICT_PHRASE` moves into `auto_push_reconcile_awaiting`;
-  and
-  `PUSH_LOCK_PAUSE`,
+  and `PUSH_LOCK_PAUSE`,
   `PUSH_LOCK_RETRIES` and `TAG` move into a new file `the_words_a_push_repeats`.
 
 - Loop of 12,
@@ -5695,14 +5595,12 @@ that wording is kept.
   `over_kept`,
   `pool_folder`).
   Break:
-  a new file
-  `what_a_removal_is_asked_and_answers` receives `RemoveRequest`,
+  a new file `what_a_removal_is_asked_and_answers` receives `RemoveRequest`,
   `RemoveOutcome`,
   `TAG` and `finish`,
   which the around pass,
   the hand-over and the reports all name,
-  and
-  `POOL_FOLDER` and `DELETE_REFERENCE` move beside the snapshot-ahead files that read them.
+  and `POOL_FOLDER` and `DELETE_REFERENCE` move beside the snapshot-ahead files that read them.
 
 - Loop of 14,
   `landing`:
@@ -5808,15 +5706,13 @@ that wording is kept.
   `landing/service_index_lock.rs` (`IndexLock`);
   `landing/service_land_copy.rs` (`PrivateCopy`).
   Break:
-  a new file
-  `the_names_of_the_index_lock` receives `lock_path_of`,
+  a new file `the_names_of_the_index_lock` receives `lock_path_of`,
   `Announce`,
   `Announcer`,
   `LockFailure`,
   `notice_every` and `storage_failure`;
   `reclaim` moves from `service_index_placement` into `service_index_reclaim`;
-  and
-  `LandingState` and `on_the_landing_state` move into a new file `the_landing_state_one_task_carries`.
+  and `LandingState` and `on_the_landing_state` move into a new file `the_landing_state_one_task_carries`.
 
 - Loop of 14,
   `repo_read`:
@@ -5944,8 +5840,7 @@ that wording is kept.
   `parse_tree`).
   Break:
   `MetadataOutput` moves into `repo_read_query_request_answer_and_context`,
-  and
-  `enabled` moves into `repository_location_without_git`,
+  and `enabled` moves into `repository_location_without_git`,
   both as the 2026-11-07 plan already said.
 
 - Loop of 19,
@@ -6163,15 +6058,13 @@ that wording is kept.
   `merge/merge_isolation_recovery_steps.rs` (`Judged`,
   `RecoveryPlace`).
   Break:
-  a new file
-  `a_merge_recovery_record` receives `MergeRefusal`,
+  a new file `a_merge_recovery_record` receives `MergeRefusal`,
   `RecoveryPlace`,
   `Installed`,
   `Judged`,
   `Standing`,
   `MergeRecoveryAction` and `TakenOnDisk`,
-  and a new file
-  `a_carry_write` receives `CarryFailure`,
+  and a new file `a_carry_write` receives `CarryFailure`,
   `FileWrite`,
   `IndexWrite`,
   `Batch`,
@@ -6434,8 +6327,7 @@ that wording is kept.
   `unreadable_record_names`,
   `unreadable_records_stand`).
   Break:
-  split by role into
-  `worktree_copy_journal_record` (the journal and its encoding),
+  split by role into `worktree_copy_journal_record` (the journal and its encoding),
   `the_stage_a_copy_fills` (the stage,
   its claim and its records),
   `worktree_copy_owed_work` (what a killed copy still owes) and `worktree_copy_git_steps`,
@@ -6455,8 +6347,7 @@ and a pair leaves it when the uses the loop breaks above take away are gone.
 The other agent on `refactor/git-policy-cli-fewer-closure-suppressions` is removing closure-taking functions.
 So none of the changes below hands a closure;
 each hands a value or an enum,
-and a closure parameter that exists today
-turns into an enum there too.
+and a closure parameter that exists today turns into an enum there too.
 Drift in signatures from that branch is expected and harmless to the layout.
 
 - Run this next (replaces the two in-process recursions `entry::plan_invocation` from `stacked_merge_push` and
@@ -6468,12 +6359,10 @@ Drift in signatures from that branch is expected and harmless to the layout.
     `run_planned`,
     `run_stacked_push` or `status_of_forwarded`.
   - The stacking loop in `push_stacking` becomes a step function:
-    `StackingStep::{Done(i32), RunThis { command:
-    NextCommand, resume: StackingState }}`,
+    `StackingStep::{Done(i32), RunThis { command: NextCommand, resume: StackingState }}`,
     with the loop's state carried by value in `StackingState`.
   - `merge_second_pass_finish::run_nested` becomes `FinishStep::{Done(i32), RunThis(NextCommand)}`;
-    the nesting counter
-    `NESTED_FINISHES` moves to the loop.
+    the nesting counter `NESTED_FINISHES` moves to the loop.
   - Consumer:
     the top-level loop in the program crate (`entry_run_forwarded_actions`) runs the command with
     `entry::run_process`'s planning,
@@ -6487,8 +6376,7 @@ Drift in signatures from that branch is expected and harmless to the layout.
   (it names Git steps,
   so it does not go to a library);
   the runner writes it,
-  the landing code
-  registers its file path there,
+  the landing code registers its file path there,
   and `LandingBoard` stays in `service_busy`.
   The two functions listed as removed in the
   group map are `service_busy_step_record_on_this_thread::enter_step` and `::on_landing_thread`.
@@ -6501,8 +6389,7 @@ Drift in signatures from that branch is expected and harmless to the layout.
   `LockLedger` before the start and sweeps after the stop.
   The lock folder is in the program,
   above the watcher library,
-  so the watcher cannot
-  name it.
+  so the watcher cannot name it.
 - System settings path:
   `ScopeEnvironment` in `repo_read_config_scan` gains the field `system_config: Option<PathBuf>`
   and stops calling `git_system_config::system_config_for`;
@@ -6516,8 +6403,7 @@ Drift in signatures from that branch is expected and harmless to the layout.
 Two more call changes were found by the moved-item check and are new:
 
 - `copy_file_exclusive` (moving to `private_storage`) returns `std::io::Error`;
-  the copy stage wraps it in
-  `WorktreeCopyError`.
+  the copy stage wraps it in `WorktreeCopyError`.
   Today it returns `WorktreeCopyError`,
   a type of the worktree crate.
 - `render_configuration_warning` and `render_engine_failure` (moving to `invocation_config`) call two hint functions
@@ -6851,8 +6737,7 @@ and replace the destination of the same items here.
 
 - `worktree_add_plan_path_questions` (path and byte questions) moves to `safe-file-saving`:
   `start_directory`,
-  which
-  moves to the lock notice,
+  which moves to the lock notice,
   uses it.
 - `service_durable` and `service_fault` stay in the program,
   in the folders of the lock hold and of the test switches.
@@ -6872,16 +6757,14 @@ no library `lib.rs` re-exports anything (measured above:
 a re-export in the root makes the root use the folder).
 Every `use crate::<file>::Item;` names the folder and the file instead:
 515 production files hold 3073 lines that name a sibling through `crate::` or `super::`,
-and 513 test files hold
-2418 more.
+and 513 test files hold 2418 more.
 Across packages the path is `monochromatic_<job>::<folder>::<file>::Item` for the eight libraries;
 inside the program it is `crate::<folder>::<file>::Item`.
 The draft counted 1029 items one of its 47 crates used from another;
 with 9 packages the count is smaller and is redone when each library is lifted.
 In addition,
 126 non-index `pub use` lines re-export a name by name;
-each is
-replaced by the consumers naming the defining file,
+each is replaced by the consumers naming the defining file,
 because each is a hidden use the tree cannot show.
 
 ### Tests that name a higher crate
@@ -6916,12 +6799,10 @@ Nothing in production changes for them.
 ## Cargo packaging facts that bear on the tree
 
 - The wrapper's `Cargo.toml` today sets `include` by hand (not through `file-enforcer.config.jsonc`,
-  whose `cargo-base`
-  entry only sets keys such as `edition`,
+  whose `cargo-base` entry only sets keys such as `edition`,
   `license`,
   `publish` and the lint blocks).
-  Cargo ignores `exclude` when `include`
-  is set (`doc/research/tests-inside-published-rust-crates.md`).
+  Cargo ignores `exclude` when `include` is set (`doc/research/tests-inside-published-rust-crates.md`).
 - Measured 2026-11-04 with cargo 1.101.0-nightly (31d3246e0 2026-10-27) on a scratch crate with three folders and four
   `uses/` links (`src/b/uses/a`,
   `src/c/uses/a`,
@@ -7002,8 +6883,7 @@ is at "Where each step stands today (2026-11-26)" below.
     the hint-function moves,
     `rename_noreplace`,
     the removal of the named re-exports and of the test-folder root re-exports.
-    Imports are rewritten wherever they
-    appear (`use`,
+    Imports are rewritten wherever they appear (`use`,
     qualified expressions,
     type paths,
     `super::`),
@@ -7057,8 +6937,7 @@ is at "Where each step stands today (2026-11-26)" below.
     the `pub(crate)` items that another package names widened.
     After each lift,
     show that the library stands alone (section "The crate split",
-    "How standing alone will be shown")
-    and tell the owner before the next lift.
+    "How standing alone will be shown") and tell the owner before the next lift.
     The shared build folder is set only after all are shown.
     Every generated index file declares its folders and files `pub mod` where another crate names them.
 11. The program crate is what is left;
@@ -8600,8 +8479,7 @@ it says which branch a step still needs.
     `CopyFacts` left `worktree_copying/worktree_copy_forward.rs`,
     `AddPlan` left `worktree/worktree_add_plan.rs`
     and `RemovePlan` left `worktree/worktree_remove_plan.rs`,
-    and the three now sit in the new file
-    `src/native/worktree/worktree_command_facts.rs`.
+    and the three now sit in the new file `src/native/worktree/worktree_command_facts.rs`.
     The folder the plan names for it,
     `starting_git_and_describing_a_run`,
     is step 7's to create,
@@ -8623,32 +8501,27 @@ it says which branch a step still needs.
     and the two controls that judge them followed into `invocation_config_tests.rs`.
   - `rename_noreplace`,
     `7bd5cb6af6`.
-    It left `foundation/rename_that_never_replaces.rs` for
-    `foundation/private_storage.rs`,
+    It left `foundation/rename_that_never_replaces.rs` for `foundation/private_storage.rs`,
     the file the plan calls `saving_private_files`,
     so it moved as far as today's tree allows without creating a library.
     What is left is the library itself,
     the lift of `safe-file-saving`,
-    and with it a home for `rename_unsupported` and
-    `rename_noreplace_on_the_blocking_pool`,
+    and with it a home for `rename_unsupported` and `rename_noreplace_on_the_blocking_pool`,
     which the table names nowhere and which stayed where they were.
   - `copy_file_exclusive`'s own move:
     stopped.
     It is still in `worktree_copying/worktree_copy_stage_leaf_copying.rs`,
     because its body is `copy_file_exclusive_with(source, destination, try_clone)`:
-    that reads `FileStamp` and the settled-stamp clock from
-    `worktree_copying/worktree_copy_manifest.rs`,
+    that reads `FileStamp` and the settled-stamp clock from `worktree_copying/worktree_copy_manifest.rs`,
     and `try_clone` calls `subvolume/fs_clone_exchange.rs`'s `clone_file`.
-    Moving it into `foundation/private_storage.rs` would make `foundation`
-    use `worktree_copying` and `subvolume`,
+    Moving it into `foundation/private_storage.rs` would make `foundation` use `worktree_copying` and `subvolume`,
     and neither pair has a line in `layout-allow-list/folder-rule.txt`,
     so it would need a new line.
     The library's own form of the exclusive copy,
     a create-new open,
     a copy and a sync,
     is not a move of this code.
-    The open point the next round waits on is which file owns
-    the clone-and-settle path after the copy leaves.
+    The open point the next round waits on is which file owns the clone-and-settle path after the copy leaves.
   - the removal of the named re-exports is step 6's round and did not run here:
     no move above needed one line of it deleted.
     Those counts are unchanged,
@@ -8686,8 +8559,7 @@ it says which branch a step still needs.
   The watcher takes the after-stop action its caller builds,
   and `transaction_git` enters its step through the run's own record.
   What still stands is `stacked_merge_push` planning a whole invocation in process
-  (`entry::plan_invocation` at its line 226)
-  while `merge_second_pass_finish` counts nested finishes in a static,
+  (`entry::plan_invocation` at its line 226) while `merge_second_pass_finish` counts nested finishes in a static,
   which is run this next and was not this round's.
   Three placements this round built differ from the rows below,
   because the linter refused the rows:
@@ -8837,15 +8709,13 @@ and the whole of the command's output is in `doc/planning/cli-git-source-layout-
 - `src/native/worktree/worktree_convert_journal.rs` to `package/git-policy/cli/src/converting_a_linked_worktree/worktree_convert_journal.rs`
 
 - After each planted-control path update,
-  `bin/native-planted-controls-proof.ts` is the check that the mutated line still
-  exists;
+  `bin/native-planted-controls-proof.ts` is the check that the mutated line still exists;
   a path that no longer exists must fail there,
   not pass silently.
 - Documents that name `src/native` paths (`README.md`,
   `SPEC.md`,
   `DESIGN.md`,
-  `doc/` entries in the package) are updated
-  once at the end of step 5;
+  `doc/` entries in the package) are updated once at the end of step 5;
   they are prose,
   not tooling.
 
@@ -8955,8 +8825,7 @@ the recommendation is the first option.
     (how a library prints a log line,
     and where `shell_quote` lives);
     two of the four (`fix-packages-after-copying-a-folder`,
-    `dependent-version-bump-check`) still have no sibling that carries a
-    copy or asks;
+    `dependent-version-bump-check`) still have no sibling that carries a copy or asks;
     and the reason for `parallel-work-within-a-budget` shrinks when tokio step T12 removes the thread runner.
   - E,
     only `starting-and-watching-programs` and `parallel-work-within-a-budget`,
@@ -9033,8 +8902,7 @@ the recommendation is the first option.
     `smart_http_support`,
     part of `test_support`) stays with the program's tests.
   - Sixteen support files of the `native_binary` test target (about 4,700 lines,
-    `binary_*` without `_tests`)
-    are new since the first scan.
+    `binary_*` without `_tests`) are new since the first scan.
     They start the built program,
     so they stay with the program's tests under every option.
   - Tokio changed the test side too:
@@ -9044,8 +8912,7 @@ the recommendation is the first option.
   Update 2026-11-26:
   the owner answered this point after the "Not yet.",
   on 2026-11-15:
-  "A separate library (Recommended)"
-  (`disposable-test-folders`),
+  "A separate library (Recommended)" (`disposable-test-folders`),
   as the quotation at the end of this section records.
   This round states the record and decides nothing.
 - One level of groups in the program.
@@ -9263,8 +9130,7 @@ and what changed:
 - Lint rollout one folder at a time cannot be clean,
   and the layer guarantee was too strong:
   correct.
-  The rollout is
-  now one commit for all links,
+  The rollout is now one commit for all links,
   and the text says the rules catch loops,
   not every layer breach.
 - Package names and many retained file names fail MKY alone (`cli`,
@@ -9279,12 +9145,10 @@ and what changed:
   the reviewer's replacements are kept in the Open points added by that review list.
 - `new-worktrees-quickly` rejection unsupported by the folder graph:
   partly.
-  The early three-crate cut that looped
-  was the copy,
+  The early three-crate cut that looped was the copy,
   ladder and clean-check cut,
   before `worktree_path_failure_message` moved down;
-  with that file moved the
-  clean-check folder is a leaf.
+  with that file moved the clean-check folder is a leaf.
   The text keeps the crate whole but names it as the first candidate to cut.
 - Crates with no outside consumer (`commit-command`,
   `doctor-report`,
@@ -9303,8 +9167,7 @@ and what changed:
   macros,
   trait impls),
   upward test cases needing concrete plans,
-  `durable-work-items` and
-  `starting-and-watching-programs` claiming more independence than they have,
+  `durable-work-items` and `starting-and-watching-programs` claiming more independence than they have,
   misleading homes for `shell_quote`,
   `append_line`,
   `RELEASE` and `ENGINE_FAILURE_EXIT_CODE`,
@@ -9327,15 +9190,13 @@ with its folding advice overtaken by the owner's rule of 2026-11-07 (those crate
 - Fold `commit-command`,
   `doctor-report`,
   `merge-in-isolation` and `typed-push-planning` into `cli`,
-  and
-  `service-after-commit-work` into `commit-service-program`.
+  and `service-after-commit-work` into `commit-service-program`.
   Recommendation:
   fold them unless the owner names an outside user.
 - Rename packages and files that fail MKY alone,
   using the reviewer's examples as a start.
   Recommendation:
-  rename in
-  step 5,
+  rename in step 5,
   where files move anyway.
 - Split `new-worktrees-quickly` along `is_the_worktree_clean`.
   Recommendation:
@@ -9624,14 +9485,12 @@ in order:
     and its only remedy is a line,
     so a split of this folder cannot run while that list may only shrink;
     a child folder per split file is blocked too,
-    because a use by that child which joins a loop the list tolerates
-    cannot be recorded by any line,
+    because a use by that child which joins a loop the list tolerates cannot be recorded by any line,
     and the child owes the group's summary links,
     which the decision of 2026-11-25 defers until the loops break.
     So a split round for a group folder runs after round 7's move,
     not before it,
-    or the owner grants an exception for the about 20 `group-file` lines
-    a split of those eight files needs,
+    or the owner grants an exception for the about 20 `group-file` lines a split of those eight files needs,
     which round 9 deletes once the files are child folders.
     `health/` is the crate's other group folder,
     with 10 such lines.
@@ -9644,8 +9503,7 @@ in order:
     `entry_zfs_slot_commands_the_unread_place.rs`,
     with one `group-file` line for it in `layout-allow-list/folder-rule.txt`,
     and left two more files of that folder over the budget,
-    `entry_forward_action_planning.rs` and
-    `global_arguments.rs`,
+    `entry_forward_action_planning.rs` and `global_arguments.rs`,
     at 313 and 305 code lines,
     so nine files of the folder are over it now,
     and their splits run after the crate's move as the note above says.
@@ -9667,16 +9525,14 @@ in order:
     and the 22 `file-uses` lines they held are deleted,
     so `src/native/lock` and `src/native/process` have none left.
     Two of the moves above no longer fitted today's tree and were replaced:
-    the loop of 6 in `lock` also had to take `Proof` (which `Verdict` names)
-    and `pid_named_by`'s two reads
+    the loop of 6 in `lock` also had to take `Proof` (which `Verdict` names) and `pid_named_by`'s two reads
     (`pid_named_in`,
     `pid_file_contents`),
     and the loop of 2 of `index_lock_evidence` and `index_lock_evidence_words` closed
     by deleting the evidence's re-export of the ten sentences
     and re-pointing its callers,
     not by moving the evidence types into a file of sentences.
-    The `process` list now puts `open_file_of_a_descriptor_in_a_child` before
-    `open_file_of_a_descriptor`,
+    The `process` list now puts `open_file_of_a_descriptor_in_a_child` before `open_file_of_a_descriptor`,
     because `opened_file_of` calls into the child for an overlay mount;
     the file rows of `cli-git-source-layout-target-tree-files.md` list them the other way,
     and the call change of item 4 below is what could put them back.
@@ -9686,8 +9542,7 @@ in order:
     every folder's loops are closed and merged except one loop of twelve files in `worktree/`
     (the removal and remove files,
     27 `file-uses` lines,
-    a round running)
-    and one of three files in `foundation/`
+    a round running) and one of three files in `foundation/`
     (`diagnostic_lines_off_the_calling_thread.rs`,
     `diagnostic_log.rs` and `lines_written_by_a_thread.rs`,
     three lines),
@@ -9720,8 +9575,7 @@ in order:
     `process`),
     `8bdc3f66d4` (`commit`),
     `d356c58a03` (`push`),
-    `1c1d4dc611` (`worktree_copying`)
-    and `9e46b96ef0` (`landing`).
+    `1c1d4dc611` (`worktree_copying`) and `9e46b96ef0` (`landing`).
     The section "Loops between files,
     and how each is broken (2026-11-26)" is therefore history for those folders:
     most of the breaks it names no longer fitted,
@@ -9752,8 +9606,7 @@ in order:
     the destroy record already had the file the plan wanted for it,
     so that loop closed by deleting the record's re-export of its finish and re-pointing its callers,
     as the `foundation/` round of this step did;
-    and `DELETE_REFERENCE` was already beside its definition while `POOL_FOLDER` was already
-    beside its reader,
+    and `DELETE_REFERENCE` was already beside its definition while `POOL_FOLDER` was already beside its reader,
     so the sixth move was only a re-pointing,
     and `POOL_FOLDER` was left where it stands.
     The plan also left a loop open that it did not name:
@@ -9794,8 +9647,7 @@ in order:
     which is what removes the 72 uses in 36 files and with them the crate and folder loops.
     Note of 2026-11-29T06:54:37-05:00,
     from the round that opened the branch,
-    whose record is
-    `doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`:
+    whose record is `doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`:
     the round rescanned today's tree first,
     and the count it must remove is 73 uses in 35 files,
     not the 72 in 36 the record of 2026-11-26 holds,
@@ -9840,16 +9692,14 @@ in order:
     the 17 group summaries written once the owner words the group rule.
 10. `refactor/git-policy-cli-split-test-folders-library`:
     step 9,
-    the Git-free half of
-    `testing/` lifted as `disposable-test-folders`.
+    the Git-free half of `testing/` lifted as `disposable-test-folders`.
 11. `refactor/git-policy-cli-split-lift-<library>`:
     step 10,
     one branch per library the owner keeps,
     each shown to stand alone before the next is lifted.
     The order is a dependency order whichever reading the owner picks:
     `text-time-and-log-line-formats`,
-    `dependent-version-bump-check` and
-    `talking-to-the-systemd-user-manager`,
+    `dependent-version-bump-check` and `talking-to-the-systemd-user-manager`,
     then `parallel-work-within-a-budget`,
     then `safe-file-saving`,
     then `starting-and-watching-programs`,
@@ -9886,8 +9736,7 @@ What the order keeps apart:
   issues 6483 to 6487,
   6489,
   6493,
-  6494 and 6495 edit sidecars and
-  `testing/test_support.rs`,
+  6494 and 6495 edit sidecars and `testing/test_support.rs`,
   which step 7 renames and step 9 splits;
   ledger item 19 (fixed-length lists become slices) edits release files whose imports steps 6 and 7 rewrite;
   the Ubuntu `setgroups` skip touches `account_companion/` and `start_probe/`,
@@ -9910,8 +9759,7 @@ and is not decided in this section:
   as the quotation at the end of "Open points for the owner" records.
   This round takes neither side:
   a briefing round needs the owner to say that these answers govern the split,
-  and the plural-name exemption is not yet written into
-  `doc/planning/singular-dir-name-invariant.md`.
+  and the plural-name exemption is not yet written into `doc/planning/singular-dir-name-invariant.md`.
   Today's `testing/` folder is what the first answer will split.
 - Which libraries are kept:
   the owner has not answered the count

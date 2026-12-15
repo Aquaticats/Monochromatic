@@ -12,8 +12,7 @@ so all further implementation has stopped.
 
 The canonical disposition and failure hypotheses are in
 [`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md).
-The current repository and evidence state is in
-[`translation-repair.md`](../handover/translation-repair.md).
+The current repository and evidence state is in [`translation-repair.md`](../handover/translation-repair.md).
 Do not implement a replacement,
 retry a spent prompt,
 or launch another calibration until the owner explicitly authorizes a new phase.
@@ -22,8 +21,7 @@ or launch another calibration until the owner explicitly authorizes a new phase.
 
 ### Every invocation has finite work
 
-No stage may contain an open-ended quality loop such as
-`while (!accepted)` or equivalent recursion,
+No stage may contain an open-ended quality loop such as `while (!accepted)` or equivalent recursion,
 queue self-replenishment,
 or retry scheduling with no statically defined frontier.
 
@@ -39,11 +37,9 @@ round,
 or prompt wording cannot extend frontier.
 
 This requirement rejects current loops in
-`package/module/translation-repair/src/consolidation-naturalness-settle.ts` (removed before 2026-10-18)
-and
+`package/module/translation-repair/src/consolidation-naturalness-settle.ts` (removed before 2026-10-18) and
 `package/module/translation-repair/src/consolidate-slice-buy.ts` (moved on 2026-10-18 to
-`package/translation-repair/consolidate/src/consolidate-slice-buy.ts`)
-as replacement architecture.
+`package/translation-repair/consolidate/src/consolidate-slice-buy.ts`) as replacement architecture.
 Moving them behind new interface would not fix design.
 
 ### A normal run returns good output
@@ -157,8 +153,7 @@ not ask models whether combined pipeline happened to be good enough.
 
 ## Stopped Carena evidence
 
-Run used pipeline digest
-`sha256-tree-v1:0edfb04f6b9f7e0181de7b810ce483135dab59190c53cc6464433fb626bdff1e`,
+Run used pipeline digest `sha256-tree-v1:0edfb04f6b9f7e0181de7b810ce483135dab59190c53cc6464433fb626bdff1e`,
 overlap 4,
 and both required providers wet.
 It started at `2026-08-30T03:40:51.772Z`
@@ -193,8 +188,7 @@ This is not provider outage.
 Responses continued and both meters remained wet.
 Overlap hid waits but could not make stage settle.
 
-Durable sanitized evidence is
-`doc/audit/translation-repair-carena-stopped-run.md`.
+Durable sanitized evidence is `doc/audit/translation-repair-carena-stopped-run.md`.
 Complete partial evidence and analysis remain outside repository at:
 
 - `~/temp/agent/analysis-Carena-current-overlap4-stopped-phases-20260830.json`
@@ -226,8 +220,7 @@ and gate machinery.
 `package/translation-repair/consolidate/src/consolidation-polish-round.ts`)
 makes every structurally refinable paragraph eligible on every polish attempt.
 `package/module/translation-repair/src/absolute-naturalness-review-stage.ts` (moved on 2026-10-18 to
-`package/translation-repair/archive/src/absolute-naturalness-review-stage.ts`)
-makes any usable rejection decisive.
+`package/translation-repair/archive/src/absolute-naturalness-review-stage.ts`) makes any usable rejection decisive.
 `package/module/translation-repair/src/consolidation-naturalness-settle.ts` (removed before 2026-10-18)
 adds each changed correction to prior evidence,
 so exact cycle detector does not fire while wording and findings continue to vary.

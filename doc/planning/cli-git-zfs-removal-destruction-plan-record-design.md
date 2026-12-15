@@ -41,8 +41,7 @@ and rewrites every statement about the two siblings at the commits it now cites.
 "Revisions" lists each commit and what it changed.
 
 This revision also answers the third pass,
-the diff check at
-`~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review-diff-check.md`
+the diff check at `~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review-diff-check.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here;
@@ -182,8 +181,7 @@ What it read:
   `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
   `doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`,
   and `doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`;
-- the seven answers whole at
-  `doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
+- the seven answers whole at `doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
   including its "A further answer:
   the settling command and a plan a cancellation kept";
 - the dirty-main record's "Three further answers" whole;
@@ -202,8 +200,7 @@ What it read:
 
 What it ran:
 
-- an OpenZFS shallow clone at tag `zfs-2.4.4` (commit `71a9f95`)
-  and a Git shallow clone at tag `v2.56.1`,
+- an OpenZFS shallow clone at tag `zfs-2.4.4` (commit `71a9f95`) and a Git shallow clone at tag `v2.56.1`,
   each with its push URL set to `DISABLED`,
   read for F1 to F9 and F14 to F16;
 - a disposable Git probe of what Git does to a file inside a linked worktree's registration,
@@ -227,14 +224,12 @@ What it did not run:
   unmount or namespace probe;
 - no timing measurement.
 
-The evidence is in
-`~/temp/agent/zfs-removal-destruction-plan-record-design-2026-11-22/keep/`
+The evidence is in `~/temp/agent/zfs-removal-destruction-plan-record-design-2026-11-22/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 and the scripts that ran are in the sibling `scratch/` folder.
-The citations it writes were checked for existence and range by
-`scratch/citation-check.ts`,
+The citations it writes were checked for existence and range by `scratch/citation-check.ts`,
 and the sample the second pass opened matched.
 
 ## The gap, and the answer's own words
@@ -328,8 +323,7 @@ and marks the choice for the project's veto with the alternatives it weighed.
   Decided:
   "A:
   Live or planned (Recommended)",
-  a bookmark passes when a live
-  passing clone snapshot or a recorded plan tuple explains its tuple."
+  a bookmark passes when a live passing clone snapshot or a recorded plan tuple explains its tuple."
   The rule decides itself what a bookmark needs;
   this design supplies the recorded tuples and nothing about the rule's other branches.
 - The cancel command,
@@ -396,8 +390,7 @@ and marks the choice for the project's veto with the alternatives it weighed.
   `AGENTS.md` rule `LQM`:
   "Shipped resource limits (unit caps,
   timeouts,
-  size bounds) cite a workload measurement or owner decision beside
-  the value".
+  size bounds) cite a workload measurement or owner decision beside the value".
   The record's byte bound is a sum of named field bounds (F11);
   it ships no workload number at all,
   and M1 checks the sum's arithmetic against one real record.
@@ -411,11 +404,9 @@ and marks the choice for the project's veto with the alternatives it weighed.
 ## What the repository already has, and what this design reuses
 
 A record of a removal is not a new idea in this wrapper.
-The family it would join is at
-`package/git-policy/cli/src/native/worktree/`:
+The family it would join is at `package/git-policy/cli/src/native/worktree/`:
 
-- `worktree_removal_interrupted_destroy.rs:59` names
-  `monochromatic-git-policy-cli/recorded-destroys` as
+- `worktree_removal_interrupted_destroy.rs:59` names `monochromatic-git-policy-cli/recorded-destroys` as
   "The folder of the common Git directory that holds one record per destroy the wrapper started,
   named by the registration's id."
   Its record is written before the kernel call (`record_destroy`,
@@ -442,8 +433,7 @@ The family it would join is at
   whose bytes are a device and inode pair per directory.
 - `worktree_removal_rescue.rs:62`,
   `worktree_removal_leaving_that_outlives_its_record.rs:51`,
-  `worktree_removal_around_begun.rs:46` and
-  `worktree_kept_notices.rs:45` are the same shape under their own names:
+  `worktree_removal_around_begun.rs:46` and `worktree_kept_notices.rs:45` are the same shape under their own names:
   one folder of the common Git directory,
   one file per subject,
   a record the wrapper can read alone.
@@ -465,13 +455,11 @@ The family it would join is at
   the widest field being "the canonical slot path at 4,095 bytes" (line 6156),
   and publication by "writing a staging sibling,
   syncing it,
-  renaming it over the GUID's name"
-  (line 6177).
+  renaming it over the GUID's name" (line 6177).
 - The unreadable-record policy in `SPEC.md` line 4831 names the two ways a record can fail
   (empty or cut short) and settles it:
   a record whose writer is gone "is renamed into .../unreadable,
-  never deleted" (lines 4863 to 4864)
-  and one line names what may still stand on disk because of it.
+  never deleted" (lines 4863 to 4864) and one line names what may still stand on disk because of it.
 - `SPEC.md` line 4400 states the durability rule this design starts from,
   "An add's own bookkeeping is published whole and flushed by nobody",
   with its btrfs reason at lines 4421 to 4423 and its own exception,
@@ -491,8 +479,7 @@ must use hex,
   taken by both an add and a removal for one slot (F15).
 - The mount intent and its receipts fix two more precedents:
   one short token as a dataset property (43 bytes at its longest,
-  `SPEC.md` line 6102)
-  and a root record under `/run` keyed by the clone's GUID.
+  `SPEC.md` line 6102) and a root record under `/run` keyed by the clone's GUID.
   The claim's own reason for living in `/run` is that "a claim means nothing across a boot"
   (`SPEC.md` lines 6263 to 6264).
 - `doctor` is where a leftover record is reported,
@@ -501,8 +488,7 @@ must use hex,
   "Who removes a killed writer's staging file").
 - The crate already has a feature that exists only for measurements,
   `measurement-routes`,
-  "Off by default and never enabled by a shipped build"
-  (`package/git-policy/cli/Cargo.toml:71 to 75`),
+  "Off by default and never enabled by a shipped build" (`package/git-policy/cli/Cargo.toml:71 to 75`),
   which is the seam the guest kill arms use (section 8).
 
 This design reuses each of those.
@@ -531,8 +517,7 @@ so each can be checked alone.
   255 bytes.
   Read at OpenZFS `zfs-2.4.4`.
 - F2.
-  A name may hold a space (`module/zcommon/zfs_namecheck.c:59 to 65`)
-  and a `%` (`:229`),
+  A name may hold a space (`module/zcommon/zfs_namecheck.c:59 to 65`) and a `%` (`:229`),
   besides letters,
   digits,
   `-`,
@@ -548,8 +533,7 @@ so each can be checked alone.
   Read at `zfs-2.4.4`.
 - F4.
   The snapshot destroy request takes names,
-  "Snapshots that do not exist will be silently ignored"
-  (`lib/libzfs_core/libzfs_core.c:440`),
+  "Snapshots that do not exist will be silently ignored" (`lib/libzfs_core/libzfs_core.c:440`),
   destroys none when it refuses on the measured `2.4.4` build (lines 448 to 456),
   and a failure inside the kernel program returns the errno with no per-name list
   (`module/zfs/dsl_destroy.c:656 to 671`).
@@ -582,8 +566,7 @@ so each can be checked alone.
   Read at `zfs-2.4.4`.
 - F6.
   Git's `worktree lock` marks and does not serialize:
-  `builtin/worktree.c:1201 to 1212` reads the existing reason and then calls `write_file` on
-  `worktrees/<id>/locked`,
+  `builtin/worktree.c:1201 to 1212` reads the existing reason and then calls `write_file` on `worktrees/<id>/locked`,
   with no exclusive creation.
   Read at Git `v2.56.1`.
 - F7.
@@ -591,8 +574,7 @@ so each can be checked alone.
   `git worktree remove` deletes the registration directory,
   and `git worktree prune`,
   run once the worktree's `.git` pointer is gone,
-  deletes the registration and every file
-  in it.
+  deletes the registration and every file in it.
   Measured on this host with `git version 2.56.1` and wrapper `0.6.1-alpha.44` (F10).
   Read at Git `v2.56.1`,
   whose `builtin/worktree.c:212 to 246` prunes entries inside `worktrees/`.
@@ -621,14 +603,12 @@ so each can be checked alone.
   an attempt line is at most 361 bytes;
   so a record of `n` attempt lines is at most `10,130 + 361 * n` bytes,
   which is 46,230 bytes at 100 attempts and 371,130 at 1,000.
-  The header's 10,130 is the old 10,128 plus the two bytes `attempts=` takes over the shorter key
-  `tuples=`,
+  The header's 10,130 is the old 10,128 plus the two bytes `attempts=` takes over the shorter key `tuples=`,
   and it assumes an `owner` pid of at most seven digits and an `attempts=` count of at most seven,
   which the reader enforces:
   a count with eight or more digits makes the header line wider than the header bound,
   and stage one refuses the record before it reads an attempt byte.
-  The script is `scratch/plan-byte-arithmetic-revised.ts` and the log
-  `keep/plan-byte-arithmetic-revised.json`.
+  The script is `scratch/plan-byte-arithmetic-revised.ts` and the log `keep/plan-byte-arithmetic-revised.json`.
 - F12.
   A linked worktree's registration name is a plain name derived from the path's last component,
   sanitized (a space became `-`),
@@ -879,8 +859,7 @@ and one rule tells them apart:
 
 The name and the record's own `cloneGuid` field must agree.
 A record filed under a name its key does not match is refused by every reader,
-which is the rule the slot identity store's design already states under
-"A foreign entry,
+which is the rule the slot identity store's design already states under "A foreign entry,
 and a record under another name"
 (`doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md` lines 1342 to 1361).
 
@@ -1058,8 +1037,7 @@ which is the separation [VM item 13](cli-git-zfs-measurements-owed-before-accept
 - `originDataset`,
   `originDatasetGuid`,
   `originSnapshot`,
-  `originSnapshotGuid` and
-  `originSnapshotCreatetxg` are the origin the plan was made against,
+  `originSnapshotGuid` and `originSnapshotCreatetxg` are the origin the plan was made against,
   in the same spellings.
   These are the identities the deferred-destroy check compares with live,
   and the ones the origin cleanup record already carries (section 6).
@@ -1313,8 +1291,7 @@ before the claim is released at step 14.
   publishes it here;
   this design writes nothing into it and reads it (A7).
   A removal whose write fails there refuses before its first delete and keeps the plan it wrote at step 4;
-  a rerun that finds a record for the same snapshot name keeps it when its identity agrees and refuses when it
-differs,
+  a rerun that finds a record for the same snapshot name keeps it when its identity agrees and refuses when it differs,
   which is that design's own rule at this step.
 - Step 7,
   the snapshot requests:
@@ -1368,8 +1345,7 @@ differs,
 
 The first write sits at step 4,
 after the unmount and the proof,
-which is the proposal's order and also the honest
-one:
+which is the proposal's order and also the honest one:
 a plan written earlier would name an unmount that never happened.
 
 The two requirements the earlier revision put on the binding design are answered in its text:
@@ -1426,8 +1402,7 @@ and each line says only what stands of the plan and who finishes the plan from t
   the plan stands at the lines the last completed attempt wrote,
   and the attempt's answer was never read,
   so that attempt has no line at all.
-  The removal's next run proves each name that is not `destroyed` against the live inventory and writes its own
-  lines,
+  The removal's next run proves each name that is not `destroyed` against the live inventory and writes its own lines,
   which is the unknown outcome's rule in section 4.
 - Between 7 and 8,
   and inside 8:
@@ -1505,8 +1480,7 @@ the plan's writes fall in the unflushed class of the three records' one flush ru
   the removal holds the per-slot claim (A2,
   A3,
   F15),
-  and the binding design's claim refuses a second operation on
-  one slot with the live owner's process id.
+  and the binding design's claim refuses a second operation on one slot with the live owner's process id.
   If one ever did,
   the later rename wins and the lines of the earlier write are lost,
   and what stands is that name's previous state,
@@ -1555,8 +1529,7 @@ because no recorded line explains it,
 and a person destroys that bookmark by hand
 (`zfs destroy <clone>#<bookmark>`,
 the proposal's own sentence at lines 1632 to 1634).
-Choice 5 states the rule's three options in that wording and marks this record's adoption of it for the project's
-veto.
+Choice 5 states the rule's three options in that wording and marks this record's adoption of it for the project's veto.
 
 ## 4. Progress, unknown outcomes and objects that are partly gone
 
@@ -1786,8 +1759,7 @@ The two paths below follow from the rule above.
    or `targetHex` disagree with the live clone and registration,
    refuses before anything is deleted.
 2. Prove the lineage of proposal step 1 again,
-   against the plan's recorded identities and the binding's
-   origin-side inventory.
+   against the plan's recorded identities and the binding's origin-side inventory.
 3. Settle every name whose current state is not `destroyed` by the head-present arm of the absence rule,
    writing one new line at that name's next attempt for each state the proof decides,
    all in one rewrite.
@@ -1805,8 +1777,7 @@ The two paths below follow from the rule above.
    and then write each name's new line at its next attempt with the outcome the answer gave it.
 6. Repeat from step 3 until every name's current state is `destroyed`.
 7. Run the second deferred-origin check,
-   after the clone's own snapshots are gone and before the head destroy (the
-list's step 8).
+   after the clone's own snapshots are gone and before the head destroy (the list's step 8).
    A refusal leaves the plan with the lines step 5 wrote and `head=present`,
    the clone unmounted and out of use,
    and the cancel command the way back;
@@ -1814,8 +1785,7 @@ list's step 8).
 8. Before the head:
    re-enumerate.
    The head is refused while own snapshots remain (F4),
-   and a new own snapshot is named and added only under the
-   amended-plan rule.
+   and a new own snapshot is named and added only under the amended-plan rule.
    Write `head=requested`,
    destroy,
    write the outcome.
@@ -1835,8 +1805,7 @@ list's step 8).
    the origin cleanup record stood from the list's step 6,
    and the attempt at its step 10 either removed it or left it blocked.
 5. Finish the list's step 12:
-   the binding's files are removed in the order the binding design states in its "The record's end" and proved
-gone,
+   the binding's files are removed in the order the binding design states in its "The record's end" and proved gone,
    under the condition its "The condition a finisher meets" states (section 5).
 6. Remove the plan (the list's step 13,
    and section 7),
@@ -1846,8 +1815,7 @@ The removal-intent rule of section 6 applies only on the head-present path.
 A `head=gone` plan has no live intent by construction,
 and refusing it for that reason,
 as the earlier revision did,
-would have refused every resumable removal after its
-head went.
+would have refused every resumable removal after its head went.
 
 ### A worked example
 
@@ -1938,8 +1906,7 @@ a record's word alone settles nothing.
   and says that nothing was destroyed by this refusal.
   A plan that does not read is never moved aside or deleted (the seven answers' unreadable rule).
   Note of 2026-11-28:
-  a forced removal goes past such a plan and removes that file with its own
-  records,
+  a forced removal goes past such a plan and removes that file with its own records,
   which the owner answered with
   ("it proves the clone by the record's GUID against the pool,
   destroys the clone and its snapshots from the pool's own list,
@@ -1949,8 +1916,7 @@ a record's word alone settles nothing.
   and a removal without force refuses the slot naming the plan's file and
   `git monochromatic-git-policy-cli settle-worktree-clone-record <slot>`
   (the same record's "A destruction plan that cannot be read").
-  So the rule above holds for every reader and every removal that carries no
-  force,
+  So the rule above holds for every reader and every removal that carries no force,
   and not for a forced one.
 - An oversized record:
   a file larger than `10,130 + 361 * declared count`,
@@ -2015,8 +1981,7 @@ and each differs only in what it stops:
   its registration and its binding standing;
   otherwise it finishes the origin cleanup design's list's steps 11 to 14 for that plan (below).
 - `doctor` reports each of the five by path and reason and changes nothing,
-  except the known staging names of a
-  writer that is gone.
+  except the known staging names of a writer that is gone.
 
 ### The bookmark rule
 
@@ -2199,8 +2164,7 @@ The origin record's absence is not a failure when a plan stands.
      it reads the binding by `<slot>` and compares its `slot=` with the whole path `targetHex` holds,
      its `cloneGuid=` with `cloneGuid`,
      and its five origin fields with the plan's (A1).
-     When they are equal it removes the three files in the order the binding design states in its "The record's
-end",
+     When they are equal it removes the three files in the order the binding design states in its "The record's end",
      proves them gone,
      and treats a standing inventory without the binding as the same step's leftover,
      which it removes too.
@@ -2272,8 +2236,7 @@ per entry:
 - the known staging forms,
   whose count and age it reports;
 - a record that does not read,
-  reported as unreadable with its path and the fact that nothing was destroyed by reading
-  it.
+  reported as unreadable with its path and the fact that nothing was destroyed by reading it.
 
 It removes a staging name only when a plan with that GUID exists and the plan's `owner` names a process that is gone,
 or when a plan with that GUID stands and its `head` is `gone`.
@@ -2353,8 +2316,7 @@ never copied:
   This design reads it and never writes it;
   the record is published at the list's step 6 by this removal,
   and a removal whose write there fails refuses before its first delete (that design's rule).
-  A rerun that finds a record for the same snapshot name keeps it when its identity agrees and refuses when it
-differs.
+  A rerun that finds a record for the same snapshot name keeps it when its identity agrees and refuses when it differs.
 - the binding record itself,
   which this design reads by the slot's name (A1).
 
@@ -2450,8 +2412,7 @@ The first is a read:
 compare the two identities,
 with `zfs get -H -p -o value guid,createtxg` of the snapshot `doctor` names,
 beside the plan's recorded GUID and group that `doctor` prints
-(the form is the one [VM item 13](cli-git-zfs-measurements-owed-before-acceptance.md) read a clone's own group
-with).
+(the form is the one [VM item 13](cli-git-zfs-measurements-owed-before-acceptance.md) read a clone's own group with).
 The second is a decision,
 and this design accounts for both ends of it:
 
@@ -2557,8 +2518,7 @@ in words that design can quote:
   the settling command and a plan a cancellation kept"):
   "After you confirm,
   the command prints the snapshot names the plan recorded as destroyed,
-  then removes the plan
-  with the other records and frees the slot."
+  then removes the plan with the other records and frees the slot."
   The cost is the decision's own:
   the only durable record of what the cancelled removal destroyed is deleted by one confirmed command.
   For `present` and `refused` this is the only route;
@@ -2738,8 +2698,7 @@ on a disposable folder:
 - a record whose name and `cloneGuid` disagree,
   refused;
 - a staging entry `.<GUID>.<random>.partial`,
-  asserting no reader reads it and `doctor` removes it only when the
-  plan's owner is gone;
+  asserting no reader reads it and `doctor` removes it only when the plan's owner is gone;
 - a folder with mode `0775`,
   refused;
   a folder `0700`,
@@ -2833,13 +2792,11 @@ for the plan:
   one arm each,
   is left by the pass whatever the pool says;
 - with the clone's GUID and name absent,
-  a `requested` or `unknown` plan is taken by a removal on the head-gone path
-  with no confirmation,
+  a `requested` or `unknown` plan is taken by a removal on the head-gone path with no confirmation,
   and the removal settles its names and ends the plan at step 13;
 - with the clone's GUID absent and the name absent,
   a `present` or `refused` plan is refused by a removal,
-  which names the settling
-  command,
+  which names the settling command,
   and the command (its own control is the binding design's) prints the snapshot names and removes it
   before the inventories;
 - with the clone's GUID absent and the name carrying another GUID,
@@ -2893,8 +2850,7 @@ forced without timing luck:
 - a plan with one `destroyed`,
   one `intact` and one `unknown` line,
   asserting the run settles all three by the head-present arm,
-  and stops with nothing deleted where a live snapshot carries the `unknown` line's GUID with another
-  `createtxg`;
+  and stops with nothing deleted where a live snapshot carries the `unknown` line's GUID with another `createtxg`;
 - a second writer that publishes a conflicting outcome between two steps,
   asserted through the documented staging hook (`private_storage_replacing_a_record.rs:94 to 95`),
   showing a lost update leaves the earlier lines and the next run re-proves them.
@@ -2917,8 +2873,7 @@ and the seam is the crate's own measurement-only feature (F16):
   `planned`,
   `destroyed`,
   `refused`,
-  `intact` and
-  `unknown`,
+  `intact` and `unknown`,
   by killing after the write and before the request,
   between the request and the outcome,
   and by planting a dependent snapshot for the refusal arm.
@@ -2996,8 +2951,7 @@ planted-binding and refusal arms need none.
   the batch's read,
   the head's states,
   the absence rule's two arms,
-  the
-  head-gone path,
+  the head-gone path,
   the re-plan of new own snapshots,
   the finish pass with its claim,
   its live proof,
@@ -3011,12 +2965,10 @@ planted-binding and refusal arms need none.
   oversized,
   wrongly owned,
   unreadable entries,
-  and its
-  staging-name rule conditioned on the plan's owner.
+  and its staging-name rule conditioned on the plan's owner.
 - Step 22 records M1's measured size and cost of a real record beside the arithmetic in section 2.
 - Step 9 supplies the verified unmount the plan's `unmountNonce` names,
-  and nothing of this record is written before
-  it.
+  and nothing of this record is written before it.
 - Step 10 and the binding design's build supply the per-slot claim the removal takes (A2) and the binding the removal
   reads by slot (A1).
 
@@ -3053,8 +3005,7 @@ adopted.
 
 Example:
 a person removes `fix-flaky-test`;
-the record appears at
-`/home/u/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/7828944690444299989`,
+the record appears at `/home/u/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/7828944690444299989`,
 beside `recorded-destroys`,
 owned by the person,
 mode `0600`,
@@ -3078,8 +3029,7 @@ the binding design's folder inside the same parent,
 `monochromatic-git-policy-cli/worktree-clones/v1/<slot>.plan` (at `c077bdb1e1`).
 
 Example:
-the same removal records at
-`/home/u/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.plan`.
+the same removal records at `/home/u/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.plan`.
 
 Pros:
 all three records would live in one inner folder,
@@ -3143,8 +3093,7 @@ adopted.
 
 Example:
 `fix-flaky-test` is removed and added again at the same path;
-the second clone's plan is `17157080670377245572` and the first clone's record is untouched at
-`7828944690444299989`.
+the second clone's plan is `17157080670377245572` and the first clone's record is untouched at `7828944690444299989`.
 
 Pros:
 one key for the whole life of the clone;
@@ -3154,8 +3103,7 @@ so a person who reads one record reads the other.
 
 Cons:
 after the head is gone nothing can compute the key,
-so a listing finds the plan and its own fields identify the
-clone;
+so a listing finds the plan and its own fields identify the clone;
 a person cannot guess the name from the path.
 
 Option B,
@@ -3172,8 +3120,7 @@ a command holding the registration computes it without reading ZFS.
 
 Cons:
 the name is reused (F12),
-so two clones' plans collide and a reader must prove which clone's plan it holds before
-it uses one line;
+so two clones' plans collide and a reader must prove which clone's plan it holds before it uses one line;
 the name goes with the registration the settle removes.
 
 Option C,
@@ -3196,8 +3143,7 @@ the origin snapshot's name,
 as the origin cleanup design keys its own record.
 
 Example:
-two clones made from one origin snapshot share the plan name
-`git-worktree-clone-origin-9f2c...`,
+two clones made from one origin snapshot share the plan name `git-worktree-clone-origin-9f2c...`,
 and one removal's record overwrites the other's.
 
 Pros:
@@ -3214,8 +3160,7 @@ Ranking:
 A > B > C > D.
 A beats B because the GUID is unique for a clone's whole life while the registration name is reused.
 B beats C because B at least names the right clone while its registration lives,
-and C can name two clones with one
-file.
+and C can name two clones with one file.
 C beats D because C is unique per slot while D is shared by every clone of one origin snapshot.
 
 ### Choice 3: what the first write holds
@@ -3252,8 +3197,7 @@ and none is written before its request.
 
 Example:
 the same clone's first write records `attempts=0`,
-and the first request's write is where the two snapshots
-first appear,
+and the first request's write is where the two snapshots first appear,
 each at attempt `1`;
 a removal killed before its first request leaves an empty plan,
 and the next run re-enumerates the live set.
@@ -3505,8 +3449,7 @@ no dependency on the binding's readability at removal time.
 
 Cons:
 the origin-side inventory is unbounded and grows with every sanoid run,
-so the record would carry a second
-bound;
+so the record would carry a second bound;
 it is a removal-time copy of an add-time fact,
 and the decided rule forbids updating the recorded lineage.
 
@@ -3585,8 +3528,7 @@ a pointer file inside the registration,
 as the earlier revision had.
 
 Example:
-the pointer at
-`<common>/worktrees/fix-flaky-test/monochromatic-git-policy-cli-clone-destruction-plan` names the GUID.
+the pointer at `<common>/worktrees/fix-flaky-test/monochromatic-git-policy-cli-clone-destruction-plan` names the GUID.
 
 Pros:
 no listing at all;
@@ -3656,8 +3598,7 @@ the reader's memory per file stays small.
 
 Cons:
 the union of the files is the plan,
-so a kill between two chunk writes leaves a union that is not a plan and every
-reader must detect that;
+so a kill between two chunk writes leaves a union that is not a plan and every reader must detect that;
 the index and the chunks can disagree;
 a person's repair is several files.
 
@@ -3719,8 +3660,7 @@ and plan step 18 is where the project already put this removal.
 Ranking:
 A > B > C.
 A beats B because a live writer can own the name,
-and the store's unconditional rule was written for a writer that holds
-nothing across a wait.
+and the store's unconditional rule was written for a writer that holds nothing across a wait.
 B beats C because `doctor` is the place the project already named and C would put a sweep on a path that may never run.
 
 ## Decided by the seven answers
@@ -3751,8 +3691,7 @@ so this document asks none of them again.
   "Print an explicit command that removes the record after you confirm."
   The command is the binding design's "The settling command",
   and this design designs no second one;
-  section 7's "A clone gone whose absence cannot be proved" states what it must do to a plan whose head is not
-  `gone`,
+  section 7's "A clone gone whose absence cannot be proved" states what it must do to a plan whose head is not `gone`,
   in words that design can quote.
   Keeping the slot blocked and reporting it were not chosen.
 - "How long the plan a cancellation keeps stays":
@@ -3829,8 +3768,7 @@ with the same numbers as the points below.
     because the binding design withdrew it.
 2.  **Key.**
     This design keys by the clone's dataset GUID,
-    the binding record by the slot and the origin cleanup record by the
-    origin snapshot's name.
+    the binding record by the slot and the origin cleanup record by the origin snapshot's name.
     No record fixes a uniform key,
     and the binding design's convention says one is not possible;
     the set reaches from any key through the binding's `cloneGuid=`,
@@ -3854,8 +3792,7 @@ with the same numbers as the points below.
     the difference is that document's own choice and its list carries it.
     No project record decides the file shape;
     this design follows the slot store's `#` line,
-    and the attempt lines stay positional with the name last after
-    `name=`.
+    and the attempt lines stay positional with the name last after `name=`.
 4.  **The moment of the origin carrier (X1).**
     This design reads the origin cleanup record and never writes it;
     the record is published at the list's step 6,
@@ -3869,11 +3806,9 @@ with the same numbers as the points below.
     this design's step 6 and that design's reopen together.
 5.  **Whether a blocked origin keeps the slot (X2).**
     Decided by the proposal's "Settling frees the slot but requires recovery without its Git entry" (lines 1462 to
-    1463)
-    and "settling does not wait for the origin" (lines 469 to 470).
+    1463) and "settling does not wait for the origin" (lines 469 to 470).
     The binding record now removes its three files at the list's step 12,
-    whether or not the origin cleanup is
-    blocked,
+    whether or not the origin cleanup is blocked,
     and withdrew the earlier rule that kept it while blocked;
     and the proposal's two sentences above decide it.
     This is no longer a difference between the three,
@@ -3903,8 +3838,7 @@ with the same numbers as the points below.
     including the origin cleanup record's owner-and-mode rule.
     Unreadable:
     all three refuse by default,
-    and whether to move a record aside or drop it is decided by the seven answers'
-    "A record that cannot be read",
+    and whether to move a record aside or drop it is decided by the seven answers' "A record that cannot be read",
     which section 5 states.
     No other record decides it.
 9.  **Who removes staging names.**
@@ -3974,8 +3908,7 @@ prints what it held,
 states the order as one sentence a sibling can quote (a lost lock,
 then the registration,
 then the plan,
-then the
-two inventories,
+then the two inventories,
 then the binding,
 then the claim),
 states the kill after the plan and before the first inventory,
@@ -4111,8 +4044,7 @@ Each item names the probe that would settle it and the step that owes it.
   A missing live identity can prove absence.
   It cannot establish which caller caused that absence.
 - A record's key cannot be computed after the head is gone,
-  so exactly one part of a removal depends on the folder's
-  listing (Choice 9),
+  so exactly one part of a removal depends on the folder's listing (Choice 9),
   and a plan whose folder holds a foreign entry waits for `doctor`.
 - The plan is evidence,
   not authority.
@@ -4188,16 +4120,14 @@ Each item names the probe that would settle it and the step that owes it.
   read at the commits named in "Where this design and the sibling records differ":
   the origin cleanup record and the add's binding record.
 - The gate reviews this document answers,
-  at
-  `~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review.md`
+  at `~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   `~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review-second-pass.md`
   (scratch,
   deleted on 2026-11-27;
-  what this record uses from it is stated here)
-  and
+  what this record uses from it is stated here) and
   `~/temp/agent/gate-review-zfs-removal-side-record-designs-2026-11-22/keep/review-diff-check.md`
   (scratch,
   deleted on 2026-11-27;
@@ -4436,8 +4366,7 @@ meets" for the pass's binding condition,
 - `53e8120410`,
   committer time `2026-11-23T20:31:46-05:00`:
   the project's choice of one line per attempt,
-  as `doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md`
-  records it under "Choice 32:
+  as `doc/decision/cli-git-zfs-removal-side-records-and-the-adds-record-accepted.md` records it under "Choice 32:
   how a plan records each snapshot's history".
   The record keeps every attempt:
   an attempt line's fields gain the attempt's number,

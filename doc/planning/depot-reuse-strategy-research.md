@@ -10,8 +10,7 @@
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Active research boundary
@@ -63,8 +62,7 @@ Built JavaScript,
 declarations
 and native binaries are separately consumed artifacts whose source/compiler/configuration identities matter.
 
-The terminal's existing `package/terminal/app/mise.toml:43` dispatcher chooses host Cargo
-only when Cargo,
+The terminal's existing `package/terminal/app/mise.toml:43` dispatcher chooses host Cargo only when Cargo,
 Zig and the required native libraries are available.
 Its container fallback retains Cargo registry and Ghostty Git state in the `terminal-cargo` volume,
 while the host fixes `ZIG_GLOBAL_CACHE_DIR` under `target/zig-global-cache` to match its physical source paths.
@@ -157,8 +155,7 @@ before and after each host invocation.
 Corrected-prerequisite seed `n2zlbh5gpb` executed 1,951 cases:
 1,949 passed and two failed,
 with five additional skipped cases and 1,956 enumerated in total.
-The exact remaining cases are
-`real_index_lock::tests::releasing_after_a_landing_leaves_a_replaced_lock`
+The exact remaining cases are `real_index_lock::tests::releasing_after_a_landing_leaves_a_replaced_lock`
 and `real_index_lock::tests::an_install_through_a_replaced_lock_is_refused`.
 The first observed the replacement file disappear;
 the second observed installation succeed instead of refusing a replacement.
@@ -234,8 +231,7 @@ The final original-input run again passed all 237 cases before publication.
 
 The compressed target is 128,391,415 bytes,
 SHA-256 `c0ebdf4d623deaad706d1aee02e57245bfc29994d935ad1a3780f67df08513f5`.
-Its manifest is independently pinned as
-`e8f233474e03ca54e18f59fe02dc2020a3fd942623b228e643ae046ee953569c`.
+Its manifest is independently pinned as `e8f233474e03ca54e18f59fe02dc2020a3fd942623b228e643ae046ee953569c`.
 Fresh reader `zq7cc1nd4b`,
 from pushed harness `670d84778d24567e36b01a22c33833310d44d659`,
 verified a real `fuse.archil` mount,
@@ -476,8 +472,7 @@ The preparation finished at `2026-10-18T06:32:24Z`.
 Its image destination is `l4zncjjbj5.registry.depot.dev/research-reuse-20261018:tools-r1`,
 with pushed manifest digest `sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
 Fresh native-CI tag consumers booted the image and matched all prepared tool and frozen-input hashes.
-The [preparation evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json)
-binds the frozen source inputs,
+The [preparation evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json) binds the frozen source inputs,
 tool hashes and all 11 retained artifact members to the provider's uploaded ZIP digest.
 
 Measured command durations are 15.137 seconds for the locked core tools,
@@ -665,8 +660,7 @@ No cause for the image-backed content-store import time has been established.
 Preparation `3jg1fmkc69` from `90c122d9a6074d86504c40ea1b45efdb73887f1b` passed.
 It extends the original image under the new tag
 `l4zncjjbj5.registry.depot.dev/research-reuse-20261018:tools-r2-git256`.
-The final pushed manifest is
-`sha256:fb197837831d438592d9455b3a31d808a20ad8bdc2ae76b05d8b36f6656419cd`.
+The final pushed manifest is `sha256:fb197837831d438592d9455b3a31d808a20ad8bdc2ae76b05d8b36f6656419cd`.
 The original `tools-r1` remains unchanged.
 
 The repository's existing native verification owner supplies the Git revision and build flags.

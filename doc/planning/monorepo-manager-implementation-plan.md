@@ -17,8 +17,7 @@ Decisions this plan implements:
 [`monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md),
 [`monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md),
 [`monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md),
-and
-[`monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).
+and [`monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).
 Session state:
 [`doc/handover/monorepo-manager.md`](../handover/monorepo-manager.md).
 
@@ -151,8 +150,7 @@ Native-scope evidence verified directly:
   which walks every Rust package (`mise.toml`).
 
 Q11 A is accepted:
-a package-wide maintained concern such as
-`meow run //package/music-player/android-app:lint`
+a package-wide maintained concern such as `meow run //package/music-player/android-app:lint`
 covers all applicable native parts owned by that package.
 Narrower addresses remain possible.
 Ownership inference,

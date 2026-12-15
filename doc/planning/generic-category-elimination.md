@@ -26,8 +26,7 @@ This supersedes the "keep broad utility buckets broad" decision
 (Rule 4 and the `module`,
 `dev-script`,
 `shim`,
-`stub` entries)
-in [the package category rebalance plan](package-category-rebalance.md).
+`stub` entries) in [the package category rebalance plan](package-category-rebalance.md).
 That plan's other rules still apply:
 category means ownership boundary,
 exactly `package/<category>/<project>`,
@@ -280,8 +279,7 @@ so they form one family:
 `node-domexception`,
 `proper-lockfile`,
 `readable-stream`,
-`ungap-structured-clone`)
-and `stub/<name>` to `pnpm-override/stub-<name>` (`silent`,
+`ungap-structured-clone`) and `stub/<name>` to `pnpm-override/stub-<name>` (`silent`,
 `throwing`).
 The `link:` overrides in `pnpm-workspace.yaml` and the names in `.pnpmfile.mjs`,
 `.pnpmfile.policies.json`,
@@ -292,8 +290,7 @@ tell the translation-repair session so it can annotate its katex ledger lines.
 Published names (`shim-node-domexception`,
 `shim-ungap-structured-clone`,
 `stub-silent`,
-`stub-throwing`)
-rename with their paths.
+`stub-throwing`) rename with their paths.
 The user first said the task is only to move,
 then confirmed (2026-10-29) that deprecating the old names on npm is fine.
 So:
@@ -373,8 +370,7 @@ for example `logger.fuzz` to `logger/core.fuzz`):
 - `jsonc-edit/core-ts` (from `module/jsonc-edit`,
    with `.bench`,
    `.conformance`,
-   `.fuzz`)
-  and `jsonc-edit/core-rust` (from `rust-module/jsonc-edit`,
+   `.fuzz`) and `jsonc-edit/core-rust` (from `rust-module/jsonc-edit`,
    with `.fuzz`;
    crate name unchanged).
 - `kv-store/core` and `kv-store/memoize` (memoize is built on kv-store).
@@ -485,8 +481,7 @@ The uncommitted toolchain refactor in main
 `.projenrc.ts`,
 `pnpm-workspace.yaml`,
 `pnpm-lock.yaml`,
-two `dsh-plugin` manifests)
-belongs to the user,
+two `dsh-plugin` manifests) belongs to the user,
 who allowed committing it as-is so the batch can regenerate the lockfile.
 
 Correction:
@@ -495,8 +490,7 @@ but only `src/toolchain/plan.artifacts.ts` and `plan.tools.ts` do;
 the other 25 files are an accidental oxlint autofix from the `monochromatic-fb` session
 (a corrective GitHub commit comment is posted).
 Known break the user chose to fix later:
-`package/dev-script/file-enforcer/src/toolchain/update.ts:632-633` TS7006
-fails that package's `lint:types`;
+`package/dev-script/file-enforcer/src/toolchain/update.ts:632-633` TS7006 fails that package's `lint:types`;
 batch verification treats this as preexisting.
 That package moved to `package/file-enforcer/core` on 2026-10-29,
 in `592d78b143`,

@@ -10,8 +10,7 @@ the commit service makes the snapshots ahead (see the numbers at the end of this
 an add proves one against its source's index before it claims it,
 and an add waits for one no longer than `SNAPSHOT_AHEAD_CEILING`.
 What that branch did not build is the pool size the worst measured call would need (fourteen),
-and it leaves the
-snapshot ioctl on the add's own path where no commit service can be reached.
+and it leaves the snapshot ioctl on the add's own path where no commit service can be reached.
 
 The owner's words this work answers:
 "nothing should ever wait forever or indefinitely",
@@ -208,8 +207,7 @@ and the kernel lines that decide what it waits for.
 
 - `src/native/conflict/conflict_side_source.rs:343`,
   `copy_stream`:
-  `to.sync_all()` on the aside copy of a
-  conflicting side.
+  `to.sync_all()` on the aside copy of a conflicting side.
   **kind:
   log or commit**.
 - `src/native/index/index_reset_publish.rs:99`,
@@ -322,8 +320,7 @@ and each fix has a control that failed at `ee545033ad`:
   which deletes whatever stands at the name.
   A subvolume another command had put there lost its user's file.
   `delete_subvolume_of` now reads the id the record holds (`item.oid`),
-  opens the directory at the name
-  without following a link or crossing a mount,
+  opens the directory at the name without following a link or crossing a mount,
   and asks **that** descriptor for its id:
   a different id is a failure that leaves the directory as it is and names both ids.
   The destroy by id runs only when the ids agree,
@@ -355,8 +352,7 @@ and each fix has a control that failed at `ee545033ad`:
   and the record then settled as done while the real directory stayed.
   `record_the_removal` refuses such a path,
   the hand-over answers why,
-  and the removal destroys the subvolume
-  in place exactly as it did before the hand-over existed.
+  and the removal destroys the subvolume in place exactly as it did before the hand-over existed.
 - `Verdict::Retry` was settled where a failure the service gave up on goes,
   and nothing ever retried it.
   `settle_with_the_words` settles nothing for a retryable verdict:
@@ -459,8 +455,7 @@ to answer whether the placement still stalls behind background syncs:
   7.7 and 5.9 ms.
   Only one passed half a second.
   The audit's untraced before trace had 1.1 s,
-  2.9 s and 0.65 s for the same placement
-  with six concurrent flushes each taking 8 to 12.5 s.
+  2.9 s and 0.65 s for the same placement with six concurrent flushes each taking 8 to 12.5 s.
 - The 200 syncs that remain:
   median 1,489.6 ms,
   p90 5,517.1 ms,
@@ -470,8 +465,7 @@ to answer whether the placement still stalls behind background syncs:
   and no commit waits for them;
   two of them began inside a placement window.
 - Traced wall times are not the commit's cost:
-  the same run's median commit was 5,915 ms traced
-  against 154 ms untraced,
+  the same run's median commit was 5,915 ms traced against 154 ms untraced,
   so only the counts and the per-call durations are evidence here.
 
 The worktree add,
@@ -547,8 +541,7 @@ the load average 111 and `/proc/pressure/io` some avg60 36.02 when the first arm
   (the trash the add set aside is emptied by the service in its own time).
 - What this says:
   on a volume whose transactions are not stalling,
-  the destroy this step moves costs
-  milliseconds,
+  the destroy this step moves costs milliseconds,
   and the record and the wake add 0 to 22 ms.
   The destroy's cost is the `down_write(&fs_info->subvol_sem)` and the transaction join behind it
   (`fs/btrfs/inode.c:4801`,
@@ -560,12 +553,10 @@ the load average 111 and `/proc/pressure/io` some avg60 36.02 when the first arm
 ## Step 2: snapshots made ahead, sized from measured arrivals (built on another branch)
 
 Built on branch `perf/git-policy-cli-worktree-add-snapshot-off-the-waiting-path`
-(`package/git-policy/cli/src/native/worktree/worktree_snapshot_ahead.rs` and
-`worktree_snapshot_ahead_job.rs`).
+(`package/git-policy/cli/src/native/worktree/worktree_snapshot_ahead.rs` and `worktree_snapshot_ahead_job.rs`).
 The pool below is what the measurements say it should be.
 What that branch built is one snapshot per add's request,
-kept to `AHEAD_KEPT` (three) and to `AHEAD_OLDEST` (ten
-minutes),
+kept to `AHEAD_KEPT` (three) and to `AHEAD_OLDEST` (ten minutes),
 made by the commit service in `<git-dir>/monochromatic-git-policy-cli/ahead`,
 claimed by one rename after the copy is walked against the source's index,
 and refused with the name handed back to the service when the walk does not hold.
@@ -579,8 +570,7 @@ from the 404 adds of the repository's own timing log over 23.5 hours:
   2.8 s at the tenth percentile,
   and 0 s at the least;
 - one add's snapshot costs the kernel work of `snapshotIoctl`,
-  whose median is 7,443.8 ms and worst 39,828.5 ms
-  on this volume,
+  whose median is 7,443.8 ms and worst 39,828.5 ms on this volume,
   so a pool that must never make an add wait for a snapshot needs
   at least as many snapshots as adds can arrive in the time one snapshot takes to make:
   at the measured worst,
@@ -630,8 +620,7 @@ so the call belongs to the service and the client takes the copy route when the 
 
 Every write joins the running transaction,
 so a commit already in progress delays any write of any process:
-`btrfs_start_transaction` waits in `wait_current_trans` (`transaction.c:536-560`)
-and,
+`btrfs_start_transaction` waits in `wait_current_trans` (`transaction.c:536-560`) and,
 when the running transaction is already committing,
 `btrfs_commit_transaction` waits with `wait_for_commit(cur_trans, want_state)`
 (`transaction.c:2320-2331`).
@@ -646,10 +635,8 @@ steps 2 and 3 below).
 What is left:
 
 1. Size the pool from the worst measured call rather than the median:
-   three copies cover the median arrival rate and
-   leave an add waiting when one copy costs what it does at p90,
-   which the six-add rounds of the measurement below
-   show (ten of eighteen adds waited for the service's copy).
+   three copies cover the median arrival rate and leave an add waiting when one copy costs what it does at p90,
+   which the six-add rounds of the measurement below show (ten of eighteen adds waited for the service's copy).
 2. A repository whose adds stop keeps one copy until its next add,
    because only an add removes what no add claimed.
 
@@ -667,8 +654,7 @@ and other sessions were writing to the same filesystem,
 so these are the numbers this host has and not a quiet machine's (rule `NQH`).
 
 Each arm was three rounds of six adds at once through the wrapper as `git`;
-every add's own timing record was read
-from `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
+every add's own timing record was read from `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
 
 - before the change,
   `binaries/before` (0.6.1-alpha.9):
@@ -679,8 +665,7 @@ from `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
 - the same binary minutes later,
   load average 105:
   `snapshotIoctl` median 321.0 ms (min 83,
-  max 1,477) in 18 of 18
-  adds,
+  max 1,477) in 18 of 18 adds,
   the whole add median 2,372 ms.
   The same binary's ioctl varied sixteen-fold between the two runs,
   so the wall clock cannot separate the arms here
@@ -698,18 +683,15 @@ from `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`.
   each arm run twice:
   before paid an ioctl in 10 of 10 adds,
   1,008.0 and 210.0 ms at the median (worst 6,085.4 ms),
-  and took 2,140 and
-  503 ms for the whole add;
+  and took 2,140 and 503 ms for the whole add;
   after paid an ioctl in 0 of 10 adds,
   claimed a copy in 4 of 5 and in 5 of 5 rounds (46.0 and 3.0 ms at the median),
   and waited for the service's copy in the first round of one arm only (1,402.8 ms),
-  taking 3,760 and 7,420 ms for the
-  whole add.
+  taking 3,760 and 7,420 ms for the whole add.
   The wall clock of five adds an arm swings by more than any difference between the arms on this host.
 
 What the numbers say:
 the add no longer calls the ioctl at all (0 of 46 adds in the four after arms,
 46 of 46 in the four before arms),
-the claim of a copy the service made ahead costs a walk of the copy (single-digit to 45 ms here)
-and one rename,
+the claim of a copy the service made ahead costs a walk of the copy (single-digit to 45 ms here) and one rename,
 and the wait for a copy that is not ready yet is the service's cost seen from the add instead of the add's own.

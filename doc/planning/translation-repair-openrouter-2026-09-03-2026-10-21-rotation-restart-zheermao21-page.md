@@ -62,8 +62,7 @@ and the consolidation gate kept them.
 The read found no coded rule against them:
 `git grep` for `em dash`,
 `em-dash`,
-`2014` and the character in `house-rule/src` and `typography/src`
-finds only quote-handling code,
+`2014` and the character in `house-rule/src` and `typography/src` finds only quote-handling code,
 so the `zheermao20` page having none looks like chance,
 not a guard (inference from the absence of a rule).
 This is a house-style break either way.
@@ -90,8 +89,7 @@ Ids (D01 and on) run in page order through the departures.
 #### Which stage wrote what
 
 The letter (lines 53 to 83),
-the email (lines 101 to 124) and the two labels (lines 51 and 99)
-are archive blocks with no Chinese counterpart
+the email (lines 101 to 124) and the two labels (lines 51 and 99) are archive blocks with no Chinese counterpart
 (`alignment target-unclaimed (pair 2: 5 translation blocks no original claims, 3373 characters: block/13, block/14, block/19, block/20, block/21)`).
 `block/21`,
 the fifth,
@@ -108,8 +106,7 @@ the lane contest and consolidation.
 D01 (`C`,
 read's label):
 `desc: Treat you to some beverages.` is the archive's;
-the Chinese `desc` is 如果有一天在天国遇到你，请你喝奶茶。
-The English `desc` has lost the conditional and the milk tea,
+the Chinese `desc` is 如果有一天在天国遇到你，请你喝奶茶。 The English `desc` has lost the conditional and the milk tea,
 and disagrees with the quote it comes from (line 11).
 The read's cause is policy
 (`FRONT MATTER entry=zheermao101 authority=archive ... ships as it stands and no lane writes it`,
@@ -223,8 +220,7 @@ had the most weight on the slate (candidate 2:
   正如简介中所述的那样，折耳猫其实是个极度缺乏关爱的孩子，依赖着身边的人，常常需要大家的陪伴。:
   "As mentioned in her Description,
   / Zheermao was in fact a child starved of love and care.
-  /
-  She relied on the people around her and often needed everyone’s companionship."
+  / She relied on the people around her and often needed everyone’s companionship."
   Right on 孩子 (child),
   其实 (in fact),
   依赖 (relied on),
@@ -301,11 +297,9 @@ Line by line against `photo1.webp` and `photo2.webp`:
   真正罪恶的人，不会自责，更不会想要了结自己。他们只会去伤害其他的人，给他人带来无尽的痛苦。他们唯利是图，贪生怕死，得意时想着怎样获取利益，失意时想着怎样苟活于世。:
   "Those who are truly wicked don’t reproach themselves,
   and would never think of ending their own lives.
-  /
-  They do nothing but hurt other people,
+  / They do nothing but hurt other people,
   bringing them endless pain.
-  /
-  They think only of profit,
+  / They think only of profit,
   clinging to life and dreading death.
   /
   When things go their way,
@@ -356,12 +350,10 @@ Line by line against `photo1.webp` and `photo2.webp`:
   Arts doesn’t really know how to console you.
   / Why are some people’s lives full of happiness and joy,
   while others’ hold only suffering and not a hint of hope?
-  /
-  Arts doesn’t understand,
+  / Arts doesn’t understand,
   and Arts hates this unfair world as well.
   / That is exactly why Arts won’t try to talk you into living on.
-  /
-  What Arts wants to tell you is this:"
+  / What Arts wants to tell you is this:"
   Right and better than `zheermao20`:
   幸福与欢乐 is "happiness and joy",
   就只有痛苦 keeps "only",
@@ -620,10 +612,8 @@ The block is worse than `zheermao20`'s and better than the archive's.
   后来，那些秋叶的成员在 Telegram 上联系上了她，试着安慰了她，与她聊了许久。包括跨性别相关的经历，爱与被爱，以及活下去的意义，试图多挽留她一会儿。:
   "Later,
   / One Among Us members reached her on Telegram and tried to comfort her.
-  /
-  They talked with her for a long time U+2014 about experiences related to being transgender,
-  /
-  about loving and being loved,
+  / They talked with her for a long time U+2014 about experiences related to being transgender,
+  / about loving and being loved,
   / and about the meaning of going on living U+2014 trying to hold on to her a little longer."
   (the two `U+2014` are the characters themselves on the page,
   written here by code point.)

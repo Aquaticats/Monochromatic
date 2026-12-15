@@ -10,8 +10,7 @@ this file is canonical for the effort.
 
 Publish `@monochromatic-dev/oxlint-plugin-tsdoc`,
 `@monochromatic-dev/config-typescript`,
-and `@monochromatic-dev/or-throw-core`
-somewhere another owner project can install them with pnpm.
+and `@monochromatic-dev/or-throw-core` somewhere another owner project can install them with pnpm.
 The owner judges them below public-release quality.
 The Hetzner server managed by Coolify is available but not a constraint.
 
@@ -249,8 +248,7 @@ not only those three.
 - Server-side steps:
    the owner performs the Njalla A record,
     Coolify resource,
-    and Caddy site block
-   from a runbook at `doc/runbook/deploy-pnpr-registry.md`;
+    and Caddy site block from a runbook at `doc/runbook/deploy-pnpr-registry.md`;
    no host,
     Coolify,
     or DNS credentials are shared with agents
@@ -281,8 +279,7 @@ not only those three.
    not the Garage S3 store on the same host,
    which would add a dependency without adding durability.
 - The publish job's version-missing check reads anonymously,
-   because a pnpr workload credential "cannot read packages"
-   (<https://pnpm.io/pnpr/oidc>).
+   because a pnpr workload credential "cannot read packages" (<https://pnpm.io/pnpr/oidc>).
 - Scoped publish through Caddy is verified at implementation time,
    since the encoded slash in `PUT /@scope%2fname` must reach pnpr intact.
 - The publish workflow is its own file,
@@ -458,11 +455,9 @@ reachable from GitHub-hosted runners.
    (<https://pnpm.io/pnpr/configuration>).
 - Storage is authoritative and needs a durable volume;
    the upstream cache is disposable.
-- Nothing in the npmjs `@monochromatic-dev` org depends on the upstream except
-   `mcp-nvim` (`0.1.0`,
+- Nothing in the npmjs `@monochromatic-dev` org depends on the upstream except `mcp-nvim` (`0.1.0`,
     source directory `packages-deprecated/mcp/nvim`,
-    not a workspace package)
-   and npmjs-only historical versions of `module-logger` and `module-fs-path`.
+    not a workspace package) and npmjs-only historical versions of `module-logger` and `module-fs-path`.
 
 - Source check at pnpm `main` `f38f11e` (sparse clone in `~/temp/agent/pnpm-pnpr-20260914`):
    `pnpr/crates/pnpr/src/server/oidc.rs` lines 133 to 142 reject any OIDC workload package that is not an exact name:
@@ -477,8 +472,7 @@ reachable from GitHub-hosted runners.
    ) {
    ```
 
-   and `check_workload_request` (lines 147 to 167)
-   allows only `PUT` to `{base}/~{registry}/{package}`
+   and `check_workload_request` (lines 147 to 167) allows only `PUT` to `{base}/~{registry}/{package}`
    after percent-decoding the path.
    So the OIDC trust config must list all publishable package names,
    and publishes target the named-registry path `/~<registry>/`.

@@ -3,19 +3,16 @@
 Status:
 amended for round 15 (the review of round 14,
 `cargo-shadow-sol-14.txt`):
-the time namespace number that round 14 put in the launcher
-record is gone again,
+the time namespace number that round 14 put in the launcher record is gone again,
 because a namespace number is eligible for recycling after its namespace's last reference is released;
-a start time that differs from the
-record is now unknown,
+a start time that differs from the record is now unknown,
 never gone (guarantee A1);
 amended for round 14 (the review of round 13,
 `cargo-shadow-sol-13.txt`) with a time namespace number in the launcher record,
 superseded by round 15;
 amended for round 13 (the owner's pick of 2026-11-04,
 "Out of scope,
-keep cheap guards") with the extension of assumption a to
-mounts and `/proc`,
+keep cheap guards") with the extension of assumption a to mounts and `/proc`,
 the launcher question read through one pinned procfs descriptor,
 and the number that shows an ended process;
 amended for round 12 (the review of rounds 10 and 11,
@@ -26,20 +23,17 @@ a boot id read from the one object that was checked
 (assumption c) and a failed wait that is not a reap (guarantee V6);
 amended for round 11 (the owner's pick of 2026-11-04,
 "Record the launcher") with the launcher record (guarantee A1:
-a launcher that is
-gone can never join its scope,
+a launcher that is gone can never join its scope,
 so a recovery that finds it gone reads the scope as final without an acknowledgement);
 amended once more after the round 9 reviews (`cargo-shadow-sol-9a.txt`,
 `-9b.txt`;
 round 10,
-written 2026-11-04T08:57:09-05:00) with
-the unsettled scope (guarantee A1:
+written 2026-11-04T08:57:09-05:00) with the unsettled scope (guarantee A1:
 an empty or late-appearing scope is no more a completed lifecycle than an absent one),
 the strict
 and authoritative boot identity (assumption c and e) and the shared discovery deadline (guarantee V6);
 amended again after the round 8 reviews (`cargo-shadow-sol-8a.txt`,
-`-8b.txt`) with the boot identity (assumption c and the new
-assumption e),
+`-8b.txt`) with the boot identity (assumption c and the new assumption e),
 the settled record (guarantee A1) and the acknowledgement's whole record and durability (weaker path);
 written 2026-11-04T04:45:55-05:00 after the round 7 re-review (`cargo-shadow-sol-7a.txt`,
 `-7b.txt`,
@@ -47,8 +41,7 @@ written 2026-11-04T04:45:55-05:00 after the round 7 re-review (`cargo-shadow-sol
 all "not closed"),
 amended after the cross-vendor review of this contract (`cargo-shadow-sol-contract-1.txt`,
 "fit after the named edits"),
-which also
-supplied the acceptance list under the `Acceptance list` heading.
+which also supplied the acceptance list under the `Acceptance list` heading.
 This file specifies transaction safety (acceptance,
 rollback,
 kept copies,
@@ -91,12 +84,10 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   command allowed to run) only after the wrapper has shown
   that every process the run started has stopped:
   the direct child was reaped,
-  and either the kernel reported `populated 0` for
-  the run's scope,
+  and either the kernel reported `populated 0` for the run's scope,
   or the scope is verifiably absent.
   Verified absence counts only for a run that recorded its end (a `settled` line in the journal,
-  written after the launcher was
-  reaped and the scope shown empty),
+  written after the launcher was reaped and the scope shown empty),
   or whose launcher is recorded and shown gone (the launcher record in the `Record the launcher` pick):
   until then an absent scope may be one the launcher has not made yet,
   and a scope that exists
@@ -105,37 +96,29 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   so a recovery that finds an unsettled scope absent,
   empty,
   or appearing while it checks,
-  and has no launcher
-  record that shows the launcher gone,
+  and has no launcher record that shows the launcher gone,
   refuses and asks for an acknowledgement (round 9,
   8a F1;
   round 10,
   9a D1).
   A later look at the scope never turns an unsettled run into a completed one;
-  a scope with a member blocks and no acknowledgement
-  overrides it.
+  a scope with a member blocks and no acknowledgement overrides it.
   The launcher record (round 11,
   the owner's pick "Record the launcher") removes the refusal for a launcher that is gone.
   Right after it spawns the launcher,
   which becomes the program (same process),
-  the wrapper appends
-  `launcher <pid> <start time> <pid namespace> <scope path>` to the journal's `groups` file:
+  the wrapper appends `launcher <pid> <start time> <pid namespace> <scope path>` to the journal's `groups` file:
   the process id,
-  field 22 of
-  `/proc/<pid>/stat` (clock ticks since boot) and the inode of the process id namespace.
+  field 22 of `/proc/<pid>/stat` (clock ticks since boot) and the inode of the process id namespace.
   Field 22 is relative to the boot-time offset of the time namespace of the process that reads it,
-  so a recovery in another time
-  namespace reads the same live process's start time differently (measured on this host:
-  an offset of two hours moved it by 720000
-  ticks).
+  so a recovery in another time namespace reads the same live process's start time differently (measured on this host:
+  an offset of two hours moved it by 720000 ticks).
   Round 14 recorded the writer's time namespace number and compared it;
   round 15 found that this proves nothing,
   because a
   namespace number is eligible for recycling after the namespace's last reference is released (a process in it is one reference,
-  an
-  open descriptor is another),
-  and the writer's current time namespace can differ from the one its
-  launcher lives in (`time_for_children`),
+  an open descriptor is another),
+  and the writer's current time namespace can differ from the one its launcher lives in (`time_for_children`),
   so the number can name a later,
   different namespace (the review's schedule is a test:
   `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone` built the recycled number on this host and the round 14
@@ -146,8 +129,7 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   A process that has the id with the recorded start time is alive.
   A process that has the id with another start time is unknown,
   not gone:
-  the contract has no way to show that the reader's time
-  basis is the writer's,
+  the contract has no way to show that the reader's time basis is the writer's,
   so it cannot tell a reused id from a live launcher read on another basis.
   The cost is that a reused id whose start time differs from the record (the pid counter wrapped since the launcher ended) waits for
   an acknowledgement;
@@ -157,11 +139,9 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   which can occur across time bases,
   is classified alive and blocks.
   A kernel's pidfs inode number could identify the process independently of every namespace,
-  but it is unique for the boot only from
-  Linux 6.14 on a 64-bit kernel (`fs/pidfs.c`:
+  but it is unique for the boot only from Linux 6.14 on a 64-bit kernel (`fs/pidfs.c`:
   from 6.9 to 6.13 the inode number comes from an `ida` and is reused),
-  and the
-  conservative rule needs no kernel version,
+  and the conservative rule needs no kernel version,
   so it was not built.
   A process that is gone has no thread that could still be attached to a scope,
   so what the scope shows afterwards (absent,
@@ -171,14 +151,12 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   populated blocks.
   A launcher classified alive (the id with the recorded start time) blocks,
   whatever the scope looks like,
-  and no acknowledgement
-  overrides it;
+  and no acknowledgement overrides it;
   an unreaped zombie counts as alive,
   because only its reaping shows that it ended.
   A launcher that cannot be classified (unknown) waits for an acknowledgement,
   which a person may give;
-  a test shows the
-  classification,
+  a test shows the classification,
   not the death,
   of such a launcher.
   The question is answered only when the mounted procfs numbers processes as the caller's own namespace does (round 12,
@@ -187,17 +165,13 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   through one procfs descriptor,
   opened once,
   whose root and whose number for the caller are checked,
-  with every later
-  lookup made by `openat2` beneath it without crossing a mount or following a link;
-  deliberate remounts while a recovery runs are
-  outside the contract,
+  with every later lookup made by `openat2` beneath it without crossing a mount or following a link;
+  deliberate remounts while a recovery runs are outside the contract,
   assumption a):
   `kill` and `pidfd_open` read a process id in the caller's namespace,
-  but `/proc/<pid>` reads it in the namespace of the procfs
-  mount,
+  but `/proc/<pid>` reads it in the namespace of the procfs mount,
   and `/proc/self/ns/pid` names only the caller's,
-  so a child namespace that still uses an ancestor's procfs would make the
-  two name different processes.
+  so a child namespace that still uses an ancestor's procfs would make the two name different processes.
   A pidfd is opened for the id,
   and the `Pid:` line of its `fdinfo`,
   read through the procfs,
@@ -210,12 +184,10 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   only the number `-1` that the kernel prints for a process that ended and was reaped (measured:
   `the_fdinfo_of_a_pidfd_says_minus_one_only_for_a_reaped_process`;
   an unreaped zombie keeps its number) shows the process gone;
-  the
-  same number is a hidden process and any other number (another positive id,
+  the same number is a hidden process and any other number (another positive id,
   `0`) is unknown.
   The same check precedes the reading of the start time when the line is written,
-  so a start time is not taken from another
-  process through a procfs that is simply the wrong one.
+  so a start time is not taken from another process through a procfs that is simply the wrong one.
   Durability of this line:
   it is appended with one `write` and no sync.
   It is read only after the wrapper was killed (the page cache keeps what a process wrote),
@@ -225,31 +197,25 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   decides first.
   Every proper prefix of the bytes that are appended (the line and its line feed),
   as a torn write leaves it,
-  keeps the journal
-  blocked (the line fields are in the order pid,
+  keeps the journal blocked (the line fields are in the order pid,
   start time,
   namespace,
   path,
   so a cut leaves a line that is not understood,
-  a
-  different namespace,
+  a different namespace,
   or a different path;
   a last launcher line without its line feed is not understood either,
-  because a cut can
-  fall exactly there).
+  because a cut can fall exactly there).
   The later `settled` line is synced and carries the earlier lines with it.
   What the launcher record cannot prove,
-  and that therefore still waits for `cargo-shadow acknowledge <journal directory>` (one
-  command by a person,
+  and that therefore still waits for `cargo-shadow acknowledge <journal directory>` (one command by a person,
   which tries the workspace lock and does not wait):
   a recovery in another process id namespace than the record,
   or a process that has the recorded id with another start time;
-  a journal with no launcher line for an unsettled scope (a journal of an
-  older version,
+  a journal with no launcher line for an unsettled scope (a journal of an older version,
   a line that could not be appended,
   a wrapper killed between the spawn and the append);
-  a launcher line for a scope
-  the journal does not list;
+  a launcher line for a scope the journal does not list;
   a launcher line that is torn or not understood;
   a launcher whose process cannot be inspected (a `/proc`
   that hides it,
@@ -257,8 +223,7 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   A scope with a member blocks and no acknowledgement overrides it.
   The premise under "gone":
   the manager attaches only the launcher it was asked about,
-  and a process that has ended cannot become a
-  member of a scope;
+  and a process that has ended cannot become a member of a scope;
   this is the process model,
   not a measurement against a manager that handles a request after its sender died.
   The earlier choice of round 10 (refuse every unsettled scope,
@@ -270,12 +235,10 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   and vanished 2991 ms later
   when that descendant ended).
   Absence is verified when the cgroup file system is the one the run recorded (assumption c),
-  the directory that held the scope
-  still exists with the recorded mount id and inode,
+  the directory that held the scope still exists with the recorded mount id and inode,
   and the scope's name is absent from it.
   A scope name carries a 128-bit random token and is never derived from the process id or the clock,
-  so no journal that can
-  reference a name can see another scope appear under it.
+  so no journal that can reference a name can see another scope appear under it.
   Test:
   `a_zombie_leader_with_a_live_writer_thread_is_stopped_before_a_normal_exit_returns` and
   `a_writer_in_another_session_is_stopped_before_a_normal_exit_returns` exist;
@@ -285,28 +248,24 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
 - **A2.**
   Whenever a run could not show A1 (a member that cannot be killed,
   a failure to stop,
-  any failure on the containment path after the
-  child started),
+  any failure on the containment path after the child started),
   the run reports `NotQuiescent`,
   the scope reports that writers may remain,
-  and install and update stop with the
-  lockfiles neither rolled back nor accepted,
+  and install and update stop with the lockfiles neither rolled back nor accepted,
   the journal kept,
   and the user's command not run.
   Test:
   `a_run_whose_descendants_could_not_be_stopped_stops_the_command_and_keeps_the_journal` (call-site half) and
   `a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent` (7a F3:
   a failed stop,
-  a failed inspection and a
-  member that cannot be emptied are each `NotQuiescent`).
+  a failed inspection and a member that cannot be emptied are each `NotQuiescent`).
   Holds on the weaker path:
   yes for what the process group shows.
 - **A3.**
   A lockfile is accepted only if the policy accepted its final text,
   or the refusal stops the command.
   A mandatory failure of finishing (outputs not durable,
-  completion marker not durable) stops the command and is never hidden behind
-  an earlier error,
+  completion marker not durable) stops the command and is never hidden behind an earlier error,
   including an operational one that would let the shim run the command again with `--locked`.
   Only the removal of a journal that is already marked done is a warning.
   Test:
@@ -322,15 +281,13 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
 - **A4.**
   The outputs a run leaves (lockfiles,
   journaled manifests) are on disk before the completion marker,
-  the marker is durable before
-  the journal is removed ("Force at leaving").
+  the marker is durable before the journal is removed ("Force at leaving").
   No periodic or background syncing is required ("else background" has no carrier in a command that exits);
   every durability barrier the protocol mandates remains required:
   the outputs,
   the completion marker and its directory,
   the publication of a record before the child it describes,
-  the entries of
-  a kept copy (K2),
+  the entries of a kept copy (K2),
   and an acknowledgement (weaker path).
   Test:
   `finish_makes_the_outputs_durable_before_the_done_marker` exists.
@@ -375,8 +332,7 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   `a_lock_another_process_wrote_meanwhile_is_left_alone_with_a_warning` exists.
 - **R2.**
   No inode that was live at a path loses its last name:
-  the displaced file and the replacement each get a surviving name before
-  anything is unlinked,
+  the displaced file and the replacement each get a surviving name before anything is unlinked,
   and a displaced file that could not be linked is reported with where it is.
   Test:
   `a_displaced_file_that_could_not_be_linked_is_reported_with_the_snapshot_live`,
@@ -437,15 +393,13 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   iteration,
   inspection and an entry-level `NotFound`,
   injected inside the iteration on the second entry,
-  with a
-  journal already in the partial listing),
+  with a journal already in the partial listing),
   and `an_absent_journal_directory_is_no_journals` for the separate positive case.
 - **V2.**
   A recovery or a new transaction does not proceed while any journal of the workspace names a recorded group with a member,
   a record it cannot read or understand,
   a lost record beside other files,
-  or a record made where the recorded group cannot be
-  examined (assumption c).
+  or a record made where the recorded group cannot be examined (assumption c).
   Test:
   `a_killed_wrapper_with_an_escaped_writer_stops_the_recovery`,
   `a_survivor_of_one_journal_stops_the_recovery_of_another`,
@@ -475,23 +429,18 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   the start and the stop of the manager's scope,
   the lifetime of a command,
   the draining of its pipes,
-  the reaping of its direct
-  child,
+  the reaping of its direct child,
   and every lock (a busy workspace lock or internal lock returns at once with the holder,
   it does not wait).
   The discovery of the manager reads its output,
-  kills its program and reaps it under the same deadline (the reaping spends what is
-  left of it,
+  kills its program and reaps it under the same deadline (the reaping spends what is left of it,
   only a successful wait counts as a reap,
   and a program that is not reaped by then,
   or whose wait failed,
-  is reported as
-  not reaped),
-  so a descendant that keeps the pipes open does
-  not extend it;
+  is reported as not reaped),
+  so a descendant that keeps the pipes open does not extend it;
   the caches and registries it keeps are read with `try_lock`,
-  so a caller that finds one busy asks again or
-  answers conservatively and does not wait for the holder.
+  so a caller that finds one busy asks again or answers conservatively and does not wait for the holder.
   A shutdown that did not succeed within its deadline produces uncertainty (`NotQuiescent`),
   not a longer wait.
   Ordinary blocking kernel and file-system calls (a `read`,
@@ -499,12 +448,10 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
   `fsync`,
   `rename`) have no deadline of their own;
   they are covered by the progress assumption d,
-  which mirrors the owner's "Assume the final disk save would never be cut
-  short."
+  which mirrors the owner's "Assume the final disk save would never be cut short."
   Test:
   `a_child_that_outlives_its_bound_is_stopped_and_named`,
-  `recovery_defers_while_a_live_transaction_holds_the_workspace`
-  exist.
+  `recovery_defers_while_a_live_transaction_holds_the_workspace` exist.
 
 ### What no guarantee covers
 
@@ -512,8 +459,7 @@ The weaker path (third part) keeps only the guarantees marked as holding there.
 - Power-loss behavior of a file system that does not honor `fsync`;
   the package has no fault-injection model of power loss.
 - The window in which a cargo that is not the shadow builds on an unapproved live lockfile (accepted earlier,
-  "Use as few locks as
-  possible").
+  "Use as few locks as possible").
 - The user's own command after the checks:
   it runs as long as the user lets it.
 
@@ -530,11 +476,9 @@ so the list is finite.
 The processes of a run (a build script,
 a proc macro,
 a selected executable) are assumed to behave in this way,
-whether the
-reason is malice or an accident:
+whether the reason is malice or an accident:
 they do not migrate outside the recorded containment (no write of their own id into another group's `cgroup.procs`,
-no request to
-a manager that moves them),
+no request to a manager that moves them),
 and they do not arrange writes to the workspace through a service outside the containment
 (a daemon started by another user session,
 a job queued with an outside scheduler,
@@ -545,14 +489,12 @@ threads,
 double forks,
 `setsid`,
 closed standard streams,
-and a descendant that outlives its parent are all inside the
-scope and are stopped with it.
+and a descendant that outlives its parent are all inside the scope and are stopped with it.
 The manager is assumed not to migrate surviving members of a scope outside the recorded scope either.
 Round 13 (the owner's pick of 2026-11-04,
 "Out of scope,
 keep cheap guards"):
-no program running as the user deliberately changes
-mounts or `/proc` while a run or a recovery is in progress,
+no program running as the user deliberately changes mounts or `/proc` while a run or a recovery is in progress,
 which covers bind mounts,
 overmounts of a file or a directory
 (`/proc` itself,
@@ -565,29 +507,24 @@ The cheap guards that exist stay,
 because they cost a few system calls and cover accidents and configuration:
 the procfs is opened once and every numeric lookup of one launcher question goes through that descriptor with `openat2` beneath it,
 without crossing a mount point and without following a link (Linux 5.6 or later;
-below it the lookup fails and the answer is
-"unknown",
+below it the lookup fails and the answer is "unknown",
 never "gone";
 the strong path needs 5.14 anyway),
-the boot id file is opened without following a link and checked and read
-on one descriptor,
+the boot id file is opened without following a link and checked and read on one descriptor,
 and the formats of the identity are strict.
 A schedule that needs a deliberate remount while a recovery runs is therefore excluded by this assumption,
 not a defect:
 round 12's 12a schedules of replacing `/proc` between the check of a pidfd and the read of a stat file,
-and of overmounting
-`/proc/<pid>` with a native procfs directory of another process.
+and of overmounting `/proc/<pid>` with a native procfs directory of another process.
 What stays a defect is anything that needs no tampering:
 a procfs of a different namespace that is simply mounted (inherited,
-as in a
-container),
+as in a container),
 and a changed number that is not the number of an ended process.
 
 Reason:
 a same-user process can write `Cargo.lock` directly after the run,
 and no wrapper can prevent that,
-so a containment that tried
-to resist it would claim a guarantee the wrapper cannot give.
+so a containment that tried to resist it would claim a guarantee the wrapper cannot give.
 The assumption is about behavior,
 not intent:
 a tool that hands the write to an outside service breaks it as surely as one that means to.
@@ -613,8 +550,7 @@ which synced what it created.
 
 The exception is knowledge.
 A directory that the tool knows it left unsynchronized in an earlier failed attempt (a directory whose own sync,
-or whose parent's
-sync,
+or whose parent's sync,
 returned an error) is not treated as durable merely because it exists now;
 the walk continues through it and syncs it.
 The tool knows this for the lifetime of its process (a registry of the directories whose sync failed).
@@ -624,8 +560,7 @@ and the premise applies to it.
 
 Reason:
 the tool cannot know the durability history of a directory it did not make,
-and walking to a device boundary or to `/` rests on
-a different,
+and walking to a device boundary or to `/` rests on a different,
 unprovable premise (a bind mount,
 a subvolume,
 an overlay root).
@@ -636,23 +571,20 @@ It also removes the failure of preservation on an unreadable ancestor above the 
 
 When a journal is created,
 the wrapper records the mount id and inode of the journal directory (`statx`,
-`STATX_MNT_ID` and
-`STATX_INO`).
+`STATX_MNT_ID` and `STATX_INO`).
 When a child is recorded,
 the record also holds the cgroup namespace and the mount id and inode of the directory that holds the
 recorded scope (its parent in the cgroup file system).
 A recovery compares both with what the same paths give in the recovery process,
 and refuses,
-naming the journal and the view that
-differs,
+naming the journal and the view that differs,
 when anything differs.
 Only when they are equal is a recorded scope that is absent read as gone.
 
 Reason:
 a recovery in another mount namespace,
 or on a path that now leads somewhere else,
-cannot read an absent recorded scope as "gone"
-(7a F6);
+cannot read an absent recorded scope as "gone" (7a F6);
 the 7a F6 schedule is a different view of `/sys/fs/cgroup`,
 not of the journal,
 which is why both checks exist
@@ -660,8 +592,7 @@ which is why both checks exist
 Tests:
 `a_journal_seen_through_another_view_is_refused_and_kept`,
 `a_recorded_scope_whose_parent_is_seen_differently_is_refused_instead_of_read_as_gone` and,
-end to end in a new user and mount
-namespace with the cgroup namespace unchanged,
+end to end in a new user and mount namespace with the cgroup namespace unchanged,
 `a_recovery_in_another_mount_namespace_refuses_and_keeps_the_journal`;
 each asserts the reason and that the journal is retained.
 
@@ -672,13 +603,11 @@ the journal's view record also holds the machine id (`/etc/machine-id`) and the 
 system that made it;
 it is written before any record of a scope or a process group,
 by the one process that writes them,
-so it
-covers every record.
+so it covers every record.
 A recovery that reads the same machine id and a different boot id treats the run's process liveness as discharged,
 because a reboot of this machine ended every process of the run (assumption a).
 It then does not compare the mount and cgroup views (they are values of the boot that ended),
-and it does not ask for an
-acknowledgement for the containment.
+and it does not ask for an acknowledgement for the containment.
 What it keeps:
 journal enumeration,
 snapshot validation,
@@ -689,44 +618,36 @@ a recorded scope (its name carries a random token) that has a member after the r
 A different machine id,
 an unreadable boot or machine id on either side,
 a journal without a recorded identity,
-or the same boot id
-keep the refusal and the acknowledgement.
+or the same boot id keep the refusal and the acknowledgement.
 Suspend and resume keep the boot id and so give no clearance.
 
 Round 10 (9a D2 and section 4) makes the identity strict and authoritative:
 
 - Both ids must have their format,
   on the recorded side and on the current side:
-  the boot id is a lowercase `8-4-4-4-12`
-  hexadecimal UUID,
+  the boot id is a lowercase `8-4-4-4-12` hexadecimal UUID,
   the machine id is 32 lowercase hexadecimal digits,
   neither is all zero.
   The view record is the line `view <mount>:<inode>` and then exactly one `boot` line and one `machine` line;
-  a repeated field or an
-  unknown line leaves the record without an identity.
+  a repeated field or an unknown line leaves the record without an identity.
   A malformed id is not evidence of a reboot:
   it keeps the refusal (the reviewer's schedule:
-  `boot not-a-boot-id` beside a live
-  process group).
+  `boot not-a-boot-id` beside a live process group).
 - The boot id file must be the kernel's own file:
   it is opened once,
   without following a final symbolic link (round 12,
   11a:
-  a link to
-  a genuine procfs file passes every check of its target),
+  a link to a genuine procfs file passes every check of its target),
   and on that descriptor `fstatfs` reports procfs (`0x9fa0`) and `statx`
   reports that the file is not the root of a mount (`STATX_ATTR_MOUNT_ROOT` clear,
-  and a kernel that does not report the attribute
-  is an error);
+  and a kernel that does not report the attribute is an error);
   the text is then read from the same descriptor,
   so a mount that appears after the checks cannot change what is read.
   The record's first line must be exactly `view <mount>:<inode>` with two decimal numbers.
   Measured in a disposable user and mount namespace on 2026-11-04:
-  a bind mount of a regular file over the boot id file reports
-  another file system,
+  a bind mount of a regular file over the boot id file reports another file system,
   a bind mount of another procfs file reports a mount root,
-  and a read-only bind of the directory that holds
-  the file (the way container runtimes mask paths) reports neither,
+  and a read-only bind of the directory that holds the file (the way container runtimes mask paths) reports neither,
   so it is accepted.
   A file that fails the check is no identity:
   unreadable,
@@ -735,14 +656,12 @@ Round 10 (9a D2 and section 4) makes the identity strict and authoritative:
   so the journal has none.
 - The premise that remains,
   stated here as part of this assumption:
-  the kernel that serves the process is the kernel that ran the
-  writers,
+  the kernel that serves the process is the kernel that ran the writers,
   and its procfs is not emulated.
   A sandbox that emulates `/proc` in user space or in another kernel (and reports procfs for its own boot id) is that kernel for
   this purpose;
   a boot id that a runtime replaces by a bind mount (`systemd-nspawn` does,
-  with a random id per container start) fails
-  the check that the boot id file is the kernel's own file,
+  with a random id per container start) fails the check that the boot id file is the kernel's own file,
   so such a container gets the acknowledgement,
   not the clearance.
 Tests:
@@ -753,11 +672,9 @@ Tests:
   end to end in a new user and mount namespace,
 `a_boot_id_put_over_the_kernels_file_is_not_an_identity` (a regular file,
   another procfs file,
-  a symbolic link to a genuine procfs
-file inside a replacement directory,
+  a symbolic link to a genuine procfs file inside a replacement directory,
   and a tmpfs over the directory are replaced and keep a live group blocking;
-  a read-only bind of
-the directory is not a replacement),
+  a read-only bind of the directory is not a replacement),
   `a_view_header_that_is_not_mount_and_inode_gives_no_identity`.
 No test makes a mount appear between the checks and the read;
   that the read is from the checked descriptor is by construction.
@@ -772,8 +689,7 @@ Two other facts,
 stated so they are not found by surprise:
 
 - The mount id is assigned for the life of one boot (the unique id of Linux 6.8 and later when the kernel gives it,
-  the reusable id
-  otherwise),
+  the reusable id otherwise),
   so within one boot it identifies the mount;
   across a reboot the boot identity above decides,
   not the mount id.
@@ -788,36 +704,29 @@ A blocking kernel or file-system call that cargo-shadow makes (`read`,
 `open`,
 `fsync`,
 `rename`,
-`unlink`) returns
-in finite time.
+`unlink`) returns in finite time.
 Reason:
 no deadline can be put on such a call from inside the process without isolating it behind a supervised helper,
-and the owner's own
-rule is the same premise for the disk:
+and the owner's own rule is the same premise for the disk:
 "Assume the final disk save would never be cut short."
 The assumption does not weaken V6:
 the waits that cargo-shadow controls are bounded (V6),
-and the calls this assumption covers are
-not waits that cargo-shadow chooses.
+and the calls this assumption covers are not waits that cargo-shadow chooses.
 
 ### e. One machine at a time, and no checkpoint and restore
 
 A workspace is used from one machine at a time:
 the workspace lock reaches only one kernel,
-so a second machine could not see the
-first one's lock,
+so a second machine could not see the first one's lock,
 and a different boot id on another machine says nothing about the first machine's processes (8b:
-host B recovering
-over host A's live writer).
+host B recovering over host A's live writer).
 That is why the boot identity discharges liveness only for the same machine id.
 Checkpoint and restore of processes (and the restoration of a whole virtual machine's state) is out of scope:
-it can bring back
-processes that the boot identity counts as ended.
+it can bring back processes that the boot identity counts as ended.
 A copied `/etc/machine-id` (a cloned host) is the same as one machine under this assumption.
 The boot id is trusted as the kernel's only as assumption c says:
 the file must be the kernel's own and not put over,
-and the
-kernel is not an emulation.
+and the kernel is not an emulation.
 
 ### Assumptions the code already makes
 
@@ -839,8 +748,7 @@ When no delegated control group can be had
 (the user manager is not running or cannot be reached,
 `systemd-run` is missing,
 cgroup v2 is absent,
-the manager's cgroup
-directory has no `cgroup.kill`,
+the manager's cgroup directory has no `cgroup.kill`,
 the kernel is older than 5.14),
 the run goes on in a process group of its own.
 It promises what pnpm promises:
@@ -848,19 +756,16 @@ the process group is killed at the bound and at the exit,
 and no proof is claimed that a process that left the group has stopped.
 A scope that the manager refuses to start after discovery succeeded is not this path:
 the program does not run,
-the run's end is
-recorded,
+the run's end is recorded,
 and a recovery needs no acknowledgement (`a_directory_without_a_kill_file_takes_the_weaker_path_and_a_refused_scope_runs_nothing`).
 "The own group is not delegated" was a class of the dropped second route (a child of the own group,
 see "The spawn route");
 delegation is requested for each scope with `Delegate=yes`,
 so no separate class names it.
 The notice says so in one line that names the missing capability,
-for example
-"cargo-shadow:
+for example "cargo-shadow:
 no delegated control group (the user manager cannot be reached);
-a process that leaves the process group cannot be
-stopped or found,
+a process that leaves the process group cannot be stopped or found,
 so quiescence is not shown".
 
 The journal records the weaker path (`pgroup starting` before the child starts,
@@ -893,27 +798,22 @@ The acknowledgement:
   a failed mandatory durability barrier,
   or a recorded group that is positively observed to have a member;
 - is written durably into the journal under the workspace lock (a file `acknowledged` published by an atomic rename,
-  with the process
-  id and the time of the acknowledging command),
+  with the process id and the time of the acknowledging command),
   and a recovery then settles the journal as it settles any ready journal,
   including all of its own validation;
 - counts only as the whole versioned record (the header,
   a process id,
   a time,
   each line ended by a line feed),
-  and only after the
-  reader has made the file and its directory entry durable itself;
+  and only after the reader has made the file and its directory entry durable itself;
   a marker that is incomplete,
-  or that the reader cannot make
-  durable,
+  or that the reader cannot make durable,
   does not count;
 - is per journal,
   so one acknowledgement never covers another journal,
-  and a new transaction beside an unacknowledged journal
-  of the weaker path is refused with the same message;
+  and a new transaction beside an unacknowledged journal of the weaker path is refused with the same message;
 - if its publication is interrupted,
-  leaves the journal unacknowledged (an unreadable or partial `acknowledged` file does not
-  count).
+  leaves the journal unacknowledged (an unreadable or partial `acknowledged` file does not count).
 
 This reverses the part of the earlier pick that let weaker-path recovery go ahead when the recorded group had no member.
 It closes 7c F1 and 7a F4.
@@ -927,15 +827,13 @@ the message names a command that the reader accepts.
 
 - Assumption a fails:
   the wrapper may accept or restore a lockfile that a process then rewrites,
-  or may read a scope as empty while a writer lives
-  elsewhere;
+  or may read a scope as empty while a writer lives elsewhere;
   that is the same state as any same-user process writing `Cargo.lock`,
   and no message is promised.
 - Assumption b fails:
   the runtime guarantee stays (no inode loses its last name while the process runs,
   R2),
-  and every crash-durability guarantee
-  about the directory entries of a kept copy is withdrawn:
+  and every crash-durability guarantee about the directory entries of a kept copy is withdrawn:
   after a power failure the entry,
   and the copy it names,
   may be missing.
@@ -969,22 +867,18 @@ the message names a command that the reader accepts.
     so the manager itself ends a scope that outlives its call (clause A5).
     The manager's real hierarchy is discovered,
     not assumed:
-    the slice's group is
-    `systemctl --user show <slice> --property=ControlGroup --value`,
+    the slice's group is `systemctl --user show <slice> --property=ControlGroup --value`,
     asked once per process,
-    and the scope's group is that path plus
-    `/<name>.scope`.
+    and the scope's group is that path plus `/<name>.scope`.
     The name is `cargo-shadow-<128-bit random token>` and is never derived from the process id or the clock.
     The direct child is killed and reaped before the scope is stopped,
-    so that no process of cargo-shadow's own can still become the
-    program after the stop;
+    so that no process of cargo-shadow's own can still become the program after the stop;
     only then does the run append `settled <scope path>` to the journal.
 2.  **A child of the own group is not built.**
     The earlier pick (a child of the own group where it carries `user.delegate`) needs a way to start a process inside a group
     without a thread of cargo-shadow writing `cgroup.procs`;
     the only such way is `clone3` with `CLONE_INTO_CGROUP`,
-    which
-    neither `std` nor `rustix` 1.1.6 offers.
+    which neither `std` nor `rustix` 1.1.6 offers.
     Where the scope route is unavailable,
     the run takes the weaker path.
     (Open for the coordinator to confirm:
@@ -1004,8 +898,7 @@ the message names a command that the reader accepts.
     Repository rule RXI:
     every command an agent does not consider trivial runs in its own cgroup with CPU,
     memory,
-    process-count and
-    disk-weight limits,
+    process-count and disk-weight limits,
     in every agent.
     Precedent:
     `package/wg/cli-quicker-exempt/src/inherited_limits.rs` walks the origin's ancestors and takes the tightest value of each
@@ -1014,8 +907,7 @@ the message names a command that the reader accepts.
     the scope of a run carries,
     for each of `MemoryMax` (`memory.max`),
     `CPUQuota` (`cpu.max`),
-    `TasksMax` (`pids.max`)
-    and `IOWeight` (the `default` line of `io.weight`),
+    `TasksMax` (`pids.max`) and `IOWeight` (the `default` line of `io.weight`),
     the tightest finite value on the caller's own group and on each ancestor up to,
     and not including,
     the deepest ancestor it shares with the slice (the shared ancestors' limits reach the scope through ancestry).
@@ -1043,15 +935,13 @@ the message names a command that the reader accepts.
     Port,
     not reuse:
     `package/cargo-shadow/cli/src/inherited_limits.rs` copies the four limits of the precedent,
-    because the precedent crate
-    is a binary without a library and each crate stands on its own (its own `[workspace]`,
+    because the precedent crate is a binary without a library and each crate stands on its own (its own `[workspace]`,
     published separately).
     Tests:
     `package/cargo-shadow/cli/src/inherited_limits_tests.rs` (a fixture cgroup tree,
     absent limits,
     the `default` line,
-    the
-    launcher's argument list,
+    the launcher's argument list,
     and a real scope that reads its own `memory.max`,
     `cpu.max`,
     `pids.max` and `io.weight`).
@@ -1079,8 +969,7 @@ the route works as the contract needs.
   the scope is `<ControlGroup of app.slice>/<name>.scope`;
   `systemctl --user show app.slice
   --property=ControlGroup --value` gave `/user.slice/user-1000.slice/user@1000.service/app.slice`,
-  equal to the prefix of the own
-  group up to `user@<uid>.service` plus `/app.slice`,
+  equal to the prefix of the own group up to `user@<uid>.service` plus `/app.slice`,
   but the contract uses the answer of the manager,
   not the prefix.
   The predicted path existed and matched the program's group,
@@ -1089,8 +978,7 @@ the route works as the contract needs.
   The inode of the scope is known only after the start,
   so the record carries the path of a unique name (a second start of a name that was
   still loaded failed with "Unit ... was already loaded or has a fragment file",
-  and the random token makes a repeated name
-  impossible in practice),
+  and the random token makes a repeated name impossible in practice),
   not an inode.
 - **The program replaces `systemd-run`:
   same process,
@@ -1103,28 +991,24 @@ the route works as the contract needs.
 - **The scope directory is the user's and the stop works through it.**
   Owner uid 1000;
   `cgroup.kill` written by the user stopped the members,
-  and with `--collect` the manager removed the scope
-  directory 1.8 ms after the kill.
+  and with `--collect` the manager removed the scope directory 1.8 ms after the kill.
   An absent scope path is therefore the normal end of a run,
   and "gone" for a recovery.
 - **Start failure.**
   Without a reachable user manager,
-  `systemd-run` printed "Failed to connect to user scope bus" and exited 1 without running the
-  program.
+  `systemd-run` printed "Failed to connect to user scope bus" and exited 1 without running the program.
   The program's own exit status 1 is indistinguishable by status alone.
   This costs a diagnostic,
   not safety:
   a program that did not run has no member,
   `populated` is never 1,
-  and the run is reported as
-  an ordinary failed command.
+  and the run is reported as an ordinary failed command.
   A later round may separate the two by preflight (one `systemd-run ... true` per process) or by `StartTransientUnit` directly.
 - **Cost.**
   The start of a scope took 7.0 ms median (6.2 minimum,
   14.3 maximum,
   15 runs) against 1.9 ms for a plain `true`,
-  measured
-  earlier the same day;
+  measured earlier the same day;
   the whole-run cost with this route is not measured yet.
 - **The `user.delegate` extended attribute.**
   Present on `user@1000.service` (`user.delegate="1"`),
@@ -1221,8 +1105,7 @@ not a claim that finite testing mathematically proves every execution.
   refused and operational-error outcomes;
   fail output synchronization,
   the actual completion rename,
-  and the actual
-  completion-parent sync.
+  and the actual completion-parent sync.
   Mandatory failures stop shim fallback and preserve applicable diagnostics.
   Verify outputs,
   then marker,
@@ -1237,28 +1120,24 @@ not a claim that finite testing mathematically proves every execution.
 - **R2.**
   Fault every preservation or link stage with the queued `EMLINK`,
   `ENOSPC` and `EXDEV` cases,
-  plus relevant rename and sync
-  failures.
+  plus relevant rename and sync failures.
   Inventory the displaced and replacement inodes after each failure:
   neither loses its last protected name;
-  stranded locations are
-  reported.
+  stranded locations are reported.
 - **R3,
   R5.**
   Both refused output and cargo failure followed by rollback failure must stop the command,
   including `--locked` fallback.
   With multiple roots,
   fail one restore while another restores and emits warnings;
-  preserve all diagnostics and continue
-  independent restores.
+  preserve all diagnostics and continue independent restores.
 - **K1.**
   Below,
   at and above the warning threshold,
   across repeated runs:
   correct count,
   size and directory;
-  no count-based refusal or
-  deletion.
+  no count-based refusal or deletion.
   Inventory kept names,
   colliding names and stranded temporaries.
 - **K2.**
@@ -1282,13 +1161,11 @@ not a claim that finite testing mathematically proves every execution.
   Exercise unreadable,
   malformed and missing records beside other files.
   Independently change the journal view and the recorded cgroup-parent view,
-  including the same-cgroup-namespace bind-mount
-  schedule:
+  including the same-cgroup-namespace bind-mount schedule:
   refuse with the intended reason and retain the journal.
   An unsettled scope that is absent,
   empty or appears during the check refuses unless its launcher is recorded and gone;
-  a live
-  launcher blocks without an acknowledgement;
+  a live launcher blocks without an acknowledgement;
   a malformed or replaced boot identity never clears a live group (rounds 10 and 11;
   counterexamples to this row,
   not a new row).
@@ -1325,8 +1202,7 @@ not a claim that finite testing mathematically proves every execution.
   The advertised CLI command works,
   uses the workspace lock,
   durably acknowledges exactly one journal,
-  survives interrupted
-  publication conservatively,
+  survives interrupted publication conservatively,
   and cannot bypass unrelated validation failures.
   Acknowledging one of two journals leaves the other blocking.
 
@@ -1339,8 +1215,7 @@ result;
 "partly" when a named part has no test yet.
 No row is certified by this map:
 the cross-vendor review of round 15 has not run,
-and the reviews of rounds 10 to 14 said that the
-count of shown rows was not established by the attachments they saw,
+and the reviews of rounds 10 to 14 said that the count of shown rows was not established by the attachments they saw,
 whose unchanged tests they could not see.
 Counts:
 16 rows,
@@ -1349,56 +1224,45 @@ Counts:
 0 not yet.
 The certification pass (`cargo-shadow-cert-sol-1.txt`,
 `-2.txt`,
-`-3.txt`) found every row partly shown or shown with named false
-greens,
+`-3.txt`) found every row partly shown or shown with named false greens,
 and the map marked the rows partly until the fixes landed;
 the fixes of round 16 landed (a list per row follows,
-each with
-the tests that discriminate;
+each with the tests that discriminate;
 the planted regressions that turned the old assertions red are in the red-first list),
-and the pass is
-to judge them again:
+and the pass is to judge them again:
 no row is certified by this map.
 The shared helper `journal_dirs` now stops on every listing error except the initial absence of the journal directory
 (`the_journal_listing_helper_stops_on_an_unreadable_directory_and_reads_only_absence_as_empty`,
 red against the old helper).
 Suite counts at the round 19 code tip (written 2026-11-04T16:13:00-05:00):
 the release gate (`mise run //package/cargo-shadow/cli:test`,
-run
-in a scope with the installed shadow first on PATH,
+run in a scope with the installed shadow first on PATH,
 as on main) ran 648 tests:
 648 passed,
 0 failed,
-16 skipped (the `#[ignore]`
-helper entries,
+16 skipped (the `#[ignore]` helper entries,
 three more than before for the syscall and notice helpers);
 `lint:clippy` with warnings denied is clean;
-logs
-`/home/user/temp/agent/r19-gate-final.log`,
+logs `/home/user/temp/agent/r19-gate-final.log`,
 `r19-gate-busy.log` (the same gate under an I/O pressure of 31 to 38 percent:
-647 passed in
-17 s),
+647 passed in 17 s),
 `r19-clippy.log`.
 Suite counts at the round 18 code tip `c82ee474fc` (written 2026-11-04T15:22:00-05:00):
-the debug run and the release gate each ran
-634 tests:
+the debug run and the release gate each ran 634 tests:
 634 passed,
 0 failed,
 14 skipped (the thirteen `#[ignore]` helper entries of before and the helper of
 `each_missing_capability_class_prints_the_notice_on_the_real_standard_error`);
 `lint:clippy` with warnings denied is clean;
-logs
-`/home/user/temp/agent/r18-debug.log`,
+logs `/home/user/temp/agent/r18-debug.log`,
 `r18-gate.log`,
 `r18-clippy.log`.
 Suite counts at the round 17 code tip `8e009bc256` (written 2026-11-04T14:50:00-05:00):
-the debug run and the release gate each ran
-618 tests:
+the debug run and the release gate each ran 618 tests:
 618 passed,
 0 failed,
 13 skipped (the same thirteen `#[ignore]` helper entries);
-`lint:clippy` with warnings denied is
-clean;
+`lint:clippy` with warnings denied is clean;
 logs `/home/user/temp/agent/r17-debug.log`,
 `r17-gate.log`,
 `r17-clippy.log`.
@@ -1408,8 +1272,7 @@ the debug run (`mise run //package/cargo-shadow/cli:test:debug`) and the release
 609 passed,
 0 failed,
 13 skipped;
-`lint:clippy` with warnings
-denied is clean.
+`lint:clippy` with warnings denied is clean.
 The 13 skipped are the `#[ignore]` helper entries that thirteen other tests start as child processes (their names are in the `ignore`
 attributes of the test files);
 they are not run on their own.
@@ -1419,8 +1282,7 @@ Logs:
 `r16-clippy2.log`.
 The first full gate of round 16 failed once,
 in `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`,
-because another
-session on the host took the freed namespace number (`r16-gate1.log`);
+because another session on the host took the freed namespace number (`r16-gate1.log`);
 the schedule is now tried again up to eight times.
 Red first was done where the old code could show red:
 the round 7 red commit `939dcb31d1` holds counterexamples of rows A1,
@@ -1458,8 +1320,7 @@ the control `a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_gro
 the three V2 tests of `round_sixteen_tests.rs` (malformed lines ignored,
 the live-member check removed:
 `r16-g-red.log`;
-the old tests
-stayed green under the same plant),
+the old tests stayed green under the same plant),
 the changed-view cases and the bind substitution (the view comparisons removed:
 `r16-h-red.log`),
 the lock contenders (a wait planted into the lock:
@@ -1472,8 +1333,7 @@ the A3/A4 tests (the join of the operational error with the failed finish remove
 `a_link_refused_in_the_kept_directory_falls_back_beside_the_target_and_keeps_a_name` (the replacement removed on the
 fallback:
 `r16-m-red.log`),
-`kept_names_beside_the_lockfile_and_stranded_temporaries_count_toward_the_warning` (the beside-target
-bytes dropped:
+`kept_names_beside_the_lockfile_and_stranded_temporaries_count_toward_the_warning` (the beside-target bytes dropped:
 `r16-o-red.log`),
 `the_walk_stops_at_the_first_directory_that_existed_before_the_transaction` (the barrier of the kept
 directory after the link skipped:
@@ -1487,29 +1347,24 @@ whose log was overwritten by the green run).
 Without a planted regression,
 because none could be built cheaply,
 and so evidence of the assertions only:
-the in-place kept file of
-R1,
+the in-place kept file of R1,
 the rollback test of R3/R5,
 the weaker-path tests of round 16,
 the stalled startup,
 the process oracle,
-the killed-wrapper test of
-V2 and the timeout test of V6.
+the killed-wrapper test of V2 and the timeout test of V6.
 round 15 (red at the commit "red control for a recycled time namespace number",
-green at the commit "a start time that differs from the
-launcher record is unknown,
+green at the commit "a start time that differs from the launcher record is unknown,
 never gone";
 `logs/r15-red.log`):
 `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone`;
 round 14 (red at the commit "red control for the launcher start time read from another time namespace",
-green at the commit
-"the launcher record carries the time namespace of its writer"):
+green at the commit "the launcher record carries the time namespace of its writer"):
 `a_recovery_in_another_time_namespace_never_reads_a_live_launcher_as_gone`
 (red `logs/r14-red.log`);
 round 13 (red at `69be31fb74`,
 green at `77e48d7c5e`):
-`only_the_ended_process_number_shows_a_gone_process` (another positive
-number was read as gone);
+`only_the_ended_process_number_shows_a_gone_process` (another positive number was read as gone);
 round 12 (red at `301faaf776`,
 green at `87da96a05f`):
 `a_wait_that_fails_is_not_a_reap`,
@@ -1517,8 +1372,7 @@ green at `87da96a05f`):
 `a_procfs_of_another_pid_namespace_never_reads_as_a_gone_launcher`
 (a new user and pid namespace that keeps the ancestor's procfs,
 with a procfs of its own as the control),
-the `symlink` mode of
-`a_boot_id_put_over_the_kernels_file_is_not_an_identity`;
+the `symlink` mode of `a_boot_id_put_over_the_kernels_file_is_not_an_identity`;
 and the line feed rule of a launcher line,
 red with the fix switched off
 (`logs/r12-red2.log`,
@@ -1547,8 +1401,7 @@ for the red run).
 New behavior with no old code to fail (the scope route,
 the acknowledgement,
 the two views,
-the boot identity as a whole) has tests
-written with the code.
+the boot identity as a whole) has tests written with the code.
 
 - **A1:
   shown.**
@@ -1557,8 +1410,7 @@ written with the code.
   own process id and a checked `waitpid` gives `ECHILD` afterwards;
   red with the reap planted away),
   `a_zombie_leader_with_a_live_writer_thread_is_stopped_at_the_bound` (the zombie-leader fixture through the timeout,
-  with the same
-  handshake,
+  with the same handshake,
   worker oracle and recorded-scope assertion,
   and the direct child reaped).
   `a_zombie_leader_with_a_live_writer_thread_is_stopped_before_a_normal_exit_returns` (the fixture says when its leader is a zombie
@@ -1570,15 +1422,13 @@ written with the code.
   `probe_3_a_setsid_and_double_fork_descendant_stays_a_member`,
   `orphans_of_parents_that_exit_while_the_run_ends_are_all_stopped` (forty distinct orphans,
   each recording its own process id;
-  the
-  program's group must be the scope the journal recorded for the run and differ from the wrapper's own group,
+  the program's group must be the scope the journal recorded for the run and differ from the wrapper's own group,
   round 10,
   9b 3.5),
   `a_direct_child_that_cannot_be_reaped_makes_the_run_not_quiescent`.
   Round 10 (9b 3.7):
   the process oracle counts only `ESRCH` as an ended process,
-  the thread fixture publishes a complete thread id by
-  rename,
+  the thread fixture publishes a complete thread id by rename,
   and the writer tests of `src/bounded_contain_tests.rs` assert the scope record of their run.
 - **A1,
   V3 (spawn isolation):
@@ -1586,8 +1436,7 @@ written with the code.
   Round 16 (certification group 2):
   `two_launchers_held_at_the_launch_boundary_and_an_unrelated_spawn_share_the_wrappers_group` (two
   bounded runs with their launchers held at the boundary where the manager would associate them with a scope,
-  an unrelated spawn
-  between them;
+  an unrelated spawn between them;
   the wrapper,
   the unrelated child and both held launchers are in the wrapper's original group),
   and its control
@@ -1607,8 +1456,7 @@ written with the code.
   9b 3.4:
   it waits until the recorded scope is absent),
   `an_unsettled_scope_that_exists_empty_is_not_read_as_a_run_that_ended` (creation before placement:
-  the control group exists with
-  `populated 0`),
+  the control group exists with `populated 0`),
   `a_scope_that_appears_between_the_query_and_the_judgement_is_not_read_as_a_run_that_ended` (the race between two observations),
   and the launcher record of round 11:
   `a_launcher_record_reads_back_and_a_damaged_one_is_not_understood`,
@@ -1616,8 +1464,7 @@ written with the code.
   `a_live_launcher_blocks_whether_its_scope_is_absent_or_empty` (no acknowledgement clears it,
   with the scope absent or empty),
   `a_gone_launcher_lets_the_recovery_read_the_scope_as_final` (absent and empty;
-  another start time under the id is unknown and needs
-  the acknowledgement),
+  another start time under the id is unknown and needs the acknowledgement),
   `a_gone_launcher_does_not_clear_a_scope_with_a_member` (round 12:
   no acknowledgement overrides it),
   `a_launcher_record_reads_back_and_a_line_with_a_time_namespace_is_not_understood`,
@@ -1629,17 +1476,13 @@ written with the code.
   the same process id,
   mount and cgroup namespaces,
   the launcher held alive;
-  the
-  shifted reader's own start time must be read successfully as a number and differ from the recorded one;
+  the shifted reader's own start time must be read successfully as a number and differ from the recorded one;
   the question answers
   unknown and the recovery of a planted journal refuses with a diagnostic that names the start time;
-  the same question in the
-  writer's own time namespace is alive,
-  the control) and
-  `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone` (round 15,
+  the same question in the writer's own time namespace is alive,
+  the control) and `a_recycled_time_namespace_number_never_reads_a_live_launcher_as_gone` (round 15,
   the review's schedule:
-  a writer in time namespace
-  T0 with its launcher in T1,
+  a writer in time namespace T0 with its launcher in T1,
   the writer's processes killed so that T0 has none,
   a helper that joins the launcher's user namespace
   and creates T2,
@@ -1647,22 +1490,18 @@ written with the code.
   asserted:
   the launcher is alive,
   the number is reused,
-  the recovery's own start
-  time differs;
+  the recovery's own start time differs;
   the question is unknown and the recovery refuses for the start times),
   `what_the_launcher_record_cannot_prove_waits_for_an_acknowledgement` (another namespace,
   no line,
   a line for another scope,
-  a line
-  not understood),
+  a line not understood),
   `a_torn_launcher_line_never_reads_as_a_gone_launcher` (every proper prefix of the bytes production appends,
-  including the line
-  without its line feed;
+  including the line without its line feed;
   the whole bytes are the control),
   `a_killed_wrapper_recovers_by_itself_once_its_launcher_is_gone` (a real wrapper killed,
   once its launcher record is whole,
-  while its
-  program waits at a release gate;
+  while its program waits at a release gate;
   the record's process id,
   start time,
   namespace and scope are compared with the program;
@@ -1670,8 +1509,7 @@ written with the code.
   while it lives;
   settled,
   and the journal removed,
-  without an acknowledgement after the launcher is shown gone and the scope was
-  collected),
+  without an acknowledgement after the launcher is shown gone and the scope was collected),
   `a_recorded_scope_whose_parent_is_seen_differently_is_refused_instead_of_read_as_gone`.
 - **A2,
   R4 (7a F3):
@@ -1695,8 +1533,7 @@ written with the code.
   round 14:
   the helper's journal must record a scope,
   the weaker-path notice must be absent,
-  the armed scope fault must have
-  been reached,
+  the armed scope fault must have been reached,
   and the refusal must be the not-quiescent one;
   with the fault never armed the test fails).
   `a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent`,
@@ -1749,8 +1586,7 @@ written with the code.
   round 10,
   9b 3.1:
   the replacement inode is captured at the exchange,
-  differs from the
-  displaced one,
+  differs from the displaced one,
   and keeps its name at the live path after every fault),
   `a_failing_exchange_or_a_read_only_link_keeps_both_inodes_named`,
   `a_displaced_file_that_could_not_be_linked_is_reported_with_the_snapshot_live`,
@@ -1759,21 +1595,18 @@ written with the code.
   R5:
   shown.**
   Round 16 (certification group 3):
-  `a_refusal_whose_rollback_fails_stops_the_command_without_depending_on_permissions` asserts the cargo
-  write,
+  `a_refusal_whose_rollback_fails_stops_the_command_without_depending_on_permissions` asserts the cargo write,
   the consumed restore fault and the rollback-specific refusal.
   `a_refusal_whose_rollback_fails_stops_the_command_without_depending_on_permissions`,
   `a_cargo_failure_followed_by_a_failed_rollback_stops_the_command_instead_of_falling_back` (asserts that cargo wrote the file,
-  that
-  the restore fault was reached and that the refusal is the rollback failure),
+  that the restore fault was reached and that the refusal is the rollback failure),
   `a_failed_root_does_not_hide_the_warnings_or_stop_the_restore_of_the_others`.
 - **K1:
   shown.**
   Round 16 (certification group 3):
   `kept_names_beside_the_lockfile_and_stranded_temporaries_count_toward_the_warning` checks the
   combined size (4008 bytes) and the folder,
-  repeats the transaction and inventories every entry (red with the beside-target bytes
-  dropped).
+  repeats the transaction and inventories every entry (red with the beside-target bytes dropped).
   `the_kept_files_warning_point_is_exact_and_repeated_runs_agree`,
   `kept_names_beside_the_lockfile_and_stranded_temporaries_count_toward_the_warning`,
   `an_unreadable_crate_root_gives_an_unknown_inventory_warning_and_never_refuses`,
@@ -1789,14 +1622,11 @@ written with the code.
   `a_failing_directory_barrier_is_not_reported_as_preserved`,
   `failing_each_directory_barrier_of_a_preservation_in_turn_never_loses_the_name_or_reports_the_unsynced_chain` (round 10,
   9b 3.2:
-  a
-  reported preservation needs a `.displaced` name beside the target,
+  a reported preservation needs a `.displaced` name beside the target,
   published by a logged link,
-  and a successful barrier of that
-  directory after that link in one ordered log;
+  and a successful barrier of that directory after that link in one ordered log;
   both inodes are inventoried after every failure,
-  and at least one failed barrier
-  must end in a reported preservation so the branch runs),
+  and at least one failed barrier must end in a reported preservation so the branch runs),
   `a_higher_ancestor_the_user_cannot_open_is_never_touched` (skips with a printed reason for a user who opens a directory without
   the read permission),
   `a_kept_directory_behind_a_symbolic_link_is_synced_by_its_resolved_path`.
@@ -1812,8 +1642,7 @@ written with the code.
   `a_journal_whose_only_record_is_malformed_is_kept_with_its_diagnostic_until_it_is_acknowledged`,
   `a_member_in_the_scope_of_one_journal_stops_the_recovery_of_another_until_it_ends`,
   `a_new_transaction_does_not_start_beside_a_scope_with_a_member_until_it_ends` (each red with its check planted away,
-  each with a
-  control);
+  each with a control);
   `a_killed_wrapper_with_an_escaped_writer_stops_the_recovery` now establishes the launcher gone and names the scope's
   member;
   `a_journal_seen_through_another_view_is_refused_and_kept` and the bind-substitution helper of
@@ -1837,8 +1666,7 @@ written with the code.
   an incomplete listing and a scope with
   a member) and `a_reboot_still_publishes_the_completion_marker_of_the_recovery_or_keeps_the_journal` (round 10,
   9b section 2:
-  the
-  failed completion rename keeps the journal after a reboot discharge,
+  the failed completion rename keeps the journal after a reboot discharge,
   and the control completes it:
   the journal is removed),
   and round 10:
@@ -1849,15 +1677,13 @@ written with the code.
   `a_bind_mount_over_the_directory_of_a_recorded_scope_is_refused_in_the_same_cgroup_namespace` (9b 2.4:
   with the cgroup namespace
   and every recorded view equal,
-  a bind mount of another cgroup directory over the directory that held the scope is refused for the
-  parent view;
+  a bind mount of another cgroup directory over the directory that held the scope is refused for the parent view;
   the control before the bind clears).
 - **V3,
   V4:
   shown.**
   Round 16 (certification group 2):
-  `the_record_is_written_made_durable_and_only_then_the_program_is_launched` (an ordered trace of
-  write,
+  `the_record_is_written_made_durable_and_only_then_the_program_is_launched` (an ordered trace of write,
   a sync that sees the whole record,
   the sync,
   the launch;
@@ -1877,8 +1703,7 @@ written with the code.
   `the_scope_record_is_visible_before_the_program_starts` (visibility at the boundary),
   `a_record_that_cannot_be_written_or_made_durable_starts_no_program` (a failed write and a failed sync,
   both containments:
-  the
-  sync precedes the start),
+  the sync precedes the start),
   `a_record_that_cannot_be_published_starts_no_program_and_does_not_wait`,
   `a_child_whose_group_cannot_be_recorded_is_not_started`,
   `a_wrapper_killed_inside_its_start_is_recovered_conservatively` (the unsettled record with an absent scope refuses and says that the
@@ -1904,8 +1729,7 @@ written with the code.
   `a_ready_record_with_an_unexpected_entry_is_rejected`.
   `two_roots_with_manifests_are_restored_or_kept_together_per_root` (round 10,
   9b 3.3:
-  the new refused copy is read and holds the
-  refused output),
+  the new refused copy is read and holds the refused output),
   `a_second_recovery_pass_changes_nothing_and_keeps_the_refused_copy`,
   `a_killed_breaking_run_whose_lock_is_refused_gets_its_manifest_back_too`,
   `a_journal_marked_done_is_removed_by_the_next_recovery`,
@@ -1924,22 +1748,19 @@ written with the code.
   the process oracle of `bounded_run_tests.rs` fails closed through the pinned procfs
   (`process_is_running`),
   the descendants tests record a delegated scope,
-  and `a_child_that_outlives_its_bound_is_stopped_and_named`
-  asserts `RunError::TimedOut` and the payload's start.
+  and `a_child_that_outlives_its_bound_is_stopped_and_named` asserts `RunError::TimedOut` and the payload's start.
   `a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline`,
   `a_discovery_whose_descendant_holds_the_pipes_ends_at_its_deadline`
   (round 12,
   11b 2.7:
   an observer thread establishes,
   before the deadline,
-  that the descendant is ready and alive when the direct
-  program has exited),
+  that the descendant is ready and alive when the direct program has exited),
   `a_discovery_that_cannot_reap_its_child_returns_at_the_deadline_and_says_so` (9a D3;
   round 12,
   11b 2.1:
   a bound of 1.5 s,
-  so one
-  deadline returns within 0.7 s of it and a second budget does not),
+  so one deadline returns within 0.7 s of it and a second budget does not),
   `a_wait_that_fails_is_not_a_reap` (11a),
   `a_busy_unsynced_registry_returns_at_once_and_answers_conservatively`,
   `the_route_cache_does_not_make_a_caller_wait_for_a_discovery_in_flight`,
@@ -1958,8 +1779,7 @@ written with the code.
   with a control),
   `the_weaker_path_still_stops_the_process_group_at_the_bound` (a running-writer handshake,
   a `TimedOut` result,
-  the weaker path's
-  record).
+  the weaker path's record).
   `each_missing_capability_class_gives_the_notice_and_the_weaker_path_records_before_the_start`,
   `a_weaker_path_journal_is_refused_by_recovery_and_admission_before_it_is_acknowledged`,
   `an_acknowledged_weaker_path_journal_is_settled_like_any_other` (acknowledge,
@@ -1970,8 +1790,7 @@ written with the code.
   `an_acknowledgement_with_three_lines_that_are_not_a_process_id_and_a_time_does_not_count`,
   `an_acknowledgement_the_reader_cannot_make_durable_does_not_count_until_it_can` (round 10,
   9b 3.6:
-  the file sync and the directory
-  sync of the reader are failed on their own,
+  the file sync and the directory sync of the reader are failed on their own,
   each fault reached),
   `an_interrupted_publication_leaves_the_journal_unacknowledged_until_it_is_made_again` (a complete temporary beside no published
   name;
@@ -1985,13 +1804,11 @@ written with the code.
 ### Round 17 additions (second certification pass, 2026-11-04T14:36:06-05:00)
 
 The second certification pass (`cargo-shadow-cert2-sol-1.txt` to `-4.txt`) judged every group not certified,
-with no production
-defect,
+with no production defect,
 only test-discrimination and bundle defects.
 Each item of `Round 17 additions` names the test that now carries it
 and says whether a planted regression turned an earlier assertion red;
-where no
-cheap plant exists the entry says so.
+where no cheap plant exists the entry says so.
 No row is certified by this map.
 
 - **A1,
@@ -1999,8 +1816,7 @@ No row is certified by this map.
   `two_launchers_held_at_the_launch_boundary_and_an_unrelated_spawn_share_the_wrappers_group` and
   `two_starts_and_an_unrelated_spawn_overlap_inside_startup_without_sharing_a_boundary` compare each payload's control group path
   with the scope its own run launched (the `launch scope <name>` event of that run's trace),
-  with the `0::` prefix removed from every
-  path,
+  with the `0::` prefix removed from every path,
   and against the wrapper's own group;
   `group_of` stops the test on a read error.
   No cheap plant:
@@ -2009,8 +1825,7 @@ No row is certified by this map.
   the wrapper's group is the moved-wrapper control of round 16 (`a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`).
 - **R2.**
   `a_failing_exchange_or_a_read_only_link_keeps_both_inodes_named` takes the replacement inode at the exchange (no cheap plant:
-  a
-  cleanup that swaps in a fresh inode of the same text needs a new production path),
+  a cleanup that swaps in a fresh inode of the same text needs a new production path),
   and
   `a_conflict_whose_undo_exchange_fails_keeps_the_other_writers_inode_named_and_reports_where` fails the second (undo) exchange after
   another writer changed the file;
@@ -2023,8 +1838,7 @@ No row is certified by this map.
 - **V5.**
   `recover_report` returns whether a mandatory phase of finishing failed (the output barrier,
   the completion rename,
-  the sync of the
-  marker's directory);
+  the sync of the marker's directory);
   `an_active_recovery_finishes_with_its_own_mandatory_phases_and_tells_cleanup_apart` asserts the flag for each
   fault and `a_recovery_that_cannot_finish_its_journal_stops_the_command_but_a_failed_cleanup_does_not` runs the install step with the
   cargo runner as the continuation sentinel (red with the flag never set,
@@ -2041,8 +1855,7 @@ No row is certified by this map.
   `a_descendant_in_another_session_that_holds_the_pipes_is_stopped_and_the_output_is_complete` requires the answer within the bound
   while the descendant lives for a multiple of it,
   with a readiness handshake;
-  red with the output drained before the scope is
-  stopped (planted,
+  red with the output drained before the scope is stopped (planted,
   40 s).
   The helpers the V6 tests call (`answers_within`,
   `assert_reaped`,
@@ -2051,12 +1864,10 @@ No row is certified by this map.
   `probe_2_a_scope_that_is_collected_at_once_is_accepted_as_empty_by_verified_absence` shows
   the acceptance of an already collected scope by verified absence,
   not collection speed;
-  the time-namespace tests call
-  `survivor_note`,
+  the time-namespace tests call `survivor_note`,
   so they show the refusal and its diagnostic of the recovery's liveness gate,
   not a complete recovery;
-  a delegated
-  test returns early when `delegated_route` finds no delegation and `CARGO_SHADOW_ALLOW_NO_CGROUP` is set,
+  a delegated test returns early when `delegated_route` finds no delegation and `CARGO_SHADOW_ALLOW_NO_CGROUP` is set,
   so a count of passed tests
   shows execution only with the log of a host that has a delegated route (the logs of this host are named in the report).
 - **Weaker path.**
@@ -2067,8 +1878,7 @@ No row is certified by this map.
   `an_acknowledgement_whose_file_cannot_be_synced_is_not_published` is the writer-side file-sync fault of this row;
   The process and thread oracles of the tests fail closed:
   `is_running` and `thread_is_alive` stop on any error,
-  and
-  `thread_is_alive` first requires a procfs that matches the namespace.
+  and `thread_is_alive` first requires a procfs that matches the namespace.
 - **V2,
   amended c.**
   The tests of the unsettled scope and the launcher lifecycle belong to this row:
@@ -2083,8 +1893,7 @@ No row is certified by this map.
   diagnostic and the failed output barrier (red when the finish error is dropped from the refusal,
   planted);
   `finishing_is_observed_as_outputs_then_marker_then_marker_barrier_then_removal` reads one ordered trace of the output barriers,
-  the
-  marker rename,
+  the marker rename,
   the successful barrier of the marker's directory and the removal attempt for the success and for each fault (red when
   the barrier call is removed,
   planted).
@@ -2098,19 +1907,15 @@ No row is certified by this map.
   reads the emitted warning (count,
   size,
   folder) at its emission,
-  and
-  inventories the kept files after each run (red when the command does not print the notice,
-  and red when finishing deletes the
-  central folder,
+  and inventories the kept files after each run (red when the command does not print the notice,
+  and red when finishing deletes the central folder,
   both planted).
 - **K2.**
   `the_walk_stops_at_the_first_directory_that_existed_before_the_transaction` requires,
   for each new child directory,
-  a barrier of its
-  parent that already lists the child,
+  a barrier of its parent that already lists the child,
   before the link of the kept file,
-  and the climb barriers after it (red when the creation-time
-  parent barrier is removed,
+  and the climb barriers after it (red when the creation-time parent barrier is removed,
   and red when the climb is removed,
   both planted);
   `failing_each_directory_barrier_of_a_preservation_in_turn_never_loses_the_name_or_reports_the_unsynced_chain` has a lower bound that
@@ -2123,8 +1928,7 @@ No row is certified by this map.
   the pass found them shown.
 - **0.1.0 behind the toolchain launcher.**
   The PATH search skips a candidate that is a launcher whose `.launch` record names the shadow,
-  directly or through further
-  launchers,
+  directly or through further launchers,
   so the shadow starts once
   (`started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_for_the_real_cargo`,
   red with the skip removed,
@@ -2136,8 +1940,7 @@ No row is certified by this map.
 
 The third certification pass (`cargo-shadow-cert3-sol-1.txt` to `-7.txt`) found three production defects and evidence gaps.
 Each item names the test that carries it and says whether a planted regression turned it red;
-"no plant" says that no cheap
-regression of the production code could be built.
+"no plant" says that no cheap regression of the production code could be built.
 No row is certified by this map.
 
 - **Launcher.**
@@ -2165,13 +1968,11 @@ No row is certified by this map.
   A3.**
   Production defect:
   the `.done` journals of the recovery were finished through `mark_done_and_remove`,
-  which erased the phase of a
-  failed completion barrier,
+  which erased the phase of a failed completion barrier,
   so no mandatory failure was reported.
   The loop now calls `finish_journal` and sets the flag for a
   non-cleanup error (`a_done_journal_whose_completion_barrier_fails_stops_the_command_but_a_failed_removal_does_not`,
-  red with the
-  flag not set,
+  red with the flag not set,
   planted;
   the removal control stays a warning).
   `a_root_whose_lockfile_restore_fails_keeps_its_manifest_while_the_other_root_is_restored_with_its_own` shows the pair of a failed
@@ -2184,13 +1985,11 @@ No row is certified by this map.
   it is a `u128` sum now
   (`kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`,
   three entries of `i64::MAX` bytes,
-  red with the
-  old sum:
+  red with the old sum:
   it panics with an overflow,
   planted;
   the test stops with a message on a file system that refuses such a length,
-  and
-  this host's btrfs allows it).
+  and this host's btrfs allows it).
   `the_shadow_prints_the_kept_files_warning_on_stderr_every_completed_run_and_keeps_every_kept_file_itself` reads the real standard
   error of the command on three completed runs and compares every kept file by content and inode (red with the printing removed,
   and red with the central files deleted and recreated empty under their names,
@@ -2200,8 +1999,7 @@ No row is certified by this map.
   `a_rollback_whose_exchange_finds_another_writers_change_keeps_both_files_and_warns` drives the conflict at the exchange boundary
   through the rollback and asserts the warning,
   both writers' bytes,
-  the other writer's inode and the kept replacement (red with the
-  warning removed,
+  the other writer's inode and the kept replacement (red with the warning removed,
   planted).
   The replacement-hook implementation is in the bundle of this row.
 - **A1.**
@@ -2219,8 +2017,7 @@ No row is certified by this map.
   and the feeder was blocked by a larger-than-pipe input;
   the fault consumers (`ControlGroup::stop`,
   `reap`,
-  `reap_within`) are in
-  the bundle of this row.
+  `reap_within`) are in the bundle of this row.
 - **A1,
   A2 (scope lifecycle).**
   `a_settled_run_whose_scope_was_collected_is_read_as_ended_without_any_launcher_record` removes the launcher proof and recovers
@@ -2232,8 +2029,7 @@ No row is certified by this map.
 - **V1 (7b P1-2).**
   The listing faults leave an ordered trace event ("listing fault ... at entry 1 after 1 accumulated") that
   `a_journal_listing_that_fails_in_any_way_stops_the_recovery` asserts,
-  so the fault is at the second entry after the first journal
-  was accumulated (no plant:
+  so the fault is at the second entry after the first journal was accumulated (no plant:
   the trace is the evidence of placement);
   the listing implementation is in the bundle.
 - **V2,
@@ -2266,13 +2062,11 @@ No row is certified by this map.
   planted).
 - **Weaker path.**
   `each_missing_capability_class_prints_the_notice_on_the_real_standard_error` runs a fresh process per capability class,
-  including
-  the manager group without `cgroup.kill`,
+  including the manager group without `cgroup.kill`,
   and reads the notice from its standard error (red with the printing removed,
   planted);
   `an_unreadable_acknowledgement_does_not_count_for_the_recovery_or_the_admission` (a marker that is a directory;
-  red with a read
-  error counted as an acknowledgement,
+  red with a read error counted as an acknowledgement,
   planted);
   `the_weaker_path_stops_a_writer_of_the_process_group_at_a_normal_exit` (red with the exit cleanup skipped,
   planted);
@@ -2303,30 +2097,25 @@ No row is certified by this map.
   path:
   cargo wrote a lockfile,
   its run reports that a descendant may remain,
-  and the update fails terminally with the produced bytes
-  live,
+  and the update fails terminally with the produced bytes live,
   the journal unfinished and no later cargo call (red with the guard of `update.rs` bypassed,
   planted).
 - **Launcher.**
   Production defect:
   the identity of the running executable came from its installed pathname,
-  which an installer can replace while
-  the shadow runs.
+  which an installer can replace while the shadow runs.
   The identity is now taken from the open image (`/proc/self/exe` opened as a file) and joins the skip set
   (`a_hard_link_of_the_running_image_is_skipped_after_the_installed_path_was_replaced`,
   with the control that the schedule is real;
-  red
-  with the image identity dropped,
+  red with the image identity dropped,
   planted);
-  `a_launcher_chain_that_ends_at_a_hard_linked_alias_of_the_shadow_is_skipped` applies the
-  identity at every hop.
+  `a_launcher_chain_that_ends_at_a_hard_linked_alias_of_the_shadow_is_skipped` applies the identity at every hop.
   Found by the use of the shadow as `cargo` in the gate of another package:
   `a_staged_copy_in_an_ignored_directory_is_left_to_cargo_and_the_tracked_crate_is_not` (a crate in a directory that git ignores has
   no committed lockfile,
   so every locked version counted as newly locked and was refused;
   such a crate is now left to cargo;
-  red with
-  the ignore question answering no,
+  red with the ignore question answering no,
   planted).
 - **K1.**
   Production defect:
@@ -2336,16 +2125,14 @@ No row is certified by this map.
   (`an_inventory_that_could_not_be_read_is_reported_as_unknown_and_never_taken_as_small`,
   red with the old condition,
   planted;
-  the test
-  stops with a message for a user whom permissions do not stop).
+  the test stops with a message for a user whom permissions do not stop).
 - **A1.**
   The process oracle reads `ESRCH` of the stat file as gone as it reads `ENOENT`
   (`a_stat_read_that_fails_with_enoent_or_esrch_names_an_absent_process`).
   A successful stop is observed going through the
   authoritative emptiness proof (`scope proved empty` or `scope proved absent` in the trace,
   asserted by both zombie-leader tests;
-  red
-  with a stop that returns after the kill without the population check,
+  red with a stop that returns after the kill without the population check,
   planted).
 - **A3,
   A4,
@@ -2354,12 +2141,10 @@ No row is certified by this map.
   (`a_failed_output_file_or_directory_sync_of_the_ordinary_finish_is_mandatory_and_publishes_no_marker`),
   and it is observed at the
   system call under `strace` (`the_output_barrier_syncs_the_file_and_then_its_directory_as_the_kernel_sees_it`;
-  red with the
-  `sync_all` call removed,
+  red with the `sync_all` call removed,
   planted,
   where the in-process trace test stayed green:
-  the in-process trace cannot show a dropped
-  syscall).
+  the in-process trace cannot show a dropped syscall).
   `the_recovery_makes_a_kept_roots_lockfile_and_manifest_durable_through_the_real_barrier` fails the real barriers of the
   recovery on a kept root and observes both outputs made durable before completion (red with the loops removed,
   planted),
@@ -2372,8 +2157,7 @@ No row is certified by this map.
   V4.**
   `a_record_that_is_written_only_in_part_starts_no_program` (a real short write;
   red with the length check dropped,
-  planted) and
-  `the_record_sync_is_given_to_the_kernel_after_the_write` (under `strace`;
+  planted) and `the_record_sync_is_given_to_the_kernel_after_the_write` (under `strace`;
   red with the `fsync` removed,
   planted).
   The kept partial journals of the preparation cuts are checked as the same journals with their snapshot and index.
@@ -2385,8 +2169,7 @@ No row is certified by this map.
   now block the real recovery and admission
   (`a_gone_launcher_does_not_clear_a_scope_with_a_member` with a control after the member stops,
   `an_acknowledgement_does_not_override_a_live_group_or_unrelated_validation`;
-  each red with acknowledged journals excluded from the
-  liveness check,
+  each red with acknowledged journals excluded from the liveness check,
   planted);
   `an_unsettled_scope_that_exists_empty_is_not_read_as_a_run_that_ended` keeps the journal and refuses
   admission (red with the scope-appears shortcut,
@@ -2401,13 +2184,11 @@ No row is certified by this map.
   Cause:
   the suite's journal protocol makes durable writes (an `fsync` of a file or a directory per step;
   a full run does hundreds),
-  and
-  the disk under the build directory is a SATA SSD under the BFQ scheduler that other sessions' work,
+  and the disk under the build directory is a SATA SSD under the BFQ scheduler that other sessions' work,
   an image build among them,
   keeps busy;
   the I/O pressure of the host (`/proc/pressure/io`) was 26 to 40 percent over the last ten seconds,
-  and a test that takes
-  0.24 s on a quiet disk took 11 s.
+  and a test that takes 0.24 s on a quiet disk took 11 s.
   Two kinds of test turned that into failures:
   waits that followed the clock (a helper that is ready
   in a tenth of a second was waited for thirty seconds) and bounds shorter than the start of a scope (a run bounded at 400 ms ended
@@ -2417,46 +2198,39 @@ No row is certified by this map.
   a missing file with no helper left fails at once),
   and a bound that ended in startup is retried with a doubled bound until the
   payload really started (`a_scope_that_starts_slower_than_the_first_bound_is_retried_with_a_longer_bound_and_then_judged`,
-  red with a
-  single attempt).
+  red with a single attempt).
   The gate passed under that pressure.
 - **Not done in this round** (named by the fourth pass;
   the map claims them neither shown nor planted):
-  R2 fallback-link fault and
-  reported stranded path;
+  R2 fallback-link fault and reported stranded path;
   K2 retry after a failed parent-entry barrier;
   the listing faults routed through the real operation results
   (V1);
   the mandatory-finish refusal through a real shim run (A3);
   the acknowledgement writer's successful ordering;
-  the reboot-related
-  refusals through the recovery and admission entry points;
+  the reboot-related refusals through the recovery and admission entry points;
   the blocked-feeder handshake of the input-ignoring timeout test.
 
 ### Round 20 additions (fifth certification pass, 2026-11-04T16:43:15-05:00)
 
 The fifth pass (`cargo-shadow-cert5-sol-1.txt` to `-15.txt`) judged all groups not certified.
-Some groups ran without the manifest because
-the packet and the manifest together passed the input cap,
+Some groups ran without the manifest because the packet and the manifest together passed the input cap,
 and some lacked bodies the manifest assigned;
-the packets are rebuilt below
-the cap with the manifest attached and with production items listed apart from tests.
+the packets are rebuilt below the cap with the manifest attached and with production items listed apart from tests.
 Substantive findings and their state:
 
 - **Launcher.**
   `a_running_image_whose_installed_path_was_replaced_still_skips_its_hard_links_in_the_production_lookup` runs a real process from an
   installed path,
   replaces that path with a rename while a hard link stays on PATH,
-  and asks the production lookup (no identity is
-  injected);
+  and asks the production lookup (no identity is injected);
   it covers a direct alias and a recorded chain that ends at the alias (red with the image identity dropped,
   planted).
   Production race:
   the chosen path was a mutable pathname between the choice and the start.
   `refuse_if_ourselves` repeats the check
   right before each of the three starts (`a_chosen_path_that_names_the_running_image_at_the_start_is_refused`).
-  That shrinks the
-  window to the instants between the check and the start;
+  That shrinks the window to the instants between the check and the start;
   it does not close it.
   Closing it means executing an opened descriptor,
   which breaks scripts and proxies that open their own path,
@@ -2467,22 +2241,18 @@ Substantive findings and their state:
   see the round 21 block.
   Owner decision of 2026-11-04 (option A):
   a launcher with no record that leads back no longer gets a bounded fallback;
-  the second
-  cargo-shadow stops at once with exit status 2 and a message a reader with no context can follow
+  the second cargo-shadow stops at once with exit status 2 and a message a reader with no context can follow
   (`an_unrecorded_launcher_that_leads_back_stops_the_second_start_at_once_and_its_message_fixes_the_problem_when_copied`,
-  which runs
-  both printed fixes and shows the command then works;
+  which runs both printed fixes and shows the command then works;
   red with the stop removed,
   planted).
 - **Weaker path,
   V6.**
   Production defect:
   the once-per-process notice used `Once::call_once`,
-  so a second run waited with no deadline for the first run's
-  write to standard error.
+  so a second run waited with no deadline for the first run's write to standard error.
   It is a flag won with a swap now (`a_run_does_not_wait_for_another_runs_slow_notice`,
-  a fresh process that
-  holds the winner inside its emission;
+  a fresh process that holds the winner inside its emission;
   red with the old `Once`,
   planted).
 - **A2,
@@ -2496,8 +2266,7 @@ Substantive findings and their state:
 - **Scope lifecycle.**
   The parent view's mount id and inode are changed on their own,
   with an unchanged control,
-  through recovery and admission (red with
-  only the mount compared,
+  through recovery and admission (red with only the mount compared,
   planted).
 - **V2.**
   A member after a reboot is refused by the real recovery and admission under the same identity (no plant).
@@ -2509,12 +2278,10 @@ Substantive findings and their state:
   K2 retry
   after a failed parent-entry barrier;
   admission checks for the other boot-related and unreadable-record schedules;
-  the acknowledgement
-  writer's successful ordering;
+  the acknowledgement writer's successful ordering;
   the mandatory-finish refusal through a real shim run;
   the blocked-feeder handshake;
-  the assertion that
-  the start-time error line names the namespace;
+  the assertion that the start-time error line names the namespace;
   the actual spawned child's id for the reap check.
 
 ### Round 21 additions (sixth certification pass, 2026-11-04T17:40:00-05:00)
@@ -2522,20 +2289,16 @@ Substantive findings and their state:
 - **Check-to-start race,
   closed for compiled programs.**
   `real_binary::vet` opens the chosen real cargo once (close-on-exec),
-  runs the running-image and recorded-launcher checks on the
-  open file,
+  runs the running-image and recorded-launcher checks on the open file,
   and recognises a compiled (ELF) program by its first bytes.
-  `Vetted::command` then starts a compiled program through
-  `/proc/self/fd/<n>` with the chosen path as `argv[0]`,
+  `Vetted::command` then starts a compiled program through `/proc/self/fd/<n>` with the chosen path as `argv[0]`,
   so a path made to name the shadow after the check cannot reach the start
   and rustup's proxy still picks the tool by name.
-  The two starts that this process makes itself use it (`shim::run_program` and the
-  shim exec site).
+  The two starts that this process makes itself use it (`shim::run_program` and the shim exec site).
   The cargo of an install step (`RealCargo::run`) runs inside a scope whose launcher (`systemd-run`) takes the program
   as an argument and starts it from its own process,
   so no descriptor of this process can name it there,
-  and the launcher would also
-  replace `argv[0]`;
+  and the launcher would also replace `argv[0]`;
   that start keeps the path with the check repeated right before (`Vetted::command_by_path`),
   and its window ends
   at the arrival stop like the script residual below (`a_compiled_real_cargo_runs_in_the_contained_runner_of_the_install_step`,
@@ -2543,21 +2306,17 @@ Substantive findings and their state:
   when that start uses the descriptor).
   `a_compiled_real_cargo_swapped_to_the_shadow_after_the_check_still_runs_the_real_one` swaps the checked path to a hard link of the
   running image between the check and the start (the `after_check_for_test` seam) and requires the real program's output;
-  red with
-  the start by pathname and no second check (the shadow listed its tests instead),
+  red with the start by pathname and no second check (the shadow listed its tests instead),
   planted.
 - **Script and contained-start residual.**
   A script cannot be started through a close-on-exec descriptor (the interpreter opens the path after the descriptor is gone,
-  and
-  the start fails with ENOENT),
+  and the start fails with ENOENT),
   so a script keeps its pathname and is checked again immediately before the start
   (`a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_start`).
-  The instants between that second check and
-  the start remain;
+  The instants between that second check and the start remain;
   a hit there reaches the arrival stop of the second cargo-shadow (exit status 2),
   so nothing runs twice.
-  The
-  owner has not been asked to accept this residual beyond the
+  The owner has not been asked to accept this residual beyond the
   `Check-to-start race, closed for compiled programs` rule;
   it is stated,
   not hidden.
@@ -2567,18 +2326,15 @@ Substantive findings and their state:
   planted).
   The quiescence tests wait for the program's ready marker,
   require the fault to be consumed,
-  and require the
-  program to have run in the recorded scope (`assert_ran_in_recorded_scope`),
-  in both the inspection schedule and the joined
-  install test.
+  and require the program to have run in the recorded scope (`assert_ran_in_recorded_scope`),
+  in both the inspection schedule and the joined install test.
 
 - **Review of 2026-11-07 (merge of round 21,
   cross-vendor reviewer `cargo-shadow-r21-sol-1.txt`),
   what changed and what stays limited.**
   The exec site dropped the open file before `exec` (a binding named `_vetted` is a binding,
   not a discard),
-  so a compiled real cargo
-  failed to start there;
+  so a compiled real cargo failed to start there;
   the vetted program now lives to the `exec`,
   and `a_compiled_real_cargo_is_started_by_the_exec_branch_with_its_arguments`
   and `a_compiled_real_cargo_is_started_by_the_child_branch_with_its_arguments` start a compiled program through both of the shim's own
@@ -2590,15 +2346,12 @@ Substantive findings and their state:
   `an_execute_only_script_real_cargo_is_given_its_own_path_by_the_kernel`,
   red before the fix).
   The first process id Linux never allocates (the value of `pid_max`,
-  "one greater than the maximum PID") no longer counts as an
-  acknowledging process.
+  "one greater than the maximum PID") no longer counts as an acknowledging process.
   Limits that stay,
-  stated so the `Check-to-start race, closed for compiled programs` claim
-  is read as it is:
+  stated so the `Check-to-start race, closed for compiled programs` claim is read as it is:
   the descriptor start pins the file object that was checked,
   not its bytes (an in-place rewrite,
-  or an `ETXTBSY` refusal while a
-  writer holds the file,
+  or an `ETXTBSY` refusal while a writer holds the file,
   is not covered);
   it needs a working `/proc/self/fd`:
   a missing directory makes the start by path with the repeated check,
@@ -2622,24 +2375,20 @@ Substantive findings and their state:
 - The strong-path tests that do not run a transaction rely on the host having a delegated scope (`delegated_route`) and on the
   runner choosing it when it has one;
   `assert_scope_record` proves that the journal holds the record of the scope the runner opened,
-  and the program's own group
-  proves where the program ran;
+  and the program's own group proves where the program ran;
   neither alone proves the payload was placed:
   the record is the intent,
-  and the
-  program's group is the placement (group 1 wording,
+  and the program's group is the placement (group 1 wording,
   sixth pass).
 - The identity tests give the recovery a different identity;
   no machine was rebooted.
 - Nothing else in the launcher identity or the boot rule reads a time-namespace-relative value:
-  the boot rule uses the boot id and
-  the machine id only,
+  the boot rule uses the boot id and the machine id only,
   and the code reads no uptime,
   `btime` or `CLOCK_BOOTTIME`;
   only field 22 of the stat file is relative.
   The time-namespace helpers need `unshare` and `nsenter` with permission for a user and time namespace,
-  and a kernel with time
-  namespaces (Linux 5.6);
+  and a kernel with time namespaces (Linux 5.6);
   a host that refuses fails the tests loudly (this host allows them).
   The recycled-number test relies on the namespace number allocator giving the lowest free number to the next namespace,
   and asserts
@@ -2648,19 +2397,16 @@ Substantive findings and their state:
   The scenario with the writer's current time namespace different from its time namespace for children is built by a writer helper
   in T0 that starts its launcher in T1 (not by a writer that calls `unshare` on itself);
   the effect on the record is the same,
-  T0 is
-  held by nothing once the writer's processes are gone while the launcher lives.
+  T0 is held by nothing once the writer's processes are gone while the launcher lives.
 - The 12a schedules that need a deliberate remount while a recovery runs (replacing `/proc` between the pidfd check and the stat
   read,
   overmounting `/proc/<pid>`) are excluded by assumption a as amended in round 13 and have no test;
   the guards that cover them
   (one pinned procfs descriptor,
   `openat2` beneath it without crossing a mount) are exercised by every launcher question,
-  not by a
-  schedule that tampers.
+  not by a schedule that tampers.
 - The launcher record's premise that a launcher which is gone cannot join a scope is the process model;
-  no test makes a manager
-  handle a request after its sender died.
+  no test makes a manager handle a request after its sender died.
   The launcher is a stand-in process (a shell at a gate) in the planted-journal tests and a real `systemd-run` launcher only in the
   end-to-end test.
 - The authority check of the boot id was shown in a disposable user and mount namespace on this host;
@@ -2691,13 +2437,10 @@ Substantive findings and their state:
 ### Findings the work of rounds 8 and 9 made, outside the list
 
 - `systemd-run` reads the command it is given like a unit's command line:
-  `$$` became `$` and `${HOME}` was replaced by the value of
-  the variable (probed 2026-11-04).
+  `$$` became `$` and `${HOME}` was replaced by the value of the variable (probed 2026-11-04).
   Every argument and the program are encoded at the point of hand-over,
-  and
-  `arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged` runs fifteen awkward arguments,
-  also through a cleared
-  environment.
+  and `arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged` runs fifteen awkward arguments,
+  also through a cleared environment.
 - A cleared environment (`env_clear`,
   used for Git) cannot be read back from a `Command`,
   so there is a second entry point,
@@ -2712,8 +2455,7 @@ Substantive findings and their state:
 - Host requirements of the tests:
   a reachable user manager with `systemd-run`,
   a cgroup v2 mount,
-  `unshare` and `mount` with
-  permission to make a user and mount namespace (three tests:
+  `unshare` and `mount` with permission to make a user and mount namespace (three tests:
   the mount view,
   the boot id authority and the bind substitution),
   a

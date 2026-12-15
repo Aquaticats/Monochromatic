@@ -144,13 +144,11 @@ Where they live:
 and did you miss how we can't really use cargo workspace?":
 each crate is its own package `package/git-policy/<name>` (crate `monochromatic-git-policy-<name>`),
 its own Cargo workspace root (`doc/decision/rust-dependency-catalog.md`:
-"Every Rust crate is its own Cargo workspace
-root";
+"Every Rust crate is its own Cargo workspace root";
 `.out-of-scope/cargo-workspace.md`:
 profiles belong to each package),
 depending on the others by path with an exact version pin,
-as `package/file-enforcer/cli` depends on
-`../core-rust` with `version = "=0.1.1"`.
+as `package/file-enforcer/cli` depends on `../core-rust` with `version = "=0.1.1"`.
 The `uses/` links:
 "A:
 Cargo.toml between crates,
@@ -158,8 +156,7 @@ uses/ inside (Recommended)":
 between crates a crate's `Cargo.toml` dependencies are its list (cargo refuses loops between crates);
 folders inside a crate keep `uses/` links and the check.
 Every crate the installed program depends on is published to crates.io,
-because the program installs through
-cargo-binstall from crates.io (`toolchain.lock.json`:
+because the program installs through cargo-binstall from crates.io (`toolchain.lock.json`:
 `cargo:monochromatic-git-policy-cli@latest`).
 Superseded 2026-11-05 (`doc/planning/crates-io-footprint.md`,
 section "Research results (2026-11-05)"):
@@ -171,8 +168,7 @@ so the split crates need no crates.io names and are `publish = false`;
 the one release of the wrapper must happen before it depends on an unpublished crate.
 Where libraries go the owner answered on 2026-11-07T11:05:21-05:00:
 "Four libraries (Recommended)",
-recorded in
-`doc/planning/cli-git-source-layout-target-tree.md`.
+recorded in `doc/planning/cli-git-source-layout-target-tree.md`.
 
 From lines 47668 to 47669 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -198,8 +194,7 @@ and the ZFS route's rounds resume on the new layout.
 
 The two rounds the window waits for:
 plan step 17's forced kernel calls
-(`feat/git-policy-cli-zfs-step-17-forced-arm-act-proven-in-a-guest`)
-and plan step 22's guest half
+(`feat/git-policy-cli-zfs-step-17-forced-arm-act-proven-in-a-guest`) and plan step 22's guest half
 (`docs/git-policy-cli-zfs-step-22-guest-half-measurements`).
 Between them and the format the layout rules' two lists are regenerated against `main`
 and merged,
@@ -285,8 +280,7 @@ a function) to another file,
 and `(removed)` marks a reference that a named code change takes away.
 
 The scanner now also blanks character literals (`'"'` hid code up to the next quote,
-missing five references)
-and leaves out test-only modules:
+missing five references) and leaves out test-only modules:
 `*_tests.rs` files and every module whose `mod` line carries a `cfg` attribute naming `test`,
 including ones declared inside a production file through `#[path]` (`index_reset_support`).
 Test helpers live with the tests they serve and are not part of the shipped order.
@@ -428,8 +422,7 @@ plus five changes to how code is called.
   `ENGINE_FAILURE_EXIT_CODE`.
 - Configuration warning rendering (`render_configuration_warning`,
   `render_engine_failure`,
-  `EngineFailureCode`)
-  to the settings group;
+  `EngineFailureCode`) to the settings group;
   `Limits` and `parse_size` to `config_discarded`.
 - `FailureCode` and `storage_failure` to the index-lock files;
   `ShippedChecks` to `policy_pass`.
@@ -445,12 +438,10 @@ the compiler checks that when the item really moves.
   and both were recursion inside one process.
   Built on 2026-11-29
   (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`):
-  the gated merge push answers a `NextCommand` from
-  `foundation::a_command_to_run_next`,
+  the gated merge push answers a `NextCommand` from `foundation::a_command_to_run_next`,
   the finish answers `FinishAnswer`,
   the stacking step carries `StackingState` by value,
-  and the top level's loop in `invocation/entry.rs` runs every command a step
-  hands up,
+  and the top level's loop in `invocation/entry.rs` runs every command a step hands up,
   with a stack for a handed-up command that itself stops and hands one up.
   `entry::run_nested_process` is deleted.
   This follows the owner's ban on the wrapper invoking itself;
@@ -471,8 +462,7 @@ the compiler checks that when the item really moves.
 - Commands that only finish (`subvolume_command`,
   `doctor`,
   `worktree_convert_command`,
-  `stacked_merge_push`)
-  build the top-level `Action`.
+  `stacked_merge_push`) build the top-level `Action`.
   Proposed:
   they return a small "finished with this code and output" value from a low file;
   only the top level builds `Action`.

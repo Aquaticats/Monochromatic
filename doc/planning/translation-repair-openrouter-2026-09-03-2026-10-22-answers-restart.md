@@ -23,8 +23,7 @@ Each pass has its own file or files,
 so that no file passes the repository's limit of 1,000 lines:
 
 - `zheermao23`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-zheermao23-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-zheermao23-run.md) (log,
   NeuralWatt meter and plan energy,
   seats,
   the Mercury recheck,
@@ -41,8 +40,7 @@ so that no file passes the repository's limit of 1,000 lines:
   the figures no log can settle).
   The shipped page was not read line by line.
 - `CuspariaKLSY23` (entry `CuspariaKLSY`):
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-cuspariaklsy23-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-cuspariaklsy23-run.md) (log,
   NeuralWatt meter and plan energy,
   seats,
   the Mercury recheck),
@@ -61,8 +59,7 @@ so that no file passes the repository's limit of 1,000 lines:
 - `XingZ6018` (entry `XingZ60`):
   launched on 2026-10-22 at 13:44:40 UTC,
   the launcher printing `FROZEN BUILD MATCHES; run continues`.
-  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6018-run.md)
-  (log,
+  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6018-run.md) (log,
   stages,
   what a later run can reuse,
   plan energy),
@@ -93,8 +90,7 @@ so that no file passes the repository's limit of 1,000 lines:
   and its read is filed since under its own `XingZ6020` item.
 - `XingZ6020` (entry `XingZ60`):
   launched at 19:32:29 UTC on 2026-10-22 on the build `1d46232457`.
-  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md)
-  (log,
+  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md) (log,
   the providers and models,
   the NeuralWatt day,
   the Synthetic weekly credit and the rename that left it unreadable,
@@ -110,8 +106,7 @@ so that no file passes the repository's limit of 1,000 lines:
   lost voices,
   what the second reader found that the first missed,
   the points no log settles)
-  and [the defects](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-defects.md)
-  (S1,
+  and [the defects](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-defects.md) (S1,
   E2 and D1 to D7 with the second reader's verdicts,
   and the commit that fixed each).
   It SETTLED on its second attempt after 10 h 32 min 51 s (the first ended on the 7 h hard deadline during a hold
@@ -124,8 +119,7 @@ so that no file passes the repository's limit of 1,000 lines:
 - `XingZ6021` (entry `XingZ60`):
   launched at 22:49 UTC on 2026-10-24 on the build `bcff23b8ce`,
   described in "The build of XingZ6021".
-  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-run.md)
-  (log,
+  [The run](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-run.md) (log,
   timeline,
   providers and models,
   the Synthetic credit,
@@ -136,8 +130,7 @@ so that no file passes the repository's limit of 1,000 lines:
   what the run could not test,
   the page that shipped against the source and the archive,
   and a note on footnote lines in quotes and list items),
-  [the evidence](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-evidence.md)
-  (refusals,
+  [the evidence](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6021-evidence.md) (refusals,
   errors,
   lost voices,
   short-bench rounds,
@@ -160,10 +153,8 @@ so that no file passes the repository's limit of 1,000 lines:
 - Tip `8864316eb29b9848d95ceeaf4c039671c0c430e8`,
   pipeline `sha256-tree-v1:4e516f924c6f27eafe29e0d139d0cd04de5494428fc174da007db197d93f1f70`.
   The `START` line of each of the three passes carries both as given.
-- It is the merge that landed after gate g165 on 2026-10-22 (UTC)
-  (145 steps exit 0,
-  the suite 2764 passing and none failing)
-  and a clean rotation sweep (salts 1 to 9,
+- It is the merge that landed after gate g165 on 2026-10-22 (UTC) (145 steps exit 0,
+  the suite 2764 passing and none failing) and a clean rotation sweep (salts 1 to 9,
   no case failing a salt that salt 0 passes,
   3264 s),
   as [the handover](../handover/translation-repair-handover-2026-09-06-neuralwatt-provider-2026-10-20-the-landings-the-zheermao22-restart-and-the-state-after-k4.md) records.
@@ -235,8 +226,7 @@ so that no file passes the repository's limit of 1,000 lines:
   the silent rollback of `XingZ6020`,
   ledger B829),
   E2 (the NeuralWatt hold and the NeuralWatt day,
-  whose known return is ledger B826)
-  and S1 (the Synthetic weekly credit read throughout).
+  whose known return is ledger B826) and S1 (the Synthetic weekly credit read throughout).
   Of them S1 worked on the whole run,
   D2 and D4 did not recur,
   D3 is fixed for the lane contest and only in part for the consolidation,

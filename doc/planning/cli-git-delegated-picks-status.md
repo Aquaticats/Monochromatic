@@ -65,8 +65,7 @@ with the owner's words:
   20 minutes,
   derived in code.
   Its expiry no longer authorizes a takeover:
-  the owner chose "Refuse and name it (Recommended)" on 2026-11-04 (round 3 of the branch
-  write),
+  the owner chose "Refuse and name it (Recommended)" on 2026-11-04 (round 3 of the branch write),
   and the commands that find an old record from another PID namespace stop,
   name it and change nothing.
   Note 2026-11-08T19:19:04-05:00:

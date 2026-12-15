@@ -63,8 +63,7 @@ prerequisite pi `0.99.2` and Node-type lock entries for the new extension.
    settle preferences through the design interview.
 
 Read-only research completed in separate evidence notes:
-[provider research](pi-openai-fast-provider-research.md)
-and [service research](pi-openai-fast-service-research.md).
+[provider research](pi-openai-fast-provider-research.md) and [service research](pi-openai-fast-service-research.md).
 The main agent inspected the incumbent source and relevant native types and implementations,
 corrected physical-versus-virtual terminology,
 and ran disposable fixture probes.
@@ -133,8 +132,7 @@ A disposable fixture probe called the real `resolveModelPatterns()` implementati
 - Existing exact entry:
    `openai-codex/gpt-6-sol` selected only the ordinary fixture.
 
-The probe also called the real `scoreModelSpeed()` from
-`package/pi-shared/model-selection/src/speed-signals.ts`.
+The probe also called the real `scoreModelSpeed()` from `package/pi-shared/model-selection/src/speed-signals.ts`.
 The ordinary fixture scored `0`;
 the fixture with a `-fast` suffix and `Fast` display-name suffix scored `90`.
 These scores are local name heuristics,

@@ -761,12 +761,10 @@ since that is what a declined add actually runs"):
 it is,
 and the answer moves two limits.
 The whole-tree size does not move,
-because the shapes below 762,000,000 bytes lose on both comparisons and the one
-above it wins on both,
+because the shapes below 762,000,000 bytes lose on both comparisons and the one above it wins on both,
 so the bracket the pin sits in is the same.
 The mean edge and the changed-path cut do move,
-because on the deciding comparison plain Git's parity at 6,000 changed
-paths and at 26 KB a file is a loss,
+because on the deciding comparison plain Git's parity at 6,000 changed paths and at 26 KB a file is a loss,
 and the values which rested on that parity are now pinned above the losses
 (the source holds each value with its measurement).
 For the cut that round measured this repository's tree at 250,

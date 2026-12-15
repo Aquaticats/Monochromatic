@@ -9,17 +9,14 @@ the base of the branch `docs/cli-git-worktree-removal-route-findings-on-main`,
 in the worktree
 `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-worktree-removal-route-findings-on-main`.
 `main` has since moved to `cf63cacad8`;
-`git diff --name-only 20acf6f904..main` changes forty-nine paths and
-none of them is under
+`git diff --name-only 20acf6f904..main` changes forty-nine paths and none of them is under
 `package/git-policy/cli/src/native/worktree/`,
 `package/git-policy/cli/src/native/subvolume/`,
 `package/git-policy/cli/src/native/lock/`,
-`package/git-policy/cli/src/native/landing/` or
-`package/git-policy/cli/src/native/process/`,
+`package/git-policy/cli/src/native/landing/` or `package/git-policy/cli/src/native/process/`,
 so every `path:line` below holds on both revisions.
 No production code was changed and no test was committed.
-The throwaway controls are in
-`package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`
+The throwaway controls are in `package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`
 in that worktree only,
 and their output is quoted under "Reproductions".
 Linux only;
@@ -87,8 +84,7 @@ the remaining conversions and their two summary counters
 the registration comparison fixed in `1486f5c112`,
 and the temporary journal files swept in `d4c213edf0`.
 The seven findings below are not among those,
-and each of the four fixed items above was re-read and is present in the code
-this page cites,
+and each of the four fixed items above was re-read and is present in the code this page cites,
 so none of them is reported again.
 
 ## The owner's decisions this page judges by
@@ -97,8 +93,7 @@ Verbatim,
 from the brief and from the handover:
 
 - "never discard user data".
-- "nothing should ever wait forever or indefinitely"
-  (`doc/handover/cli-git-rust-implementation.md`,
+- "nothing should ever wait forever or indefinitely" (`doc/handover/cli-git-rust-implementation.md`,
   "Nothing waits forever",
   2026-11-03 about 12:37-05:00),
   and what happens at a bound:
@@ -114,17 +109,14 @@ from the brief and from the handover:
   By using this command or this program,
   make the user understand and accept the risk."
   The adopted reading there:
-  races caused by other processes changing files or names while the wrapper works
-  are outside what it defends against,
+  races caused by other processes changing files or names while the wrapper works are outside what it defends against,
   and it states that risk plainly,
   and it keeps fixing its own deterministic bugs.
   This page uses that line to separate the findings that are ours,
   which are deterministic,
   from the ones the accepted-risk notice covers.
-- "cli-git never deletes a lock"
-  (`doc/decision/cli-git-concurrent-commits.md:166`).
-  Both routes that hold Git's `index.lock` delete only a lock whose bytes are
-  their own token
+- "cli-git never deletes a lock" (`doc/decision/cli-git-concurrent-commits.md:166`).
+  Both routes that hold Git's `index.lock` delete only a lock whose bytes are their own token
   (`subvolume_lock.rs:128`,
   `is_ours`,
   `worktree_convert_phases.rs:187`,
@@ -162,8 +154,7 @@ on a mount with `user_subvol_rm_allowed`:
     (`worktree_remove_plan.rs:53`,
     `parse_remove_plan`);
     `--force` and every other form go to real Git.
-3.  `remove_with` (`worktree_remove.rs:492`)
-    reads the registration of the repository the command runs in
+3.  `remove_with` (`worktree_remove.rs:492`) reads the registration of the repository the command runs in
     (`worktree_remove_registry.rs:150`,
     `registration_of`),
     refuses a locked worktree,
@@ -179,26 +170,22 @@ on a mount with `user_subvol_rm_allowed`:
     and destroys the subvolume by id,
     or by name below the held parent
     (`:535`).
-4.  `finish` (`:436`)
-    empties the administrative directory through the held descriptor
+4.  `finish` (`:436`) empties the administrative directory through the held descriptor
     (`:452`),
     removes its name from `worktrees`
     (`:458`),
     and removes `worktrees` itself when it is empty.
 5.  `ForwardedRun::Ran(0)` from the served path prints the destroy notice
-    (`worktree_copy_forward.rs:332-341`)
-    and stops the removed worktree's commit service units
+    (`worktree_copy_forward.rs:332-341`) and stops the removed worktree's commit service units
     (`worktree_removal_stops_units.rs:110`).
 6.  On the next command,
     `settle_removals`
-    (`worktree_removal_rescue.rs:515`)
-    decides each snapshot:
+    (`worktree_removal_rescue.rs:515`) decides each snapshot:
     the Git directory is gone,
     so the removal happened,
     and the records are promoted to the orphan directory;
 
-    the Git directory is there and the taker has ended and the checkout is
-    there,
+    the Git directory is there and the taker has ended and the checkout is there,
     so the removal was refused,
     and the snapshot is discarded;
 
@@ -206,16 +193,14 @@ on a mount with `user_subvol_rm_allowed`:
 
 `git worktree prune` is not served at all:
 it takes the snapshots in step 1 and then real Git runs,
-which deletes the administrative directories of registrations whose directory
-is gone.
+which deletes the administrative directories of registrations whose directory is gone.
 
 `git monochromatic-git-policy-cli convert-worktree-to-subvolume <path>`
 (`worktree_convert.rs:147`,
 `convert_worktree`):
 
 1.  `inspect` reads the `.git` file,
-    the administrative directory and the
-    back-pointer (`worktree_convert_inspection.rs:83`).
+    the administrative directory and the back-pointer (`worktree_convert_inspection.rs:83`).
 2.  A lock-free numbered claim gives one command the worktree
     (`single_owner_claim.rs:348`,
     `take_claim`),
@@ -229,15 +214,13 @@ is gone.
     records its identity in the journal,
     copies with clones,
     then takes Git's `index.lock` with its token
-    (`worktree_convert_phases.rs:227`)
-    and copies a second time with deletions to prove the copy equal
+    (`worktree_convert_phases.rs:227`) and copies a second time with deletions to prove the copy equal
     (`:229`).
 5.  `swap_phase` exchanges the two directories with `RENAME_EXCHANGE`
     (`:319`),
     so the original tree is at the converting name from then on.
 6.  `verify_swap` checks the installed identity and the `.git` bytes.
-7.  `index_phase` rewrites the index stat fields under the held lock and then
-    releases it (`:394`).
+7.  `index_phase` rewrites the index stat fields under the held lock and then releases it (`:394`).
 8.  `removal_phase` scans for processes inside the original tree
     (`:423`),
     compares the original tree against the installed one
@@ -250,8 +233,7 @@ is gone.
 9.  `finish` removes the journal
     (`worktree_convert_phases.rs:453`).
 
-`git monochromatic-git-policy-cli migrate-to-subvolume` and its
-`--rollback`,
+`git monochromatic-git-policy-cli migrate-to-subvolume` and its `--rollback`,
 `--remove-old` and `--dry-run` modes
 (`subvolume_command.rs:144`,
 `execute`):
@@ -272,8 +254,7 @@ is gone.
   (`:228`,
   `migrate_refusals`);
 - the copy runs in passes into `<root>.subvol-new`,
-  then `index.lock` of the checkout and of every linked worktree is created
-  with a token
+  then `index.lock` of the checkout and of every linked worktree is created with a token
   (`subvolume_lock.rs:146`,
   `acquire`,
   never waited for),
@@ -318,8 +299,7 @@ The trash
   then either wakes the commit service or empties the trash itself
   (`:165`);
 - the service's handler
-  (`service_work_drain_pending_claims.rs:191`)
-  empties it and settles the item;
+  (`service_work_drain_pending_claims.rs:191`) empties it and settles the item;
 - `delete_trash` verifies the worktree's `.git` file points at the recorded Git
   directory (`worktree_trash_dispose.rs:301`,
   `:255`),
@@ -338,17 +318,14 @@ the first block under "Reproductions".
 Sequence:
 
 1.  `git monochromatic-git-policy-cli migrate-to-subvolume` finishes.
-    The checkout is a subvolume and the original tree is kept at
-    `<root>.before-subvolume`
+    The checkout is a subvolume and the original tree is kept at `<root>.before-subvolume`
     (`subvolume_migrate.rs:320`,
     `closing`).
 2.  The person puts a file back into the old tree,
-    for example by unpacking an archive or a `cp --preserve=timestamps` of a
-    backup.
+    for example by unpacking an archive or a `cp --preserve=timestamps` of a backup.
     The file's modification time is older than the migration's catch-up.
 3.  `git monochromatic-git-policy-cli migrate-to-subvolume --remove-old` runs.
-4.  `carry_late_writes` copies the old tree into the checkout in one
-    update-only pass whose rule is
+4.  `carry_late_writes` copies the old tree into the checkout in one update-only pass whose rule is
     `missing from the checkout and older than the catch-up, so leave it out`
     (`subvolume_run.rs:169`,
     `created_since: Some(since)`;
@@ -372,13 +349,11 @@ deleting /.../checkout.before-subvolume (every file is unlinked; this can take m
 There is no pause and no flag to hold the deletion,
 so the file is gone before anything can be done about it,
 and `remove_old_refusals`
-(`subvolume_preflight.rs:414-429`)
-asks for the journal's `verify` step and for the old tree's existence,
+(`subvolume_preflight.rs:414-429`) asks for the journal's `verify` step and for the old tree's existence,
 never for what the carry left out.
 
 Why the count exists:
-the same rule keeps the pass from resurrecting a file the person deleted from
-the checkout after the catch-up,
+the same rule keeps the pass from resurrecting a file the person deleted from the checkout after the catch-up,
 so `left_out` is not by itself a refusal.
 
 What it risks:
@@ -396,8 +371,7 @@ not a decision:
 collect the paths the pass leaves out the way the unreadable list is collected
 (`subvolume_rollback.rs:314-319`),
 print them,
-and either refuse the deletion until the person passes an explicit flag
-beside `--discard-unreadable`,
+and either refuse the deletion until the person passes an explicit flag beside `--discard-unreadable`,
 or keep the old tree when the list is not empty.
 Either way the rule that keeps a deliberate deletion deleted stays,
 because the list would name both cases.
@@ -410,12 +384,10 @@ with both decided states run as controls.
 
 Sequence:
 
-1.  A linked worktree W has an unshown push-failure notice or an unfinished push
-    record in its Git directory.
+1.  A linked worktree W has an unshown push-failure notice or an unfinished push record in its Git directory.
 2.  W's checkout directory is gone while its registration remains.
     Two ordinary ways to reach that:
-    `git worktree remove W` was killed after the destroy and before the
-    registration went (finding 4),
+    `git worktree remove W` was killed after the destroy and before the registration went (finding 4),
     or the person deleted the directory by hand,
     which is the state `git worktree prune` exists for.
 3.  Any wrapped command runs `git worktree remove` or `git worktree prune`,
@@ -425,21 +397,18 @@ Sequence:
 5.  Every later command's `settle_removals` decides W as follows:
     the Git directory is present,
     no taker runs,
-    and `checkout_present` is false because the registration's `gitdir` file
-    names a directory that is not there
+    and `checkout_present` is false because the registration's `gitdir` file names a directory that is not there
     (`:282`,
     `:308-317`),
     so `removal_of` answers `Undecided` and `settle_removals` skips it
     (`:526`).
 
-The snapshot stays in
-`<common>/monochromatic-git-policy-cli/removal-snapshots/<instance>` for good,
+The snapshot stays in `<common>/monochromatic-git-policy-cli/removal-snapshots/<instance>` for good,
 and the records in it are never promoted to the orphan directory,
 so no command ever shows them.
 Nothing sweeps the snapshot directory by age;
 `rg 'SNAPSHOT_DIRECTORY'` finds the copy,
-the settle and the removal of a
-settled snapshot,
+the settle and the removal of a settled snapshot,
 and nothing else.
 
 What it risks:
@@ -447,25 +416,21 @@ a notice the person was promised.
 The bytes stay,
 and the same bytes also stay in W's Git directory,
 but no command can read them:
-`take_push_failures_for` is shown for the Git directory of the worktree a
-command runs in,
+`take_push_failures_for` is shown for the Git directory of the worktree a command runs in,
 and a worktree without a checkout cannot run one.
 So a push failure that was never shown is never shown,
 which is exactly the loss the rescue route exists to prevent,
 and the snapshot holds disk until the registration is pruned.
 
 Why the third state exists at all:
-`checkout_present` false was read as "the removal may be under way or was cut
-short",
-which is right for the taker's own removal and wrong for a registration whose
-directory was deleted long ago.
+`checkout_present` false was read as "the removal may be under way or was cut short",
+which is right for the taker's own removal and wrong for a registration whose directory was deleted long ago.
 
 Suggestion,
 not a decision:
 a snapshot whose Git directory is present,
 whose taker has ended,
-and whose checkout has been gone longer than the taker's patience is a
-removal that will never finish;
+and whose checkout has been gone longer than the taker's patience is a removal that will never finish;
 promote its records and leave the registration to the person,
 or report the snapshot each time with the path and the command that settles it.
 
@@ -499,8 +464,7 @@ Sequence:
     because `W` has no `.git` entry
     (`worktree_convert_inspection.rs:87`),
     and the fallback message about the converting name
-    (`:276`)
-    is only reached for a worktree that still exists.
+    (`:276`) is only reached for a worktree that still exists.
 
 What is left:
 `W.cli-git-converting`,
@@ -526,13 +490,10 @@ which cannot happen while W is unregistered.
 Suggestion,
 not a decision:
 sweep the directory that holds the registered worktrees for a
-`<name>.cli-git-converting` whose worktree has no registration and whose journal
-is gone,
+`<name>.cli-git-converting` whose worktree has no registration and whose journal is gone,
 the way `sweep_temporary_files`
-(`worktree_convert_journal.rs:332`)
-sweeps its own leftovers on every journal write;
-and let the removal route refuse while
-`<path>.cli-git-converting` exists,
+(`worktree_convert_journal.rs:332`) sweeps its own leftovers on every journal write;
+and let the removal route refuse while `<path>.cli-git-converting` exists,
 which is one `symlink_metadata` in the same steps as the lock check.
 
 ### 4. A kill between the destroy and the removal of the registration leaves a stale registration
@@ -551,8 +512,7 @@ Sequence:
     or `finish` fails and reports `Incomplete`
     (`:397`,
     `incomplete_report`).
-3.  W's files are gone and `<common>/worktrees/<id>` remains with its `gitdir`
-    file naming W.
+3.  W's files are gone and `<common>/worktrees/<id>` remains with its `gitdir` file naming W.
 
 What notices it later:
 `git worktree list` marks the entry prunable,
@@ -602,8 +562,7 @@ Sequence:
     and moves it into `.claude/cli-git-trash/<40 hex digits>`.
 2.  The disposal compares every directory's device with the trash's
     (`worktree_trash_remove.rs:152-158`),
-    so that one entry is refused with
-    `is on another device, so it is left alone`,
+    so that one entry is refused with `is on another device, so it is left alone`,
     and `delete_trash` returns the reason
     (`worktree_trash_dispose.rs:301`).
 3.  The commit service's handler gets `Verdict::Failed`,
@@ -645,8 +604,7 @@ Suggestion,
 not a decision:
 count a failed disposal as a person-facing notice once per worktree,
 as the push route does,
-and let the next add sweep `.claude/cli-git-trash` for a trash that no work item and no manifest
-names.
+and let the next add sweep `.claude/cli-git-trash` for a trash that no work item and no manifest names.
 
 ### 6. The deletion of the old tree never re-verifies which directory the root is now
 
@@ -660,13 +618,10 @@ Sequence:
     for example `mv root root.kept` then `mv another root`,
     while the journal and `<root>.before-subvolume` stay where they are.
 3.  `--remove-old` runs.
-    `remove_old_refusals` asks only that the journal records `verify` and that
-    `<root>.before-subvolume` exists
+    `remove_old_refusals` asks only that the journal records `verify` and that `<root>.before-subvolume` exists
     (`subvolume_preflight.rs:414-429`),
-    and nothing compares the directory at `root` with the identity the migration
-    installed.
-4.  `carry_late_writes` copies files that are newer in the old tree into
-    whatever is at `root` now
+    and nothing compares the directory at `root` with the identity the migration installed.
+4.  `carry_late_writes` copies files that are newer in the old tree into whatever is at `root` now
     (`subvolume_rollback.rs:276`),
     and `remove_tree` deletes the old tree
     (`:324`).
@@ -694,8 +649,7 @@ Read from the code.
 Sequence:
 
 1.  A conversion is interrupted before its swap,
-    so `<path>.cli-git-converting` holds a full copy and the journal records its
-    identity.
+    so `<path>.cli-git-converting` holds a full copy and the journal records its identity.
 2.  A person or a tool opens a shell or an editor inside that copy,
     which is a directory with the worktree's own name plus a suffix.
 3.  `convert-worktree-to-subvolume --abandon` runs and destroys the subvolume
@@ -715,15 +669,13 @@ the working directory of a process,
 and a write made into a destroyed directory,
 which the accepted-risk notice covers only where that notice is printed:
 `RISK_NOTICE` is said for a converting run
-(`worktree_convert_command.rs:363`)
-and `MIGRATE_RISK_NOTICE` for a migration
+(`worktree_convert_command.rs:363`) and `MIGRATE_RISK_NOTICE` for a migration
 (`subvolume_arguments.rs:64`),
 and `--abandon` says neither.
 
 Suggestion,
 not a decision:
-run the same `processes_using` scan in `abandon` and refuse while a process is
-inside the stage,
+run the same `processes_using` scan in `abandon` and refuse while a process is inside the stage,
 or print the risk notice before the destroy.
 
 ## Locks in this route
@@ -744,8 +696,7 @@ never a repository.
   (`subvolume_lock.rs:146`),
   so a killed run does not block its own resumption.
   It cannot be removed:
-  nothing else keeps a Git writer out of an index whose checkout is being
-  exchanged.
+  nothing else keeps a Git writer out of an index whose checkout is being exchanged.
 - The migration's `index.lock` of the checkout and of every linked worktree
   (`subvolume_migrate.rs:232`,
   `acquire_all`),
@@ -756,30 +707,25 @@ never a repository.
   same minimum unit.
 - One probe takes a kernel flock and gives it straight back:
   `legacy_lock_is_held`
-  (`worktree_convert_journal.rs:541`)
-  probes the file release 0.5.20 held,
+  (`worktree_convert_journal.rs:541`) probes the file release 0.5.20 held,
   with `LOCK_EX | LOCK_NB`,
   and removes the file when nobody holds it.
   It never waits and it never deletes a held lock.
-  It could be removed once no installation older than the claim protocol is
-  supported;
+  It could be removed once no installation older than the claim protocol is supported;
   until then it is what keeps two releases from converting one worktree at once.
 
 Everything else is lock-free:
 
-- the conversion's claim and the migration's claim are numbered files published
-  by one exclusive `link`
+- the conversion's claim and the migration's claim are numbered files published by one exclusive `link`
   (`single_owner_claim.rs:273`,
   `publish_new`),
   and a live owner is refused rather than waited for
   (`:348`,
   `:338`);
-- the conversion's journal is published by an exclusive create and replaced by
-  a rename of a private file
+- the conversion's journal is published by an exclusive create and replaced by a rename of a private file
   (`worktree_convert_journal.rs:400-448`);
 - the removal route holds no lock between the proof and the destroy,
-  which the module's own doc describes as the milliseconds between the last
-  look and the destroy
+  which the module's own doc describes as the milliseconds between the last look and the destroy
   (`worktree_remove.rs:27-42`);
 - the trash uses a work item and identity checks,
   and no lock.
@@ -789,8 +735,7 @@ Everything else is lock-free:
 Every wait in this route,
 with its bound:
 
-- Every Git process the removal and the conversion start runs through the
-  bounded step runner:
+- Every Git process the removal and the conversion start runs through the bounded step runner:
   a plumbing step is ended at two minutes
   (`service/wait_ceilings.rs:378`),
   an object step at ten
@@ -800,24 +745,20 @@ with its bound:
   The one `git ls-files` the removal's proof runs is plumbing
   (`worktree_clean.rs:254-272`),
   so no removal waits on Git forever.
-- The trash's hand-over waits for the service with
-  `START_WAIT` for the start,
+- The trash's hand-over waits for the service with `START_WAIT` for the start,
   `ANSWER_CEILING` (twenty minutes) for the answer,
-  `WITHDRAW_CEILING` (ten) and `START_CEILING` (a minute)
-  (`worktree_trash_dispose.rs:218-230`).
+  `WITHDRAW_CEILING` (ten) and `START_CEILING` (a minute) (`worktree_trash_dispose.rs:218-230`).
 - The claim is taken with at most 64 rounds and never sleeps
   (`single_owner_claim.rs:70`,
   `:338`).
-- The process table's own scan and the index refresh are local file work with
-  no timer;
+- The process table's own scan and the index refresh are local file work with no timer;
   a blocked disk is not a wait this code can bound,
   which the owner's outside-our-control list covers.
 - The migration's index lock is refused,
   not waited for
   (`subvolume_lock.rs:146-160`).
 - The add's disposal thread is joined before the command ends,
-  and that join is
-  a step of its own
+  and that join is a step of its own
   (`worktree_copy_after_lock.rs:204`).
 
 Waits with no ceiling:
@@ -829,10 +770,8 @@ Waits with no ceiling:
   `subvolume_file_write_steps.rs`),
   a delete of a large tree,
   and a file read on a filesystem that never answers.
-  The owner's "the final disk save is never cut short"
-  (`doc/handover/cli-git-rust-implementation.md`,
-  "The final disk save is never cut short")
-  makes the first one deliberate.
+  The owner's "the final disk save is never cut short" (`doc/handover/cli-git-rust-implementation.md`,
+  "The final disk save is never cut short") makes the first one deliberate.
 - Deliberately not a wait:
   a live claim of another command is a refusal with that process's id,
   never a queue.
@@ -841,18 +780,15 @@ Waits with no ceiling:
 
 For each state change:
 what a kill just before and just after it leaves,
-what
-notices that later,
+what notices that later,
 and whether work can be lost,
-hidden or applied to the
-wrong place.
+hidden or applied to the wrong place.
 Every one of these was read from the code;
 the ones with a control in the repository are named.
 The conversion's phases are the ones `worktree_convert_tests.rs:226`,
 `a_kill_at_every_phase_is_finished_by_a_rerun`,
 already walks with the `Interrupt` seam,
-and the migration's are walked by
-`subvolume_migrate_tests.rs:161`.
+and the migration's are walked by `subvolume_migrate_tests.rs:161`.
 
 The removal,
 served by the destroy:
@@ -864,8 +800,7 @@ served by the destroy:
     nothing changed;
     a rerun redoes the proof.
     The guard tests move a directory,
-    a registration and a parent link into this
-    window and each stops the removal
+    a registration and a parent link into this window and each stops the removal
     (`worktree_remove_guard_tests.rs:186`,
     `:205`,
     `:291`,
@@ -884,8 +819,7 @@ served by the destroy:
     nothing left,
     and the units are stopped
     (`worktree_removal_stops_units.rs:110`).
-    A kill between the destroy and the stop leaves units listening for a
-    worktree whose files are gone;
+    A kill between the destroy and the stop leaves units listening for a worktree whose files are gone;
     `service stop-units-of-removed-worktrees` sweeps them
     (`:20`).
 
@@ -919,12 +853,10 @@ The conversion:
     (`worktree_convert_phases.rs:130`).
 3.  After the subvolume is created and before its identity is recorded:
     the name holds a directory the journal cannot prove,
-    and every later run refuses with the message that says so and asks for
-    `--abandon`
+    and every later run refuses with the message that says so and asks for `--abandon`
     (`:131-145`,
     `worktree_convert_inspection.rs:276`).
-    Nothing is lost (the stage is empty at that point) and a person is asked
-    once.
+    Nothing is lost (the stage is empty at that point) and a person is asked once.
 4.  During the first copy,
     before `index.lock`:
     a rerun copies again from the start
@@ -934,14 +866,12 @@ The conversion:
     which is why the proving pass follows.
 5.  After the proving pass and before the exchange:
     the journal says `Synced`,
-    and a rerun proves the copy again before it
-    swaps,
+    and a rerun proves the copy again before it swaps,
     so a write made in this window is carried or refused.
     A kill here leaves the stage and the journal,
     and a later run finishes.
 6.  Between the exchange and its journal line:
-    the journal is one phase behind and the identity in it says where the old
-    tree is
+    the journal is one phase behind and the identity in it says where the old tree is
     (`worktree_convert.rs:190-206`,
     `old_tree_is_at`),
     so a rerun neither exchanges back nor loses the tree.
@@ -979,12 +909,10 @@ The migration:
     the error names the journal and both commands
     (`subvolume_command.rs:148-160`).
 5.  Between the exchange and the rename:
-    `exchange` recorded as started with the checkout a subvolume is finished by
-    a rerun that renames and records
+    `exchange` recorded as started with the checkout a subvolume is finished by a rerun that renames and records
     (`subvolume_migrate.rs:196-205`).
 6.  After the rename and before the index rewrite:
-    the old tree exists at its final name and the catch-up and index steps run
-    again.
+    the old tree exists at its final name and the catch-up and index steps run again.
 7.  After `verify`:
     the migration is complete and the old tree stays until asked.
 
@@ -1033,8 +961,7 @@ the loser's exit status is Git's refusal while the worktree is in fact gone.
 Suggestion,
 not a decision:
 after a failed destroy,
-look whether the registration and the directory both
-went,
+look whether the registration and the directory both went,
 and report that as success with the destroy notice.
 
 A removal of a worktree a conversion is working on:
@@ -1043,22 +970,17 @@ The conversion consults the removal only through `index.lock`,
 and only after its first copy
 (`worktree_convert_phases.rs:227`).
 The removal consults no claim at all.
-So the removal can destroy a worktree between the start of the copy and the
-proving pass,
+So the removal can destroy a worktree between the start of the copy and the proving pass,
 or after the index lock is released and before the old tree goes
 (finding 3).
 The conversion then fails with `changed while it was copied`
-(`:236-240`)
-or `neither ... is the directory this conversion recorded`
-(`worktree_convert_phases.rs:322-326`)
-and keeps its stage,
+(`:236-240`) or `neither ... is the directory this conversion recorded`
+(`worktree_convert_phases.rs:322-326`) and keeps its stage,
 so both commands report and no person's file is lost.
 Suggestion,
 not a decision:
-have the removal route read the conversion claim through
-`live_owner_of`
-(`single_owner_claim.rs:413`)
-in the same step as the lock check,
+have the removal route read the conversion claim through `live_owner_of`
+(`single_owner_claim.rs:413`) in the same step as the lock check,
 which is one directory listing.
 
 A conversion of one worktree and a conversion of another:
@@ -1077,26 +999,22 @@ each refuses while the other's claim is live
 `subvolume_preflight.rs:319`).
 The two checks read the other's directory before taking their own claim,
 so a window a few file reads wide exists in which both proceed;
-the conversion then finds the identity it recorded at neither name and stops
-without swapping
+the conversion then finds the identity it recorded at neither name and stops without swapping
 (`worktree_convert_phases.rs:322-326`),
 so the cost is an orphan stage,
 not data.
 Suggestion,
 not a decision:
 re-read the other claim after taking the claim,
-which is the retry
-`take_claim` already performs for its own generations.
+which is the retry `take_claim` already performs for its own generations.
 
 Two commands taking removal snapshots and settling them:
-the snapshot is named by the worktree's instance and written under it by
-`save_once` and `register_attempt`
+the snapshot is named by the worktree's instance and written under it by `save_once` and `register_attempt`
 (`worktree_removal_rescue.rs:218`,
 `:343`),
 so two commands add to one snapshot rather than replace it;
 the settle promotes with a rename,
-which another command's promotion makes
-`NotFound` and which is tolerated
+which another command's promotion makes `NotFound` and which is tolerated
 (`:410-414`),
 and removing a settled snapshot twice is tolerated
 (`:528`,
@@ -1118,8 +1036,7 @@ prune removes only registrations whose directory is gone,
 and a conversion keeps the directory at its path at every instant
 (`worktree_convert_phases.rs:311-336`),
 so prune's own rule cannot touch a worktree being converted.
-The snapshots prune takes are the ones finding 2 is about when the pruned
-worktree's records cannot be promoted.
+The snapshots prune takes are the ones finding 2 is about when the pruned worktree's records cannot be promoted.
 
 ## Reachability measured on this host
 
@@ -1134,8 +1051,7 @@ which is the option the served destroy needs
 
 Census of the repository's own registrations,
 2026-11-08T22:27:39-05:00,
-by reading every `<common>/worktrees/*/gitdir` and `stat`ting each named
-directory,
+by reading every `<common>/worktrees/*/gitdir` and `stat`ting each named directory,
 with a subvolume root recognized as inode 256
 (`fs_kind.rs:157-166`):
 
@@ -1167,11 +1083,9 @@ registered in that module only for these runs and not committed.
 It runs the real command on the stand-in platform of the migration controls
 (`subvolume_test_support.rs:55`,
 `PlainPlatform`),
-which is a plain directory tree whose "subvolume" is a registered device and
-inode,
+which is a plain directory tree whose "subvolume" is a registered device and inode,
 so the migration's own steps run without btrfs,
-and the real `settle_removals` and `snapshot_linked_worktrees` on a real Git
-fixture.
+and the real `settle_removals` and `snapshot_linked_worktrees` on a real Git fixture.
 
 Command:
 `mise run //package/git-policy/cli:native:test:host -- audit_scratch_tests`
@@ -1184,8 +1098,7 @@ in a `systemd-run --user --scope` with `CPUQuota=300%`,
 
 Both files are written into the old tree after the migration;
 `age` gives one a modification time two minutes in the past,
-which every
-mtime-preserving restore does.
+which every mtime-preserving restore does.
 
 ```text
 restored.txt mtime 1794194253, late.txt mtime 1794194373
@@ -1333,15 +1246,12 @@ So that nobody repeats it:
   racy entries,
   submodules,
   assume-unchanged entries
-  (`worktree_clean.rs:404-460`)
-  and any untracked file Git does not ignore
+  (`worktree_clean.rs:404-460`) and any untracked file Git does not ignore
   (`:514-530`),
   and every refusal falls to Git,
   which words its own answer.
-- The recursive deletions never follow a link and never cross a mount or a
-  nested subvolume:
-  every directory is opened below its parent's descriptor with
-  `RESOLVE_NO_SYMLINKS` and `RESOLVE_NO_XDEV`
+- The recursive deletions never follow a link and never cross a mount or a nested subvolume:
+  every directory is opened below its parent's descriptor with `RESOLVE_NO_SYMLINKS` and `RESOLVE_NO_XDEV`
   (`fs_beneath.rs:158-190`),
   the device baseline is compared at each level
   (`subvolume_remove_walk.rs:147-149`),
@@ -1352,24 +1262,20 @@ So that nobody repeats it:
   (`subvolume_lock.rs:128`,
   `worktree_convert_phases.rs:187`),
   which is the decision "cli-git never deletes a lock" kept.
-- The conversion's copy is proven equal before the swap and proven again before
-  the old tree is deleted,
+- The conversion's copy is proven equal before the swap and proven again before the old tree is deleted,
   and the comparison refuses on a size or modification-time difference rather
   than deleting on a guess
   (`worktree_convert_compare.rs:40-70`).
 - The conversion's two exclusions from its own refusals are by identity,
-  never
-  by name:
-  its own `index.lock` by token and its own stage by the identity the journal
-  recorded
+  never by name:
+  its own `index.lock` by token and its own stage by the identity the journal recorded
   (`worktree_convert_inspection.rs:265-275`).
 - The trash's disposal removes only the trash the manifest names,
   each entry only when it is the recorded object,
   and refuses a trash that holds a stranger
   (`worktree_trash_dispose.rs:301-352`).
 - The migration never deletes the original tree by itself,
-  and `--rollback` carries everything the restored tree lacks before it deletes
-  the new subvolume,
+  and `--rollback` carries everything the restored tree lacks before it deletes the new subvolume,
   with an explicit refusal for files this user cannot read
   (`subvolume_rollback.rs:156-200`,
   `:299-320`).
@@ -1378,8 +1284,7 @@ So that nobody repeats it:
   the identity of the directory Git made is checked
   before and after,
   a wrong one is swapped back,
-  and anything that appeared at
-  the destination meanwhile is moved back into the worktree rather than deleted
+  and anything that appeared at the destination meanwhile is moved back into the worktree rather than deleted
   (`worktree_snapshot.rs:394-443`,
   `:445-490`).
   The ladder's only deletions are of objects it made and can still prove
@@ -1394,41 +1299,32 @@ So that nobody repeats it:
   `single_owner_claim.rs:273`).
 - Waits:
   no sleep,
-  poll or retry loop exists in any module of this route except
-  the bounded one inside the trash hand-over,
+  poll or retry loop exists in any module of this route except the bounded one inside the trash hand-over,
   and every Git process is bounded by the step runner.
 
 ## What I could not determine
 
-- Whether the removal route and a conversion ever meet in the window of
-  finding 3 in practice.
+- Whether the removal route and a conversion ever meet in the window of finding 3 in practice.
   The window was read,
   not raced:
   a live two-command race would need a seam inside `index_phase`,
-  and the conversion offers none between the lock release and the removal
-  phase.
+  and the conversion offers none between the lock release and the removal phase.
 - How often a person restores a file into a finished migration's old tree.
-  Finding 1 is deterministic when it happens and its frequency was not
-  measured,
+  Finding 1 is deterministic when it happens and its frequency was not measured,
   so its rank rests on the loss,
   not on how common it is.
 - Whether any host actually keeps a `.cli-git-converting` directory today.
   None of the 356 registrations had one,
-  and a leftover beside an unregistered
-  path is outside that census.
-- Whether the trash's device baseline refuses a real left-out directory on this
-  repository's host.
+  and a leftover beside an unregistered path is outside that census.
+- Whether the trash's device baseline refuses a real left-out directory on this repository's host.
   No trash existed to inspect;
-  the refusal is read from `worktree_trash_remove.rs:152-158` and was not
-  provoked on btrfs.
+  the refusal is read from `worktree_trash_remove.rs:152-158` and was not provoked on btrfs.
 - What a kill during the rollback's own exchange leaves beyond what
   `subvolume_rollback_tests.rs:223-250` already walks;
   the tests stop the rollback after its exchange and after the rename,
-  and both
-  resume,
+  and both resume,
   so no new state was found,
-  but the swap back mid-delete was not
-  exercised.
+  but the swap back mid-delete was not exercised.
 - The installed release's behavior:
   every measurement ran the test binary built from this revision,
   not the installed wrapper,
@@ -1439,16 +1335,14 @@ So that nobody repeats it:
 Inspect,
 in this order:
 
-1.  finding 1 against `subvolume_rollback.rs:273-326` and
-    `subvolume_sync.rs:145-152`,
+1.  finding 1 against `subvolume_rollback.rs:273-326` and `subvolume_sync.rs:145-152`,
     with the first block's output above;
 2.  finding 2 against `worktree_removal_rescue.rs:282-320` and `:515-534`,
     with the rescue block's three rounds;
 3.  findings 3,
     4,
     5 and 6,
-    each of which is a sequence and a `path:line`
-    rather than a measurement;
+    each of which is a sequence and a `path:line` rather than a measurement;
 4.  the kill-point walk and the races section,
     for the states they call sound.
 

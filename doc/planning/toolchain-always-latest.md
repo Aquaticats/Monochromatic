@@ -28,8 +28,7 @@ that first run did not end well.
 After its repository group landed it failed at 2026-11-28T18:02:23-05:00 in the machine-wide group,
 on a machine-wide lock that this installation did not hold,
 so the dependency lock groups and the checks after the update never ran and no fix-forward issue was opened.
-The service manager's own record of that failure is
-`ExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST`,
+The service manager's own record of that failure is `ExecMainExitTimestamp=Sat 2026-11-28 18:02:22 EST`,
 one second before the time written above,
 caught at 2026-11-28T18:42:15-05:00;
 the sentence prints the manager's time.
@@ -71,8 +70,7 @@ in the order given:
   "Ignore Win and mac until I say so.";
   and the ban on synthetic host load.
 
-This note follows
-[`doc/planning/rust-nightly-always-latest.md`](rust-nightly-always-latest.md),
+This note follows [`doc/planning/rust-nightly-always-latest.md`](rust-nightly-always-latest.md),
 which moved the Rust row to the newest nightly and proposed how to keep it there.
 The owner's answers replace its open question:
 move anyway,
@@ -109,8 +107,7 @@ and whether the reason suggests that latest breaks something.
 - `bun`:
   `github:oven-sh/bun@bun-v1.3.14`.
   Reason:
-  "Pinned to 1.3.14 because the Rust rewrite's robustness invites
-  serious doubts."
+  "Pinned to 1.3.14 because the Rust rewrite's robustness invites serious doubts."
 Now `@latest`;
   the lock moved 1.3.14 to 1.4.4.
   **Fix-forward candidate**:
@@ -119,8 +116,7 @@ Now `@latest`;
 - `cargo:cargo-fuzz`:
   `cargo:cargo-fuzz@0.13.2`.
   Reason:
-  "the --fuzzing-workspace and libfuzzer-sys integration shifted
-  across point releases;
+  "the --fuzzing-workspace and libfuzzer-sys integration shifted across point releases;
   this is the verified rollout version."
 Now `@latest`;
   the newest release is still 0.13.2.
@@ -148,11 +144,9 @@ Now `@latest`;
   **Still pinned:
   no latest form works.**
 GitHub marks every `b`-numbered release a prerelease,
-  which the `github:`
-  resolver skips,
+  which the `github:` resolver skips,
   so `@latest` resolves the unrelated `v0.9.0` release (one asset,
-  no Linux build) and fails the whole
-  `update` (probed 2026-11-07;
+  no Linux build) and fails the whole `update` (probed 2026-11-07;
   a failed lookup then stopped the lock from being written at all,
   which a plain `update` no longer does:
   it holds the tool and moves the rest).
@@ -166,8 +160,7 @@ GitHub marks every `b`-numbered release a prerelease,
   AGP 9 / Gradle 9 need a JDK in the 17 to 21 range."
   **Unchanged:
   the resolver takes a major line only** (`java:temurin@latest` is refused),
-  and the newest release of
-  major 21 is already what the lock holds.
+  and the newest release of major 21 is already what the lock holds.
   A newer major would break the Android build by the reason's own account.
 
 ### Machine-global plan
@@ -235,14 +228,12 @@ through the repository tasks.
   a failed lookup then stopped the whole write.
 - Machine-global lock (`mise run toolchain:update:global`,
   28 tools moved),
-  among them rust nightly-2026-11-01 to
-  nightly-2026-11-07,
+  among them rust nightly-2026-11-01 to nightly-2026-11-07,
   `cargo:monochromatic-git-policy-cli` 0.5.25 to 0.5.34,
   rclone,
   aws,
   codex,
-  and the others
-  listed by the task's own output.
+  and the others listed by the task's own output.
 - pnpm (`mise run deps:update`):
   `pnpm-lock.yaml`;
   then `catalog:tighten` raised catalog floors
@@ -303,17 +294,14 @@ None does now.
   (`src/daily-update-plan.ts`,
   `src/daily-update-run.ts`),
   run by `src/daily-update.ts`;
-  the unit sources are
-  `systemd/toolchain-daily-update.service` and `systemd/toolchain-daily-update.timer` beside it.
+  the unit sources are `systemd/toolchain-daily-update.service` and `systemd/toolchain-daily-update.timer` beside it.
   `core-exec` already owns the `mpm-shadow` runner and the other root task helpers,
   so no new package was made.
 - Tasks:
   `mise run toolchain:update:daily` runs one update now;
-  `mise run toolchain:timer:install` renders the two unit
-  files into `~/.config/systemd/user`,
+  `mise run toolchain:timer:install` renders the two unit files into `~/.config/systemd/user`,
   checks them with `systemd-analyze --user verify`,
-  reloads systemd and enables
-  the timer only (`-- --no-enable` leaves it off).
+  reloads systemd and enables the timer only (`-- --no-enable` leaves it off).
   It refuses a linked worktree,
   because the units name the checkout.
 - The update runs the TypeScript source directly,
@@ -336,8 +324,7 @@ None does now.
   `Nice=10`,
   `TimeoutStartSec=4h` (2 hours until the package checks were added;
   section "Checking every package after the update" has the measurement).
-  Every command inside also has its own time bound and its process group is stopped when
-  the bound passes,
+  Every command inside also has its own time bound and its process group is stopped when the bound passes,
   so nothing waits forever.
 
 ### The order and why
@@ -351,15 +338,13 @@ a failed group never stops the next one.
     `toolchain:update`,
     `toolchain:install`.
     Commits `toolchain.lock.json` (and the plan,
-    if a
-    person had changed it and left it dirty,
+    if a person had changed it and left it dirty,
     the run refuses;
     see `Failure, dirty files and reporting`).
 2.  Machine-global toolchain:
     `toolchain:update:global`,
     `toolchain:install:global`.
-    The global lock lives outside the
-    repository,
+    The global lock lives outside the repository,
     so nothing is committed;
     on failure its text is written back.
 3.  Dependency locks,
@@ -419,20 +404,17 @@ a failed group never stops the next one.
 ### Failure, dirty files and reporting
 
 - A step that fails or runs past its bound lands nothing from its group;
-  the files it changed are written back from the
-  text read before the group began (no `git checkout`,
+  the files it changed are written back from the text read before the group began (no `git checkout`,
   so no guard is crossed and nothing else is touched).
 - A group whose files already have uncommitted changes is skipped and the notification names them,
-  so the update never
-  mixes with someone's work.
+  so the update never mixes with someone's work.
   For the dependency group that means any dirty `Cargo.toml`,
   `Cargo.lock`,
   `rust-catalog.toml`,
   `pnpm-lock.yaml` or `pnpm-workspace.yaml`.
 - A changed file outside the group's ownership is left uncommitted and named.
 - Landing is `git -C <repo> commit --message ... -- <exact paths>`;
-  the Git wrapper serialises it and auto-push does the
-  rest.
+  the Git wrapper serialises it and auto-push does the rest.
   A commit that fails is reported and the files stay in the working tree.
 - Reporting:
   a desktop notification (`notify-send`,
@@ -445,8 +427,7 @@ a failed group never stops the next one.
   nothing in the package checks or in `gh` changes the exit status.
 - One run at a time:
   an exclusive lock file `.cache/toolchain-daily-update.lock` names its holder;
-  a live holder makes a
-  second run exit at once,
+  a live holder makes a second run exit at once,
   a dead holder's lock is replaced.
 
 ### Saying it where a person meets it
@@ -478,8 +459,7 @@ The sentence is built from the program that owns each answer,
 never from a typed number:
 
 - the timer's state,
-  `TimersCalendar` and `RandomizedDelayUSec` come from
-  `systemctl --user show toolchain-daily-update.timer`,
+  `TimersCalendar` and `RandomizedDelayUSec` come from `systemctl --user show toolchain-daily-update.timer`,
   a read-only call;
 - the unit's random delay is converted by `systemd-analyze timespan`,
   so no time span is parsed here;
@@ -492,8 +472,7 @@ never from a typed number:
   so an old reading can also mean a run that resolved nothing;
   on this machine the floating Rust nightly row moved every day,
   which is why the reading held for the twelve days;
-- the service's last run comes from
-  `systemctl --user show toolchain-daily-update.service`,
+- the service's last run comes from `systemctl --user show toolchain-daily-update.service`,
   the same kind of read-only call,
   for the service's `LoadState`,
   `ActiveState`,
@@ -514,8 +493,7 @@ since 2026-11-28T18:57:25-05:00 (`c6c121ef79`):
   the main process status it recorded when it recorded one,
   and when it ended:
   `ExecMainExitTimestamp`,
-  which the manual describes as when the service manager detected the main
-  process exit,
+  which the manual describes as when the service manager detected the main process exit,
   printed exactly as the manager printed it,
   so a reader finds the same time in `systemctl --user status`;
 - the one command that shows why is
@@ -525,8 +503,7 @@ since 2026-11-28T18:57:25-05:00 (`c6c121ef79`):
 - a service that has never run says that and is not called faulty;
 - a run in progress is not a failed run and adds no line,
   whether the manager calls its state `activating` or `active`;
-- a service unit that is not installed says that with
-  `mise run toolchain:timer:install`;
+- a service unit that is not installed says that with `mise run toolchain:timer:install`;
 - an answer the manager could not give,
   or one missing the result or the invocation a failure sentence needs,
   says what stopped it.
@@ -555,8 +532,7 @@ so the added read was measured against the entry as it stood
 interleaved with it in the same rounds on 2026-11-28T18:57:50-05:00 and 18:57:59-05:00:
 the added `systemctl --user show` costs 4 to 6 ms alone,
 and the timer's own read beside it cost 5 to 6 ms in those rounds;
-the whole entry moved from 107 to 125 ms before the change
-to 115 to 126 ms after it,
+the whole entry moved from 107 to 125 ms before the change to 115 to 126 ms after it,
 a per-round ratio of 0.96 to 1.18 with a median of 1.03,
 which is the size of the unchanged entry's own run-to-run spread.
 
@@ -577,8 +553,7 @@ a run still going from `at-spi-dbus-bus.service`,
 a service that never ran from `app-ivpn-ui@autostart.service`,
 and a service name that does not exist.
 The states no unit of this machine held,
-a oneshot whose start is still running and a failed answer missing its exit
-time,
+a oneshot whose start is still running and a failed answer missing its exit time,
 its status,
 its result or its invocation,
 are assembled from property lines those captures hold,
@@ -591,19 +566,15 @@ No control talks to this machine's service manager.
 The reading has one limit this repository cannot measure here:
 the unit carries no `Restart=`,
 so the manager's `activating` is a start under way;
-a unit that restarts itself passes through that state holding the previous
-run's exit time,
-and this reading would say nothing about it until the manager reported the
-unit failed.
+a unit that restarts itself passes through that state holding the previous run's exit time,
+and this reading would say nothing about it until the manager reported the unit failed.
 
 The command that bounds the journal has a version floor:
-the installed `journalctl` manual marks `--invocation=`
-"Added in version 257",
+the installed `journalctl` manual marks `--invocation=` "Added in version 257",
 and this machine runs systemd 262;
 on an older `journalctl` a reader bounds the same run with `--since` and
 `--until` from `ExecMainStartTimestamp` and `ExecMainExitTimestamp` instead,
-which asks the manager for two more properties and depends on how that
-`journalctl` reads a second-precision boundary.
+which asks the manager for two more properties and depends on how that `journalctl` reads a second-precision boundary.
 This sentence takes the invocation because the manager prints it for exactly this purpose
 and because it cannot include a neighbouring run.
 
@@ -628,14 +599,12 @@ and `-- --no-enable` says the same thing with its own reason.
 Before this the failure was a bare rejection from the spawn:
 nothing named the written units or the timer that was never enabled.
 The control
-(`package/monorepo-task/core-exec/src/daily-update-timer-install.unit.test.ts`)
-was shown red with the report removed,
+(`package/monorepo-task/core-exec/src/daily-update-timer-install.unit.test.ts`) was shown red with the report removed,
 and green with it back.
 
 ### A machine with no machine-global toolchain
 
-A machine that never had a machine-global toolchain has no
-`toolchain.plan.jsonc` and no `toolchain.lock.json` in
+A machine that never had a machine-global toolchain has no `toolchain.plan.jsonc` and no `toolchain.lock.json` in
 `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`;
 the installation of 2026-11-16 came without that folder,
 and the first daily run of 2026-11-28 ended on the absent lock.
@@ -730,8 +699,7 @@ and no record says who ran it or why.
 ## Checking every package after the update
 
 Added 2026-11-07 for the owner's answer "Move anyway,
-fix forward"
-(`doc/planning/rust-nightly-always-latest.md`,
+fix forward" (`doc/planning/rust-nightly-always-latest.md`,
 section "What happens when a new nightly breaks a package").
 The lock goes to the newest versions regardless;
 this section is how a package the update breaks becomes a fix-forward issue instead of a surprise.
@@ -790,8 +758,7 @@ On 2026-11-07 that was 31 Rust crates and 218 TypeScript packages;
 `logger/core`,
 `music-player/design`,
 `ssg/aquati.cat`,
-three `test-fixture` packages and
-`zip-writer/core`).
+three `test-fixture` packages and `zip-writer/core`).
 On 2026-11-28 the same listing gave 266 checks,
 47 of them Rust and 219 TypeScript,
 of which 15 were a Rust compile named `lint:types`.
@@ -847,8 +814,7 @@ Without it,
 a run that moves the toolchain and ends before its second pass
 (an uncaught throw,
 a killed unit,
-a crash)
-leaves no record that the comparison never happened.
+a crash) leaves no record that the comparison never happened.
 The next run measures its own baseline with the moved toolchain already installed
 (`package/monorepo-task/core-exec/src/daily-update-check-before-update.ts`,
 `checkBeforeUpdate`),
@@ -879,8 +845,7 @@ and keeps the rule above that a baseline is measured in this checkout:
   written after the baseline pass and before the first group runs.
 - For how long:
   until a run reaches its own second pass and removes it in a `finally`;
-  a record whose commit is no longer an ancestor of `HEAD` is dropped with one
-  journal line,
+  a record whose commit is no longer an ancestor of `HEAD` is dropped with one journal line,
   and a record is read by the next run only.
 - How the next run uses it:
   it compares its own baseline with the stored one,
@@ -900,8 +865,7 @@ and keeps the rule above that a baseline is measured in this checkout:
 Ways not taken:
 
 - Report every already-red check on every run:
-  that buries the packages the update broke under the ones red for their own
-  reasons,
+  that buries the packages the update broke under the ones red for their own reasons,
   which the owner's answers reject.
 - Keep the whole second pass of the unfinished run:
   it is the same design carrying output the comparison never reads,
@@ -918,8 +882,7 @@ and cites the run that sets it.
 The measured run (2026-11-07,
 this worktree,
 host load average between 10 and 40) used the pools and caps below,
-in a
-transient unit with `CPUQuota=400%`,
+in a transient unit with `CPUQuota=400%`,
 `MemoryMax=14G`,
 `TasksMax=3000` and `IOWeight=10`.
 
@@ -960,13 +923,11 @@ transient unit with `CPUQuota=400%`,
   after which checks that have not started are skipped and counted as unknown.
   About twice the estimate for the service's two cores;
   a pass after a nightly change rebuilds every crate,
-  which was not
-  measured.
+  which was not measured.
 - Start timeout of the service:
   4 hours,
   up from 2 hours:
-  the update (21 minutes in the rehearsal) plus two passes of at
-  most 90 minutes.
+  the update (21 minutes in the rehearsal) plus two passes of at most 90 minutes.
   The installed unit still says 2 hours until `mise run toolchain:timer:install` runs from the main checkout.
 - `gh`:
   60 seconds per call;
@@ -977,15 +938,13 @@ transient unit with `CPUQuota=400%`,
 - Moved versions listed in an issue: 100.
   The first daily update moved a median of 52 crates in a package's `Cargo.lock`,
   and 206,
-  124 and 104 in the three
-  largest.
+  124 and 104 in the three largest.
 
 The measured run also showed the failures a pass reports,
 none of which this update caused:
 `linter/monochromatic-lint-closure` (E0797,
 the known "Wait for Dylint" red),
-`terminal/app` (its build script runs
-`git checkout`,
+`terminal/app` (its build script runs `git checkout`,
 which the Git wrapper's linked-worktree guard refuses,
 so it is red in any worktree),
 `ide/app` (the same family,
@@ -1027,8 +986,7 @@ in order:
   and that the update is kept and this is the fix-forward report.
 - Update:
   the commits the update made (full object names),
-  or the statement that only the machine-global toolchain
-  moved;
+  or the statement that only the machine-global toolchain moved;
   and the commit the repository was at when the check last passed.
 - What moved:
   per lock,
@@ -1041,8 +999,7 @@ in order:
   the repository `toolchain.lock.json` and the machine-global lock.
   Entries whose crate or package the first error names come first and say so;
   the list is capped,
-  and the rest is
-  counted.
+  and the rest is counted.
   When no lock of the package moved,
   the body says that plainly.
 - First error:
@@ -1062,19 +1019,16 @@ in order:
 Cause is the error code (`E0433`,
 `TS2307`) or,
 for an error without one,
-a digest of its message with the digits
-removed,
+a digest of its message with the digits removed,
 so a moved line number does not make a new cause.
 
 Deduplication:
 before creating,
-one `gh issue list --state open --search '"toolchain daily update report" in:body'`
-finds the open reports (a search,
+one `gh issue list --state open --search '"toolchain daily update report" in:body'` finds the open reports (a search,
 because this repository has thousands of open issues and a plain listing is capped),
 and the marker decides.
 An open issue with the same package,
-task and cause gets a comment with the update commits and the first error
-instead of a second issue.
+task and cause gets a comment with the update commits and the first error instead of a second issue.
 Two findings with one marker in one run make one issue and one comment.
 The marker names the package followed by a fixed word,
 so `package/a/b` is never matched by the issue of `package/a/bc`.
@@ -1103,16 +1057,14 @@ which is why the body shows what moved.
 At most one desktop notification per run:
 the update's own problems (a skipped or failed group),
 the issues opened or commented on (with their addresses,
-five
-listed and the rest counted),
+five listed and the rest counted),
 the checks that could not be compared,
 and any `gh` failure,
 joined in one text.
 The journal keeps the whole text.
 The desktop shows the first thousand characters.
 `notify-send` is bounded to 30 seconds (GLib waits at most 25 seconds for a bus reply),
-and the notifier is never given
-a session bus address the caller did not have.
+and the notifier is never given a session bus address the caller did not have.
 
 On 2026-11-07 about eleven real desktop notifications named `toolchain-daily-update` appeared on the owner's desktop.
 The cause was this change's own whole-path test:
@@ -1122,11 +1074,9 @@ when the test environment carried no address.
 The timer had not fired.
 The measurement run did not call the notifier.
 The fixes are the removal of that fallback,
-and a test environment in which the real `notify-send` can only reach a
-private bus:
+and a test environment in which the real `notify-send` can only reach a private bus:
 the whole-path test hosts the update in the nested-wayland-session notification recorder (below),
-and a
-probe refuses to start unless the hosted environment has a private bus address and no runtime directory.
+and a probe refuses to start unless the hosted environment has a private bus address and no runtime directory.
 
 From lines 38896 to 38906 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -1154,8 +1104,7 @@ moved verbatim on 2026-11-23:
   the issue text,
   publishing and deduplication,
   pools and deadlines,
-  the whole sequencing with scripted
-  effects,
+  the whole sequencing with scripted effects,
   one notification for a run in which thirty packages break,
   and a `gh` failure kept for the next run.
 - `src/daily-update-whole-path.expensive.unit.test.ts` (run with `--all`,
@@ -1166,58 +1115,47 @@ moved verbatim on 2026-11-23:
   one that the update breaks and one that was already red.
   The entry point runs inside `monochromatic-nested-wayland-session-notification-recorder`
   (`package/nested-wayland-session/cli`,
-  a private `dbus-daemon` with no service directories and its recording
-  `org.freedesktop.Notifications` service,
+  a private `dbus-daemon` with no service directories and its recording `org.freedesktop.Notifications` service,
   no compositor),
-  so the real `notify-send` sends into a bus the owner's desktop
-  never sees,
+  so the real `notify-send` sends into a bus the owner's desktop never sees,
   and the test asserts the notification the recorder logged.
   The probe `assertHostedOnPrivateBus` passes inside the recorder and fails for the same command run outside it.
   The repository has no remote and the stand-in `gh` is first on `PATH`,
   so no real issue can be opened.
   The recorder is built by `mise run //package/nested-wayland-session/cli:test` (or `:build`),
-  or named by
-  `NESTED_WAYLAND_NOTIFICATION_RECORDER`.
+  or named by `NESTED_WAYLAND_NOTIFICATION_RECORDER`.
 - Proof,
   2026-11-07:
   with the stand-in,
   one `issue list` and exactly one `issue create` were recorded,
-  with the label
-  `needs-triage`,
+  with the label `needs-triage`,
   the update commits,
   the `zbus` and toolchain moves,
   `E0433` and the reproduce command,
-  and none for
-  the crate that was already red;
+  and none for the crate that was already red;
   the recorder logged one notification,
   `Daily update needs a look`,
-  naming the issue
-  address;
+  naming the issue address;
   with `gh` failing,
   no `create` was recorded,
   the issue was kept in the pending file,
-  and the notification
-  carried the `gh` error.
+  and the notification carried the `gh` error.
 
 ### Limits of the check
 
 - A package is checked by one task;
   a break that only the tests show is not seen.
 - The baseline is taken immediately before the update in the same checkout,
-  so a commit by someone else during the
-  run can still appear in the second pass.
+  so a commit by someone else during the run can still appear in the second pass.
 - The whole-path test needs a build of the recorder and so is not part of the default unit run.
 - The check phase cannot tell a failure the update caused from one that another commit caused in the same window;
-  the
-  issue shows what moved and the reader judges.
+  the issue shows what moved and the reader judges.
 - Container-built crates (`ide/app`,
   `terminal/app`,
   `nested-wayland-session/cli`,
-  `music-player/desktop-app`) are
-  checked through their own task,
+  `music-player/desktop-app`) are checked through their own task,
   which falls back to a container on this host;
-  a failure there may print no line that
-  starts with `error`,
+  a failure there may print no line that starts with `error`,
   and the issue then says so.
 
 ### The build a check runs first (recorded 2026-12-04T19:52:39-05:00)
@@ -1440,8 +1378,7 @@ the lock's `nightly-2026-11-07`.
 
 Run on 2026-11-07 in containers capped with `--cpus`,
 `--memory`,
-`--pids-limit` and `--blkio-weight` inside a `systemd-run --user --scope`
-with `IOWeight` 10.
+`--pids-limit` and `--blkio-weight` inside a `systemd-run --user --scope` with `IOWeight` 10.
 
 - The five images below were rebuilt by `container-image-build-if-inputs-changed` (each carried no label,
   so each was stale):
@@ -1520,15 +1457,13 @@ from 2026-11-07T06:39:09-05:00.
 - Sizing from it:
   `CPUQuota=200%` (the mean was well under one core),
   `MemoryMax=8G` (twice the peak,
-  which touched the old
-  cap;
+  which touched the old cap;
   the host has far more),
   `TasksMax=2048` (3.5 times the peak),
   `IOWeight=10` (the ceiling the rules allow),
   `TimeoutStartSec=2h` (six times the run).
   The per-command bounds in `daily-update-plan.ts` (15 min for a resolution,
-  45 min for everything else) are chosen
-  ceilings that stop a hung registry or download;
+  45 min for everything else) are chosen ceilings that stop a hung registry or download;
   the measured longest single command was the global install at 14 min.
 
 ## First run
@@ -1646,8 +1581,7 @@ with what the first update showed:
   comic 2347),
   in seven lock files;
   `forbidden-strings/core` uses the 1.x functions,
-  so the Git wrapper's
-  crate and every crate that depends on `forbidden-strings-core` stopped compiling.
+  so the Git wrapper's crate and every crate that depends on `forbidden-strings-core` stopped compiling.
   Fixed on the branch:
   `[catalogs.bincode-1]` in `rust-catalog.toml` (`^1.3.3`),
   selected by `forbidden-strings/core`,
@@ -1783,23 +1717,19 @@ red on `main`'s code at `3aa78a078a` and green after the change.
 - Open-ended `>=` floors in `rust-catalog.toml` and the pnpm catalog can cross majors on any day;
   a bounded named catalog (as `bincode-1`) is the repair each time.
 - `package/monorepo-task/core-exec:test:unit` runs every test of the package;
-  `depends.unit.test.ts` ran for more than
-  half an hour in one attempt and the run was stopped.
+  `depends.unit.test.ts` ran for more than half an hour in one attempt and the run was stopped.
   It is not part of this change and was not investigated.
 - Two files that `format:oxlint` reformatted as a side effect (`mpm-shadow.unit.test.ts`,
-  `playwright-image.unit.test.ts`
-  in `core-exec`) were left uncommitted in the working branch:
+  `playwright-image.unit.test.ts` in `core-exec`) were left uncommitted in the working branch:
   the guard on `git restore` refused to put them back.
 
 ## Limits
 
 - Windows and macOS were not touched ("Ignore Win and mac until I say so.").
 - The rehearsal could not run the failure path against a real failing network step;
-  the failure rules are covered by
-  the unit tests with scripted effects,
+  the failure rules are covered by the unit tests with scripted effects,
   and the desktop notification was sent once as a test.
 - The machine's tool installs are shared by every checkout:
   while two checkouts hold different locks,
-  each
-  `toolchain:install` replaces the other's versions,
+  each `toolchain:install` replaces the other's versions,
   so tools flip until the locks agree.

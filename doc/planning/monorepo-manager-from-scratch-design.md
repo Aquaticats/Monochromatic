@@ -444,8 +444,7 @@ ever."
    and the transport behind these commands is private ("RPC").
 - The TUI,
    when it arrives,
-   is "just `meow watch` displayed differently while adding some interactivity"
-   (user,
+   is "just `meow watch` displayed differently while adding some interactivity" (user,
    2026-09-17):
    the same command and the same process,
    rendering its own stream for a person and accepting control there,
@@ -890,8 +889,7 @@ and the Rust research excluded typos.
 
 If runtime documentation problems are recorded but do not cull:
 Node > Rust core with TypeScript children > Kotlin JVM core with TypeScript children >
-Python > Bun > Deno > OCaml > .NET >
-all Kotlin on the JVM > all Rust > Kotlin/Native.
+Python > Bun > Deno > OCaml > .NET > all Kotlin on the JVM > all Rust > Kotlin/Native.
 
 - Node over Rust core:
    Node has a stable fallback for each experimental dependency and stays in one language,
@@ -1013,10 +1011,8 @@ Remaining Node problems:
    misses directories created or moved in after start without any event.
 - Node's `'pipe'` stdio gives children a socket,
    so a task that writes `> /dev/stdout` fails:
-   `sh -c 'echo probe > /dev/stdout'` spawned with piped stdio exited 1 with
-   "/dev/stdout:
-   No such device or address"
-   (measured 2026-09-16).
+   `sh -c 'echo probe > /dev/stdout'` spawned with piped stdio exited 1 with "/dev/stdout:
+   No such device or address" (measured 2026-09-16).
 - Pure-JavaScript D-Bus libraries cannot pass file descriptors,
    and systemd marks `FreezeUnit` and `ThawUnit` as not documented.
 - The systemd scope model and a daemon-owned delegated cgroup need different freeze,
@@ -1195,8 +1191,7 @@ then `EIO` instead of end of file.
 - Stdout and stderr arrive as one stream,
    so the daemon cannot tell them apart.
 - Output newlines become `\r\n`:
-   termios `ONLCR` "Map NL to CR-NL on output"
-   (<https://man7.org/linux/man-pages/man3/termios.3.html>).
+   termios `ONLCR` "Map NL to CR-NL on output" (<https://man7.org/linux/man-pages/man3/termios.3.html>).
 - Tasks see a terminal,
    so tools switch to colors,
    progress bars,
@@ -1223,16 +1218,14 @@ Accepted by the user on 2026-09-16:
 A task needs a terminal only when a person must interact with it,
 such as an editor or a terminal password prompt;
 the repository's interactive `mise run --raw secrets:edit` contract
-(`doc/planning/mise-removal-coverage.md`)
-is that kind of command,
+(`doc/planning/mise-removal-coverage.md`) is that kind of command,
 and it runs in the user's own terminal,
 outside the unattended daemon.
 
 A real pipe solves the same problem without those costs,
 in Node as well:
 a Node child spawned with a FIFO write descriptor as stdout
-(`real-pipe-stdio-probe.ts` in the session scratchpad)
-passed `test -p /dev/stdout`,
+(`real-pipe-stdio-probe.ts` in the session scratchpad) passed `test -p /dev/stdout`,
 wrote `> /dev/stdout` successfully,
 and produced `stdout-is-pipe\nredirect\n` with plain newlines and exit code 0
 (measured 2026-09-16).
@@ -1273,8 +1266,7 @@ and release assets.
 - Plugins compiled into the tool:
    FE14 Cargo
    (4 modules,
-   241 code lines)
-   and FE15 JetBrains
+   241 code lines) and FE15 JetBrains
    (5 modules,
    711 code lines).
 - Core to port:
@@ -1608,8 +1600,7 @@ A (OpenTofu-shaped HCL) > B (TOML) > F (TOML with CEL) > E (JSONC) > D (YAML)
    following the user's OpenTofu pointer and the repository's OpenTofu incumbent;
    the gaps in A are repository code the user accepted writing.
 - Worst problems of A:
-   `hcl-rs` has no built-in functions (issue #484 open)
-   and drops source locations on evaluation errors,
+   `hcl-rs` has no built-in functions (issue #484 open) and drops source locations on evaluation errors,
    `hcl-edit` has no formatter and warns "Expect breaking changes at any time",
    and its round trip joined a four-line `&&` condition onto one line.
 - OpenTofu 1.12.6 expressed `CLAUDE.md`,
@@ -1924,8 +1915,7 @@ Research:
 [`hcl-tooling.md`](monorepo-manager-route-research/hcl-tooling.md),
 2026-09-17,
 with two vet reports:
-[`tech-meow-hcl-front-end-vet-2026-09-17.md`](../audit/tech-meow-hcl-front-end-vet-2026-09-17.md)
-and
+[`tech-meow-hcl-front-end-vet-2026-09-17.md`](../audit/tech-meow-hcl-front-end-vet-2026-09-17.md) and
 [`tech-meow-language-server-framework-vet-2026-09-17.md`](../audit/tech-meow-language-server-framework-vet-2026-09-17.md).
 Nothing here is adopted:
 the brief went to the user on 2026-09-17 and rule `DRR` requires acceptance first.
@@ -2308,8 +2298,7 @@ covering the four migration items the all-Rust decision record lists as conseque
 #### Recommended shape
 
 - `exec`:
-   vm-builder owns a private `package/vm-builder/cli/src/process.ts`
-   exporting `runInherited`,
+   vm-builder owns a private `package/vm-builder/cli/src/process.ts` exporting `runInherited`,
    which is the inherit-stdio helper it already duplicates three times,
    and `runCaptured` over `nano-spawn`.
   Its manifest drops `@monochromatic-dev/file-enforcer-core` and gains `nano-spawn` from the catalog,
@@ -2378,12 +2367,10 @@ attaching it to `task-util` > shelling out to meow's CLI > meow's RPC.
 
 #### Defects this research found
 
-- `package/file-enforcer/core/README.md:134-197` documents `exec([...])` and
-   `exec('mise', ['use', 'git'])`,
+- `package/file-enforcer/core/README.md:134-197` documents `exec([...])` and `exec('mise', ['use', 'git'])`,
    neither of which the implementation accepts,
    and `README.md:290` imports a subpath the manifest does not export.
-- `workspace-source-effect.unit.test.ts:67-70` locates functions by searching source text for
-   `function <name>`,
+- `workspace-source-effect.unit.test.ts:67-70` locates functions by searching source text for `function <name>`,
    so an unrelated rename breaks it silently,
    today,
    before any migration.
@@ -2436,8 +2423,7 @@ and the `rustix` auxv source.
    so the binary gets no ASLR.
   A custom target spec copying that target with `static-position-independent-executables` set,
    built with `-Z build-std=std,panic_abort -Z json-target-spec` and `rust-lld`,
-   produced a static-pie binary (`readelf` type `DYN`)
-   that passed the CPU check and hashed under QEMU;
+   produced a static-pie binary (`readelf` type `DYN`) that passed the CPU check and hashed under QEMU;
    it needed musl's self-contained startup objects linked under the custom target name in the rustup sysroot.
 - Both glibc builds need glibc 2.34:
    they ran on UBI 9 (2.34) and failed on Fedora 34 (2.33) with "version `GLIBC_2.34' not found".
@@ -2630,8 +2616,7 @@ and collision reproducer under `gxhash/lab/` in the session scratchpad.
    on aarch64 under QEMU,
    and against the upstream `hybrid` build.
 - Undefined behavior in 3.5.0:
-   Miri stops on inputs of 1 to 16 bytes with
-   "attempting to access 16 bytes,
+   Miri stops on inputs of 1 to 16 bytes with "attempting to access 16 bytes,
    but got alloc311 which is only 8 bytes from the end of the allocation".
   The music player always hashes at least 24 bytes;
    89 git-tracked files are under 16 bytes,
@@ -2700,8 +2685,7 @@ Read 2026-09-17 with `gh issue view`:
    is not DoS resistant".
   ogxd replied "Let's see if we can improve DoS resistance without compromising performance",
    later clarified the README security section (2024-11-05),
-   and after a comment that "`compress_all` is completely independent from the seed"
-   wrote on 2024-12-10:
+   and after a comment that "`compress_all` is completely independent from the seed" wrote on 2024-12-10:
    "Mixing the seed at the start instead of the end should significantly improve DoS resistance.
    I'm currently (slowly) exploring this path."
 - #124,
@@ -3231,8 +3215,7 @@ there is no cache-off flag or per-definition result-reuse toggle.
 - Measuring cache size with reflinks,
    kept as evidence for the dropped reflink design,
    probe on 2026-09-16 in a throwaway directory on the development machine's btrfs:
-   an 8 MiB random file plus a `cp --reflink=always` clone reported
-   `Total 16.00MiB`,
+   an 8 MiB random file plus a `cp --reflink=always` clone reported `Total 16.00MiB`,
    `Exclusive 0.00B`,
    `Set shared 8.00MiB` from unprivileged `btrfs filesystem du --summarize`.
   After overwriting the original's first 1 MiB in place,
@@ -3324,8 +3307,7 @@ there is no cache-off flag or per-definition result-reuse toggle.
    ("Cache").
 - `btrfs subvolume find-new` needs privileges:
    run without root on the `/var/home` subvolume,
-   it fails with "Operation not permitted"
-   (measured),
+   it fails with "Operation not permitted" (measured),
    so the daemon does not rely on it.
 - Snapshots need the checkout to be its own subvolume.
   The checkout is not one today,
@@ -3562,8 +3544,6 @@ Design work finished on 2026-09-17:
    function library,
    formatter,
    and language server ("HCL tooling"),
-   accepted in
-   [`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md).
+   accepted in [`doc/decision/monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md).
 - The per-user configuration's discovery and precedence ("Per-user configuration"),
-   accepted in
-   [`doc/decision/monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).
+   accepted in [`doc/decision/monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).

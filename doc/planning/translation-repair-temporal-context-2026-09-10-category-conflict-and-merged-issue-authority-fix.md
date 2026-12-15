@@ -186,16 +186,14 @@ and opposed the overlapping addition diagnosis four-to-two.
 `tallyVotes` then merged them into one accepted issue
 and retained both claims as its members.
 `regionBlock`,
-`deriveEditableEnvelopes` and `buildLicensedQuotes`
-consume every claim of an accepted issue.
+`deriveEditableEnvelopes` and `buildLicensedQuotes` consume every claim of an accepted issue.
 Thus a rejected diagnosis became a confirmed editor instruction,
 not because the panel had approved it,
 but because the grouped status promoted it.
 
 `~/temp/agent/temporal-category-path-replay-20260910.json`
 reproduces all 84 calls from cache with zero misses and identical repaired text.
-`~/temp/agent/temporal-category-editor-decisions-20260910.out`
-records the actual instructions and editor replies.
+`~/temp/agent/temporal-category-editor-decisions-20260910.out` records the actual instructions and editor replies.
 Bedrock logged 0.00649678 USD;
 six OpenRouter calls reported zero,
 with 25 Hyper and 24 Synthetic calls unpriced.
@@ -246,8 +244,7 @@ quorum or generation graph changes in this repair.
 Build,
 types,
 zero-warning lint and the complete suite pass.
-`~/temp/agent/issue-authority-complete-unit-20260910.out`
-ends `unit exit 0` at line 9135.
+`~/temp/agent/issue-authority-complete-unit-20260910.out` ends `unit exit 0` at line 9135.
 
 `~/temp/agent/verify-issue-authority-replay-20260910.mjs`
 uses the compiled public critic/panel stages without a provider client.
@@ -266,8 +263,7 @@ uses the compiled public critic/panel stages without a provider client.
 - Actual old/new build digests differ.
   A disposable repair-cache positive control resumes the old outcome under its own digest;
   opening with the new digest returns no old outcome.
-  The ordinary non-opt-in artifact-generation guard refuses the old artifact pool
-  with `GenerationDriftError`.
+  The ordinary non-opt-in artifact-generation guard refuses the old artifact pool with `GenerationDriftError`.
 
 Historical artifacts remain readable as historical results,
 not current evidence or fresh repair authority.

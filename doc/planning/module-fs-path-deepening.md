@@ -31,8 +31,7 @@ Measured before the change:
    OPFS) but no test adapter;
    every marker test built a directory tree under `mkdtemp`.
 - Error identity was a string compare
-   (`error.message === GIT_ROOT_MISSING_MESSAGE`)
-   rewrapped into `GitRepositoryRootNotFoundError`;
+   (`error.message === GIT_ROOT_MISSING_MESSAGE`) rewrapped into `GitRepositoryRootNotFoundError`;
    the other finders threw bare `Error`.
 - Nine other upward walks live elsewhere in the repo (six `find-up` call sites,
    two hand-rolled `node_modules` walks,

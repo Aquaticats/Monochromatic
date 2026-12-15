@@ -72,8 +72,7 @@ and the bench overruled it twice:
   google.gemma-4-e2b (weight 0.5) chose the "Yingying" candidate as the declared name.
 - In the repair lane the claims of gemma-4-26b and deepseek-v4.1-flash were accepted (major),
   the editor rewrote the title to "Yingying",
-  and the introduced-defect probe reverted the rewrite as
-  "The AFTER text changes the name from 'Sakura' to 'Yingying',
+  and the introduced-defect probe reverted the rewrite as "The AFTER text changes the name from 'Sakura' to 'Yingying',
   while the ORIGINAL explicitly uses '樱樱'";
   the log reads `chunk 3: unchanged, 0/1 served accepted issues resolved`.
 
@@ -591,8 +590,7 @@ no page shipped.
 `mikaela13` (entry `mikaela_khara`,
 frozen `457765221`,
 pid 344865,
-overlap 8)
-launched 04:18 UTC on Bedrock and OpenRouter
+overlap 8) launched 04:18 UTC on Bedrock and OpenRouter
 (meters 47.86 USD Bedrock,
 94.68 OpenRouter at launch;
 Synthetic dry for the week,
@@ -725,8 +723,7 @@ No class.
 `mikaela12` (entry `mikaela_khara`,
 frozen `21ea25993`,
 pid 125750,
-overlap 8)
-launched 03:38 UTC on Bedrock and OpenRouter
+overlap 8) launched 03:38 UTC on Bedrock and OpenRouter
 (meters 48.14 USD Bedrock,
 95.19 OpenRouter at launch;
 Synthetic dry for the week,

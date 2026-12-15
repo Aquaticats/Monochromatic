@@ -10,8 +10,7 @@ and only the owner declares anything complete.
 What this round did is one capped container,
 started three times
 (the second corrected the first's missing `TERM`,
-the third added the shipped-shape capture and the revised
-host-key sentence),
+the third added the shipped-shape capture and the revised host-key sentence),
 after the sixth round's seven container runs (eighteen container starts);
 what it checked is named with every figure,
 and what it could not check is under "What the probes did not show".
@@ -48,8 +47,7 @@ That is the state every option here starts from.
 Built while this proposal waited for the owner,
 K alone is on `main` as `5a25462296`
 (`invocation/typed_network_command_relay/`):
-the wrapper keeps Git's child with its error stream on a pseudo-terminal and relays the bytes as they
-arrive,
+the wrapper keeps Git's child with its error stream on a pseudo-terminal and relays the bytes as they arrive,
 and the sentence after the refusal is printed from that relay,
 which `SPEC.md` and `README.md` now say.
 The owner's choice among K2,
@@ -103,8 +101,7 @@ found a round printing text its run had not printed:
 ## What the person sees today
 
 These are the lines a person meets on `main`,
-because `SSH_ASKPASS` holds `false` again (`NO_ANSWER_PROGRAM` in
-`src/native/invocation/child_environment.rs`),
+because `SSH_ASKPASS` holds `false` again (`NO_ANSWER_PROGRAM` in `src/native/invocation/child_environment.rs`),
 so the wrapper adds no line of its own at either refusal.
 Measured in a capped container of the gate image
 (`localhost/git-policy-native-test-base:e3fcdbe008bd-bbd969e09a87`,
@@ -166,8 +163,7 @@ read from the source:
 
 - a typed command is handed over by replacing the wrapper's process image,
   so nothing of the wrapper is left to read anything
-  (`replace_process_with_real_git` in
-  `package/git-policy/cli/src/native/invocation/forwarding.rs`):
+  (`replace_process_with_real_git` in `package/git-policy/cli/src/native/invocation/forwarding.rs`):
   same process number,
   same streams,
   same signals,
@@ -182,12 +178,10 @@ read from the source:
 - the wrapper already has two sentences of this kind,
   and they reach only the two places where the wrapper owns the child:
   the LFS upload's explanation
-  (`explanation_after_failure` in `src/native/lfs/lfs_upload_explanations.rs`)
-  and the service's push failure record
+  (`explanation_after_failure` in `src/native/lfs/lfs_upload_explanations.rs`) and the service's push failure record
   (`retried_failure_record` in `src/native/push/push_retry_failure.rs`),
   both printing `host_key_not_known_sentence`
-  and `login_needed_message`
-  from `src/native/lfs/lfs_pre_push.rs`.
+  and `login_needed_message` from `src/native/lfs/lfs_pre_push.rs`.
   Both sentences are about a push ("then push again"),
   which is why a typed `fetch` or `clone` cannot reuse them word for word.
 
@@ -197,13 +191,10 @@ The handover entry it was expected to sit beside is gone:
 "Words for a typed command at an unknown host key or a missing passphrase (the pass's L4)",
 and commit `b53882be22` (2026-11-24T14:14:23-05:00,
 "docs(handover):
-L4 answered and moved to its decision record")
-deleted its 26 lines.
-The only handover that names the open question today is
-`doc/handover/cli-git-rust-implementation.md:1224`
+L4 answered and moved to its decision record") deleted its 26 lines.
+The only handover that names the open question today is `doc/handover/cli-git-rust-implementation.md:1224`
 ("the next-step delivery at a new host key (C,
-C2 or D of the host-key proposal) is the owner's next question
-on that path,
+C2 or D of the host-key proposal) is the owner's next question on that path,
 after `false` is back").
 This round may edit neither file,
 so the question is here and in this round's report,
@@ -227,8 +218,7 @@ and the second decision the ranking assumes.
 
 At a new host key,
 and at a key no agent can unlock,
-a typed network command stops before any login and
-tells the person nothing about the next step.
+a typed network command stops before any login and tells the person nothing about the next step.
 Every option here adds one paragraph after,
 or before,
 that refusal.
@@ -244,19 +234,15 @@ the wrapper's process becomes Git,
 so no part of the wrapper is left to say anything.
 `C` starts Git as the wrapper's child,
 reads its standard error through a pipe,
-and prints the sentence after the
-child ends when the transcript reads as a refusal.
+and prints the sentence after the child ends when the transcript reads as a refusal.
 `K` does what C does but gives Git a pseudo-terminal on standard error instead of a pipe,
-so Git draws what a terminal
-gets,
+so Git draws what a terminal gets,
 and relays the terminal's bytes before printing the sentence.
 `K2` is K when the wrapper's own standard error is a terminal and C's pipe when it is not,
-decided by one `isatty`
-call.
+decided by one `isatty` call.
 `C2` starts Git as its child with the person's own streams untouched and,
 after exit 128,
-prints the sentence its
-known-hosts check calls for.
+prints the sentence its known-hosts check calls for.
 `D` runs `ssh -G` and `ssh-keygen -F` before Git starts and prints the host-key sentence before the command when no
 file holds a key and the setting is `ask`.
 
@@ -335,8 +321,7 @@ monochromatic-git-policy-cli: this machine does not know the SSH host key of `ta
 The stand-in's default K writes seven carriage returns here against C's one (`o-newkey-k-pty` against
 `o-newkey-c-relay`);
 a shipped K clears the terminal's output processing,
-and at a refusal its capture is then C's
-byte for byte (sixth round,
+and at a refusal its capture is then C's byte for byte (sixth round,
 `refusal-k-pty-raw` against `refusal-c-relay`,
 identical).
 The three print the same lines,
@@ -350,8 +335,7 @@ normalised:
 each carriage return starts a new line,
 the `\033[K` erase-line prefix is dropped from the view,
 and the repeated percentage updates are dropped,
-so the block
-shows the lines a person ends up reading.
+so the block shows the lines a person ends up reading.
 Plain Git (run,
 arm `o-terminal-ok-a-wrappers-value`):
 
@@ -374,21 +358,17 @@ Cloning into 'probe'...
 K2 at the same terminal (run,
 arm `o-terminal-ok-k2-adaptive`):
 plain Git's lines,
-with 8618 bytes against plain
-Git's 8617 and 216 carriage returns against 210,
+with 8618 bytes against plain Git's 8617 and 216 carriage returns against 210,
 the six extra being the doubled line ends.
 
 With standard error captured alone,
 the same clone gives plain Git 37 bytes and K2 37 bytes,
-identical byte for
-byte (`o-capture-plain` and `o-capture-k2-adaptive`).
+identical byte for byte (`o-capture-plain` and `o-capture-k2-adaptive`).
 K without the output processing cleared gives 8592 bytes and 210 carriage returns (`o-capture-k-pty`);
-the shipped
-shape,
+the shipped shape,
 which clears it,
 gives 8586 bytes and 204 carriage returns (`o-capture-k-shipped`),
-and 107 escape bytes
-either way.
+and 107 escape bytes either way.
 Shown through `cat -A`,
 which prints a carriage return as `^M` and an escape as `^[`:
 
@@ -439,26 +419,22 @@ and no arm traced the wrapper's own paths.
 The wrapper has no single entry point for a typed network command,
 and a `pull` that merges runs its network step
 itself as `git fetch --update-head-ok` through `run_wrapper_own_git` (`merge/pull_isolation.rs`),
-so a `pull`'s
-fetch never passes the top-level forwarding arm.
+so a `pull`'s fetch never passes the top-level forwarding arm.
 The coverage in this list is what the stand-ins show;
-the paths it would reach in the wrapper were not traced end
-to end.
+the paths it would reach in the wrapper were not traced end to end.
 
 - C,
   K and K2 cover `clone`,
   `fetch`,
   `pull` and a non-LFS `push`,
-  because they read a refusal's transcript and
-  every one of those ends non-zero:
+  because they read a refusal's transcript and every one of those ends non-zero:
   128 for `clone`,
   `fetch` and a `push`,
   and 1 for a `pull` at a new host key
   (run,
   `keep/run-11-the-words-as-revised.log`,
   arms `w-pull-newkey-c-relay`,
-  `w-pull-newkey-k-pty` and
-  `w-pull-newkey-k2-adaptive`;
+  `w-pull-newkey-k-pty` and `w-pull-newkey-k2-adaptive`;
   and `keep/run-7-unreachable-host-and-pull.log`,
   arms `c-newkey-fetch-c-relay` 128
   and `c-newkey-push-c-relay` 128).
@@ -467,11 +443,9 @@ to end.
   covers `clone`,
   `fetch` and a `push`,
   and does not cover `pull`,
-  because a
-  `pull` at a new host key ends 1 (run,
+  because a `pull` at a new host key ends 1 (run,
   `keep/run-11-the-words-as-revised.log`,
-  arms `w-pull-newkey-c2-status` and
-  `w-pull-newkey-c2-check-unknown`,
+  arms `w-pull-newkey-c2-status` and `w-pull-newkey-c2-check-unknown`,
   both exit 1 with no sentence;
   the `pull` status was first measured in
   `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/keep/run4.log`
@@ -481,8 +455,7 @@ to end.
   arm `a-pull-newkey exit=1`).
   That gap is a gate choice and not a property of C2:
   a gate on any non-zero status would cover `pull`,
-  but it would
-  also speak after every other non-zero end (a rejected push,
+  but it would also speak after every other non-zero end (a rejected push,
   a merge conflict) whenever its check finds no key,
   and that variant is unrun,
   its effect an inference.
@@ -499,8 +472,7 @@ to end.
 
 The SPEC passage every child-keeping option amends is the one saying a plain forwarded `git fetch` or `git push`
 replaces the wrapper process with Git,
-"so there is no \"after\" to look at"
-(`package/git-policy/cli/SPEC.md:14821`):
+"so there is no \"after\" to look at" (`package/git-policy/cli/SPEC.md:14821`):
 C,
 K,
 K2 and C2 have an after.
@@ -514,8 +486,7 @@ and A amends nothing.
   the read,
   the wait,
   the exit status and the signal ending,
-  and the order of its own sentence after
-  Git's output.
+  and the order of its own sentence after Git's output.
 - K:
   C's list,
   plus the pseudo-terminal's life,
@@ -528,8 +499,7 @@ and A amends nothing.
   the child and the wait,
   the exit status and the signal ending,
   the sentence after exit 128,
-  and on the failure
-  path the check's two starts.
+  and on the failure path the check's two starts.
 - D:
   the check's two starts before every command,
   and the sentence before the command.
@@ -560,8 +530,7 @@ Every option that keeps a child changes that:
 - C2:
   the wrapper starts Git with inherited streams and waits (`run_real_git` in `invocation/forwarding.rs`),
   which has no signal relay today,
-  so a signal to the wrapper's own process number reaches the wrapper alone unless C2
-  adds one;
+  so a signal to the wrapper's own process number reaches the wrapper alone unless C2 adds one;
   a terminal's control character still reaches Git because the child stays in the foreground group.
 - D:
   a signal during the check reaches the wrapper and ends the check,
@@ -634,15 +603,13 @@ which the second question under "The owner's question" either pays on every comm
   23 of 24,
   and `+0.85 ms` plus the check's two starts (`+7.50 ms`,
   range `+5.23` to `+10.55`,
-  24 of 24)
-  only on the failure path.
+  24 of 24) only on the failure path.
   On the typed path it is `+4.44 ms`,
   15 of 24,
   inside the noise.
 - D:
   `+7.50 ms` for the check and the same `+0.85 ms` for the host when a remote is named,
-  so about `8.4 ms`
-  on every typed network command;
+  so about `8.4 ms` on every typed network command;
   on the typed path it is `+20.08 ms`,
   range `-12.06` to `+76.25`,
   22 of 24,
@@ -659,8 +626,7 @@ On a typed command these sums are small against a network round trip,
 and the reasoning about them is under "What the figures support,
 and what they do not".
 These are runtime figures only;
-what each option would take to build is under "What building each option would
-take",
+what each option would take to build is under "What building each option would take",
 which is a cost too and not a ranking reason.
 
 ### The ranking, with a reason for every adjacent pair
@@ -679,8 +645,7 @@ and the owner is free to pick any of the six.
   measured,
   its captured transcript is plain Git's,
   byte for byte,
-  37 bytes with no carriage returns and no
-  escapes,
+  37 bytes with no carriage returns and no escapes,
   where the shipped K's is 8586 bytes with 204 carriage returns and 107 escapes
   (run,
   this round's log,
@@ -688,8 +653,7 @@ and the owner is free to pick any of the six.
   `o-capture-k2-adaptive` and `o-capture-k-shipped`).
   Shown through `cat -A`,
   K2's whole capture is `Cloning into '/work/clones/probe'...$`,
-  and K's is 8586 bytes of
-  `^[[Kremote: ...` progress,
+  and K's is 8586 bytes of `^[[Kremote: ...` progress,
   each update ending `^M` except the last update of a line,
   which ends `$`,
   with an `^[[K` at the start of a relayed progress line:
@@ -702,8 +666,7 @@ and the owner is free to pick any of the six.
   so the change needs a command that draws something.
   K2 costs `+0.74 ms` where K costs `+0.85 ms`,
   a difference this harness does not resolve,
-  so cost decides
-  nothing here;
+  so cost decides nothing here;
   what decides it is that K's captured-stream change falls on every agent session,
   hook,
   CI step and script that captures a typed command's output,
@@ -728,36 +691,30 @@ and the owner is free to pick any of the six.
   C also loses Git's colour:
   on a failed push at a terminal plain Git writes five escape bytes (one `\033[K` and
   four colour sequences on the rejected-ref and `error:` lines) and C writes none,
-  while K writes the same five as
-  plain Git (run,
+  while K writes the same five as plain Git (run,
   `keep/run-5-remote-line-under-a-terminal.log`,
   arms `r-fail-plain-terminal`,
   `r-fail-c-relay-terminal` and `r-fail-k-pty-terminal`).
   C's display comes back with `--progress`,
-  and K's captured bytes come back with `--no-progress` once the
-  terminal's output processing is cleared (measured:
+  and K's captured bytes come back with `--no-progress` once the terminal's output processing is cleared (measured:
   `redirect-k-pty-raw-no-progress` is 37 bytes,
   identical to plain Git's),
   so a flag the person types recovers each of those two in part.
   Two of K's four effects survive every flag:
-  the escape `\033[K` in front of a relayed line stays with
-  `--no-progress` and the processing cleared (run,
+  the escape `\033[K` in front of a relayed line stays with `--no-progress` and the processing cleared (run,
   `keep/run-9-check-without-a-source-and-no-progress.log`,
   arm `n-fail-k-pty-raw-no-progress`,
   five escape bytes,
   one `\033[K` and four colour sequences,
-  and the relayed
-  line printed as `\033[Kremote: ...`),
+  and the relayed line printed as `\033[Kremote: ...`),
   and every descendant's own answer to `isatty(2)` stays too.
   So neither stream is purely recoverable:
   C loses the display,
   the touch notice and Git's colour at a terminal,
   K adds a carriage return per line,
-  an escape per relayed line and a terminal answer for every descendant on a
-  capture.
+  an escape per relayed line and a terminal answer for every descendant on a capture.
   A reader who weighs captured logs over terminal displays would put C first;
-  this document weighs the person at
-  the terminal,
+  this document weighs the person at the terminal,
   because the refusal is met there and the capture is a machine's log.
 - C over C2.
   C's words are chosen from what OpenSSH printed,
@@ -774,15 +731,12 @@ and the owner is free to pick any of the six.
   arm `f-locked-direct-c2-check-unknown`).
   It is also silent for `pull` and,
   at an unreachable host,
-  it speaks wrongly (both measured in the sixth round's
-  logs and listed under "C2").
+  it speaks wrongly (both measured in the sixth round's logs and listed under "C2").
   What C2 keeps over C is real:
   it holds the person's own streams,
-  so its captured bytes are plain Git's and it loses neither the progress
-  display nor the touch notice;
+  so its captured bytes are plain Git's and it loses neither the progress display nor the touch notice;
   and it survives `ssh -q` or `LogLevel=QUIET`,
-  where C reads lines OpenSSH has
-  stopped printing (`git clone -q` is not that word:
+  where C reads lines OpenSSH has stopped printing (`git clone -q` is not that word:
   it leaves C's line,
   measured this round,
   arms `o-quiet-clone-c` and `o-quiet-ssh-c`).
@@ -810,17 +764,14 @@ and the owner is free to pick any of the six.
   both can be wrong,
   and the difference is when and how often.
   C2 is wrong only after a 128 with no key known to its check,
-  D is wrong before every command whose
-  configuration its check cannot read,
+  D is wrong before every command whose configuration its check cannot read,
   and D can also be wrong about a command that succeeds.
   On cost,
   C2 is `+0.68 ms` on every command and pays the check only after a failure,
-  where D is about `8.4 ms`
-  on every command and is the only option a typed-path harness resolves.
+  where D is about `8.4 ms` on every command and is the only option a typed-path harness resolves.
   `accept-new` is no longer part of this pair:
   D as ranked prints only for `ask`,
-  so it is silent on a clone with
-  `accept-new` (run,
+  so it is silent on a clone with `accept-new` (run,
   `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`,
   arm `f-accept-new-direct-d-precheck`,
   decision `none`),
@@ -832,10 +783,8 @@ and the owner is free to pick any of the six.
   A never speaks,
   and at the first contact with every host the person is left with no next step.
   D pays with two extra process starts on every typed network command,
-  with a sentence that can be wrong about why
-  the command failed,
-  and with a sentence before a clone that then succeeds when its check cannot read the person's
-  options (run,
+  with a sentence that can be wrong about why the command failed,
+  and with a sentence before a clone that then succeeds when its check cannot read the person's options (run,
   `keep/run-9-check-without-a-source-and-no-progress.log`,
   arm `s-known-no-source-d-precheck`,
   where the clone ends 0);
@@ -859,28 +808,23 @@ and the owner is free to pick any of the six.
   the same words,
   and every captured stream gains Git's progress bytes,
   a carriage return per line,
-  an escape per
-  relayed line,
+  an escape per relayed line,
   Git's colour and a terminal answer for every descendant.
 - C:
   the same words,
   plain Git's bytes in every capture,
   and no progress display,
-  no colour and no touch notice at a
-  terminal unless the person passes `--progress`.
+  no colour and no touch notice at a terminal unless the person passes `--progress`.
 - C2:
   `ssh -q` still works and nothing is lost on a successful command;
   a key nobody can unlock,
   a `pull` under its ranked gate,
-  and any 128 whose check reads the wrong configuration
-  still get no words or the wrong ones.
+  and any 128 whose check reads the wrong configuration still get no words or the wrong ones.
 - D:
   advice before the command fails,
   one of the two refusals never covered,
-  a sentence that can precede a clone that
-  succeeds when the check cannot read the person's options,
-  and two extra process starts on every typed network
-  command.
+  a sentence that can precede a clone that succeeds when the check cannot read the person's options,
+  and two extra process starts on every typed network command.
 - A:
   nothing changes,
   and a person at a new host key or with a key no agent holds still reads OpenSSH's line and
@@ -888,20 +832,16 @@ and the owner is free to pick any of the six.
 
 The host-key sentences offer an `ssh` command as the way forward.
 That works when the person's options are in the configuration plain `ssh` reads;
-when they come from
-`GIT_SSH_COMMAND`,
+when they come from `GIT_SSH_COMMAND`,
 `core.sshCommand` or `GIT_SSH`,
 the advised `ssh` reads other settings,
-adds the key to another
-file,
+adds the key to another file,
 and the typed command is refused again:
 measured this round,
-with `-F` standing in for the person's
-`~/.ssh/config`,
+with `-F` standing in for the person's `~/.ssh/config`,
 the advised `ssh` accepted the key into the default `known_hosts` (one line) while the typed clone,
 whose known-hosts file was named by `GIT_SSH_COMMAND`,
-still ended 128 (`o-advice-gsc-ssh` and
-`o-advice-gsc-clone-after`);
+still ended 128 (`o-advice-gsc-ssh` and `o-advice-gsc-clone-after`);
 the same `ssh` with the person's own `-o UserKnownHostsFile=<their file>` accepted the
 key there and the clone then ended 0 (`o-advice-gsc-ssh-with-option` and `o-advice-gsc-clone-after-option`).
 
@@ -937,12 +877,10 @@ D and A it changes nothing.
   and the host for the sentence is read after a failure,
   which costs the same `+0.85 ms` only where a sentence is printed.
   Every non-ssh command pays the fork and the wait (between `+0.68` and `+0.85 ms` by shape),
-  loses its process
-  replacement,
+  loses its process replacement,
   and so no longer gives a signal sent to the typed process number straight to the transport;
   at a terminal K and K2 also put a pseudo-terminal on an `https` or `file` clone's standard error,
-  changing what its
-  descendants answer to `isatty(2)` and what a capture holds,
+  changing what its descendants answer to `isatty(2)` and what a capture holds,
   where no ssh refusal can occur.
 
 What the first answer makes of this:
@@ -958,8 +896,7 @@ What the first answer makes of this:
 - C2:
   moot for relaying,
   because C2 relays nothing;
-  a transport read would add `+0.85 ms` to every command and change
-  nothing C2 prints,
+  a transport read would add `+0.85 ms` to every command and change nothing C2 prints,
   because its check already runs only after exit 128.
 - D:
   moot,
@@ -973,29 +910,22 @@ read the remote first,
 over relaying everything.
 Read-first confines the change to commands ssh carries,
 while relaying everything changes the bytes,
-the process and
-at a terminal the terminal answer of commands that can meet no such refusal,
-which is the cost K already carries and
-K2 exists to avoid.
+the process and at a terminal the terminal answer of commands that can meet no such refusal,
+which is the cost K already carries and K2 exists to avoid.
 The owner's recorded "Spawn reduction:
-save as many processes as possible"
-(`doc/planning/cli-git-spawn-and-sync-reduction.md`,
+save as many processes as possible" (`doc/planning/cli-git-spawn-and-sync-reduction.md`,
 "Decisions (user)") bears on both:
-read-first adds one Git
-start to every ssh command,
+read-first adds one Git start to every ssh command,
 and relay-everything adds a fork and a wait to every non-ssh command.
 The read may not need a start:
 the wrapper already reads `url.*.insteadof` and `url.*.pushinsteadof` in process for
 the LFS plan (`lfs/lfs_upload_plan.rs`,
 `url_aliases`,
 and `repo_read/repo_read_query_refs.rs`,
-which refuses the
-snapshot path when a rewrite exists),
+which refuses the snapshot path when a rewrite exists),
 so a clone URL's rewrite can be applied in process;
-a named remote still pays
-one `remote get-url` for its URL (`doc/planning/cli-git-no-self-invocation.md`,
-the note beginning
-"Not changed:
+a named remote still pays one `remote get-url` for its URL (`doc/planning/cli-git-no-self-invocation.md`,
+the note beginning "Not changed:
 the interactive upload").
 That in-process read is source and inference,
 not measured,
@@ -1005,8 +935,7 @@ so its reading here is this document's.
 ### The composition this document does not offer
 
 K2 and C2's check are complements in one sense:
-a K2 whose transcript is empty under `ssh -q` could fall back on
-the check.
+a K2 whose transcript is empty under `ssh -q` could fall back on the check.
 This document does not offer that combination,
 because the check's own failure is measured:
 at a connection refused for a host never seen it speaks the host-key sentence
@@ -1021,8 +950,7 @@ which is the work C2 already does not do.
 
 ## What this revision changed
 
-The gate review's findings at
-`~/temp/agent/gate-review-host-key-next-step-sixth-revision-2026-11-25/keep/review.md`,
+The gate review's findings at `~/temp/agent/gate-review-host-key-next-step-sixth-revision-2026-11-25/keep/review.md`,
 and what each one became.
 Its verdict was "not ready to put to the owner as written":
 one High,
@@ -1043,11 +971,9 @@ as "Status" says.
   C2 and D now have one sentence each before the transcripts.
   The composed K and K2 block is gone:
   K's refusal is measured (`o-newkey-k-pty`),
-  the section shows a successful
-  clone at a terminal under plain Git,
+  the section shows a successful clone at a terminal under plain Git,
   C and K2 (`o-terminal-ok-*`),
-  and a `cat -A` of K's capture against plain
-  Git's and K2's (`o-capture-plain`,
+  and a `cat -A` of K's capture against plain Git's and K2's (`o-capture-plain`,
   `o-capture-k2-adaptive`,
   `o-capture-k-shipped`).
   D's block ends with an ellipsis.
@@ -1074,16 +1000,13 @@ as "Status" says.
   per option,
   citing `process/signal_relay_relayed_child.rs`;
   the false claim that the relay is Git's parent is gone;
-  the C2-over-C
-  reason no longer says C2 "keeps the terminal's signals";
+  the C2-over-C reason no longer says C2 "keeps the terminal's signals";
   C2's pros no longer claim signals,
-  and its cons say
-  `run_real_git` has no relay.
+  and its cons say `run_real_git` has no relay.
 - Medium 3,
   that `-q` was undefined and C2's advantage measured on `ssh -q`.
   Every "`-q`" now says `ssh -q` or `LogLevel=QUIET`;
-  `git clone -q` is measured separately and still leaves C's
-  line (`o-quiet-clone-c`);
+  `git clone -q` is measured separately and still leaves C's line (`o-quiet-clone-c`);
   C2's `ssh -q` survival is measured (`o-quiet-ssh-c2`).
   C2's advantage is no longer stated as if `git -q` were the same word.
 - Medium 4,
@@ -1097,10 +1020,8 @@ as "Status" says.
 - Medium 5,
   that the advice was measured with `-F` and the limit stated only for D and C2.
   The advice is measured with the person's known-hosts file coming from `GIT_SSH_COMMAND`:
-  plain `ssh` accepts the
-  key into the default `known_hosts` and the typed clone is still refused,
-  and the same `ssh` with the option
-  works (`o-advice-gsc-*`).
+  plain `ssh` accepts the key into the default `known_hosts` and the typed clone is still refused,
+  and the same `ssh` with the option works (`o-advice-gsc-*`).
   The limit is in "The words" and in "What each answer leaves".
 - Medium 6,
   that C and K were mis-described at a terminal.
@@ -1120,11 +1041,9 @@ as "Status" says.
 - Medium 8,
   that the section promised "what the wrapper has to own" and that coverage read as traced.
   The section has "What each option makes the wrapper own";
-  "Which commands each option covers" says the coverage
-  is measured on stand-ins,
+  "Which commands each option covers" says the coverage is measured on stand-ins,
   names `run_wrapper_own_git`'s untraced `pull` path,
-  and names the SPEC passage at
-  `package/git-policy/cli/SPEC.md:14821` that C,
+  and names the SPEC passage at `package/git-policy/cli/SPEC.md:14821` that C,
   K,
   K2 and C2 amend.
 
@@ -1150,8 +1069,7 @@ each Low and its change:
   now `keep/run-7-unreachable-host-and-pull.log`,
   `u-never-seen-c-relay`.
 - `c2-status` and `c2-check-known` at strict checking and `BatchMode` cited to run-11:
-  now the arms in
-  `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`,
+  now the arms in `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`,
   `f-strict-yes-direct-*` and `f-batchmode-direct-*`,
   named where each family is.
 - `STANDIN_STRIP_ANSI=0` said to make C speak:
@@ -1171,15 +1089,13 @@ each Low and its change:
   reworded to say what each count is.
 - three sentences "printed ... in the arms this round ran":
   the host-key sentence is run-12's,
-  and strict and
-  passphrase are run-11's unchanged files.
+  and strict and passphrase are run-11's unchanged files.
 - K's 8593 bytes and 210 carriage returns called the shape:
   now "the stand-in with the output processing left on",
   with 8587 and 204 as the shipped shape,
   and the owner's section quotes `o-capture-k-shipped`.
 - "quoted whole" omitting the owner's two further sentences:
-  both are quoted under "The rule that forbids the
-  question".
+  both are quoted under "The rule that forbids the question".
 - the terminal calls said to come from `libc` "already a direct dependency":
   now the owner's `rustix` choice,
   its pinned features,
@@ -1197,12 +1113,10 @@ each Low and its change:
 - "this round",
   "the first round" and "the round before it":
   each now names the folder,
-  commit or timestamp it
-  means.
+  commit or timestamp it means.
 - the six options mixing two axes:
   the owner's section says they are two decisions,
-  the family first and the
-  terminal shape second.
+  the family first and the terminal shape second.
 - the host-key sentence's "outdated" and its removal advice:
   the sentence now says to compare the fingerprint
   before accepting a changed key,
@@ -1247,8 +1161,7 @@ Git 2.56.1,
   where `target` resolves to `localhost:2222` and offers the two keys in that order with `IdentitiesOnly yes`;
 - a relay `ProxyCommand` (a compiled program,
   `keep/stand-ins/proxy.c`),
-  and a `ProxyJump` through
-  `root@127.0.0.1:2222`;
+  and a `ProxyJump` through `root@127.0.0.1:2222`;
   the jump host is `127.0.0.1` and the destination `localhost`,
   because `ssh` refuses a jump whose host,
   port and user equal the destination's (`ssh.c:1289-1291` at `V_10_6_P2`,
@@ -1257,8 +1170,7 @@ Git 2.56.1,
   `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`;
 - an `ssh` at `/work/bin/ssh`,
   a copy of the image's own,
-  for the reason under
-  "What the probes did not show".
+  for the reason under "What the probes did not show".
 
 ### The twelve families, and the transport each ran
 
@@ -1388,13 +1300,10 @@ Each family ran the same arms:
   or the wrapper's own sentence as the only host-key-naming lines,
   so it is silent at a changed key and speaks at `BatchMode=yes`,
   exactly as `reads_as_unknown_host_key` does.
-  The round whose folder is
-  `~/temp/agent/host-key-next-step-design-after-askpass-false-2026-11-25/`
+  The round whose folder is `~/temp/agent/host-key-next-step-design-after-askpass-false-2026-11-25/`
   (scratch,
   deleted on 2026-11-27;
-  what this record uses from it is stated here)
-  used a
-  substring test,
+  what this record uses from it is stated here) used a substring test,
   and so its arms spoke over a changed key where the shipped reader is silent.
 - The stand-in speaks only when the child ended non-zero,
   it drops the lines Git prefixes with `remote: ` before it reads,
@@ -1408,21 +1317,18 @@ Each family ran the same arms:
   Its check reads `stricthostkeychecking` and prints only for `ask`,
   so `accept-new` gets no sentence from the fixed arm.
   Its options come from `STANDIN_SSH_OPTS`,
-  which is a stand-in for the source a shipped wrapper would have to
-  find;
+  which is a stand-in for the source a shipped wrapper would have to find;
   the arms without that source are under "What each option gave,
   family by family".
 - No arm has `Match exec`,
   `CanonicalizeHostname`,
   `KnownHostsCommand`,
   `HostKeyAlias` or `VerifyHostKeyDNS` set.
-  The round whose folder is
-  `~/temp/agent/typed-network-command-next-step-third-revision-2026-11-24/`
+  The round whose folder is `~/temp/agent/typed-network-command-next-step-third-revision-2026-11-24/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here)
-  measured `KnownHostsCommand` (which makes D speak while the clone succeeds) and `@cert-authority` (which does
-  not);
+  measured `KnownHostsCommand` (which makes D speak while the clone succeeds) and `@cert-authority` (which does not);
   those results stand and are quoted in D's section.
   The round whose folder is `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/` measured
   `Match exec`,
@@ -1430,8 +1336,7 @@ Each family ran the same arms:
 - No arm ran with a signal sent to the wrapper alone,
   and none ran on Windows.
 - The sentence's new fingerprint clause is prose and no arm exercises a person reading a fingerprint;
-  what the arms
-  show is the acceptance path it sits in (`o-advice-gsc-*`,
+  what the arms show is the acceptance path it sits in (`o-advice-gsc-*`,
   and the sixth round's `keep/run-8-...`).
 
 ## What each option gave, family by family
@@ -1512,8 +1417,7 @@ in every transport
 
 - every option ends 0 and the clone completes;
 - `k-pty` writes 423 bytes behind `-J` where the others write 57 to 70,
-  which is the progress display plus nine
-  carriage returns;
+  which is the progress display plus nine carriage returns;
 - no option prints a sentence,
   because no refusal reached it;
 - A's value ends 0 as well,
@@ -1547,8 +1451,7 @@ At a repository that is not there with the host key known:
 
 At `StrictHostKeyChecking=yes` (run,
 `keep/run-11-the-words-as-revised.log`;
-`c2-status` and `c2-check-known` are
-`f-strict-yes-direct-c2-status` and `-c2-check-known` in
+`c2-status` and `c2-check-known` are `f-strict-yes-direct-c2-status` and `-c2-check-known` in
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`):
 
 - `a-wrappers-value`:
@@ -1557,14 +1460,12 @@ At `StrictHostKeyChecking=yes` (run,
   `k-pty`,
   `k2-adaptive`:
   the strict sentence,
-  whose advice overrides their own setting for one
-  connection;
+  whose advice overrides their own setting for one connection;
 - `c2-status`,
   `c2-check-unknown`,
   `c2-check-both`:
   the host-key sentence,
-  whose advice plain `ssh target` cannot
-  carry out under that setting;
+  whose advice plain `ssh target` cannot carry out under that setting;
 - `c2-check-known`:
   silent;
 - `d-precheck`:
@@ -1574,8 +1475,7 @@ At `StrictHostKeyChecking=yes` (run,
 
 At `BatchMode=yes` (run,
 `keep/run-11-the-words-as-revised.log`;
-`c2-status` and `c2-check-known` are
-`f-batchmode-direct-c2-status` and `-c2-check-known` in
+`c2-status` and `c2-check-known` are `f-batchmode-direct-c2-status` and `-c2-check-known` in
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`):
 
 - `a-wrappers-value`:
@@ -1635,8 +1535,7 @@ At the same changed key with `LogLevel=FATAL` (run,
   `k-pty`,
   `k2-adaptive`:
   the host-key sentence,
-  which the detector cannot tell from an unknown key's
-  transcript;
+  which the detector cannot tell from an unknown key's transcript;
 - `c2-check-unknown`:
   the host-key sentence when its check has no source for the person's settings
   (run,
@@ -1665,8 +1564,7 @@ arms `w-never-seen-*`):
   (run,
   `keep/run-7-unreachable-host-and-pull.log`,
   arm `u-never-seen-c-relay`;
-  the sixth round's `w-never-seen-*`
-  arms have no `c-relay` at this case,
+  the sixth round's `w-never-seen-*` arms have no `c-relay` at this case,
   and K and K2 were not run at it);
 - `c2-status`,
   `c2-check-unknown`:
@@ -1693,8 +1591,7 @@ arms `w-pull-newkey-*`):
 - `c2-status`,
   `c2-check-unknown`:
   silent,
-  so C2's ranked shape says nothing for one of the four commands this
-  design covers.
+  so C2's ranked shape says nothing for one of the four commands this design covers.
 
 At the remote-written line (run,
 `keep/run-5-remote-line-under-a-terminal.log` and `keep/run-11-the-words-as-revised.log`):
@@ -1702,26 +1599,21 @@ At the remote-written line (run,
 - `f-remote-ok`:
   exit 0,
   the transcript holds `remote: Host key verification failed.`,
-  and no arm prints a
-  sentence,
+  and no arm prints a sentence,
   with or without the drop rule,
   because the status gates it;
 - `f-remote-fail`:
-  exit 1 with the line relayed as `remote: Host key verification failed.` plus eight spaces in a
-  pipe,
+  exit 1 with the line relayed as `remote: Host key verification failed.` plus eight spaces in a pipe,
   and as `\033[Kremote: Host key verification failed.` on a terminal;
   `c-relay` and `k-pty` print nothing with the rule;
-  the `c-relay` arm with `STANDIN_DROP_REMOTE=0` prints the
-  host-key sentence,
+  the `c-relay` arm with `STANDIN_DROP_REMOTE=0` prints the host-key sentence,
   and `STANDIN_STRIP_ANSI=0` changes nothing for `c-relay`,
   whose pipe carries no escape
   (`w-remote-fail-terminal-c-relay-no-strip` stays silent).
   The strip control belongs to K and K2,
   where the escape is present:
-  `w-remote-fail-terminal-k-pty-no-strip`
-  speaks,
-  and this round's `o-remote-fail-terminal-k2-adaptive-no-strip` speaks where its `-with-strip` sibling is
-  silent.
+  `w-remote-fail-terminal-k-pty-no-strip` speaks,
+  and this round's `o-remote-fail-terminal-k2-adaptive-no-strip` speaks where its `-with-strip` sibling is silent.
 
 K2,
 when the wrapper's own standard error is not a terminal,
@@ -1732,8 +1624,7 @@ run with the same clone directory,
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-2-bytes-and-progress.log`,
 `BYTES refusal-k2-adaptive refusal-c-relay identical=yes`);
 run with the arm's own directory in the path,
-the two transcripts differ by exactly the four characters the two
-arm names differ by.
+the two transcripts differ by exactly the four characters the two arm names differ by.
 
 ## The rule that forbids the question, and where it lives now
 
@@ -1762,8 +1653,7 @@ The owner then added:
 
 The first supports adding an explanation rather than a prompt,
 which is what every option here does;
-the second is
-why no option builds a shell command to print one.
+the second is why no option builds a shell command to print one.
 
 The same record's third bullet of the rule as built,
 quoted whole:
@@ -1794,14 +1684,12 @@ and the sentence is printed by the parent that owns the child,
 which is what the third bullet asks for.
 
 The credential rule is the other one that matters,
-and it lives in
-`package/git-policy/cli/SPEC.md`,
+and it lives in `package/git-policy/cli/SPEC.md`,
 in the paragraph beginning "No command the wrapper runs or forwards asks a person for a credential",
 and in `package/git-policy/cli/README.md` in the paragraph that ends
 "because no command the wrapper runs or forwards asks a person for a credential"
 (the paragraph in `package/git-policy/cli/README.md` on prompts and `SSH_ASKPASS`,
-and the paragraph in
-`package/git-policy/cli/SPEC.md` that says this release names no next step at a new host key).
+and the paragraph in `package/git-policy/cli/SPEC.md` that says this release names no next step at a new host key).
 It reads,
 as `SPEC.md` has it:
 
@@ -1872,13 +1760,11 @@ no.
 
 At H1's case A is what `main` does:
 it is the only option that adds nothing at all,
-and it ends 0 in every
-transport because nothing is added to the connection
+and it ends 0 in every transport because nothing is added to the connection
 (run,
 `keep/run-6-j-arms-and-transports.log`,
 arms `j-noask-*` and `f-noask-proxyjump-*`;
-the direct and
-`ProxyCommand` arms are `after-its-gate-review-2026-11-25/keep/run-1-behaviour.log:531-639`,
+the direct and `ProxyCommand` arms are `after-its-gate-review-2026-11-25/keep/run-1-behaviour.log:531-639`,
 `f-noask-direct-*` and `f-noask-proxycommand-*`).
 That is also why the owner's answer of 2026-11-25 is safe:
 it restores exactly this.
@@ -1910,8 +1796,7 @@ no code,
 no new mode,
 no policy change,
 exec semantics untouched,
-and the refusal is exactly the owner's
-recorded rule.
+and the refusal is exactly the owner's recorded rule.
 Cons:
 the first contact with every new host ends without a next step,
 a key whose passphrase was never loaded ends the same way,
@@ -1924,12 +1809,10 @@ Answered "Never (Recommended)" by the owner on 2026-11-24
 so this is recorded for its evidence and is not ranked.
 The mechanism is kept because it is the only option that would name the host,
 the address,
-the port and the key at
-the question.
+the port and the key at the question.
 
 Mechanism:
-the overlay keeps `SSH_ASKPASS_REQUIRE=force` and names the wrapper's own path in `SSH_ASKPASS`
-instead of `false`.
+the overlay keeps `SSH_ASKPASS_REQUIRE=force` and names the wrapper's own path in `SSH_ASKPASS` instead of `false`.
 A program,
 unlike the retired sentence,
 is a value OpenSSH can start,
@@ -1942,8 +1825,7 @@ and exits 2,
 which OpenSSH reads as no answer (`readpass.c:99` to `:102`).
 
 The selector,
-as the round whose folder is
-`~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/` revised it:
+as the round whose folder is `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/` revised it:
 a start is the mode when the environment names this executable (`SSH_ASKPASS` or `GIT_ASKPASS` holds the running
 executable's path,
 compared after canonicalising),
@@ -1954,8 +1836,7 @@ including a keyboard-interactive prompt built as `(%s@%s) %s`
 and no one-argument Git invocation puts a space inside the argument.
 
 What a person sees,
-from the round whose folder is
-`~/temp/agent/host-key-next-step-design-after-askpass-false-2026-11-25/`
+from the round whose folder is `~/temp/agent/host-key-next-step-design-after-askpass-false-2026-11-25/`
 (run,
 its `keep/run-1-behaviour.log`,
 and the arms named there):
@@ -1992,8 +1873,7 @@ Cost on a command that meets no question:
 nothing measurable,
 because no process starts when no question is asked
 (the askpass-only arm of the typed path in the round whose folder is
-`~/temp/agent/typed-network-command-next-step-third-revision-2026-11-24/` was
-`askpass_only median=-0.463`,
+`~/temp/agent/typed-network-command-next-step-third-revision-2026-11-24/` was `askpass_only median=-0.463`,
 inside its own floor,
 `keep/run-1.log:624`).
 The cost on a refused question is one askpass start.
@@ -2072,8 +1952,7 @@ because no refusal reached it
 (run,
 `keep/run-6-j-arms-and-transports.log`,
 arms `f-noask-proxyjump-c-relay` and `j-noask-*`;
-the direct and
-`ProxyCommand` arms are `after-its-gate-review-2026-11-25/keep/run-1-behaviour.log:531-639`,
+the direct and `ProxyCommand` arms are `after-its-gate-review-2026-11-25/keep/run-1-behaviour.log:531-639`,
 `f-noask-direct-c-relay` and `f-noask-proxycommand-c-relay`).
 At a changed key it is silent,
 which leaves OpenSSH's banner and names nothing itself
@@ -2148,8 +2027,7 @@ Cons:
   the same way K's captured bytes come back with `--no-progress`,
   but it means adding a word to the caller's arguments.
 - the security-key touch notice is lost,
-  because OpenSSH writes it to standard error only when that stream is a
-  terminal,
+  because OpenSSH writes it to standard error only when that stream is a terminal,
   and otherwise sends it to the askpass program,
   which is `false` here (`readpass.c:252`,
   `:279`).
@@ -2158,27 +2036,22 @@ Cons:
 - Git's colour is lost too:
   on a failed push at a terminal plain Git writes five escape bytes (one `\033[K` and
   four colour sequences on the rejected-ref and `error:` lines) and C writes none,
-  because its pipe is not a
-  terminal (run,
+  because its pipe is not a terminal (run,
   `keep/run-5-remote-line-under-a-terminal.log`,
-  arms `r-fail-plain-terminal` with five escapes and
-  `r-fail-c-relay-terminal` with none).
+  arms `r-fail-plain-terminal` with five escapes and `r-fail-c-relay-terminal` with none).
 - a signal sent to the wrapper alone does not reach Git unless the wrapper relays it:
   the wrapper starts Git as its direct child,
   and neither takes a new session nor a controlling terminal,
   so a terminal's control character signals the whole foreground group and reaches Git,
-  while a signal aimed at the
-  wrapper's own process number reaches the wrapper alone.
+  while a signal aimed at the wrapper's own process number reaches the wrapper alone.
   The wrapper already has the relay that removes that loss:
   a signal a process sends to the wrapper "reaches that
   child" (`package/git-policy/cli/src/native/process/signal_relay_relayed_child.rs`),
-  which the interactive LFS
-  upload uses,
+  which the interactive LFS upload uses,
   so the loss is a choice this shape need not make.
   Measured only for the stand-in of the round whose folder is
   `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/`,
-  which has no relay (the child is
-  still running after `kill -TERM` of the wrapper);
+  which has no relay (the child is still running after `kill -TERM` of the wrapper);
   with the relay it is source and design.
 - it is blind under `ssh -q` or `LogLevel=QUIET`,
   measured in that same round,
@@ -2187,8 +2060,7 @@ Cons:
   `o-quiet-clone-c`).
 - the wrapper must now own the exit status,
   the signal ending,
-  the wait and the ordering of its own notices against
-  Git's output.
+  the wait and the ordering of its own notices against Git's output.
 
 ### K. The wrapper keeps the child, with standard error on a pseudo-terminal
 
@@ -2198,12 +2070,10 @@ with one difference.
 The wrapper starts Git as its child and gives it a pseudo-terminal on standard error instead of a pipe,
 relays whatever that terminal produces to the wrapper's own standard error,
 and after the child ends prints the sentence the transcript calls for,
-using the same detectors C uses and the same
-non-zero gate.
+using the same detectors C uses and the same non-zero gate.
 Standard input and standard output stay the child's own,
 no argument is added,
-no program the wrapper did not start
-explains anything,
+no program the wrapper did not start explains anything,
 and nothing Git or a hook starts is asked to explain anything.
 
 Why the pseudo-terminal at all:
@@ -2216,8 +2086,7 @@ A pipe answers no to that question,
 and a pseudo-terminal answers yes.
 
 What a person sees at a new host key is C's transcript with `target` in the sentence,
-and at a locked key the
-passphrase sentence
+and at a locked key the passphrase sentence
 (run,
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`,
 arms `f-newkey-ask-direct-k-pty` and `f-locked-direct-k-pty`).
@@ -2227,8 +2096,7 @@ directly and behind both proxies
 `keep/run-6-j-arms-and-transports.log`,
 arm `f-noask-proxyjump-k-pty`;
 and `after-its-gate-review-2026-11-25/keep/run-1-behaviour.log:531-639`,
-arms `f-noask-direct-k-pty` and
-`f-noask-proxycommand-k-pty`).
+arms `f-noask-direct-k-pty` and `f-noask-proxycommand-k-pty`).
 
 What it costs the bytes a person does not see is measured under "The measurements":
 the progress display lands in any captured stream,
@@ -2274,18 +2142,14 @@ and it keeps the progress display and the security-key touch notice at a termina
 (measured for the display;
 source for the notice);
 and a person who captures output can have plain Git's bytes back with `--no-progress`,
-because a shipped K that
-clears the terminal's output processing writes exactly plain Git's bytes then (measured,
+because a shipped K that clears the terminal's output processing writes exactly plain Git's bytes then (measured,
 `BYTES ... identical=yes`).
 Cons:
 the four effects listed under "The measurements" on every captured stream,
-of which one is removable by the
-wrapper (the doubled carriage return) and the display by a flag the person types,
-while the escape in front of a
-relayed line and the terminal answer for every descendant are the price of the terminal;
+of which one is removable by the wrapper (the doubled carriage return) and the display by a flag the person types,
+while the escape in front of a relayed line and the terminal answer for every descendant are the price of the terminal;
 a captured stream also gains Git's colour,
-one `\033[K` and four colour sequences on each rejected-ref and `error:`
-line of a failed push,
+one `\033[K` and four colour sequences on each rejected-ref and `error:` line of a failed push,
 which C's pipe never carries;
 the wrapper owns the pty's life and the child's wait,
 as C owns the pipe's;
@@ -2342,8 +2206,7 @@ Against C in the same rounds,
 `+0.12 ms`,
 range `-1.40` to `+1.38`,
 14 of 24 positive,
-which is no difference this
-harness resolves.
+which is no difference this harness resolves.
 On the typed path it is `+5.44 ms`,
 13 of 24,
 inside that harness's floor.
@@ -2354,8 +2217,7 @@ Covers:
 
 Pros:
 no captured byte changes for anyone who captures standard error alone,
-and the captured stream is plain Git's
-byte for byte;
+and the captured stream is plain Git's byte for byte;
 at a terminal the person gets what plain Git gives today,
 with the progress display and the touch notice's terminal;
 the words are C's,
@@ -2368,12 +2230,10 @@ test and explain,
 and both of them must be controlled;
 the decision is made once per process on the wrapper's own stream,
 and every descendant then sees that answer,
-so a
-program that would have used a pipe's answer gets a terminal's whenever the person's stream is a terminal,
+so a program that would have used a pipe's answer gets a terminal's whenever the person's stream is a terminal,
 which is K's trade applied only where a terminal is there;
 the pseudo-terminal is a second device whose size is set once and whose resize is not forwarded,
-so a window
-change after the start reaches neither the child nor the programs that ask;
+so a window change after the start reaches neither the child nor the programs that ask;
 and it keeps C's other cons,
 the wait,
 the signal,
@@ -2384,8 +2244,7 @@ by the same one `isatty` call:
 any capture makes the wrapper's own standard error a non-terminal.
 Measured this round with a `git pull` of a fast-forward,
 both streams merged into one file:
-plain Git and K2 each
-write 245 bytes,
+plain Git and K2 each write 245 bytes,
 identical byte for byte,
 in the same order (`o-merged-plain`,
 `o-merged-k2`).
@@ -2421,12 +2280,10 @@ because a check changes which refusal gets words:
 The shape the ranking means is the second,
 the one that speaks only when no file holds a key.
 It is not as safe as the revision at `79962f9ccc` said,
-and three things about it are measured in the sixth round's
-logs:
+and three things about it are measured in the sixth round's logs:
 
 - a connection refused ends 128 with no key known,
-  so the shape speaks the host-key sentence for a host it has
-  never seen (run,
+  so the shape speaks the host-key sentence for a host it has never seen (run,
   `keep/run-11-the-words-as-revised.log`,
   arm `w-never-seen-c2-check-unknown`);
   a name that does not resolve ends 128 the same way,
@@ -2440,20 +2297,16 @@ logs:
   arm `w-pull-newkey-c2-check-unknown`).
   That is a gate choice:
   a gate on any non-zero status would cover `pull`,
-  but it would also speak after every
-  other non-zero end (a rejected push,
+  but it would also speak after every other non-zero end (a rejected push,
   a merge conflict) whenever its check finds no key.
   That variant is unrun,
   and its effect is inference;
 - the check runs `ssh -G <host>` with no source for the person's options,
-  so a person whose settings live in
-  `GIT_SSH_COMMAND`,
-  `core.sshCommand` or `GIT_SSH` gets a check that reads other known-hosts files and another
-  host and port:
+  so a person whose settings live in `GIT_SSH_COMMAND`,
+  `core.sshCommand` or `GIT_SSH` gets a check that reads other known-hosts files and another host and port:
   measured,
   `ssh -G target` without the fixture's `-F` file resolves hostname `target`,
-  port 22 and
-  `userknownhostsfile /root/.ssh/known_hosts`
+  port 22 and `userknownhostsfile /root/.ssh/known_hosts`
   (run,
   `keep/run-9-check-without-a-source-and-no-progress.log`,
   the resolution printed at the top),
@@ -2464,8 +2317,7 @@ logs:
   which is work D's section names too.
 
 The others are worse,
-and measured in the log of the round in
-`~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/`
+and measured in the log of the round in `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/`
 (`keep/run-1-behaviour.log`):
 
 - with the exit status alone,
@@ -2477,8 +2329,7 @@ and measured in the log of the round in
   `f-newkey-ask-direct-c2-check-known`);
 - with both branches,
   a repository that is not there gets the passphrase sentence,
-  a changed key gets the passphrase
-  sentence,
+  a changed key gets the passphrase sentence,
   and a locked key gets it too (arms `f-known-missing-direct-c2-check-both`,
   `f-changed-direct-c2-check-both`,
   `f-locked-direct-c2-check-both`).
@@ -2538,8 +2389,7 @@ Covers:
 `clone`,
 `fetch` and a non-LFS `push`;
 not `pull` under its ranked gate,
-and a gate on any non-zero status
-would cover `pull` with the false positives named in this section.
+and a gate on any non-zero status would cover `pull` with the false positives named in this section.
 
 Pros:
 keeps the terminal,
@@ -2554,8 +2404,7 @@ so its ranked shape is silent at a key nobody can unlock and,
 under its ranked gate,
 for `pull`;
 it speaks wrongly at a connection refused for a host never seen,
-and at any failure whose check cannot read the
-person's own ssh options,
+and at any failure whose check cannot read the person's own ssh options,
 which the fix has to reach for the check to read the right files;
 a sentence printed before the failure,
 as D prints it,
@@ -2586,8 +2435,7 @@ then run the command as today.
 
 The condition is `ask` alone.
 `accept-new` accepts an unknown key without asking,
-so a D that treats it as asking prints before a clone that
-succeeds;
+so a D that treats it as asking prints before a clone that succeeds;
 measured,
 both ways (run,
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-1-behaviour.log`,
@@ -2611,22 +2459,18 @@ The sentence can also be wrong about why a command failed,
 and the rounds named here measured three ways:
 
 - with nothing listening on the port,
-  D prints the host-key sentence and the real words are
-  `ssh: connect to host 127.0.0.1 port 2299: Connection refused`
+  D prints the host-key sentence and the real words are `ssh: connect to host 127.0.0.1 port 2299: Connection refused`
   (run,
   `keep/run-11-the-words-as-revised.log`,
   arm `w-never-seen-d-precheck`);
 - the check has no source for the person's options,
-  so it can read other files and another host and port than the
-  command will use;
+  so it can read other files and another host and port than the command will use;
   measured,
-  a clone that ends 0 gets the sentence before it when the check runs without the
-  fixture's configuration (run,
+  a clone that ends 0 gets the sentence before it when the check runs without the fixture's configuration (run,
   `keep/run-9-check-without-a-source-and-no-progress.log`,
   arm `s-known-no-source-d-precheck`),
   and the plain `ssh -G target` resolves hostname `target`,
-  port 22 and
-  `/root/.ssh/known_hosts`;
+  port 22 and `/root/.ssh/known_hosts`;
 - `KnownHostsCommand` supplies the key,
   so the real clone exits 0 and D speaks
   (run,
@@ -2654,8 +2498,7 @@ Two limits stand:
   because `ssh-keygen -F` finds a key under the name,
   so it says nothing about the refusal whose advice needs the offending line;
 - it is blind to a `HostName` alias whose key lives on a jump host,
-  and to any known-hosts file a `ProxyCommand` or
-  `ProxyJump` makes the far side read.
+  and to any known-hosts file a `ProxyCommand` or `ProxyJump` makes the far side read.
 
 What it starts:
 `ssh -G` and `ssh-keygen -F` before the command.
@@ -2679,8 +2522,7 @@ each against one process start.
 On the typed path it is `+20.08 ms`,
 range `-12.06` to `+76.25`,
 positive 22 of 24,
-against a twin that differs by
-`-6.64 ms`:
+against a twin that differs by `-6.64 ms`:
 the only option that harness resolves
 (run,
 `keep/run-10-typed-path-with-every-twin.log`).
@@ -2692,18 +2534,14 @@ because it speaks before whatever command it is given
 (measured on the stand-ins;
 see "Which commands each option covers" for the wrapper paths that were not traced).
 
-Two costs the round whose folder is
-`~/temp/agent/typed-network-command-next-step-at-a-new-host-key-design-2026-11-24/`
+Two costs the round whose folder is `~/temp/agent/typed-network-command-next-step-at-a-new-host-key-design-2026-11-24/`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-did not name,
-both read from the
-source:
+what this record uses from it is stated here) did not name,
+both read from the source:
 
 - `ssh -G` runs the person's `Match exec` commands,
-  measured in the round whose folder is
-  `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/`:
+  measured in the round whose folder is `~/temp/agent/typed-network-command-next-step-after-its-review-2026-11-24/`:
   one plain `git ls-remote` ran it once,
   and D's check plus the ssh it then runs ran it twice.
 - `ssh -G` can resolve names:
@@ -2729,8 +2567,7 @@ options (`GIT_SSH_COMMAND`,
 the cost is paid by every network command,
 and the check runs the person's own configuration commands one extra time.
 Its sentence also states that a connection stopped at the key,
-which is a prediction when D prints before the
-command.
+which is a prediction when D prints before the command.
 
 ### E. The wrapper becomes the ssh that Git starts
 
@@ -2744,8 +2581,7 @@ Mechanism:
 the overlay names the wrapper in `GIT_SSH_COMMAND` (or `GIT_SSH`),
 so the wrapper starts the real `ssh`,
 relays its standard error,
-and appends the sentence when the words read as one of
-the two refusals,
+and appends the sentence when the words read as one of the two refusals,
 while Git keeps the terminal and the process stays replaced.
 
 What a person sees,
@@ -2795,8 +2631,7 @@ and the 369-byte value's failure line is in
 `~/temp/agent/typed-network-command-next-step-third-revision-2026-11-24/keep/run-3.log:61`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-(`File name too long`),
+what this record uses from it is stated here) (`File name too long`),
 which is the value the sixth round ran.
 
 Measured in the sixth round,
@@ -2844,8 +2679,7 @@ The value is `false` again,
 the tests that read it are gone with it,
 and `SPEC.md` and `README.md` say the release names no next step at a new host key.
 `HOST_KEY_NOT_KNOWN_SENTENCE_OPENING` stays,
-because the upload's explanation and the push record still print the
-wrapper's own host-key sentence.
+because the upload's explanation and the push record still print the wrapper's own host-key sentence.
 
 ### F, G and H: not ranked
 
@@ -2853,8 +2687,7 @@ wrapper's own host-key sentence.
   Automatic trust,
   meaning `StrictHostKeyChecking=accept-new`,
   a pre-added key,
-  or an askpass program that
-  prints `yes`:
+  or an askpass program that prints `yes`:
   all of them answer a yes/no question on a person's behalf,
   which this design's brief forbids and the
   owner's answer of 2026-11-20 also rules out by having the service wait for a key the machine learns some other way.
@@ -2862,13 +2695,11 @@ wrapper's own host-key sentence.
   Relax the no-prompt rule for typed commands,
   clearing `SSH_ASKPASS_REQUIRE` or setting it to `never`:
   the owner's rule covers every command the wrapper runs or forwards,
-  and a typed command inside a script or a hook
-  has no terminal to answer on.
+  and a typed command inside a script or a hook has no terminal to answer on.
 - H.
   Run the transport itself:
   nothing in the two refusals needs it,
-  the cost is a transport implementation and
-  its security surface,
+  the cost is a transport implementation and its security surface,
   and it takes the network path away from Git for every command.
 
 ## The words
@@ -2896,8 +2727,7 @@ printed byte for byte from `keep/sentences/host-key.txt`,
 the host-key sentence in the arms of this round's
 `~/temp/agent/host-key-next-step-design-seventh-revision-2026-11-25/keep/run-12-owner-question-arms.log`,
 and the strict and passphrase sentences in the sixth round's `keep/run-11-the-words-as-revised.log`,
-whose files are
-unchanged.
+whose files are unchanged.
 
 ### A new host key, which may also be a key that changed
 
@@ -2936,27 +2766,22 @@ and each one run:
 - A changed key can be an attack as well as a machine that moved,
   so the sentence now says to compare the
   fingerprint plain `ssh` shows with the one the person knows before accepting it;
-  the clause is what makes
-  removing the line safe,
+  the clause is what makes removing the line safe,
   and it is the answer to the review's Low about "outdated" and the removal advice.
 
 What the sentence cannot promise,
 and the section "The measurements" records:
 at `LogLevel=FATAL` a plain `ssh` prints `Host key verification failed.` alone,
-so "it names a key that changed"
-does not hold there;
+so "it names a key that changed" does not hold there;
 with `BatchMode` in the configuration plain `ssh` reads,
 that `ssh` cannot ask either;
 and when the person's options come from `GIT_SSH_COMMAND`,
 `core.sshCommand` or `GIT_SSH`,
-the advised `ssh target`
-reads other settings:
+the advised `ssh target` reads other settings:
 measured this round,
 with `-F` standing in for the person's `~/.ssh/config`,
-the advised
-`ssh` accepted the key into the default `known_hosts` while the typed command,
-whose known-hosts file the variable
-named,
+the advised `ssh` accepted the key into the default `known_hosts` while the typed command,
+whose known-hosts file the variable named,
 was refused again (`o-advice-gsc-ssh` and `o-advice-gsc-clone-after`);
 the advice works when the person
 passes the same option to it (`o-advice-gsc-ssh-with-option` then `o-advice-gsc-clone-after-option` ends 0).
@@ -2995,8 +2820,7 @@ and why:
   and the path was the fixture's,
   so no shipped sentence can name it from this transcript;
 - the cause is hedged,
-  because `Permission denied (publickey).` arrives both for a key nobody could unlock and for a key the server
-  refuses,
+  because `Permission denied (publickey).` arrives both for a key nobody could unlock and for a key the server refuses,
   which the project already records (`reads_as_a_key_failure`,
   `src/native/lfs/lfs_pre_push.rs`);
 - `ssh-add -l` is offered because it rules the second cause out,
@@ -3046,8 +2870,7 @@ and advice that named `127.0.0.1` would ask the person to accept a second key fo
   The read that applies the rewrite is `git ls-remote --get-url`,
   which is one process start
   and which was measured on a throwaway repository:
-  a remote `gh:served.git` with
-  `url.ssh://target/work/.insteadOf` set to `gh:` prints `ssh://target/work/served.git`
+  a remote `gh:served.git` with `url.ssh://target/work/.insteadOf` set to `gh:` prints `ssh://target/work/served.git`
   (run,
   `keep/probe-insteadof.log`).
   A `clone` therefore pays one start for it,
@@ -3071,8 +2894,7 @@ and advice that named `127.0.0.1` would ask the person to accept a second key fo
   and a standard port and an unnamed user are left out.
 - A host,
   user or port that is not a plain host name,
-  address or number is named in backticks and not put into a
-  command,
+  address or number is named in backticks and not put into a command,
   so nothing the sentence offers can be read by a shell as anything but a word.
 
 ## Three rules about printing text that came from outside
@@ -3097,15 +2919,13 @@ and the measurement or the source that says so.
   every line feed the child writes becomes a carriage return and a line feed,
   so a captured transcript gains a byte on every line and OpenSSH's own line ends in two carriage returns.
   Measured:
-  a refusal's transcript is 651 bytes with 7 carriage returns by default and 645 bytes with 1 when
-  `OPOST` is cleared,
+  a refusal's transcript is 651 bytes with 7 carriage returns by default and 645 bytes with 1 when `OPOST` is cleared,
   which is C's transcript byte for byte
   (run,
   `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-2-bytes-and-progress.log`,
   `BYTES refusal-k-pty-raw refusal-c-relay identical=yes`).
 - The lines Git relays from the remote are dropped before the detectors read,
-  and the drop rule strips the escape
-  prefix first.
+  and the drop rule strips the escape prefix first.
   Git prefixes every line the other end writes with `remote: `,
   and with a terminal and a real `TERM` it writes `\033[K` before that prefix,
   so a rule that compares the line's first eight bytes misses the line exactly where K and K2 run at a terminal.
@@ -3121,14 +2941,12 @@ and the measurement or the source that says so.
   `r-fail-k-pty-terminal`,
   `r-fail-k2-adaptive-terminal` silent,
   and `r-fail-k-pty-redirect-nostrip`,
-  `r-fail-k-pty-terminal-nostrip`
-  speaking;
+  `r-fail-k-pty-terminal-nostrip` speaking;
   run,
   `keep/run-11-the-words-as-revised.log`,
   arms `w-remote-fail-terminal-*`).
   The shipped detector does not drop those lines today,
-  so a transcript holding
-  `remote: Host key verification failed.` reads as an unknown key's.
+  so a transcript holding `remote: Host key verification failed.` reads as an unknown key's.
   The same hole is in the explanation the LFS upload prints,
   because it reads the same detector;
   fixing the detector fixes both.
@@ -3173,8 +2991,7 @@ and the measurement or the source that says so.
   after draining what is already readable.
   A hook that leaves a process holding the child's standard error otherwise holds the wrapper:
   measured,
-  a `post-checkout` hook that starts `sleep 5` makes the clone take 5170 ms where the child ends in about
-  200 ms (run,
+  a `post-checkout` hook that starts `sleep 5` makes the clone take 5170 ms where the child ends in about 200 ms (run,
   `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-2-bytes-and-progress.log`,
   arms `sleeper-c-relay` and `sleeper-fixed-c-relay`).
   With the rule,
@@ -3185,8 +3002,7 @@ and the measurement or the source that says so.
   as it does not reach a pipe.
   The interactive LFS upload already relays a signal sent to the wrapper and holds no deadline of its own
   (`doc/planning/cli-git-no-self-invocation.md`,
-  the note beginning
-  "Not changed:
+  the note beginning "Not changed:
   the interactive upload has no deadline of its own"),
   which is the precedent for the shape.
   A shipped option says so wherever it documents what it changes.
@@ -3194,11 +3010,9 @@ and the measurement or the source that says so.
   A clone prints megabytes of progress;
   the tail holds what the words need.
   The stand-in keeps the last 65536 bytes,
-  and the wrapper's own LFS explanation already keeps a bounded
-  tail.
+  and the wrapper's own LFS explanation already keeps a bounded tail.
 - The child's standard input and standard output are its own,
-  and the exit status and the signal ending are
-  Git's:
+  and the exit status and the signal ending are Git's:
   `end_as_git_ended` is the existing shape for that.
 - The sentence is printed after the child's own output,
   on the wrapper's standard error.
@@ -3211,12 +3025,10 @@ and the measurement or the source that says so.
 - A typed LFS push would say it twice,
   because the upload's explanation reads the same transcript;
   the sentence must be the shorter of the two for that path,
-  or the upload must learn to stay silent when it already
-  spoke.
+  or the upload must learn to stay silent when it already spoke.
 - Which commands:
   see "Which commands each option covers",
-  because the wrapper has no single entry point for a typed
-  network command.
+  because the wrapper has no single entry point for a typed network command.
 
 ## What building each option would take
 
@@ -3262,8 +3074,7 @@ and the measurement or the source that says so.
   - `Action::Forward` runs `replace_process_with_real_git` (`invocation/entry.rs`,
     the arm at `:388` to `:408`);
   - `Action::ForwardCoordinated` runs `run_coordinated_forward`,
-    which either starts Git as a child through
-    `run_forwarded_git` or falls back to `replace_process_with_real_git`
+    which either starts Git as a child through `run_forwarded_git` or falls back to `replace_process_with_real_git`
     (`invocation/entry_run_forwarded_actions.rs`,
     the coordinated arm);
   - `Action::ForwardPush`,
@@ -3292,22 +3103,19 @@ and the measurement or the source that says so.
   decided rather than assumed;
   it is put to the owner under "The owner's question".
   Nothing in `src/native` classifies "a remote that ssh carries":
-  the only URL handling is the LFS upload's
-  `insteadOf` reading (`lfs/lfs_upload_settings.rs`).
+  the only URL handling is the LFS upload's `insteadOf` reading (`lfs/lfs_upload_settings.rs`).
   So either the relay runs for every typed network command whatever the transport,
   and an `https` or `file` clone gets a pseudo-terminal and no words,
   or the wrapper reads the remote first
   (`git ls-remote --get-url`,
   which applies `insteadOf`),
-  which for a URL in the arguments costs one start and for a
-  named remote `+0.85 ms`.
+  which for a URL in the arguments costs one start and for a named remote `+0.85 ms`.
 - The detectors.
    `reads_as_unknown_host_key` and `reads_as_a_key_failure` stay where they are,
   and the strict sentence is chosen from the same text.
   The `remote: ` rule,
   the escape-prefix strip and the non-zero gate are the three additions,
-  and all three belong to
-  the detector rather than to the relay,
+  and all three belong to the detector rather than to the relay,
   so the upload's explanation gets them too.
 - The words,
   in one module beside `lfs_pre_push.rs`,
@@ -3318,21 +3126,17 @@ and the measurement or the source that says so.
 - The terminal:
   `openpty` and the termios calls.
   `libc` is a direct dependency (`package/git-policy/cli/Cargo.toml`),
-  but the owner chose `rustix` over hand-written
-  `libc` calls (2026-11-07,
+  but the owner chose `rustix` over hand-written `libc` calls (2026-11-07,
   "Linux calls:
   rustix",
   the comment at `Cargo.toml:163-165`),
-  and `rustix` is pinned to
-  `process`,
+  and `rustix` is pinned to `process`,
   `fs` and `thread` (`Cargo.toml:166`).
   rustix 1.1.6's own `Cargo.toml` has `pty = ["fs"]` and `termios = []` (source,
   `~/.cargo/registry`),
-  so K and K2
-  through rustix would add those two features,
+  so K and K2 through rustix would add those two features,
   which is a pick for the owner;
-  going through `libc` instead would go
-  against the recorded choice.
+  going through `libc` instead would go against the recorded choice.
   That is a cost of K and K2 and not a ranking reason.
   The README says the wrapper ships for Linux only,
   so no Windows work is implied.
@@ -3341,37 +3145,31 @@ and the measurement or the source that says so.
   and nothing else.
 - K2's difference:
   a pseudo-terminal when the wrapper's own standard error is a terminal,
-  and C's pipe when it is
-  not,
+  and C's pipe when it is not,
   so both of K2's shapes are built and both are controlled.
 - Controls,
   at least:
   - a typed `clone` at a new host key prints the sentence after Git's lines and ends 128,
-    direct and behind a
-    `ProxyCommand` and a `ProxyJump`;
+    direct and behind a `ProxyCommand` and a `ProxyJump`;
   - a typed `clone` with a locked first key and a working second ends 0 and prints nothing,
-    direct and behind both
-    proxies;
+    direct and behind both proxies;
   - a typed `clone` with only a locked key prints the passphrase sentence and ends 128;
   - a `pull` at a new host key prints the sentence and ends 1;
   - a clone at `StrictHostKeyChecking=yes` prints the strict sentence;
   - a clone with `BatchMode=yes` prints the general sentence;
   - a clone of a repository that is not there with the host key known prints nothing about keys;
   - a changed key at the default level prints nothing from the wrapper,
-    and the same at `LogLevel=FATAL` prints the
-    general sentence;
+    and the same at `LogLevel=FATAL` prints the general sentence;
   - a command that ends 0 prints nothing even when its transcript holds the refusal's words;
   - a server that writes `remote: Host key verification failed.` on a failing command prints nothing,
-    and the same
-    under a terminal with `TERM` set prints nothing either;
+    and the same under a terminal with `TERM` set prints nothing either;
   - with both streams redirected,
     a captured transcript is plain Git's,
     byte for byte,
     under K2 and under C;
   - with `--no-progress` and `OPOST` cleared,
     K's captured transcript is plain Git's byte for byte,
-    and a relayed
-    line's escape is dropped rather than printed;
+    and a relayed line's escape is dropped rather than printed;
   - a hook that leaves a process holding the child's stream does not hold the wrapper;
   - a signal aimed at the wrapper alone does not reach Git,
     a terminal's control character still reaches Git,
@@ -3444,8 +3242,7 @@ each started in a `systemd-run --user` scope with `--slice=agent-work.slice`,
 `TasksMax=512` and `IOWeight=10`.
 Its report holds the eighteen starts,
 and its launch lines were not kept;
-this round keeps its own at
-`~/temp/agent/host-key-next-step-design-seventh-revision-2026-11-25/keep/run-12-launch.txt`
+this round keeps its own at `~/temp/agent/host-key-next-step-design-seventh-revision-2026-11-25/keep/run-12-launch.txt`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -3461,13 +3258,11 @@ what this record uses from it is stated here):
   behind a `ProxyCommand` and behind `-J`;
   the SIGHUP-ignoring plant on two transports;
   every option at H1's case behind `-J`;
-  and a new key and a locked
-  key behind `-J` for every option;
+  and a new key and a locked key behind `-J` for every option;
 - `keep/run-7-unreachable-host-and-pull.log`,
   27 arms:
   C2's check and D at a host never seen;
-  `pull` at a new host
-  key for every option;
+  `pull` at a new host key for every option;
   `fetch`,
   `pull` and `push` at a new host key for four options;
 - `keep/run-8-whether-the-advice-works.log`,
@@ -3476,8 +3271,7 @@ what this record uses from it is stated here):
   so each sentence's advice is run and then the clone repeated;
 - `keep/run-9-check-without-a-source-and-no-progress.log`,
   12 arms:
-  D and C2's check with and without a source for
-  the person's ssh options;
+  D and C2's check with and without a source for the person's ssh options;
   K's relayed line with and without `--no-progress`;
 - `keep/run-10-typed-path-with-every-twin.log`,
   12 arms and 24 rotated rounds,
@@ -3485,8 +3279,7 @@ what this record uses from it is stated here):
 - `keep/run-11-the-words-as-revised.log`,
   64 arms:
   the transcripts this document quotes,
-  printed from the three
-  sentence files as revised,
+  printed from the three sentence files as revised,
   at three transports,
   plus `pull`,
   a host never seen and the strip control.
@@ -3499,12 +3292,10 @@ and kept the last start:
 28 arm lines:
 the six new-key refusals,
 the three terminal clones,
-the three captured clones plus the shipped
-shape,
+the three captured clones plus the shipped shape,
 `git clone -q` and `ssh -q` under C and C2,
 the merged-stream pull,
-the five advice arms with the
-`GIT_SSH_COMMAND` option,
+the five advice arms with the `GIT_SSH_COMMAND` option,
 and K's and K2's strip arms.
 
 The four runs and three exploration runs of the round in
@@ -3513,16 +3304,14 @@ sections by the arm and the log,
 and are not repeated here.
 Every run's script sits beside its log under `keep/`,
 with `lib.sh`,
-the three stand-ins and the four sentence
-files.
+the three stand-ins and the four sentence files.
 
 Method,
 so a difference can be told from this harness's noise:
 
 - every arm ran in every round,
   and each round started one arm further along the list,
-  so an arm sits at every
-  position;
+  so an arm sits at every position;
 - warm-up rounds ran before the measured ones,
   and the sixth round's typed-path run warms every arm
   (the script of the round in `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/` read
@@ -3531,22 +3320,18 @@ so a difference can be told from this harness's noise:
   so only `null-a` was warmed there);
 - every arm of the sixth round's typed-path run has a twin,
   a second arm running the identical command,
-  and the twin's
-  per-round difference is the floor that arm is quoted against;
+  and the twin's per-round difference is the floor that arm is quoted against;
 - an arm's figure is the median of its per-round difference from its control in the same round,
-  with the range of
-  those differences and the count of positive rounds beside it;
+  with the range of those differences and the count of positive rounds beside it;
 - the typed-path control is `git ls-remote` with the same `ssh`,
   the same options and `SSH_ASKPASS=false`,
   and the typed-path floor is that same command run twice in the same round;
 - the step control is `/usr/bin/true`,
-  and every stand-in arm also pays the `env` exec the control behind its twin
-  pays;
+  and every stand-in arm also pays the `env` exec the control behind its twin pays;
 - the steps run's `adaptive-start` had no twin,
   so K2's step figure is quoted against the other arms' floors,
   and that run sent every arm's standard error to `/dev/null`,
-  so its K2 arm ran the pipe shape and its K arm ran the
-  terminal shape.
+  so its K2 arm ran the pipe shape and its K arm ran the terminal shape.
 
 ### The four effects of a pseudo-terminal on a redirected command
 
@@ -3554,8 +3339,7 @@ Run,
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-2-bytes-and-progress.log`.
 Every arm cloned into `/work/clones/probe`,
 removed before each arm,
-so two arms' transcripts differ only in what the
-option changed;
+so two arms' transcripts differ only in what the option changed;
 every arm ran with `TERM=xterm-256color`.
 
 A refusal,
@@ -3625,8 +3409,7 @@ so no terminal on either side:
   the stand-in with the output processing left on:
   8593 bytes,
   a `Receiving objects` line,
-  a `remote: Counting
-  objects` line,
+  a `remote: Counting objects` line,
   a `remote: Enumerating objects` line,
   210 carriage returns and 107 escape bytes;
 - K with `OPOST` cleared,
@@ -3657,30 +3440,24 @@ with the source that gates each:
   a terminal and `TERM` is not dumb (the assignment `prefix = ANSI_PREFIX DISPLAY_PREFIX` is the two lines after the
   `isatty(2)` test,
   `sideband.c:316` to `:318` at `v2.56.1`),
-  measured as 107 escape bytes in the captured file
-  against none under plain Git or C,
+  measured as 107 escape bytes in the captured file against none under plain Git or C,
   and still present with `--no-progress` and `OPOST` cleared
   (run,
   `keep/run-9-check-without-a-source-and-no-progress.log`,
   arm `n-fail-k-pty-raw-no-progress`:
-  five escape
-  bytes,
+  five escape bytes,
   one `\033[K` and four colour sequences from the rejected-ref and `error:` lines,
-  with the relayed line
-  printed as `\033[Kremote: ...`).
+  with the relayed line printed as `\033[Kremote: ...`).
   So a capture under K gains Git's colour as well as the erase prefix,
   and the same five escapes appear on K's
   terminal arm where C's has none (`keep/run-5-remote-line-under-a-terminal.log`,
-  arms `r-fail-k-pty-terminal` and
-  `r-fail-c-relay-terminal`).
+  arms `r-fail-k-pty-terminal` and `r-fail-c-relay-terminal`).
   The editor's waiting hint is gated the same way (`editor.c:70`) and no clone draws it,
   so that one is source only.
 - every descendant's own answer to `isatty(2)`:
-  a `post-checkout` hook prints `hook-stderr-tty: YES` under K and
-  `no` under plain Git,
+  a `post-checkout` hook prints `hook-stderr-tty: YES` under K and `no` under plain Git,
   C and K2,
-  and a `ProxyCommand` program records `proxy-stderr-tty: YES` under K and `no` under
-  the others.
+  and a `ProxyCommand` program records `proxy-stderr-tty: YES` under K and `no` under the others.
 
 At a terminal (`ptyrun 80 24`):
 
@@ -3695,8 +3472,7 @@ At a terminal (`ptyrun 80 24`):
 Run,
 `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-2-bytes-and-progress.log`.
 A `post-checkout` hook starts `(sleep 5) &` with standard error inherited,
-so a process holds the child's stream after
-the hook exits and after Git ends.
+so a process holds the child's stream after the hook exits and after Git ends.
 A relay that reads until the stream closes takes 5170 ms (C) and 5172 ms (K) for a clone whose child ends in about
 200 ms;
 a relay that ends when the child has exited takes 206 ms (C) and 204 ms (K).
@@ -3729,14 +3505,12 @@ Each claim names its control and its own twin's floor.
   `+0.68 ms`,
   range `-1.40` to `+2.71`,
   18 of 24 (`relay-start` against `env-twin`);
-  its twin is
-  `-0.03 ms`.
+  its twin is `-0.03 ms`.
 - K's pseudo-terminal:
   `+0.85 ms`,
   range `-2.73` to `+2.61`,
   20 of 24 (`pty-start` against `env-twin`);
-  its twin is
-  `-0.06 ms`.
+  its twin is `-0.06 ms`.
 - K2's adaptive choice:
   `+0.74 ms`,
   range `-1.38` to `+2.52`,
@@ -3770,8 +3544,7 @@ Each claim names its control and its own twin's floor.
   24 of 24;
   its twin is `-0.15 ms`.
   The `+8.62 ms` of the revision at `bda96883d5` measured one start,
-  because its fixture short-circuited the
-  second.
+  because its fixture short-circuited the second.
 - `git remote get-url`,
   the query that names the host as the person typed it when they named a remote:
   `+0.85 ms`,
@@ -3786,8 +3559,7 @@ which is the one pair this harness cannot tell apart.
 
 Run,
 `keep/run-10-typed-path-with-every-twin.log`,
-24 rotated rounds of `git ls-remote` of one repository over
-loopback,
+24 rotated rounds of `git ls-remote` of one repository over loopback,
 with a twin for every arm and a warm-up that reaches every arm.
 The control's own median is 195.07 ms and its twin's 200.30 ms.
 
@@ -3823,8 +3595,7 @@ The control's own median is 195.07 ms and its twin's 200.30 ms.
   the only figure this harness resolves.
 
 The other typed-path run,
-whose log is
-`~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-4-typed-path.log`
+whose log is `~/temp/agent/host-key-next-step-design-after-its-gate-review-2026-11-25/keep/run-4-typed-path.log`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -3842,8 +3613,7 @@ and both runs agree on the conclusion.
   meets no question,
   and no typed-path harness here can tell them apart.
 - D costs about `8.4 ms` of work in two starts and one read on every typed network command,
-  which is the only
-  option cost a person would feel on a fast connection.
+  which is the only option cost a person would feel on a fast connection.
 - Every figure is a loopback round trip inside a two-CPU container on this machine.
   A person's network dominates all of them,
   so the numbers say what the wrapper adds,
@@ -3851,11 +3621,9 @@ and both runs agree on the conclusion.
 - The two typed-path runs disagree by a factor the sixth round did not chase:
   the sixth round's floor is `+4.94 ms`
   with a range of `-34.13` to `+35.51` against the other's `+0.11 ms` with `-6.18` to `+7.93`,
-  and the sixth round's
-  absolute medians are about 195 ms against that run's about 127 ms.
+  and the sixth round's absolute medians are about 195 ms against that run's about 127 ms.
   The host was under memory pressure during the sixth round's run,
-  which is normal here and is not an excuse for a
-  claim:
+  which is normal here and is not an excuse for a claim:
   what the sixth round's run supports is that only D is resolved,
   and that is what both runs say.
 - The figures do not transfer to another machine,
@@ -3879,8 +3647,7 @@ and both runs agree on the conclusion.
   (`/etc/apparmor.d/git`,
   read this round:
   `@{bin}/ssh rcx -> &git//ssh`),
-  and that stack refuses the shell a
-  `ProxyCommand` needs:
+  and that stack refuses the shell a `ProxyCommand` needs:
   the two `f-confined-proxycommand` arms of that round failed with `/bin/sh: Permission denied`,
   while the direct arms ended 0 (run,
   that round's `keep/run-1-behaviour.log`).
@@ -3908,12 +3675,10 @@ and both runs agree on the conclusion.
   The `KnownHostsCommand` and `@cert-authority` results are other rounds' and are quoted in D's section.
 - One arm merged the two streams of a command under K2:
   a fast-forward `git pull` into one file,
-  identical to plain
-  Git's byte for byte (`o-merged-plain`,
+  identical to plain Git's byte for byte (`o-merged-plain`,
   `o-merged-k2`).
   That is one command and one order;
-  a stderr line Git writes before a stdout line can still be copied after it by a
-  relay that reads before it writes,
+  a stderr line Git writes before a stdout line can still be copied after it by a relay that reads before it writes,
   and no arm forced that order.
 - No arm measured `ssh-add` with an agent,
   and no arm could measure a locked key's passphrase.
@@ -3945,26 +3710,22 @@ Its findings,
 with the evidence against the ones that did not hold:
 
 1.  B's transcript was not the run's bytes.
-     The round that followed re-ran every B arm with the kept stand-in and
-   printed the bytes.
+     The round that followed re-ran every B arm with the kept stand-in and printed the bytes.
 2.  The owner's self-start rule was not quoted,
     and B and E meet it.
     The rule is quoted under "The rule that forbids the question";
    the owner then answered "Never" for both.
 3.  The rotation was not a rotation and the noise test was empty.
-     The timings were re-run in a balanced Latin
-   square,
+     The timings were re-run in a balanced Latin square,
     and the test became a sign in every round plus a median larger than a same-command twin.
    This round keeps the twin and states the positive count instead of requiring every round.
 4.  The `-G` start count was wrong for the baseline.
      A named `ssh` is started once,
-    a differently named program
-   twice;
+    a differently named program twice;
     E's arm was relabelled and split.
 5.  C2's arm did not show what the text said.
      The revision at `bda96883d5` ran a real check,
-    and this one
-   runs all four shapes of it.
+    and this one runs all four shapes of it.
 6.  The coverage sentence in the B over C pair was wrong in both directions.
      B covers the differing key;
     C also speaks for `BatchMode=yes` and `StrictHostKeyChecking=yes`.
@@ -3974,15 +3735,13 @@ with the evidence against the ones that did not hold:
 8.  J's example named a host J cannot know.
      Its value was rebuilt with a placeholder.
 9.  The selector's supporting claims were partly wrong.
-     The file-name fallback and the bare-word claim were
-   dropped.
+     The file-name fallback and the bare-word claim were dropped.
 10. "Nothing else is needed" for AppArmor was inference,
     and now says so.
 11. The "byte for byte" claim was not measured.
      It was measured then,
     and again in the sixth round for C,
-    K2 and K with
-    its fixes.
+    K2 and K with its fixes.
 12. Stale line numbers.
      Cites are now a heading,
     a symbol,
@@ -3995,8 +3754,7 @@ with the evidence against the ones that did not hold:
 16. A typed LFS push would say the same thing twice.
 17. A container outlived the report of the round that started it.
     It is not the sixth round's,
-    and the sixth round left both it and
-    `typed-network-next-step-probe-2026-11-24` alone,
+    and the sixth round left both it and `typed-network-next-step-probe-2026-11-24` alone,
     because both predate it.
 
 ### The revision at `bda96883d5` (2026-11-25T13:54:27-05:00), merged as `ec0b9e7ea3`
@@ -4037,16 +3795,13 @@ All three are answered in the sections named with them.
 
 ### The revision at `79962f9ccc` (2026-11-25T15:57:22-05:00), merged as `800db64aa1`
 
-The gate review kept at
-`~/temp/agent/gate-review-host-key-next-step-fifth-revision-2026-11-25/keep/review.md`
+The gate review kept at `~/temp/agent/gate-review-host-key-next-step-fifth-revision-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-answered it with nine Medium findings and a list of Low findings.
+what this record uses from it is stated here) answered it with nine Medium findings and a list of Low findings.
 The revision that followed it (`cfbfa7aaf6`,
 2026-11-25T17:20:11-05:00) answered all of them,
-and the git history
-holds that change log.
+and the git history holds that change log.
 Nothing it found reverses K2 first.
 
 ## References
@@ -4074,8 +3829,7 @@ Nothing it found reverses K2 first.
   `host_key_not_known_sentence`,
   `HOST_KEY_NOT_KNOWN_SENTENCE_OPENING`) and `lfs/lfs_upload_explanations.rs` (`explanation_after_failure`).
 - `package/git-policy/cli/src/native/push/push_retry_failure.rs` (`retried_failure_record`).
-- `package/git-policy/cli/src/native/source_guard/no_self_invocation_rules_tests.rs` (the rules and their
-  exceptions),
+- `package/git-policy/cli/src/native/source_guard/no_self_invocation_rules_tests.rs` (the rules and their exceptions),
   `src/native/invocation/real_git.rs` (`own-executable`'s exception).
 - `package/git-policy/cli/Cargo.toml` (`libc` at `:162`,
   `rustix`'s features at `:166`).

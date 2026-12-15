@@ -45,8 +45,7 @@ stored result identities and committed guard-removal failure are retained.
 Native single-job retry now has actual transport evidence:
 attempt two of `xgq2429hqv` downloaded the producer archives,
 then rejected the old fixture's failed assertion.
-The corrected fresh run `1jqm5wjmlj` passed the final consumer at source
-`bf3c4a98b32826c1c16e8755b8775256340fab79`.
+The corrected fresh run `1jqm5wjmlj` passed the final consumer at source `bf3c4a98b32826c1c16e8755b8775256340fab79`.
 The consumer bound each receipt's raw SHA256 to its producer output and passed rejection controls.
 Its full workflow rerun exposed a distinct boundary:
 the download Action returned the first attempt's `allrun` ZIP with current state/default ZIPs,
@@ -59,8 +58,7 @@ The [source trace and controls](../troubleshooting/depot-rerun-artifact-id-order
 establish the selector vulnerability without establishing the backend ID-construction mechanism.
 The failing Action's raw pre-filter response was not captured;
 a visibility race is not excluded as the specific incident mechanism.
-Content-bound names at `46fab80ef500e7d857cdb822085c03f899e266ff`
-passed the first fresh consumer in `w9jdpj5f1l`.
+Content-bound names at `46fab80ef500e7d857cdb822085c03f899e266ff` passed the first fresh consumer in `w9jdpj5f1l`.
 Its real complete workflow rerun passed all current-output and rejection controls,
 with ten distinct API sandbox IDs across the five jobs and two attempts.
 The [public orchestration receipt](../audit/depot-native-orchestration-2026-10-18.evidence.json)
@@ -251,8 +249,7 @@ Administrator enforcement is enabled only for this disposable base.
 At head `0f45cf8730753a3e986d567c27314cb2632ad668`,
 both intentional failure controls completed with failure.
 The merge API rejected the attempt with HTTP `405`:
-`2 of 2 required status checks are failing.`
-At head `4fca286e107bc7cbe54bc004a322e3db748f21ce`,
+`2 of 2 required status checks are failing.` At head `4fca286e107bc7cbe54bc004a322e3db748f21ce`,
 both checks succeeded and GitHub reported `mergeStateStatus=CLEAN`.
 These are gate controls,
 not application test-suite acceptance.
@@ -372,8 +369,7 @@ The matched process control uses harness `44b3303eca52a58806e28a6e8b681be07d43c2
 and application base `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 GitHub Actions run 39107000367 exercised GitHub-hosted Ubuntu and Depot GitHub Ubuntu;
 native run `cpjv1rfqzw` exercised native Depot Ubuntu.
-All observed the deliberately delayed writer complete at about 70 seconds
-despite a 60-second step timeout.
+All observed the deliberately delayed writer complete at about 70 seconds despite a 60-second step timeout.
 The completed-writer positive control passed on every provider.
 The GitHub runners both reported version `2.337.0`.
 These controls retract any attribution of this descendant-process observation to Depot alone.
@@ -384,8 +380,7 @@ The current-source `mvm` campaign is admitted as a separate functional qualifica
 
 - Frozen application base `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`;
   source and dependency inputs are compared before allocation-sensitive work.
-- Ubuntu cloud image SHA-256
-  `04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94`,
+- Ubuntu cloud image SHA-256 `04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94`,
   fetched from the official origin checksum response at `2026-10-18T07:14:59.491Z`.
   A cached search-fetch response held an older image checksum and was rejected for admission.
 - Current package-owned `mvm:run` commands exercise create,
@@ -443,8 +438,7 @@ is read-only,
 and has a documented one-hour lifetime.
 Its value is never in command arguments or committed files.
 It is temporarily stored as `MONO_RESEARCH_SERVICE_PULL_20261018`
-in this repository's GitHub Actions secrets and a native secret variant
-scoped to this repository and research branch.
+in this repository's GitHub Actions secrets and a native secret variant scoped to this repository and research branch.
 Both names were checked for collisions before creation.
 Remove those exact owned credentials after their consumers finish,
 then release the shared image and project for the builder researcher's cleanup.
@@ -464,9 +458,7 @@ and both owned daemon PIDs were observed gone.
 The first fixture did not retain virtiofs daemon logs,
 so it does not establish why that daemon exited.
 
-The existing
-[`depot-vm-runtime-paths.md`](../troubleshooting/depot-vm-runtime-paths.md)
-records a separate,
+The existing [`depot-vm-runtime-paths.md`](../troubleshooting/depot-vm-runtime-paths.md) records a separate,
 previously measured primary-group mismatch and its verified owned-process relaunch.
 The follow-up must record actual process and passwd identities,
 retain daemon logs before cleanup,
@@ -496,8 +488,7 @@ completed the actual current-source VM consumer.
 QMP reported a running guest with KVM enabled and present.
 The guest returned the expected stdout nonce,
 reported the deliberately missing path on stderr with exit status 2,
-and round-tripped 51 bytes with SHA256
-`d769bca01c70c838e1234308623c7fedaf6630250a786758abf8f9090f208047`.
+and round-tripped 51 bytes with SHA256 `d769bca01c70c838e1234308623c7fedaf6630250a786758abf8f9090f208047`.
 Its retained metadata names Ubuntu,
 the `ubuntu` user,
 `/bin/bash`,
@@ -507,14 +498,11 @@ both owned libvirt daemon PIDs were gone,
 and the cleanup error list was empty.
 The group-normalized diagnostic fixture and retained daemon logs distinguish this result
 from the first failed final guest.
-The matched GitHub controls completed in run `39110201120`
-at harness `1438ecde4b643a606e0a75f85067e3d0153e9bb5`.
+The matched GitHub controls completed in run `39110201120` at harness `1438ecde4b643a606e0a75f85067e3d0153e9bb5`.
 Depot's four-CPU GitHub runner passed the complete guest consumer and explicit daemon/domain cleanup.
-Its 51-byte roundtrip SHA256 was
-`9b4c766cc6c5c13b1b4ad52e30fd62ee726026e55e33be9e70cdc3b85fda8165`.
+Its 51-byte roundtrip SHA256 was `9b4c766cc6c5c13b1b4ad52e30fd62ee726026e55e33be9e70cdc3b85fda8165`.
 GitHub-hosted Ubuntu passed the scoped KVM-device permission adjustment,
-then libvirt rejected guest definition with
-`Emulator '/usr/bin/qemu-system-x86_64' does not support virt type 'kvm'`.
+then libvirt rejected guest definition with `Emulator '/usr/bin/qemu-system-x86_64' does not support virt type 'kvm'`.
 That failed consumer also completed explicit daemon/domain cleanup.
 Filesystem access to `/dev/kvm` is not a successful KVM API or guest-start control.
 A raw QEMU/libvirt capability diagnostic was completed in GitHub run `39115506319`,
@@ -523,8 +511,7 @@ After the scoped ACL grant,
 raw q35 KVM passed as UID 1001 and as root,
 with QMP reporting KVM present and enabled.
 TCG positives reported KVM present but disabled.
-The later unprivileged `machine=none` probe failed with
-`Could not access KVM kernel module: Permission denied`,
+The later unprivileged `machine=none` probe failed with `Could not access KVM kernel module: Permission denied`,
 while its root control passed.
 Private libvirt still rejected KVM domain capabilities;
 its TCG capabilities query passed.
@@ -544,8 +531,7 @@ with producer harness `8256d8bb9dd20b8c9b373c2c08b0a73560d93564`.
 The headful private emulator reported Android API 37,
 `x86_64`,
 and 16,384-byte pages.
-The test catalog was derived from frozen application commit
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
+The test catalog was derived from frozen application commit `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 All 16 catalog identities were reported:
 14 passed,
 two failed,

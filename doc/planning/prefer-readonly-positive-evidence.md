@@ -54,8 +54,7 @@ and it emits no error.
 It does not express acceptance of an error on an already-readonly declaration.
 
 The implementation already has a positive-evidence seam.
-In
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/verifier.ts`,
+In `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/verifier.ts`,
 `shouldBeReadonly` is reached only after opaque effects return,
 and only when the parameter is not mutated,
 not retained,
@@ -170,11 +169,9 @@ and five collection messages.
 `opaque-effect-diagnostic.ts` selects the already-readonly wording only after its method and collection variants.
 Changing only `opaqueEffectAlreadyReadonly` would therefore leave six reports on sound-readonly inputs.
 
-The direct control at
-`package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
+The direct control at `package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
 behaved as required.
-The baseline reported both
-`handsReadonlyNamesOnward(handedNames: readonly string[])` and its mutable caller.
+The baseline reported both `handsReadonlyNamesOnward(handedNames: readonly string[])` and its mutable caller.
 The prototype silenced the readonly declaration and retained the general unresolved-effect error on
 `handsMutableNamesOnward(handedNames: string[])`.
 The mutable function's only body statement calls the readonly function,
@@ -207,11 +204,9 @@ and `ownKeys`.
 `new Error('message', { cause })` triggered none of those traps and preserved cause identity.
 These calls can gain a verified intrinsic authority rather than site-specific acceptance.
 
-The local precedent is
-`doc/decision/prefer-readonly-default-library-readers.md`,
+The local precedent is `doc/decision/prefer-readonly-default-library-readers.md`,
 which admits readers under structural gates and hostile-object tests,
-and
-`doc/decision/prefer-readonly-member-channel-authority.md`,
+and `doc/decision/prefer-readonly-member-channel-authority.md`,
 which requires engine probes and positive controls for each channel claim.
 
 ### Serialization and coercion hooks
@@ -235,8 +230,7 @@ The `grade-agreement.ts` finding is a valid example of this uncertainty.
 `String(verdict)` runs inside the branch where `isGradeVerdict(verdict)` returned false,
 so `verdict` remains `unknown` and can be an object carrying conversion hooks.
 An investigation comment initially misread this as the positively narrowed branch;
-[the correction][correction]
-withdraws that claim.
+[the correction][correction] withdraws that claim.
 
 ### Host state
 

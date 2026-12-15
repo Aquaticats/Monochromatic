@@ -28,14 +28,12 @@ as it does on every Rust package here while `cargo dylint` is not installed.
 State at 2026-11-27T21:42:57-05:00,
 read from the steps below and `SPEC.md`:
 steps 1 to 16 are on `main`;
-step 17's cancel command and forced arm are built and the removal command path
-stays cut (`df15f27a7a`,
+step 17's cancel command and forced arm are built and the removal command path stays cut (`df15f27a7a`,
 `64a71a4c9b`,
 and `3ebc78c3dc`,
 which proves the arm's kernel calls in a guest);
 step 18's `doctor` checks are merged unwired;
-step 19's unit texts and its entry are built and its migration is a runbook that
-has not run;
+step 19's unit texts and its entry are built and its migration is a runbook that has not run;
 the checks of steps 20 and 21 are merged and no command reaches them;
 steps 22 and 23 are records of runs.
 `SPEC.md`'s "What this release does not yet do" names each gap,
@@ -82,8 +80,7 @@ Reading the space guard's effective settings and proving backup recovery remain 
   `package/git-policy/cli/mise.toml`.
 
 The three design files are on `main` since `38ed22c5ea`,
-which merged branch `docs/planning-cli-git-zfs-worktree-design-proposal`
-at `0ba9932042` (2026-11-19T16:48:07-05:00).
+which merged branch `docs/planning-cli-git-zfs-worktree-design-proposal` at `0ba9932042` (2026-11-19T16:48:07-05:00).
 Citations name their headings,
 never their lines,
 because the wording round moves lines without changing a decision.
@@ -246,8 +243,7 @@ or says which step must pick it.
   OpenZFS `2.4.4` built from the release tarball inside the guest,
   and their controls name `pahole` and `strace`.
   The design asks for Git `2.56.1` in the guest ("Binding,
- Git and lifecycle")
-  and `pahole` there ("ABI gate and tests"),
+ Git and lifecycle") and `pahole` there ("ABI gate and tests"),
   and says nothing about whether Rust builds inside the guest
   or host-built binaries are pushed to it and run against its libc.
   Step 2's recipe fixes it,
@@ -259,8 +255,7 @@ or says which step must pick it.
   Not picked by the design;
   repo rule `RNQ` owns the tests,
   and the sibling Rust crate `package/jsonc-edit/core-rust` defines the type gate
-  its `mise.toml` runs (`cargo check` plus
-  `cargo clippy --release --all-targets -- -D warnings`).
+  its `mise.toml` runs (`cargo check` plus `cargo clippy --release --all-targets -- -D warnings`).
 - `file-enforcer` for the new crate's manifest and the catalog rows.
   Not picked by the design;
   repo rule `WC2` owns it,
@@ -322,9 +317,7 @@ and each step reuses rather than rewrites them.
   as "Where the design is silent" records.
 - `openat2` with `RESOLVE_BENEATH`,
  `RESOLVE_NO_SYMLINKS`,
- `RESOLVE_NO_XDEV` and
-  `RESOLVE_NO_MAGICLINKS` in
-  `package/git-policy/cli/src/native/subvolume/fs_beneath.rs`,
+ `RESOLVE_NO_XDEV` and `RESOLVE_NO_MAGICLINKS` in `package/git-policy/cli/src/native/subvolume/fs_beneath.rs`,
   which "Descriptor mount and unmount" names as the base of the no-crossing walk.
   Step 4 extends it for attach;
   the final-hop flag difference unmount needs is step 9's.
@@ -440,8 +433,7 @@ which allowed a narrow host install;
 the plan adopts the narrower route,
 the coordinator records it as adopted and open to the owner's veto,
 and a one-tool host install would not have helped anyway:
-`package/mpm-shadow/cli/README.md`'s entry
-"`mpm-shadow install [<tool>...]`" says that with a tool it
+`package/mpm-shadow/cli/README.md`'s entry "`mpm-shadow install [<tool>...]`" says that with a tool it
 "then installs every locked tool that is not at its locked version",
 so naming one tool still converges the whole toolchain.
 
@@ -468,8 +460,7 @@ and run it to install `cargo-fuzz` `0.13.2`,
 the version and route the lock records.
 The container never builds `cargo-fuzz` from source.
 Its row stays in `toolchain.lock.json` for the host install later,
-which still waits for the mpm-shadow change the owner put first on 2026-11-17
-in [handover][]'s new-system section,
+which still waits for the mpm-shadow change the owner put first on 2026-11-17 in [handover][]'s new-system section,
 answering "A:
 mpm-shadow change first (Recommended)".
 
@@ -622,43 +613,33 @@ recorded here because nothing else in the repository carried it:
 
 - Four binary-level controls beside the existing btrfs clone controls:
  a same-dataset add serves rung 2,
- asserting
-  `clones served` and FIEMAP-shared extents as `binary_worktree_clone_tests.rs` does;
- a destination on the second
-  dataset is refused and Git fills the worktree;
+ asserting `clones served` and FIEMAP-shared extents as `binary_worktree_clone_tests.rs` does;
+ a destination on the second dataset is refused and Git fills the worktree;
  a slot a mounted clone occupies is refused;
- a mounted clone used as
-  the source of a checkout-dataset slot is refused.
+ a mounted clone used as the source of a checkout-dataset slot is refused.
 - Two arms on data keys:
  a same-key cross-dataset `copy_file_range` that shares blocks must not qualify,
- and a
-  different-key pair likewise,
+ and a different-key pair likewise,
  since the domain decision never reads the keys.
 - A pool with block cloning enabled,
  and a second arm with it off,
  to prove the rung ends in Git's checkout rather
   than a copy of the bytes.
 - A `ZFS` gate helper beside `on_btrfs_or_acknowledged` for `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`,
- or a guest run with
-  no acknowledgement,
+ or a guest run with no acknowledgement,
  so `zfs_a_real_mount_answers_with_its_kind` is a real control there.
 
 The FIEMAP reading the first bullet asks for has no ZFS form:
-a guest ZFS file answers `FIEMAP`
-with no physical extent (`filefrag` reports `FIBMAP/FIEMAP unsupported`),
-so the arm asserts the pool's own
-`bcloneused` and `bclonesaved` after `zpool sync` instead,
+a guest ZFS file answers `FIEMAP` with no physical extent (`filefrag` reports `FIBMAP/FIEMAP unsupported`),
+so the arm asserts the pool's own `bcloneused` and `bclonesaved` after `zpool sync` instead,
 and its same-dataset reflink,
-its copies and its counter
-readings are in `doc/troubleshooting/zfs-readings-a-clone-arm-cannot-take.md`.
+its copies and its counter readings are in `doc/troubleshooting/zfs-readings-a-clone-arm-cannot-take.md`.
 
 The host half is measured against a release build of `main` on this ZFS host,
-in throwaway repositories of this
-repository's 24,313 tracked files,
+in throwaway repositories of this repository's 24,313 tracked files,
 the arms interleaved and alternating:
 a clean source with its data written out took 0.51 to 1.57 times as long as Git's own checkout,
-median 0.69 over
-twenty-three interleaved rounds in five runs,
+median 0.69 over twenty-three interleaved rounds in five runs,
 once the clones ran in slices,
 where one thread took 1.76 to 2.23 times as long.
 A source with uncommitted changes paid the source checks and then ended in Git's own checkout:
@@ -689,79 +670,63 @@ which builds the wrapper's tests inside the guest and runs them one at a time:
  so it covers `clone_in_slices`,
  the per-slice stat merge,
  the single index install and the created order on this ZFS host and in the gate image,
- where the btrfs
-  controls print `BTRFS CONTROL NOT RUN`:
+ where the btrfs controls print `BTRFS CONTROL NOT RUN`:
   forty empty tracked files in three forced slices,
- the created entries in the
-  index's order,
+ the created entries in the index's order,
  and a clean first `git status`;
  reversing the slice answers fails it with the two orders shown.
 - The seven controls pass:
   a same-dataset add is served by clones (the diagnostic log's `clones served` line,
- `bcloneused` and `bclonesaved`
-  both grown);
+ `bcloneused` and `bclonesaved` both grown);
   a destination on the second dataset,
  a slot a mounted clone occupies and a mounted clone used as the source are each
   refused with the two dataset names in the refusal and Git fills the worktree;
   the same-key and the different-key pair are each refused,
  and the copy between them is measured;
   and with `zfs_bclone_enabled` written to 0 the clone rung ends in Git's checkout,
- with no cloned block counted and
-  pool space spent.
+ with no cloned block counted and pool space spent.
 - What one clean same-dataset add saves on disk,
  against Git's checkout of the same tree,
  on the arm's pool:
   the tree was this crate's own `src`,
  2,456 files and 34,719,432 bytes;
- two alternating rounds measured Git's
-  checkout at 29,997,056 pool bytes and the clone rung at 7,017,984,
+ two alternating rounds measured Git's checkout at 29,997,056 pool bytes and the clone rung at 7,017,984,
  so the add saved about 22.98 MB (22,979,072 bytes),
- with the pool
-  reporting `bcloneused` 11,663,872,
+ with the pool reporting `bcloneused` 11,663,872,
  `bclonesaved` 23,327,744 and `bcloneratio` 3.00x.
- The method and every reading
-  are in that README section.
+ The method and every reading are in that README section.
 - The design proposal's "Rung 3" premise that a same-key cross-dataset `copy_file_range` shares blocks did not
   reproduce in this guest:
  same key and different key,
  fresh or pre-sized destination,
- the pool counted no cloned
-  block,
+ the pool counted no cloned block,
  while a same-dataset copy of the same file counted its blocks.
- The arms therefore assert the refusal and
-  record the copy's reading;
+ The arms therefore assert the refusal and record the copy's reading;
  `doc/troubleshooting/zfs-readings-a-clone-arm-cannot-take.md` has the probes.
 - H1 gate 7,
  with `kernel.apparmor_restrict_unprivileged_userns` at 0 inside the guest and the log saying so:
   the permitted host mount of the clone is the control;
- a confined user namespace is refused the same clone with no
-  flags and with `-o ro`,
+ a confined user namespace is refused the same clone with no flags and with `-o ro`,
  `-o rw`,
  `-o zfsutil` and `-o ro,zfsutil`,
  each with `unable to open the dataset`,
- although
-  the release tree the guest built declares `FS_USERNS_MOUNT`;
+ although the release tree the guest built declares `FS_USERNS_MOUNT`;
   of the four late-mount arms a consumer already running saw the later clone with a shared checkout and not with a
   private one,
  and saw it under the read-only parent bind too when the checkout was shared,
- so that bind hides a
-  later mount only under private propagation,
+ so that bind hides a later mount only under private propagation,
  where the proposal's "can hide" holds alone;
   and rung 2 served an add inside that confined consumer,
  with the pool counting 512 cloned bytes over it.
 
 Each control was shown red first on the committed code with a one-hunk patch:
-the ZFS clone domain refusing every
-pair (the same-dataset control fails),
-and accepting every pair (both data-key arms and the three dataset refusals
-fail with "the add was not refused"),
-an occupied destination ignored when the clone target is chosen (the
-mounted-clone slot control fails),
+the ZFS clone domain refusing every pair (the same-dataset control fails),
+and accepting every pair (both data-key arms and the three dataset refusals fail with "the add was not refused"),
+an occupied destination ignored when the clone target is chosen (the mounted-clone slot control fails),
 and a refused `FICLONE` reported as a clone (the block-cloning-off arm fails).
 The gate 7 arms carry their own control,
 the permitted host mount,
-and no patch of ours can make the kernel refuse
-it.
+and no patch of ours can make the kernel refuse it.
 
 #### Open items
 
@@ -891,8 +856,7 @@ It also reads and rechecks the slot identity store,
 at this path:
 `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities`,
 records the `.claude/worktrees` parent identity the attach compares against,
-and takes and records the administrator adoption decision
-its `adopt-worktree-parent` checks decide.
+and takes and records the administrator adoption decision its `adopt-worktree-parent` checks decide.
 The setup run that writes the parent record is step 19's install and boot unit;
 the mode that runs the decision is step 5's dispatch.
 The attach code extends the walk `fs_beneath.rs` already implements.
@@ -974,14 +938,11 @@ its host half needs no other step.
 
 The owner answered "One program only,
 ever" on 2026-11-23,
-so this step no
-longer adds a second executable:
+so this step no longer adds a second executable:
 the root modes are modes of `monochromatic-git-policy-cli`,
-and the release
-holds one `[[bin]]`
+and the release holds one `[[bin]]`
 (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`;
-how the modes are reached is
-`doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`).
+how the modes are reached is `doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md`).
 What it builds:
 the mode dispatch for the default sweep,
 `boot-reconcile`,
@@ -992,26 +953,21 @@ the mode dispatch for the default sweep,
 `record-checkout` and `mount-path-descendant`;
 one root-owned regular file,
 `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`,
-whose ZED entry `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets`
-is a link to it;
-the words `monochromatic-git-policy-cli zfs-root <mode>` that select a mode on
-any file;
+whose ZED entry `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` is a link to it;
+the words `monochromatic-git-policy-cli zfs-root <mode>` that select a mode on any file;
 and the wrapper's path dependency on the binding.
 The default invocation the zedlet makes,
 with no argument,
 runs the sweep;
 the plan's suggestion is in "Where the design is silent".
 Its modes refuse until the step that implements each one lands.
-The release lists this step changed when it added a second executable are
-undone the same way they were made:
+The release lists this step changed when it added a second executable are undone the same way they were made:
 the source guard's one-executable test,
 `bin/native-release-bins.unit.test.ts`,
 the binstall table in [cli-cargo][],
-the wrapper's `checkBins` row in
-`package/crate-release/cli/releasable-crates.json`,
+the wrapper's `checkBins` row in `package/crate-release/cli/releasable-crates.json`,
 the lock's `bins` row in `toolchain.lock.json` (through the tool,
-never by
-hand),
+never by hand),
 the install task and the README's install text.
 
 #### Design sections
@@ -1030,11 +986,9 @@ Both are written.
 
 #### Acceptance tests
 
-"Verify the release wrapper starts without OpenZFS and has no CDDL dependency"
-(first bullet under "Binding,
+"Verify the release wrapper starts without OpenZFS and has no CDDL dependency" (first bullet under "Binding,
 Git and lifecycle").
-The end-to-end arm of
-"Test parent adoption after recreation or rollback,
+The end-to-end arm of "Test parent adoption after recreation or rollback,
 and refuse it with a link,
 boundary,
 ACL mismatch
@@ -1117,8 +1071,7 @@ The BTF comparison runs against the guest's `/sys/kernel/btf/zfs`.
 
 #### Open items
 
-The probe's guest arms are built and run in
-`package/git-policy/cli/e2e/start-probe-guest.ts`:
+The probe's guest arms are built and run in `package/git-policy/cli/e2e/start-probe-guest.ts`:
 M1's attach,
 its held-source `EBUSY` control,
 its unloaded-key `EACCES` control and its read-only against read-write control;
@@ -1225,8 +1178,7 @@ which steps 10,
 14,
 18,
 19 and 22 build ("What builds it").
-Step 22 measures the sweep cost and sets the rule's numbers before any shipped
-bound.
+Step 22 measures the sweep cost and sets the rule's numbers before any shipped bound.
 
 #### Depends on
 
@@ -1249,8 +1201,7 @@ take the slot's claim,
 read the clone's identity and intent again under it,
 recognise a mount of this clone that already stands at the slot,
 claim this boot's first attach,
-check the slot's Git pointer and record its first-observation identity before
-attach,
+check the slot's Git pointer and record its first-observation identity before attach,
 attach through step 4,
 record the first attach's outcome,
 answer the request with its receipt
@@ -1261,8 +1212,7 @@ publish the readiness,
 and refuse malformed intent before any filesystem operation on its behalf.
 A standing clone whose `done` receipt already holds the answer this request
 would file is answered without writing it again,
-and the source of the one mount at a slot is asked of the kernel by that
-mount's unique number,
+and the source of the one mount at a slot is asked of the kernel by that mount's unique number,
 because a rename of a mounted `legacy` dataset moves it with no mount event.
 A clone's origin is a snapshot of the checkout dataset the configuration names,
 under the `git-worktree-clone-origin-` prefix the design's add route gives it,
@@ -1273,8 +1223,7 @@ item 3 of "Requests,
 results and ordering").
 The two dataset names come from the root-owned configuration,
 and a file holding neither is read through the design's own names,
-`monochromatic-git-checkout` and its sibling
-`monochromatic-git-worktree-clone-datasets`
+`monochromatic-git-checkout` and its sibling `monochromatic-git-worktree-clone-datasets`
 (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 "The datasets the sweep acts on");
 step 19's setup writes them.
@@ -1302,8 +1251,7 @@ The project adopted one deviation with its veto open
 a `running` record is published before the sweep as well,
 so a crash mid-sweep leaves a state `doctor` can show,
 while the design's sentence names only the publish after the reconciliation.
-The mode is this step's because it is the work the sweep does without a
-request;
+The mode is this step's because it is the work the sweep does without a request;
 step 6 built the gate it calls and step 19 only installs the unit around it.
 The start time gate is step 6's,
 and the dispatch runs it before any mode that makes a request,
@@ -1316,14 +1264,12 @@ from the review at
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 "Step 8's text against the design".)
-The sentences this note replaces said the mode's checks ran "all before any
-sweep",
+The sentences this note replaces said the mode's checks ran "all before any sweep",
 which read as the intent reconciliation coming before the sweep;
 in the accepted designs the reconciliation is the sweep,
 so the order is now stated as the design states it,
 and "Boot and shutdown unit" joins the design sections below.
-The assignment of the mode to this step was made by an agent rather than by the
-owner and is open to the owner's veto;
+The assignment of the mode to this step was made by an agent rather than by the owner and is open to the owner's veto;
 if it is dropped,
 the mode moves with the readiness publish to the step the owner names.
 
@@ -1358,8 +1304,7 @@ OpenZFS `zfs-2.4.4`).
 A row inside the clone container is never the checkout.
 The design puts the checkout dataset and the container beside each other,
 and its delegation gives the account `create` on the container alone,
-so an account can make a dataset there whose last name component is
-`monochromatic-git-checkout`.
+so an account can make a dataset there whose last name component is `monochromatic-git-checkout`.
 A guest run of 2026-11-22 did exactly that under the design's grants
 (`git-policy-cli-delegation`:
 `zfs clone <checkout>@account-origin <container>/monochromatic-git-checkout`
@@ -1375,8 +1320,7 @@ section "Four further answers on the look-up with no configuration file"
 (`doc/decision/cli-git-zfs-step-8-sweep-choices.md`):
 "A:
 the container this run uses (Recommended)":
-"Ignore a dataset mounted directly inside whichever clone container this run
-uses:
+"Ignore a dataset mounted directly inside whichever clone container this run uses:
 the designed one,
 or the one root's file names."
 So the container the rule knows is `cloneMounts.parent` when the file names it,
@@ -1492,8 +1436,7 @@ adds a row the discovery ignores by the rule above,
 so it makes neither a second instance nor the only one.
 A row inside a container of another name that this run does not use still counts,
 which follows from the answer:
-the record's two stated costs are one more key read by the probe and a little
-more code,
+the record's two stated costs are one more key read by the probe and a little more code,
 and it lists "any clone anywhere" and "no exception" as not chosen.
 
 #### Design sections
@@ -1524,20 +1467,16 @@ The handler's own refusals from "Repeat [VM item 2] with the handler and account
 Items 1 and 5 repeated with the handler attached through a real sweep.
 Runs in the throwaway guest.
 The sweep's cost against `main`,
-interleaved in one guest with an identical-binary control and a one-child
-control beside every many-child sweep,
+interleaved in one guest with an identical-binary control and a one-child control beside every many-child sweep,
 at 8,
 64 and 1,024 clones:
 a steady sweep over standing mounts is 0.34 of `main`'s time at 1,024 clones
 (0.19 to 0.42,
 control 0.65 to 1.65) and 0.36 in the run kept beside it,
 and indistinguishable from `main` at 8 and 64 clones;
-cold sweeps that attach every clone are 0.97 to 1.03 of `main` across three
-interleaved passes;
-and a sweep whose mount table changes before every answer stays inside the
-identical-binary spread.
-The figures and their raw lines are
-`perf/sweep-cost-2026-11-23-statmount-interleaved.json`.
+cold sweeps that attach every clone are 0.97 to 1.03 of `main` across three interleaved passes;
+and a sweep whose mount table changes before every answer stays inside the identical-binary spread.
+The figures and their raw lines are `perf/sweep-cost-2026-11-23-statmount-interleaved.json`.
 
 #### Open items
 
@@ -1555,8 +1494,7 @@ the receipt rule that a refusal files no receipt but an unavailable key's,
 the holder reading the intent again after it releases the claim,
 and the `first-attach` writer and its call,
 which this step now builds in the claim order the start-probe design states.
-The 4096-child bound is measured in the guest and its numbers sit beside the
-constant
+The 4096-child bound is measured in the guest and its numbers sit beside the constant
 (`src/native/worktree_clone_mount_handler/sweep_dataset_reader.rs`),
 which is the project's veto-open adoption of the measurement.
 The per-slot claim's directory proof stays path-based because `take_claim` is
@@ -1598,8 +1536,7 @@ the staging folder's creation,
 its private bind and the wrapper's cleanup of it;
 staged state tracked across interruption;
 and the checked reattach of "Busy unmount after a staging move".
-It also builds the root handler's all-namespace holder scan
-of "Mounts held by other namespaces":
+It also builds the root handler's all-namespace holder scan of "Mounts held by other namespaces":
 group live tasks by `/proc/<pid>/ns/mnt`,
 scan the matching `mountinfo` for each distinct namespace and its ZFS filesystem and exact dataset source,
 exclude new managed attaches with the standing `unmount` intent,
@@ -1611,12 +1548,10 @@ and step 18 reports its holders.
 (Amended 2026-11-22 by an agent,
 in a round of its own;
 this note is unapproved and non-final.)
-That round built this step's all-namespace holder scan and nothing else of
-step 9:
+That round built this step's all-namespace holder scan and nothing else of step 9:
 
 - the scan,
-  its bounds and its result are
-  `package/git-policy/cli/src/native/clone_holder_scan/`;
+  its bounds and its result are `package/git-policy/cli/src/native/clone_holder_scan/`;
 - the thread grouping,
   the one mount table per distinct namespace and the exact ZFS source match are
   `package/git-policy/cli/src/native/mount_namespace_scan/`,
@@ -1630,24 +1565,18 @@ step 9:
   declared and documented as the other modes are;
 - `SPEC.md` states what the scan promises and what it cannot,
   under "The all-namespace holder scan of a ZFS worktree clone";
-- the guest arms are
-  `package/git-policy/cli/src/native/binary/binary_zfs_holder_scan_guest_tests.rs`
-  and one entry of
-  `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`,
-  and what they measured sits in
-  `package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`.
+- the guest arms are `package/git-policy/cli/src/native/binary/binary_zfs_holder_scan_guest_tests.rs`
+  and one entry of `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`,
+  and what they measured sits in `package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md`.
 
-The other half of this step was another round's on
-`feat/git-policy-cli-zfs-step-9-unmount-staging-and-reattach`,
+The other half of this step was another round's on `feat/git-policy-cli-zfs-step-9-unmount-staging-and-reattach`,
 and it is merged into `main` (`534000d680`) with this half (`cf5c7ddb8d`):
 the unmount from a fresh process,
 the staging folder and the reattach,
-which add their own files under
-`package/git-policy/cli/src/native/worktree_clone_mount_handler/` and own the
+which add their own files under `package/git-policy/cli/src/native/worktree_clone_mount_handler/` and own the
 `shutdown-unmount` mode this build still refuses.
 Neither round's files stood in the other's way:
-this round added `holder_scan_mode.rs` and the handler folder's two `uses/`
-links,
+this round added `holder_scan_mode.rs` and the handler folder's two `uses/` links,
 and changed the mode grammar by adding one word and two options,
 and the merge kept both guest modules and both arms in the guest driver.
 
@@ -1663,10 +1592,8 @@ What the steps that read this result will find:
   or the `holder-scan` mode where a process boundary is what it needs,
   before each snapshot-destroy request and before the head destroy,
   and reads `holders`,
-  `incomplete` and `is_clear` after `accept` has matched the GUID and the
-  nonce it asked under;
-  a result for another dataset or another scan is refused before anything it
-  holds is read,
+  `incomplete` and `is_clear` after `accept` has matched the GUID and the nonce it asked under;
+  a result for another dataset or another scan is refused before anything it holds is read,
   and an incomplete read is reported rather than read as a clear namespace;
 - step 17 carries the result's text to the wrapper,
   which reads it back with `parse_holder_scan` key by key,
@@ -1674,8 +1601,7 @@ What the steps that read this result will find:
   (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`):
   "before each destroy,
   the wrapper asks root for a fresh scan and prints" the holders it names,
-  so that step builds the carrier and the wrapper's refusal and this round
-  built neither;
+  so that step builds the carrier and the wrapper's refusal and this round built neither;
 - this round built no receipt and no recording;
 - step 18 reads `holders` and each holder's mounts,
   which name the kernel's namespace identity,
@@ -1684,16 +1610,14 @@ What the steps that read this result will find:
   and `doctor` names them from those fields.
 
 The residual the destroy-anyway decision accepts is recorded in `SPEC.md`,
-and the guest arm that pins a namespace with a handle and no task shows the
-scan reporting no holder for it,
+and the guest arm that pins a namespace with a handle and no task shows the scan reporting no holder for it,
 which is the limit rather than a bug.
 
 (Amended 2026-11-23 by an agent,
 in the fix round that answers the integration pass's findings;
 this note is unapproved and non-final.)
 
-The round of 2026-11-22 built the scan with two rules the project then
-corrected,
+The round of 2026-11-22 built the scan with two rules the project then corrected,
 and this round changed all three of the parts the pass found wrong:
 
 - the scan sets nothing aside.
@@ -1703,8 +1627,7 @@ and this round changed all three of the parts the pass found wrong:
   under every intent.
   The project chose "no set-aside" on 2026-11-23
   (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`),
-  and the staging design's "the removal refuses because that mount is
-  present" now holds;
+  and the staging design's "the removal refuses because that mount is present" now holds;
 - the scan reads every thread and every root.
   It groups by `/proc/<pid>/task/<tid>/ns/mnt`,
   reads each thread's `root`,
@@ -1712,27 +1635,22 @@ and this round changed all three of the parts the pass found wrong:
   and reports a namespace whose threads disagree about their root,
   none of them at the reader's,
   as an incomplete read.
-  A thread whose namespace link it may not read is an incomplete read naming
-  the thread and the errno,
+  A thread whose namespace link it may not read is an incomplete read naming the thread and the errno,
   never a silent skip;
 - every scan answers under a nonce of its own,
-  which the caller may name with `--nonce` and which is never the clone's
-  request nonce,
+  which the caller may name with `--nonce` and which is never the clone's request nonce,
   because the wrapper asks for a fresh scan before each destroy.
 
-The paragraph above still says the scan "excludes new managed attaches with the
-standing `unmount` intent".
+The paragraph above still says the scan "excludes new managed attaches with the standing `unmount` intent".
 This note replaces that sentence,
 as the decision record reads it:
 the exclusion is the attaching sweep's refusal under the intent,
 and the scan names every holder it can read.
 
-The wrapper's carrying of root's finding and its refusal that names the holders
-are plan steps 16 and 17's and unbuilt;
+The wrapper's carrying of root's finding and its refusal that names the holders are plan steps 16 and 17's and unbuilt;
 this step's mode only prints the answer where the other modes print theirs.
 The guest arms this round adds are the same files as before,
-with an arm for each of the four holders the pass found missed and one for the
-scan under a standing `unmount` intent.
+with an arm for each of the four holders the pass found missed and one for the scan under a standing `unmount` intent.
 
 #### Design sections
 
@@ -1761,11 +1679,9 @@ and that `doctor` names the holders;
 release them and show normal removal",
 "Exercise task churn,
 incomplete scans,
-divergent process roots and pinned
-namespaces without live members;
+divergent process roots and pinned namespaces without live members;
 bound and document what the deployment can exclude,
-and record how the run
-reports the residual the destroy-anyway decision accepts".
+and record how the run reports the residual the destroy-anyway decision accepts".
 The same bullet's removal half is step 16's.
 "The wrapper's staging cleanup" under "Decided behaviours with no test yet".
 
@@ -1785,12 +1701,10 @@ and on the build that ships it,
 which also owes the interface that unmounts a staged mount from the held descriptor.
 Steps 14,
 16 and 17 wait on that build as well.
-The holder scan half of this step is built by the round of 2026-11-22 and its
-notes above say what remains open in it:
+The holder scan half of this step is built by the round of 2026-11-22 and its notes above say what remains open in it:
 the scan answers one dataset's holders across mount namespaces,
 and the unmount,
-the staging folder and the reattach this step also owns are built and merged
-with it (`534000d680` and `cf5c7ddb8d`).
+the staging folder and the reattach this step also owns are built and merged with it (`534000d680` and `cf5c7ddb8d`).
 Open item 3's receiving path,
 how root's finding reaches the unprivileged wrapper,
 lands in step 17;
@@ -1804,10 +1718,8 @@ Steps 2,
 
 #### Notes of the first build, 2026-11-22
 
-The unmount half is built in
-`package/git-policy/cli/src/native/worktree_clone_unmount/`,
-reached from one dispatch arm in
-`sweep_one_clone_answers.rs`.
+The unmount half is built in `package/git-policy/cli/src/native/worktree_clone_unmount/`,
+reached from one dispatch arm in `sweep_one_clone_answers.rs`.
 It holds the per-removal staging name and record,
 the `user-cache` pin,
 the identity comparisons and the turn that binds,
@@ -1817,8 +1729,7 @@ the checked reattach,
 the later sweep from the record's handle,
 the staging claim and the wrapper's `rmdir`-only cleanup.
 The interface steps 14,
-16 and 17 call is
-`staged_unmount::unmount_the_staged_mount` for a held descriptor and
+16 and 17 call is `staged_unmount::unmount_the_staged_mount` for a held descriptor and
 `staged_unmount::finish_a_staged_unmount` for a fresh process.
 Step 16 will find the retained clone and bind named by the turn's `cancelled` receipt,
 and it must still mount the all-namespace holder scan before its snapshot requests.
@@ -1839,13 +1750,10 @@ but the record,
 each ending `unmounted` with its `done` receipt and no row at the slot.
 The file handle round trip is a guest arm too:
 one process writes the record,
-a second
-reopens the folder from it.
+a second reopens the folder from it.
 The acceptance round of 2026-11-23 gave a stopped unmount its own answer:
-a `cancelled`
-receipt,
-with the clone's mount fields when it is back at its slot and the bind's state in
-the failed step.
+a `cancelled` receipt,
+with the clone's mount fields when it is back at its slot and the bind's state in the failed step.
 
 Guest arms run on the design's dataset layout in a throwaway guest on 2026-11-22:
 the plain unmount by a handler that did not attach,
@@ -1855,8 +1763,7 @@ a holder's `EBUSY` and the checked reattach back to the slot,
 the same clone's unmount after the holder ended,
 and two removals at once.
 The arm's output is in the round's keep folder.
-The all-namespace holder scan this step also owns is built and merged into
-`main` with it (`cf5c7ddb8d`),
+The all-namespace holder scan this step also owns is built and merged into `main` with it (`cf5c7ddb8d`),
 and its own note above says what it answers and what it leaves to steps 16 to
 18.
 Still owed by this step:
@@ -1866,8 +1773,7 @@ the repeat of VM items 3,
 4 and 15,
 and M1's stacking arms and M3 to M9 stay owed;
 the unmount's own deadline is unsized here and remains step 22's.
-The `user-cache` pin is read from
-`/var/lib/monochromatic-git-policy-cli/user-cache-pin`,
+The `user-cache` pin is read from `/var/lib/monochromatic-git-policy-cli/user-cache-pin`,
 which step 19's setup must write before the first removal binds.
 
 ### Step 10: The add route from registration to verified fill
@@ -1911,12 +1817,10 @@ Three of the owner's answers of 2026-11-24 add work to this step
   serves only the checkout that record names,
   and refuses a dataset swapped in under the same name,
   which makes the record's path and dataset the pair the gate judges,
-  so the own-root comparison the section
-  "The checkout path must be its dataset's own mount point" of
+  so the own-root comparison the section "The checkout path must be its dataset's own mount point" of
   `doc/planning/cli-git-zfs-step-10-open-choices.md` describes belongs here;
 - choice 2's answer 2C,
-  the preflight reads a standing removal plan's head word and whether a child
-  of the container still carries the clone,
+  the preflight reads a standing removal plan's head word and whether a child of the container still carries the clone,
   and prints the one command that pair allows;
 - choice 3's answer 3C,
   the grant judgement splits,
@@ -1946,8 +1850,7 @@ A new section under `## Lifecycle` (suggested heading,
 #### Acceptance tests
 
 The second bullet under "Binding,
-Git and lifecycle" asks to drive the full register-first add at exactly
-`.claude/worktrees/<name>`,
+Git and lifecycle" asks to drive the full register-first add at exactly `.claude/worktrees/<name>`,
 with descriptor mounting and account-owned slots,
 and to repeat [VM item 1] on Git `2.56.1`.
 "Kill add at the interruption points in item 7 of the nested-clone research,
@@ -2064,8 +1967,7 @@ which a later round measures before anything merges
 (`doc/decision/cli-git-fence-size-read-keeps-git-ls-tree.md`).
 On 2026-11-21 the project answered a second cost the fence's closure check measured:
 an add at a commit whose tree differs from the source in a path the fence hands to Git
-(a converting path or any LFS path)
-copies the files,
+(a converting path or any LFS path) copies the files,
 then falls back to Git's checkout,
 and took 508 ms against `main`'s 378 ms on a 10,002-file fixture
 (identical-binary control 497 ms),
@@ -2125,8 +2027,7 @@ the six permissions step 10 refuses on become eight,
 and the group table step 10 keeps is rewritten here.
 State of 2026-11-25:
 the build kept the failure path's destroy out,
-so the add's own steps still use the six and the table still refuses six and
-warns on the three a removal uses
+so the add's own steps still use the six and the table still refuses six and warns on the three a removal uses
 (`package/git-policy/cli/src/native/worktree_clone_add_route/add_grants.rs`);
 the settle a failed add hands over to is step 14's,
 which is the step that lands the move,
@@ -2137,8 +2038,7 @@ Settled by issue 6462 on 2026-11-25
 the add's clone sends no property and inherits the container's `mountpoint=legacy`,
 the preflight refuses a container whose `mountpoint` is not `legacy` or whose `canmount`,
 `setuid` or `devices` is on before any write,
-and the add reports a clone that does not read `legacy` inherited from the container after
-the clone request,
+and the add reports a clone that does not read `legacy` inherited from the container after the clone request,
 destroying nothing.
 
 #### Design sections
@@ -2335,8 +2235,7 @@ That round built the order's per-slot claim,
 which the origin cleanup design's list names as its steps 1 and 14
 (`doc/planning/cli-git-zfs-origin-cleanup-record-design.md`,
 "The removal's one order of writes and removals"):
-the slot's claim is taken before the entry reads a record and released after the plan is
-proved gone,
+the slot's claim is taken before the entry reads a record and released after the plan is proved gone,
 so a second removal of the slot,
 and an add of it,
 take the same claim file and are refused while the first command holds it.
@@ -2409,8 +2308,7 @@ and the origin is not marked for deferred destroy.
 What each refusal prints,
 and whether a refusal keeps the removal record.
 The project placed the check before the first snapshot delete on 2026-11-19,
-answering "Also check first (Recommended)"
-("Clone removal identity protection"),
+answering "Also check first (Recommended)" ("Clone removal identity protection"),
 so this step lands ahead of step 16 and no shipped build reaches the snapshot delete without it.
 
 #### Design sections
@@ -2501,8 +2399,7 @@ its requirement that an ordinary authorized removal destroy the verified clone a
 and print the loss in the same invocation,
 the split or replan control,
 and the declared same-account residual,
-including "verify absence of the lineage-changing grants for
-delegated destruction".
+including "verify absence of the lineage-changing grants for delegated destruction".
 The arm whose passing bookmark "lets the removal finish" from the same bullet;
 its refusal arms are step 14's.
 "a verified unpromoted clone with manual and sanoid snapshots as the removal control" from the same bullet.
@@ -2655,13 +2552,11 @@ and a leftover affects no reader,
 because no reader reads a staging name.
 It reports the `snapdir` of the checkout dataset and of the clone container,
 each where it is not `disabled`,
-with the command that sets it and the sentence that the container's value is
-what the clones inherit,
+with the command that sets it and the sentence that the container's value is what the clones inherit,
 which is the reporting half of the project's answer of 2026-11-23,
 recorded in `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
 in the section that answers what hiding snapshot directories comes to.
-It says of a module older than OpenZFS 2.3.0 that the value cannot be set
-there at all.
+It says of a module older than OpenZFS 2.3.0 that the value cannot be set there at all.
 The route can read the setting:
 its own dataset-stats request carries `snapdir` whenever it is set,
 locally or inherited,
@@ -2669,20 +2564,16 @@ and omits it only at the default,
 which is a value that is not `disabled` either,
 so an absent value is reported as the default `hidden`.
 It prints the concrete root-once and setup commands without running them,
-and reports the deferred-origin check through the `clone-origin` line step 15
-built,
+and reports the deferred-origin check through the `clone-origin` line step 15 built,
 the same line that answers whether a marked origin is refused.
 (Amended 2026-11-25 by an agent,
 in a round of its own;
 this note is unapproved and non-final.)
-The sentence here said this step "reports the deferred-origin check as not yet
-designed until step 15 lands",
+The sentence here said this step "reports the deferred-origin check as not yet designed until step 15 lands",
 and step 15 is on `main` (merged 2026-11-25).
-That round also built the managed Git lock's line and nothing else of this
-step:
+That round also built the managed Git lock's line and nothing else of this step:
 `health::doctor_zfs_route::managed_lock_checks` answers each of step 13's
-states with the sentence `worktree_clone_managed_lock::lock_state_words`
-already writes,
+states with the sentence `worktree_clone_managed_lock::lock_state_words` already writes,
 its guest arm shows a real slot's verified,
 lost and person-written locks,
 and `doctor` itself reaches none of them until this step is wired.
@@ -2781,12 +2672,9 @@ which is the project's third answer of 2026-11-22
 as it was answered on 2026-11-23 in that section's "What hiding comes to,
 answered 2026-11-23",
 quoted:
-"Step 19's setup sets `snapdir=disabled` on the checkout and on the clone
-container (clones inherit it);
-step 18's `doctor` reports either one where it isn't disabled (the route can
-read the setting);
-setup says so plainly where the ZFS module is older than 2.3.0 and refuses the
-value."
+"Step 19's setup sets `snapdir=disabled` on the checkout and on the clone container (clones inherit it);
+step 18's `doctor` reports either one where it isn't disabled (the route can read the setting);
+setup says so plainly where the ZFS module is older than 2.3.0 and refuses the value."
 So the setup runs `zfs set snapdir=disabled` on the checkout dataset,
 and again on the clone container so every clone inherits it,
 before the account's next mount of either,
@@ -2804,15 +2692,13 @@ and the setup's own run comes before the account's sessions.
 The facts,
 from OpenZFS `zfs-2.4.4` and the guest arms of this route's drivers:
 `visible` lists the directory,
-and `visible` and `hidden` both let an account enter a snapshot's directory by
-name,
+and `visible` and `hidden` both let an account enter a snapshot's directory by name,
 which makes the kernel mount that snapshot as root and adds a row;
 `hidden` is the default and only leaves the directory out of listings;
 `disabled` refuses the name with `ENOENT` and no row appears
 (`module/os/linux/zfs/zfs_ctldir.c`,
 `zfsctl_root_lookup`,
-which answers `ENOENT` for every name when
-`z_show_ctldir == ZFS_SNAPDIR_DISABLED`,
+which answers `ENOENT` for every name when `z_show_ctldir == ZFS_SNAPDIR_DISABLED`,
 and `include/sys/zfs_ioctl.h` at `zfs-2.4.4`,
 `ZFS_SNAPDIR_DISABLED 2`,
 with the values at `module/zcommon/zfs_prop.c:240` to `:242`).
@@ -2825,12 +2711,10 @@ whose headers and manuals hold only `hidden` and `visible`;
 the route's gate reads no release string
 (`doc/decision/cli-git-zfs-runtime-layout-checker.md`,
 "No step reads the module's release string as a rule"),
-so a matching older module is possible and the setup's
-`zfs set snapdir=disabled` would be refused on it,
+so a matching older module is possible and the setup's `zfs set snapdir=disabled` would be refused on it,
 which is a setup refusal a person reads rather than a silent state.
 A clone inherits the container's value,
-so setting the checkout alone leaves each clone's own `.zfs/snapshot` at the
-default `hidden`,
+so setting the checkout alone leaves each clone's own `.zfs/snapshot` at the default `hidden`,
 which still lets the account enter a snapshot of that clone by name.
 No part of the route reads a snapshot through that directory:
 the start probe never opens `.zfs` at all
@@ -2846,10 +2730,8 @@ and this build prints no line from the sweep,
 although the sweep's dataset-stats reply carries the value whenever it is set,
 locally or inherited,
 and omits only the default,
-so a one-line report on the request the sweep already makes is possible and is
-the owner's to choose.
-A person reads the property in `git monochromatic-git-policy-cli doctor`
-once plan step 18 adds it.
+so a one-line report on the request the sweep already makes is possible and is the owner's to choose.
+A person reads the property in `git monochromatic-git-policy-cli doctor` once plan step 18 adds it.
 The two dataset names the setup writes into the root-owned configuration:
 the checkout dataset and the clone container,
 so no person edits that file by hand
@@ -2880,11 +2762,9 @@ and this plan's other steps stand.
 The agent runs it itself,
 with sudo,
 at a time it chooses when no process has the checkout open,
-because every Claude Code and Pi session works inside the checkout the
-migration moves.
+because every Claude Code and Pi session works inside the checkout the migration moves.
 It runs after steps 14 to 16,
-so every worktree the route makes on this machine can be removed with the
-wrapper from the first day.
+so every worktree the route makes on this machine can be removed with the wrapper from the first day.
 The immutable flag,
 the units,
 the zedlet,
@@ -2921,12 +2801,10 @@ shutdown and the checkout's own dataset");
 "Perform an actual reboot and shutdown with idle and busy legacy clones",
 including "Delay or fail import,
 key loading and checkout mounting;
-assert no nested dataset attaches or creates mountpoint folders in the
-home underlay",
+assert no nested dataset attaches or creates mountpoint folders in the home underlay",
 "Verify direct checkout/home unmount names held clones,
 idle export/import with a clone succeeds and recovers,
-and
-busy export fails without a forced teardown",
+and busy export fails without a forced teardown",
 "Record root's exact-version behavior on destroy of a mounted clone in the guest;
 the wrapper must refuse before attempting it regardless of the tool result",
 and "Exercise migration and rollback on the disposable layout",
@@ -2945,8 +2823,7 @@ and the repetition "with a second host's sanoid and ZED configuration in isolati
 (whose sanoid half step 20 repeats).
 "Test which paths the actual Kopia job can see,
 whether it crosses a ZFS boundary,
-and restoration of
-the checkout and configuration with origins still pinned" from the fourth bullet under "Boot,
+and restoration of the checkout and configuration with origins still pinned" from the fourth bullet under "Boot,
 shutdown and setup".
 
 #### VM measurements
@@ -3163,8 +3040,7 @@ No shipped limit rests on either half until its measurement exists.
 
 #### Guest half, measured 2026-11-25
 
-[The step 22 guest measurement record](cli-git-zfs-step-22-guest-half-measurements.md)
-holds the guest half's numbers,
+[The step 22 guest measurement record](cli-git-zfs-step-22-guest-half-measurements.md) holds the guest half's numbers,
 each beside its control and its spread,
 on the step 19 dataset layout made inside one throwaway guest on a file-backed pool.
 It reports the add against ordinary Git stage by stage with an interleaved control,
@@ -3310,12 +3186,10 @@ Steps 18,
 (Amended 2026-11-26 by the owner's answers in `doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md`
 (`0a58781554`,
 2026-11-26T01:37:29-05:00):
-the agent applies each of these with sudo once its step is wired and proven in a
-guest,
+the agent applies each of these with sudo once its step is wired and proven in a guest,
 logging the command,
 its output and its undo;
-any reboot of this host is the one thing whose moment stays the owner's to
-choose.)
+any reboot of this host is the one thing whose moment stays the owner's to choose.)
 Every VM run also retains evidence of guest and pool teardown,
 never of system changes on the host,
 and captures versions,
@@ -3408,25 +3282,20 @@ and the part that does.
   the claim record,
   the managed lock,
   the resume states and `ENOSPC` handling on fixture repositories on the host;
-  the real add
-  in the VM.
+  the real add in the VM.
 - Step 11:
   the restore and the proof's comparisons on fixture repositories on the host;
-  the dirty source and the write
-  window in the VM.
+  the dirty source and the write window in the VM.
 - Step 12:
   the state classification and the move refusal on fixture repositories on the host;
-  prune against a real
-  clone in the VM.
+  prune against a real clone in the VM.
 - Step 13:
   recognizing and releasing the lock on fixture repositories on the host;
-  the post-loss install in
-  the VM.
+  the post-loss install in the VM.
 - Step 14:
   the lineage proof's arithmetic,
   the bookmark rule and plan persistence on captured tuples on the host;
-  live
-  GUIDs and the refusals in the VM.
+  live GUIDs and the refusals in the VM.
 - Step 15:
   the checks' decision table on the host;
   the mark and each refusal in the VM.
@@ -3437,8 +3306,7 @@ and the part that does.
   its budget and the interruption arms in the VM.
 - Step 17:
   the cancel command's proof and the caller-session classification on fixture processes on the host;
-  ending
-  holders and the arms in the VM.
+  ending holders and the arms in the VM.
 - Step 18:
   report assembly,
   wording and exit status on the host;
@@ -3612,8 +3480,7 @@ and whether the answer is the owner's or a writer's design work.
   Reattach is settled:
   "Decided defaults" keeps "No implicit remount after a failure or restart"
   with the checked reattach as its one exception,
-  and "Busy unmount after a staging move" under "Project decisions"
-  answers "Reattach when safe (Recommended)".
+  and "Busy unmount after a staging move" under "Project decisions" answers "Reattach when safe (Recommended)".
   What a writer still designs is whether the removal record is reversed or kept,
   and what `doctor` prints.
 - "What the kept cancel command proves and does":
@@ -3707,8 +3574,7 @@ the fourth is an accepted cost that `doctor` reports.
   the owner answered "One program only,
   ever" on 2026-11-23
   (`doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md`),
-  so the release holds one executable again and the two executables this entry
-  describes are gone;
+  so the release holds one executable again and the two executables this entry describes are gone;
   step 5's undo is what removed them.)
 - What removes a receipt for a clone that no longer exists.
   "Requests,
@@ -3737,8 +3603,7 @@ and no entry changes a decision.
 - Where the add-time Git lock lands.
   The design takes it at the registration:
   "Take the decided managed Git lock here,
- with the registration"
-  ("Add and Git registration" step 2),
+ with the registration" ("Add and Git registration" step 2),
   and VM item 6 measured an unlocked registration pruned at once.
   The plan follows that order rather than keeping the add route refusing until step 13,
   so step 10 writes the lock and step 13 adds its distinction,

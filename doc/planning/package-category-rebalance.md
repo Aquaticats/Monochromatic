@@ -7,8 +7,7 @@ The `current-time-context` shared formatter path move has landed under
 `package/agent-harness-shared/current-time-context`.
 Remaining package moves are recorded as decisions and sequencing.
 
-Superseded in part on 2026-10-29 by
-[the generic category elimination plan](generic-category-elimination.md):
+Superseded in part on 2026-10-29 by [the generic category elimination plan](generic-category-elimination.md):
 `cli`,
 `module`,
 `shim`,
@@ -160,8 +159,7 @@ Use product or subsystem categories when packages are adapters,
 variants,
 plugins,
 fixtures,
-or shared cores for
-one product or host.
+or shared cores for one product or host.
 
 ## Rush precedent
 
@@ -591,8 +589,7 @@ A nested unit must become a `package/<category>/<project>` root only when it nee
 
 Moving a project path does not require renaming the npm package in the same commit.
 For example,
-`package/cli/mvm` could move to `package/mvm/cli` while temporarily keeping
-`@monochromatic-dev/cli-mvm`.
+`package/cli/mvm` could move to `package/mvm/cli` while temporarily keeping `@monochromatic-dev/cli-mvm`.
 
 Rename package names only after checking:
 
@@ -939,8 +936,7 @@ not by consumer count.
 `/scope`,
 `/cost`,
 `/budget`,
-`/pi-coding-agent`)
-and documented consumer boundaries;
+`/pi-coding-agent`) and documented consumer boundaries;
 folding it under `pi/` would put a shared library among deployable extensions and erase that distinction.
 That only Pi packages consume it today does not make it an extension.
 

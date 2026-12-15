@@ -1,8 +1,7 @@
 # Renaming the settled artifact's chunk vocabulary to slice (`#94`, `#204`)
 
 LANDED 2026-08-24,
-under the standing instruction to pick whatever yields the best quality
-rather than ask about it.
+under the standing instruction to pick whatever yields the best quality rather than ask about it.
 Written the same day,
 after measuring the objection the task carried and finding it overstated,
 then revised after reconnaissance killed the two-pass split the first draft proposed.
@@ -29,8 +28,7 @@ withdrawnChunkIndices  withdrawnSliceCount
 `withdrawnChunkIndices` sits beside `withdrawnSliceCount` in the same record,
 and they are about the same things.
 `artifact-v2-read-evidence.ts` reads the first at line 124 and the second at line 196,
-so the contradiction is in the shipped format
-rather than only in comments.
+so the contradiction is in the shipped format rather than only in comments.
 
 ## The objection, measured and found wrong
 
@@ -125,8 +123,7 @@ in the artifact and in the code that writes and reads it:
     `decodeChunkCritics` and `ChunkCriticView`.
 
 `artifact-schema-version.ts` states the rule that decides the version:
-a version that does not move on a shape change
-is the failure that field exists to end.
+a version that does not move on a shape change is the failure that field exists to end.
 So this is version 3,
 not a compatible addition.
 
@@ -137,8 +134,7 @@ because those 48 artifacts are evidence
 and cost is not the constraint on this project.
 
 It does NOT stay as a duplicated reader family.
-A named vocabulary value threaded through the two hops
-selects which key each read names,
+A named vocabulary value threaded through the two hops selects which key each read names,
 and both generations land in one internal shape.
 Everything downstream of the parse sees one vocabulary.
 
@@ -161,8 +157,7 @@ the generation of shape that records two lanes,
 a comparison and a lane selection.
 The integer denotes the key vocabulary within it.
 The contract file says so,
-so a reader meeting `artifact-v2-read.ts` reading a version 3 file
-is told why rather than left to guess.
+so a reader meeting `artifact-v2-read.ts` reading a version 3 file is told why rather than left to guess.
 
 Renaming that family to something version-free is worth doing and is not worth doing now.
 It is tracked separately.
@@ -218,8 +213,7 @@ suite run and commit:
 ### The wire moves too, as generation 4
 
 `artifact-v2-project.ts` maps the index explicitly,
-so holding the wire still was available here
-in a way it was not for the arrays.
+so holding the wire still was available here in a way it was not for the arrays.
 It was rejected:
 a file spelling one half the new way and the other half the old way is the defect this task exists to end.
 
@@ -227,8 +221,7 @@ a file spelling one half the new way and the other half the old way is the defec
 and generation 3 becomes what it always was on disk:
 a MIXTURE,
 spelling the change-set arrays the new way and the index the old way.
-A reader holding a boolean instead of a table
-reads every generation 3 artifact's index as ABSENT.
+A reader holding a boolean instead of a table reads every generation 3 artifact's index as ABSENT.
 
 ## What would change the recommendation
 
@@ -240,8 +233,7 @@ and the files stay on disk for a resurrected reader to claim later.
 That is the one point in this proposal where a different answer leads to different work.
 
 It was decided the other way,
-and what carrying it actually costs is now measurable
-rather than estimated:
+and what carrying it actually costs is now measurable rather than estimated:
 one module of 44 code lines,
 one parameter threaded two hops,
 and one table row.
@@ -284,8 +276,7 @@ each shown to fail with the guard removed and then restored:
     and makes the one real generation 3 artifact on disk unreadable.
 -   Making the writer spell the ledger index the old way while stamping generation 4
     fails the end-to-end settle in `pass-entry.unit.test.ts`.
--   Letting a ledger row tolerate both spellings
-    fails the case that pins a relabelled body is refused.
+-   Letting a ledger row tolerate both spellings fails the case that pins a relabelled body is refused.
 
 At the boundary,
 all 42 real two-lane artifacts under the agent scratch root read with no refusals
@@ -300,8 +291,7 @@ a generation 3 body read as 4 refuses at `lanes.repair.delivery[0].chunkIndex`,
 and read as 2 refuses at `lanes.repair.result.shippedChunkIndices`.
 
 At the user boundary,
-one entry settled live through the real pipeline into
-`~/temp/agent/gen4-vub-2026-08-24`,
+one entry settled live through the real pipeline into `~/temp/agent/gen4-vub-2026-08-24`,
 exit 0.
 The artifact it wrote is stamped generation 4,
 spells `sliceIndex` and nothing else,

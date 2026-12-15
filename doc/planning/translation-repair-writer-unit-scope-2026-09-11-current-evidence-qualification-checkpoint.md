@@ -107,8 +107,7 @@ including the inspected full-suite `unit exit 0` at line 9508.
 `c95318ebe` additionally guards ownership of the zero-question result.
 The owning journal is not complete.
 
-Removal proof completed in the owned disposable worktree
-`~/temp/agent/translation-repair-qualified-guard-20260912`,
+Removal proof completed in the owned disposable worktree `~/temp/agent/translation-repair-qualified-guard-20260912`,
 created from the main worktree at `519e87092` to avoid copying ignored state.
 Its only source overlay is the committed `c95318ebe` boundary test,
 bound in `.guard-sandbox/test-overlay.json`.

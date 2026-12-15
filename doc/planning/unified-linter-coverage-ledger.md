@@ -50,8 +50,7 @@ they are not incumbent parity work:
   the remaining mutant is unviable because `Diagnostic` has no `Default` implementation.
   The new Rust-style ASAN target ran 1,274 verified executions with exit 0
   (`campaign-xNoaiG`).
-  The separate container Clippy gate passed after applying the newly enforced shadowing policy
-  without relaxing it.
+  The separate container Clippy gate passed after applying the newly enforced shadowing policy without relaxing it.
   Rule dispatch in the unfinished executable remains pending.
 - Require explicit Rust annotations,
   including the motivating `parse::<u16>()`,
@@ -66,8 +65,7 @@ they are not incumbent parity work:
 
 ## Native implementation verification
 
-The active implementation record is
-[`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md),
+The active implementation record is [`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md),
 whose `Handoff 2026-10-05` section carries the full current state.
 
 Implemented and verified:
@@ -96,8 +94,7 @@ and Markdown/MDX including tables and prose.
 
 Open mutation state:
 full-snapshot campaign `proc_3d86` recorded 18 survivors on its older snapshot;
-Markdown-scoped rerun `proc_ea56` recorded 17 survivors
-centered on table cell boundaries,
+Markdown-scoped rerun `proc_ea56` recorded 17 survivors centered on table cell boundaries,
 continuation prefixes,
 and prose break/block-start guards.
 Both survivor inventories need disposition or new controls before any completion claim.
@@ -481,8 +478,7 @@ former markdownlint settings are hardcoded.
 - `no-pipe-tables`:
    fixable to an HTML `<table>`.
 - `semantic-line-breaks`:
-   add-only fix after `,` `.` `;` `:` `?` `!`
-   followed by whitespace or end of prose,
+   add-only fix after `,` `.` `;` `:` `?` `!` followed by whitespace or end of prose,
    with abbreviation,
    ellipsis,
    closing-delimiter,

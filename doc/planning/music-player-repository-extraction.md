@@ -122,8 +122,7 @@ not source checkouts of Monochromatic tooling.
   - `monochromatic-rust-linter-plugin-builtin`
   - `monochromatic-rust-linter`
 - Preserve the four-crate Rust plugin architecture rather than collapsing it for publication.
-- Publish the Kotlin Detekt rules JAR to Maven Central as
-  `cat.aquati.monochromatic:detekt-rules`.
+- Publish the Kotlin Detekt rules JAR to Maven Central as `cat.aquati.monochromatic:detekt-rules`.
 - Require verified control of the `cat.aquati` Maven Central namespace before extraction.
 - Do not fall back to `io.github.aquaticat` if verification is delayed.
 - Extend Monochromatic's existing publication workflows:

@@ -65,8 +65,7 @@
   - `base_tree_of` and `base_tree_of_awaiting` read the tree of the branch the commit was prepared on,
     the comparison that decides "nothing to commit" in Git's own words.
   - Both faces ask one request each
-    (`unmerged_staging_request` and `base_tree_request`)
-    and read Git's answer through the seam's `checked_from`,
+    (`unmerged_staging_request` and `base_tree_request`) and read Git's answer through the seam's `checked_from`,
     so a refusal keeps Git's words and the status `TransactionStop::Message` gives,
     and a step an empty list leaves no work for starts no child through either face.
   - The preparation's body calls the synchronous faces and nothing else changed there:
@@ -80,8 +79,7 @@
   with the owner's "nothing should ever wait forever or indefinitely" beside it and no measurement,
   because the value bounds a wait rather than serving a workload.
 - `landing/mod.rs` declares `service_prepare_own_git_steps`:
-  the file the 300-code-line budget asked for once the two steps and their faces sat in
-  `service_prepare.rs`,
+  the file the 300-code-line budget asked for once the two steps and their faces sat in `service_prepare.rs`,
   which then held 329 code lines and was 29 over that budget.
 
 ## What pins it
@@ -103,8 +101,7 @@ each shown failing against the shape it replaces before it passed:
   ```
 
   and it passes in 0.2 s.
-- `the_awaited_message_answers_what_the_synchronous_one_answers`
-  compares both faces over ten shapes of command line:
+- `the_awaited_message_answers_what_the_synchronous_one_answers` compares both faces over ten shapes of command line:
   one `-m` and two,
   a `-F` file,
   a `-C` reuse,
@@ -148,8 +145,7 @@ each shown failing against the shape it replaces before it passed:
   thread '...a_message_file_no_look_answered_is_answered_as_an_unreadable_file' panicked at src/native/landing/service_message_awaiting_tests.rs:322:9:
   a message file no look answered is the answer an unreadable file gives, so native Git builds the line
   ```
-- `the_awaited_identity_answers_what_the_synchronous_one_answers`
-  compares both faces over the committer identity,
+- `the_awaited_identity_answers_what_the_synchronous_one_answers` compares both faces over the committer identity,
   the author identity with an `--author` override and that with a date Git does not read,
   and reads one identity inside a task.
   Planted,
@@ -175,8 +171,7 @@ each shown failing against the shape it replaces before it passed:
   thread '...the_awaited_base_tree_answers_what_the_synchronous_one_answers' panicked at src/native/landing/service_prepare_awaiting_tests.rs:91:142:
   the base tree: Message("git rev-parse --verify HEAD^{tree} could not start: the runtime that runs this command's waits was asked for from inside itself, where waiting for it would never end; nothing was run. ...")
   ```
-- `the_awaited_staging_stages_what_the_synchronous_one_stages`
-  starts from a real conflicted index,
+- `the_awaited_staging_stages_what_the_synchronous_one_stages` starts from a real conflicted index,
   runs each face over its own fresh copy of that index,
   and requires the same staged entries from both,
   one entry per file with no conflict stage left and the work tree's own bytes in it.
@@ -201,18 +196,15 @@ each shown failing against the shape it replaces before it passed:
 ## Checks
 
 - The two test targets build with the task's own flags:
-  `native:test:host -- --no-run` answered
-  `Finished test profile [unoptimized + debuginfo] target(s) in 1m 09s`,
+  `native:test:host -- --no-run` answered `Finished test profile [unoptimized + debuginfo] target(s) in 1m 09s`,
   and `native:test:binary:host -- --no-run` answered
   `Finished test profile [unoptimized + debuginfo] target(s) in 1m 41s`,
   both in a `systemd-run --user --scope` at `CPUQuota=600%`,
   `MemoryMax=16G` and `TasksMax=4000`.
   At the tip,
   after the split,
-  the same two answered
-  `Finished test profile [unoptimized + debuginfo] target(s) in 2.64s`
-  and
-  `Finished test profile [unoptimized + debuginfo] target(s) in 1m 49s`.
+  the same two answered `Finished test profile [unoptimized + debuginfo] target(s) in 2.64s`
+  and `Finished test profile [unoptimized + debuginfo] target(s) in 1m 49s`.
 - `native:clippy` on every target:
   `Finished dev profile [unoptimized + debuginfo] target(s) in 49.19s` at the tip,
   with warnings denied,
@@ -274,18 +266,15 @@ each shown failing against the shape it replaces before it passed:
   `commit/commit_worktree_records.rs` (2),
   `commit/capture_invocation.rs` (2),
   `landing/service_prepare_changes_config_and_pathspec_steps.rs` (1),
-  `commit/private_index_stage.rs` (1) and
-  `commit/conclusion_copy.rs` (1),
+  `commit/private_index_stage.rs` (1) and `commit/conclusion_copy.rs` (1),
   and the modules those call in turn.
   The storage steps of the body need their pool jobs at the same time:
   `Scratch::make`,
   `the_pathspec_file`,
   `witness_of`,
   the look at every conclusion state file,
-  `deliver_notice` and
-  `reach_service_phase`.
-  Both awaited faces of this run are marked
-  `expect(dead_code, reason = "no production caller yet ...")`,
+  `deliver_notice` and `reach_service_phase`.
+  Both awaited faces of this run are marked `expect(dead_code, reason = "no production caller yet ...")`,
   so the build refuses a stale expectation once the body calls them.
 - The two callers this run's message faces should replace,
   in files other slices of this step own:
@@ -306,8 +295,7 @@ each shown failing against the shape it replaces before it passed:
   and the two new faces have no production caller yet.
 - The wrapper printed one note this run did not act on:
   an interrupted removal of another agent's worktree
-  (`pi-clippy-passes-after-the-daily-update-of-2026-11-11`)
-  left a nested subvolume in its Git directory,
+  (`pi-clippy-passes-after-the-daily-update-of-2026-11-11`) left a nested subvolume in its Git directory,
   and the note suggests `git worktree prune`.
   This run touched no worktree but its own,
   so the note stays for whoever owns that worktree.

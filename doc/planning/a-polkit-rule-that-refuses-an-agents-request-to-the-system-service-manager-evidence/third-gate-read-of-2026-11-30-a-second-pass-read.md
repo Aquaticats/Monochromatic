@@ -23,8 +23,7 @@ nothing here accepts the page,
 the rule or any option.
 
 Cites:
-`page:N` is a line of
-`doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`;
+`page:N` is a line of `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`;
 `questions:N` is a line of
 `/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/polkit-page-five-questions.txt`
 (I diffed it against the page's "Questions for the owner" section:
@@ -659,8 +658,7 @@ Where:
   No such file or directory").
   I infer,
   without having run it,
-  that the probe script exits 2 because its `exec >"$out"` cannot create a log file
-  the other account does not own;
+  that the probe script exits 2 because its `exec >"$out"` cannot create a log file the other account does not own;
   if so the status 2 says nothing about polkit.
   `guest-20-route.sh:30` defines the route `reboot-second-account-owner-tree`;
   no log shows it ran.
@@ -760,8 +758,7 @@ any cite of `AAW`.
   never by moving the work".
   The owner's words,
   "Always widen apparmor.",
-  are recorded at
-  `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:3002-3010` and applied at
+  are recorded at `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md:3002-3010` and applied at
   `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md:191`.
   The owner has widened `btrfs` with `capability dac_override` and `/** r` under it (same record,
   `3036-3042`).
@@ -946,8 +943,7 @@ Where:
   a reworded question adds no fact its source lacks;
   "who uses what most" is not in the page.
 - "it delivers the aim ... for every agent session on the machine":
-  rule `RXI`/`RXS` of `AGENTS.md` send each non-trivial command into its own
-  `systemd-run --user --scope`,
+  rule `RXI`/`RXS` of `AGENTS.md` send each non-trivial command into its own `systemd-run --user --scope`,
   which leaves the shared group
   (the project's instructions:
   "A command run in its own `systemd-run --user --scope` leaves the shared `claude-code-bash` cgroup");
@@ -1020,8 +1016,7 @@ Where:
   it reads as four.
 - The page's proposed driver change (`--slice=agent.slice` on a run's unit and on a `systemd-run --user` call that names none,
   `page:423-427`,
-  `page:990-1012`)
-  is omitted;
+  `page:990-1012`) is omitted;
   without it every service a run starts through its own manager escapes today,
   which the question's "a unit a run starts beside the agent slice" understates.
 

@@ -59,8 +59,7 @@ remain source-quality work rather than accepted tests.
 ### Fuzzer parity failures are actual reached assertions
 
 The frozen matcher differential test compares the fork with its upstream oracle.
-The Depot GitHub repetition one original member `modules-a-043.log`
-contains a counterexample with inputs `["a", ""]`,
+The Depot GitHub repetition one original member `modules-a-043.log` contains a counterexample with inputs `["a", ""]`,
 patterns `["!", "!"]`,
 and `allPatterns: true`:
 the fork returns `false` where the oracle returns `true`.
@@ -84,11 +83,9 @@ No complete-graph performance ratio follows from these fuzzer timings.
 
 ### WireGuard input failures use injected fixtures
 
-The `wg-allowedips` member `modules-a-082.log` reaches five failed child assertions
-in `generateAllowedIpsWithLookup`:
+The `wg-allowedips` member `modules-a-082.log` reaches five failed child assertions in `generateAllowedIpsWithLookup`:
 the warning aggregation assertion and four invalid-input diagnostic assertions.
-The source at `package/wg/core-allowedips/src/generate-input.unit.test.ts:236`
-expects an ASN warning that is absent;
+The source at `package/wg/core-allowedips/src/generate-input.unit.test.ts:236` expects an ASN warning that is absent;
 the assertions at lines `347`,
 `367`,
 `387`,
@@ -104,8 +101,7 @@ They are not independent evidence that Depot egress or a live ASN provider faile
 
 The logger original member `modules-b-038.log` reaches a batch-write Promise identity assertion
 and a JSONL parse failure during the reentrant `toJSON` case.
-The owning `package/logger/core/src/sink/file-batch.unit.test.ts`
-creates a disposable directory and exercises escaped,
+The owning `package/logger/core/src/sink/file-batch.unit.test.ts` creates a disposable directory and exercises escaped,
 newline,
 and Unicode messages.
 Its concurrent-record integrity group also passes.
@@ -135,14 +131,12 @@ No provider-specific reliability rate follows from these samples.
 ### The original native browser commands fail before tests
 
 In the original native cohort,
-Podman preparation and the browser/E2E commands stop at
-`newuidmap: Target process ... is owned by a different user`
+Podman preparation and the browser/E2E commands stop at `newuidmap: Target process ... is owned by a different user`
 and `cannot set up namespace using /usr/bin/newuidmap: exit status 1`.
 Those commands are attempted,
 but their browser assertions are not exercised.
 
-The correction changes the native Podman wrapper to invoke the real executable through
-`sudo --non-interactive`.
+The correction changes the native Podman wrapper to invoke the real executable through `sudo --non-interactive`.
 The source delta and both source hashes are retained in the receipt.
 Both corrected samples complete preparation and reach the browser reporters.
 This qualifies the measured privileged path;
@@ -150,13 +144,11 @@ it does not prove the original unprivileged path works or that native Podman is 
 
 ### The reached WebKit and E2E results remain failed gates
 
-All four GitHub Actions samples and both corrected-native samples report WebKit results of
-`26` expected,
+All four GitHub Actions samples and both corrected-native samples report WebKit results of `26` expected,
 `1` skipped,
 and `1` unexpected,
 with no flaky result.
-The unexpected case is
-`package/logger/core/src/sink/opfs.browser.test.ts:41`:
+The unexpected case is `package/logger/core/src/sink/opfs.browser.test.ts:41`:
 `createOpfsSink().verify()` returns `false` where the assertion expects `true`.
 That establishes the availability-probe result;
 it does not identify the underlying OPFS cause.
@@ -176,8 +168,7 @@ have npm update notices physically interleaved inside the JSON reporter document
 Parsing the original document fails at position `32768`.
 The original ZIP CRC and the member's recorded hash still pass.
 
-The owning collector in `.depot/research/graph/mise.toml:9`
-spawns each task with `stdio: ['ignore', fd, fd]`.
+The owning collector in `.depot/research/graph/mise.toml:9` spawns each task with `stdio: ['ignore', fd, fd]`.
 Both child streams therefore write to the same command-log descriptor.
 This is a report-collection boundary,
 not evidence that Playwright emitted invalid JSON on its stdout stream.
@@ -195,8 +186,7 @@ it does not qualify a strict machine consumer of the original mixed stream.
 ## Budget and comparison limits
 
 Both GitHub-hosted samples reach six command budgets and leave `28` commands unstarted.
-The collector's source at `.depot/research/graph/mise.toml:9`
-uses a `180000` millisecond default command budget,
+The collector's source at `.depot/research/graph/mise.toml:9` uses a `180000` millisecond default command budget,
 bounded again by the campaign's remaining lifetime.
 It sends `SIGTERM` to the owned process group,
 then applies cleanup.

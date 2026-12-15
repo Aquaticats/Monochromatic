@@ -17,10 +17,8 @@ at 2026-12-09T07:07:45-05:00:
   metric 305),
   and both IPv4 and IPv6 DNS servers,
   logging 0 `profile="iwd"` audit events while still in complain mode.
-- `/etc/apparmor.d/iwd` had `flags=(complain)` removed (backup saved at
-  `/root/iwd-alone/iwd.apparmor.complain.bak`),
-  was reloaded via `apparmor_parser --replace /etc/apparmor.d/iwd` (cache written under
-  `/etc/apparmor/earlypolicy/`),
+- `/etc/apparmor.d/iwd` had `flags=(complain)` removed (backup saved at `/root/iwd-alone/iwd.apparmor.complain.bak`),
+  was reloaded via `apparmor_parser --replace /etc/apparmor.d/iwd` (cache written under `/etc/apparmor/earlypolicy/`),
   and `iwd.service` restarted cleanly under `iwd (enforce)` with 0 `profile="iwd"` denials,
   IPv4 and IPv6 default routes (`metric 306`),
   DNS resolution verified (`resolvectl query example.com` in 13.0 ms),
@@ -47,8 +45,7 @@ First-boot read-backs at 2026-12-09T07:05:37-05:00 through 07:06:15-05:00:
 `iwd-wait-online.service` exited 0 at 07:04:36 (`network-online.target` active at 07:04:36),
 and `iwd-alone-way-back.service` exited 0 at 07:04:54 with no `/var/lib/iwd-alone/reverted` file.
 `/var/lib/iwd-alone/boots-judged` holds `1`,
-and `/var/lib/iwd-alone/first-boot` recorded
-`2026-12-09T07:04:54-05:00`,
+and `/var/lib/iwd-alone/first-boot` recorded `2026-12-09T07:04:54-05:00`,
 `device wlan0`,
 `ipv4-default-route-after-s 36`,
 `ipv4-default-route present`,

@@ -67,8 +67,7 @@ The fixture:
 one disposable repository whose source is a btrfs subvolume,
 holding 15,000 ignored entries the leave-out sets aside
 (half in `.cache/alpha`,
-half in `target/debug/incremental`)
-and 2,500 it keeps,
+half in `target/debug/incremental`) and 2,500 it keeps,
 made by `${HOME}/temp/agent/wt-add-measure/measure3.ts`.
 Each arm ran three adds at the same moment and the arms alternated,
 so the same-binary spread is visible:
@@ -100,8 +99,7 @@ What the adds' own timing records say they spent on the trash
 (`.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`):
 
 - The before arm's emptying (`disposeTrash`) took 156,
-  175 and 181 ms in the first arm and
-  185,
+  175 and 181 ms in the first arm and 185,
   203 and 212 ms in the third.
 - The after arm's hand-over (`handOverTrash`) took 12,075 and 12,158 ms in the two adds that
   found the repository's service not yet running,
@@ -118,8 +116,7 @@ and what it does not:
   and this fixture cannot separate the two.
 - With 15,000 entries the emptying was 156 to 212 ms of a 133 to 274 s add on this drive today,
   so this volume under today's load does not reproduce the 2026-11-10 condition,
-  where 2,182 of 2,796 blocked samples were inside `unlink` or `rmdir` and btrfs commits took
-  9.2 s each.
+  where 2,182 of 2,796 blocked samples were inside `unlink` or `rmdir` and btrfs commits took 9.2 s each.
 - The first hand-over in a repository whose service is not running waits for the service's greeting,
   bounded by the same start wait a commit uses;
   12.1 s was measured under this load.
@@ -183,8 +180,7 @@ in a throwaway repository with a linked worktree
   both leave the trash out of `git add --all`.
   Only the `.gitignore` itself is staged.
 
-The controls that hold this are
-`real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree` and
+The controls that hold this are `real_git_keeps_a_standing_trash_out_of_the_index_of_a_linked_worktree` and
 `a_target_commit_that_stops_ignoring_the_trash_place_cannot_stage_it`.
 
 ## One trash at a time, and no new lock
@@ -284,8 +280,7 @@ at about 40% of the walk.
 At that point the walk had counted 269,003 entries moved into a trash by one snapshot,
 and 111,052 entries a new worktree keeps.
 The largest single directories it had found were
-`package/git-policy/cli/node_modules/.monochromatic` with 160,034 entries and
-`.pnpm-store` with 37,501.
+`package/git-policy/cli/node_modules/.monochromatic` with 160,034 entries and `.pnpm-store` with 37,501.
 The main checkout has 345 registered worktrees,
 which this count does not include:
 most are subvolumes,

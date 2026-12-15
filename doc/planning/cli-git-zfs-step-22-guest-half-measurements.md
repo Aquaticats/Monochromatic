@@ -191,8 +191,7 @@ which includes the sweep's read of the clone's intent and the attach.
 
 The add's own wait,
 from the record's `cloned` to its `mounted`,
-was 42 and 46 milliseconds when the arm mounted at
-once,
+was 42 and 46 milliseconds when the arm mounted at once,
 and 154,
 157 and 219 milliseconds when the sweep did.
 
@@ -497,8 +496,7 @@ and 560,128 pinned in the control against 558,080.
 
 The guard's current scope is a code fact rather than a measurement.
 `zfs-space-guard` prunes only `<dataset>@autosnap_*` of its configured dataset,
-as `/usr/local/sbin/zfs-space-guard:7` and `:44` and
-[the design](cli-git-zfs-worktree-design-proposal.md)
+as `/usr/local/sbin/zfs-space-guard:7` and `:44` and [the design](cli-git-zfs-worktree-design-proposal.md)
 read it under "Snapshots and setup reporting".
 A descendant's hourly and a clone's pinned origin are therefore outside its reach,
 and nothing this round measured changes that reach.
@@ -518,8 +516,7 @@ It was 6 to 15 milliseconds.
 
 The harness's own provisional values were `T_wait` 10 seconds,
 `T_h` 1 second and `T_g` 4 seconds,
-from "Tier 2" of
-[the forced removal design](cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md).
+from "Tier 2" of [the forced removal design](cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md).
 They are the harness's,
 not shipped.
 
@@ -554,8 +551,7 @@ the owner took the request budget of 65,536 bytes
 The other values stay as that sentence says.
 
 `PROVISIONAL_MOUNT_REQUEST_DEADLINE` in
-`package/git-policy/cli/src/native/worktree_clone_mount_protocol/mount_request_wait.rs`
-is 30,000 milliseconds now.
+`package/git-policy/cli/src/native/worktree_clone_mount_protocol/mount_request_wait.rs` is 30,000 milliseconds now.
 The proposal is 5,000 milliseconds.
 The add's own wait was 42 to 219 milliseconds,
 and the event's share from the receipt-path record is 11 to 12.
@@ -582,8 +578,7 @@ The same arithmetic fails past 256 clones for the same reason as the mount reque
 a 512-clone sweep is 8,167 to 12,374 milliseconds warm,
 and a request that meets one waits past 5,000 before any of its own parts begin.
 
-`TERMINATION_WAIT` in
-`package/git-policy/cli/src/native/worktree_clone_forced_removal/forced_arm_numbers.rs`
+`TERMINATION_WAIT` in `package/git-policy/cli/src/native/worktree_clone_forced_removal/forced_arm_numbers.rs`
 has no value.
 The proposal is 2,000 milliseconds.
 A cooperating holder left in 0 to 2 milliseconds,
@@ -636,9 +631,7 @@ well inside the binding's ceiling.
 - Downstream preparation after an add,
   such as pnpm's import,
   Cargo's prewarm or an editor's watch rebinding,
-  which
-  [the design](cli-git-zfs-worktree-design-proposal.md)
-  also says the research did not measure.
+  which [the design](cli-git-zfs-worktree-design-proposal.md) also says the research did not measure.
 - A holder that flushes state before leaving,
   such as an editor or a package manager.
   The measured holders were sleeping processes and a shell that ignored the signal.

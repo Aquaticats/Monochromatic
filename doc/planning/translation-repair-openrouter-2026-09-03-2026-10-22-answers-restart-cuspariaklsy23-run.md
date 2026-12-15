@@ -231,8 +231,7 @@ What shaped the lanes:
   The one cut cost 120 s of grace.
 - A script over the round lines counts 85 rounds,
   of which 1 had at least 100 s in grace (line 1736,
-  120,004 ms)
-  against 33 of 89 in `CuspariaKLSY22`.
+  120,004 ms) against 33 of 89 in `CuspariaKLSY22`.
   Rounds with 10 s or more in grace:
   39 of 85 against 61 of 89.
   Summed over all rounds,
@@ -280,12 +279,10 @@ What shaped the lanes:
   78,252 ms total and to quorum,
   0 ms in grace,
   line 2200),
-  `deepseek-v4.1-flash` returned a `schema-mismatch` on Hyper at 13:38:19 UTC (line 2182)
-  and its re-ask on OpenRouter,
+  `deepseek-v4.1-flash` returned a `schema-mismatch` on Hyper at 13:38:19 UTC (line 2182) and its re-ask on OpenRouter,
   served by the endpoint `Morph`,
   took 70,347 ms (stream line 2197,
-  answered usably at line 2199)
-  against 7,885 ms for the Hyper stream of the same model (line 2180).
+  answered usably at line 2199) against 7,885 ms for the Hyper stream of the same model (line 2180).
   That re-ask alone ended the slice,
   which is the slowest consolidation slice (234 s).
 
@@ -345,8 +342,7 @@ the `CuspariaKLSY22` figure in brackets is from `counts22.ts` and its read):
   `SyntaxError` or `unusable pairing`:
   14 lines (13),
   of which 11 are `[info]` lines
-  (`reaskElsewhereNudged` lines that carry the word)
-  and 3 are `[warn]` (lines 954,
+  (`reaskElsewhereNudged` lines that carry the word) and 3 are `[warn]` (lines 954,
   1464 and 2187).
 - `threw`:
   16 lines (16),
@@ -410,8 +406,7 @@ The 14 `stream quota` lines (`rg --count`;
 all `completed`,
 none `cut` or `failed`;
 `CuspariaKLSY22`:
-28)
-are meter reads and not model calls.
+28) are meter reads and not model calls.
 
 Baseline.
 
@@ -519,8 +514,7 @@ The log cannot name the source of the 255.7 Wh.
 The owner settled it on 2026-10-22:
 the NeuralWatt key of the owner's dsh harness
 (`package/dsh-plugin/neuralwatt`,
-which reads `NEURALWATT_API_KEY`)
-is on the same account,
+which reads `NEURALWATT_API_KEY`) is on the same account,
 so the plan figure counts that harness's use as well as the run's,
 and the run made no NeuralWatt call.
 It is not a code defect.
@@ -617,8 +611,7 @@ Reading them:
   whose reply was a plain numbered translation and not JSON (stop reason `end_turn`),
   and `inception/mercury-2.5` in the repair select of slice 3 (line 954,
   a reply that opens as an array but carries an object key,
-  stop reason `stop`)
-  and in the last absolute naturalness review (line 2187,
+  stop reason `stop`) and in the last absolute naturalness review (line 2187,
   parsed as JSON but failed the caller schema guard).
   Each was followed by `no re-ask elsewhere` (lines 1463,
   953 and 2186),
@@ -721,8 +714,7 @@ Reading them:
   line 1013),
   the translate round of slice 2 (4/6,
   86,348 ms,
-  line 1498)
-  and the last naturalness review (4/6,
+  line 1498) and the last naturalness review (4/6,
   78,252 ms,
   line 2200).
   Each sits beside an unusable answer or a slow re-ask that the neighbouring lines name
@@ -858,8 +850,7 @@ and whether any reached the 90000 ms first-content window.
   zero-based index of the floor of the count times the share).
   The next four are 10,610 ms (line 1524),
   10,242 ms (line 1494),
-  9,599 ms (line 438)
-  and 9,150 ms (line 440).
+  9,599 ms (line 438) and 9,150 ms (line 440).
   The first half of the run (32 streams) has a median of 6,656 ms and the second half 6,700 ms.
 - Streams that hit the 90000 ms window:
   none.
@@ -901,8 +892,7 @@ and whether any reached the 90000 ms first-content window.
   All four Mercury streams of the translate lane fall in 13:30:06 to 13:31:52 UTC,
   at 6,616 ms (line 1458),
   10,242 ms (line 1494),
-  10,610 ms (line 1524)
-  and 21,327 ms (line 1530);
+  10,610 ms (line 1524) and 21,327 ms (line 1530);
   the three slowest of the run are three of those four.
   The 21,327 ms stream is 1.7 times the largest first content of `zheermao23` (12,820 ms).
   The largest completed elapsed time of `CuspariaKLSY22` was 22,356 ms,

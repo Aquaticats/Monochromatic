@@ -11,11 +11,9 @@ and it changes no file the rule reports.
 ## What was run
 
 One run of the installed linter,
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`
-at version `0.5.2-alpha.25`,
+`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` at version `0.5.2-alpha.25`,
 with no path argument and so over `.`,
-from the root of a worktree of `main` at commit
-`c20340be962cd9bee011f0dc8f89248e37fce2af`
+from the root of a worktree of `main` at commit `c20340be962cd9bee011f0dc8f89248e37fce2af`
 (2026-11-28T17:19:19-05:00).
 It started 2026-11-28T17:24:06-05:00 and exited `1` at 17:24:12,
 in a scope capped at 12 GiB of memory,
@@ -28,8 +26,7 @@ every one at `error`.
 
 The command,
 its scope,
-what it left out and every count the record quotes are in
-`commands.txt`,
+what it left out and every count the record quotes are in `commands.txt`,
 `counts.txt` and `left-out-paths.txt`.
 
 ## What each file holds
@@ -116,8 +113,7 @@ The `.ts` files are the scripts that produced the tables,
 run as `node <script> <arguments>`;
 `commands.txt` gives each invocation.
 They sit beside their output as the scripts of
-`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`
-do,
+`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md` do,
 which is where this repository keeps 119 `.ts` scripts beside their evidence.
 The Markdown linter that judges the two `.md` files here reads no TypeScript at all
 (`package/linter/monochromatic-lint/src/run_paths.rs`).

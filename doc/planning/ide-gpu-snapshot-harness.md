@@ -20,8 +20,7 @@ The repository scripts this document names with an `.mjs` suffix under `package/
 `inspect-refresh-latency`,
 `inspect-idle-cost`,
 `inspect-log-stall`,
-and the other `inspect-*-guards` scripts)
-were converted to `.ts` on 2026-10-22,
+and the other `inspect-*-guards` scripts) were converted to `.ts` on 2026-10-22,
 because node runs TypeScript directly and `.mjs` has no advantage.
 Read each of those names with the suffix `.ts`;
 the text below keeps the names as they were when it was written.
@@ -45,8 +44,7 @@ and the harness refuses the CPU adapter.
 The harness is 163 lines of code (420 with its comments).
 Two renders of one window were byte-identical (in one process,
 across two processes,
-and against the same component
-drawn by `winit-femtovg-wgpu` on the host's newer Mesa),
+and against the same component drawn by `winit-femtovg-wgpu` on the host's newer Mesa),
 and a screenshot of that component from the nested compositor differed from the harness in none of 60,000 pixels.
 Run unchanged on the GPU platform,
 209 of the 214 native tests passed;
@@ -67,8 +65,7 @@ Read in the installed 1.18.1 sources,
 and then confirmed by running the code below.
 
 - `slint::platform::femtovg_renderer::FemtoVGWGPURenderer` (feature `unstable-wgpu-30` on `slint`,
-  which needs
-  `renderer-femtovg-wgpu`) takes a `wgpu::Instance`,
+  which needs `renderer-femtovg-wgpu`) takes a `wgpu::Instance`,
   `Device` and `Queue`
   (`i-slint-renderer-femtovg-1.18.1/wgpu.rs`,
   `FemtoVGWGPURenderer::new`).
@@ -77,8 +74,7 @@ and then confirmed by running the code below.
   it creates an `Rgba8Unorm` texture of the window size,
   points the renderer at it,
   renders,
-  copies the texture into a
-  mapped buffer,
+  copies the texture into a mapped buffer,
   and returns a `SharedPixelBuffer<Rgba8Pixel>`.
   So `window.window().take_snapshot()` already does the readback;
   the harness needs no copy code of its own.
@@ -103,8 +99,7 @@ with the evidence:
   `create_headless_backend`).
 - Slint's winit backend in a nested compositor as the test path.
   It works for one picture (see the nested compositor comparison under the `Measurements` heading)
-  but needs a compositor process per test and has no pixel readback
-  other than `take_snapshot` on the same renderer.
+  but needs a compositor process per test and has no pixel readback other than `take_snapshot` on the same renderer.
 - Skia.
   It is not enabled in the IDE and was not built;
   no claim is made about it.
@@ -141,15 +136,13 @@ only `mesa-dri-drivers` (OpenGL).
 So wgpu's Vulkan backend would find nothing there.
 3.
 The same command with `dnf install --assumeyes vulkan-loader mesa-vulkan-drivers vulkan-tools` first,
-then
-`vulkaninfo --summary`:
+then `vulkaninfo --summary`:
 `AMD Radeon RX 7600 (RADV NAVI33)` (discrete),
 `AMD Radeon Graphics (RADV RAPHAEL_MENDOCINO)`
 (integrated) and `llvmpipe (LLVM 19.1.7)` (CPU),
 Mesa 25.0.7.
 `/dev/dri/renderD128` and `renderD129` are mode 0666 on this host,
-so the rootless container could use them
-without extra groups.
+so the rootless container could use them without extra groups.
 4.
 wgpu inside the container,
 through the harness:
@@ -161,8 +154,7 @@ all made in `package/ide/app`:
 - `Containerfile`:
   `dnf install vulkan-loader mesa-vulkan-drivers`.
   The image has to be rebuilt once (`mise run //package/ide/app:image`);
-  the new layer sits before the
-  `cargo-about` install,
+  the new layer sits before the `cargo-about` install,
   which was rerun (49 s of compiling) and rebuilt the shared tag.
 - `mise.toml`:
   `runBounded` takes a `gpu` option that adds `--device /dev/dri` and
@@ -194,9 +186,7 @@ Effects to know about:
 - `file-enforcer` does not manage the dev-dependency section:
   `node file-enforcer.config.ts` rewrote only the root `mise.toml`
   (unrelated,
-  reverted)
-  and left
-  `package/ide/app/Cargo.toml` as edited.
+  reverted) and left `package/ide/app/Cargo.toml` as edited.
 - The application build is unchanged.
   `mise run //package/ide/app:linked-crates` (`cargo tree` with `--edges normal,no-proc-macro`) lists 371 crates
   and no `wgpu` entry;
@@ -231,13 +221,11 @@ Three channels keep it out:
 
 For the record,
 with the CPU guard removed (an edit of `hardware_rank` to accept `Cpu`,
-restored afterwards) and no
-`/dev/dri`,
+restored afterwards) and no `/dev/dri`,
 the migrated test passed on `llvmpipe` in 1.11 s against 0.36 s on the RX 7600.
 That is CPU rasterization,
 so it is a measurement and not an option;
-whether it may ever serve as a fallback is an owner question
-under the `Open owner questions` heading.
+whether it may ever serve as a fallback is an owner question under the `Open owner questions` heading.
 
 ## Measurements
 
@@ -251,8 +239,7 @@ the custom platform with `FemtoVGWGPURenderer` (built):
 
 - Test-support code:
   420 lines in `src/native/gpu_snapshot.rs`,
-  of which 163 are code and the rest the repository's
-  comment style;
+  of which 163 are code and the rest the repository's comment style;
   no code outside test builds.
 - Opening the device (enumerate,
   choose,
@@ -271,16 +258,14 @@ the custom platform with `FemtoVGWGPURenderer` (built):
   changing the weight to 537 changed the hash,
   and returning to 400 restored the first hash.
 - The migrated `source_typography_repaints_without_changing_selection` (production `AppWindow`,
-  3 captures plus a repeat)
-  ran in 0.387 s alone;
+  3 captures plus a repeat) ran in 0.387 s alone;
   inside the full run on 21 threads it took 1.94 s.
 
 The software renderer (the current test path,
 `SLINT_BACKEND=headless`,
 same probe):
 first snapshot 6.74 ms,
-next 20
-median 3.71 ms,
+next 20 median 3.71 ms,
 all 21 equal.
 So the GPU snapshot is faster once warm and about 18 times slower for the first one.
 
@@ -297,11 +282,9 @@ Against the nested compositor:
 - `monochromatic-nested-wayland-session --headless --size 600x100` hosted the same probe with
   `SLINT_BACKEND=winit-femtovg-wgpu` and `WGPU_POWER_PREF=high`.
   The client's own `take_snapshot` on that path hashed the same as the harness (`d68567f224526787`),
-  although it ran on
-  the host's Mesa 26.2.4 and the harness on the image's Mesa 25.0.7.
+  although it ran on the host's Mesa 26.2.4 and the harness on the image's Mesa 25.0.7.
 - The compositor's `screenshot` command wrote a 600 by 100 PNG;
-  decoded and compared with the harness image
-  over all three colour channels:
+  decoded and compared with the harness image over all three colour channels:
   0 differing pixels of 60,000,
   maximum channel delta 0.
   (The compositor composited the client's frame on the integrated GPU,
@@ -317,8 +300,7 @@ exposes:
 
 - `install_gpu_platform() -> String`:
   opens the device,
-  installs the platform on the calling thread (idempotent per
-  thread),
+  installs the platform on the calling thread (idempotent per thread),
   and returns the adapter name for the test to print.
   It panics when no hardware adapter exists or another platform was installed first.
 - `snapshot(&Window) -> SharedPixelBuffer<Rgba8Pixel>`:
@@ -326,12 +308,10 @@ exposes:
   Plain `window.window().take_snapshot()` returns the same pixels once the platform is installed.
 
 The platform keeps the default clipboard in memory (as the testing backend does),
-sizes windows as the testing backend
-does (800 by 600 until the component states a preferred size),
+sizes windows as the testing backend does (800 by 600 until the component states a preferred size),
 and leaks the wgpu handles on purpose.
 Without the leak the process aborts at the end of the test:
-Slint drops the platform during thread-local destruction and
-wgpu's queue then reads its own destroyed thread-local.
+Slint drops the platform during thread-local destruction and wgpu's queue then reads its own destroyed thread-local.
 The panic message is "cannot access a Thread Local Storage value during or after destruction",
 with a backtrace through `wgpu_core::snatch::trace::LockTrace::enter`.
 The leak lasts as long as the test process.
@@ -391,8 +371,7 @@ with the repository tasks:
 - `mise run //package/ide/app:lint:slint`:
   passes.
 - `mise run //package/ide/app:lint` stops at `monochromatic-lint` with errors in `src/native/pass_tests.rs`
-  (two) and
-  `src/native/tile_pass.rs` (one),
+  (two) and `src/native/tile_pass.rs` (one),
   files this branch does not touch;
   the harness has none.
   The handover already records that this run exits 1 on `semantic-line-breaks` errors that were there before.
@@ -407,9 +386,7 @@ with the repository tasks:
   An earlier run stopped on `minimap_tests::fifty_thousand_lines_give_a_bounded_picture_without_blocking_the_window`
   (`173 lines were rendered for 4 bands`),
   a test that does not use the harness;
-  it passed alone (0.44 s)
-  and in the next
-  full run,
+  it passed alone (0.44 s) and in the next full run,
   so it is a load-dependent flake that this branch did not cause (not investigated further).
 
 ## Stage 0b: the other test files, the three failures, and the software renderer
@@ -461,8 +438,7 @@ The files and the number of constructors that now follow an install:
 `annotation_paint_tests`,
 `minimap_tests`,
 `sidebar_paint_tests`,
-`theme_tests` and `wrap_resize_tests`
-have no constructor of their own;
+`theme_tests` and `wrap_resize_tests` have no constructor of their own;
 they reach a window through the fixtures above and so through an install.
 `source_font_tests.rs` was migrated in stage 0 and is unchanged.
 Each test keeps its assertions;
@@ -491,8 +467,7 @@ renamed 2026-10-22),
 renamed 2026-10-22),
 `inspect-refresh-latency.mjs`
 (now `inspect-refresh-latency.ts`,
-renamed 2026-10-22))
-that start their own containers around native tests.
+renamed 2026-10-22)) that start their own containers around native tests.
 Those scripts lost `SLINT_BACKEND=headless`,
 `SLINT_MCP_PORT=0` and `--features slint/mcp`,
 as `test:native` did.
@@ -627,8 +602,7 @@ The parallel full runs after the corrections gave this:
   so the next failure says whether it is a lone row or content that changed from some row on.
 - `write_wait_tests::native_source_does_not_show_a_deleted_file_before_its_rewrite_finishes` failed once
   in the 19 parallel runs on the final head (`a rewrite in progress was shown`,
-  the text list was
-  `["I am a big cat\n", "", "I was a big cat, but now I am a human!\n"]`).
+  the text list was `["I am a big cat\n", "", "I was a big cat, but now I am a human!\n"]`).
 - `watch_tests::native_source_follows_atomic_replace_and_delete_then_recreate` and
   `watch_tests::native_tree_follows_changes_in_one_of_several_expanded_folders` failed together once in the same 19
   (`the reset text did not appear within 400ms`,
@@ -667,17 +641,14 @@ the code never spelled it,
 it forwards whatever follows `winit-`.
 
 Evidence (task `inspect:software-renderer`,
-which runs
-`cargo tree --frozen --edges normal,dev,no-proc-macro --target x86_64-unknown-linux-gnu`
-with `--invert i-slint-renderer-software`
-in the container and fails when it prints anything):
+which runs `cargo tree --frozen --edges normal,dev,no-proc-macro --target x86_64-unknown-linux-gnu`
+with `--invert i-slint-renderer-software` in the container and fails when it prints anything):
 
 - Application and test builds:
   nothing prints (`warning: nothing to print`),
   the task passes.
 - With `--features slint/mcp` added (positive control;
-  the task failed with
-  `Slint software renderer is linked:` and the tree):
+  the task failed with `Slint software renderer is linked:` and the tree):
   `i-slint-renderer-software` is reached through `i-slint-backend-testing` (selector feature `mcp`) and through
   `i-slint-backend-winit`.
 - `mise run //package/ide/app:linked-crates`:
@@ -697,8 +668,7 @@ and why:
   `bin/inspect-idle-cost.mjs`,
   `bin/inspect-log-stall.mjs`;
   both now `.ts`,
-  renamed 2026-10-22)
-  link the software renderer again,
+  renamed 2026-10-22) link the software renderer again,
   because Slint's MCP server takes its screenshots with it and the selector feature `mcp` turns it on.
   `mise run mcp` also defaults to `SLINT_BACKEND=headless`,
   which draws the application on the CPU in that run.
@@ -719,8 +689,7 @@ Run on the final head of the branch:
   no output.
 - `mise run //package/ide/app:lint:slint`:
   passes.
-- `mise run //package/ide/app:lint` exits 1 at `monochromatic-lint` with three `markdown/semantic-line-breaks`
-  errors,
+- `mise run //package/ide/app:lint` exits 1 at `monochromatic-lint` with three `markdown/semantic-line-breaks` errors,
   all in files this branch does not touch:
   `src/native/tile_build/pass_tests.rs` (lines 11 and 29) and `src/native/tile_pass.rs` (line 87).
   (The stage 0 text calls the first file `src/native/pass_tests.rs`.)
@@ -740,8 +709,7 @@ Run on the final head of the branch:
   Later runs of the same head that failed are under "Failures that came and went".
 - `mise run //package/ide/app:build` (release binary):
   `Finished release profile [optimized] target(s) in 49.00s`;
-  the binary `target/release/monochromatic-ide` (82,956,968 bytes) contains no `i-slint-renderer-software` path
-  string,
+  the binary `target/release/monochromatic-ide` (82,956,968 bytes) contains no `i-slint-renderer-software` path string,
   and contains `i-slint-renderer-femtovg` six times.
 
 ### Run time
@@ -749,8 +717,7 @@ Run on the final head of the branch:
 The full native suite,
 default invocation (21 test processes),
 took 141.1 s (nextest summary,
-one run)
-with the headless backend on 2026-10-20 before the change.
+one run) with the headless backend on 2026-10-20 before the change.
 On the GPU platform the 17 passing parallel runs on the final head took 141.4 s to 162.1 s
 (median 142.4 s);
 the two gate runs took 162.1 s and 142.4 s.
@@ -862,8 +829,7 @@ then run:
 
 - Slint's automatic path does not refuse CPU adapters.
   `async_init_instance_adapter_device_queue_surface` (`i-slint-core-1.18.1/graphics/wgpu_30.rs`) requests the adapter,
-  in both of its
-  branches,
+  in both of its branches,
   with a power preference that comes from `WGPU_POWER_PREF` (default `None`) and `force_fallback_adapter: false`.
   In `wgpu-core-30.0.1/src/instance.rs` the CPU filter exists only for `force_fallback_adapter: true`
   (lines 511 to 525),
@@ -900,8 +866,7 @@ then run:
   The same removal in a debug binary,
   run in the nested compositor with the lavapipe driver file:
   with `SLINT_WGPU_CPU` unset,
-  Slint's own check then refused (`Cannot install the window backend:
-  WGPU 30.x rendering was required
+  Slint's own check then refused (`Cannot install the window backend: WGPU 30.x rendering was required
   but no GPU-backed WGPU adapter is available`);
   with `SLINT_WGPU_CPU=1` the application started and logged `adapter=llvmpipe (LLVM 22.1.8, 256 bits) (Cpu, llvmpipe)`.
   So the guard in `gpu_device` is the only thing between the application and a CPU adapter when `SLINT_WGPU_CPU` is set.
@@ -930,8 +895,7 @@ of the same state differ in 28 of 726,000 pixels,
 by one channel level at most.
 What it costs:
 a host that has an OpenGL driver for its GPU but no Vulkan driver (older GPUs,
-some virtual machines)
-can no longer start the IDE.
+some virtual machines) can no longer start the IDE.
 Nothing in the repository needs that path (the IDE is Linux only through its inotify watcher,
 and every check runs on this host's GPU).
 This is the owner's rule applied,
@@ -956,8 +920,7 @@ as before.
 A winit renderer this build lacks (`femtovg` and `winit-femtovg` are the OpenGL one,
 and `skia`,
 `software`,
-`vello`)
-is an error naming the accepted spellings.
+`vello`) is an error naming the accepted spellings.
 Without that,
 Slint prints `unrecognized renderer ..., falling back to FemtoVG` (`i-slint-backend-winit-1.18.1/lib.rs:1311`)
 and draws with its default renderer on a device it chose itself.
@@ -977,8 +940,7 @@ The cause is the one the harness already documents:
 wgpu-core's snatch lock records a thread-local trace in debug builds
 (`wgpu-core-30.0.1/src/snatch.rs:106` to `128`,
 `cfg(all(debug_assertions, feature = "std"))`),
-and the dependencies of a dev build
-keep `debug-assertions` on,
+and the dependencies of a dev build keep `debug-assertions` on,
 while Slint drops its platform,
 and the last wgpu handles with it,
 during thread-local destruction.
@@ -1018,8 +980,7 @@ the paths are under the scratch root):
   the selected file in the accent colour,
   the focus ring on the clicked row),
   the source with syntax colours,
-  the language server's
-  error rows and underlines,
+  the language server's error rows and underlines,
   line numbers,
   and the minimap with its viewport box.
 - `native-dark-3-hover.png`:
@@ -1035,8 +996,7 @@ the paths are under the scratch root):
 - `native-light-1.png`,
   `native-light-2-find.png`,
   `native-light-3-hover.png`:
-  the same after `color-scheme light`
-  switched the private appearance while the client ran:
+  the same after `color-scheme light` switched the private appearance while the client ran:
   light tree,
   light find bar with a match counter `13/66`,
   inlay hints between rows,
@@ -1132,8 +1092,7 @@ Startup and memory (`session.mjs` in the scratch root,
 release builds,
 fifteen runs each,
 interleaved,
-a fresh private cache and
-config directory per run,
+a fresh private cache and config directory per run,
 warm file cache):
 
 - Method:
@@ -1406,8 +1365,7 @@ Nothing fills a pixel buffer for the code view any more.
   moved because both painters use it.
 - `rg "from_rgba8|SharedPixelBuffer" src` is not limited to the minimap:
   the remaining hits outside the minimap are `Color::from_rgba8` constructors of Vello (a color value,
-  not a pixel buffer)
-  and test-only readbacks of GPU textures
+  not a pixel buffer) and test-only readbacks of GPU textures
   (`gpu_snapshot.rs`,
   `gpu_tile.rs` under `#[cfg(test)]`,
   `gpu_tile/readback.rs`,
@@ -1446,8 +1404,7 @@ Nothing fills a pixel buffer for the code view any more.
   `a_2000_px_window_gets_a_tile_texture_within_the_devices_limit_at_both_scales`
   prints the tile of a window 2000 px tall over a text area of 1100 px:
   1113 by 8160 px at scale 1 (the texture side binds,
-  overscan 1440 px above and 4752 px below the view)
-  and 2226 by 7488 px,
+  overscan 1440 px above and 4752 px below the view) and 2226 by 7488 px,
   63 MiB,
   at scale 2 (the byte rule binds,
   overscan 888 px on both sides).
@@ -1489,8 +1446,7 @@ and the file was restored with `git checkout`.
 - Find boxes (the Slint rectangle of the matches hidden):
   2 failed,
   `the_minimap_of_find_matches_is_the_average_of_the_windows_pixels` and one theme test.
-- The pale error wave found by the screenshots is now guarded by
-  `an_error_wave_is_not_paler_than_the_line_it_replaced`
+- The pale error wave found by the screenshots is now guarded by `an_error_wave_is_not_paler_than_the_line_it_replaced`
   (the weakest column of a wave peaks at alpha 207 of 255;
   the first GPU wave measured about 130).
 - The guard inspection scripts that name the code view were retargeted to the new painter
@@ -1734,8 +1690,7 @@ On the head of the code (`86fd30b4dc`) with the tails in the scratch root (`~/te
   238 passed,
   5 skipped,
   in the second consecutive run after the head's first run failed once
-  (see the `annotation_stability_tests::rows_above_the_view_wait_until_scrolling_has_stopped`
-  failure under `Gates`);
+  (see the `annotation_stability_tests::rows_above_the_view_wait_until_scrolling_has_stopped` failure under `Gates`);
   then 10 more consecutive runs and 8 runs with a filter passed.
 - `test:bin`:
   54 tests,
@@ -1770,8 +1725,7 @@ A fifth,
 older flake was left alone.
 The host was shared with other agents the whole time (load average 5 to 30),
 so every rate is a rate under that load,
-and a comparison between trees is claimed only where the runs were
-alternated or run under the same artificial load.
+and a comparison between trees is claimed only where the runs were alternated or run under the same artificial load.
 The tools are in `~/temp/agent/flake/`:
 `rep.mjs` repeats `test:native` and keeps the log of each failing run,
 `pair.mjs` alternates trees,
@@ -1927,8 +1881,7 @@ The test now waits for the syntax reply before it counts.
 The handover lists it as load dependent,
 and it belongs to the CPU minimap that stage 5 deletes.
 The minimap's key holds the identity of the styles,
-so a syntax reply that lands before the edit's picture is built
-re-renders every band;
+so a syntax reply that lands before the edit's picture is built re-renders every band;
 this reading was not tested.
 
 #### Not found
@@ -1943,8 +1896,7 @@ each test process holds 193 MiB before the renderer and 455 MiB after the first 
 (a baseline process holds 193 MiB),
 21 processes need about 9.5 GiB,
 the other programs on the host held 4 to 7 GiB,
-and in sampled runs the card's use rose from 4.1 GB to 7.6 to 8.0 GB
-with main against 4.5 GB with the baseline,
+and in sampled runs the card's use rose from 4.1 GB to 7.6 to 8.0 GB with main against 4.5 GB with the baseline,
 while the driver's system-memory mappings rose to 13 GB.
 Whether that overcommit produces a wrong frame is not shown.
 
@@ -2008,8 +1960,7 @@ was measured on the owner's host (RX 7600,
 RADV,
 Vulkan,
 Vello 0.11.0,
-wgpu 30.0.1)
-by a command run on that day.
+wgpu 30.0.1) by a command run on that day.
 
 #### Result in one paragraph
 
@@ -2082,8 +2033,7 @@ The screenshots are below `~/temp/agent/vello-fix/`.
 - Select-all,
   then a scroll to the end of the file (`key ctrl+a`,
   then `scroll 600 1000 0 20000`):
-  the new tile has no
-  earlier picture to fall back to,
+  the new tile has no earlier picture to fall back to,
   so the whole code view is blank,
   with line numbers and selection fills only
   (`shots-before-d/sel-all-scroll.png`;
@@ -2103,8 +2053,7 @@ and the scroll to the end shows the code (`shots-after/`,
 
 The study proposed cutting each rectangle to its row's height.
 That fixed 100 selected rows of an 8160 pixel tile and select-all over 340 rows,
-but the worst-case test on the device's
-own limit still came out blank:
+but the worst-case test on the device's own limit still came out blank:
 682 dense rows (85 characters each) selected,
 on a tile 1024 by 16,368.
 A probe over 300 to 682 rows showed the render intact up to 400 rows and blank from 500 with the selected ink (clipped
@@ -2118,11 +2067,9 @@ inside,
 right of it) although only the inside copy has ink.
 `split` now takes the x range where the run can have ink (`reach`:
 the boxes of its glyphs plus half the font size,
-cut
-to the texture) and leaves out the copies of the parts that do not meet it.
+cut to the texture) and leaves out the copies of the parts that do not meet it.
 A row selected from its first glyph to its last then has one copy of each run,
-as the test
-`a_row_selected_end_to_end_is_drawn_once` checks.
+as the test `a_row_selected_end_to_end_is_drawn_once` checks.
 
 #### The change
 
@@ -2147,8 +2094,7 @@ as the test
   `open_hardware_device_capped` uses it,
   so the application and the native test harness share it.
 - `src/native/gpu_snapshot.rs`:
-  `install_uncapped_gpu_platform` opens the harness device with the adapter's own texture
-  limit,
+  `install_uncapped_gpu_platform` opens the harness device with the adapter's own texture limit,
   for the one test that needs a 16,384 pixel tile.
 - `src/native.rs` gained one line,
   the `mod` of the new native test file.
@@ -2186,8 +2132,7 @@ the whole tile blank).
   the 64 MiB rule is half of that,
   and the sweep over widths and three texture side limits (8192,
   16,384,
-  32,768) keeps
-  every tile the code accepts to at most three quarters of the floor.
+  32,768) keeps every tile the code accepts to at most three quarters of the floor.
 - `gpu_device::tests::the_device_description_asks_for_the_memory_usage_hint_and_keeps_the_limits`.
 
 Guard proofs ran in a disposable worktree that held a copy of the branch head's `src` and `tests`
@@ -2199,17 +2144,14 @@ the same tests were run again):
 - `encode` cuts every clip to the whole texture again:
   the three `tall_selection_tests` above fail.
 - `row_band` returns a band far taller than any tile:
-  `a_selected_rows_clips_are_as_tall_as_the_row_and_not_the_tile`
-  fails.
+  `a_selected_rows_clips_are_as_tall_as_the_row_and_not_the_tile` fails.
 - `meets` answers true for every part of a row:
   `a_row_selected_end_to_end_is_drawn_once` fails,
-  and so does
-  `select_all_over_the_tallest_tile_of_the_real_device_draws_every_glyph` on the GPU.
+  and so does `select_all_over_the_tallest_tile_of_the_real_device_draws_every_glyph` on the GPU.
 - The `memory_hints` line removed:
   the device description test fails.
 - `MAX_RASTER_BYTES` set to 128 MiB (an edit of `src/text_raster.rs` in the disposable tree only,
-  never in this
-  branch,
+  never in this branch,
   because the minimap rewrite owns that file):
   both `tile_vello_limit` tests fail.
 - Every removed piece was restored and the same tests passed again.
@@ -2217,8 +2159,7 @@ the same tests were run again):
 #### The memory hint, measured in the application
 
 The tool of the owner's cadence study ran the release binaries of `origin/main` (A,
-a detached worktree whose target was
-copied from the branch's baseline build) and of the branch head (B),
+a detached worktree whose target was copied from the branch's baseline build) and of the branch head (B),
 alternating the order per pair,
 each start a systemd user unit with `CPUWeight=10000` (the host's load average was 10 to 12,
 CPU pressure `avg10` 1 to 38).
@@ -2238,8 +2179,7 @@ First frame is the time from spawning the compositor to the first recorded frame
   B 287.7 (286.9 to 291.2),
   paired B minus A median -211.4
   (nine pairs from -207.7 to -215.0;
-  in the tenth the driver had moved 450 MiB of A to system memory while the
-  card was busy,
+  in the tenth the driver had moved 450 MiB of A to system memory while the card was busy,
   65.2 MiB in video memory and 450.0 in GTT,
   so that pair reads +223 and is not a growth).
   After the scroll:
@@ -2312,8 +2252,7 @@ First frame is the time from spawning the compositor to the first recorded frame
   deltas +4 0 0 +1 +2 0 +1 +1,
   floor -7 to -2
   (the floor's second label was lower in all six pairs although both were one binary,
-  so a few points of drift between
-  two runs is possible on this host);
+  so a few points of drift between two runs is possible on this host);
   scroll:
   A 99.2,
   B 99.2,
@@ -2322,8 +2261,7 @@ First frame is the time from spawning the compositor to the first recorded frame
   No cadence is worse than the floor,
   so the allocator's smaller blocks did not show as hitching;
   the recording samples 60 frames per second over 120 steps,
-  so a single 20 ms hitch would not stand out from the
-  floor's spread.
+  so a single 20 ms hitch would not stand out from the floor's spread.
 - Parallel `test:native` (264 tests of the branch,
   260 of `origin/main`),
   on a card of 8 GiB that the desktop and other sessions already used 4.1 to 4.8 GiB of before each run:
@@ -2402,8 +2340,7 @@ with `mise run //package/ide/app:<task>`:
   Fifteen more runs followed while a loop rebuilt the release binary of `origin/main` in another tree for the whole
   time (25 to 34 s):
   13 passed and 2 failed,
-  both
-  `minimap_tests::an_external_edit_of_fifty_thousand_lines_renders_only_the_band_it_touches`
+  both `minimap_tests::an_external_edit_of_fifty_thousand_lines_renders_only_the_band_it_touches`
   ("the edit rendered 4 of 4 bands" and "3 of 4 bands"),
   the CPU minimap flake that "Not changed:
   the old minimap flake" records.
@@ -2448,12 +2385,10 @@ with `mise run //package/ide/app:<task>`:
   very long lines,
   and horizontal scrolling at a tall tile:
   the changed code is covered by the existing tests of those (`selected_underlines_take_the_selected_ink`,
-  the wrap and
-  tab tests),
+  the wrap and tab tests),
   not by a new pixel test over a tall tile.
 - The `reach` margin (half a font size) and the band margin (one row) were chosen,
-  not measured against a font with a
-  large overhang.
+  not measured against a font with a large overhang.
 - Whether a tile at the 16,384 pixel limit with no selection can overflow the lines buffer on rows denser than these
   85 characters.
 - `MemoryHints::Manual`,
@@ -2749,8 +2684,7 @@ and the only memory the minimap adds beyond its texture is a few chunk-sized tex
 
 - All 45 `minimap-*` guards of `bin/inspect-source-guards.mjs`
   (now `bin/inspect-source-guards.ts`,
-  renamed 2026-10-22)
-  were run in a disposable copy:
+  renamed 2026-10-22) were run in a disposable copy:
   each fails its named test when removed and passes restored.
   New ones:
   glyph runs (`minimap-renders-glyphs`,
@@ -2865,8 +2799,7 @@ and the only memory the minimap adds beyond its texture is a few chunk-sized tex
   and a cause was not isolated.
   Time to the first frame:
   earlier medians 522 and 497 ms,
-  later 840 and 1065 ms with spreads of 500 to 2,000 ms
-  on a loaded host:
+  later 840 and 1065 ms with spreads of 500 to 2,000 ms on a loaded host:
   nothing is claimed.
   CPU ticks over three scroll bursts and over the drag overlap between the trees.
 - Cadence (`matrix-load.mjs`,
@@ -2892,8 +2825,7 @@ and the only memory the minimap adds beyond its texture is a few chunk-sized tex
   A 53 to 98 and B 61 to 92 (pairs from minus 7 to plus 10):
   no claim.
   Long identical runs (30 frames) seen in 2 B runs at 1147 by 2000 px also happened in an A run,
-  and all three
-  coincided with a recorder rate under 56 fps,
+  and all three coincided with a recorder rate under 56 fps,
   so they are host load.
 
 ### Gates
@@ -2984,8 +2916,7 @@ and the only memory the minimap adds beyond its texture is a few chunk-sized tex
   pixel equality across GPU vendors is not known.
 - The debug inspection builds that pass `--features slint/mcp` (`mcp`,
   `inspect:native`,
-  idle cost and log stall
-  scripts) link the software renderer again,
+  idle cost and log stall scripts) link the software renderer again,
   because Slint's MCP server screenshots through it,
   and `mise run mcp` draws the application on the CPU by default (`SLINT_BACKEND=headless`).
   Under the rule that nothing in the IDE paints on the CPU,

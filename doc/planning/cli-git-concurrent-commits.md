@@ -25,10 +25,8 @@ and implemented in `cefcee148e`,
 preparation in a shadow repository,
 serial landing,
 and replay of a commit that lost a landing race.
-The replay modules sit under
-`package/git-policy/cli/src/native/shadow/`,
-and the landing ones under
-`package/git-policy/cli/src/native/landing/`.
+The replay modules sit under `package/git-policy/cli/src/native/shadow/`,
+and the landing ones under `package/git-policy/cli/src/native/landing/`.
 
 ## Goal
 
@@ -75,8 +73,7 @@ SSH commit signing configured.
 
 - Native `git commit` with `GIT_INDEX_FILE` private and `--git-dir` pointing at a private per-worktree admin dir
   (registered `git worktree add --detach --no-checkout`,
-  or hand-built `HEAD` plus `commondir` file or `GIT_COMMON_DIR`)
-  and `--work-tree` at the real worktree
+  or hand-built `HEAD` plus `commondir` file or `GIT_COMMON_DIR`) and `--work-tree` at the real worktree
   ran pre-commit,
   prepare-commit-msg,
   commit-msg,
@@ -135,9 +132,7 @@ submodules,
 Disposable fixture,
 real Git 2.55.0.
 Driver scripts and raw reports lived in the session scratchpad;
-the durable write-ups are
-[`git-hook-disable-switches.md`](../troubleshooting/git-hook-disable-switches.md)
-and
+the durable write-ups are [`git-hook-disable-switches.md`](../troubleshooting/git-hook-disable-switches.md) and
 [`git-private-admin-dir-hook-environment.md`](../troubleshooting/git-private-admin-dir-hook-environment.md).
 Handover:
 [`doc/handover/cli-git-concurrent-commits.md`](../handover/cli-git-concurrent-commits.md).
@@ -166,8 +161,7 @@ Handover:
   but without the native `GIT_INDEX_FILE`,
   `GIT_AUTHOR_*`,
   and `GIT_EDITOR=:`.
-- A `git stash push --keep-index` and `git stash pop` inside a private pre-commit hook
-  left real index bytes unchanged
+- A `git stash push --keep-index` and `git stash pop` inside a private pre-commit hook left real index bytes unchanged
   but transiently reverted the shared worktree's unstaged edit
   and pushed a transient entry onto the shared `refs/stash`.
 
@@ -182,8 +176,7 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
   `-i`,
   `-o`,
   interactive,
-  and partial commits close the lock fd but keep `index.lock` on disk through
-  pre-commit,
+  and partial commits close the lock fd but keep `index.lock` on disk through pre-commit,
   prepare-commit-msg,
   the editor,
   and commit-msg
@@ -196,16 +189,14 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
 - `git status` held the lock for a median of about 3.2 ms in a 10,000-file fixture.
 - `core.lockfilePid=true`
   (default false,
-  present in 2.55.0)
-  writes `index~pid.lock` with the owner PID;
+  present in 2.55.0) writes `index~pid.lock` with the owner PID;
   Git's own `EEXIST` message uses `kill(pid, 0)` to call a lock stale,
   and Git never deletes it.
 - Git has no index lock timeout;
   its other lock timeouts
   (`core.packedRefsTimeout`,
   `core.configLockTimeout`,
-  1000 ms defaults)
-  retry with quadratic backoff and jitter.
+  1000 ms defaults) retry with quadratic backoff and jitter.
 - After `kill -9`,
   the lock and PID file remained,
   and an orphaned hook still pointed `GIT_INDEX_FILE` at the lock.
@@ -245,8 +236,7 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
    record each policy's lazy reads
   (candidate bytes,
   `trackedFiles` pathspecs,
-  `headOid`)
-  and re-run only policies whose read set changed.
+  `headOid`) and re-run only policies whose read set changed.
   Corrected default:
   an undeclared policy is assumed to read anything and always re-runs.
   A policy may declare that it reads only through the context,
@@ -289,8 +279,7 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
    `mv`,
    `restore --staged`,
    `reset`,
-   and similar)
-  wait on `index.lock` under the foreign-owner rules before forwarding,
+   and similar) wait on `index.lock` under the foreign-owner rules before forwarding,
   and re-forward after a lock `EEXIST` only when a disposable fixture proves that command fails before side effects.
   `git status` needs nothing because its optional lock is skipped silently.
   Rationale:
@@ -315,16 +304,13 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
   and the concurrent-commit benchmark confirms the default.
   Note 2026-11-09T01:14:06-05:00:
   the accepted default is 1,
-  changed 2026-09-26 (veto open)
-  (`doc/decision/cli-git-concurrent-commits.md`,
+  changed 2026-09-26 (veto open) (`doc/decision/cli-git-concurrent-commits.md`,
    "`landing.reserveAfterLostRaces` defaults to 1"),
   and `SPEC.md` states `1` for the key;
   the native constant agrees
-  (`DEFAULT_RESERVE_AFTER_LOST_RACES` in
-   `package/git-policy/cli/src/native/config/config_schema.rs`).
+  (`DEFAULT_RESERVE_AFTER_LOST_RACES` in `package/git-policy/cli/src/native/config/config_schema.rs`).
   No benchmark recorded a confirmation:
-  `SPEC.md` still lists the sweep of `landing.reserveAfterLostRaces`
-  among the scenarios to measure.
+  `SPEC.md` still lists the sweep of `landing.reserveAfterLostRaces` among the scenarios to measure.
   The key no longer reserves a slot either;
   the service lands in arrival order,
   and `SPEC.md` says the key sets nothing.
@@ -340,8 +326,7 @@ Git source at commit `0f8e75abebff` plus experiments with real Git 2.55.0.
   Both are retired:
   the wrapper runs no external hook,
   so no hook lock exists,
-  and
-  `hooks.concurrentCommits` is only accepted and ignored
+  and `hooks.concurrentCommits` is only accepted and ignored
   (`package/git-policy/cli/SPEC.md`,
   section "Retired keys";
   `git monochromatic-git-policy-cli doctor` says so).
@@ -405,8 +390,7 @@ the owner declined an `AGENTS.md` rule.
   The ref is briefly visible to `git for-each-ref` and `git log --all`.
   The design session chose that ref;
   the implementation has no `refs/cli-git/` pending ref.
-  What protects a prepared commit is the per-worktree scratch ref
-  `refs/worktree/cli-git-service/<sequence>`,
+  What protects a prepared commit is the per-worktree scratch ref `refs/worktree/cli-git-service/<sequence>`,
   which the landing batch points at its commit and deletes afterwards
   (`doc/decision/cli-git-concurrent-commits.md`,
   section "Private `HEAD` shape:
@@ -428,8 +412,7 @@ the owner declined an `AGENTS.md` rule.
   it mutates every repository's config and still needs the shim for `post-commit`.
   The shim is gone:
   no tracked path matches `*hook_dispatch*`,
-  the tracked
-  `package/git-policy/cli/src/native/health/external_hooks.rs` is the module that inspects a
+  the tracked `package/git-policy/cli/src/native/health/external_hooks.rs` is the module that inspects a
   configured `core.hooksPath` today,
   and `package/git-policy/cli/SPEC.md` says the wrapper runs no external hook.
 - `post-commit` runs once after landing through `git hook run post-commit` in the real worktree,

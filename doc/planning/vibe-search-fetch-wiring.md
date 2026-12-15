@@ -6,17 +6,14 @@ The user is building the one-shot CLI client per this recommendation;
 this document records the options,
 the measured evidence,
 and the design facts the CLI needs.
-The blocked path is documented separately in
-`doc/troubleshooting/vibe-search-fetch-mcp.md`:
-Mistral Vibe 3.0.4 opens MCP connections with the legacy `initialize`
-handshake only,
+The blocked path is documented separately in `doc/troubleshooting/vibe-search-fetch-mcp.md`:
+Mistral Vibe 3.0.4 opens MCP connections with the legacy `initialize` handshake only,
 so it cannot reach this repository's modern-only server
 (revision `2026-07-28`).
 
 ## Goal
 
-Expose `web_search` and `web_fetch` with full shared-core parity
-inside Mistral Vibe sessions,
+Expose `web_search` and `web_fetch` with full shared-core parity inside Mistral Vibe sessions,
 whose built-in `connector_web_search` surface measures weaker
 on exactly the request classes this repository's work hits
 (evidence below).
@@ -30,26 +27,20 @@ skill + one-shot client > keep unwired > bridge shim > direct core CLI.
   a repository-owned CLI spawns the built server once per call,
   sends `server/discover` and one `tools/call`,
   and prints the result;
-  a project-scope Vibe plugin skill under `.vibe/plugins/`
-  teaches agents to invoke the CLI through bash.
+  a project-scope Vibe plugin skill under `.vibe/plugins/` teaches agents to invoke the CLI through bash.
   Beats keep-unwired because the measured gaps are structural,
-  and beats the shim with a fraction of the machinery and no
-  era compromise.
+  and beats the shim with a fraction of the machinery and no era compromise.
 - Keep unwired:
   zero work,
-  but sessions in this repository keep a measurably weaker
-  search surface than every other host this repository uses.
+  but sessions in this repository keep a measurably weaker search surface than every other host this repository uses.
 - Bridge shim:
-  a stdio process answering Vibe's `initialize` and translating to
-  `server/discover` would buy the native tool palette,
+  a stdio process answering Vibe's `initialize` and translating to `server/discover` would buy the native tool palette,
   `/mcp` UI,
   and permission flow,
-  but is the most new code and reinstates a legacy-era surface
-  adjacent to what the modern-only scope decision rejected
+  but is the most new code and reinstates a legacy-era surface adjacent to what the modern-only scope decision rejected
   (`doc/handover/mcp-stdio-2026-07-28.md`).
 - Direct core CLI:
-  a script importing
-  `@monochromatic-dev/search-fetch-core` executors
+  a script importing `@monochromatic-dev/search-fetch-core` executors
   skips MCP framing but costs the same as the one-shot client
   while bypassing the server surface the other hosts share,
   so it is dominated.
@@ -57,8 +48,7 @@ skill + one-shot client > keep unwired > bridge shim > direct core CLI.
 Ruled out after reading the harness source:
 
 - Plugin `mcp.json`:
-  plugin MCP servers resolve into the same
-  `ResolvedMCPServerConfig` and connect through the same
+  plugin MCP servers resolve into the same `ResolvedMCPServerConfig` and connect through the same
   `_StdioConnection` handshake path
   (`vibe/app_server/_session_backend_port.py:152`,
   `mistralai_vibe_local_harness/vibe/_mcp_transport.py:275`),
@@ -72,8 +62,7 @@ Ruled out after reading the harness source:
 ## Design facts for the CLI
 
 The one-shot flow was verified live on 2026-10-31:
-a single spawn that sends `server/discover` followed by
-`tools/call` with the revision metadata returns real results.
+a single spawn that sends `server/discover` followed by `tools/call` with the revision metadata returns real results.
 
 Every request must carry the revision metadata:
 
@@ -93,10 +82,8 @@ Facts that shape a per-call client:
 - The `resources` index is in memory and bounded to 32 responses,
   so a one-shot client cannot read a resource after its process exits.
 - The truncated head names a temp file
-  (`node_modules/.monochromatic/search-fetch/pi-search-fetch-response-<id>/response.jsonl`)
-  that survives the spawn,
-  so the full text of a truncated `web_search` response is still
-  reachable from disk.
+  (`node_modules/.monochromatic/search-fetch/pi-search-fetch-response-<id>/response.jsonl`) that survives the spawn,
+  so the full text of a truncated `web_search` response is still reachable from disk.
 - The parameter schemas are open objects:
   unknown keys produce a warning line instead of a rejection.
 - Search responses are JSONL,
@@ -211,16 +198,13 @@ built-in `open_url`:
 
 ### First head-to-head, 2026-10-31
 
-Same-query and same-URL probes before the full corpus confirmed the
-shape:
+Same-query and same-URL probes before the full corpus confirmed the shape:
 the shared core returned up to 50 results with page content
 (483KB,
-truncated head plus temp path)
-against the built-in's 20-result snippet ceiling,
+truncated head plus temp path) against the built-in's 20-result snippet ceiling,
 and a clean `gh`-routed GitHub fetch
 (79787 chars,
-zero chrome)
-against the built-in's rendered page with GitHub UI noise.
+zero chrome) against the built-in's rendered page with GitHub UI noise.
 
 ## Caveats
 
@@ -251,5 +235,4 @@ When it lands,
 wire the project-scope plugin skill that invokes it,
 and verify at the boundary:
 a fresh Vibe session must call `web_search` and `web_fetch`
-through the skill with results matching the shared core's behavior
-suite.
+through the skill with results matching the shared core's behavior suite.

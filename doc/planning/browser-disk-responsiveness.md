@@ -9,8 +9,7 @@ The proposed contribution is an upstream sequence of reproducible failures,
 regression tests,
 and focused fixes,
 followed by broader regression coverage.
-The evidence base is the
-[Chromium audit](../troubleshooting/chromium-disk-responsiveness.md),
+The evidence base is the [Chromium audit](../troubleshooting/chromium-disk-responsiveness.md),
 [Firefox ESR audit](../audit/firefox-esr-disk-responsiveness.md),
 and [captured BrowserMetrics incident](../troubleshooting/helium-window-freezes.md).
 The [Chromium upstream check](browser-disk-responsiveness/chromium-upstream.md)

@@ -12,8 +12,7 @@ the first pass
 ([first pass](git-wrapper-open-issues-against-main.md))
 classified the whole list and left the module-doc citation family for one decision,
 and the second pass
-([second pass](git-wrapper-open-issues-round-2.md))
-took the behaviour and untested-arm reports.
+([second pass](git-wrapper-open-issues-round-2.md)) took the behaviour and untested-arm reports.
 This pass works the folders nobody else holds,
 so its commits do not collide with the branches another agent will merge.
 
@@ -59,8 +58,7 @@ Its own reader refuses a symbolic branch file for exactly the reason the doc den
 Git answers with the end of the chain,
 so a first-hop answer would differ.
 
-Measured on this host with `git --version` 2.56.0 in a disposable repository under
-`${HOME}/temp/agent`:
+Measured on this host with `git --version` 2.56.0 in a disposable repository under `${HOME}/temp/agent`:
 
 - `HEAD -> refs/heads/alias -> refs/heads/main`:
  `git symbolic-ref --quiet HEAD` printed `refs/heads/main`,
@@ -78,8 +76,7 @@ The change is a doc comment and one new control;
 no production code moved.
 
 Fixed in `29180a2a69`,
-with the new control
-`repo_read::ref_files::tests::a_chain_ending_at_a_missing_branch_is_left_to_git`.
+with the new control `repo_read::ref_files::tests::a_chain_ending_at_a_missing_branch_is_left_to_git`.
 The control states Git's answer for a missing chain end against real Git,
 and the same fixture answers a plain `HEAD`,
 so the refusal cannot pass because the fixture itself is broken.
@@ -179,8 +176,7 @@ beside the citation and before the pseudocode block:
 //!  and `git show 642b6d72cb^:package/git-policy/cli/src/optional/repository-policy/manifest-text.ts` reads it there.
 ```
 
-The in-place note over deleting the citation is the remedy each of these issues names and the
-one `WR6` states.
+The in-place note over deleting the citation is the remedy each of these issues names and the one `WR6` states.
 It is a flagged choice,
 open to the owner's veto:
 the other remedy round 1 listed,
@@ -216,19 +212,16 @@ No code changed.
 Held:
 `doc/planning/cli-git-concurrent-commits.md` said "K defaults to 2,
 is tunable,
-and the
-concurrent-commit benchmark confirms the default".
+and the concurrent-commit benchmark confirms the default".
 Three things there are not what the tree says:
 
 - the accepted default is 1,
  changed 2026-09-26 (veto open),
  in `doc/decision/cli-git-concurrent-commits.md`,
  which `package/git-policy/cli/SPEC.md` states as `1` for `landing.reserveAfterLostRaces`,
- and `DEFAULT_RESERVE_AFTER_LOST_RACES` in
- `src/native/config/config_schema.rs` is 1;
+ and `DEFAULT_RESERVE_AFTER_LOST_RACES` in `src/native/config/config_schema.rs` is 1;
 - no benchmark recorded that confirmation:
- `SPEC.md` still lists the sweep of `landing.reserveAfterLostRaces` among the scenarios to
- measure;
+ `SPEC.md` still lists the sweep of `landing.reserveAfterLostRaces` among the scenarios to measure;
 - the key reserves nothing today:
  `SPEC.md` says it sets nothing and that `doctor` asks a file to drop it,
  and no module outside `config/` reads it.
@@ -236,8 +229,7 @@ Three things there are not what the tree says:
 Fixed in `6e23015b97`:
 the bullet keeps its text and gains a dated note with those four facts and their sources
 (`WR6`).
-The pass of this document used
-`mise run //:format:monochromatic-lint -- doc/planning/cli-git-concurrent-commits.md`
+The pass of this document used `mise run //:format:monochromatic-lint -- doc/planning/cli-git-concurrent-commits.md`
 and then `mise run //:lint:monochromatic-lint -- <that file>`:
 both clean.
 
@@ -245,17 +237,14 @@ both clean.
 
 Held:
 the same record says "design in progress;
-nothing implemented" and closes with
-"No implementation before confirmation",
+nothing implemented" and closes with "No implementation before confirmation",
 while `doc/decision/cli-git-concurrent-commits.md` records the design accepted on 2026-09-25,
 and `cefcee148e` (2026-09-25),
-`a50d674d7d` (2026-09-26) and `f7e501a685` (2026-09-26) implemented preparation in a shadow
-repository,
+`a50d674d7d` (2026-09-26) and `f7e501a685` (2026-09-26) implemented preparation in a shadow repository,
 serial landing,
 and the replay of a commit that lost a landing race.
 `SPEC.md` states the landing order and the replay refusal,
-and the crate carries the modules as `src/native/shadow/replay_*.rs` and
-`src/native/landing/*.rs`.
+and the crate carries the modules as `src/native/shadow/replay_*.rs` and `src/native/landing/*.rs`.
 
 Fixed in `b3d57a3536`:
 both places keep their text and gain a dated note (`WR6`).
@@ -307,8 +296,7 @@ clean.
  no finding.
 - `mise run //package/git-policy/cli:lint:monochromatic-lint`:
  no finding.
-- `mise run //:format:monochromatic-lint` and `mise run //:lint:monochromatic-lint` on this
- file.
+- `mise run //:format:monochromatic-lint` and `mise run //:lint:monochromatic-lint` on this file.
 - The three probes of `git symbolic-ref --quiet HEAD` above,
  in a disposable repository under `${HOME}/temp/agent`.
 - The 15 `git show <commit>^:<path>` reads that back every in-place note,

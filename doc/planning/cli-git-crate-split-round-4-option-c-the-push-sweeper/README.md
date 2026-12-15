@@ -3,8 +3,7 @@
 Status:
 unapproved and non-final,
 a record of one run on 2026-11-28 and nothing more.
-This folder is the evidence bench of
-`doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
+This folder is the evidence bench of `doc/planning/cli-git-crate-split-round-4-the-five-changed-signatures.md`,
 question 4's option C,
 which the proposal recommends for the after-stop action.
 
@@ -35,8 +34,7 @@ which the proposal recommends for the after-stop action.
 
 Both ran in the worktree
 `/home/user/Monochromatic/.claude/worktrees/pi-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
-each in its own `systemd-run --user --scope --slice=agent-work.slice`
-with `MemoryMax`,
+each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight` and `RuntimeMaxSec`.
@@ -44,13 +42,11 @@ with `MemoryMax`,
 The compiler:
 `cargo check --locked --offline --all-targets` in `package/git-policy/cli`,
 whose output is in `cargo-check.txt`,
-and whose last line reads
-``Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.66s``,
+and whose last line reads ``Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.66s``,
 with no warning.
 
 The linter:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli`
-from the worktree's root,
+`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli` from the worktree's root,
 once without the drawing and once with it.
 Both printed 26 findings,
 and the two files here are identical by rule and severity:
@@ -65,8 +61,7 @@ which option A's tree did print.
 
 ## How to read the drawing
 
-It replaces the watcher's `locks: LockLedger` parameter with
-`after: Option<Arc<dyn AfterTheStop>>`,
+It replaces the watcher's `locks: LockLedger` parameter with `after: Option<Arc<dyn AfterTheStop>>`,
 declares `trait AfterTheStop: Send + Sync` in
 `child_watch_clock_marks_and_stopping.rs` (the lowest of the three watcher files),
 adds `push/sweeping_the_locks_a_stopped_step_left.rs`,

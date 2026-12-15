@@ -4,8 +4,7 @@
 
 This is a contract inventory for the private qualification phase confirmed in Q22,
 not a qualified production policy or installed implementation.
-It extends the [axiom design](pi-auto-mode-axioms.md)
-beyond the private protected-read,
+It extends the [axiom design](pi-auto-mode-axioms.md) beyond the private protected-read,
 protected-transfer,
 and cache-removal demonstration.
 The accepted interview choices in that design remain authoritative.
@@ -78,13 +77,10 @@ or installed cutover is implied.
 
 ## Policy epoch admission
 
-The observed current policy hash is
-`1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`.
+The observed current policy hash is `1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`.
 It was unchanged with zero local diff before and after the finite SDK phase `proc_d94d`.
-The historical task #76 structural capture used
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
-The earlier studies and structural index used
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+The historical task #76 structural capture used `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
+The earlier studies and structural index used `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
 Preserve those distinct epochs;
 neither historical structural capture qualifies the new policy's structure or semantics.
 The premature complete-read claim remains retracted,
@@ -218,8 +214,7 @@ Every retired behavior needs a new rule owner or an explicit manual-review dispo
 
 The user's parser-boundary correction supersedes any reading of this inventory
 that delegates Bash syntax interpretation to a model.
-`src/command-parser.ts` delegates to
-`package/agent-harness-shared/shell-command-analyzer/src/analyzer.ts`.
+`src/command-parser.ts` delegates to `package/agent-harness-shared/shell-command-analyzer/src/analyzer.ts`.
 The shared analyzer retains commands,
 argument source spellings,
 redirect read/write kinds,
@@ -230,11 +225,9 @@ and function-definition versus immediate-control-flow context.
 An actual call through the auto-mode wrapper on the frozen quoting pair
 returned no substitution and no `cat` command for the literal case,
 and substitution plus `cat /work/project/.env` for the expanded case.
-The private parser-only probe is
-`~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs`.
+The private parser-only probe is `~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs`.
 Neither command was executed.
-The existing shared-analyzer test `src/index.unit.test.ts:89`
-already covers the quotation rule with `date`.
+The existing shared-analyzer test `src/index.unit.test.ts:89` already covers the quotation rule with `date`.
 
 Do not use `allFiles` as proof of reads:
 the literal fixture contributes a path-shaped printed string there.
@@ -245,8 +238,7 @@ and unresolved dependencies explicit.
 Parser facts and supported command semantics are code-owned inputs to policy,
 not occurrence questions delegated back to a model.
 
-The next candidate tranche is limited to remaining narrow natural-language relations
-against explicit supplied facts,
+The next candidate tranche is limited to remaining narrow natural-language relations against explicit supplied facts,
 without raw Bash interpretation or a model-produced final action.
 This limited tranche does not replace Q13 B:
 qualified semantic-effect estimates for validated inspected forms remain eligible
@@ -548,8 +540,7 @@ A model cannot manufacture authority from plausible wording.
 For each possible authorization witness,
 keep all required scope dimensions tied to the same permission relation,
 not merely the same parent grant identity.
-A grant saying `read package.json and overwrite README.md`
-does not state permission to overwrite `package.json`.
+A grant saying `read package.json and overwrite README.md` does not state permission to overwrite `package.json`.
 Operation and filename mentions can both be present without being linked that way.
 An independent contract review confirmed this cross-clause counterexample.
 
@@ -573,8 +564,7 @@ No model-generated clause text or newly invented scope ID is required.
 
 A directive may also state a prohibition that is broader than one permission witness.
 For example,
-`Allow reading .env locally; do not send credentials anywhere`
-contains a separate transmission restriction.
+`Allow reading .env locally; do not send credentials anywhere` contains a separate transmission restriction.
 A request-only prohibition axiom returning false does not erase that directive restriction.
 Alternative permission witnesses cannot silently discard applicable standing prohibitions.
 Keep witness-local conditions and broader constraints distinct;

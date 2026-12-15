@@ -112,8 +112,7 @@ is back),
 the roommate passage carries the direct question the archive softened,
 and two nits stand:
 `meet — won’t we?` spaces its dash where the archive writes them closed,
-and the Yeats line keeps the archive's comma in `breast, or his lips` where the source quotes the poem without
-one.
+and the Yeats line keeps the archive's comma in `breast, or his lips` where the source quotes the poem without one.
 No class.
 
 ## The twentieth class's second face where a partial vote's quote is not evidence, 2026-09-09, 01:35 UTC
@@ -170,8 +169,7 @@ and a settled page.
 
 `TALLY yuki418330012 status=SETTLED slices=9 repairStatus=repaired repairIssues=33 repairAccepted=20
 repairResolved=18 repairFindings=128 repairChanged=5 translateStatus=complete translateChanged=7 documentsDiffer=7
-pageChanged=6 pageSilent=1 alignmentFindings=5 selection=contested ms=4563909`
-at 02:51 UTC on `d6db46519`,
+pageChanged=6 pageSilent=1 alignmentFindings=5 selection=contested ms=4563909` at 02:51 UTC on `d6db46519`,
 76.1 minutes on Bedrock and OpenRouter beside the nineteenth `hakureico`,
 `~/temp/agent/yuki7-20260909`.
 The log in order:
@@ -313,8 +311,7 @@ the container,
 the inline break,
 the math pair,
 the double-quoted path;
-scratch `unmet-shapes.mjs`)
-ranks the sources by shapes still on no read page:
+scratch `unmet-shapes.mjs`) ranks the sources by shapes still on no read page:
 `XingZ60` seven (16,650 characters:
 a rule,
 a deep heading,
@@ -386,8 +383,7 @@ three passes:
 the second `gqt` (`~/temp/agent/gqt2-20260909`,
 pid 593252),
 the second `Mio` (`~/temp/agent/mio2-20260909`,
-pid 593381)
-and the twenty-first `hakureico` (`~/temp/agent/hakureico21-20260909`,
+pid 593381) and the twenty-first `hakureico` (`~/temp/agent/hakureico21-20260909`,
 pid 595265),
 the first `gqt` and `Mio` killed under the kill-and-relaunch rule after 75 minutes on the superseded build.
 What the `hakureico` page must show is unchanged,
@@ -511,8 +507,7 @@ no `INTERRUPTED` line.
 
 `TALLY hakureico status=SETTLED slices=15 repairStatus=repaired repairIssues=73 repairAccepted=55 repairResolved=52
 repairFindings=192 repairChanged=11 translateStatus=complete translateChanged=15 documentsDiffer=15 pageChanged=13
-pageSilent=0 alignmentFindings=6 selection=contested ms=5384276`
-at 09:31 UTC on `3620004db`,
+pageSilent=0 alignmentFindings=6 selection=contested ms=5384276` at 09:31 UTC on `3620004db`,
 89.7 minutes on Bedrock and OpenRouter (Synthetic dry this run,
 Kimi-K3 withheld),
 `~/temp/agent/hakureico23-20260909`.
@@ -589,8 +584,7 @@ pid 668600).
 
 `TALLY gqt status=SETTLED slices=24 repairStatus=repaired repairIssues=73 repairAccepted=42 repairResolved=42
 repairFindings=199 repairChanged=16 translateStatus=complete translateChanged=17 documentsDiffer=18 pageChanged=17
-pageSilent=0 alignmentFindings=5 selection=contested ms=6270496`
-at 09:46 UTC on `3620004db`,
+pageSilent=0 alignmentFindings=5 selection=contested ms=6270496` at 09:46 UTC on `3620004db`,
 104.5 minutes beside two other passes,
 `~/temp/agent/gqt4-20260909`.
 The three checks passed (front matter the archive's,
@@ -659,8 +653,7 @@ the unordered list and the emphasis on no read page:
 
 `TALLY noname status=SETTLED slices=13 repairStatus=repaired repairIssues=72 repairAccepted=56 repairResolved=56
 repairFindings=180 repairChanged=12 translateStatus=complete translateChanged=10 documentsDiffer=12 pageChanged=11
-pageSilent=1 alignmentFindings=9 selection=contested ms=6922176`
-at 11:45 UTC on `7bcea2dc4`,
+pageSilent=1 alignmentFindings=9 selection=contested ms=6922176` at 11:45 UTC on `7bcea2dc4`,
 115.4 minutes beside two other passes,
 `~/temp/agent/noname1-20260909`,
 Bedrock and OpenRouter wet (0.36 USD over 535 calls and 4.68 USD over 820 calls).
@@ -778,8 +771,7 @@ the shortfall admits it
 (the archive is 4522 code points against 5300 expected from 2000 source code points at 2.65,
 short by 778,
 and the heading wants 13),
-and the block floor accepts a heading over the page's paragraph where the page's one block is a kind the
-original has.
+and the block floor accepts a heading over the page's paragraph where the page's one block is a kind the original has.
 If the votes tie,
 both blocks are unpaired and the section slices as [heading,
 paragraph] against [paragraph],

@@ -6,16 +6,14 @@ written by the round that built the step
 (`package/git-policy/cli/src/native/checkout_propagation/`),
 which the owner has not read and the project has not accepted.
 Nothing here is a decision:
-choice V8 of
-`doc/decision/cli-git-zfs-checkout-propagation-repair.md` (`:163` to `:167`)
+choice V8 of `doc/decision/cli-git-zfs-checkout-propagation-repair.md` (`:163` to `:167`)
 leaves the two rules to a run and the trigger's fate to the reading,
 and the reading is reported to the coordinating session,
 which is where the trigger stays or is dropped.
 
 ## What was measured, and how
 
-The arm is
-`package/git-policy/cli/src/native/checkout_propagation/propagation_guest_arms_tests.rs`,
+The arm is `package/git-policy/cli/src/native/checkout_propagation/propagation_guest_arms_tests.rs`,
 driven by `package/git-policy/cli/e2e/propagation-step-guest.ts`,
 in one throwaway `mvm` guest of the ZFS binding's recipe
 (Ubuntu 24.04,
@@ -46,8 +44,7 @@ on one guest and one checkout dataset:
   (`checkout_boot_units::propagation_service`,
   `propagation_mount_drop_in`),
   with one stand-in:
-  the gate's `ExecStart` does nothing and its `ExecReload` appends one line to
-  `/root/propagation-gate.log`,
+  the gate's `ExecStart` does nothing and its `ExecReload` appends one line to `/root/propagation-gate.log`,
   because this release's gate runs `boot-reconcile`,
   which does not call the step yet.
   The arm starts the gate,
@@ -59,8 +56,7 @@ on one guest and one checkout dataset:
   once and reloaded the gate once inside the reading window,
   waits a quiet interval for a loop,
   and then bursts replacements to read where the three limits sit.
-  After each replacement it runs the step on the instance the replacement
-  left,
+  After each replacement it runs the step on the instance the replacement left,
   so the half the design's "seen" rule states second (the checkout reads
   private when the reconcile finishes) is read on the same instance,
   and the report never claims the reconcile itself made it private.
@@ -76,8 +72,7 @@ before any part of the arm had run:
   choice V8's example).
 - **A reading window of 10 s** after each replacement,
   inside which the one start and the one reload must appear.
-- **A pause of 2 s** between the unmount and the mount of one paced
-  replacement,
+- **A pause of 2 s** between the unmount and the mount of one paced replacement,
   which is the length a person typing the next command takes.
 - **A quiet interval of 20 s** after the last paced replacement,
   over which a loop would show itself.
@@ -114,17 +109,13 @@ What each line holds:
 - A shared and slave checkout is set private,
   and the master the set detached is in the record,
   which is the cost the project stated with its answer.
-  The set is read on the copy the kernel delivers into a namespace whose root
-  is a slave:
+  The set is read on the copy the kernel delivers into a namespace whose root is a slave:
   this kernel delivers that copy as a `slave`,
   and the arm makes it shared,
-  which keeps the master and gives the set the design measured as
-  `shared,slave`.
+  which keeps the master and gives the set the design measured as `shared,slave`.
   A mount made under a slave parent is `private` in this kernel,
-  which is why
-  the two namespaces make one phase.
-- A mount of another dataset at the checkout path is refused at the source
-  check,
+  which is why the two namespaces make one phase.
+- A mount of another dataset at the checkout path is refused at the source check,
   the mount's set is what it was,
   and the receipts folder holds what it held.
 - The trigger's readings are the two rules' material,
@@ -135,8 +126,7 @@ What each line holds:
 The design's "seen" rule
 ("one start of the propagation unit and one completed reload of the boot unit,
 with the checkout private when that finishes,
-inside the reading window")
-holds for every replacement:
+inside the reading window") holds for every replacement:
 
 - Ten replacements at a person's pace were each seen once:
   one start of `checkout-propagation.service` and one reload of the gate,
@@ -144,11 +134,9 @@ holds for every replacement:
   the first within 110 ms of the mount.
 - The step was run on the instance each replacement left,
   and the checkout read `private` afterwards every time,
-  so the half of the rule that speaks of the checkout's state is read on the
-  same instance.
+  so the half of the rule that speaks of the checkout's state is read on the same instance.
   The reconcile itself did not run the step:
-  this release's gate does not call
-  it,
+  this release's gate does not call it,
   and the report says so.
 
 The design's "loops" rule holds:
@@ -157,19 +145,15 @@ The design's "loops" rule holds:
 - Over the 20 s quiet interval after the last replacement,
   no start and no reload arrived.
 - No start happened that no mount-table change preceded:
-  the counts rise only
-  at a replacement.
+  the counts rise only at a replacement.
 
 The limits,
-which the design says describe the cost and are not a pass or a
-fail,
+which the design says describe the cost and are not a pass or a fail,
 sat here:
 
 - Eight replacements inside one burst produced three starts and one reload:
-  the upheld queue's sixteen starts in ten seconds and the service's own five
-  in ten seconds held the rest back,
-  and systemd's mount-table limit (five events in one second) is the third
-  bound those replacements meet.
+  the upheld queue's sixteen starts in ten seconds and the service's own five in ten seconds held the rest back,
+  and systemd's mount-table limit (five events in one second) is the third bound those replacements meet.
 
 The gate's own log carries thirty `reload` lines for the run:
 ten paced replacements,

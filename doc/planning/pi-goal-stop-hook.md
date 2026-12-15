@@ -96,15 +96,12 @@ The plan is based on these inspected sources:
   `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
   @earendil-works/pi-coding-agent/docs/packages.md`.
 - Existing repository Pi package conventions under `package/pi-plugin/`.
-- Existing highest-expected-cost secondary-model selection in
-  `package/pi-plugin/advisor/` and
+- Existing highest-expected-cost secondary-model selection in `package/pi-plugin/advisor/` and
   `package/pi-shared/model-selection/`.
-- Structured judge transport and fallback behavior in
-  `package/pi-plugin/auto-mode/src/judge.ts`,
+- Structured judge transport and fallback behavior in `package/pi-plugin/auto-mode/src/judge.ts`,
   `package/pi-plugin/auto-mode/src/judge-stream.ts`,
   and `package/pi-plugin/auto-mode/src/judge-fallback.ts`.
-- Prior failed grilling assumptions and user corrections in
-  `doc/limitation/kimi.md`.
+- Prior failed grilling assumptions and user corrections in `doc/limitation/kimi.md`.
 
 Pi `0.80.6` exposes the lifecycle and control primitives this design needs:
 
@@ -632,8 +629,7 @@ Feedback must tell the primary model what remains.
 
 ### Reviewer model selection
 
-Resolve the effective Pi model scope through
-`@monochromatic-dev/pi-shared-model-selection`.
+Resolve the effective Pi model scope through `@monochromatic-dev/pi-shared-model-selection`.
 
 Exclude the active primary model by exact `provider/id` identity.
 The initial reviewer is the eligible scoped model with the highest expected call cost for its model-specific serialized

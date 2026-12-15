@@ -357,8 +357,7 @@ there are no directive comments.
    `mise.lock` pins the version.
   Linter changes reach the repository through a release.
 - Root tasks:
-   one lint task in the `lint` aggregate and one `--fix` task in the `format` aggregate
-   replace `lint:rust`,
+   one lint task in the `lint` aggregate and one `--fix` task in the `format` aggregate replace `lint:rust`,
    `lint:markdown`,
    `format:markdown`,
    and the 17 package `lint:rust` tasks.
@@ -537,8 +536,7 @@ there are no directive comments.
      using the repository's public JSON merge corpus as an independent regression source.
 6.  Differential comparison against both incumbents over the whole repository,
      processors off,
-     expecting identical findings and fixes
-     except the findings issue #559 hides from the TypeScript linter.
+     expecting identical findings and fixes except the findings issue #559 hides from the TypeScript linter.
 7.  Cutover in one change,
      after the user approves the first publish:
      publish,

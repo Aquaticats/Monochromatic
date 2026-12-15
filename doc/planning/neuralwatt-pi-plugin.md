@@ -1,8 +1,7 @@
 # NeuralWatt plugin in pi
 
 Proposal for the owner,
-written 2026-11-07T22:30:07-05:00
-from the grilling interview opened 2026-11-07T22:02:14-05:00,
+written 2026-11-07T22:30:07-05:00 from the grilling interview opened 2026-11-07T22:02:14-05:00,
 its repo and installed-API measurements,
 and two cross-vendor design reviews folded in before confirmation.
 The owner accepted this proposal 2026-11-07T22:33:58-05:00,
@@ -70,16 +69,12 @@ with a thin projection per harness.
   (`src/providers.ts`),
   and a facts-to-`PiAiModelProfile` projection;
   its re-exports point at the shared core.
-- [`package/pi-plugin/neuralwatt`](../../package/pi-plugin/neuralwatt)
-  (`@monochromatic-dev/pi-plugin-neuralwatt`):
+- [`package/pi-plugin/neuralwatt`](../../package/pi-plugin/neuralwatt) (`@monochromatic-dev/pi-plugin-neuralwatt`):
   the pi extension.
-  A default-export factory registers a hand-built `Provider`
-  through `pi.registerProvider`,
-  the shape [`package/pi-plugin/openai-fast`](../../package/pi-plugin/openai-fast)
-  already runs (`src/index.ts`).
+  A default-export factory registers a hand-built `Provider` through `pi.registerProvider`,
+  the shape [`package/pi-plugin/openai-fast`](../../package/pi-plugin/openai-fast) already runs (`src/index.ts`).
   Snapshot baseline models first;
-  `refreshModels(context)` performs the bounded fetch and
-  `publish({ update })`,
+  `refreshModels(context)` performs the bounded fetch and `publish({ update })`,
   never `persist`;
   refresh on `session_start` for startup and reload;
   teardown on `session_shutdown`;
@@ -114,18 +109,15 @@ Recorded under the interview question ids.
   every mapping rule of `package/dsh-plugin/neuralwatt/src/listing.ts`,
   and the compat pins.
 - `sharing`:
-  extract the shared core into
-  `package/agent-harness-shared/neuralwatt-listing`,
+  extract the shared core into `package/agent-harness-shared/neuralwatt-listing`,
   consumed by both plugins.
   The advisor port is the precedent:
-  `package/dsh-plugin/advisor/package.json` and
-  `package/pi-plugin/advisor/package.json` both consume
+  `package/dsh-plugin/advisor/package.json` and `package/pi-plugin/advisor/package.json` both consume
   `@monochromatic-dev/agent-harness-shared-advisor`.
 - `persist`:
   never persist.
   Publication is `publish({ update })` with `persist` omitted
-  (`@earendil-works/pi-ai` 1.5.0 `ModelsPublication` documents
-  "Omit to leave storage unchanged"),
+  (`@earendil-works/pi-ai` 1.5.0 `ModelsPublication` documents "Omit to leave storage unchanged"),
   and user stores stay byte-identical.
 - `spend`:
   verification may run a bounded live smoke against the NeuralWatt API,
@@ -136,8 +128,7 @@ Recorded under the interview question ids.
   with the characterization fixture and `verify:host`
   as the drift tripwire and the accepted risk recorded in this plan.
 - `cred-home`:
-  the pi extension sources the credential
-  from the sops/age-encrypted `.env.local.json`
+  the pi extension sources the credential from the sops/age-encrypted `.env.local.json`
   through `@monochromatic-dev/env-local-json-core`,
   the accepted one-credential-home decision
   ([`doc/decision/env-local-json-store-loading.md`](../decision/env-local-json-store-loading.md)),
@@ -159,8 +150,7 @@ each was recorded during the interview and none was objected to.
 
 - Provider key `neuralwatt`,
   model ids,
-  and effort wire values stay
-  byte-identical across harnesses,
+  and effort wire values stay byte-identical across harnesses,
   so `neuralwatt/<model>` slugs work in both.
 - The extension never writes `enabledModels`,
   `models.json`,
@@ -190,10 +180,8 @@ each was recorded during the interview and none was objected to.
 - pi's required `Model` fields:
   `cost` maps from `metadata.pricing` per-million fields
   (zeros where the listing says `null`),
-  and `contextWindow` and `maxTokens` fall back to pi's schema defaults
-  128000 and 16384 where the listing omits them.
-- Imports use `@earendil-works/pi-ai/models` and
-  `@earendil-works/pi-ai/api/openai-completions.lazy`,
+  and `contextWindow` and `maxTokens` fall back to pi's schema defaults 128000 and 16384 where the listing omits them.
+- Imports use `@earendil-works/pi-ai/models` and `@earendil-works/pi-ai/api/openai-completions.lazy`,
   never `@earendil-works/pi-ai/compat`,
   whose installed `dist/compat.d.ts` calls itself temporary
   and slated for deletion.
@@ -201,8 +189,7 @@ each was recorded during the interview and none was objected to.
   the mapping keeps manual `isRecord` narrowing.
 - sinon needs no new pick:
   `package/test-harness/core` already ships it.
-- Payload capture reuses
-  `package/pi-plugin/openai-fast/src/host-fixture-http.ts`.
+- Payload capture reuses `package/pi-plugin/openai-fast/src/host-fixture-http.ts`.
 - Each compat pin gets a fail-first guard test:
   remove the pin,
   observe the failure,
@@ -210,8 +197,7 @@ each was recorded during the interview and none was objected to.
 - Logger tags are renamed per the tagging rule when modules move.
 - The credential seam remembers its store read
  (`package/pi-plugin/neuralwatt/src/credential-memory.ts`):
- one decryption per
- `CREDENTIAL_REVALIDATION_INTERVAL_MS`,
+ one decryption per `CREDENTIAL_REVALIDATION_INTERVAL_MS`,
  revalidation behind the request,
  the last good key kept when a read fails,
  one shared read for concurrent resolutions,
@@ -219,10 +205,8 @@ each was recorded during the interview and none was objected to.
  Measured on 2026-11-09:
  one warm decryption of the repository store costs 17.6 to 23.4 ms over
  eleven reads and 1.1 s on the first read of a process,
- while pi resolves the credential once per request and twice per
- availability refresh,
- so per-request decryption spent hundreds of sops invocations in a
- 142-turn session and one timeout ended it with
+ while pi resolves the credential once per request and twice per availability refresh,
+ so per-request decryption spent hundreds of sops invocations in a 142-turn session and one timeout ended it with
  `Provider is not configured`.
  The failure mode and its verification live in
  [`doc/troubleshooting/pi-neuralwatt-encrypted-store-timeout.md`](../../../doc/troubleshooting/pi-neuralwatt-encrypted-store-timeout.md).
@@ -244,10 +228,8 @@ each was recorded during the interview and none was objected to.
 - `@monochromatic-dev/env-local-json-core`:
   workspace;
   the credential store reader,
-  already proven inside a pi extension by
-  `package/search-fetch/pi-plugin`.
-- `@monochromatic-dev/logger-core` and
-  `@monochromatic-dev/caught-value-core`:
+  already proven inside a pi extension by `package/search-fetch/pi-plugin`.
+- `@monochromatic-dev/logger-core` and `@monochromatic-dev/caught-value-core`:
   workspace;
   logging and value narrowing,
   matching the DSH plugin.
@@ -290,8 +272,7 @@ Rejected dependencies:
 
 ## Install and credential migration
 
-- Install with
-  `pi install /var/home/user/Monochromatic/package/pi-plugin/neuralwatt`,
+- Install with `pi install /var/home/user/Monochromatic/package/pi-plugin/neuralwatt`,
   last in the `packages` array of `~/.pi/agent/settings.json`,
   through a guarded task that snapshots settings
   and fails on any change outside `packages`,
@@ -304,8 +285,7 @@ Rejected dependencies:
   and added `NEURALWATT_API_KEY` to `.env.local.json` themselves
   (store entry first written 2026-11-08T03:29:38Z per `sops.lastmodified`).
   The key is a dedicated mint,
-  distinct from the DSH credentials service record
-  in `~/.dsh/.credentials.yaml`
+  distinct from the DSH credentials service record in `~/.dsh/.credentials.yaml`
   ([`doc/agent/drive-dsh-as-a-subagent.md`](../agent/drive-dsh-as-a-subagent.md))
   and from `TRANSLATION_REPAIR_NEURALWATT_API_KEY`,
   so pi draws on its own credential.
@@ -322,8 +302,7 @@ Rejected dependencies:
 - Store resolution for the extension:
   `readEnvLocalJson` is called without an explicit path,
   so the library honors `ENV_LOCAL_JSON_PATH`
-  (host-wired at `~/.bashrc:57`)
-  and then its own repository-root discovery;
+  (host-wired at `~/.bashrc:57`) and then its own repository-root discovery;
   an `import.meta.url`-derived repo-store path serves as the fallback
   when pi is launched without a shell environment,
   used only when it validates as a file,
@@ -343,8 +322,7 @@ Named suites and gates.
   as `package/pi-plugin/thinking-default` runs it.
 - Characterization fixture plus `verify:host`
   (pi RPC in a throwaway home),
-  the recorded mitigation for pi's extension API carrying
-  no stability guarantee
+  the recorded mitigation for pi's extension API carrying no stability guarantee
   ([`doc/decision/pi-model-retirement.md`](../decision/pi-model-retirement.md)).
 - Publication replacement assertion:
   a model removed from the live listing disappears from the catalog
@@ -356,8 +334,7 @@ Named suites and gates.
 - Never-persist guard:
   `models-store.json`,
   `models.json`,
-  and `enabledModels`
-  byte-identical before and after refresh.
+  and `enabledModels` byte-identical before and after refresh.
 - Register-anyway probe:
   a provider whose auth resolves nothing still lists models in pi 1.5.0.
 - Store-discovery test:
@@ -400,32 +377,25 @@ each run named with its backing.
   pi extension 47 cases in 13 suites plus the without-pin probe case
   (`c6701d0112`).
 - `verify:extension`:
-  `PASS neuralwatt extension: provider:neuralwatt, event:session_start,
-  event:session_shutdown (route neuralwatt)`.
+  `PASS neuralwatt extension: provider:neuralwatt, event:session_start, event:session_shutdown (route neuralwatt)`.
 - Install:
-  guarded `install:global` passed its non-package-settings and
-  unrelated-packages assertions,
+  guarded `install:global` passed its non-package-settings and unrelated-packages assertions,
   and the entry landed last in `packages`
   as pi's home-relative path.
 - Live smoke:
   `pi --print --model neuralwatt/mimo-v2.6-pro:medium` answered the prompt,
-  which the documented `400 unsupported_message_role` makes the role-pin
-  acceptance test;
+  which the documented `400 unsupported_message_role` makes the role-pin acceptance test;
   the `reasoning_effort` wire values,
   the off dispatch,
-  and `system` versus `developer`
-  are asserted against pi's real serialization
-  in the dispatch-payload suite.
+  and `system` versus `developer` are asserted against pi's real serialization in the dispatch-payload suite.
   In-flight body capture through pi's `http-dispatcher` was not achieved:
   a `globalThis.fetch` wrapper,
   a `node:http`/`node:https` request wrapper,
-  and `--mode rpc` all stayed silent (their exact failures recorded here
-  rather than claimed away).
+  and `--mode rpc` all stayed silent (their exact failures recorded here rather than claimed away).
 - Offline gate,
   in a network namespace with the positive control `curl-exit=7`:
   `pi --list-models` serves the 27 neuralwatt models from the snapshot,
-  and a completion fails gracefully with
-  "live listing refresh failed,
+  and a completion fails gracefully with "live listing refresh failed,
   so the served catalog stands".
   A first attempt used `IPAddressDeny=any`,
   which the same positive control proved ineffective on this host
@@ -450,8 +420,7 @@ each run named with its backing.
   `verify:host` (throwaway-home pi RPC) was not run as its own gate;
   the real-home boundary runs in `Gate results (2026-11-08T00:06:46-05:00)` exercised the host path instead.
 - Blocked elsewhere:
-  typecheck gates whose graph includes `test-harness/core-matrix` fail on
-  `TS2307` for `container-limit-core`,
+  typecheck gates whose graph includes `test-harness/core-matrix` fail on `TS2307` for `container-limit-core`,
   a locked-but-uninstalled workspace dependency outside this work,
   filed as [#6269](https://github.com/Aquaticats/Monochromatic/issues/6269).
 
@@ -475,31 +444,24 @@ The DSH plugin's mount refresh wrote its route fire-and-forget from `apply`
 (`void refreshNeuralWattRoute({ settings })`),
 so a manager re-trigger (`set_plugin`,
 `install_bundle`,
-`set_bundle`) hit the same nested reload-transaction refusal
-the qwen-token-plan-individual provider documented
+`set_bundle`) hit the same nested reload-transaction refusal the qwen-token-plan-individual provider documented
 (`HMR transactions cannot be nested`,
 `@deepseek-ai/dsh-hmr` `runExclusive`,
 `lib/index.js:749`).
 Commit `f0d569b5cd` re-roots the write the same way:
 `NEURALWATT_SETTINGS_WRITE_DEFERRAL_MARKERS`,
 `isNeuralWattSettingsWriteDeferral`,
-and `onWriteDeferral` on `refreshNeuralWattRoute`
-hand a whole-mount retry to `apply`,
+and `onWriteDeferral` on `refreshNeuralWattRoute` hand a whole-mount retry to `apply`,
 which re-runs it from `plugin-manager/changed`
 (`dsh-plugin-manager` `lib/index.js:3185`),
 emitted outside the reload transaction.
 
 Measured on the live web profile (`~/.dsh/profiles/web/cordis.patch.yml`),
-a `set_plugin` disable/enable cycle of `include:neuralwatt`
-was traced through every write of the file:
-the checked-in snapshot mapping (27 models)
-and then the live listing mapping (26 models)
-both landed,
-the 27-model intermediate state
-byte-equal to `mapNeuralWattProviders(neuralWattListingSnapshot)`.
+a `set_plugin` disable/enable cycle of `include:neuralwatt` was traced through every write of the file:
+the checked-in snapshot mapping (27 models) and then the live listing mapping (26 models) both landed,
+the 27-model intermediate state byte-equal to `mapNeuralWattProviders(neuralWattListingSnapshot)`.
 Before the fix the identical re-trigger refused both writes
-(the qwen provider's pre-fix run logged two
-`HMR transactions cannot be nested` refusals at 2026-11-11T15:54:00Z).
+(the qwen provider's pre-fix run logged two `HMR transactions cannot be nested` refusals at 2026-11-11T15:54:00Z).
 
 Suites:
 the DSH plugin's unit tests cover the deferral classifier,
@@ -551,15 +513,12 @@ names like `apiKeyEnv` hide the source.
 
 - Round one settled `home` and `parity`.
 - Round two settled `sharing`.
-- The pi-API research and the repo fact-map supplied the measurements
-  the later rounds rest on,
-  including the installed pi-ai 1.5.0 type reading that replaced
-  docs-only API claims.
+- The pi-API research and the repo fact-map supplied the measurements the later rounds rest on,
+  including the installed pi-ai 1.5.0 type reading that replaced docs-only API claims.
 - Round five settled `persist`,
   `spend`,
   and `peers`.
-- The `missing-key` question was withdrawn after the owner challenged
-  its premise.
+- The `missing-key` question was withdrawn after the owner challenged its premise.
   Measurement showed the credential lives in the DSH credentials service
   (`~/.dsh/.credentials.yaml` holds the `NEURALWATT_API_KEY` record;
   no `NEURALWATT_*` name exists in the environment),
@@ -568,8 +527,7 @@ names like `apiKeyEnv` hide the source.
   Moonshot Kimi (`neuralwatt/kimi-k3`) named the installed-API,
   pin-evidence,
   and off-level blockers now closed above;
-  Z.ai GLM (`neuralwatt/glm-5.3`) returned READY
-  with the named gates folded into [Verification](#verification).
+  Z.ai GLM (`neuralwatt/glm-5.3`) returned READY with the named gates folded into [Verification](#verification).
 - The owner confirmed the shared understanding (`confirm`).
 - Implementation start:
   the owner generated a new NeuralWatt key

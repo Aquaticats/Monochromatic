@@ -171,8 +171,7 @@ measured 2026-10-29 with a scratch script:
   flow-style steps or multi-document file.
   `defaults.run.shell` (a mapping named `run`,
   not a step) occurs once,
-  at
-  `.github/workflows/music-player-release.yml:1539`,
+  at `.github/workflows/music-player-release.yml:1539`,
   so the extractor must tell a step's `run` from it.
 
 - **`run:` forms read:**
@@ -303,8 +302,7 @@ and stay open to veto.
   Other YAML is never read,
   so a stray `run:` key elsewhere cannot fail a run.
 - **Virtual file numbering:**
-  the number in `<workflow>/<n>.<suffix>` counts the extracted steps
-  in file order,
+  the number in `<workflow>/<n>.<suffix>` counts the extracted steps in file order,
   not the line,
   as for fenced Rust.
 - **Dialect sources** (fetched 2026-10-29):
@@ -371,8 +369,7 @@ Measured on 2026-10-29 with the debug build of the implementation.
   and the pinned binary over `.github` (exit 0,
   unaffected).
 - Negative controls in a scratch copy:
-  a new workflow with a three-line step containing `&&` is reported for
-  `shell/max-lines` and `shell/no-and-chain`,
+  a new workflow with a three-line step containing `&&` is reported for `shell/max-lines` and `shell/no-and-chain`,
   and a third pipe added to a ratcheted workflow is reported.
 - Guard check:
   with the path guard in `is_actions_yaml` removed,

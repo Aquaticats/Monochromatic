@@ -175,8 +175,7 @@ the former keys on whether the package ships anything at all.
 ### Packages that ship source
 
 One package declares a build task without producing a JavaScript artifact:
-`package/typeface/aquaticat`
-runs `build:font` to write `dist/Aquaticat-Regular.otf` and `.woff2`,
+`package/typeface/aquaticat` runs `build:font` to write `dist/Aquaticat-Regular.otf` and `.woff2`,
 and its manifest ships `src/` itself through `files`.
 Its modules under test are therefore the shipped ones,
 and no built artifact of them exists to import.
@@ -187,10 +186,8 @@ and discards `src/` as a shipping directory by design.
 The rule's only option is `fixturePatterns`,
 which is repository-wide,
 so configuration cannot state this per package.
-Its suite therefore carries a file-level
-`test-import/require-eventual-artifact` disable naming this section,
-which the owner can retire
-by giving the package a JS build to import
+Its suite therefore carries a file-level `test-import/require-eventual-artifact` disable naming this section,
+which the owner can retire by giving the package a JS build to import
 or by an exemption in the rule itself.
 
 ### Forms not checked
@@ -240,8 +237,7 @@ its sites are gone:
 `file-enforcer/core`,
 `toml-edit/core`
 and the `git-policy/cli` TypeScript tests
-(the package is Rust now)
-are no longer in the report.
+(the package is Rust now) are no longer in the report.
 
 Current concentrations,
 by violating file count:
@@ -319,8 +315,7 @@ this affects the 4 Electron test files.
 
 `package/vmsync/cli` had one entry that parsed argv at import,
 so no test could reach the artifact at all.
-Commit `750aae7ac1` gives it the shape `package/mvm/cli` and
-`package/dependency-catalog/cli-cube` already had:
+Commit `750aae7ac1` gives it the shape `package/mvm/cli` and `package/dependency-catalog/cli-cube` already had:
 `src/index.ts` is a barrel of the symbols its five suites reach,
 each tagged `@internal`,
 and the executable moved to `src/cli.ts`,
@@ -330,8 +325,7 @@ the e2e bundle path,
 and the bin smoke test follow.
 Its build uses `perEntryNodeConfig`,
 so neither entry carries a hashed shared chunk.
-Replacing one message string inside `dist/final/node/index.mjs` fails the
-`parseMemoryToBytes` suite,
+Replacing one message string inside `dist/final/node/index.mjs` fails the `parseMemoryToBytes` suite,
 which shows the artifact import bites rather than merely satisfying the rule.
 
 ### Why internal modules are in scope at all
@@ -538,8 +532,7 @@ Old and new shipping-target derivation were compared across all 165 package mani
 so the restructure is behavior-neutral.
 
 `package/oxlint-plugin/tsdoc` still carries 35 findings of the same rule
-and is not covered by the self-hosting override
-in `package/config/oxlint/src/overrides.ts`.
+and is not covered by the self-hosting override in `package/config/oxlint/src/overrides.ts`.
 Measured breakdown:
 23 name the `context` parameter and reach only `context.*` methods,
 which is exactly the shape `ForeignHostCapability` cleared here;

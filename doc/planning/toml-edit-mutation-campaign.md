@@ -70,8 +70,7 @@ The targeted campaigns here name runtime source files explicitly.
 
 ## Emitter campaign and removal ledger
 
-The container run on `src/emit-document.ts` and `src/emit-value.ts` completed with
-87 killed,
+The container run on `src/emit-document.ts` and `src/emit-value.ts` completed with 87 killed,
 59 confirmed survivors,
 one timeout,
 147 compile errors,
@@ -139,8 +138,7 @@ removal avoids mislabeling this dead code as weak assertions.
   14 confirmed survivors,
   one timeout,
   and 117 compile errors.
-  A further `emit-value.ts` run after adding built-artifact formatting tests produced
-  41 killed,
+  A further `emit-value.ts` run after adding built-artifact formatting tests produced 41 killed,
   one confirmed survivor,
   and 57 compile errors.
   The two live dotted-key and nested-depth mutations were killed.
@@ -359,8 +357,7 @@ no survivors,
 26 compile errors,
 and no infrastructure errors;
 its former clean-node block survivor was killed.
-The parser/build recheck completed at
-`/var/home/user/temp/agent/toml-mutation-parser-guard-final.json`.
+The parser/build recheck completed at `/var/home/user/temp/agent/toml-mutation-parser-guard-final.json`.
 The edit-path campaigns completed on the same source snapshot:
 
 - `delete-value.ts`,
@@ -397,8 +394,7 @@ The delete/resolve recheck completed with 106 killed,
 292 compile errors,
 and no infrastructure errors.
 Its report is `/var/home/user/temp/agent/toml-mutation-edit-a-recheck.json`.
-The set-internals recheck wrote `/var/home/user/temp/agent/toml-mutation-edit-b-recheck.json`
-with 142 killed,
+The set-internals recheck wrote `/var/home/user/temp/agent/toml-mutation-edit-b-recheck.json` with 142 killed,
 38 confirmed survivors,
 302 compile errors,
 and one infrastructure error.
@@ -486,15 +482,13 @@ in bounded containers on the same source revision:
 - `toml-get-comment-after.ts`,
   `toml-get-comments-before.ts`,
   `toml-insert-comment-after.ts`,
-  and `toml-insert-comment-before.ts` wrote
-  `/var/home/user/temp/agent/toml-mutation-comment-api.json`:
+  and `toml-insert-comment-before.ts` wrote `/var/home/user/temp/agent/toml-mutation-comment-api.json`:
   14 killed,
   34 confirmed survivors,
   148 compile errors,
   no infrastructure errors.
   Missing-path diagnostics and comment insertion inside standard tables need tests.
-- `value-encoders.ts` and `values.ts` wrote
-  `/var/home/user/temp/agent/toml-mutation-value-encoders.json`:
+- `value-encoders.ts` and `values.ts` wrote `/var/home/user/temp/agent/toml-mutation-value-encoders.json`:
   80 killed,
   83 confirmed survivors,
   143 compile errors,
@@ -527,14 +521,12 @@ Its report is `/var/home/user/temp/agent/toml-mutation-comment-api-recheck.json`
 The remaining comment findings are concentrated in synthetic-node `-1` offsets,
 sentinel descriptions,
 and array-table descent guards.
-The value encoding recheck completed at
-`/var/home/user/temp/agent/toml-mutation-value-encoders-recheck.json`:
+The value encoding recheck completed at `/var/home/user/temp/agent/toml-mutation-value-encoders-recheck.json`:
 111 killed,
 12 confirmed survivors,
 141 compile errors,
 no infrastructure errors.
-The comment recheck's remaining synthetic-header cases are now covered by a test
-with an unrelated preceding comment.
+The comment recheck's remaining synthetic-header cases are now covered by a test with an unrelated preceding comment.
 Direct built-artifact value tests now distinguish equal versus changed literal/numeric spelling,
 finite float markers,
 and nested array depth.
@@ -563,8 +555,7 @@ The five surviving `values.ts` mutants consist of four kind checks
 (`e4b52b79592e2b76`,
 `b992d0d0b8bcf9a8`,
 `0d8050ba970c0c31`,
-`c37fdfd7a39e0b8c`)
-redundant with strict value equality on parser-produced string or numeric nodes,
+`c37fdfd7a39e0b8c`) redundant with strict value equality on parser-produced string or numeric nodes,
 plus `33ed844fb684807c`,
 a nonfinite `> 0` boundary.
 After NaN is handled,

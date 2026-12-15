@@ -15,8 +15,7 @@ The [platform ledger](depot-platform-surface-ledger.json)
 keeps captured pages separate from reviewed claims and actual consumers.
 The complete integration review (`../audit/depot-cache-integration-document-source-review-2026-10-18.evidence.json.gz`)
 joins the deployed source identities and substantive findings.
-The complete frozen Git inventory has 13,860 paths at
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`,
+The complete frozen Git inventory has 13,860 paths at `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`,
 with positive controls for the existing Mise and Kotlin Gradle owners.
 Named-manifest searches measure applicability;
 they do not assert that every source file was searched for integration names.
@@ -24,8 +23,7 @@ they do not assert that every source file was searched for integration names.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The [evaluation report](depot-expanded-ci-evaluation.md)
-and [cache measurements](depot-developer-pool-cache-research.md)
-retain source-bound workload results.
+and [cache measurements](depot-developer-pool-cache-research.md) retain source-bound workload results.
 Published integration support alone supplies no cache-hit or speed credit.
 
 ## Automatic Actions cache and branch trust
@@ -44,8 +42,7 @@ Both providers passed real same-branch exact-hit restoration controls.
 GitHub then missed the nondefault sibling branch's entry;
 Depot downloaded and rehashed its exact 53-byte marker.
 The pinned client is `actions/cache` 6.1.0 at `55cc8345863c7cc4c66a329aec7e433d2d1c52a9`.
-The [actual trust-scope receipt](depot-cache-trust-scope-research.md)
-retains source,
+The [actual trust-scope receipt](depot-cache-trust-scope-research.md) retains source,
 key,
 version,
 marker and original ZIP identities.
@@ -103,8 +100,7 @@ No cache mechanism justifies skipping test bodies or masking source failures.
 
 ## Integrations without a frozen source owner
 
-[Bazel](https://depot.dev/docs/cache/integrations/bazel)
-supports the HTTP remote-cache protocol,
+[Bazel](https://depot.dev/docs/cache/integrations/bazel) supports the HTTP remote-cache protocol,
 not a demonstrated repository remote-execution service.
 The frozen inventory has no Bazel owner manifest.
 Its container example expands a token into a `.bazelrc` file:
@@ -112,34 +108,29 @@ an input secret mount does not establish that a separately written credential fi
 This is a source-level example concern;
 the example was not adopted with a real token and no actual leak is claimed.
 
-[Go](https://depot.dev/docs/cache/integrations/gocache)
-requires Go 1.24 or later and `GOCACHEPROG=depot gocache`.
+[Go](https://depot.dev/docs/cache/integrations/gocache) requires Go 1.24 or later and `GOCACHEPROG=depot gocache`.
 The frozen inventory has no Go source,
 `go.mod` or `go.work`.
 The guide's `go clean -cache` example is not taken as verified remote erasure.
 
-[Maven](https://depot.dev/docs/cache/integrations/maven)
-requires an organization token,
+[Maven](https://depot.dev/docs/cache/integrations/maven) requires an organization token,
 the Maven Build Cache extension and matching remote/server configuration.
 Prepopulated `settings.xml` alone does not enable that extension.
 The repository has no `pom.xml` or `.mvn` manifest;
 its JVM owners use Gradle.
 No broad organization token is created to exercise an unused integration.
 
-[Moon](https://depot.dev/docs/cache/integrations/moonrepo)
-and [Pants](https://depot.dev/docs/cache/integrations/pants)
+[Moon](https://depot.dev/docs/cache/integrations/moonrepo) and [Pants](https://depot.dev/docs/cache/integrations/pants)
 describe explicit gRPC cache configuration,
 authentication and organization-selection headers.
 Neither has a frozen workspace manifest here.
 Their tool-specific placeholder and merged-header behavior was not executed.
 
-[Nx](https://depot.dev/docs/cache/integrations/nx)
-uses a direct self-hosted remote-cache protocol,
+[Nx](https://depot.dev/docs/cache/integrations/nx) uses a direct self-hosted remote-cache protocol,
 distinct from the Actions guide's older shared-directory archive example.
 The Nx guide says it cannot send an organization-selection header,
 so a multi-organization user token cannot select its organization that way.
-[Turborepo](https://depot.dev/docs/cache/integrations/turbo)
-has its own endpoint,
+[Turborepo](https://depot.dev/docs/cache/integrations/turbo) has its own endpoint,
 token and team configuration.
 The inventory has no `nx.json`,
 `turbo.json` or `turbo.jsonc`.

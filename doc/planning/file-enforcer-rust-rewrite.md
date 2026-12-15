@@ -106,11 +106,9 @@ The decisions in this file are then re-checked against those root answers.
 ### Outside review findings, checked against the repository (2026-10-29)
 
 Reviews:
-[`doc/research/file-enforcer-rust-rewrite-review-sol.md`](../research/file-enforcer-rust-rewrite-review-sol.md)
-and
+[`doc/research/file-enforcer-rust-rewrite-review-sol.md`](../research/file-enforcer-rust-rewrite-review-sol.md) and
 [`doc/research/file-enforcer-rust-rewrite-review-astra.md`](../research/file-enforcer-rust-rewrite-review-astra.md);
-and
-[`doc/research/file-enforcer-rust-rewrite-review-kimi.md`](../research/file-enforcer-rust-rewrite-review-kimi.md)
+and [`doc/research/file-enforcer-rust-rewrite-review-kimi.md`](../research/file-enforcer-rust-rewrite-review-kimi.md)
 (second run).
 All three worked from the attached text only.
 
@@ -301,8 +299,7 @@ with one addition adopted under the user's open veto:
 mpm-shadow writes a digest of the lock's contents,
 and `lock --check` recomputes it,
 so a hand edit of a resolved version fails the gate.
-The decision record draft is
-[`file-enforcer-rust-rewrite-decision.md`](file-enforcer-rust-rewrite-decision.md);
+The decision record draft is [`file-enforcer-rust-rewrite-decision.md`](file-enforcer-rust-rewrite-decision.md);
 it moves to `doc/decision/` only on the user's explicit acceptance (`DRR` in `AGENTS.md`).
 No code before acceptance.
 
@@ -469,8 +466,7 @@ No need to preserve anything."
 
 Asked 2026-10-29 how the rewrite relates to meow,
 whose accepted decision (`doc/decision/monorepo-manager-all-rust.md`,
-2026-09-16)
-puts file enforcement inside the single meow binary with an HCL config and daemon-owned watch mode.
+2026-09-16) puts file enforcement inside the single meow binary with an HCL config and daemon-owned watch mode.
 The user chose "Standalone,
 meow can embed".
 
@@ -536,8 +532,7 @@ the user chose "In-repo jsonc-edit" over `jsonc-parser` (dprint) and the `config
 ### Config model: rule kinds with structured values
 
 Asked 2026-10-29 how much logic the JSONC config carries;
-the user chose "Rule kinds + structured values"
-over string expressions and over named Rust rules with JSONC toggles.
+the user chose "Rule kinds + structured values" over string expressions and over named Rust rules with JSONC toggles.
 
 - Rust implements a fixed set of rule kinds
   (concatenate,
@@ -624,8 +619,7 @@ the user chose "JSONC plan + JSON lock" over making the lock the only file.
   route,
   bins,
   os,
-  options)
-  with rationale comments.
+  options) with rationale comments.
 - `toolchain.lock.json` stays strict JSON for its `jq` readers
   (`Dockerfile:24-45`,
   `.github/actions/task-cli-setup/action.yml:42-46`,
@@ -795,8 +789,7 @@ path works."
   but skips empty ones:
   asked 2026-10-29,
   the user chose "Skip empty .bin" after the measurement found 18 of the 55 empty.
-- The mechanism and counts are recorded in
-  `doc/troubleshooting/pnpm-undeclared-workspace-links-survive-install.md`,
+- The mechanism and counts are recorded in `doc/troubleshooting/pnpm-undeclared-workspace-links-survive-install.md`,
   "When a package gets node_modules/.bin",
   where the user chose to keep them instead of an `AGENTS.md` rule.
 - Retracted:
@@ -1256,8 +1249,7 @@ and the advisor's corrections are folded in here.
 
 Asked how the comma-separated list marks the file that may be missing;
 the user chose "Trailing '?'
-marks optional"
-over treating `.local.` names as optional (recommended after the advisor's note).
+marks optional" over treating `.local.` names as optional (recommended after the advisor's note).
 An entry ending in `?` may be absent,
 every other entry must exist,
 and any read error other than absence fails;
@@ -1373,8 +1365,7 @@ the user asked for an outside review before confirming.
   matching meow's accepted "Emit every line as a json,
   error or warning or not."
   (user,
-  2026-09-17)
-  and the live cli-git event stream (`package/git-policy/cli/src/native/diagnostics.rs:223`).
+  2026-09-17) and the live cli-git event stream (`package/git-policy/cli/src/native/diagnostics.rs:223`).
   Adopted because the library is meant for meow to embed,
   then confirmed 2026-10-29 when the user chose "JSON lines always" over a TTY-dependent text renderer
   and a text default with a `--json` flag.
@@ -1405,8 +1396,7 @@ the user asked for an outside review before confirming.
   as already designed in `doc/decision/monorepo-manager-all-rust.md` ("Consequences").
 - The root `mise.toml` stays generated from `mise.no-env.toml` until Mise is removed,
   as `doc/decision/monorepo-manager-all-rust.md` already decides.
-  Superseded by the re-asked decision in the section
-  "mise.toml:
+  Superseded by the re-asked decision in the section "mise.toml:
   committed conf.d files",
   where the user chose the conf.d layout:
   `mise.no-env.toml` becomes the hand-written `mise.toml`.

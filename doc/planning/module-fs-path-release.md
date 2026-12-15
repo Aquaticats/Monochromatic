@@ -43,15 +43,13 @@ and `module-numeric-format`.
    The owner rejected a Node-only 0.1.0 (the package was created to run in browsers,
    confirmed by the extraction commit `894c84a5d`,
    the `dom` tsconfig,
-   and the OPFS backend)
-   and a single entry with dynamic imports
+   and the OPFS backend) and a single entry with dynamic imports
    (the logger decision measured that every `import()` leaks into every downstream bundle).
 - Backends are chosen at resolution time through `package.json` `imports` entries:
    `#posix-path` (`node`:
    `node:path/posix`;
    `default`:
-   the pure-JS implementation)
-   and `#root-filesystem` (`node`:
+   the pure-JS implementation) and `#root-filesystem` (`node`:
    `node:fs/promises`;
    `default`:
    OPFS or an empty backend).
@@ -77,8 +75,7 @@ and `module-numeric-format`.
 - A real Chromium run is a release gate:
    the Playwright harness (podman,
    local only,
-   no browser CI job yet)
-   loads the neutral artifact in the page,
+   no browser CI job yet) loads the neutral artifact in the page,
    writes marker files into OPFS,
    and calls the finders.
    Firefox and WebKit run too and may report skipped where the platform refuses OPFS.

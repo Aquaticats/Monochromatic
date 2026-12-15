@@ -378,8 +378,7 @@ the sentence was checked against that file.
 
 Read again at 2026-11-28T21:20:09-05:00 from the branch
 `feat/mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`,
-whose commits `6b33e33fe8` (the CLI) and `8cf891fb01` (the MCP server) build what
-"`mvm sizes`" below describes,
+whose commits `6b33e33fe8` (the CLI) and `8cf891fb01` (the MCP server) build what "`mvm sizes`" below describes,
 and that pass corrected the two paragraphs this build made wrong:
 a refusal now names the sizes nearest the ask with their whole hourly prices,
 and the answer an MCP caller gets carries the create's own size line.
@@ -401,8 +400,7 @@ Issue 6664 recorded the older wording and is closed.
   the guest gets exactly the numbers asked,
   as a domain of `N` vCPUs and `M` × 1024 MiB (`package/mvm/cli/src/create.ts`,
   `package/mvm/cli/src/domain-xml.ts`).
-  A memory ask above the three quarters cap on `mvm-libvirt-session.service` is **not**
-  refused:
+  A memory ask above the three quarters cap on `mvm-libvirt-session.service` is **not** refused:
   the domain is accepted and the guest starts,
   and the README says so where a person meets it.
 - **OVHcloud**:
@@ -419,23 +417,19 @@ Issue 6664 recorded the older wording and is closed.
   A size the catalogue publishes no hourly price for is never a candidate.
   The size,
   its numbers,
-  whether it is a flexible twin and its whole hourly price
-  are logged on both walks (`backend/ovh/create-plan.ts`,
+  whether it is a flexible twin and its whole hourly price are logged on both walks (`backend/ovh/create-plan.ts`,
   `describePlannedMachine`),
   and the same line is what the create answers with.
-  The resolution a create runs before it makes anything is `planOvhCreate` in
-  `backend/ovh/create-plan.ts`,
+  The resolution a create runs before it makes anything is `planOvhCreate` in `backend/ovh/create-plan.ts`,
   and `backend/ovh/provisioning.ts` now only ensures the key,
-  makes the plan's
-  first candidate and waits until it answers,
+  makes the plan's first candidate and waits until it answers,
   The typed number is compared with `ram` as it stands (`flavor.ram >= request.memoryGiB`),
   with no conversion,
   which is Decision 6's second option.
 - **Hetzner**:
   among non-deprecated types offered in a requested location and sold with `cpu_type` `shared`,
   the ones whose `cores` and `memory` are both at least the ask,
-  and the **smallest**
-  wins,
+  and the **smallest** wins,
   by cores,
   then memory,
   then disk,
@@ -501,8 +495,7 @@ So a clone is not the source's size on any of the three today,
 and nobody has run a clone of a larger source onto a smaller size.
 Since 2026-11-28,
 and unapproved,
-an OVHcloud clone refuses a region whose in-stock flavours all belong to
-families the size rule leaves out,
+an OVHcloud clone refuses a region whose in-stock flavours all belong to families the size rule leaves out,
 rather than taking one of them.
 Issue 6670 holds it,
 and commit `2a8945e99b` builds it,
@@ -538,8 +531,7 @@ cheapest first by Hetzner's own hourly gross price,
 marking the type a create's own walk takes;
 on libvirt it prints the single guest a create allocates and that it bills nothing.
 It prints at most four rows,
-a number recorded at `LISTED_SIZES` in `backend/sizes-listing.ts` and explained
-there,
+a number recorded at `LISTED_SIZES` in `backend/sizes-listing.ts` and explained there,
 and the header says how many sizes fit in all.
 A failed price read lists by the numbers and says so,
 which is what a create does with the same failed read.
@@ -548,11 +540,9 @@ The MCP server exposes the same command as `list_sizes`.
 Two controls hold the mark to the create:
 `backend/ovh/sizes.unit.test.ts` runs a listing and a create against one stand-in
 and compares the marked size with the flavor identifier the create sent,
-and `backend/hetzner/sizes.unit.test.ts` compares the mark with
-`chooseServerTypeName`,
+and `backend/hetzner/sizes.unit.test.ts` compares the mark with `chooseServerTypeName`,
 the walk a create reads.
-The three reads against the real catalogue printed in this round's report are
-public prices and size names only,
+The three reads against the real catalogue printed in this round's report are public prices and size names only,
 and they made nothing.
 
 ### `mvm --backend ovh update`
@@ -597,13 +587,10 @@ so this command answers a different question than a create does.
 4.  **A flavour named in the environment is refused beside either number.**
     Built at `package/mvm/cli/src/backend/size-request.ts`:
     the two sources are refused rather than resolved,
-    so `MVM_OVH_FLAVOR` beside `--vcpus` ends a create that naming the flavour
-    alone would have run.
-    Taken into
-    "What is built today",
+    so `MVM_OVH_FLAVOR` beside `--vcpus` ends a create that naming the flavour alone would have run.
+    Taken into "What is built today",
     and marked open to the owner's veto here:
-    the alternative is that the command line wins and the create logs the
-    variable it ignored.
+    the alternative is that the command line wins and the create logs the variable it ignored.
 5.  **One price read for each create.**
     Taken into Decision 4 and into "What an hour of a machine costs",
     with what the read does not include,
@@ -740,8 +727,7 @@ So the built order compares instance rows and prints an instance row.
 
 What that gets wrong:
 
-- **Every printed figure is low**
-  by 0.7 to 25.9 percent of the machine's hour.
+- **Every printed figure is low** by 0.7 to 25.9 percent of the machine's hour.
   `d2-2` is the worst,
   at CA$0.02102 whole against CA$0.0167 printed;
   `b3-8` CA$0.09799 against CA$0.082;
@@ -761,8 +747,7 @@ What that gets wrong:
   changes 30 of the 2048 (for example 1 vCPU and 9 to 15 GB,
   where `r3-16` at 50 GB becomes dearer than `r2-15`).
   So the choice survives at the disks the sizes actually carry and is not proved at every disk a future size might carry.
-- **The row understates the Gen 3 families most**
-  in relative terms,
+- **The row understates the Gen 3 families most** in relative terms,
   on the smallest sizes.
   `d2-2` is 25.9 percent above its row and `c3-4` 21.8 percent,
   where `c2-15` is 1.4 percent above and `i1-45` 0.7 percent.
@@ -961,8 +946,7 @@ on whole figures:
 Two billed runs measured it on 2026-11-28,
 and the record is the section "What a size's memory number comes to inside the guest"
 of `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-written from the first run (merge `95f65ed945`)
-and the second (commit `b6d8e0020c`).
+written from the first run (merge `95f65ed945`) and the second (commit `b6d8e0020c`).
 A size listed with N holds N × 1,000 MiB,
 which is neither N gibibytes nor N decimal gigabytes in thousands.
 
@@ -1010,8 +994,7 @@ one sixty-fourth of the domain for the kernel's page tables plus a fixed 122.8 M
 predicts the `d2-4` guest to within 0.03 MiB.
 On that split,
 which is an inference about machines other than the two measured,
-an 8,000 MiB size gives a guest of about 7,752 MiB (7.57 GiB)
-and a 16,000 MiB size one of about 15,627 MiB (15.3 GiB).
+an 8,000 MiB size gives a guest of about 7,752 MiB (7.57 GiB) and a 16,000 MiB size one of about 15,627 MiB (15.3 GiB).
 
 The line a create prints today calls the catalogue's number gibibytes.
 The README's captured line for the `d2-4` run reads:
@@ -1443,8 +1426,7 @@ Four things follow:
 - When the unit exceeds its cap the kernel kills a process inside it,
   usually the largest guest,
   and `OOMPolicy=continue` keeps that from stopping the unit.
-- An ask above the cap is **not**
-  refused,
+- An ask above the cap is **not** refused,
   and the built README says so:
   the domain starts,
   and only the unit's total is limited.
@@ -1554,8 +1536,7 @@ under "exactly" it happens on almost every command.
 
 What is built today is already a refusal,
 in a different shape.
-`NoSizeFitsError` (`package/mvm/cli/src/backend/size-request.ts`)
-names what was asked,
+`NoSizeFitsError` (`package/mvm/cli/src/backend/size-request.ts`) names what was asked,
 the largest size the region could have used,
 and the largest size the family rule left out,
 and it prints no price.
@@ -1647,8 +1628,7 @@ which way it is off and,
 when the price read answered,
 its whole hourly price,
 and the command exits nonzero having created nothing.
-A size is named at most three times (`NEAREST_SIZES_NAMED` in
-`package/mvm/cli/src/backend/size-request.ts`).
+A size is named at most three times (`NEAREST_SIZES_NAMED` in `package/mvm/cli/src/backend/size-request.ts`).
 The owner's veto is open.
 
 ### 3. How does a person see the size and its price before money is spent?
@@ -1695,8 +1675,7 @@ which the measured unit says it is not.
   but the line arrives after the choice is made,
   so it informs without offering an alternative,
   and an agent that wants to compare sizes has to create one first.
-- **A list command**
-  `mvm sizes --vcpus 2 --memory 6` (recommended second step).
+- **A list command** `mvm sizes --vcpus 2 --memory 6` (recommended second step).
   Mechanism:
   the same candidate steps and the same price read,
   printed as a list,
@@ -1718,8 +1697,7 @@ which the measured unit says it is not.
   nothing ties its answer to the create that follows,
   and `run` has no equivalent,
   so an agent that spends money unattended still sees only the create's line.
-- **A preview flag**
-  `--preview`,
+- **A preview flag** `--preview`,
   on `create` and on `run`.
   Mechanism:
   the whole resolution runs,
@@ -1774,8 +1752,7 @@ Taken 2026-11-28T21:20:09-05:00,
 with the veto open:
 the coordinating session took this decision,
 under the owner's instruction for the session and not as the owner's answer,
-and the build it stands on is commits `6b33e33fe8` (the CLI) and
-`8cf891fb01` (the MCP server).
+and the build it stands on is commits `6b33e33fe8` (the CLI) and `8cf891fb01` (the MCP server).
 What is built is the create's own line on both walks,
 `mvm sizes` on all three backends reading the create's own resolution
 (`planOvhCreate`,
@@ -1889,8 +1866,7 @@ which the measured grid shows changes no pick over 2048 asks but does not prove 
   every fitting size is printed with its numbers and its whole price and the command exits nonzero without creating.
   This is not an order among fits but a choice to create or not,
   and an owner who wants "cheapest,
-  and refuse when more than one fits unless a size is named"
-  would add this refusal to the first option,
+  and refuse when more than one fits unless a size is named" would add this refusal to the first option,
   which the two decisions leave separable.
   Result:
 
@@ -2131,8 +2107,7 @@ The other tools,
 for the same question,
 on pages fetched 2026-11-28T08:00:39-05:00:
 
-- **Multipass**
-  takes the sizes a person types and its own suffixes:
+- **Multipass** takes the sizes a person types and its own suffixes:
 
   > -m,
   > --memory <memory> Amount of memory to allocate.
@@ -2145,8 +2120,7 @@ on pages fetched 2026-11-28T08:00:39-05:00:
 
 so its `G` is the suffix a person writes,
 and its default is `1G`.
-- **OpenStack's client**
-  filters in the units the API uses:
+- **OpenStack's client** filters in the units the API uses:
 
   > --min-disk <min-disk> Filters the flavors by a minimum disk space,
   > in GiB.
@@ -2157,8 +2131,7 @@ and
   > in MiB.
 
 so one command uses two units and names each.
-- **SkyPilot**
-  spells the unit and then renames the binary one:
+- **SkyPilot** spells the unit and then renames the binary one:
 
   > `<num> : exactly <num> GB`
 
@@ -2169,15 +2142,13 @@ with
 
 so its `GB` is a gibibyte under the usual name,
 which is the strongest argument in these pages for never leaving a unit unstated.
-- **Compute Engine**
-  takes memory in MB and refuses what does not fit its grid:
+- **Compute Engine** takes memory in MB and refuses what does not fit its grid:
 
   > In the Compute Engine API,
   > you must provide memory in MB as an integer multiple of 256 MB (or 1,024 MB for G2 VMs).
 
 and its sample code throws `Invalid number of cores requested.`
-- **EC2**
-  takes vCPUs as integers with a minimum and a maximum and never a unit,
+- **EC2** takes vCPUs as integers with a minimum and a maximum and never a unit,
   which is the one reading here that has no unit problem at all,
   because it never states memory in a size attribute.
 
@@ -2364,8 +2335,7 @@ the OVHcloud clone resolves the region's smallest in-stock flavour,
 or the one `MVM_OVH_FLAVOR` names,
 and never calls the image check;
 the Hetzner clone takes the cheapest type of the source's architecture.
-So today a clone of a large source is **predicted**
-to be a smaller machine on OVHcloud and **measured**
+So today a clone of a large source is **predicted** to be a smaller machine on OVHcloud and **measured**
 to be a different machine on libvirt,
 and a clone of a large source onto a small size is the case nobody has run:
 the OVHcloud clone boots a snapshot,
@@ -2406,8 +2376,7 @@ whatever the owner answers:
 - **The cheapest order on libvirt.**
   libvirt has no price and allocates exactly,
   so there is nothing to compare and the order can never apply.
-- **One default under exact numbers**
-  on a cloud.
+- **One default under exact numbers** on a cloud.
   A default of 4 vCPUs and 8 GiB read as exact asks for a flavour whose memory number is exactly 8,
   which is 8,000 MiB,
   so the machine is `d2-8` at CA$0.06392;

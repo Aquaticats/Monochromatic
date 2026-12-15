@@ -58,20 +58,16 @@ Consuming the boundary letters in the match span is fine
 since the goal is detection,
 not precise span isolation.
 
-Rule 2 catches `--` between alphabetic words
-on lines that do not contain `npm` or `git`.
+Rule 2 catches `--` between alphabetic words on lines that do not contain `npm` or `git`.
 The `&` and `~()` operators route this rule through resharp
 (`package/forbidden-strings/cli/src/rule/engine.rs:204` `requires_resharp`),
 which supports the set-algebra needed for the line-level complements.
 Since commit `67e844df`,
-the same routing predicate also detects
-lookaround openers (`(?=`,
+the same routing predicate also detects lookaround openers (`(?=`,
 `(?!`,
 `(?<=`,
 `(?<!`),
-so rules whose only
-resharp-only feature is a lookaround compile cleanly without needing
-`&_*` as a routing hint.
+so rules whose only resharp-only feature is a lookaround compile cleanly without needing `&_*` as a routing hint.
 
 ### Self-match safety for ASCII
 
@@ -114,15 +110,11 @@ Top hit files:
 ### Resharp HIR limits inside `~(...)` complement bodies
 
 The compile-time failure that earlier drafts of this document
-attributed to "alternation count" or "seven chained complements"
-is actually a feature restriction:
-resharp's HIR translator rejects
-word-boundary assertions (`\b`,
+attributed to "alternation count" or "seven chained complements" is actually a feature restriction:
+resharp's HIR translator rejects word-boundary assertions (`\b`,
 `\B`) and text/line anchors (`^`,
-`$`)
-when they appear inside a complement body,
-returning
-`Algebra(UnsupportedPattern)` at compile time.
+`$`) when they appear inside a complement body,
+returning `Algebra(UnsupportedPattern)` at compile time.
 
 Verified 2026-05-10 by sweeping rules through the release binary:
 
@@ -170,14 +162,11 @@ Acceptable for prose scans where excluded toolchain names appear mid-line.
 `A&~(B)` applies the complement to the match span only,
 not surrounding context.
 Without anchors,
-the engine finds a sub-span that satisfies both conditions
-even when the whole line contains an excluded token.
+the engine finds a sub-span that satisfies both conditions even when the whole line contains an excluded token.
 Verified empirically:
-an unanchored rule
-matched at column 7 within line `Git: git log -- file.txt is legitimate.`
+an unanchored rule matched at column 7 within line `Git: git log -- file.txt is legitimate.`
 because the sub-span starting at column 7 ("it log -- file.
-txt is leg")
-does not contain "git".
+txt is leg") does not contain "git".
 Anchors (`^...$`) force the match to span an entire line.
 
 ### Code-block awareness
@@ -198,8 +187,7 @@ Plus `AGENTS.md` (states the rule),
 `AUDIT.em-dash.md` (lists violations),
 `TROUBLESHOOTING.*.md` files quoting external output.
 
-The scanner's only path-level exclusion is
-`is_skipped_file` at `package/forbidden-strings/cli/src/main.rs:171-193`,
+The scanner's only path-level exclusion is `is_skipped_file` at `package/forbidden-strings/cli/src/main.rs:171-193`,
 a hardcoded `matches!` over five exact basenames.
 No glob,
 no path prefix,
@@ -217,8 +205,7 @@ Three options for handling these self-matches:
 3.  Relocate test-fixture em-dashes into a `data/` file outside scan scope
     and rewrite docs to reference `U+2014` instead of literal characters.
     Costly across roughly 40 sites;
-     partially defeats the purpose
-    of testing the literal character.
+     partially defeats the purpose of testing the literal character.
 
 ## Improvement potentials
 
@@ -244,8 +231,7 @@ Three viable paths:
     (no measured ceiling up to 500 alternatives).
     Tradeoff:
      misses tokens at start or end of line;
-     revisit on a
-    sampled corpus to confirm the lost coverage is small.
+     revisit on a sampled corpus to confirm the lost coverage is small.
 2.  Pre-process the corpus before scanning:
     strip fenced code blocks,
      strip markdown URL anchors,
@@ -258,8 +244,7 @@ Three viable paths:
      classify each false positive,
     keep only the exclusions that retire the most false positives.
     Still useful even with path 1 available,
-     because some false-positive
-    classes (markdown anchors,
+     because some false-positive classes (markdown anchors,
      inline backticks) are not toolchain names
     and need their own exclusion shape.
 
@@ -300,22 +285,18 @@ but the exclusion list is broader and less reliable.
 
 Current `[a-z]` misses uppercase em-dash usage such as "Word -- Another".
 Widen to `[a-zA-Z]` or to a unicode word class.
-Need to verify the resharp engine handles wider classes
-without hitting the algebra ceiling earlier.
+Need to verify the resharp engine handles wider classes without hitting the algebra ceiling earlier.
 
 ### Code-fence pre-stripping
 
-A two-pass scanner that strips fenced regions before applying rules
-would solve the code-block-awareness gap.
+A two-pass scanner that strips fenced regions before applying rules would solve the code-block-awareness gap.
 Requires scanner code changes (not pure rule-level fix).
 
 ### Inline backtick parity check
 
-Inline backtick parity on a single line is expressible in regex
-by counting pairs before the position.
+Inline backtick parity on a single line is expressible in regex by counting pairs before the position.
 Could be added as a complement:
-exclude positions
-preceded on the same line by an odd number of backticks.
+exclude positions preceded on the same line by an odd number of backticks.
 Pattern shape (untested):
 `~(.*`[^`\n]*` -- ` -- ...).
 Worth prototyping;
@@ -334,8 +315,7 @@ the meaningful target is markdown and prose.
 
 A cheap proxy:
 skip the rule entirely on lines
-that look like they are inside a code-only file
-by reading the file extension at scan time.
+that look like they are inside a code-only file by reading the file extension at scan time.
 The scanner currently does not branch on extension.
 
 ### Compose with file-enforcer for fix automation
@@ -347,8 +327,7 @@ that rewrites flagged spans to the recommended punctuation
 parentheses,
 colon,
 semicolon,
-period)
-before re-running the lint.
+period) before re-running the lint.
 Out of scope for the current investigation.
 
 ## Post-migration note: forbidden-regex dialect
@@ -356,65 +335,49 @@ Out of scope for the current investigation.
 Date:
 2026-07-17.
 The engine migration (issues #375 through #389) replaced resharp with the
-in-house `forbidden-regex` engine (`package/forbidden-strings/core`) after this
-investigation was written.
-Two of the blockers documented under "What does not work" have different answers under
-the new dialect.
+in-house `forbidden-regex` engine (`package/forbidden-strings/core`) after this investigation was written.
+Two of the blockers documented under "What does not work" have different answers under the new dialect.
 
 ### Bounded complements no longer need the literal-space workaround
 
-The "Resharp HIR limits inside `~(...)` complement bodies" section found that resharp's HIR
-translator rejected `\b`,
+The "Resharp HIR limits inside `~(...)` complement bodies" section found that resharp's HIR translator rejected `\b`,
 `\B`,
 `^`,
-and `$` whenever they appeared inside a `~(...)`
-complement body,
+and `$` whenever they appeared inside a `~(...)` complement body,
 which forced the literal-space workaround (`~(.* npm .*)` instead of
 `~(.*\bnpm\b.*)`) and left tokens at the start or end of a line uncovered.
-`forbidden-regex`
-carries no such restriction:
+`forbidden-regex` carries no such restriction:
 its supported-constructs list treats `^`,
 `$`,
-and `\b` as
-ordinary anchors usable anywhere the dialect allows one,
+and `\b` as ordinary anchors usable anywhere the dialect allows one,
 and its rejected-at-compile-time list
 (`package/forbidden-strings/core/README.md`) does not single out complements.
-A rule
-ported to the new dialect can use `~(.*\bnpm\b.*)` directly,
+A rule ported to the new dialect can use `~(.*\bnpm\b.*)` directly,
 once its quantifiers are bounded
 (see the next point),
-retiring both the literal-space workaround and the line-edge coverage
-gap it left.
+retiring both the literal-space workaround and the line-edge coverage gap it left.
 
 ### Unbounded quantifiers must become bounded ones
 
 The rules recorded in "Resharp HIR limits inside `~(...)` complement bodies"
-(`/^.*[a-z] -- [a-z].*$&~(.*npm.*)&~(.*git.*)/` and similar) rely on
-unbounded `.*`.
+(`/^.*[a-z] -- [a-z].*$&~(.*npm.*)&~(.*git.*)/` and similar) rely on unbounded `.*`.
 `forbidden-regex` rejects `*`,
 `+`,
-and unbounded `{n,}` outright at compile
-time;
+and unbounded `{n,}` outright at compile time;
 only bounded repetition (`a?`,
 `a{3}`,
 `a{3,6}`) is supported,
-and a pattern that can
-match the empty string is also rejected,
-so `~(Y)` alone still needs a concrete positive
-operand alongside it.
+and a pattern that can match the empty string is also rejected,
+so `~(Y)` alone still needs a concrete positive operand alongside it.
 Porting any exclusion rule from this document to the new dialect means
 rewriting each `.*` as a bounded form such as `.{0,200}`,
-sized to the longest line worth
-scanning,
+sized to the longest line worth scanning,
 not a mechanical find-and-replace of the operator syntax alone.
 
 Together,
-these two points mean the "Exclusion list expansion" work is worth
-revisiting under the new dialect:
-the anchor restriction that motivated the literal-space
-workaround is gone,
-but the unbounded-quantifier restriction is new (resharp allowed
-unbounded `.*`),
+these two points mean the "Exclusion list expansion" work is worth revisiting under the new dialect:
+the anchor restriction that motivated the literal-space workaround is gone,
+but the unbounded-quantifier restriction is new (resharp allowed unbounded `.*`),
 so any concrete rule text drafted from this document needs bounded
 repetition rather than the resharp-era shapes quoted verbatim.
 

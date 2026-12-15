@@ -37,8 +37,7 @@ The original private two-call bound was not a valid reading of the existing stag
 The first simulation exposed identical-prompt retries.
 A later source read found another boundary that the four-call correction had missed:
 `package/module/translation-repair/src/stage-quorum.ts` (moved on 2026-10-18 to
-`package/translation-repair/stage/src/stage-quorum.ts`)
-runs its initial call and `STAGE_RETRY_ROUNDS = 3` retries,
+`package/translation-repair/stage/src/stage-quorum.ts`) runs its initial call and `STAGE_RETRY_ROUNDS = 3` retries,
 then one separate recovery round when unreadable answers remain.
 That final round appends the exported `RECOVERY_NUDGE`.
 
@@ -139,8 +138,7 @@ including the nudge,
 but its expected schema re-ask assertion was wrong.
 That invocation is not the completed transport verification.
 
-The corrected simulation and negative controls pass against
-`~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
+The corrected simulation and negative controls pass against `~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
 Its plan digest is `2df23dc9469dc2a65a21654ac782fe26e2af3f547359723f4f6fcc886b12cf1e`;
 its driver digest is `c8498a4d4ca35374cce8121aee0e70e69d5c9b63938c6fd6f920efe71b818daa`.
 The compiled-client simulation returned 140 cells,

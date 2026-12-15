@@ -132,8 +132,7 @@ not merely a catch that reopens one observer's root.
 Benefit:
 permits replacing every current module.
 Cost:
-discards already-verified policy resolution and exact execution behavior
-without evidence that both need replacement.
+discards already-verified policy resolution and exact execution behavior without evidence that both need replacement.
 It expands the set of contracts to re-establish.
 
 Ranking:

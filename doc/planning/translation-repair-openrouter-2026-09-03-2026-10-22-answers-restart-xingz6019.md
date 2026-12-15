@@ -16,8 +16,7 @@ in "The build".
 Note of 2026-10-25 (UTC):
 `XingZ6020` has since settled and its read is filed,
 as checked by a second reader,
-in
-[the run of XingZ6020](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md),
+in [the run of XingZ6020](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-run.md),
 [its stages](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-stages.md),
 [its evidence](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-evidence.md)
 and [its defects](translation-repair-openrouter-2026-09-03-2026-10-22-answers-restart-xingz6020-defects.md).
@@ -105,8 +104,7 @@ it logs `writing bench unreachable ... stopping the entry` and raises `WritingBe
 A provider that is dry by its meter alone has no hold there.
 
 The owner's ruling of 2026-09-08 stops the entry only when a writing bench has no reachable seat
-"and no provider has named its return"
-(`doc/decision/translation-repair-writing-bench-floor.md`),
+"and no provider has named its return" (`doc/decision/translation-repair-writing-bench-floor.md`),
 so a return the run itself knows belongs on the waiting side of that ruling.
 
 ## XingZ6020

@@ -2,13 +2,11 @@
 
 Status:
 measured on this machine on 2026-11-10 between 17:41 and 19:23 (-05:00),
-and one half of it implemented on branch
-`perf/git-policy-cli-worktree-removal-delete-load`:
+and one half of it implemented on branch `perf/git-policy-cli-worktree-removal-delete-load`:
 a `git worktree remove --force` of a subvolume worktree now destroys the
 subvolume in one call instead of leaving real Git to unlink every entry.
 The code is `src/native/worktree/worktree_remove_plan.rs`,
-`src/native/worktree/worktree_remove.rs` and
-`src/native/worktree_copying/worktree_copy_forward.rs`;
+`src/native/worktree/worktree_remove.rs` and `src/native/worktree_copying/worktree_copy_forward.rs`;
 `package/git-policy/cli/SPEC.md` and its `README.md` say what it does now.
 Everything else this page measures is unchanged and stays open.
 
@@ -18,13 +16,11 @@ The owner's words this page answers:
 "commits vs native git should not take 5s longer.",
 "60s is fine for adding worktrees",
 "Commits should never fail.",
-and the standing rules "never discard user data" and
-"nothing should ever wait forever or indefinitely".
+and the standing rules "never discard user data" and "nothing should ever wait forever or indefinitely".
 
 Related records:
 `doc/planning/cli-git-btrfs-worktree.md` designed and measured the creation ladder,
-including the removal by
-subvolume destroy;
+including the removal by subvolume destroy;
 `doc/planning/cli-git-worktree-add-cost-of-its-trash.md` measured what an add's trash costs the same volume;
 `doc/planning/cli-git-commit-latency-under-disk-pressure.md` is the commit side of the same disk time.
 
@@ -33,21 +29,18 @@ subvolume destroy;
 The fixture is a `git clone --no-hardlinks` of this repository at `main`
 (`cefec4667f`) under `${HOME}/temp/agent/pi-wt-removal/run/repo`,
 23,082 tracked files,
-and its root was made a btrfs subvolume (inode 256)
-so that the ladder has a subvolume to snapshot from.
+and its root was made a btrfs subvolume (inode 256) so that the ladder has a subvolume to snapshot from.
 Each arm's worktree carries the checkout plus 40,000 empty files in four `payload/bucket-N` directories,
 which no rule tracks and which `.git/info/exclude` ignores,
 so one tree holds 63,087 entries,
 the directories included,
 and its removal deletes every one of them.
-Every command ran under `systemd-run --user --scope` with
-`CPUQuota=400%`,
+Every command ran under `systemd-run --user --scope` with `CPUQuota=400%`,
 `MemoryMax=4G`,
 `TasksMax=512` and `IOWeight=1`,
 with a disposable `HOME` and `XDG_RUNTIME_DIR` under the run folder,
 and `git` on the command's `PATH` was either this branch's release build
-(`package/git-policy/cli/target/release/monochromatic-git-policy-cli`)
-or,
+(`package/git-policy/cli/target/release/monochromatic-git-policy-cli`) or,
 for the arm named `I`,
 the installed `0.6.1-alpha.8` wrapper.
 Both binaries report the same version string,
@@ -79,8 +72,7 @@ The arms:
 Arms ran in shuffled order within each round,
 so each arm meets the same load as the others.
 A checkout writes every tracked file in the second its index is written,
-and the wrapper's
-cleanliness proof refuses an entry that is as new as the index,
+and the wrapper's cleanliness proof refuses an entry that is as new as the index,
 so the clean arms sleep 1.2 s after the add and then run `git update-index --refresh`,
 which is Git's own remedy and what a person's worktree looks like after working in it for a moment.
 The forced arms need no refresh.
@@ -197,8 +189,7 @@ the same `P` arm,
 which no change touches,
 has a median of 10.1 s before and 2.1 s after,
 a factor of five on identical work,
-and the `F` arms were measured while 40,000 entries had just been written
-into the tree (see "Where the seconds go").
+and the `F` arms were measured while 40,000 entries had just been written into the tree (see "Where the seconds go").
 The totals cannot separate these arms on this host;
 the parts below can.
 
@@ -249,8 +240,7 @@ which is why this section is the evidence and the timings below are not.
 
 Both subvolume removals also make 25,500 and 26,279 `newfstatat` calls,
 and those are not the wrapper's proof either:
-every `git worktree remove` runs one
-`git -C <worktree> --no-optional-locks status --porcelain=v1 --untracked-files=no`
+every `git worktree remove` runs one `git -C <worktree> --no-optional-locks status --porcelain=v1 --untracked-files=no`
 for the removal's audit record
 (`removal_facts` in `src/native/worktree/worktree_audit.rs`,
 called from `src/native/policy/policy_audited.rs`),
@@ -283,23 +273,18 @@ because the same unchanged work appears below at 2.3 s and at 41.0 s.
   The deletion is not what the person waits for when the one-call route runs.
 - The wrapper's cleanliness proof is.
   In the parts probe the clean removal (`proof`,
-  then the destroy) took
-  4.8 s,
+  then the destroy) took 4.8 s,
   10.2 s and 11.6 s,
-  and the same tree removed with `--force` (no proof at all) took
-  0.7 s,
+  and the same tree removed with `--force` (no proof at all) took 0.7 s,
   2.3 s and 9.5 s.
   The proof reads the index in process and stats 23,082 tracked files,
-  then runs one
-  `git ls-files --others --exclude-standard`;
+  then runs one `git ls-files --others --exclude-standard`;
   under this load those stat calls and that run are seconds.
 - The tree that was just written is the other part.
-  A removal started immediately after 40,000 entries were copied in took
-  8.5 s,
+  A removal started immediately after 40,000 entries were copied in took 8.5 s,
   10.3 s,
   17.7 s and 14.5 s (median 12.4 s),
-  and the same removal started ten seconds later took
-  0.8 s,
+  and the same removal started ten seconds later took 0.8 s,
   4.1 s,
   4.3 s and 10.9 s (median 4.2 s).
   That is consistent with the destroy waiting for the commit that carries the metadata of what was
@@ -310,8 +295,7 @@ because the same unchanged work appears below at 2.3 s and at 41.0 s.
 - Real Git's unlink of the same tree took 7.7 s,
   10.3 s and 25.6 s in the same probe.
 - What the person's process is doing while the unlink runs:
-  sampling `/proc/<pid>/task/*/syscall` every 5 ms across the whole process tree of one
-  plain-directory removal,
+  sampling `/proc/<pid>/task/*/syscall` every 5 ms across the whole process tree of one plain-directory removal,
   7,407 samples over 8.0 s at 2026-11-10T18:30:46-05:00.
   The wrapper's own threads sat in `futex` (2,949 samples),
   `epoll_wait` (1,463) and `wait4` (1,442).
@@ -361,24 +345,20 @@ Every place the wrapper deletes a tree,
 with where it sits:
 
 - A `git worktree remove` the wrapper does not serve,
-  which real Git then deletes one
-  `unlinkat`/`rmdir` per entry (`remove_dir_recursively`),
+  which real Git then deletes one `unlinkat`/`rmdir` per entry (`remove_dir_recursively`),
   on the person's path:
   `src/native/worktree/worktree_remove_plan.rs` and `src/native/worktree/worktree_remove.rs`.
   It is not served when the worktree is no subvolume root,
-  when the mount lacks
-  `user_subvol_rm_allowed`,
+  when the mount lacks `user_subvol_rm_allowed`,
   when the worktree is locked,
   when another repository registered it,
   when the command carries an option other than one `-f`/`--force`,
-  when a conversion's recorded copy
-  stands beside it,
+  when a conversion's recorded copy stands beside it,
   or when the kernel refused the destroy.
   The forced form was the largest share of this and is now served.
 - The registration the removal deletes,
   about twenty small files,
-  emptied through held handles
-  by `finish` in the same module.
+  emptied through held handles by `finish` in the same module.
   This stays on the person's path:
   it is one directory of a registration,
   and it is what makes the removal complete.
@@ -405,8 +385,7 @@ with where it sits:
 - The old tree of a worktree-to-subvolume conversion,
   on the convert command's path,
   through `src/native/subvolume/subvolume_remove.rs` and `subvolume_remove_walk.rs`.
-- The rollback and the prune of a failed ignored-state copy (`remove_dir_all` under
-  `src/native/worktree_copying/`),
+- The rollback and the prune of a failed ignored-state copy (`remove_dir_all` under `src/native/worktree_copying/`),
   on the add's path.
 - `std::fs::remove_dir_all` of a promoted or refused removal snapshot
   (`worktree_removal_snapshot_promotion.rs`,
@@ -432,8 +411,7 @@ in one call instead of one system call per entry
 (9 `unlinkat` calls against 63,089 `unlink` calls for the same tree,
 counted under "What each route does,
 counted in system calls"),
-and states on standard error that nothing was
-checked for changes first.
+and states on standard error that nothing was checked for changes first.
 
 Every other guard is unchanged and still runs:
 the registration that belongs to the invoking repository,
@@ -484,8 +462,7 @@ the wrapper cannot destroy what the kernel does not call a subvolume.
 The measured cost of that pass is 36 to 650 microseconds per entry under this load,
 so a 5,000-entry worktree pays 0.2 s to 3.3 s and a 200,000-entry one pays 7 s to 130 s per removal.
 The 24 to 26 plain worktrees above pay that on every removal,
-and converting each one once
-makes the one-call route reachable for it from then on.
+and converting each one once makes the one-call route reachable for it from then on.
 
 ## A limit the forced form reaches more often
 
@@ -505,20 +482,17 @@ so a person meets this more often.
 
 - A commit timed beside a removal.
   The wrapped commit path needs the resident commit service,
-  and the service does not start
-  under a disposable `HOME` and `XDG_RUNTIME_DIR`:
+  and the service does not start under a disposable `HOME` and `XDG_RUNTIME_DIR`:
   `git commit --allow-empty` answered,
   after 130.07 s,
   "The commit service did not start,
-  so this commit was not made" and named
-  `journalctl --user --unit 'monochromatic-git-policy-cli@*.service'`.
+  so this commit was not made" and named `journalctl --user --unit 'monochromatic-git-policy-cli@*.service'`.
   A worktree add beside a removal was measured instead,
   and is not evidence (see above).
 - The entry counts of the 24 plain worktrees.
   A full walk of each is the disk-stalling scan this host's `find` guard refuses
   ("Walking a whole repository ... reads hundreds of thousands of files"),
-  and it is the synthetic
-  load this work is not allowed to add,
+  and it is the synthetic load this work is not allowed to add,
   so only the unit cost above is given.
 - A removal of a worktree whose ignored state is this repository's real one.
   The fixture's ignored state is 40,000 empty files,
@@ -526,12 +500,10 @@ so a person meets this more often.
   (about 122,000 to 197,857 entries) costs minutes to make under this load and the per-entry
   cost is what the arms already measure.
 - Whether the trash emptying,
-  the conversion's old-tree removal and the add's container sweep
-  could each move to a subvolume destroy.
+  the conversion's old-tree removal and the add's container sweep could each move to a subvolume destroy.
   The trash's entries are plain directories inside the new worktree's subvolume,
   and btrfs refuses a rename across a subvolume boundary,
-  so a trash that is itself a subvolume
-  cannot receive them;
+  so a trash that is itself a subvolume cannot receive them;
   that was reasoned from the kernel behaviour this repository already measured
   (`doc/planning/cli-git-btrfs-worktree.md`,
   "Btrfs permissions") and was not built or measured.
@@ -546,16 +518,13 @@ so a person meets this more often.
    That is O(1) for the person and the same per-entry work at idle class for the volume,
    and it needs a durable record,
    the naming of a tree nothing emptied,
-   and the rule that
-   nothing is deleted that the removal cannot prove it moved.
-   It is the only route left for the 24 to 26 plain worktrees and for a mount without
-   `user_subvol_rm_allowed`.
+   and the rule that nothing is deleted that the removal cannot prove it moved.
+   It is the only route left for the 24 to 26 plain worktrees and for a mount without `user_subvol_rm_allowed`.
 2. Should the cleanliness proof reuse the answer the audit already pays for?
    It is the largest single step of a served removal that is not forced:
    39,377 `statx` calls,
    12,057 `openat2` calls and 2,124 `fstat` calls in the counted run above.
-   The same command already runs
-   `git -C <worktree> --no-optional-locks status --porcelain=v1 --untracked-files=no`
+   The same command already runs `git -C <worktree> --no-optional-locks status --porcelain=v1 --untracked-files=no`
    for the audit record,
    and Git's own `check_clean_worktree` decides cleanliness with exactly one such run.
    The proof is stricter than that run in ways `worktree_clean.rs` documents
@@ -566,5 +535,4 @@ so a person meets this more often.
 3. Should the plain worktrees be converted now,
    and by which route:
    the existing `convert-worktree-to-subvolume` (a full copy each),
-   or left to be replaced the next
-   time an agent makes a worktree there?
+   or left to be replaced the next time an agent makes a worktree there?

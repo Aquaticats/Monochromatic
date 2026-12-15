@@ -86,8 +86,7 @@ No class.
 
 `CuspariaKLSY8` (frozen `e78515f56`,
 pid 2788469,
-overlap 8)
-launched 17:34 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:34 UTC on Bedrock and OpenRouter
 (meters 67.57 USD Bedrock,
 112.01 OpenRouter at launch),
 waiter bjkt19eib.
@@ -230,8 +229,7 @@ OpenRouter 112.47 to 112.38).
 
 `zheermao6` (frozen `e78515f56`,
 pid 2784441,
-overlap 8)
-launched 17:21 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:21 UTC on Bedrock and OpenRouter
 (meters 67.88 USD Bedrock,
 112.34 OpenRouter at launch),
 waiter bx3eo9p1o.
@@ -297,8 +295,7 @@ No class.
 
 `yingying5` (frozen `c62ce70b3`,
 pid 2760848,
-overlap 8)
-launched 17:05 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:05 UTC on Bedrock and OpenRouter
 (meters 68.16 USD Bedrock,
 112.60 OpenRouter at launch),
 the oldest read left (`yingying4` ran on `40679244d`).
@@ -364,8 +361,7 @@ No class.
 
 `shi_Yumiaoya14` (frozen `c62ce70b3`,
 pid 2758225,
-overlap 8)
-launched 16:56 UTC on Bedrock and OpenRouter
+overlap 8) launched 16:56 UTC on Bedrock and OpenRouter
 (meters 68.45 USD Bedrock,
 112.85 OpenRouter at launch),
 the oldest read of the seven entries (`shi_Yumiaoya13` ran on `93b11aef9`).
@@ -464,8 +460,7 @@ full suite green (`suite-class96.log`,
 
 `mikaela10` (frozen `c62ce70b3`,
 pid 2742636,
-overlap 8)
-launched 16:40 UTC on Bedrock and OpenRouter
+overlap 8) launched 16:40 UTC on Bedrock and OpenRouter
 (meters 69.14 USD Bedrock,
 113.37 OpenRouter at launch).
 Read for class ninety-six live (no straight apostrophe on the page beyond the archive's own four JSX path literals;
@@ -539,14 +534,12 @@ the bench's choice on the same note.
 
 `mikaela9` (frozen `b26ea1990`,
 pid 2731285,
-overlap 8)
-launched 16:17 UTC on Bedrock and OpenRouter
+overlap 8) launched 16:17 UTC on Bedrock and OpenRouter
 (`mikaela8`,
 launched 16:16 UTC with the entry id `mikaela`,
 exited at once with `pending=0` and spent nothing:
 the entry id is `mikaela_khara`,
-as `zheermao101` is for `zheermao`)
-(meters 69.84 USD Bedrock,
+as `zheermao101` is for `zheermao`) (meters 69.84 USD Bedrock,
 113.90 OpenRouter at launch),
 the oldest read of the seven entries (`mikaela7` ran on `93b11aef9`).
 Read for classes seventy to seventy-seven,
@@ -602,8 +595,7 @@ the withheld standing left the slate to the proposals and the translate lane tex
 and the judges declined them all.
 Upstream,
 at 15:11 UTC,
-the relabel had logged
-"FOOTNOTES entry=hulicaijia archive labels stand,
+the relabel had logged "FOOTNOTES entry=hulicaijia archive labels stand,
 since the map read off the definitions the roster paired does not close:
 the map lands on [^8] while original correspondence remains incomplete (1 original labels unaccounted for)":
 the roster's definition round paired 14 of 15 original blocks (15 of 15 on `hulicaijia13`),
@@ -647,8 +639,7 @@ full suite green (`suite-class95.log`,
 
 `hulicaijia15` (frozen `b26ea1990`,
 pid 2723733,
-overlap 8)
-launched 15:38 UTC on Bedrock and OpenRouter
+overlap 8) launched 15:38 UTC on Bedrock and OpenRouter
 (meters 71.82 USD Bedrock,
 115.98 OpenRouter at launch),
 waiter bqga8hys0.

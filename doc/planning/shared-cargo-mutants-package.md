@@ -13,8 +13,7 @@ the older `.mjs` scripts of the scanner (`container-snapshot`,
 `guard-container`,
 `observe-guards-container`,
 `render-docs`) and of the linter (`test-container`,
-`clippy-container`)
-are TypeScript files now,
+`clippy-container`) are TypeScript files now,
 so the `.mjs` names in `Inventory` and in `Not done and why` are historical.
 The fuzz sidecar scripts `package/forbidden-strings/cli.fuzz/bin/smoke-container` and
 `package/linter/monochromatic-lint.fuzz/bin/container` and `planted-controls` are TypeScript files too.
@@ -62,14 +61,12 @@ What it holds now:
 - the campaign building blocks every product shares:
   the excluded mutant kinds,
   the container limit options,
-  the
-  timeout,
+  the timeout,
   examine,
   scope and baseline-skip parsing,
   the campaign command,
   Containerfile and evidence records,
-  the
-  container flow (`runCampaign`),
+  the container flow (`runCampaign`),
   the mutant listing and coverage proof,
   and the shard and pattern options.
 
@@ -86,8 +83,7 @@ locations and slot settings are all options.
 ## Inventory
 
 The inventory comes from searching `package/`,
-the repository root files and `doc/troubleshooting/` for
-`cargo.mutants`,
+the repository root files and `doc/troubleshooting/` for `cargo.mutants`,
 `cargo-mutants`,
 `mutants.out`,
 `mutate-native` and `native:mutation`,
@@ -156,8 +152,7 @@ Line counts were measured with `wc --lines` on 2026-10-29.
   the runner moves.
 
 `package/git-policy/cli/bin/native-verification-process.ts` holds `runCommand`,
-`createContainer` and
-`NativeVerificationError`.
+`createContainer` and `NativeVerificationError`.
 These are generic Podman process helpers.
 Whether a shared container helper already exists elsewhere in the repository has to be checked before moving them
 (the extension rule:
@@ -172,8 +167,7 @@ Its image-tag scheme and bounded limits are the same ones the campaign reuses,
 so the shared runner takes them as input.
 
 `package/git-policy/cli/mise.toml` tasks `native:mutation`,
-`native:mutation:scoped` and `native:mutation:list`
-are product tasks and stay as thin adapters.
+`native:mutation:scoped` and `native:mutation:list` are product tasks and stay as thin adapters.
 `native:mutation:list` runs `cargo mutants --list --no-config` with no container and no build.
 It passes no exclusion patterns,
 so it does not exercise the argument builders;
@@ -251,10 +245,8 @@ Classified product-specific for now,
  because only the scanner uses it and the neutral part is small.
 
 `package/forbidden-strings/core/mutants.Containerfile`,
-the `test:mutation` and `test:mutation:image` tasks in
-`package/forbidden-strings/core/mise.toml`,
-and `package/forbidden-strings/core/.cargo/mutants.toml`
-form a different design.
+the `test:mutation` and `test:mutation:image` tasks in `package/forbidden-strings/core/mise.toml`,
+and `package/forbidden-strings/core/.cargo/mutants.toml` form a different design.
 The task mounts the crate read-write into a container that bakes `cargo install cargo-mutants`,
 runs with `--jobs` scaled to the host,
 and keeps its own memory arithmetic.
@@ -346,8 +338,7 @@ plus `lint:types` in both.
 Move the pure parts of the campaign:
 `mutationCommand`,
 the Containerfile text writer,
-the manifest and `exit.json`
-shapes,
+the manifest and `exit.json` shapes,
 `isContentAddressedId`.
 Check:
 unit tests of the generated Containerfile and command for the three products' current inputs,
@@ -381,15 +372,13 @@ Check:
 Reduce each product to an adapter of a few dozen lines that supplies names,
 tag variable,
 limits,
-scope table and
-mise task,
+scope table and mise task,
 and convert the `.mjs` scripts to `.ts` in the same change.
 Move the git-policy preset task from the package into the git-policy `mise.toml`.
 Keep every existing task name so commands,
 handovers and running scratch scripts keep working.
 Replace the linter inline task by a call to the shared runner,
-which also removes its use of the system temporary
-directory.
+which also removes its use of the system temporary directory.
 
 ### Step 7, only if the user asks for it
 
@@ -405,8 +394,7 @@ so extracting it earlier is speculative.
   land runner steps only when no campaign is running,
   and keep the old task names.
 - The shared campaign flow could drift from one product's needs,
-  for example the linter's `--jobserver-tasks` and
-  `--caught` options.
+  for example the linter's `--jobserver-tasks` and `--caught` options.
   Mitigation:
   the command builder takes extra arguments verbatim from the adapter.
 - The forbidden-strings core task uses a different design;
@@ -432,8 +420,7 @@ the podman calls,
 the Containerfile,
 the manifest and exit records,
 the output,
-and the message of every rejected
-option,
+and the message of every rejected option,
 for a spread of options per product (`src/golden-scenarios.ts`,
 outcomes in `src/golden`).
 A pin was shown to fail once per step by changing the shared code it covers.
@@ -446,8 +433,7 @@ The excluded kinds,
 the container limit options (moved with their tests),
 the timeout,
 examine,
-scope and baseline-skip
-parsing,
+scope and baseline-skip parsing,
 the campaign command,
 the Containerfile text,
 and the evidence records are in the shared package.
@@ -459,8 +445,7 @@ except for the changes below.
 `runCampaign` and `runPodman` run the git-policy native wrapper and the linter campaigns.
 The linter's flow won:
 the campaign image is built with `--iidfile`,
-the container is created from that image ID with
-the command given explicitly,
+the container is created from that image ID with the command given explicitly,
 and the command is read back from the created container.
 The native wrapper used to create its container from the shared tag and to rely on the image's default command.
 
@@ -469,20 +454,17 @@ The native wrapper used to create its container from the shared tag and to rely 
 `listMutants`,
 `checkScopeCoverage`,
 `coverageSummary`,
-`takeShard` and `takeMutantRegex` are in the shared
-package;
+`takeShard` and `takeMutantRegex` are in the shared package;
 the coverage listings still run one after another.
 
 ### Step 6
 
 The linter and scanner mutation scripts are TypeScript (`bin/mutate-container.ts`;
-the linter's scope table is
-`bin/mutation-scopes.ts`).
+the linter's scope table is `bin/mutation-scopes.ts`).
 The linter's inline processors task is `bin/mutate-processors.ts` on the shared runner.
 The engine's `test:mutation` runs the shared flow over a snapshot image built by `bin/build-test-image.ts` from
 `test.Containerfile`;
-its `.cargo/mutants.toml` is untouched and a test pins that none of its fifteen exclusions
-is dropped.
+its `.cargo/mutants.toml` is untouched and a test pins that none of its fifteen exclusions is dropped.
 The git-policy parallel task is `native:mutation:parallel` in that package.
 
 ### Intentional changes
@@ -490,8 +472,7 @@ The git-policy parallel task is `native:mutation:parallel` in that package.
 - Native wrapper:
   the iidfile build,
   the explicit create command and the read-back (step 4),
-  so its podman calls
-  change;
+  so its podman calls change;
   an invalid `NATIVE_MUTATION_BASELINE_SKIP` now fails before any podman call or evidence directory.
 - Linter script:
   accepts `--memory`,
@@ -507,8 +488,7 @@ The git-policy parallel task is `native:mutation:parallel` in that package.
   and scratch under the package instead of the system temporary directory.
 - Engine:
   `test:mutation` no longer mounts the crate,
-  takes the shared options instead of passing extra flags to
-  cargo-mutants,
+  takes the shared options instead of passing extra flags to cargo-mutants,
   no longer takes `--jobs`,
   and its base image gains `cargo-nextest`.
 - Several packages gain a `package.json` (linter,
@@ -518,11 +498,9 @@ The git-policy parallel task is `native:mutation:parallel` in that package.
 ### Not done and why
 
 - The scanner keeps its own snapshot flow:
-  it bakes its sources into the image that runs the campaign instead of
-  layering over a tested image,
+  it bakes its sources into the image that runs the campaign instead of layering over a tested image,
   so it cannot use `runCampaign`;
-  it uses the shared exclusion constant and is
-  TypeScript now.
+  it uses the shared exclusion constant and is TypeScript now.
   Its older `.mjs` scripts (snapshot,
   evidence,
   guards,
@@ -533,10 +511,8 @@ The git-policy parallel task is `native:mutation:parallel` in that package.
   `package/forbidden-strings/cli.fuzz/bin` and `package/linter/monochromatic-lint.fuzz/bin`.
 - The planted-controls runner (step 7) stays in the native wrapper until a second product wants it.
 - Nothing past an option error or a stand-in podman has run:
-  the user runs one scoped campaign per product to prove
-  parity,
+  the user runs one scoped campaign per product to prove parity,
   and the engine's snapshot image build and campaign are new and have never run against real Podman.
 - The package-wide Oxlint run of the linter and scanner reports findings in their older `.mjs` scripts,
-  which this
-  work does not touch;
+  which this work does not touch;
   the new TypeScript files are linted by path with `lint:scripts:oxlint`.

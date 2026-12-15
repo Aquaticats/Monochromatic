@@ -13,16 +13,14 @@ It designs the open item "How the deferred-destroy checks are designed" of the a
 "Open items the decisions leave"),
 the item the implementation plan lists as "step 15,
 blocking,
-writer design work"
-(`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
+writer design work" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 "Open items and the step that needs each").
 It makes no decision that the accepted design,
 the proposal,
 the project's answers of 2026-11-19 or the three answers of 2026-11-22 did not make,
 beyond the choices "Choices this design marks for the project's veto" lists.
 The three answers are the project's,
-recorded in
-`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`,
+recorded in `doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`,
 and "What the project decided" says what each one changes here.
 
 This revision answers six reviews,
@@ -51,10 +49,8 @@ the check before acceptance of `946578a8e5`
 (`~/temp/agent/gate-review-zfs-deferred-destroy-checks-design-2026-11-22/keep/review-check-before-acceptance.md`;
 scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-and the last diff read of `d0ff7604b7`
-(`~/temp/agent/gate-review-zfs-deferred-destroy-checks-design-2026-11-22/keep/review-last-diff-read.md`)
-(scratch,
+what this record uses from it is stated here) and the last diff read of `d0ff7604b7`
+(`~/temp/agent/gate-review-zfs-deferred-destroy-checks-design-2026-11-22/keep/review-last-diff-read.md`) (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
 "Revisions" lists what each commit changed,
@@ -87,8 +83,7 @@ the implementation plan's steps 13 to 18,
 `doc/decision/cli-git-zfs-slot-identity-store-format.md`,
 `doc/decision/cli-git-zfs-step-8-sweep-choices.md`;
 `doc/planning/cli-git-zfs-staging-under-cache-design.md`,
-its opening and
-"The open item and the answer it carries";
+its opening and "The open item and the answer it carries";
 `package/git-policy/cli/SPEC.md`,
 "What never discarding a person's data means",
 "The descriptor mount of a ZFS worktree clone",
@@ -112,8 +107,7 @@ none of its answers is adopted here as decided,
 and none is edited.
 
 It read OpenZFS at tag `zfs-2.4.4` (commit `71a9f95`),
-cloned into this round's scratch folder with
-`--depth 1 --branch zfs-2.4.4`,
+cloned into this round's scratch folder with `--depth 1 --branch zfs-2.4.4`,
 in the files each fact names.
 It read no Git and no Linux source:
 nothing here claims a Git,
@@ -133,8 +127,7 @@ whose scripts the build step that builds the route they need writes and first ru
 
 The one command it ran against the machine was read-only:
 `ls --format=long --directory /dev/zfs`,
-which answered
-`crw-rw-rw- 1 root root 10, 249`,
+which answered `crw-rw-rw- 1 root root 10, 249`,
 so an account may open the device for the reads this design uses.
 
 ## The item and the sentences that bind it
@@ -272,8 +265,7 @@ each quoted from the file and line named:
   `:2095` to `:2098`,
   the replacement-clone arm the build owes:
   "Include a replacement clone whose different origin is marked for deferred destroy:
-  the deferred-destroy check before the first snapshot delete must refuse it when the replacement is already in
-  place,
+  the deferred-destroy check before the first snapshot delete must refuse it when the replacement is already in place,
   the check before the head destroy must refuse it otherwise".
 - The proposal's one decided remount exception,
   `:1492` to `:1498`:
@@ -322,8 +314,7 @@ this design says so and does not pick silently:
   "What a refusal at the first check leaves" and "What a refusal at the second check leaves"),
   which is the reading the owed measurement's text already had.
 - The man page says a snapshot marked for deferred destroy "remains visible,
-  and the user may create new clones from it and place new holds on it"
-  (OpenZFS `zfs-2.4.4`,
+  and the user may create new clones from it and place new holds on it" (OpenZFS `zfs-2.4.4`,
   `man/man8/zfs-destroy.8:110` to `:115`),
   and nothing in `zfs-2.4.4` clears the flag (F8).
   One sibling design says an administrator can remove the mark
@@ -369,14 +360,10 @@ Each piece has an owner that already exists:
 - The read:
   `ZFS_IOC_OBJSET_STATS`,
   its property list and the origin field,
-  through
-  `package/zfs/request-to-openzfs-kernel-device`,
+  through `package/zfs/request-to-openzfs-kernel-device`,
   the crate the project chose,
-  in the section that says
-  "Use `package/zfs/request-to-openzfs-kernel-device`,
-  with Cargo package
-  `monochromatic-zfs-request-to-openzfs-kernel-device`"
-  (proposal `:143` to `:145`,
+  in the section that says "Use `package/zfs/request-to-openzfs-kernel-device`,
+  with Cargo package `monochromatic-zfs-request-to-openzfs-kernel-device`" (proposal `:143` to `:145`,
   F22).
   That section also forbids the binding,
   the wrapper and the handler from invoking the `zfs` program
@@ -388,8 +375,7 @@ Each piece has an owner that already exists:
   `src/kernel_device/listed_object.rs:39` to `:47`).
 - The device seam:
   `DatasetReader`,
-  whose module doc says
-  "The trait is the seam a control drives with a scripted pool,
+  whose module doc says "The trait is the seam a control drives with a scripted pool,
   because no control on a person's machine may open the device"
   (`package/git-policy/cli/src/native/worktree_clone_mount_handler/sweep_dataset_reader.rs:13` to `:15`).
 - The way a control runs the built wrapper as `git`:
@@ -407,12 +393,10 @@ Each piece has an owner that already exists:
   `:210` to `:225`).
 - The refusal idiom:
   a typed enum with the fields of the finding,
-  a `step()` word and a `message()` that ends
-  "Nothing was mounted or recorded on its behalf" plus "Ways forward",
+  a `step()` word and a `message()` that ends "Nothing was mounted or recorded on its behalf" plus "Ways forward",
   with the commands a person runs
   (`.../sweep_clone_check.rs:206` to `:280`),
-  and the checklist of what every refusal names in
-  `package/git-policy/cli/SPEC.md:5834` to `:5840`.
+  and the checklist of what every refusal names in `package/git-policy/cli/SPEC.md:5834` to `:5840`.
 - The durable record of a destroy a removal started:
   the Btrfs route writes one before the kernel call,
   in `monochromatic-git-policy-cli/recorded-destroys` under the common Git directory,
@@ -430,8 +414,7 @@ Each piece has an owner that already exists:
 - A measurement route that a shipped build cannot take:
   the `measurement-routes` feature,
   off by default,
-  "so no setting can reach a route the shipped code does not take"
-  (`package/git-policy/cli/Cargo.toml:71` to `:75`),
+  "so no setting can reach a route the shipped code does not take" (`package/git-policy/cli/Cargo.toml:71` to `:75`),
   and its env-var switch as the clone fence uses one
   (`.../worktree_clone_conversion_beside_the_clone.rs:123` to `:126`).
   "Measurements owed" uses this for the one arm no shipped run can pause.
@@ -564,8 +547,7 @@ and refuses rather than treating an unreadable property as a default
 `.../sweep_clone_check.rs:250` to `:252`).
 
 F14.
-The Btrfs route already keeps a durable record of a destroy it started and drops it when the destroy did not
-happen
+The Btrfs route already keeps a durable record of a destroy it started and drops it when the destroy did not happen
 (`package/git-policy/cli/src/native/worktree/worktree_removal_interrupted_destroy.rs:22` to `:24`).
 Its record is read at a bound,
 and the `destroyed=1` line is the only proof its kernel call returned (`:79` to `:84`).
@@ -634,13 +616,11 @@ and the read-only properties `defer_destroy` and `userrefs` decide eligibility a
 F22.
 The binding the project chose is the one the proposal's own words name:
 "Use `package/zfs/request-to-openzfs-kernel-device`,
-with Cargo package `monochromatic-zfs-request-to-openzfs-kernel-device`"
-(proposal `:143` to `:145`),
+with Cargo package `monochromatic-zfs-request-to-openzfs-kernel-device`" (proposal `:143` to `:145`),
 and "Do not add a C build step,
 link or load OpenZFS's CDDL libraries,
 or invoke the `zfs` program from the binding,
-wrapper or handler"
-(proposal `:151` to `:152`).
+wrapper or handler" (proposal `:151` to `:152`).
 The phrases "our own small binding over /dev/zfs" and "no crate that runs zfs" are headings of the handover record,
 not text of that section
 (`doc/handover/cli-git-rust-implementation.md:43949` and `:43955`),
@@ -667,8 +647,7 @@ the wrapper's package,
 `package/git-policy/cli/Cargo.toml`,
 has the `measurement-routes` feature off by default,
 described as "Off by default and never enabled by a shipped build",
-"so no setting can reach a route the shipped code does not take"
-(`package/git-policy/cli/Cargo.toml:71` to `:75`),
+"so no setting can reach a route the shipped code does not take" (`package/git-policy/cli/Cargo.toml:71` to `:75`),
 and the clone fence is switched by an env var inside such a build
 (`.../worktree_clone_conversion_beside_the_clone.rs:123` to `:126`).
 
@@ -693,8 +672,7 @@ the implementation plan is always named in full.
 A2.
 The check runs after the verified unmount and after the destruction plan's first write,
 because that is the accepted order (proposal `:886` to `:897`)
-and the plan is written "after the unmount and not before it"
-(sibling destruction-plan design,
+and the plan is written "after the unmount and not before it" (sibling destruction-plan design,
 "The first write is after the unmount and not before it").
 The removal intent is the clone's mount desired-state property
 (`package/git-policy/cli/SPEC.md:6093`,
@@ -837,8 +815,7 @@ so a first run's clone carries none,
 and a plan is the destruction plan step 3 writes.
 The accepted order proves lineage again in three later places,
 the reproof of step 4 (proposal `:897` to `:898`),
-"before every chunk" (proposal `:918` to `:919`)
-and a resume (proposal `:963`,
+"before every chunk" (proposal `:918` to `:919`) and a resume (proposal `:963`,
 with the amended-plan rule rerunning "all lineage and unmount checks",
 `:922` to `:923`),
 and none of those proofs looks,
@@ -882,8 +859,7 @@ and a cancel returns it to `mount`;
 a plan is the destruction plan step 3 writes.
 Every later proof leaves a mark to the two decided checks:
 the reproof of step 4 (proposal `:897` to `:898`),
-the proof before each chunk (`:918` to `:919`)
-and a resume (`:963`,
+the proof before each chunk (`:918` to `:919`) and a resume (`:963`,
 `:922` to `:923`).
 The reason is the sentences the look's text makes:
 in each later proof the clone is unmounted,
@@ -939,8 +915,7 @@ What it prints:
 `OriginMarkedBeforeTheUnmount`,
 or the shared `MarkUnreadable`,
 with form A of "The refusals".
-The owner's answer describes that state as "with the worktree still mounted and nothing written"
-(record,
+The owner's answer describes that state as "with the worktree still mounted and nothing written" (record,
 "A look before the unmount").
 The look reads no mount,
 so its message says the removal stopped before it took anything down and makes no claim about the mount;
@@ -964,8 +939,7 @@ and only the state sentence says which point met it.
 
 What it costs,
 and what step 14 must offer:
-"that the look costs no extra read is an inference until the step that makes the lineage proof is built"
-(record,
+"that the look costs no extra read is an inference until the step that makes the lineage proof is built" (record,
 same section).
 It holds when step 14's proof reads the origin snapshot with the crate's `objset_stats`,
 which returns the whole property list (F5,
@@ -1223,8 +1197,7 @@ the Git registration,
 the mount state and the exact destruction outcomes,
 and "If a destroy outcome is unknown or the head is gone,
 do not issue `mount`;
-report the matching resume step or administrator recovery required"
-(proposal `:1018` to `:1021`).
+report the matching resume step or administrator recovery required" (proposal `:1018` to `:1021`).
 
 Each form claims only what its refusal point read,
 plus the two states the removal's own order produced:
@@ -1247,8 +1220,7 @@ because no plan exists when it runs.
 The history sentence comes from the plan's recorded outcomes,
 never from which call site reached the check,
 so it is true on a resumed removal and at a later chunk's check:
-- a plan that records no destroyed tuple says
-  `This removal has not destroyed anything yet.`
+- a plan that records no destroyed tuple says `This removal has not destroyed anything yet.`
 - a plan that records destroyed tuples names every one and says
   `This clone has already lost <the names>, in this removal or an earlier one, and they do not come back.`
 
@@ -1451,8 +1423,7 @@ The one thing the removal has written by then is its per-slot claim,
 which the plan-record design places at the removal's first step,
 before the proof:
 its step 1 is "the claim and the proof:
-no plan is written"
-(`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
+no plan is written" (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
 "The order",
 `:1055` to `:1084`),
 and a claim is the removal's,
@@ -1477,12 +1448,10 @@ The record's own words:
 - "the removal is kept pending,
   the clone stays unmounted,
   and the worktree is out of use until a person deals with the mark and runs the removal again,
-  or runs the cancel command to get the worktree back"
-  ("What a refusal at the first check leaves").
+  or runs the cancel command to get the worktree back" ("What a refusal at the first check leaves").
 - "the removal is kept pending with its record of which snapshots were destroyed,
   the clone stays unmounted,
-  and the cancel command is the way back"
-  ("What a refusal at the second check leaves").
+  and the cancel command is the way back" ("What a refusal at the second check leaves").
 
 Nothing about any of the three rewrites the intent,
 reattaches the clone,
@@ -1492,13 +1461,11 @@ seen by the removal's scan
 or blocking its unmount:
 a scan's holder makes the removal "stop before any snapshot is deleted,
 attach the clone at its slot again,
-and report the holder"
-(`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
+and report the holder" (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "What a removal without `--force` does when its scan sees a holder").
 None of these three refusals is that case,
 and the deferred-destroy record says why:
-"a holder goes away by itself and a mark does not"
-("What a refusal at the first check leaves").
+"a holder goes away by itself and a mark does not" ("What a refusal at the first check leaves").
 The busy-unmount cancellation (proposal `:1357` to `:1359`,
 `:1492` to `:1498`) is the other holder case,
 and no refusal here is it either.
@@ -1513,8 +1480,7 @@ Both agree with what the project decided.
 
 ### An add's own destroy does not pass through these checks
 
-The project decided on 2026-11-22 that an add which fails at any step destroys only what this add made and
-recorded,
+The project decided on 2026-11-22 that an add which fails at any step destroys only what this add made and recorded,
 "the clone,
 then its snapshot",
 and finishes with Git's own checkout at the same slot
@@ -1574,8 +1540,7 @@ and only these things can then happen:
 - The person leaves it as it is.
   After a refusal at the look the removal has taken nothing down and written no record of destruction,
   so the slot keeps whatever state it had and the next removal starts with its first proof again.
-  After a refusal at either check the worktree is unmounted and out of use until someone takes one of the ways
-  below.
+  After a refusal at either check the worktree is unmounted and out of use until someone takes one of the ways below.
 - The person accepts the destruction.
   Outside the wrapper they destroy the clone (`zfs destroy` of its remaining snapshots,
   then of the head,
@@ -1586,8 +1551,7 @@ and only these things can then happen:
   What a later run does with what is left is not settled for a clone destroyed outside the wrapper:
   - the nearest accepted decision is the project's "Settle + own record":
     the Git registration is settled "after clone destruction is proven",
-    and "a separate durable record carries the origin cleanup"
-    (proposal `:954` to `:957`,
+    and "a separate durable record carries the origin cleanup" (proposal `:954` to `:957`,
     `:1460` to `:1463`);
     that covers an origin that stands,
     because its cleanup goes to its own record;
@@ -1601,8 +1565,7 @@ and only these things can then happen:
     so at the look and at a first-check refusal it does not exist yet;
   - the one accepted sentence about a gone clone and origin is narrower than this state:
     "A removal whose recorded clone and origin are already gone can settle a missing registration only after proving
-    there is no replacement"
-    (proposal `:460` to `:461`);
+    there is no replacement" (proposal `:460` to `:461`);
     it is about a registration Git no longer holds,
     and a person's own destroy does not make the registration missing.
   So this design settles neither completion and promises nothing for them.
@@ -1687,16 +1650,14 @@ and the seven answers decide how long it stays:
 "until that clone's next removal",
 where "The next removal of that clone reads the record,
 proves it,
-carries the loss forward and ends it"
-(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
+carries the loss forward and ends it" (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 "How long the plan a cancellation keeps stays").
 The plan record states that retry in the same shape:
 "A retry after a cancel therefore always presents the kept plan:
 it adopts it under its own nonce,
 keeps every tuple and outcome,
 and proceeds to the first deferred check;
-the look does not run on it"
-(read at `3cd520b6a0`,
+the look does not run on it" (read at `3cd520b6a0`,
 `:2166` to `:2170`).
 That quoted "always" holds only where a plan is kept,
 and its adoption has one exception:
@@ -1717,8 +1678,7 @@ the gate needs no removal intent and no plan together,
 and a cancellation that destroyed something always leaves the kept plan.
 Where in the next removal's order the kept plan ends is the cancelled design's to say.
 Its own words still have "A later removal of the same clone rewrites the plan under the same key,
-and that is the natural end of the loss record's life"
-(read at `eb7a78eccc`,
+and that is the natural end of the loss record's life" (read at `eb7a78eccc`,
 `:1648` to `:1649`),
 which reads as replacing the old record where the seven answers and the plan record carry its loss forward;
 that difference is that design's to reconcile,
@@ -1807,12 +1767,10 @@ because a sibling needs the second:
 
 Two moves are a precaution,
 both marked for veto as V6:
-`PropertyValue` and `value_of` move from
-`worktree_clone_mount_handler/sweep_dataset_facts.rs` into
+`PropertyValue` and `value_of` move from `worktree_clone_mount_handler/sweep_dataset_facts.rs` into
 `package/git-policy/cli/src/native/zfs_property_value/`,
 and `DatasetReader`,
-`ReadFailure` and `ListedChild` move from
-`worktree_clone_mount_handler/sweep_dataset_reader.rs` into
+`ReadFailure` and `ListedChild` move from `worktree_clone_mount_handler/sweep_dataset_reader.rs` into
 `package/git-policy/cli/src/native/zfs_dataset_reader/`,
 with the handler re-exporting both so its callers do not change.
 The rules `LYL` and `LYF` do not require them today:
@@ -1835,8 +1793,7 @@ and this design does not design:
 
 ### What each build step builds
 
-- Step 14 builds the proof and leaves one named hook at the place the proof has the origin snapshot's reply in
-  hand,
+- Step 14 builds the proof and leaves one named hook at the place the proof has the origin snapshot's reply in hand,
   immediately after it resolves that snapshot's identity and before the intent is written
   ("The look before the unmount").
   The proof is handed what the gate needs:
@@ -1864,14 +1821,12 @@ and this design does not design:
   what each refusal leaves.
   Step 15 owns what each refusal prints and leaves for all three points,
   because the implementation plan's step 15 builds "What each refusal prints,
-  and whether a refusal keeps the removal record"
-  (`:1818` to `:1822`).
+  and whether a refusal keeps the removal record" (`:1818` to `:1822`).
 - Step 16 writes the controls that need its call sites and loops:
   22 (step 4's reproof does not look),
   23 (a chunk's reproof does not look),
   24 (a rerun over a standing mark),
-  26 (an intent and no plan does not look) and
-  27 (a retry after a cancel does not look).
+  26 (an intent and no plan does not look) and 27 (a retry after a cancel does not look).
   None of them can be written earlier,
   because each drives the reproof call,
   the chunk loop or the call sites step 16 places.
@@ -1896,8 +1851,7 @@ and this design does not design:
   M3 and M4 once the route is whole,
   the managed slot's install being placed by hand from step 6's and step 19's files until step 19 ships it.
 - Step 18 builds `doctor`'s lines from the kept intent and plan,
-  and replaces the sentence that reports the check "as not yet designed"
-  (implementation plan `:2065`,
+  and replaces the sentence that reports the check "as not yet designed" (implementation plan `:2065`,
   `:2112` to `:2113`).
   It depends on steps 7,
   9 and 14 (`:2116` to `:2119`),
@@ -1916,8 +1870,7 @@ the hook to step 14's "What it builds",
 and the look,
 its refusal and its controls to step 15's.
 
-The implementation plan puts the owed refusal measurement in step 15's "VM measurements"
-(`:1846` to `:1852`).
+The implementation plan puts the owed refusal measurement in step 15's "VM measurements" (`:1846` to `:1852`).
 This design has step 16 run M3,
 because the call sites a refusal comes from are step 16's,
 so until step 16 lands there is no refusal to measure;
@@ -2279,8 +2232,7 @@ each part with what says so:
   its `.git`,
   `.claude/worktrees` and the account's run folder belong to `probe`,
   because the add writes the claim as that account
-  (proposal `:373` to `:375`)
-  and the account owns the directory and each slot (proposal `:132` to `:134`).
+  (proposal `:373` to `:375`) and the account owns the directory and each slot (proposal `:132` to `:134`).
   M0a's root-made checkout is therefore given to `probe` before the add runs,
   and `/home/probe/.run` is made by root with `--owner probe --group probe --mode 0700`,
   because it is the `XDG_RUNTIME_DIR` the add writes into.
@@ -2297,8 +2249,7 @@ each part with what says so:
   the slot parent's identity and owner,
   and mount propagation,
   which the same list names (`:365` to `:371`).
-  The handler's install paths are
-  `/usr/libexec/monochromatic-git-policy-cli/mount-git-worktree-clone-datasets`
+  The handler's install paths are `/usr/libexec/monochromatic-git-policy-cli/mount-git-worktree-clone-datasets`
   and the unit that starts it (`package/git-policy/cli/SPEC.md:266`,
   `:274`),
   and the installer is step 19's (implementation plan `:195`,
@@ -3014,8 +2965,7 @@ What a refusal prints.
   the reads and the decisions,
   never a destructive command.
   Example:
-  the marked-origin refusal prints `zfs get` and `zfs holds` and names the two completions and the
-  cancel command,
+  the marked-origin refusal prints `zfs get` and `zfs holds` and names the two completions and the cancel command,
   and prints no `zfs destroy`.
   Pro:
   the wrapper never prints a command that destroys history another program marked.
@@ -3191,8 +3141,7 @@ at the price of a gate that reads the plan's outcomes first.
 ## What the project decided
 
 The three questions this design carried were put to the project and answered on 2026-11-22,
-recorded in
-`doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`.
+recorded in `doc/decision/cli-git-zfs-deferred-destroy-refusals-and-the-early-look.md`.
 Each answer is built into the section named beside it,
 and the options the project did not take are listed once,
 after the three.
@@ -3204,8 +3153,7 @@ stay pending (Recommended)":
 "the removal is kept pending,
 the clone stays unmounted,
 and the worktree is out of use until a person deals with the mark and runs the removal again,
-or runs the cancel command to get the worktree back"
-(record,
+or runs the cancel command to get the worktree back" (record,
 "What a refusal at the first check leaves").
 Built into "What a refusal leaves,
 and what the record keeps" for the pending state and the way back,
@@ -3223,8 +3171,7 @@ look before unmounting (Recommended)":
 "a marked origin is refused there with the worktree still mounted and nothing written.
 The state of a refusal at the first decided check then arises only when the mark appears between that look
 and the check",
-and "This adds a third refusal point to the two the project decided earlier"
-(record,
+and "This adds a third refusal point to the two the project decided earlier" (record,
 "A look before the unmount").
 Built into "The look before the unmount" (where it runs,
 its request,
@@ -3246,8 +3193,7 @@ stay pending,
 keep records (Recommended)":
 "the removal is kept pending with its record of which snapshots were destroyed,
 the clone stays unmounted,
-and the cancel command is the way back"
-(record,
+and the cancel command is the way back" (record,
 "What a refusal at the second check leaves").
 Built into "What a refusal leaves,
 and what the record keeps",
@@ -3275,8 +3221,7 @@ each with the reason this design does not carry it:
 ### What the record does not decide
 
 "Whether the wrapper may ever finish a removal over a marked origin was not asked:
-the decided refusal stands"
-(record,
+the decided refusal stands" (record,
 "What this record does not decide").
 So the design keeps the refusal,
 names the person's two completions and,
@@ -3300,8 +3245,7 @@ One ordering difference is worth naming once:
 the plan record's step 5 and the origin-cleanup list's step 5 put the deferred-origin check before the fresh
 all-namespace verification and the reproof,
 while this design and its control 17 put the check after them,
-following the proposal's "Reprove lineage and candidate identities immediately before submitting" (`:896` to
-`:899`).
+following the proposal's "Reprove lineage and candidate identities immediately before submitting" (`:896` to `:899`).
 The two sibling lists may mean a set rather than a sequence;
 nothing here reads them otherwise,
 and this design's order is the proposal's.
@@ -3314,8 +3258,7 @@ then send the head destroy" (`:926`),
 and the two may again be a set rather than a sequence.
 
 - "Where a removal's persisted destruction plan lives,
-  and its format"
-  (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
+  and its format" (`doc/planning/cli-git-zfs-removal-destruction-plan-record-design.md`,
   read at `3cd520b6a0`):
   it places every field A1 needs,
   including `originDatasetGuid`,
@@ -3425,8 +3368,7 @@ and the two may again be a set rather than a sequence.
   which the history sentence does,
   and the look does not run on a retry over a kept plan.
 - "Where the add's durable binding record lives,
-  and its format"
-  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
+  and its format" (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
   read at `07858070bb`):
   at this tip it names the checks only in the order list it cites from the origin-cleanup design,
   and says nothing about them beyond that.
@@ -3444,8 +3386,7 @@ and the two may again be a set rather than a sequence.
   and the gap's decided last resort is that command.
   The earlier version this design quoted
   ("reads the origin identity this design records,
-  and gives it no new field")
-  is no longer in its text,
+  and gives it no new field") is no longer in its text,
   so the fallback A1 names rests on the binding's own fields as the proposal lists them (proposal `:414` to `:421`),
   not on a sibling statement.
 - "The record that carries origin cleanup after a registration is settled"
@@ -3517,8 +3458,7 @@ and the two may again be a set rather than a sequence.
   that it "treats `ENOENT` as done" (`:1645`),
   and that "Any other answer to either destroy is a failed settle" (`:1654`).
   The earlier reading that the check "might refuse the origin snapshot an add made" is gone from its text.
-- "The add-time Git lock of a ZFS clone worktree"
-  (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
+- "The add-time Git lock of a ZFS clone worktree" (`doc/planning/cli-git-zfs-add-time-git-lock-design.md`,
   read at `7d0dcdc875`):
   of the destruction steps it assumes "A removal's destruction proof can say "the clone is gone" before the Git
   settle runs,
@@ -3530,8 +3470,7 @@ and the two may again be a set rather than a sequence.
   so the lock it protects stands,
   which follows from the sibling's own release rule.
 - "Which triggers a lost last event waits for,
-  and how nudges are merged"
-  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
+  and how nudges are merged" (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
   read at `b6855dce15`):
   it lists the deferred-destroy checks as "no mention" (`:4244`),
   and this design depends on none of it.
@@ -3581,14 +3520,12 @@ and the two may again be a set rather than a sequence.
 - The origin-cleanup record.
 - The blocked-unmount cancellation,
   `--force`'s holder arm,
-  the cancel command and what a timed-out removal
-  leaves.
+  the cancel command and what a timed-out removal leaves.
 - The add's own fallback:
   its order,
   its reports and how it treats the one `ENOENT` a mark can cause.
   This design says only that its destroys do not pass through these checks,
-  and what the checks answer for a clone the add made ("An add's own destroy does not pass through these
-  checks").
+  and what the checks answer for a clone the add made ("An add's own destroy does not pass through these checks").
 - What `doctor` prints beyond the fields a kept intent and plan must give it.
 - The start-time gate,
   the runtime layout checker and the binding itself.
@@ -3867,8 +3804,7 @@ the opening (the sixth review,
 and the seven answers in the read list),
 "How a person finishes a refused removal" (the duplicated block removed,
 the cancel bullet and the retry paragraph rebuilt on the seven answers and the plan record's answer,
-and the gap narrowed to path selection with the accepted absence proof and the settling command as its last
-resort),
+and the gap narrowed to path selection with the accepted absence proof and the settling command as its last resort),
 "The look before the unmount" (a retry looks only when the cancellation removed its plan),
 the history sentence,
 the four messages and control 11 (this clone's earlier removals named),
@@ -3907,8 +3843,7 @@ and the second limit reworded),
 
 OpenZFS `zfs-2.4.4`,
 commit `71a9f95`,
-cloned at
-`/home/user/temp/agent/zfs-deferred-destroy-checks-design-2026-11-22/scratch/openzfs-zfs-2.4.4`:
+cloned at `/home/user/temp/agent/zfs-deferred-destroy-checks-design-2026-11-22/scratch/openzfs-zfs-2.4.4`:
 `include/sys/fs/zfs.h`,
 `include/sys/dsl_dataset.h`,
 `module/zcommon/zfs_prop.c`,
@@ -3933,8 +3868,7 @@ the merge that brought the seven answers and the dirty-main record's three furth
 the sibling designs were read at the tips "Dependencies on sibling designs" names,
 and this document's own earlier tip was `946578a8e5`
 (its first version was read at `5dd8883a60`;
-the only change to a file cited here between `3e34817184` and the earlier merge is one line of `SPEC.md` at
-`:7789`,
+the only change to a file cited here between `3e34817184` and the earlier merge is one line of `SPEC.md` at `:7789`,
 which is after every line cited from it):
 the decision,
 proposal,

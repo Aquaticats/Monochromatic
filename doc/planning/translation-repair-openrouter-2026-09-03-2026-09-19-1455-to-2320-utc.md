@@ -62,8 +62,7 @@ attempts 1;
 
 The open item of the 22:50 UTC entry is built:
 an abstaining ballot now logs its reason
-(`<seat> declined every candidate: <reason>`)
-and a stray one names the index it gave against the slate's size,
+(`<seat> declined every candidate: <reason>`) and a stray one names the index it gave against the slate's size,
 beside the choosing ballots,
 in `candidate-select-count.ts`
 (`155c6aa65`,
@@ -98,11 +97,9 @@ The contest's standing merged two of them,
 so the rule withheld it;
 the slate over the proposals and the two lane texts split 1.5 to 1 to 1 to 1
 (four heard,
-no abstention)
-against the minimum of 2;
+no abstention) against the minimum of 2;
 the run-off over the two leaders
-(the fourth addendum's narrowing)
-heard five:
+(the fourth addendum's narrowing) heard five:
 Gemma 26B named candidate 2 at half weight,
 its own,
 Gemma E2B named it,
@@ -205,16 +202,13 @@ no error finish,
 no untranslated pronoun,
 attempts 1.
 Synthetic was wet at launch and read dry again at 22:01 UTC with its five-hour window spent
-(`syntheticFiveHour=2750/2750`)
-after 77 calls on four seats;
+(`syntheticFiveHour=2750/2750`) after 77 calls on four seats;
 the pass finished on Bedrock and OpenRouter.
 
 One regression against `mikaela1`,
 class seventy-two.
-The line `8 月下旬的某天，Mika 炸柜了。` shipped as
-`Mika came out (炸柜, literally “blew up the closet”).`
-where `mikaela1` shipped
-`Mika got blown out of the closet (炸柜, involuntarily outed).`
+The line `8 月下旬的某天，Mika 炸柜了。` shipped as `Mika came out (炸柜, literally “blew up the closet”).`
+where `mikaela1` shipped `Mika got blown out of the closet (炸柜, involuntarily outed).`
 and the archive has "tried coming out".
 The select reasons at 21:37 UTC show why:
 Gemma 26B called the community reading "risky" and offered "exploding a display cabinet" as the literal meaning,
@@ -231,8 +225,7 @@ guard red first at `7582175c8`,
 lint and types clean,
 the glossary and preparation suites green.
 The 21:25 UTC entry's second accuracy claim
-(a 连夜 line rendered "sent her a reply overnight")
-is retracted:
+(a 连夜 line rendered "sent her a reply overnight") is retracted:
 neither 连夜 nor any reply line is on the source,
 the archive or either page.
 
@@ -275,8 +268,7 @@ guard red first at `3f88a6841`:
 a link both carry under one href
 (source text Han,
 at most 24 code points,
-archive text differing)
-and the signature lines in order where both documents carry the same count
+archive text differing) and the signature lines in order where both documents carry the same count
 (a differing count is a section the archive never carried,
 and the order is then no alignment),
 one line per distinct source text,
@@ -370,12 +362,10 @@ the three passes sharing both providers.
     attempts 1;
     the read script's `refusal: 1` is the dialogue line "I can't wait that long",
     not a refusal.
-    The archive's JSX comment `{/* 可以避开黑暗的锋芒... 这句不知道如何翻译 */}`
-    inside the reply-email transcription
+    The archive's JSX comment `{/* 可以避开黑暗的锋芒... 这句不知道如何翻译 */}` inside the reply-email transcription
     (photo3;
     an archive-only block,
-    `alignment target-unclaimed (pair 2: 4 translation blocks no original claims)`)
-    ships as a translated line,
+    `alignment target-unclaimed (pair 2: 4 translation blocks no original claims)`) ships as a translated line,
     "You can dodge the sharp edge of the darkness and hide for a while in those places where light remains":
     the sentence is in the picture transcript
     (the prompt payloads carry 锋芒),
@@ -383,8 +373,7 @@ the three passes sharing both providers.
     Page 150 lines against the archive's 139 by the semantic wrap.
     Observation,
     recorded and not built:
-    two spaced em-dashes in the last paragraph
-    on an archive page that carries none;
+    two spaced em-dashes in the last paragraph on an archive page that carries none;
     14 of the 92 archive pages use one,
     so it is a page convention and not a corpus one.
 -   `mikaela_khara` (`mikaela1`):
@@ -429,32 +418,27 @@ a span closer
 `_`,
 `~`,
 the backtick,
-`>`)
-before the quote binds it when the `s` clitic follows,
+`>`) before the quote binds it when the `s` clitic follows,
 or when it trails with no opener in the replacement;
 `*Note*'quoted words'` stays straight.
 Guard red first at `5599f4752`;
 the full unit suite green at `f664e1165`.
 `mikaela2` launched at 21:20 UTC on frozen `f664e1165`
 (pid 1201939,
-`~/temp/agent/mikaela2`)
-to read the class live on that line.
+`~/temp/agent/mikaela2`) to read the class live on that line.
 
 Two more observations from the mikaela page,
 recorded and not built.
-The author's handle 铨铨 is rendered "Quan" once (line 238)
-against the archive's stylised `𝓠𝓾𝓪𝓷` five times on the page;
+The author's handle 铨铨 is rendered "Quan" once (line 238) against the archive's stylised `𝓠𝓾𝓪𝓷` five times on the page;
 the source's `[铨](https://twitter.com/yqua_)` and the archive's `[𝓠𝓾𝓪𝓷](...)` share an href,
 so the pair is readable at preparation.
 Class sixty-seven's restore reads signatures and headings only
 and cannot know that "Quan" stands for 铨铨 in dialogue;
 a per-page name glossary
-(aligned signatures and same-href links)
-read into every sheet is the mechanism,
+(aligned signatures and same-href links) read into every sheet is the mechanism,
 the shape of the owner's glossary decision of 2026-09-09.
 And the wrap breaks inside a parenthetical
-(`(炸柜,` then `involuntarily outed)`)
-and between short list items
+(`(炸柜,` then `involuntarily outed)`) and between short list items
 (`Mika,` then `Spring and I`):
 raised as repo issue #556 against `cli-markdown-lint`'s `semantic-line-breaks`
 and closed the same hour on the owner's word
@@ -468,15 +452,13 @@ every shape the corpus carries has a read page.
 The census (scratch `unmet-shapes.mjs`,
 trimmed to the shapes no read page has carried since XingZ619 met the rule,
 the deep heading,
-the list and the four components)
-leaves three shapes:
+the list and the four components) leaves three shapes:
 an ordered list (`CuspariaKLSY`,
 1,329 characters,
 photos),
 an inline code span (`zheermao101`,
 2,323 characters,
-photos)
-and the `CapDownQuote` component
+photos) and the `CapDownQuote` component
 (`mikaela_khara`,
 8,391 characters,
 photos;
@@ -593,8 +575,7 @@ open:
 
 -   The attribution under the Bird in a Cage poem reads
     `——from [笼中之鸟](https://www.bilibili.com/video/BV17Q4y1s7j1)[^9], author 洁澄天奏Official`
-    where XingZ616 and the archive render
-    `——From "[Bird in a Cage](...)"[^9], by Jiecheng TianzouOfficial`;
+    where XingZ616 and the archive render `——From "[Bird in a Cage](...)"[^9], by Jiecheng TianzouOfficial`;
     the heading above it is rendered (`Caged Bird`),
     the link text and the author's handle are not.
     The untranslated floor compares whole slices,
@@ -669,8 +650,7 @@ Its admission at 17:39 UTC:
 slice 70 split again at the coverage round
 (`coverage=split`,
 this time with no anchored claim,
-so the deficit finding stands alone)
-and was admitted,
+so the deficit finding stands alone) and was admitted,
 `insertion-container-deficit-admitted (slice 70 inside details of slices 67 to 71: the original writes 5 blocks there, the archive 4)`;
 the tail admitted on the bound
 (31 slices,
@@ -685,8 +665,7 @@ Then the page assembly findings and the translate slates as the XingZ618 heading
 `producer-calibrate 40 --candidates deepseek-v4.1-flash` (frozen `6eada935a`,
 pid 1031770,
 14:53 to 16:45 UTC,
-about 0.24 USD by the OpenRouter spend lines)
-printed `STANDING over 40 rounds`:
+about 0.24 USD by the OpenRouter spend lines) printed `STANDING over 40 rounds`:
 170 disinterested wins over 808 ballots,
 pooled null 21.0 percent,
 Bonferroni threshold z 2.77 over nine comparisons.
@@ -721,8 +700,7 @@ tests red first at `abcc4368c`;
 the seating decision's addendum dated 2026-09-19.
 
 XingZ617 (frozen `c26648e2a`,
-launched at 16:45 UTC by the waiter the moment the calibration exited)
-was killed at 16:54 UTC nine minutes in,
+launched at 16:45 UTC by the waiter the moment the calibration exited) was killed at 16:54 UTC nine minutes in,
 in its pictures phase
 (318 seats,
 0.22 USD by the OpenRouter spend lines),
@@ -773,13 +751,11 @@ Class sixty-seven,
 `restoreContributorNames` (`corpus-run/contributor-name-restore.ts`):
 a name the original both heads a section with
 (`其三：绘都`,
-the title equal to the name or ending with a colon and the name)
-and signs
+the title equal to the name or ending with a colon and the name) and signs
 (a line opening with em dashes,
 the name,
 then a comma:
-`——绘都, 2024 年 12 月 17 日`)
-is a person.
+`——绘都, 2024 年 12 月 17 日`) is a person.
 The authority for that person's rendering is the archive's signature at the same position
 when the archive signs as often as the original in that slice,
 else the page's own signature rendering,
@@ -812,8 +788,7 @@ Both run in `page-assembly-guard.ts` after the class forty-five restore and befo
 their rewritten rows ride the same override a restored heading does.
 The shared readers are `corpus-run/assembly-page-text.ts`
 (page text per slice with the archive as fallback,
-replacements folded in)
-and `corpus-run/attribution-line.ts`
+replacements folded in) and `corpus-run/attribution-line.ts`
 (the signature line).
 
 Replayed offline over XingZ616's settled page split at its level-3 headings
@@ -863,8 +838,7 @@ The seven steps and the three checks:
 
 - Front matter equal to the archive's.
 - The closing poem
-  (slice 91 on XingZ615's roster)
-  with all five verses quoted and the attribution inside the quote;
+  (slice 91 on XingZ615's roster) with all five verses quoted and the attribution inside the quote;
   classes sixty-five and sixty-six live:
   183 `translate-candidate-refused` findings in the artifact
   (gemma-4-e2b most,

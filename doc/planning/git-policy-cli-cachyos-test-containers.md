@@ -2,10 +2,8 @@
 
 Status:
 implemented on branch `build/git-policy-cli-cachyos-test-containers`;
-the tool picks were then replaced by the owner's
-decisions of 2026-11-04 (section "Owner decisions of 2026-11-04",
-on branch
-`feat/git-policy-cli-test-images-from-pacman`).
+the tool picks were then replaced by the owner's decisions of 2026-11-04 (section "Owner decisions of 2026-11-04",
+on branch `feat/git-policy-cli-test-images-from-pacman`).
 Where a bullet of "Picks (agent's pick,
 veto open)" names a source build,
 a checksum or a version pin,
@@ -18,8 +16,7 @@ The gate image (`native:test:container`) started from a content-addressed local 
 and the end-to-end image (`test:e2e:concurrent:image`) started from `docker.io/library/node:24.11.0-slim` (Debian)
 with the compile stage in `docker.io/library/rust:1.97-bookworm`.
 `doc/decision/container-base-distro.md` makes every image that builds a tool,
-test or development environment start from
-the newest CachyOS image the host CPU runs,
+test or development environment start from the newest CachyOS image the host CPU runs,
 on its `latest` tag,
 with no version tag and no digest.
 None of its exceptions apply here:
@@ -71,14 +68,12 @@ fully reproducible and offline.
 Cons:
 forbidden by the owner ("Must be latest,
 since if an upstream OS update breaks us,
-we are doing something wrong and we'd
-have to fix it immediately.").
+we are doing something wrong and we'd have to fix it immediately.").
 
 Ranking:
 A > B > C.
 A beats B because it keeps the gate image's offline,
-cached build and costs the same network use as B only when CachyOS
-changed.
+cached build and costs the same network use as B only when CachyOS changed.
 B beats C because C is excluded by the owner's directive while B only costs speed.
 
 ## Picks (agent's pick, veto open)
@@ -99,8 +94,7 @@ B beats C because C is excluded by the owner's directive while B only costs spee
   pinned release > package Git,
   because a gate whose Git moves under it cannot say which Git it verified.
 - The end-to-end executable is compiled in the gate's base image (same CachyOS image,
-  Rust included) instead of a second
-  Rust image,
+  Rust included) instead of a second Rust image,
   so one pull gives both stages the same C library.
 - Node 24.11.0 for the end-to-end suite comes from the official tarball (checksum pinned),
   not the packaged Node,
@@ -118,11 +112,9 @@ B beats C because C is excluded by the owner's directive while B only costs spee
 Asked to veto the picks in the `Picks (agent's pick, veto open)` section
 (Git 2.56.0 built from source in the gate image,
 Rust from pacman,
-Node 24.11.0 from the
-upstream tarball,
+Node 24.11.0 from the upstream tarball,
 `strace` 6.13 downloaded and checked by checksum),
-the owner answered "Make as many pkgs as possible
-come from podman."
+the owner answered "Make as many pkgs as possible come from podman."
 and,
 asked which was meant,
 "Sorry,
@@ -140,8 +132,7 @@ in order:
   against `AGENTS.md` rule CM7,
   the owner chose "Pacman for everything it has":
   Node,
-  cargo-nextest and Rust from pacman's
-  current packages,
+  cargo-nextest and Rust from pacman's current packages,
   and pnpm from the lock only if pacman lacks it.
   This is an exception to CM7 for these test images.
 - Asked about Git 2.55.0 in the end-to-end image (the oldest Git the wrapper accepted;
@@ -158,8 +149,7 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   no source build,
   no checksum.
   `pacman -Si git` listed `git 2.56.0-1.1` (repository `cachyos-extra-v4`) and `git 2.56.0-1` (`extra`);
-  the image
-  installed `git 2.56.0-1.1`.
+  the image installed `git 2.56.0-1.1`.
   The host's `/usr/bin/git --version` printed `git version 2.56.0` on the same day.
   No exact-version route (an Arch Linux Archive package,
   a dated snapshot) is used.
@@ -167,13 +157,11 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   The package ships the rendered page `/usr/share/man/man5/githooks.5.gz` and no `githooks.adoc`,
   so the hook-event guard
   test (`invocation::hooks_off::tests::every_documented_hook_event_is_listed`) reads the page through `man`,
-  which the
-  image gets from the `man-db` package.
+  which the image gets from the `man-db` package.
 - Node:
   `nodejs` from pacman (26.12.1-2 from `cachyos-v4` when probed;
   `extra` had 26.13.0-1,
-  and the host runs
-  v26.13.0),
+  and the host runs v26.13.0),
   instead of the 24.11.0 tarball.
   The suite is TypeScript run by Node type stripping,
   and nothing in the package reads the Node version.
@@ -182,30 +170,25 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   pacman carries it (`pnpm 12.17.0-1.1`,
   `cachyos-extra-v4`;
   the lock row records 12.16.1),
-  so the gate image no
-  longer extracts the lock row's archive and `bin/native-pnpm-snapshot.ts` is deleted.
+  so the gate image no longer extracts the lock row's archive and `bin/native-pnpm-snapshot.ts` is deleted.
 - cargo-nextest:
   pacman carries it (`cargo-nextest 0.9.150-1.1`,
   `cachyos-extra-v4`;
-  the former pin was 0.9.148 by
-  checksum).
+  the former pin was 0.9.148 by checksum).
   `bin/native-nextest-snapshot.ts` stays only because `package/git-policy/cli.fuzz` and `package/linter/monochromatic-lint`
   (and its fuzz sidecar) still import it for their own images.
 - strace:
   pacman's `strace` (7.3-1 in `extra`) replaces the statically linked 6.13 build;
-  the gate image no longer needs
-  a build stage,
+  the gate image no longer needs a build stage,
   a source archive or `--enable-bundled`/`--disable-gcc-Werror`,
-  and `bin/native-strace-snapshot.ts` is
-  deleted.
+  and `bin/native-strace-snapshot.ts` is deleted.
   The Arch Linux Archive lists `strace-6.13-1-x86_64.pkg.tar.zst` should the owner ever want 6.13 back through pacman.
 - Rust:
   unchanged,
   pacman's `rust` (1:1.99.1-1 in `extra` when probed).
 - End-to-end Git:
   the 2.55.0 source build and its scenario list are gone;
-  the suite runs the image's `/usr/bin/git` and
-  reads its release at run time.
+  the suite runs the image's `/usr/bin/git` and reads its release at run time.
   The wrapper no longer refuses an older Git;
   see `package/git-policy/cli/SPEC.md`,
   "Compatibility and degradation".
@@ -214,13 +197,11 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   and is raised by hand with the image's Git.
 - Signatures:
   the CachyOS image's `/etc/pacman.conf` sets `SigLevel = Required DatabaseOptional`,
-  and the Containerfiles
-  never lower it;
+  and the Containerfiles never lower it;
   `pacman --sync` downloaded `git-2.56.0-1.1-x86_64_v4.pkg.tar.zst` with its `.sig` beside it.
   Reproducibility is the cost:
   the tools move with each CachyOS republish or pacman sync,
-  which the owner accepted by
-  rejecting pins ("if an upstream OS update breaks us,
+  which the owner accepted by rejecting pins ("if an upstream OS update breaks us,
   we are doing something wrong and we'd have to fix it immediately").
   `mise run //package/git-policy/cli:test:git-image` prints the release of each tool the base image got.
 
@@ -233,8 +214,7 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   7 skipped,
   `gate-exit-status=0`,
   nextest 465.8 s,
-  no "NOT RUN" lines (the fault-injection
-  controls ran under pacman's `strace` 7.3).
+  no "NOT RUN" lines (the fault-injection controls ran under pacman's `strace` 7.3).
   The first run (`gpc-gate-test-images-from-pacman-20261104T085700-0500.log`) failed one test,
   `package_repair::a_missing_pnpm_never_fails_the_add`:
   it assumed no `pnpm` in `/usr/bin`,
@@ -267,16 +247,14 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   on CachyOS image `50d89fb6ea06` (`cachyos-v4:latest`).
   The host's `/usr/bin/git --version` printed `git version 2.56.0` and its `node --version` printed `v26.13.0`.
 - End-to-end suite on this branch and on main,
-  same seed 2910071103 (logs `e2e.log` and `e2e-control.log` under
-  `/var/home/user/temp/agent/pacman-probe/`):
+  same seed 2910071103 (logs `e2e.log` and `e2e-control.log` under `/var/home/user/temp/agent/pacman-probe/`):
   38 scenario runs each,
   35 passed,
   2 skipped (`replay-unavailable-*`),
   1 failed,
   and the sorted lists of status and scenario name are identical.
   The failure is `sigkill-service-during-work` on both (the service settled 0 push records within 30 s),
-  so it does not
-  change.
+  so it does not change.
   The report lines name `git 2.56.0` now and `git 2.55.0` on main.
 
 From lines 46775 to 46824 of the old handover
@@ -311,8 +289,7 @@ moved verbatim on 2026-11-23:
   cargo-nextest,
   Rust,
   pnpm) against CM7's "in containers and CI use its row's archive and sha256",
-  the owner chose "Pacman for everything it has"
-  (the option named the CM7 exception);
+  the owner chose "Pacman for everything it has" (the option named the CM7 exception);
   so these test images take every tool pacman carries from pacman,
   and pnpm from the lock row only if pacman lacks it.
   Open:
@@ -378,8 +355,7 @@ with the package cache warm.
 Gate test run:
 old control 451.8 s (earlier gates of this size:
 442 s to 460 s);
-new 458.4 s when the host was otherwise
-quiet and 511.0 s while lint and type checks ran beside it,
+new 458.4 s when the host was otherwise quiet and 511.0 s while lint and type checks ran beside it,
 so the new image adds no time that the load did not explain.
 Both gates ran 4707 tests with 7 skipped,
 and the lists of passing test names are identical.
@@ -523,19 +499,15 @@ Three facts about that list decide the rest of this section.
 From gate `630cba63d4`,
 with gate `cd9b8132f8` in brackets where the two differ:
 
-- `service_landing_state::awkward_change_lists_land_as_native_git_commits_them`
-  took 80.5 s,
+- `service_landing_state::awkward_change_lists_land_as_native_git_commits_them` took 80.5 s,
   and 45.1 s in the earlier gate.
-- `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository`
-  took 77.2 s,
+- `fault_trace::a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository` took 77.2 s,
   and 76.7 s.
-- `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`
-  took 65.8 s,
+- `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository` took 65.8 s,
   and 70.0 s.
 - `push::push_slow_server_tests::a_push_over_http_waits_past_the_old_low_speed_cutoff_and_lands`
   took 65.1 s in both gates.
-- `merge_never_fails::a_merge_that_waits_out_a_live_holder_is_saved_and_not_failed`
-  took 60.4 s.
+- `merge_never_fails::a_merge_that_waits_out_a_live_holder_is_saved_and_not_failed` took 60.4 s.
 
 Each of them waits out something the product ships and the test exists to prove:
 the merge lock ceiling of one minute (`MERGE_LOCK_CEILING`),
@@ -559,8 +531,7 @@ which is 175 s of the gate's wall time at two threads and 88 s at four.
 - The btrfs host controls a release also waits for run on the bare host,
   under no container bound at all.
   The package's own record of that run
-  (`measuredFullRunSeconds` in `bin/native-release-host-control-requirements.ts`)
-  is 3,286 s for 6,974 tests,
+  (`measuredFullRunSeconds` in `bin/native-release-host-control-requirements.ts`) is 3,286 s for 6,974 tests,
   which is 0.47 s per test against 0.28 s in the gate container.
   That is where a release waits on other work most,
   and on 2026-11-10 another agent's build replaced that run's test binary under it and 979 tests failed.
@@ -583,8 +554,7 @@ which is 175 s of the gate's wall time at two threads and 88 s at four.
 
 Both are in the gate's own harness.
 
-`bin/native-gate-checks.ts`
-starts the suite and Clippy together,
+`bin/native-gate-checks.ts` starts the suite and Clippy together,
 one container each,
 and the gate waits for both.
 Both are started before either is awaited,
@@ -593,8 +563,7 @@ so no container is left behind a failure,
 and either one still fails the gate on its own,
 with Clippy's captured diagnostics quoted in the refusal.
 
-`bin/native-gate-container-limits.ts`
-gives the gate's containers four CPUs,
+`bin/native-gate-container-limits.ts` gives the gate's containers four CPUs,
 which nextest reads as four test threads and the image build as four compile jobs,
 and a process bound of 256 for each of those threads.
 
@@ -690,8 +659,7 @@ The gate on main at `d9ec2443bd` passed all 12,089 tests of its suite and then r
 because the Clippy container's `clippy-driver` was killed while it compiled the crate's test build at the 2 GiB it
 shared with that suite.
 The measurement in "The Clippy container's own memory bound,
-measured 2026-11-27" below put that container's peak at
-4,574.4 MiB with a bound no step of the run met,
+measured 2026-11-27" below put that container's peak at 4,574.4 MiB with a bound no step of the run met,
 so the Clippy container now has a bound of its own:
 8 GiB (`gateClippyMemory` in `bin/native-gate-container-limits.ts`).
 The suite keeps the 2 GiB its own measurement supports:
@@ -792,8 +760,7 @@ and that lifts the machine-wide stall figure that decides whether new work may s
 Three arms were built,
 one build each,
 and they are the round's whole measurement rather than repeated runs:
-each is a `podman build --no-cache` of the gate's own test image
-from the same snapshot,
+each is a `podman build --no-cache` of the gate's own test image from the same snapshot,
 stand-ins,
 vendored sources and Containerfile text that `bin/test-native-container.ts` writes,
 at the gate's own CPU count (`--cpu-period=100000 --cpu-quota=400000`,
@@ -808,10 +775,8 @@ Every build container's own cgroup was read every 250 ms:
 `memory.events`,
 `cpu.stat` and `pids.peak`.
 Podman gives each build container a scope of its own beside the harness's,
-so a step's peak and its own stall are
-readable per step;
-the harness's copy of the readings is in
-`~/temp/agent/size-the-gate-image-build-memory-2026-11-24/keep/arms/`
+so a step's peak and its own stall are readable per step;
+the harness's copy of the readings is in `~/temp/agent/size-the-gate-image-build-memory-2026-11-24/keep/arms/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -892,8 +857,7 @@ What it costs and how a person lowers it:
 - The build may now take 8 GiB of the host's RAM at once instead of being held at 2 GiB.
   On this host,
   with 31 to 44 GiB available across the arms,
-  that is memory that would otherwise have been spent on
-  reclaiming and swapping,
+  that is memory that would otherwise have been spent on reclaiming and swapping,
   and the compile of the wrapper's sources is 2.26 to 2.42 times faster for it.
 - A host that cannot spare 8 GiB lowers it with `--memory <size>` after the task name,
   which bounds the build and the suite together,
@@ -923,8 +887,7 @@ What it costs and how a person lowers it:
 The Clippy container ran under the repository's shared 2 GiB until this measurement,
 and on 2026-11-27 that bound ended a gate whose other check had passed:
 the gate on main at `d9ec2443bd` passed all 12,089 tests of its suite
-(`Summary [1279.786s] 12089 tests run: 12089 passed (9 slow), 51 skipped`)
-and then refused,
+(`Summary [1279.786s] 12089 tests run: 12089 passed (9 slow), 51 skipped`) and then refused,
 because `clippy-driver` was killed while it compiled `monochromatic-git-policy-cli`'s lib test
 (`signal: 9, SIGKILL`),
 with no diagnostic,
@@ -1123,8 +1086,7 @@ not the memory bound.
 ### The bound on each check
 
 Starting the two checks together added a wait the gate did not have:
-on 2026-11-11 a review of that change found that a failed test run could be known while Clippy's client never
-answered,
+on 2026-11-11 a review of that change found that a failed test run could be known while Clippy's client never answered,
 and the gate waited for both forever,
 so the failure a person needs was never reported.
 
@@ -1206,13 +1168,11 @@ and what the gate says when the container is killed at that bound.
 
 One arm was run,
 because the gate's own run is the measurement:
-`native:gate` started 2026-11-27T08:21:45-05:00 as
-`gpc-gate-issue-6583-suite-measurement-20261127T082145-0500.service`
+`native:gate` started 2026-11-27T08:21:45-05:00 as `gpc-gate-issue-6583-suite-measurement-20261127T082145-0500.service`
 with `--unit-io-weight 1` and `--container-memory 8g`,
 so every container of it ran under a bound no step of the run met,
 in the worktree of this round (`83826b055e`).
-Each of the run's two containers was read every 100 ms through
-`bin/native-gate-container-peaks.ts`,
+Each of the run's two containers was read every 100 ms through `bin/native-gate-container-peaks.ts`,
 the reader this round added to the package beside the gate,
 which writes one JSON line per sample:
 `memory.current`,
@@ -1270,8 +1230,7 @@ with `gate-exit-status=0`.
 - Clippy's container,
   in the same run and under the same 8 GiB,
   peaked at 5,219.4 MiB with `memory.events` `max` 0 and `oom_kill` 0,
-  which agrees with the five gates of 2026-11-27 (4,790.0 to 5,278.7 MiB)
-  and sits inside the bound they sized.
+  which agrees with the five gates of 2026-11-27 (4,790.0 to 5,278.7 MiB) and sits inside the bound they sized.
 
 So the suite's container is bounded at 4 GiB
 (`gateSuiteMemory` in `bin/native-gate-container-limits.ts`):
@@ -1300,8 +1259,7 @@ What it costs and how a person lowers it:
   which bounds the suite,
   the build and Clippy together.
   Below what the suite's largest control needs,
-  that host gets the kill the next section describes rather than a slower
-  suite.
+  that host gets the kill the next section describes rather than a slower suite.
 - The bound is sized at the gate's own four test threads.
   A gate given more CPUs runs more tests at once and wants `--memory` raised with them;
   nothing here measured more than four.
@@ -1321,8 +1279,7 @@ directory that is gone.
 When the client ends,
 the gate prints one line of its own,
 beside whatever the check said,
-and only when the events
-count a kill:
+and only when the events count a kill:
 
 ```text
 The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 4.0 GiB memory.max bound it
@@ -1354,5 +1311,4 @@ that window is why the reader polls rather than reading once at the end.
   Reading the processes again whenever a sample sets a new high-water mark is the change that would close that gap.
 - The fixture root's tmpfs holds nothing at the peak,
   at 768 MiB of its own ceiling,
-  which is worth re-reading only if a
-  control that writes a large fixture is added.
+  which is worth re-reading only if a control that writes a large fixture is added.

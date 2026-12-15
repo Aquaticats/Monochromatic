@@ -4,8 +4,7 @@ Companion to [`cli-git-source-layout-target-tree.md`](cli-git-source-layout-targ
 read that file first.
 Redone 2026-11-07 for the eight libraries,
 the test-folders library and the program crate.
-Generated from [`cli-git-source-layout-groups.json`](cli-git-source-layout-groups.json)
-(key `after_the_reformat`,
+Generated from [`cli-git-source-layout-groups.json`](cli-git-source-layout-groups.json) (key `after_the_reformat`,
 which the 2026-11-26 rescan wrote;
 the 2026-11-07 rows are under key `target`),
 from `main` at `aba76005c3`;

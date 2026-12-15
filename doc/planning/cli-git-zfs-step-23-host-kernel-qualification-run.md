@@ -20,8 +20,7 @@ refusal and namespace controls on that release,
 printing `uname --kernel-release` and `zfs version` before any pool exists.
 The design's paragraph is "Qualify `7.3.5-1-cachyos` in a disposable VM,
 not on the host pool",
-under "Acceptance tests the build still owes"
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md`),
+under "Acceptance tests the build still owes" (`doc/planning/cli-git-zfs-worktree-design-proposal.md`),
 and it is the paragraph this record answers.
 
 The host stayed read only:
@@ -233,8 +232,7 @@ and `zfs version` naming both halves `2.4.4-1`.
 
 One guest,
 `zfs-step-23-qualification`,
-made from the template with
-`mvm --backend libvirt create --image cachyos-7.3.5-1-zfs-2.4.4 zfs-step-23-qualification`,
+made from the template with `mvm --backend libvirt create --image cachyos-7.3.5-1-zfs-2.4.4 zfs-step-23-qualification`,
 four processors and 7.9 GiB of memory,
 destroyed through `mvm` at the end.
 The settling command's driver makes and destroys a guest of its own,
@@ -252,8 +250,7 @@ run in those guests:
 - step 16's snapshot batch through the same recipe,
   and its settling command through `package/git-policy/cli/e2e/settling-command-guest.ts`.
 
-The recipe and the two wrapper drivers gained the smallest change that lets them run on this
-template and nothing else:
+The recipe and the two wrapper drivers gained the smallest change that lets them run on this template and nothing else:
 `--image` names an `mvm` custom template,
 `--kernel-release` names the release it must boot,
 and with an image named the recipe checks what the template already carries
@@ -267,8 +264,7 @@ a 6 GiB `/swapfile`,
 the size the step 16 settling driver itself creates.
 The recipe's own build of the wrapper,
 at two compiling jobs in step 16's arm,
-filled the guest's 7.9 GiB and the kernel killed a `rustc` at 5.06 GiB inside
-`qemu-guest-agent.service`,
+filled the guest's 7.9 GiB and the kernel killed a `rustc` at 5.06 GiB inside `qemu-guest-agent.service`,
 which `mvm exec` reports as a lost result
 (`doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md`).
 With the swap file the same build finished.
@@ -346,8 +342,7 @@ MEASUREMENT account snapshot created=1 carried=0 guid=11924478808735516666
 
 `the_account_destroys_two_own_snapshots_in_one_batch` passed there,
 which is item 1's call on this release:
-the account holding exactly the proposed grants destroyed two snapshots made on the
-unpromoted clone in one request,
+the account holding exactly the proposed grants destroyed two snapshots made on the unpromoted clone in one request,
 with an empty per-name list.
 It printed no measurement line of its own;
 the batch it submits is the one item 1 records
@@ -422,8 +417,7 @@ SETTLING done
 ```
 
 So a clone that stands refuses the settling command and nothing is removed,
-a clone a person destroyed outside the wrapper is settled with its registration and its three
-records,
+a clone a person destroyed outside the wrapper is settled with its registration and its three records,
 and a slot whose checkout has begun keeping its registration,
 its pointer and the person's file keeps them while only the records go.
 That guest's own teardown was empty,
@@ -521,8 +515,7 @@ SCAN detached-mount after-release=destroyed
 SCAN pinned-namespace invisible=true holders=0 incomplete=0 note=the-scan-cannot-see-a-namespace-no-task-holds
 ```
 
-So the built handler found the holder in another mount namespace and in each of the shapes the
-arm makes,
+So the built handler found the holder in another mount namespace and in each of the shapes the arm makes,
 counted the unreadable link as incomplete rather than as clear,
 found nothing through a namespace no task holds and said so,
 and measured a scan of about 250 and about 450 live tasks at 3 and 7 milliseconds.
@@ -621,8 +614,7 @@ so there is no teardown of host state to show.
   so the rejection of nextest's archive route is not read here:
   the recipe installs nextest only when the guest lacks it.
 - The guest has no swap of its own,
-  and the wrapper's release test build needs more than
-  the 7.9 GiB it has:
+  and the wrapper's release test build needs more than the 7.9 GiB it has:
   `rustc` reached 5.06 GiB of anonymous memory before the kernel killed it.
   The two drivers that build that crate already create a 6 GiB swap file for this reason;
   step 16's batch arm through the binding's recipe does not,
@@ -632,8 +624,7 @@ so there is no teardown of host state to show.
   `ul$1000=["snapshot"] ud$1000=["clone", "destroy", "mount"]` on the checkout,
   so the delegation root made of the design's list is the one the arms ran under.
 - The promoted batch,
-  the mixed batch with a dependent clone and the replacement under a
-  new clone name answered what items 17,
+  the mixed batch with a dependent clone and the replacement under a new clone name answered what items 17,
   18 and 12 record on the Ubuntu guest:
   `0` and an empty per-name list for the account's own snapshots,
   `EEXIST` (`17`) with every name kept for the set holding a dependent clone,
@@ -641,8 +632,7 @@ so there is no teardown of host state to show.
 - A guest's hostname.
   `mvm`'s Ubuntu image is renamed by its cloud-init seed,
   and this template has no cloud-init,
-  so a guest boots the image's fixed hostname and must be renamed before a driver's
-  `hostname` guard lets its arms run.
+  so a guest boots the image's fixed hostname and must be renamed before a driver's `hostname` guard lets its arms run.
 
 ## What this run did not do, and why
 
@@ -680,8 +670,7 @@ so there is no teardown of host state to show.
 - The gate arm's pin to `24`,
   named above,
   is settled:
-  the arm reads the header length the module's own file declares and compares
-  the checker's report against it,
+  the arm reads the header length the module's own file declares and compares the checker's report against it,
   so no length is written into the test
   (issue 6502,
   merge `bd180d7de9`,

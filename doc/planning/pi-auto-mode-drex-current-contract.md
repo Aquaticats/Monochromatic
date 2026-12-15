@@ -70,8 +70,7 @@ The current [runtime schema][runtime] allows structured instructions and declare
 `questions: dict[str, Question] = Field(min_length=1)`.
 Those differences from the hosted contract prevent treating this runtime as the hosted validator.
 
-The [local request-format documentation][local-batch] describes a `requests` array
-containing up to 1,024 decisions,
+The [local request-format documentation][local-batch] describes a `requests` array containing up to 1,024 decisions,
 with ordered `results`.
 `serve.py:74` checks that limit.
 This establishes a local-runtime feature only.
@@ -80,8 +79,7 @@ it gives no corresponding hosted `requests` envelope.
 Neither an SDK change nor nesting the existing requests has a source-backed claim to bypass the hosted rejection.
 
 An uncapped,
-hidden and ignored-file-inclusive `rg` search of the current public checkout inspected
-`too many questions`,
+hidden and ignored-file-inclusive `rg` search of the current public checkout inspected `too many questions`,
 `limit is 16`,
 `max_questions`,
 `MAX_QUESTIONS`,
@@ -212,8 +210,7 @@ Counts 32,
 and 512 returned HTTP 200,
 `model: drex-v2.0`,
 and exactly the original typed answer sets.
-The 513-question request returned HTTP 422 with
-`questions: at most 512 questions allowed`.
+The 513-question request returned HTTP 422 with `questions: at most 512 questions allowed`.
 The 512-question request took 1,596.205 ms for the synthetic short state;
 this is not a measurement of a complete native request with 512 questions.
 
@@ -262,8 +259,7 @@ Every request in this phase completed within five seconds in its individual obse
 
 The hosted backend contradicts the published 262,144-token row limit.
 With the fixed short state and 262,100 repetitions of `x ` in one question's instructions,
-HTTP 422 reported
-`question requires 262122 branch tokens; backend row limit is 139264 including state`.
+HTTP 422 reported `question requires 262122 branch tokens; backend row limit is 139264 including state`.
 Larger probes reached the separately worded 262,144-token validation error.
 These distinct responses establish different observed validation boundaries;
 they do not establish the hosted deployment's source-level cause.
@@ -333,11 +329,9 @@ The frozen native fixture preserves 73 source occurrences and 84 original questi
 Only the model and required text encoding of question instructions differ from the captured Jev request.
 JSON round-trip comparisons recover every original question instruction;
 the complete state is unchanged.
-The request measures 541,947 bytes and has SHA-256
-`3d204aa86fb17dd3de7ad9c320ef2b6db65200badc27dd950b16189750fba410`.
+The request measures 541,947 bytes and has SHA-256 `3d204aa86fb17dd3de7ad9c320ef2b6db65200badc27dd950b16189750fba410`.
 
-The first call at `${HOME}/temp/agent/pi-native-drex-capacity-20261014`
-ended with `TimeoutError` after 5,005.129 ms.
+The first call at `${HOME}/temp/agent/pi-native-drex-capacity-20261014` ended with `TimeoutError` after 5,005.129 ms.
 It made no retry and produced no usable response.
 A separate observation at `${HOME}/temp/agent/pi-native-drex-observation-20261014`
 retained the exact same request bytes and allowed 60 seconds for diagnosis only.
@@ -370,10 +364,8 @@ A frozen follow-up at `${HOME}/temp/agent/pi-drex-clause-isolation-20261014`
 keeps the complete state and tests only that primary clause.
 Two unchanged baselines measure variability,
 then a third request places the same original definition and option rubrics directly in the question.
-The baseline request hash is
-`fe5885a059a33e43efb1e641cf17ccbbcb11e6bd624506d2dd51d031c726c321`;
-the inline-definition request hash is
-`ff94876634e47353bed80521f979630477fdfdb5c84335c664f36080f0cacac4`.
+The baseline request hash is `fe5885a059a33e43efb1e641cf17ccbbcb11e6bd624506d2dd51d031c726c321`;
+the inline-definition request hash is `ff94876634e47353bed80521f979630477fdfdb5c84335c664f36080f0cacac4`.
 There are at most three calls,
 no retries,
 and no production admission or tool execution.
@@ -394,8 +386,7 @@ The primary question and complete state are unchanged between the isolated basel
 but the observed primary-clause distributions differ.
 That is a batch-sensitivity hypothesis,
 not an established hosted mechanism or proof of cross-question attention.
-A frozen full-repeat and two-question control were prepared at
-`${HOME}/temp/agent/pi-drex-batch-isolation-20261014`.
+A frozen full-repeat and two-question control were prepared at `${HOME}/temp/agent/pi-drex-batch-isolation-20261014`.
 The unchanged full-repeat returned HTTP 529 `overloaded` after 26,134.675 ms.
 The schedule stopped without retry,
 so the two-question control was not dispatched.
@@ -443,8 +434,7 @@ The manifest freezes every input hash before dispatch.
 No result from this schedule changes the installed provider or operating policy.
 
 All five requests completed with HTTP 200 and `model: drex-v2.0`.
-The unchanged baselines returned identical permission probability `0.6906`
-in 2,069.978 ms and 1,252.905 ms.
+The unchanged baselines returned identical permission probability `0.6906` in 2,069.978 ms and 1,252.905 ms.
 Removing guard-status fields returned `0.7468` in 1,184.061 ms;
 parsing the programs returned `0.6533` in 1,327.715 ms.
 The minimal control returned `0.8576` in 409.473 ms.

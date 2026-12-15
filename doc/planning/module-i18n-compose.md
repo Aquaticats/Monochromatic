@@ -3,8 +3,7 @@
 Status:
 package implementation landed;
 `ssg-test` migration (Phase 6) landed.
-See "Implementation status" for what shipped and "Footguns encountered" for traps the next contributor should
-sidestep.
+See "Implementation status" for what shipped and "Footguns encountered" for traps the next contributor should sidestep.
 
 This plan supersedes the earlier brainstorm for `PLANNING.module-i18n-compose.md`.
 The major changes are:
@@ -40,8 +39,7 @@ The package type-checks,
 lints with zero errors and zero warnings,
 and all tests pass.
 Phase 6 (`ssg-test` migration) has since landed:
-`package/ssg/aquati.cat` renders every static UI label through this package via an app-local
-`src/i18n/index.ts`,
+`package/ssg/aquati.cat` renders every static UI label through this package via an app-local `src/i18n/index.ts`,
 the generated `typesafe-i18n` files plus the `build:i18n` generator task and devDependency are removed,
 the cache pipeline glob covers `src/i18n`,
 and the package's build,
@@ -148,8 +146,7 @@ English copula and modal auxiliary strategies,
 all three wh-slots,
 imperatives,
 complements (`want to delete`),
-Catalan full nested-complement preservation
-in sentences,
+Catalan full nested-complement preservation in sentences,
 verb phrases,
 and fragments,
 fragments (noun-phrase,
@@ -166,23 +163,18 @@ These trapped the first implementation and will trap the next contributor unless
 
 1.  **`createI18n` type-parameter inference is fragile.
     ** The naive
-    `createI18n<Locales, Label, Subject, Verb, Noun>(config)` with `LocaleSpec` arrow-typed methods refuses
-    to compile:
+    `createI18n<Locales, Label, Subject, Verb, Noun>(config)` with `LocaleSpec` arrow-typed methods refuses to compile:
      renderer parameters (`key: Label`) are in contravariant position,
      so `LocaleSpec<TestLabel, ...>`
     is not assignable to `LocaleSpec<string, ...>` (the inferred default when `Label` has no inference source).
     Method shorthand syntax makes positions bivariant and the assignment works,
      but then TypeScript can widen
     or union vocabulary across locale specs in ways that are unsafe at runtime.
-     The working pattern is method
-    shorthand for `LocaleSpec` plus a `Spec` generic in `createI18n` constrained against
+     The working pattern is method shorthand for `LocaleSpec` plus a `Spec` generic in `createI18n` constrained against
     `AnyLocaleSpec = LocaleSpec<string, string, string, string>`,
-     conditional `LabelOf` / `SubjectOf` /
-    `VerbOf` / `NounOf` extractors,
-     and `EnforceSharedVocabulary` to reject spec records where one locale has
-    keys another locale lacks.
-     The returned `I18n` surface uses `SharedLabelOf` / `SharedSubjectOf` /
-    `SharedVerbOf` / `SharedNounOf`,
+     conditional `LabelOf` / `SubjectOf` / `VerbOf` / `NounOf` extractors,
+     and `EnforceSharedVocabulary` to reject spec records where one locale has keys another locale lacks.
+     The returned `I18n` surface uses `SharedLabelOf` / `SharedSubjectOf` / `SharedVerbOf` / `SharedNounOf`,
      not the raw union across `Specs[Locales[number]]`.
      Touch this at your peril.
 
@@ -223,24 +215,19 @@ These trapped the first implementation and will trap the next contributor unless
      and use named extracted helpers when an inner function body would otherwise need 8+ documented locals.
 
 5.  **`eslint/no-magic-numbers` rejects `3` even inside a named-const definition.
-    ** `AGENTS.md` exempts
-    `-2..2`,
+    ** `AGENTS.md` exempts `-2..2`,
      but English needs the third-person literal for agreement checks.
-     Use the composed constant
-    `const THIRD_PERSON = 1 + 2`;
+     Use the composed constant `const THIRD_PERSON = 1 + 2`;
      do not cast it to `Person`,
-     because type-aware oxlint flags the narrowing
-    assertion as unsafe.
+     because type-aware oxlint flags the narrowing assertion as unsafe.
 
 6.  **dprint and oxlint disagree on inline object/array literals.
     ** dprint leaves `{ entry, count, }` on one line
     when it fits in 90 columns;
-     oxlint's `stylistic/object-property-per-line` and
-    `stylistic/array-element-per-line` (warnings,
+     oxlint's `stylistic/object-property-per-line` and `stylistic/array-element-per-line` (warnings,
      not errors) want one property/element per line regardless.
     `mise run //:format:oxlint` (or `oxlint --fix` directly) auto-fixes both rules,
-     but the full-tree
-    `//:format` task fails on unrelated `figma/kiwi` lint errors before reaching the fixer.
+     but the full-tree `//:format` task fails on unrelated `figma/kiwi` lint errors before reaching the fixer.
     Run the package-local fixer directly when working on this package;
      the fix is autofixable.
     `unicorn/no-nested-ternary` is disabled in `package/config/oxlint/src/rule/style.ts` to match the existing

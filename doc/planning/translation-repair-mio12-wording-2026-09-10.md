@@ -214,8 +214,7 @@ two Bedrock calls costing 0.00059064 USD,
 two OpenRouter calls reporting zero cost,
 and four Hyper calls without per-call prices.
 The daily helper ran after the probe.
-Evidence is `~/temp/agent/name-form-probe-spend-20260910.out` and
-`~/temp/agent/name-form-costs-after-20260910.out`.
+Evidence is `~/temp/agent/name-form-probe-spend-20260910.out` and `~/temp/agent/name-form-costs-after-20260910.out`.
 
 The treatment is not ready to be copied verbatim into production.
 Its appended guidance leaves the existing unqualified declared-name criterion in place,
@@ -330,8 +329,7 @@ oxlint and the full suite pass through `85f7bac01`.
 The suite ends `unit exit 0` in `~/temp/agent/naming-final-unit-20260910.out`.
 
 The current-build integration probe completed as `proc_87ab`
-(`translation-repair-naming-integration-20260910`)
-on frozen `85f7bac01` in 49 seconds.
+(`translation-repair-naming-integration-20260910`) on frozen `85f7bac01` in 49 seconds.
 It runs the real `runTranslateStage` over the opening with Qwen3.8 and Mercury writing and the six original
 responding judges seated.
 It allows at most 20 stage requests,
@@ -573,8 +571,7 @@ thirteen unpriced Hyper calls and four unpriced Synthetic calls.
 
 ## Completed initial-review brief measurement
 
-`proc_4c65` completed `translation-repair-archive-review-brief-probe-20260910`
-on frozen `6c24c82c1` in 547 seconds.
+`proc_4c65` completed `translation-repair-archive-review-brief-probe-20260910` on frozen `6c24c82c1` in 547 seconds.
 The script is `~/temp/agent/probe-archive-review-brief-20260910.mjs`,
 log `~/temp/agent/archive-review-brief-probe-20260910.log`,
 and report `~/temp/agent/archive-review-brief-probe-20260910/report.json`.

@@ -19,8 +19,7 @@ Its published rate limits are 100K tokens per second and 80 requests per second,
 explicitly subject to change.
 These native limits do not establish this gateway account's exact usable boundary.
 
-Our retained full-rule trials rejected 454,012-byte and 315,353-byte requests with
-`max_tokens_exceeded`.
+Our retained full-rule trials rejected 454,012-byte and 315,353-byte requests with `max_tokens_exceeded`.
 A revised 256,710-byte encoding succeeded once with 205 answers and 62,053 reported input tokens.
 It removed duplicate bookkeeping and relocated shared guidance without dropping rules.
 That is verified acceptance of one representation,
@@ -130,8 +129,7 @@ and abstention are mitigation mechanisms.
 The [fresh locked test](pi-auto-mode-jev-fresh-qualification.md#counts-and-coverage)
 had zero resolved errors at its 95/05 diagnostic band but left 77 of 216 claims unresolved.
 That result neither erases the earlier false positive nor qualifies the later categorical question definitions.
-The [adopted current cutoff](../decision/pi-auto-mode-semantic-admission.md)
-is `0.99`,
+The [adopted current cutoff](../decision/pi-auto-mode-semantic-admission.md) is `0.99`,
 with unresolved meanings blocking execution.
 It is an operating rule,
 not a measured accuracy guarantee.
@@ -266,8 +264,7 @@ Each candidate must reconstruct the complete original state and every original q
 No candidate is installed or sent merely because its byte count decreases.
 The provider's documented indirection weakness remains a separate semantic risk.
 
-The offline comparisons at `${HOME}/temp/agent/pi-jev-structure-20261014`
-all reconstruct the original request exactly,
+The offline comparisons at `${HOME}/temp/agent/pi-jev-structure-20261014` all reconstruct the original request exactly,
 including 73 source occurrences and 84 questions:
 
 - Shared ordered field lists:

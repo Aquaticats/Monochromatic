@@ -37,8 +37,7 @@ All four are kept whole with their probes in
 `package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/`
 (`gate-read/`,
 `gate-read-second-2026-11-28/`,
-`gate-read-third-2026-11-28/` and
-`gate-read-fourth-2026-11-28/`).
+`gate-read-third-2026-11-28/` and `gate-read-fourth-2026-11-28/`).
 Every finding of all four is answered,
 one by one with the line or the run each answer rests on,
 in
@@ -68,8 +67,7 @@ are in the decision sections named beside each question.
 1. **Which compiler the lint library is built with.**
    Recommended:
    **K1**,
-   a `rust-toolchain.toml` in `package/linter/monochromatic-lint-closure`
-   generated from the lock's `rust` entry,
+   a `rust-toolchain.toml` in `package/linter/monochromatic-lint-closure` generated from the lock's `rust` entry,
    over K2,
    a date written by hand in the same file,
    and I,
@@ -89,8 +87,7 @@ are in the decision sections named beside each question.
    this host's floating channel is `5df8c02af 2026-11-16` with no `rustc-dev`
    (`machine/machine-state.txt`),
    and a fresh `nightly` install resolved `c82ce1563 2026-11-27` on the day of the runs (M12).
-   The arm that would settle what
-   `rustup component add ... --toolchain nightly` does to this host's older channel
+   The arm that would settle what `rustup component add ... --toolchain nightly` does to this host's older channel
    is named in "What is true today about the compiler and Dylint",
    and it was not run.
    A yes leaves undecided who writes the file,
@@ -294,8 +291,7 @@ and puts the components on it".
   That happens at the next lock move past the break,
   and nothing moves the lock on a schedule:
   the timer stands `disabled; inactive (dead)` on this machine,
-  read by the second gate read and kept in
-  `gate-read-second-2026-11-28/probe-daily-update-timer-and-lock-state.txt`.
+  read by the second gate read and kept in `gate-read-second-2026-11-28/probe-daily-update-timer-and-lock-state.txt`.
   Measured for that state,
   a file naming `nightly-2026-11-28` returns the same `E0603` and status 2 as I (M16).
   So K1's lead lasts until the lock moves past the break,
@@ -311,8 +307,7 @@ and puts the components on it".
 
 ## The issue, and what it asks
 
-Issue 6643 is titled
-"monochromatic-lint:
+Issue 6643 is titled "monochromatic-lint:
 rust/avoidable-closure is skipped on every host run because its Dylint driver is absent,
 and a skip reads as a pass".
 It opens:
@@ -342,8 +337,7 @@ Whether that is the record the counts should live in is question 7.
 
 `rust/avoidable-closure` is not a rule of the linter's own analysis.
 The linter's README,
-section "Closure check"
-(`package/linter/monochromatic-lint/README.md`),
+section "Closure check" (`package/linter/monochromatic-lint/README.md`),
 states that it runs the type-aware Dylint lint `avoidable_closure`
 of `package/linter/monochromatic-lint-closure` over each Rust package that has a selected file.
 The root configuration selects it for every Rust file,
@@ -382,8 +376,7 @@ in order:
    or fails without that evidence,
    returns one processing failure and status `2` (`ProbeFailure::Broken`,
    measured in M17,
-   where an exported `RUSTUP_TOOLCHAIN` naming a toolchain rustup does not have
-   makes `cargo dylint --version` exit 1:
+   where an exported `RUSTUP_TOOLCHAIN` naming a toolchain rustup does not have makes `cargo dylint --version` exit 1:
    one record at the configuration file,
    status 2);
    a compiler without `rustc-dev` skips every selected package (`rustc_dev_missing`).
@@ -392,8 +385,7 @@ in order:
 6. It checks the driver once per distinct library (`driver_gaps`,
    `src/closure_driver.rs`),
    which asks `rustup show active-toolchain` in the library directory (`active_toolchain`,
-   `src/closure_driver_probe.rs`)
-   and skips the packages of a library whose driver cannot be had (`driver_state`,
+   `src/closure_driver_probe.rs`) and skips the packages of a library whose driver cannot be had (`driver_state`,
    same file).
 7. For every remaining package it reads the prerequisites,
    checks the locked dependencies offline,
@@ -422,8 +414,7 @@ the version `toolchain.lock.json` records for `cargo:cargo-dylint`
 and the version the driver crate is pinned to:
 
 1. It computes the toolchain name once,
-   as the first word of `rustup show active-toolchain` run in the library directory
-   with `RUSTUP_TOOLCHAIN`,
+   as the first word of `rustup show active-toolchain` run in the library directory with `RUSTUP_TOOLCHAIN`,
    `CARGO` and `RUSTC` removed
    (`internal/src/rustup.rs`,
    `parse_toolchain`,
@@ -440,8 +431,7 @@ and the version the driver crate is pinned to:
    or when the driver's `-V` fails at all
    (`dylint/src/driver_builder/mod.rs`),
    from a throwaway crate that pins `dylint_driver = "=<version of cargo-dylint>"`
-   and whose `rust-toolchain.toml` names the toolchain and the components
-   `llvm-tools-preview` and `rustc-dev`,
+   and whose `rust-toolchain.toml` names the toolchain and the components `llvm-tools-preview` and `rustc-dev`,
    with an absolute rpath into `<the toolchain's rustup path>/lib`.
 4. It checks the package with `RUSTUP_TOOLCHAIN` set to the computed name
    and `RUSTC_WORKSPACE_WRAPPER` set to the driver (`dylint/src/lib.rs`).
@@ -466,8 +456,7 @@ Three consequences of that order and those sanitised environments are measured:
   241 dated `rustc` executions in M15a arm B,
   and the floating `rustc` in M8 arm B).
 - Whether the driver build clones `rust-clippy` depends on the channel word of that toolchain name.
-  `clippy_utils_has_extra_symbols` (`driver/build/extra_symbols.rs` at `v6.4.0`)
-  returns `None`,
+  `clippy_utils_has_extra_symbols` (`driver/build/extra_symbols.rs` at `v6.4.0`) returns `None`,
   and so skips the clone,
   when the channel is exactly `nightly`,
   and when the dated channel is older than `EXTRA_SYMBOLS_SINCE`;
@@ -501,8 +490,7 @@ and they do not behave the same.
   M10 arm A,
   M15a arms A and D).
 - A driver that is absent or older than `cargo-dylint`,
-  with the pinned `dylint_driver` crate
-  unresolvable offline:
+  with the pinned `dylint_driver` crate unresolvable offline:
   one skip per package of that library (`driver_state`,
   `driver_gaps`).
 - A package whose locked dependencies are not in the cargo cache:
@@ -511,8 +499,7 @@ and they do not behave the same.
   a skip naming the task that makes it (`src/closure_probe.rs`,
   README section "Prerequisite manifest").
 - **A driver whose toolchain name cannot be read at all**,
-  such as a library file naming a toolchain
-  rustup will not install:
+  such as a library file naming a toolchain rustup will not install:
   `driver_state` returns `Unknown`,
   the reason is a note that appears only under `--debug`,
   and the packages still run.
@@ -565,8 +552,7 @@ Three places in the code decide it.
    "Nothing in this package was checked by this rule,
    so a run without findings says nothing about its closures."
    The severity is fixed at `warn` on purpose:
-   the function's comment says
-   "the severity is fixed because the configured severity belongs to the closure reports".
+   the function's comment says "the severity is fixed because the configured severity belongs to the closure reports".
    The shape comes from the owner's answer of 2026-10-19:
    "A package whose prerequisites are missing on the machine is skipped,
    and the linter says so."
@@ -598,8 +584,7 @@ It is part of Decision 5,
 not something the contract already settled.
 
 Measured in the containers of the earlier rounds,
-with the released linter over a copied
-`package/wg/cli-quicker-exempt` and no driver (M10,
+with the released linter over a copied `package/wg/cli-quicker-exempt` and no driver (M10,
 with the status lines kept):
 
 - The default run printed one JSONL record and exited `0`.
@@ -642,11 +627,9 @@ and its components are `clippy`,
 `rustc-dev` and `rustfmt`
 (`toolchain.plan.jsonc`,
 the `"rust"` row).
-`expand_version` (`package/mpm-shadow/cli/src/toolchain/model.rs`)
-describes itself as
+`expand_version` (`package/mpm-shadow/cli/src/toolchain/model.rs`) describes itself as
 "A copy of the declaration with `{version}` replaced by `version` in `packageId` and in every `env` value",
-and `rustup_channel()` in the same file returns
-"the declaration's `packageId` when it has one,
+and `rustup_channel()` in the same file returns "the declaration's `packageId` when it has one,
 else the locked version".
 The lock holds the expanded text:
 `nightly-2026-11-16`,
@@ -665,8 +648,7 @@ The installer then uses that channel for the toolchain **and** for the component
   and `rustup target add <triple> --toolchain tool.rustup_channel()`
   for each declared target (same file).
 
-So `toolchain:install` today installs `nightly-2026-11-16-x86_64-unknown-linux-gnu`
-with `rustc-dev`,
+So `toolchain:install` today installs `nightly-2026-11-16-x86_64-unknown-linux-gnu` with `rustc-dev`,
 `llvm-tools`,
 `rust-src`,
 `clippy` and `rustfmt`,
@@ -713,8 +695,7 @@ So the channel named `nightly` on this machine moves only when a person runs rus
   and a warm cargo cache.
   This round did not run it.
 - `//package/linter/monochromatic-lint-closure:run` runs
-  `cargo dylint --path <this package> --manifest-path <directory>/Cargo.toml -- --all-targets`
-  with no offline setting,
+  `cargo dylint --path <this package> --manifest-path <directory>/Cargo.toml -- --all-targets` with no offline setting,
   so it is a warming command as well as a lint.
 - The root `lint:monochromatic-lint` task depends on `fetch:rust-dependencies`,
   which runs `cargo fetch --locked` per package.
@@ -742,8 +723,7 @@ kept in `machine/machine-state.txt`,
 with the correction the coordinating session made on 2026-11-27:
 
 - `rustup toolchain list`:
-  `nightly-x86_64-unknown-linux-gnu (active, default)` and
-  `nightly-2026-11-16-x86_64-unknown-linux-gnu`.
+  `nightly-x86_64-unknown-linux-gnu (active, default)` and `nightly-2026-11-16-x86_64-unknown-linux-gnu`.
 - The floating channel holds `cargo`,
   `clippy`,
   `rust-std`,
@@ -783,16 +763,14 @@ which the rest of this file keeps apart:
   and which has no `rustc-dev` or `llvm-tools`;
 - the dated name the lock records,
   `nightly-2026-11-16`,
-  whose full form is
-  `nightly-2026-11-16-x86_64-unknown-linux-gnu`,
+  whose full form is `nightly-2026-11-16-x86_64-unknown-linux-gnu`,
   and which carries the components;
 - a dated name a person pins by hand;
 - the name `rustup show active-toolchain` prints for the library directory,
   which is the floating one while there is no file there,
   and the file's name once there is.
 
-The driver directory the linter's message names is
-`~/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver`
+The driver directory the linter's message names is `~/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver`
 (the issue's capture,
 and the same message in M8 arm A),
 so a driver filed under the short `nightly-2026-11-16` name is never read by the linter.
@@ -825,8 +803,7 @@ What each answered:
   "how to keep it there":
   the compiler keeps moving,
   breaks are fixed forward,
-  and the plan file tracks latest
-  through the daily update
+  and the plan file tracks latest through the daily update
   (the timer that would run it is disabled today;
   see "What is true today about the compiler and Dylint").
 - "Wait for Dylint" answered the question that record puts as three options for the closure package's own red:
@@ -834,15 +811,13 @@ What each answered:
   wait for a Dylint release,
   or retire the lint.
   That record ranked "patch now > wait for Dylint > retire",
-  and says of waiting
-  "the package stays red until then,
+  and says of waiting "the package stays red until then,
   and it was already red".
   The owner chose waiting,
   which is a choice about the closure package's own build,
   not about pinning or not pinning the lock.
 - "Everything also covers the pnpm and cargo dep locks,
-  and the global toolchains too" was recorded with the
-  others;
+  and the global toolchains too" was recorded with the others;
   the record does not say which question that one answered,
   and nothing in this file turns on it.
 
@@ -908,10 +883,8 @@ Measured today,
 
 - The channel manifest `https://static.rust-lang.org/dist/channel-rust-nightly.toml`,
   fetched at 08:04:48 -05:00,
-  is dated `2026-11-28` and names
-  `1.102.0-nightly (c82ce1563 2026-11-27)`;
-  the channel's commit-hash file prints
-  `c82ce15637153c025d29abbaff6035a177361788`
+  is dated `2026-11-28` and names `1.102.0-nightly (c82ce1563 2026-11-27)`;
+  the channel's commit-hash file prints `c82ce15637153c025d29abbaff6035a177361788`
   (`probes/todays-nightly-channel-manifest.txt`).
 - The newest `dylint` release is 6.4.0 of 2026-11-10.
   Upstream pull request 2203,
@@ -993,8 +966,7 @@ not a run.
 ## What this round measured
 
 Every container ran as rootless `podman`,
-each inside its own
-`systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
+each inside its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
 `IOWeight=1` and `RuntimeMaxSec`,
@@ -1051,8 +1023,7 @@ instead of skipping for a cache it cannot fill offline.
   one record at `pkg/Cargo.toml`,
   `"code":"core/processing-failure"`,
   `"severity":"error"`,
-  whose message begins
-  "rust/avoidable-closure could not check this package:
+  whose message begins "rust/avoidable-closure could not check this package:
   `cargo dylint` exited with exit status:
   1" and ends with the tail of the compiler's `E0603` message against `dylint_linting`,
   as the linter keeps the end of cargo's messages:
@@ -1093,8 +1064,7 @@ the floating channel was reinstalled with rustup's minimal profile
 `cargo`,
 `rust-std`,
 `rustc` only),
-the library holds a file with `channel = "nightly-2026-11-16"` and
-`components = ["llvm-tools-preview", "rustc-dev"]`,
+the library holds a file with `channel = "nightly-2026-11-16"` and `components = ["llvm-tools-preview", "rustc-dev"]`,
 the dated toolchain carries the same components (`m15a/log/dated-components.txt`),
 and no driver exists.
 
@@ -1106,8 +1076,7 @@ and no driver exists.
 - Arm B,
   the warm command with the network:
   status `0` after 87 s,
-  the library and the driver built for
-  `nightly-2026-11-16-x86_64-unknown-linux-gnu`,
+  the library and the driver built for `nightly-2026-11-16-x86_64-unknown-linux-gnu`,
   3 `git` executions,
   241 executions of the dated `rustc` and none of the floating one,
   the driver's `-V` printing `nightly-2026-11-16-x86_64-unknown-linux-gnu 6.4.0`
@@ -1138,8 +1107,7 @@ the driver,
 the computed name and the library's compiler all agree on the dated toolchain,
 and the linted package compiles with that compiler (241 dated `rustc` executions).
 It reproduces M7's arms on the same image and day as M12,
-so the two results stand side by side
-under one instrument:
+so the two results stand side by side under one instrument:
 **K1 with the variable,
 six findings;
 I,
@@ -1237,8 +1205,7 @@ the supported step is the answer that does not depend on it.
   44 in `package/zfs/request-to-openzfs-kernel-device`,
   31 in `package/linter/monochromatic-lint`,
   13 in `package/cpu-temperature/cli`,
-  and 6 each in `package/cargo-shadow/cli` and
-  `package/wg/cli-quicker-exempt`;
+  and 6 each in `package/cargo-shadow/cli` and `package/wg/cli-quicker-exempt`;
   the four packages the issue names account for 1611;
   the thirty rows' wall times sum to 1688 s,
   with one linter invocation at a time and `CARGO_BUILD_JOBS=4`
@@ -1246,8 +1213,7 @@ the supported step is the answer that does not depend on it.
   `m3-f3-skips-with-a-driver-2/log/`,
   recounted in `probes/m3-counts-recounted.txt`).
   What the folder does not hold:
-  the cause of the two failures beyond the 400 characters each
-  record keeps,
+  the cause of the two failures beyond the 400 characters each record keeps,
   the cause of the two cache skips beyond their records,
   and any `git fetch` failure text.
   `results.tsv` records `still-failed` for `package/ide/app` and `package/terminal/app`
@@ -1268,16 +1234,14 @@ the supported step is the answer that does not depend on it.
    M15a's control shows the two names,
    M15a's arms A and D show the probe failing while the library's file names the dated toolchain,
    M12 shows the library failing on the channel's compiler,
-   and M15a arm B shows the package built
-   by the library's compiler.
+   and M15a arm B shows the package built by the library's compiler.
 2. Every answer needs a `cargo` that restores `RUSTUP_TOOLCHAIN` for Dylint's children.
    Without it the library's own link step fails before any driver is consulted,
    so no provider,
    task,
    asset or cache can deliver anything.
    `MONOCHROMATIC_LINT_CARGO` does not solve it:
-   it replaces only the outer program and turns off
-   the component check,
+   it replaces only the outer program and turns off the component check,
    while Dylint spawns `cargo` by name from `PATH`.
 3. Every answer needs a compiler Dylint 6.4.0 can compile against,
    and that is a fact about the compiler,
@@ -1292,8 +1256,7 @@ the supported step is the answer that does not depend on it.
 4. A driver must be filed under the name rustup reports in the library directory,
    and that name follows the toolchain file when there is one (M15a's control).
 5. The clone is a cost of naming a dated toolchain:
-   3 `git` executions and a longer driver build
-   in M15a arm B;
+   3 `git` executions and a longer driver build in M15a arm B;
    the floating name runs none (M8 arm B).
    The two figures cannot be compared as a timing:
    they are one run each,
@@ -1361,11 +1324,9 @@ the file names the toolchain the plan installs,
 the driver is filed under that name,
 and the linter's probe reads that compiler when the variable is exported.
 The library's compiler is the lock's nightly,
-which is the toolchain the owner's 2026-10-18 answer
-put `rustc-dev` on.
+which is the toolchain the owner's 2026-10-18 answer put `rustc-dev` on.
 It also puts back what that record removed:
-the record says
-"The package therefore has no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override",
+the record says "The package therefore has no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override",
 and the package README says the same,
 so a yes to K1 reverses that arrangement for this package
 and the README's sentence changes with it.
@@ -1381,8 +1342,7 @@ but its presence is a policy the lock does not state.
 **Example and its result.**
 Input:
 the copied `package/wg/cli-quicker-exempt`,
-the library with
-`channel = "nightly-2026-11-16"` and `components = ["llvm-tools-preview", "rustc-dev"]`,
+the library with `channel = "nightly-2026-11-16"` and `components = ["llvm-tools-preview", "rustc-dev"]`,
 `RUSTUP_TOOLCHAIN=nightly-2026-11-16`,
 no driver.
 Result:
@@ -1392,8 +1352,7 @@ the run prints six `rust/avoidable-closure` records at offsets 7146,
 2526,
 4978,
 2292 and exits `0`;
-the driver appears at
-`~/.dylint_drivers/nightly-2026-11-16-x86_64-unknown-linux-gnu/dylint-driver`
+the driver appears at `~/.dylint_drivers/nightly-2026-11-16-x86_64-unknown-linux-gnu/dylint-driver`
 after a first-run build of 87 s (M15a arm B),
 and with the driver present the same run prints the six findings (arm C).
 Without the variable the same run prints one skip per package and exits `0` (M15a arms A and D).
@@ -1423,18 +1382,15 @@ and nothing regenerating it.
 The library's compiler is frozen until someone edits the file,
 and the lock can move without moving the library.
 It is the same package-level file K1 puts back,
-where the 2026-10-18 record says the package has
-"no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override",
-and it is the kind of pin that record lists as
-"a pin of the nightly" under "Still not approved",
+where the 2026-10-18 record says the package has "no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override",
+and it is the kind of pin that record lists as "a pin of the nightly" under "Still not approved",
 neither approved nor refused.
 
 **What it gives up.**
 The pin diverges from the lock the plan installs and from what the lean cleaner keeps:
 `pins_in` reads `toolchain.lock.json`,
 `.cache/toolchain.env.json`,
-and a checkout-root
-`rust-toolchain`/`rust-toolchain.toml`,
+and a checkout-root `rust-toolchain`/`rust-toolchain.toml`,
 and not a package-level file.
 A date the lock does not name is installed by nothing the repository runs,
 so the first use depends on rustup's auto-install,
@@ -1463,8 +1419,7 @@ so both statements are the mechanism read from the sources and the other arms.
 
 **Cost.**
 The same file and the same first-use download,
-plus a date that someone must move when Dylint needs
-a newer compiler.
+plus a date that someone must move when Dylint needs a newer compiler.
 
 **What a yes leaves undecided.**
 Which date,
@@ -1483,8 +1438,7 @@ and a test in the same package asserts exactly that for a `packageId` of `nightl
 (`rust_components_and_targets_use_the_package_id_channel_that_was_installed`).
 Today's row does **not** do that:
 its `packageId` is `{version}`,
-so it installs `nightly-2026-11-16` and adds the components
-to that toolchain (the section on the plan row).
+so it installs `nightly-2026-11-16` and adds the components to that toolchain (the section on the plan row).
 What Answer I needs,
 then,
 is a plan row that names the channel,
@@ -1513,15 +1467,13 @@ The library is built by whatever the channel holds.
 A nightly that moves rustc's internal API breaks the library,
 and the channel the runs were made on is such a nightly:
 with the components present and that compiler,
-the run returned one `core/processing-failure`
-per package and status 2,
+the run returned one `core/processing-failure` per package and status 2,
 and the arm held one package (measured,
 M12 arm A).
 That message names the package's `Cargo.toml` and carries the end of the compiler's first error;
 the run is red and nothing is checked.
 Every linted package must also compile on that compiler,
-because Dylint builds the target
-with the toolchain that built the library (the owner record,
+because Dylint builds the target with the toolchain that built the library (the owner record,
 "Known limits"),
 so a package can pass its own build and fail the rule's run.
 Nobody is told by the daily update,
@@ -1534,11 +1486,9 @@ section "Checking every package after the update"),
 and it does not run the rule over other packages at all.
 Whoever runs the root lint task is the one who meets the breakage.
 On a compiler Dylint cannot compile against,
-I stays red until a `cargo-dylint` release carries
-the fix:
+I stays red until a `cargo-dylint` release carries the fix:
 the library could take `dylint_linting` from a Git revision,
-but the driver is built by
-`cargo-dylint` from `dylint_driver` on crates.io,
+but the driver is built by `cargo-dylint` from `dylint_driver` on crates.io,
 which the library cannot patch
 (source;
 the last sentence is inference).
@@ -1556,8 +1506,7 @@ Result:
 one record at `pkg/Cargo.toml`,
 `"code":"core/processing-failure"`,
 `"severity":"error"`,
-whose message begins
-"rust/avoidable-closure could not check this package:
+whose message begins "rust/avoidable-closure could not check this package:
 `cargo dylint` exited with exit status:
 1" and carries the compiler's refusal of `dylint_linting` over a private `ErrorOutputType`;
 the run exits `2` and prints no findings (measured,
@@ -1724,8 +1673,7 @@ a full-path call to the installed binary does not see it.
 
 **What it gives up.**
 The lint's build bypasses `cargo-shadow`,
-so the repository's trust checks and lean containment
-do not cover that build,
+so the repository's trust checks and lean containment do not cover that build,
 and a person or agent who calls the binary directly gets neither.
 
 **Example and its result.**
@@ -1734,21 +1682,18 @@ the container state with the proxies first and `RUSTUP_TOOLCHAIN=nightly-2026-11
 Result:
 six findings and status `0` (measured,
 M15a arm C);
-the same run without the variable
-prints one rustc-dev skip per package and status `0` (M15a arms A and D).
+the same run without the variable prints one rustc-dev skip per package and status `0` (M15a arms A and D).
 That a `mise` task can create this environment is read,
 not run:
 M15a and M7 set the variable and the `PATH` by hand in a container.
 
 **Cost.**
 Two lines in a task,
-and the shadow bypass that already happens today for any build the shadow
-does not start.
+and the shadow bypass that already happens today for any build the shadow does not start.
 
 **What a yes leaves undecided.**
 Whether `cargo-shadow` gets a rule for that tree,
-and whether the lock's own exported
-`RUSTUP_TOOLCHAIN` (a dated name) has to be overridden or is simply the same value.
+and whether the lock's own exported `RUSTUP_TOOLCHAIN` (a dated name) has to be overridden or is simply the same value.
 
 ### Mechanism N: no change; a person runs the lint with the proxy first
 
@@ -1800,8 +1745,7 @@ and what replaces the shadow's checks for that build.
 ### Design SH: the shadow restores the variable from the lock for every cargo it starts
 
 **How it works.**
-`cargo-shadow` reads `toolchain.lock.json` for the toolchain of every `cargo` it execs and exports
-`RUSTUP_TOOLCHAIN`,
+`cargo-shadow` reads `toolchain.lock.json` for the toolchain of every `cargo` it execs and exports `RUSTUP_TOOLCHAIN`,
 which today it does only for its own catalog calls
 (`cargo_toolchain` and the variable it sets on the command in `src/cargo_run.rs`).
 **What it changes for good.**
@@ -1910,15 +1854,13 @@ The skip message names the warm command,
 the linter's README tells a person to run it once with network access
 and again after each `cargo-dylint` upgrade,
 and the 2026-10-30 record shows it done:
-`The owner authorized the recommended order ("I run sync + warm").`
-**What it changes for good.**
+`The owner authorized the recommended order ("I run sync + warm").` **What it changes for good.**
 Nothing:
 it is today's answer.
 **What it gives up.**
 The issue's harm:
 a person has to remember,
-and the record's own history has three
-releases in three days.
+and the record's own history has three releases in three days.
 **Example and its result.**
 The same warm command run by hand:
 six findings afterwards (M15a arms B and C are
@@ -1945,8 +1887,7 @@ its rows use the routes `archive`,
 `mpm-pnpm`,
 `mpm-uvx`,
 `android-sdk` and `rustup-toolchain`,
-and every one of them installs a released artifact rather than
-building one (`toolchain.plan.jsonc`).
+and every one of them installs a released artifact rather than building one (`toolchain.plan.jsonc`).
 It also needs the installer's `cargo` to restore the toolchain variable,
 and the installer to run in the checkout.
 **What it changes for good.**
@@ -1975,8 +1916,7 @@ F pre-fills the cargo caches so a first `cargo dylint` can build the driver offl
 it fetches the throwaway driver crate (`dylint_driver = "=<cargo-dylint version>"` with `anyhow`
 and `env_logger`) for every platform in `fetch:rust-dependencies`.
 The repository's own record weighs it:
-its arm E measured that
-"A warm registry alone makes the offline run build the driver and pass.";
+its arm E measured that "A warm registry alone makes the offline run build the driver and pass.";
 the online arm C took 24.6 s for the driver build on the floating name
 (`doc/troubleshooting/cargo-dylint-driver-pin-offline-after-upgrade.md`,
 section "Verification").
@@ -2017,11 +1957,9 @@ with the parts that exist today.
   Z delivers today with parts that exist and is measured.
   A delivers nothing today:
   the plan has no route that compiles (line read),
-  and the installer would have
-  to run before it could.
+  and the installer would have to run before it could.
   That is a statement about today's delivery,
-  not about the reading of the
-  2026-11-23 comment in issue 6316,
+  not about the reading of the 2026-11-23 comment in issue 6316,
   which this revision does not treat as the owner's words.
   When a route exists and the installer runs,
   A's delivery is better than B's and Z's (no compile at lint time,
@@ -2057,8 +1995,7 @@ An image to rebuild on every nightly or `cargo-dylint` move,
 and a job that pulls it.
 **Example and its result.**
 None measured.
-The traps a fresh image meets are the components (M2a)
-and a writable temporary directory for the clone:
+The traps a fresh image meets are the components (M2a) and a writable temporary directory for the clone:
 M1's refusal was an existing directory,
 and later containers set `TMPDIR` (design,
 not a measured failing case).
@@ -2127,8 +2064,7 @@ how much of the job's own state has to be right for the finding to appear.
 - **C over H.**
   C's result is one artifact the job runs,
   so the runner's `PATH`,
-  its toolchain and its cache
-  do not decide it.
+  its toolchain and its cache do not decide it.
   H's result is the sum of four steps that must all be right,
   and today none of them is.
   C's costs,
@@ -2173,8 +2109,7 @@ part 5 does not.
   none.
 - **Option J:
   a per-cause severity** (a rule option beside `library`,
-  so a configuration can make a
-  driver-gap skip an `error` and leave a prerequisite skip at `warn`).
+  so a configuration can make a driver-gap skip an `error` and leave a prerequisite skip at `warn`).
   How it works:
   `DriverState::Missing` is already told apart from a package's other skips in `driver_gaps`,
   so the cause is known where the finding is built.
@@ -2196,8 +2131,7 @@ Criterion:
 what a gate can distinguish.
 J lets a gate fail on a driver-gap skip and pass a prerequisite skip.
 Keeping `warn` leaves one severity for every cause,
-so the only gate that acts on a skip is one set below
-`--max-warnings`,
+so the only gate that acts on a skip is one set below `--max-warnings`,
 and it fails the six prerequisite skips of M3 together with the driver gap.
 
 ### Part 2: a marker field
@@ -2205,8 +2139,7 @@ and it fails the six prerequisite skips of M3 together with the driver gap.
 - **None** (the record's shape).
   Result:
   a skip already names a `Cargo.toml` and a finding a `.rs` file,
-  so a consumer that reads file names
-  can tell them apart (source and the measured records of M10 and M15a).
+  so a consumer that reads file names can tell them apart (source and the measured records of M10 and M15a).
 - **Option D2:
   a field such as `"checked": false`.**
   How it works:
@@ -2241,8 +2174,7 @@ as the only way.
   a skip leaves status `0` unless `--max-warnings` is set (M10 arm A).
 - **Option D1,
   keyed by cause**:
-  a status of its own for a run that omitted the rule because its driver
-  was missing,
+  a status of its own for a run that omitted the rule because its driver was missing,
   leaving prerequisite skips at `0`.
   How it works:
   `exit_status` counts a finding's kind;
@@ -2263,8 +2195,7 @@ Criterion:
 the reds a gate gets that are true.
 By cause is red exactly when the rule was omitted for the reason the owner names;
 any skip is also red for six packages whose own prerequisites are missing,
-which is a true skip but not
-the harm the issue is about;
+which is a true skip but not the harm the issue is about;
 none leaves the silent pass the issue records.
 
 ### Part 4: a closing count
@@ -2434,8 +2365,7 @@ both through `cargo-binstall` (`toolchain.plan.jsonc`).
   unchanged.
   `toolchain:update` moves the two rows when it runs,
   and today it runs only when a person does (the timer is disabled);
-  the driver is rebuilt when `cargo-dylint`'s
-  version moves,
+  the driver is rebuilt when `cargo-dylint`'s version moves,
   because Dylint rebuilds a driver whose `-V` reports a version below `cargo-dylint`'s
   (source,
   `dylint/src/driver_builder/mod.rs`).
@@ -2450,8 +2380,7 @@ both through `cargo-binstall` (`toolchain.plan.jsonc`).
   an exact version in the two rows.
   What it changes for good:
   a bump becomes deliberate,
-  so whichever provider is picked rebuilds only when
-  the owner moves the pin.
+  so whichever provider is picked rebuilds only when the owner moves the pin.
   What it gives up:
   the owner's "update EVERYTHING (not just rust) daily" for these two tools,
   and no driver comes with the pin.
@@ -2536,8 +2465,7 @@ The name moves when `toolchain:update` re-resolves the lock and the file is rewr
 The library's compiler is the toolchain the plan installs,
 and every move is a commit in `toolchain.lock.json` that a reader can find.
 It also puts a package-level `rust-toolchain.toml` back,
-where the 2026-10-18 record says the package has
-"no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override".
+where the 2026-10-18 record says the package has "no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override".
 
 **What it gives up.**
 The compiler is as new as the last lock move,
@@ -2718,8 +2646,7 @@ Not buildable as stated:
   the second makes the same skips red.
 - **`MONOCHROMATIC_LINT_CARGO` with the component check.**
   The linter skips that check while the variable is set,
-  so taking the replacement cargo
-  gives up the check rather than satisfying it.
+  so taking the replacement cargo gives up the check rather than satisfying it.
 
 Two combinations whose result is not known:
 
@@ -2830,8 +2757,7 @@ Which to answer first is stated in "Which questions come first".
    which is a defect (issue 6667),
    and the work fixes it without asking;
    the owner is asked only whether a toolchain the library names and the machine lacks
-   reports as a warning-level skip (the record's shape for a missing prerequisite)
-   or as a processing failure,
+   reports as a warning-level skip (the record's shape for a missing prerequisite) or as a processing failure,
    which this proposal recommends.
    The record points to the warning skip for that cause,
    and the processing failure is a departure from it.
@@ -2840,8 +2766,7 @@ Which to answer first is stated in "Which questions come first".
    A yes to the field leaves undecided the field's name.
    A yes to a status leaves undecided the number.
    A yes to a count leaves undecided the line's wording.
-   A yes to either shape leaves undecided which of the `Unknown` branch's other causes
-   keep status `2`.
+   A yes to either shape leaves undecided which of the `Unknown` branch's other causes keep status `2`.
 6. **Should `cargo-dylint` and `dylint-link` stay at `@latest`,
    or be pinned to exact versions (L)?**
    Keeping `@latest` follows the owner's "update EVERYTHING (not just rust) daily"
@@ -2894,8 +2819,7 @@ with the log beside it:
   the same `E0603` and status 2 (M16);
 - rustup's behaviour with a file's components,
   itemised,
-  for an absent toolchain and for a present
-  toolchain missing a component,
+  for an absent toolchain and for a present toolchain missing a component,
   and through the supported step (M14 arms B and C,
   M15b);
 - the silent pass when the toolchain name cannot be read (M14 arm A);
@@ -2950,8 +2874,7 @@ Not known:
   do to this host's installed floating channel,
   which one container arm would close;
 - whether the counts M3 records are distinct positions in `package/git-policy/cli`,
-  which was not checked
-  by a command.
+  which was not checked by a command.
 
 ## What this round did not do
 
@@ -2998,8 +2921,7 @@ and changed text and records.
 
 ## The evidence folder
 
-Every log this file cites is in
-`package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/`:
+Every log this file cites is in `package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/`:
 
 - `machine/machine-state.txt`:
   the host's read-only facts,
@@ -3036,8 +2958,7 @@ Every log this file cites is in
   `m16/`,
   `m17/`,
   each with its `run.txt` and `log/`,
-  and a `README.md` saying which state each arm
-  stands for),
+  and a `README.md` saying which state each arm stands for),
   the `Containerfile` and scripts that made them,
   and the `probes/` this file cites.
 - `scripts/`:
@@ -3046,8 +2967,7 @@ Every log this file cites is in
   and the quotation checker with its list.
 - `upstream/dylint-v6.4.0-excerpts.txt`:
   the upstream lines this file cites,
-  with the tag and the
-  tarball's digest.
+  with the tag and the tarball's digest.
 
 ## What was taken, and what was built, on 2026-11-29
 

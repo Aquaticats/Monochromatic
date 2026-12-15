@@ -965,8 +965,7 @@ and the branch `bdcdbca2d6` records it as such.
 ### F35. A push cut off by a retire is taken up again after about 120 s | SENTENCE
 
 Code:
-a push a service stopped or that failed is retried by the plan in
-`push/push_retry.rs` and `push/push_retry_pauses.rs`,
+a push a service stopped or that failed is retried by the plan in `push/push_retry.rs` and `push/push_retry_pauses.rs`,
 which is why the take-up does not need a person;
 the figure of 120 s is the issue's,
 not re-measured here.

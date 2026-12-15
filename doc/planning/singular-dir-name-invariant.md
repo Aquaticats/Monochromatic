@@ -277,8 +277,7 @@ add forbidden-strings entries for the ten retired category-level identifiers
 `intellij-plugin`,
 `rolldown-plugin`,
 `ownership-marker`,
-`cli-git`)
-rather than one entry per package name.
+`cli-git`) rather than one entry per package name.
 
 ## Risks
 
@@ -312,19 +311,15 @@ rather than one entry per package name.
   exclusions were updated and the corpus bytes restored,
    verified byte-identical.
 - `package-paused/` internals keep their plural dirs:
-   the tree is
-  workspace-inert and frozen;
+   the tree is workspace-inert and frozen;
    only stale renamed-package references were swept.
 - Forbidden-strings entries for retired identifiers were skipped by user decision.
 - The `dev-script-file-enforcer` generated-policy-contracts test failed for a
   preexisting reason unrelated to the renames:
   commit b979593d5 (readonly-rule findings sweep,
-   earlier the same day)
-  removed the lazy-provider mutation contract from canonical policy sources
+   earlier the same day) removed the lazy-provider mutation contract from canonical policy sources
   while the test still asserted it.
   Fixed in f35655481:
-   the dead generator strip is gone and the test now
-  asserts both canonical and generated sources stay contract-free.
+   the dead generator strip is gone and the test now asserts both canonical and generated sources stay contract-free.
 - User-global configs updated:
-  `~/.pi/agent/settings.json` plugin paths and
-  `~/.claude/settings.json` statusline path point at `package/...`.
+  `~/.pi/agent/settings.json` plugin paths and `~/.claude/settings.json` statusline path point at `package/...`.

@@ -2,11 +2,9 @@
 
 ## Purpose and review request
 
-This plan covers the owner-approved remediation of the real-elapsed-time upper bounds
-in the default unit-test suite,
+This plan covers the owner-approved remediation of the real-elapsed-time upper bounds in the default unit-test suite,
 plus the harness robustness fix discovered while investigating them.
-It exists because the owner disagreed with the framing of
-[issue 1762][i1762]
+It exists because the owner disagreed with the framing of [issue 1762][i1762]
 (filed by the automated repository review),
 an investigation confirmed the disagreement,
 and the owner approved a fix scope while pausing implementation pending review.
@@ -20,8 +18,7 @@ and `How to respond` says where to put the verdict.
 Provenance,
 in reading order for background:
 
-- [issue 1762][i1762]
-  and its [correction comment][c1762]:
+- [issue 1762][i1762] and its [correction comment][c1762]:
   the original claim and the corrected record.
 - [doc/handover/wall-clock-bound-unit-tests.md](../handover/wall-clock-bound-unit-tests.md):
   the full investigation record (measurements,
@@ -43,16 +40,14 @@ in reading order for background:
 Issue 1762 claims four default-run unit tests bound real wall-clock elapsed time
 that the parallel `test:unit` runner
 (up to `availableParallelism()` node processes,
-`mise.toml:571`)
-can stretch past,
+`mise.toml:571`) can stretch past,
 and proposes quarantining them as `*.expensive.*` or replacing the bounds.
 
 The investigation corrected the record:
 
 - The inventory is seven real-elapsed upper-bound assertions in five files.
   The issue's line-based probe missed the two tightest:
-  `FAST_FLUSH_MS = 40` at
-  `package/logger/core/src/create-logger.unit.test.ts:811` and `:1076`,
+  `FAST_FLUSH_MS = 40` at `package/logger/core/src/create-logger.unit.test.ts:811` and `:1076`,
   where the assertion spans two lines.
 - The sites are three families,
   not one defect:
@@ -60,13 +55,11 @@ The investigation corrected the record:
     (concurrency,
     cancellation).
     The clock adds flake risk and no proof power.
-  - **Discriminating bounds** encode the property itself as
-    "settles before the known slower alternative would"
+  - **Discriminating bounds** encode the property itself as "settles before the known slower alternative would"
     (return at process exit versus a 60 s stream hold;
     flush immediately versus re-waiting a 60 ms deadline).
     No timing-free formulation proves those.
-  - **A complexity guard** (250 ms ceiling over a 0.03 ms median parse)
-    detects quadratic regressions,
+  - **A complexity guard** (250 ms ceiling over a 0.03 ms median parse) detects quadratic regressions,
     not slow machines.
 - Quarantine is rejected:
   `*.expensive.*` means genuinely expensive tests excluded from default runs
@@ -78,12 +71,9 @@ The investigation corrected the record:
   parse median 0.03 ms and worst 1.42 ms over 25 runs against the 250 ms bound;
   the describe concurrency span 101 ms against its 180 ms bound in seven isolated runs.
   Five contention batches at the runner's full 32-process width
-  (five subject files plus 27 sampled of 1073)
-  through `mise run test:unit` were green.
+  (five subject files plus 27 sampled of 1073) through `mise run test:unit` were green.
 - Observed history exists for the family:
-  [issue 510][i510] records
-  `expected 108.877363 to be below 50`
-  in a two-CPU container for a sibling logger bound,
+  [issue 510][i510] records `expected 108.877363 to be below 50` in a two-CPU container for a sibling logger bound,
   resolved by rewriting that test as a clock-free gated-promise observation
   (`Promise.withResolvers` start flags plus a release gate,
   visible at `create-logger.unit.test.ts:980` in the current tree).
@@ -101,11 +91,9 @@ Two harness facts constrain the design:
   node exits 13 with no `[FAIL]` diagnostic).
   Verified workaround:
   `shouldClearNativeTimers: true`.
-  The window is up to `verifyTimeoutMs` (5000 ms default)
-  and host load widens it.
+  The window is up to `verifyTimeoutMs` (5000 ms default) and host load widens it.
 - Descriptor re-execution:
-  `describe` returns a lazy descriptor that re-runs the suite on every `then`/`await`
-  consumption.
+  `describe` returns a lazy descriptor that re-runs the suite on every `then`/`await` consumption.
   Under a fake clock,
   a second consumption schedules virtual timers nobody ticks (deadlock).
   Rule:
@@ -144,8 +132,7 @@ Not proposed:
 - No upper-bound duration matcher.
   Position from the research:
   every site either has a timing-free observation or is a discriminating bound
-  where plain `expect(elapsed).toBeLessThan(ALTERNATIVE)` with documented slack
-  is the honest encoding;
+  where plain `expect(elapsed).toBeLessThan(ALTERNATIVE)` with documented slack is the honest encoding;
   guidance covers the rest.
   The README's deliberate omission stands.
 
@@ -159,8 +146,7 @@ File:
 disposer clears through the global `clearTimeout`).
 
 Change:
-capture `setTimeout` and `clearTimeout` as a pair from one read of the global scope
-at schedule time,
+capture `setTimeout` and `clearTimeout` as a pair from one read of the global scope at schedule time,
 schedule through the captured `setTimeout`,
 and clear through the captured `clearTimeout`,
 so a global replacement mid-race cannot cross clock domains.
@@ -179,8 +165,7 @@ then the fix lands and the test passes.
 
 Blast radius:
 every `withTimeout` consumer,
-including the harness attempt timeout (`it-attempt.ts:83`)
-and the logger flush deadline.
+including the harness attempt timeout (`it-attempt.ts:83`) and the logger flush deadline.
 Run the `module-async-time` suite,
 the harness suite,
 and the logger suite after the change.
@@ -252,8 +237,7 @@ rewrite the two upper-bound tests to the probe-verified virtual-clock pattern:
   the skill's sequencing rule).
 - Install `sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], ... })`.
   Include `shouldClearNativeTimers: true` only while [#1771][i1771] is unlanded;
-  remove it once item 1 lands (the review questions cover whether to keep it
-  defensively).
+  remove it once item 1 lands (the review questions cover whether to keep it defensively).
 - First flush:
   show it waiting at virtual time zero (unsettled after a microtask-only flush),
   then resolve it by ticking exactly the deadline.
@@ -309,8 +293,7 @@ per the EXT rule,
 fetch the current Node `child_process` documentation at implementation time to confirm
 which fields (`code`,
 `killed`,
-`signal`)
-Node guarantees on an aborted `execFile` rejection,
+`signal`) Node guarantees on an aborted `execFile` rejection,
 and assert only the guaranteed ones.
 
 ### Item 5: mvm derived ceiling with documented discrimination
@@ -354,8 +337,7 @@ roughly 176x worst-case margin;
 a quadratic regression on 4000 prefixes takes seconds and trips the bound reliably).
 No behavior change.
 The optional ratio-scaling rewrite
-(the `deep / shallow` pattern in
-`package/upstream-fork/deepmerge-ts.fuzz/src/scale-complexity.local.unit.test.ts`)
+(the `deep / shallow` pattern in `package/upstream-fork/deepmerge-ts.fuzz/src/scale-complexity.local.unit.test.ts`)
 is explicitly not planned:
 the measured slack already makes the absolute bound robust.
 
@@ -376,8 +358,7 @@ the measured slack already makes the absolute bound robust.
   peak counters,
   gated promises,
   cancellation diagnostics,
-  virtual-clock zero advance)
-  from discriminating bounds
+  virtual-clock zero advance) from discriminating bounds
   (keep;
   derive the ceiling from the slower alternative's constant;
   document the slack),
@@ -387,8 +368,7 @@ the measured slack already makes the absolute bound robust.
   (every consumption re-runs;
   existing self-test output shows duplicated `[FAIL]` lines from double consumption).
 - `.agents/skills/testing-practices/SKILL.md`:
-  mirror the fake-timer constraints and the upper-bound guidance in the skill's
-  async/sinon sections.
+  mirror the fake-timer constraints and the upper-bound guidance in the skill's async/sinon sections.
   Check `file-enforcer.config.ts` for management status before editing.
 - `doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`:
   after [#1771][i1771] lands,
@@ -426,30 +406,25 @@ one commit per work item with scoped pathspecs;
     the file's real runtime drops (probe reference:
     16 ms for the pattern).
 4.  Contention rerun:
-    five batches at the runner's full width through `mise run test:unit`
-    with the five subject files included,
+    five batches at the runner's full width through `mise run test:unit` with the five subject files included,
     all green.
 5.  Full default suite once:
     `mise run test:unit`.
 6.  Docs:
-    `mise run format:monochromatic-lint -- <paths>` and a rendered check of every
-    touched markdown file.
+    `mise run format:monochromatic-lint -- <paths>` and a rendered check of every touched markdown file.
 
 ## Questions for the reviewer
 
 1.  Item 1 layer:
     fix domain pairing inside `withTimeout`
-    (all consumers benefit)
-    or at the harness `withHostTimeout` boundary
+    (all consumers benefit) or at the harness `withHostTimeout` boundary
     (smaller blast radius)?
     The plan proposes `withTimeout`.
 2.  Item 2:
-    is the peak-counter proof with a shortened delay (20 ms sketch value)
-    the right landed form,
+    is the peak-counter proof with a shortened delay (20 ms sketch value) the right landed form,
     or should the fake-clock single-tick proof
     (appendix pattern,
-    deterministic and five times faster in real time)
-    land instead as the recipe demonstration?
+    deterministic and five times faster in real time) land instead as the recipe demonstration?
 3.  Item 3 scope:
     migrate only the two upper-bound tests,
     or the file's whole deadline family to the virtual clock?
@@ -477,8 +452,7 @@ one commit per work item with scoped pathspecs;
 
 ## How to respond
 
-Write the review as a comment on [issue 1762][i1762]
-(or per-item comments on [issue 1771][i1771] for item 1),
+Write the review as a comment on [issue 1762][i1762] (or per-item comments on [issue 1771][i1771] for item 1),
 answering the numbered questions and flagging anything the plan gets wrong.
 The owner reads the review,
 then lifts or extends the implementation pause.

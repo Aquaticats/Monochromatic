@@ -46,15 +46,11 @@ mongodb://alice:pw@" + mongoHost
 A complete-URI rule can miss both even though the credential has leaked.
 
 (Editorial reshape of the quoted answer:
-the examples originally carried a
-realistic-length password,
-which made this document itself match the live
-rule;
+the examples originally carried a realistic-length password,
+which made this document itself match the live rule;
 the two-byte `pw` sits below the rule's three-byte password minimum,
-so
-the repository's own scan stays clean.
-Mentally restore a longer password to
-see the shapes the rule catches.)
+so the repository's own scan stays clean.
+Mentally restore a longer password to see the shapes the rule catches.)
 
 ### 2. D: require only a plausible literal host introducer
 

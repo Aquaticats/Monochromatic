@@ -41,8 +41,7 @@ That pass is not an independent review:
 it is a second reader of the same vendor.
 It found no High item,
 five Medium items before the owner was asked (its list one) and eighteen after (its list two),
-and every one of the twenty-three is answered in
-"What this revision does,
+and every one of the twenty-three is answered in "What this revision does,
 and the sixth read's findings it folds".
 
 Every claim about a program this repository does not own is read from that program's source.
@@ -51,10 +50,8 @@ this round's tip of `main`,
 which this round merged as `8e9e3ce7c6`;
 that is this round's base,
 and every line this document prints or pins is that commit's file with this design's change in it.
-A commit that touches `main.rs` or `root_mode_names.rs` before this design lands changes the pin in the
-same commit,
-which is the maintenance cost the pin's own measurement states in
-"The guard shape:
+A commit that touches `main.rs` or `root_mode_names.rs` before this design lands changes the pin in the same commit,
+which is the maintenance cost the pin's own measurement states in "The guard shape:
 two files pinned whole,
 and lists where a pin cannot reach".
 A citation given at another commit says which,
@@ -153,19 +150,16 @@ measured rather than estimated:
 
 - every honest edit to `main.rs` or to `root_mode_names.rs` edits the pin in the same commit.
   `main.rs` is 27 non-blank code lines at this base and 47 under this design,
-  and the repository's history holds ten commits that touch it in the 41 days from
-  2026-10-05 to 2026-11-15,
+  and the repository's history holds ten commits that touch it in the 41 days from 2026-10-05 to 2026-11-15,
   the file's creation commit among them,
   seven of them in the 30 days before this round
   (run keep/pin-cost-seventh.log).
   So the pin costs one or two re-pins a week at this repository's pace,
   and the re-pin is one line or a few in a sidecar guard file;
-- a person who pastes the guard's printed "actual text" without reading turns the pin into a
-  rubber stamp,
+- a person who pastes the guard's printed "actual text" without reading turns the pin into a rubber stamp,
   and no shape prevents that:
   a list has the same failure with less evidence.
-  What the pin buys is that the same commit shows the changed code line and the changed pin line
-  beside it,
+  What the pin buys is that the same commit shows the changed code line and the changed pin line beside it,
   so a reviewer reads the one decision the edit makes.
   The guard prints the first differing line with both texts and the line count,
   so the update is mechanical and the diff is legible;
@@ -198,8 +192,7 @@ because the sixth read found a way past each and no repair of them could be show
   with each reason's prose skipped,
   so neither a split attribute nor a macro-built lint path can step around it.
 
-Both repairs are argued from what they catch and what they cost in
-"The sixth read's list two",
+Both repairs are argued from what they catch and what they cost in "The sixth read's list two",
 and both are replayed against the read's own variants in that list's A1 to A3.
 
 ### The answers, written in
@@ -280,8 +273,7 @@ and each of the five is folded here so the record of why stands corrected.
   and it is the only pair reason the answer's ranking was missing.
 - B2,
   the modes' usage printed E's token and D's token in one block,
-  because the sixth revision printed the recommended token while the sentence under it described
-  the other option.
+  because the sixth revision printed the recommended token while the sentence under it described the other option.
   The usage printed in choice 2 now carries E's token alone,
   and D's is stated only in the reason E ranks above it.
 - B3,
@@ -304,8 +296,7 @@ and each of the five is folded here so the record of why stands corrected.
   choice 5's separability statement was true and incomplete.
   Under C the line prints choice 2's word,
   and the design now says so where the coupling is built:
-  the version line and the refusal prefix are `format!`s over `COMMAND_WORD.current` and
-  `ROOT_GROUP_WORD`,
+  the version line and the refusal prefix are `format!`s over `COMMAND_WORD.current` and `ROOT_GROUP_WORD`,
   the two constants the guards already pin,
   so a change to choice 2's word moves them together and no check reads a second copy.
 
@@ -361,28 +352,23 @@ it takes the lexer out of every guard this design prints.
   which is what a pin of a module's constants needs;
 - the crate's own masker,
   `read_the_code_of` at `blocking_code_off_the_runtime_tests.rs:226`,
-  stays where it is with the two scans that already
-  read through it,
+  stays where it is with the two scans that already read through it,
   and this design adds no user of it.
 
 The sixth revision's printed `Reading` state machine goes entirely,
 so the design prints no lexer at all,
-and the class the read's three variants opened is closed by construction rather than by three more
-cases.
+and the class the read's three variants opened is closed by construction rather than by three more cases.
 What the honest editor pays is the two doc lines `main.rs` holds,
-which the scan now reports as
-findings a row must declare.
+which the scan now reports as findings a row must declare.
 
 #### A2. The lint pin held attribute lines, not the scopes they excuse
 
 The read showed three ways past the sixth revision's lint-attribute pin:
 an `#[allow(clippy` and a `::disallowed_methods)]` on two lines,
-which the per-line squeeze could
-not join;
+which the per-line squeeze could not join;
 an allow whose lint path a macro builds,
 which no line spells;
-and a read inserted under
-one of three function-wide allows that already stand in release code,
+and a read inserted under one of three function-wide allows that already stand in release code,
 which the pin cannot see because no attribute line changed.
 
 Three repairs,
@@ -413,8 +399,7 @@ each chosen by what it catches and what it costs:
   so skipping it means a reason's wording never re-pins,
   while a lint's name,
   a cfg predicate or an attribute's shape does.
-  Release code holds thirty-four anchors today and the design's own `main.rs` adds the
-  thirty-fifth (measured:
+  Release code holds thirty-four anchors today and the design's own `main.rs` adds the thirty-fifth (measured:
   run keep/guard-repairs-seventh.log).
   The thirteen `#![cfg(unix)]` rows the sixth revision pinned are not lint levels and leave the set;
   what arrives instead is every lint-level attribute the tree holds;
@@ -423,8 +408,7 @@ each chosen by what it catches and what it costs:
   `staging_claim.rs:116`,
   `staged_folder_record.rs:139`).
   Measured:
-  a statement-level `#[allow(clippy::disallowed_methods)]` excuses that statement and
-  nothing above or below it,
+  a statement-level `#[allow(clippy::disallowed_methods)]` excuses that statement and nothing above or below it,
   so a read inserted at the top of the function fails the typed ban
   (run `keep/statement-allow-scope-seventh.log`);
   the narrowing is compile-safe because `serde_json::json!`'s expansion is still inside the allow
@@ -477,8 +461,7 @@ Two repairs:
   to be the reviewed one,
   and every `path = "..."` value in `clippy.toml`,
   in file order,
-  to be the
-  reviewed set of nine.
+  to be the reviewed set of nine.
   `disallowed_methods` at any other level,
   a removed row and a retargeted row all fail;
   a reason's prose does not,
@@ -486,8 +469,7 @@ Two repairs:
 
 What the honest editor pays:
 adding a lint-level attribute,
-a lint level or a disallowed call
-re-pins,
+a lint level or a disallowed call re-pins,
 and editing a reason does not.
 That is the same cost the two file pins already charge,
 for the same reason.
@@ -495,8 +477,7 @@ for the same reason.
 #### A4. `dataset-not-mountable` gave the wrong reason, and two of upstream's refusals were missing
 
 The sixth revision said `canmount=off`,
-`zoned=on` and `redacted` are "the three `zfs mount` answers
-by returning success and mounting nothing",
+`zoned=on` and `redacted` are "the three `zfs mount` answers by returning success and mounting nothing",
 and rested the refusal on libzfs's `zfs_mount()`.
 That is true of libzfs,
 whose `zfs_is_mountable` answers false and whose caller returns 0
@@ -517,20 +498,17 @@ mounting nothing is the failure the refusal replaces.
 Two refusals were missing beside them,
 and both are added:
 
-- an inconsistent dataset that holds a receive resume token is refused by the same function at
-  `:7313`,
+- an inconsistent dataset that holds a receive resume token is refused by the same function at `:7313`,
   so `dataset-not-mountable` names it and says the receive can be resumed with `zfs send -t`;
 - a pool imported read-only forces every mount read-only
   (upstream `libzfs_mount.c:428`),
-  so the mode reads the pool's `readonly` property and passes `MOUNT_ATTR_RDONLY` with the
-  attributes when it is on,
+  so the mode reads the pool's `readonly` property and passes `MOUNT_ATTR_RDONLY` with the attributes when it is on,
   rather than mounting read-write under a read-only pool.
 
 `redacted`'s wording changes with it:
 the property is a count,
 not a switch,
-so the refusal says "is not 0"
-(this host's dataset answers `0`,
+so the refusal says "is not 0" (this host's dataset answers `0`,
 run keep/host-facts-seventh.log).
 
 #### A5. The order of `mount-path-descendant`'s proofs made one refusal unreachable and stacked a mount
@@ -539,8 +517,7 @@ Two defects,
 both in the order the section states:
 
 - the sixth revision's step 2 asked for "the recorded path is a mount point,
-  and the dataset mounted
-  there is the record's dataset" before step 3 asked whether the checkout is mounted at all.
+  and the dataset mounted there is the record's dataset" before step 3 asked whether the checkout is mounted at all.
   A delayed checkout mount therefore refused `checkout-record-no-longer-matches`,
   the refusal choice 9 steers to `--replace`,
   and `checkout-not-mounted`,
@@ -559,15 +536,12 @@ both in the order the section states:
   with `dataset-already-mounted-elsewhere` beside it,
   so an `ExecStart=` re-run writes nothing.
 
-What it does to the one nested dataset at this host's boot is unchanged in outcome and now right in
-order:
+What it does to the one nested dataset at this host's boot is unchanged in outcome and now right in order:
 with `canmount=noauto` and the record written,
 the record agrees by name,
-the mount table shows the
-checkout mounted at its recorded path,
+the mount table shows the checkout mounted at its recorded path,
 the dataset's properties pass,
-the kernel does not show the
-dataset mounted,
+the kernel does not show the dataset mounted,
 the walk opens the mountpoint beneath the checkout's mount,
 and the mode mounts it with `noatime` and the five default pairs.
 Every property this rests on was re-read this round
@@ -576,16 +550,14 @@ Every property this rests on was re-read this round
 #### A6 to A18: the change list, the citations and the counts
 
 - A6.
-  The change list kept the family name under choice 5's option A in two places while the design
-  recommended C.
+  The change list kept the family name under choice 5's option A in two places while the design recommended C.
   Both are now written for C:
   `PROGRAM_NAME` goes,
   the version line and every refusal are the words,
   and the `kept` list says what the modes keep instead of the name.
 - A7.
   Ten `(run keep/<earlier log>)` labels named earlier rounds' logs,
-  three of them inside
-  owner-facing blocks.
+  three of them inside owner-facing blocks.
   Each now reads `(replay …)`,
   and this round's own logs are the ones the appendix names.
 - A8.
@@ -595,8 +567,7 @@ Every property this rests on was re-read this round
   `:371`,
   `:372` at this base),
   `plan:2599` is `:2598`,
-  the `clone_slot_walk.rs:38` citation was a doc line
-  about a constant and now names the walk's own `use` at `:30`,
+  the `clone_slot_walk.rs:38` citation was a doc line about a constant and now names the walk's own `use` at `:30`,
   and the appendix put the two kept
   upstream libzfs files in the fifth read's folder when they are in the fourth read's `keep/`.
   Each is corrected where it stands.
@@ -611,16 +582,13 @@ Every property this rests on was re-read this round
   the list of sites that only lose an array entry;
   and `release_sources_in`,
   which exists privately in two test files,
-  is the copy in
-  `no_self_invocation_tests.rs:52` that moves.
+  is the copy in `no_self_invocation_tests.rs:52` that moves.
 - A11.
   Choice 9's prose listed "the record still agrees with the kernel's dataset properties" among the
   proofs every option runs before it writes,
-  omitted E from the options that change the setup's
-  line,
+  omitted E from the options that change the setup's line,
   said the boot refusal prints the record's GUID alone,
-  and counted two options leaving a
-  named command where the order section counted three.
+  and counted two options leaving a named command where the order section counted three.
   All four now say one thing:
   a replace runs because the record differs in the one field the flag may replace,
   E is one of the options that changes that line,
@@ -637,8 +605,7 @@ Every property this rests on was re-read this round
   The mount-relevant property list was called fifteen and the log held fourteen.
   This round's log holds eighteen,
   because `redacted`,
-  `inconsistent` and `receive_resume_token`
-  joined the list,
+  `inconsistent` and `receive_resume_token` joined the list,
   and the text counts eighteen.
 - A14.
   `root_mode_name_tests.rs` imported the Linux-only handler module for one constant,
@@ -647,8 +614,7 @@ Every property this rests on was re-read this round
   The assertion now reads the constant's text out of `handler_install_paths.rs`,
   which is portable and keeps the tie between the installed name and the start name.
 - A15.
-  The residual list of ways to read a start name gains an `.init_array` constructor that receives
-  `argv`,
+  The residual list of ways to read a start name gains an `.init_array` constructor that receives `argv`,
   which the read measured returning the name with no needle hit
   (replay the read's `keep/init-array-constructor-reads-the-start-name.log`).
 - A16.
@@ -696,8 +662,7 @@ and its "What follows" is the requirement this design starts from
   `shutdown-unmount`,
   `start-probe`,
   `adopt-worktree-parent`
-  and the no-argument sweep the ZED hook makes)
-  become modes of `monochromatic-git-policy-cli`;
+  and the no-argument sweep the ZED hook makes) become modes of `monochromatic-git-policy-cli`;
 - step 5's release changes are undone
   (the second `[[bin]]`,
   the release table rows,
@@ -745,8 +710,7 @@ And ZED hands a zedlet no arguments at all.
 `package/git-policy/cli/src/native/main.rs` is the wrapper's entry.
 It collects the arguments once,
 skipping the program name (`main.rs:52`),
-answers the service mode when the leading words are
-`monochromatic-git-policy-cli service run` (`main.rs:56`,
+answers the service mode when the leading words are `monochromatic-git-policy-cli service run` (`main.rs:56`,
 `invocation::service_main::is_service_start`),
 installs the payload-free panic hook,
 collects the environment,
@@ -825,8 +789,7 @@ and `src/native/source_guard/release_bins_tests.rs:31`.
 and `toolchain.lock.json` is written from the plan:
 `mpm-shadow`'s update keeps every other row as it is and gives it "the plan's current bins",
 so a changed plan row moves the lock row through the tool,
-offline (`toolchain:lock:check` runs
-`install --lockfile-only --frozen-lockfile`).
+offline (`toolchain:lock:check` runs `install --lockfile-only --frozen-lockfile`).
 The crate's `pinFiles` row holds only the fuzz crate,
 so the decision's "pinFiles row" has nothing left to undo
 (source package/crate-release/cli/releasable-crates.json:29).
@@ -837,8 +800,7 @@ and `:458` refuses unless its `--version` line names the release.
 `bin/stand-in-install-programs-for-tests.ts:169` to `:186` writes the stand-in handler those tests install,
 and `:335` lists it beside the stand-in wrapper.
 
-Six Rust test files start the second program by
-`env!("CARGO_BIN_EXE_mount-git-worktree-clone-datasets")`,
+Six Rust test files start the second program by `env!("CARGO_BIN_EXE_mount-git-worktree-clone-datasets")`,
 at ten sites:
 
 - `binary/binary_mount_git_worktree_clone_datasets_tests.rs:106`;
@@ -858,8 +820,7 @@ and its guest commands run `${HANDLER} start-probe`;
 ### The ZFS code already in the wrapper, and the gate it runs
 
 The wrapper already carries the ZFS code.
-`Cargo.toml` depends on
-`monochromatic-zfs-request-to-openzfs-kernel-device` for the typed `/dev/zfs` requests,
+`Cargo.toml` depends on `monochromatic-zfs-request-to-openzfs-kernel-device` for the typed `/dev/zfs` requests,
 and the wrapper runs the same compatibility gate before its first request,
 which plan step 7 added:
 `worktree_clone_add_route/add_zfs.rs:69` calls `LiveGate.verdict()` inside `OpenedDevice::open()`,
@@ -875,8 +836,7 @@ which is why that review found no gate and why its `rg` was right for its commit
 So a root mode inside the wrapper adds no dependency and no library:
 the decision's "links no OpenZFS library and starts where OpenZFS is absent" check stays as it is,
 and `worktree_clone_mount_handler` is already `#[cfg(target_os = "linux")]`
-(source package/git-policy/cli/src/native/lib.rs:476 and
-:477,
+(source package/git-policy/cli/src/native/lib.rs:476 and :477,
 whose paragraph is `:462` to `:475`;
 the fourth revision cited `:429`,
 which is another module's `#[cfg]` line at this base).
@@ -901,8 +861,7 @@ and the answer changes all three for exactly one name:
   `file_name`,
   `hook_dispatch` and `hook_entry` in `main.rs`,
   requires `args_os()` exactly once (`:80`),
-  requires `args_os().skip(1)` (`:81`)
-  and requires `entry::run_process(`.
+  requires `args_os().skip(1)` (`:81`) and requires `entry::run_process(`.
 - `src/native/source_guard/no_self_invocation_rules_tests.rs:26`,
   the `argv0-dispatch` scan rule,
   whose needles are `args_os().next()`,
@@ -912,8 +871,7 @@ and the answer changes all three for exactly one name:
   (`:29`).
 
 Beside them,
-`src/native/main.rs:53` explains the service mode as chosen
-"never by the name this program was started as",
+`src/native/main.rs:53` explains the service mode as chosen "never by the name this program was started as",
 and `binary/binary_external_hook_tests.rs:174` proves that a start under each Git hook event's name behaves as `git`.
 Both stay true for every name but the one,
 which is what the guard change has to express.
@@ -964,8 +922,7 @@ So the change needs one line in each of those two constants,
 and the tests that assert them
 (`invocation/management_arguments_tests.rs`,
 and `invocation/entry_command_word_tests.rs:108` and `:113`,
-which compare the usage line)
-move with it.
+which compare the usage line) move with it.
 Without that line the words work and nothing teaches them.
 
 ## What a launcher hands a start
@@ -1106,8 +1063,7 @@ Measured on this kernel with `keep/exec_empty_argv.c` and `keep/argv_view.c`
 whose `argv_view` run reports argc 1 and an empty `argv[0]` for both vectors).
 The dispatch probe's own case 35 is no evidence for this:
 it takes the start name as its own second argument,
-so with an empty vector the name under test is absent and it decides the wrapper for lack of a
-name,
+so with an empty vector the name under test is absent and it decides the wrapper for lack of a name,
 and a debug build of it panics on `collected.len() - 2`.
 What the compiled module decides on both vectors is `keep/names-starts-fourth.log`'s,
 printed by the start itself,
@@ -1283,8 +1239,7 @@ B refuses every word under the installed name,
 `--help` and `--version` included,
 which is the answer's literal minimum.
 A answers those two words there,
-so the release smoke's first arm and a person's check of the installed bytes are one command with no
-words in them,
+so the release smoke's first arm and a person's check of the installed bytes are one command with no words in them,
 and the dispatch is proved positive before any sweep runs.
 B proves the same dispatch with a refusal,
 which answers `EXIT_REFUSED` where Git would print its version and exit 0,
@@ -1300,8 +1255,7 @@ where the name wins and the words pair is dropped under it,
 so `boot-reconcile` alone at that path starts a mode.
 That accepts a third spelling the answer never names,
 it makes the words stop being what selects a mode under the recommended layout,
-and it is the only one of the three that starts a mode for a bare word under a stray copy of the
-zedlet's name.
+and it is the only one of the three that starts a mode for a bare word under a stray copy of the zedlet's name.
 B refuses every one of those.
 
 ### What the answer costs, and what it does not decide
@@ -1636,8 +1590,7 @@ The answer's two clauses are kept apart in the design like this:
   and `--help` and `--version`,
   and turns every other word at that path into a refusal.
 
-So under the layout choice 3's answer fixes
-both spellings reach the modes,
+So under the layout choice 3's answer fixes both spellings reach the modes,
 and the words remain what selects a mode:
 a unit line works whether the file it starts is the installed name or another,
 and the same unit line works against a stray copy.
@@ -1663,14 +1616,12 @@ and the shape is the fifth revision's:
   (this revision's answer to the sixth read's A3);
 - a fifth guard reads the typed ban's own configuration,
   because a level set to `allow`,
-  a removed row or a retargeted row silences every call the ban
-  names without changing a line of source
+  a removed row or a retargeted row silences every call the ban names without changing a line of source
   (this revision's answer to the same finding).
 
 #### The hook guard on `main.rs`
 
-`main_does_not_dispatch_on_its_start_name` becomes
-`main_is_the_reviewed_handful_of_statements`,
+`main_does_not_dispatch_on_its_start_name` becomes `main_is_the_reviewed_handful_of_statements`,
 and its body is this,
 whole,
 with the file's code text pinned in one constant:
@@ -1778,8 +1729,7 @@ so the person who re-pins reads the difference line by line.
 #### The `[[bin]]` `path` the release builds
 
 The manifest names the file each `[[bin]]` compiles,
-and `release_bins_tests.rs` read only the
-names,
+and `release_bins_tests.rs` read only the names,
 so a `path` that moved left the entry pin reading a file the release does not build.
 The reader and the assertion are these:
 
@@ -1829,12 +1779,10 @@ fn the_wrappers_bin_compiles_the_pinned_main() {
 
 The sixth revision had one hand-written lexer,
 `code_lines`,
-that cut comments and could not tell a
-literal from code.
+that cut comments and could not tell a literal from code.
 The sixth read walked past it in three ways,
 and the lesson is not that the lexer needed three more cases:
-a reader that can disagree with rustc anywhere hides every line after the disagreement from every
-rule that trusts it.
+a reader that can disagree with rustc anywhere hides every line after the disagreement from every rule that trusts it.
 So this revision prints no lexer at all.
 The three readings a guard needs are these,
 and two of them need nothing more than a line and a squeeze:
@@ -2017,8 +1965,7 @@ Allowed {
 ```
 
 (the `samples` array at `no_self_invocation_tests.rs:191` is `[(&str, &str); 6]`,
-so it is written with a `7` and gains
-`("argv-vector-read", "use std::env::args_os as the_vector;")`,
+so it is written with a `7` and gains `("argv-vector-read", "use std::env::args_os as the_vector;")`,
 which `:208`'s length assertion then carries).
 
 What the raw reading costs,
@@ -2027,8 +1974,7 @@ measured over the release tree
 
 - four lines hold a needle where nothing is cut:
   `main.rs:52` and `mount_git_worktree_clone_datasets/main.rs:49`,
-  the two collections this design
-  replaces with one,
+  the two collections this design replaces with one,
   and the two doc lines above them that name `args_os`;
 - after this design lands the second program is gone and the one collection is allowed,
   so the release tree's findings are the two doc lines of `main.rs`,
@@ -2041,27 +1987,22 @@ Why these needles and not a broad `/proc/self/`:
 - measured over the release tree in keep/scan-needles-fifth.log,
   `/proc/self/` stands in 46 code lines of 27 files,
   `/proc/self/cmdline` in none,
-  `/proc/self/comm` in none and
-  `/proc/thread-self/` in none;
+  `/proc/self/comm` in none and `/proc/thread-self/` in none;
 - `env::args` catches an alias import,
   `use std::env::args as the_vector;`,
   which neither `::args(` nor `.args()` names,
   and it costs no row beyond the one the design writes;
 - `args_os` stands in the two collection lines,
-  `::args(` in none and
-  `.args()` in none,
-  and the last of those is what catches `std::env::args()` and `env::args()` written without an
-  import;
+  `::args(` in none and `.args()` in none,
+  and the last of those is what catches `std::env::args()` and `env::args()` written without an import;
 - so the needles name the argument vector and the name's own files without failing today's tree
   on anything but `main.rs`'s own two lines;
 - the four spellings that release code does read today stay legal:
   `/proc/self/stat`,
   `/proc/self/status`,
-  `/proc/self/task/<tid>/stat` and
-  `/proc/<pid>/comm`;
+  `/proc/self/task/<tid>/stat` and `/proc/<pid>/comm`;
 - `/proc/self/stat` and `/proc/self/status` do carry the process name,
-  in the second field and the
-  `Name:` line,
+  in the second field and the `Name:` line,
   and release code reads both for other fields,
   while `/proc/self/statm` does not carry it
   (replay the fifth read's `keep/cmdline-needle-reach-over-the-release-tree.log`).
@@ -2073,8 +2014,7 @@ through `/proc/<own pid>/cmdline` and `/proc/self/task/<tid>/comm`,
 through glibc's `program_invocation_name` and `program_invocation_short_name`,
 through `getauxval(AT_EXECFN)`,
 and through an `.init_array` constructor,
-which receives `argv` before `main` runs and names no
-needle in its text
+which receives `argv` before `main` runs and names no needle in its text
 (replay the fifth read's `keep/other-ways-to-read-the-start-name-no-guard-names.log` and its
 `keep/init-array-constructor-reads-the-start-name.log`,
 which measured each of those returning the name a start was given).
@@ -2089,8 +2029,7 @@ and every other file that reads the name is a review,
 not a scan.
 
 A call split across a line break is not caught by the scan,
-and that is stated here rather than
-implied:
+and that is stated here rather than implied:
 the scan reads one line at a time,
 and the typed ban,
 which resolves the call rather than its text,
@@ -2126,8 +2065,7 @@ It compares anchors rather than lines:
 an anchor is the squeezed text from `#[` through the attribute's closing `]`,
 with each `reason = …` meta item left out.
 
-`release_sources_in` moves to `source_guard/mod.rs` as `pub(super)` so every guard classifies the
-tree the same way,
+`release_sources_in` moves to `source_guard/mod.rs` as `pub(super)` so every guard classifies the tree the same way,
 and the pin reads each file's text as it is written,
 through nothing at all:
 
@@ -2517,8 +2455,7 @@ and the installed ZED path's file name is the pinned start name
 run keep/guard-repairs-seventh.log,
 where `wv1`'s `#[cfg_attr(all(), path = "elsewhere.rs")]`,
 `wv2`'s `#[ path = "elsewhere.rs" ]`,
-`wv3`'s `# [path = "elsewhere.rs"]` and `wv5`'s `#[path]` on the
-folder in `lib.rs` each fail on the run they produce,
+`wv3`'s `# [path = "elsewhere.rs"]` and `wv5`'s `#[path]` on the folder in `lib.rs` each fail on the run they produce,
 and `wv4`,
 which declares a second module under another name,
 passes because it redirects nothing).
@@ -2543,11 +2480,9 @@ which the crate's other `current_exe` allows are the precedent for:
 - `src/native/push/child_watch_tests.rs:1000`;
 - `src/native/landing/service_durable_tests.rs:241`.
 
-Three allows that already stand in release code are narrowed from their function to the one
-statement each excuses:
+Three allows that already stand in release code are narrowed from their function to the one statement each excuses:
 `worktree_clone_unmount/user_cache_pin.rs:162`,
-`staging_claim.rs:116` and
-`staged_folder_record.rs:139` each carry
+`staging_claim.rs:116` and `staged_folder_record.rs:139` each carry
 `#[allow(clippy::disallowed_methods)]` on an `encode` method whose `serde_json::json!` expansion is
 what the ban fires on.
 The attribute moves to the `let object` statement the macro builds,
@@ -2625,8 +2560,7 @@ and what it costs:
 - a reason's prose is free,
   because only the paths are compared;
 - an honest edit that adds a lint level or a disallowed call re-pins,
-  which is the same cost the two
-  file pins already charge and for the same reason:
+  which is the same cost the two file pins already charge and for the same reason:
   each of those lines decides what the build refuses,
   so it is a decision a reviewer reads.
 
@@ -2766,16 +2700,14 @@ line by line:
   and the read's three stripper variants and two allow variants all report now,
   which is the whole of A1's and A2's first two holes;
 - the release tree holds four findings,
-  which are the two collections and the two doc lines above
-  them,
+  which are the two collections and the two doc lines above them,
   and the one `ALLOWED` row declares `main.rs`'s;
 - the witness test passes.
 
 `SPEC.md:19873` becomes
 (it was `:19715` at the sixth revision's base,
 `:19705` at the fifth's,
-`:19588` at `45ac28ae47` and
-`:19261` at `f3d81e0910`):
+`:19588` at `45ac28ae47` and `:19261` at `f3d81e0910`):
 
 > Git never starts the wrapper for a hook:
 > the wrapper writes no hook entry,
@@ -2913,8 +2845,7 @@ and this is the delivery that separates them (design).
 D over B:
 both are about mounts,
 and D's noun is this route's own,
-already carried by its unit (`reconcile-git-worktree-clone-mounts.service`) and its configuration
-file,
+already carried by its unit (`reconcile-git-worktree-clone-mounts.service`) and its configuration file,
 where B claims a word any later mount-shaped family would want,
 while B's shortness is paid for by a name that will collide.
 
@@ -2926,8 +2857,7 @@ so `git monochromatic-git-policy-cli root …` invites a wrong guess about what 
 
 ### What the answer costs, and where it is written
 
-The cost is the eight characters on every unit line and the pairing of the route's name with the
-privilege's.
+The cost is the eight characters on every unit line and the pairing of the route's name with the privilege's.
 What it buys is one word for seven modes,
 which is the property `service` already teaches.
 
@@ -2978,8 +2908,7 @@ So the layout is one file and one link:
 
 and what each start at that path does,
 with today's wrapper bytes as the installed file for the "today" lines
-(run keep/today-installed-name.log)
-and choice 1's rule for the "after" lines
+(run keep/today-installed-name.log) and choice 1's rule for the "after" lines
 (replay keep/names-starts-fourth.log):
 
 ```text
@@ -3016,8 +2945,7 @@ while B's file is the wrapper for a bare word and for no argument at all,
 and step 19's earlier line as the plan carries it is exactly a bare word at such a path.
 The confusion A costs is a `history_event-` name in `/usr/libexec`,
 a name a reader has to be told about once,
-and the unit and adoption lines are generated from the constants and printed with their values
-anyway.
+and the unit and adoption lines are generated from the constants and printed with their values anyway.
 
 B over C:
 both fail open for a bare word at their own path,
@@ -3342,8 +3270,7 @@ where the built handler answers its own line with that version).
 
 `PROGRAM_NAME` (`handler_install_paths.rs:28`) goes with the family name.
 The line and the refusal prefix are built from the two constants the guards already pin,
-`COMMAND_WORD.current` (`foundation/wrapper_names_old_and_new.rs`)
-and `ROOT_GROUP_WORD` (`root_mode_names.rs`):
+`COMMAND_WORD.current` (`foundation/wrapper_names_old_and_new.rs`) and `ROOT_GROUP_WORD` (`root_mode_names.rs`):
 
 ```rust
 // package/git-policy/cli/src/native/worktree_clone_mount_handler/handler_install_paths.rs
@@ -3364,8 +3291,7 @@ pub fn version_line() -> String {
 }
 ```
 
-and every refusal that used to say the family name says
-`format!("{}: {sentence}", root_modes_name())`,
+and every refusal that used to say the family name says `format!("{}: {sentence}", root_modes_name())`,
 which is where the colon comes from:
 the prefix is the name,
 and the sentence after it no longer repeats it.
@@ -3379,8 +3305,7 @@ each is unique against the wrapper's banner
 (`monochromatic-git-policy-cli 0.6.1-alpha.45, shadowing git at ...`),
 because each continues with something the banner does not have,
 and each lets `native:install`,
-the release smoke and `doctor` tell "this build answers the root
-modes" from "this is the wrapper".
+the release smoke and `doctor` tell "this build answers the root modes" from "this is the wrapper".
 C delivers two things A cannot:
 
 - an opening spelling a person can type.
@@ -3403,8 +3328,7 @@ never fidelity to incumbents" (`AGENTS.md`).
 What remains is the first,
 and it is a cost of a rename that choice 2 already decides once,
 paid by one line in each of three checks that the change list rewrites under either option.
-C's own cost is the longer opening in every refusal (two words and a space more than a
-33-character name),
+C's own cost is the longer opening in every refusal (two words and a space more than a 33-character name),
 which the design already requires to carry the words and the path.
 
 A over B:
@@ -3436,8 +3360,7 @@ What moves with C:
 - `handler_mode_arguments_tests.rs:128`,
   whose version assertion becomes `version_line()`'s own line;
 - `bin/native-install-steps.ts:104` (`handlerProgram` becomes the words),
-  `bin/native-install.ts:448` and `:458` (the check runs the words and compares
-  `rootModesVersionLine`),
+  `bin/native-install.ts:448` and `:458` (the check runs the words and compares `rootModesVersionLine`),
   `bin/stand-in-install-programs-for-tests.ts:169` to `:186` and `:335` (the stand-in answers the
   words and loses its handler),
   and `bin/native-install.unit.test.ts:417`;
@@ -3518,8 +3441,7 @@ while adding an account-writable file that a `sudo` that keeps `PATH` can execut
 that is one more path to an escalation this design does not need.
 B would also need the toolchain's plan to express a second post-install link,
 because `mpm-shadow`'s `postinstall.link` takes one source,
-one name and one directory for each
-tool,
+one name and one directory for each tool,
 which is a cost to state and not the reason the ranking puts B second.
 
 ### What the answer costs, and where it is written
@@ -3566,8 +3488,7 @@ The four this choice is about:
 - `CLI_GIT_TEST_ONLY_START_PROBE`,
   which can disable the probe or make it hold a step;
 - `CLI_GIT_TEST_ONLY_START_PROBE_KEEP_DESCRIPTOR`;
-- `MONOCHROMATIC_VERBOSE` and
-  `MONOCHROMATIC_WARN`,
+- `MONOCHROMATIC_VERBOSE` and `MONOCHROMATIC_WARN`,
   which change what is logged and nothing that is decided.
 
 A sixth,
@@ -3689,8 +3610,7 @@ beside container <container>; the record is <the record's path>
 The line's words are this revision's,
 and no build prints it (proposal).
 What the module decides is measured:
-the words hand the grammar exactly
-`["record-checkout", "--checkout", "/home/user/Monochromatic"]`
+the words hand the grammar exactly `["record-checkout", "--checkout", "/home/user/Monochromatic"]`
 (replay keep/names-starts-fourth.log),
 and cases 27 and 28 of the dispatch probe show the same for both modes
 (replay keep/dispatch-cases.log).
@@ -3709,8 +3629,7 @@ What it records:
 - the record format's version,
   which is this design's one field that step 10's build may change.
 
-The record's one path is
-`/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`,
+The record's one path is `/var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json`,
 named here once and cited by name everywhere else.
 
 So the record is one root-owned JSON object of six fields,
@@ -3725,8 +3644,7 @@ which is the mode the step 10 design names
 (source doc/planning/cli-git-zfs-step-10-open-choices.md:613,
 and the reader `read_file_only_root_may_write_owned_by(path, 0)` at its "What E costs").
 Its folder is `/var/lib/monochromatic-git-policy-cli`,
-beside the slot identities (source
-package/git-policy/cli/src/native/worktree_clone_mount/slot_identity_store.rs:44),
+beside the slot identities (source package/git-policy/cli/src/native/worktree_clone_mount/slot_identity_store.rs:44),
 which this host does not have yet
 (replay keep/host-facts-fourth.log).
 The mode creates the folder `0755`,
@@ -3766,8 +3684,7 @@ each naming what was not done and the way forward:
 - `checkout-not-a-mount-point`,
   because the add's gate would compare the record against a folder rather than a mount;
 - `checkout-not-on-zfs`,
-  because the route serves ZFS and a record for anything else would make the gate pass on a checkout
-  it cannot clone;
+  because the route serves ZFS and a record for anything else would make the gate pass on a checkout it cannot clone;
 - `container-not-beside-the-checkout`,
   naming the direction the proof found:
   a container inside the checkout,
@@ -3786,8 +3703,7 @@ each naming what was not done and the way forward:
 
 A second run over the same checkout,
 with every field equal,
-answers 0 with an
-`already recorded: <the record's path>, and every field agrees with the kernel` line and writes
+answers 0 with an `already recorded: <the record's path>, and every field agrees with the kernel` line and writes
 nothing,
 so a runbook run twice is harmless,
 and a `--replace` whose value leaves every field equal answers the same line and writes nothing.
@@ -3893,8 +3809,7 @@ so that every act acts on an object it has proved rather than on a path it has r
     `readonly`,
     `setuid`,
     `nbmand`,
-    `inconsistent` and
-    `receive_resume_token`,
+    `inconsistent` and `receive_resume_token`,
     and the pool's own `readonly`,
     which is eighteen in all
     (the seven between `atime` and `nbmand` are the pairs upstream's mount derives its options from,
@@ -3917,12 +3832,10 @@ so that every act acts on an object it has proved rather than on a path it has r
     with the crate's own walk:
     `open_chain_beneath` refuses a link,
     a magic link,
-    a hop on another device and a mount
-    anywhere but the last component,
+    a hop on another device and a mount anywhere but the last component,
     and `open_directory_at_a_mount` allows that last one
     (source package/git-policy/cli/src/native/subvolume/fs_beneath_walk_chain.rs:140 and `:187`;
-    the clone walk documents the same discipline at
-    `worktree_clone_mount/clone_slot_walk.rs:30`).
+    the clone walk documents the same discipline at `worktree_clone_mount/clone_slot_walk.rs:30`).
     A missing last component is created `0755` and reopened with `O_NOFOLLOW`;
     a missing intermediate component refuses `mountpoint-unusable`,
     because this mode creates the mountpoint and never a tree of its own above it (design);
@@ -3932,8 +3845,7 @@ so that every act acts on an object it has proved rather than on a path it has r
     `fsconfig` naming the dataset as `source`,
     `fsconfig` creating the superblock,
     `fsmount` with the attributes the pairs above give,
-    and `move_mount` onto the opened folder's descriptor with
-    `MOVE_MOUNT_F_EMPTY_PATH | MOVE_MOUNT_T_EMPTY_PATH`,
+    and `move_mount` onto the opened folder's descriptor with `MOVE_MOUNT_F_EMPTY_PATH | MOVE_MOUNT_T_EMPTY_PATH`,
     which is the call `attach_the_clone` makes for a clone
     (source package/git-policy/cli/src/native/worktree_clone_mount/attach_the_clone.rs:341 to `:359`);
 8.  answers the `mounted:` line and status 0.
@@ -3995,8 +3907,7 @@ each naming what was not done and the way forward:
   which this design adds:
   the dataset's pool is not the record's pool.
   The checkout and every dataset under it are in one pool,
-  and a foreign pool's dataset mounted under the checkout would put another pool's subtree inside a
-  served checkout.
+  and a foreign pool's dataset mounted under the checkout would put another pool's subtree inside a served checkout.
   It costs one comparison;
 - `dataset-without-a-mountpoint`,
   when the property is `none`,
@@ -4014,8 +3925,7 @@ each naming what was not done and the way forward:
   each with an error and status 1
   (`share_mount_one` in cmd/zfs/zfs_main.c,
   zfs-2.4.4:
-  `:7196` for a dataset exported to a local
-  zone,
+  `:7196` for a dataset exported to a local zone,
   `:7275` for `canmount=off`,
   `:7313` and `:7315` for a partially-completed receive,
   and `:7327` and `:7333` for a redacted dataset),
@@ -4076,8 +3986,7 @@ the mountpoint's hops are the account's own plain folders,
 so step 6 opens the folder;
 and the mode mounts it with `noatime` and the five default pairs.
 No refusal fires,
-and the ownership clause the fifth revision printed would have refused it and left
-it unmounted.
+and the ownership clause the fifth revision printed would have refused it and left it unmounted.
 
 ### The question the step 19 design leaves to this one
 
@@ -4122,8 +4031,7 @@ so a person copying the wrong one reads a line about the other job.
 `mount-path-descendant --dataset <name>` mounts one nested dataset.
 Both take a full dataset name and both refuse a malformed one through `ArgumentRefusal::DatasetName`,
 and the refusal's sentence is per mode now,
-because the shared one said "the clone's full dataset name" while the nested dataset is not a
-clone
+because the shared one said "the clone's full dataset name" while the nested dataset is not a clone
 (source package/git-policy/cli/src/native/worktree_clone_mount_handler/handler_mode_arguments.rs:239).
 
 #### Two sources for the checkout
@@ -4246,8 +4154,7 @@ a legitimate restore gives the checkout dataset a new GUID,
 (source doc/planning/cli-git-zfs-step-10-open-choices.md:578 to :579).
 After a restore the record names a GUID the kernel no longer shows,
 so `mount-path-descendant` refuses `checkout-record-no-longer-matches` at the next boot,
-and the nested dataset's unit leaves `zpcachyos/nosnap/vm-builder-output` unmounted until root
-replaces the record.
+and the nested dataset's unit leaves `zpcachyos/nosnap/vm-builder-output` unmounted until root replaces the record.
 A unit that refuses has no fallback,
 and the step 19 record's V6 says a unit that `Requires=` the nested one fails with it.
 So the answer decides what an operator types and what the ledger of that act is.
@@ -4285,8 +4192,7 @@ printed act with one value to copy,
 and both leave the journal line with the old value beside the new.
 E delivers the record the command named:
 the typed value is the one written,
-so a dataset that moved again between the refusal and the command refuses rather than being written
-unseen,
+so a dataset that moved again between the refusal and the command refuses rather than being written unseen,
 and the journal's `is now` value is the operator's own token.
 D delivers the record that was read:
 a record another root act replaced in the meantime refuses.
@@ -4302,8 +4208,7 @@ D over A:
 both name one value to copy and both print the old GUID,
 and D's token proves the operator read this record,
 while A's bare flag cannot be told from a remembered habit,
-and A pays for its shortness with a second kind of option in a grammar whose every option takes a
-value.
+and A pays for its shortness with a second kind of option in a grammar whose every option takes a value.
 
 A over C:
 both print the old GUID and both compare.
@@ -4321,10 +4226,8 @@ and makes the operator's step an unlogged deletion of a root-owned file.
 - the operator copies an 18 to 20 digit number at the worst moment,
   which is when a person is least willing to;
 - `replace-token-differs` and `nothing-to-replace` are two more refusals,
-  one more usage line and one
-  more option in the parser;
-- a record another root act replaced in the meantime answers `already recorded` rather than
-  refusing,
+  one more usage line and one more option in the parser;
+- a record another root act replaced in the meantime answers `already recorded` rather than refusing,
   because the record now agrees with the kernel;
   that is the one case where D refuses and E does not;
 - the refusal prints the value,
@@ -4629,8 +4532,7 @@ page-cache-cold and ARC-warm,
 41 rounds,
 arms interleaved and alternating
 (the second revision's host arms,
-`keep/host-wrapper-service-against-handler.txt` and
-`keep/host-spread-handler-against-itself.txt`,
+`keep/host-wrapper-service-against-handler.txt` and `keep/host-spread-handler-against-itself.txt`,
 analysed in `keep/cold-start-analysis-rerun.txt`,
 replay).
 
@@ -4654,8 +4556,7 @@ replay).
 - a second pair as context:
   the same wrapper started with the words as they behave today
   (`./wrapper monochromatic-git-policy-cli zfs-root boot-reconcile`,
-  exit 2 after the management arm's refusal)
-  gave median 5.94 ms and 439 major faults,
+  exit 2 after the management arm's refusal) gave median 5.94 ms and 439 major faults,
   ratio 2.97.
 
 Guest,
@@ -4709,8 +4610,7 @@ was measured in the third round on this host with the same harness and nothing e
 120 rounds,
 arms interleaved,
 and it is re-analysed this round from the same raw files
-(the third round's
-`keep/host-warm-wrapper-service-against-handler.txt` and
+(the third round's `keep/host-warm-wrapper-service-against-handler.txt` and
 `keep/host-warm-spread-handler-against-itself.txt`,
 re-analysed in keep/warm-reanalysis-fourth.log,
 replay;
@@ -4747,8 +4647,7 @@ What that means for the decision:
   0.38 ms,
   stands above the control's 95th percentile,
   0.30 ms,
-  and on the same basis the pair is 120 positive rounds of its 120 against the control's 67 of its
-  120,
+  and on the same basis the pair is 120 positive rounds of its 120 against the control's 67 of its 120,
   or,
   dropping each arm's first round,
   119 of 119 against 66 of 119
@@ -4783,8 +4682,7 @@ This round's host numbers differ from the first revision round's
 (wrapper 9.78 ms,
 handler 3.57 ms,
 ratio 2.68,
-pairs 1.46 ms and 7.65 ms for its controls)
-because the host's load differed between the rounds,
+pairs 1.46 ms and 7.65 ms for its controls) because the host's load differed between the rounds,
 which is why only the interleaved pair and the ratio are reported here,
 and why the shape of the difference,
 not its milliseconds,
@@ -4821,8 +4719,7 @@ and `toolchain:lock:check` compares the plan and the lock offline.
 `rg --hidden -c "mount-git-worktree-clone-datasets"` is not the only key:
 the sites that count executables without naming the second one move in the same commit,
 and the fifth read found them missing from this list.
-They are
-`SPEC.md:251`,
+They are `SPEC.md:251`,
 `:262` and `:290` (under "## The two executables and shipped policies"),
 `README.md:14`,
 `:1921`,
@@ -4868,8 +4765,7 @@ and plan lines 234 to 247,
 - `package/git-policy/cli/mise.toml`:
   the descriptions that count two executables (`:88`,
   `:102`,
-  `:158`)
-  and the e2e task named for the second program (`:268` to `:270`);
+  `:158`) and the e2e task named for the second program (`:268` to `:270`);
 - `package/git-policy/cli/README.md`:
   `:11`,
   `:1925`,
@@ -4931,8 +4827,7 @@ so they land with the release lists:
   which is why the `handed` line exists,
   and today's `start_directory` lines at `:73` to `:76` kept as they are.
   The first thing this bullet's commit does is re-read `main.rs` at the tip it lands on:
-  the fifth revision's printed file was stale against `main` within eleven minutes of its own
-  merge (this read's M4),
+  the fifth revision's printed file was stale against `main` within eleven minutes of its own merge (this read's M4),
   and the pin turns every later move of the file into a red guard in the commit that makes it;
 - `src/native/worktree_clone_mount_handler/root_mode_names.rs` (new):
   the word that cannot be honoured,
@@ -4950,8 +4845,7 @@ so they land with the release lists:
   and the top doc's "the second executable" paragraph (`:2` to `:12`) rewritten;
 - `src/native/worktree_clone_mount_handler/handler_mode_arguments.rs`:
   `MODE_WORDS` (`:41`) gains `record-checkout` and `mount-path-descendant`,
-  the `HandlerMode` doc's "no argument names a folder to mount or a dataset to change"
-  (`:112` to `:115`) is rewritten,
+  the `HandlerMode` doc's "no argument names a folder to mount or a dataset to change" (`:112` to `:115`) is rewritten,
   because the two new modes do both,
   `parse` (`:319`) gains their arms and options,
   with `REPLACE_OPTION` beside the five constants at `:50` to `:62` and
@@ -4962,8 +4856,7 @@ so they land with the release lists:
   `:245`),
   `usage()` (`:265`,
   whose first line at `:267` names it,
-  and whose closing sentences name both
-  installed paths and become the one file and the words),
+  and whose closing sentences name both installed paths and become the one file and the words),
   and its tests;
 - `src/native/worktree_clone_mount_handler/handler_install_paths.rs`:
   `SERVICE_INSTALL_PATH` (`:32`) becomes `ROOT_MODE_INSTALL_PATH` and holds the one root-owned file's path,
@@ -4979,8 +4872,7 @@ so they land with the release lists:
   in the shape `adopt_worktree_parent_mode.rs` has,
   and choice 9's refusals:
   `checkout-record-differs`,
-  `replace-token-differs` and
-  `nothing-to-replace`;
+  `replace-token-differs` and `nothing-to-replace`;
 - `src/native/worktree_clone_mount_handler/mount_path_descendant_mode.rs` (new):
   the mount mode's eight steps of "What it does",
   its read of the record and of the dataset's eighteen properties and the pool's own,
@@ -5025,8 +4917,7 @@ so they land with the release lists:
   `pub(super) fn assert_whole_line_comments_only(what, source)`,
   `pub(super) fn release_sources_in`,
   and the declarations of `root_mode_name_tests`,
-  `lint_attribute_tests` and
-  `typed_ban_configuration_tests`;
+  `lint_attribute_tests` and `typed_ban_configuration_tests`;
   the sixth revision's `Reading` state and its `code_lines` do not arrive at all,
   and the crate's own masker stays where it is with its two users;
 - `src/native/source_guard/root_mode_name_tests.rs` (new):
@@ -5059,8 +4950,7 @@ so they land with the release lists:
 - `package/git-policy/cli/clippy.toml`:
   the two `std::env::args` rows;
 - `src/native/worktree_clone_unmount/user_cache_pin.rs:162`,
-  `staging_claim.rs:116` and
-  `staged_folder_record.rs:139`:
+  `staging_claim.rs:116` and `staged_folder_record.rs:139`:
   each function-wide `#[allow(clippy::disallowed_methods)]` moves to the `let object` statement its
   `serde_json::json!` builds,
   so the allow excuses that statement and nothing a later edit inserts above or below it;
@@ -5068,20 +4958,17 @@ so they land with the release lists:
   `start-probe-raised-deadline`,
   which is choice 11's one build shape;
 - `src/native/binary/binary_supervisor_tests.rs:755`,
-  `src/native/push/child_watch_tests.rs:1000` and
-  `src/native/landing/service_durable_tests.rs:241`:
+  `src/native/push/child_watch_tests.rs:1000` and `src/native/landing/service_durable_tests.rs:241`:
   one `#[allow(clippy::disallowed_methods, reason = "…")]` each,
   matching the crate's existing allows;
 - `src/native/binary/binary_external_hook_tests.rs`:
-  the doc comment of `a_start_name_that_used_to_be_an_entry_behaves_as_git` (`:174`)
-  says the one exception,
+  the doc comment of `a_start_name_that_used_to_be_an_entry_behaves_as_git` (`:174`) says the one exception,
   and its body stays as it is;
 - `src/native/testing/root_mode_alias.rs` (new):
   one writer of the installed name in a fixture folder,
   beside `testing/fixture_executable.rs`,
   so each test that starts a mode names one link and not one copy of the rule;
-- the six test files whose `CARGO_BIN_EXE_mount-git-worktree-clone-datasets` lines
-  "The release's lists,
+- the six test files whose `CARGO_BIN_EXE_mount-git-worktree-clone-datasets` lines "The release's lists,
   and what reads them" lists:
   each starts `CARGO_BIN_EXE_monochromatic-git-policy-cli` through the fixture link,
   its assertions on the output stay as they are,
@@ -5112,12 +4999,10 @@ so they land with the release lists:
   status 2,
   the misuse line and the usage on the combined output,
   and that `.git/cli-git-lock-holders/` does not exist.
-  Its green arm is the same link answering `--help` and
-  `monochromatic-git-policy-cli zfs-root --version`,
+  Its green arm is the same link answering `--help` and `monochromatic-git-policy-cli zfs-root --version`,
   both status 0;
   its control is a second link named `git`,
-  whose same bare word reaches the wrapper and writes the
-  marker,
+  whose same bare word reaches the wrapper and writes the marker,
   which proves the marker check can see one.
   No arm starts the link with no argument,
   because that is the sweep;
@@ -5165,8 +5050,7 @@ so they land with the release lists:
 The two new modes' own files are in this commit because the grammar,
 the dispatch and the record's writer are one shape,
 and the readers land in step 10's build with the record's format.
-Until then `record-checkout` writes a record nothing reads and
-`mount-path-descendant` refuses `no-recorded-checkout`,
+Until then `record-checkout` writes a record nothing reads and `mount-path-descendant` refuses `no-recorded-checkout`,
 which is a safe half.
 
 ### The order the nested dataset's unit changes in
@@ -5233,10 +5117,8 @@ and the runbook carries both:
   (the step 19 record's V6);
 - the migration's tested rollback
   (source doc/planning/cli-git-zfs-worktree-implementation-plan.md:2598,
-  which is the plan's only word on it)
-  puts the checkout back.
-  That the nested dataset's unit goes back to `/usr/bin/zfs mount <dataset>` with it is this
-  design's requirement,
+  which is the plan's only word on it) puts the checkout back.
+  That the nested dataset's unit goes back to `/usr/bin/zfs mount <dataset>` with it is this design's requirement,
   not the plan's or step 19's design's:
   the plan offers "the tested rollback" of the migration and nothing about that unit,
   and `rg -n -i rollback` over the step 19 design finds nothing (design).
@@ -5244,8 +5126,7 @@ and the runbook carries both:
   and the record is removed in the same step,
   in that order,
   because a boot that still named the mode with the record gone refuses
-  `no-recorded-checkout` and leaves the nested dataset unmounted just as the stale record
-  does.
+  `no-recorded-checkout` and leaves the nested dataset unmounted just as the stale record does.
   The rollback also puts the nested dataset's `canmount` back to `on`,
   which is the property the setup changed,
   so the rollback restores the state the setup was run from (design,
@@ -5253,8 +5134,7 @@ and the runbook carries both:
   run keep/host-facts-sixth.log);
   that is not what makes the swapped-back line able to mount,
   because an explicit `zfs mount` mounts a `noauto` dataset,
-  and with `canmount=on` the unit's `ConditionPathIsMountPoint=!` skips it when the provider mounted
-  first (source
+  and with `canmount=on` the unit's `ConditionPathIsMountPoint=!` skips it when the provider mounted first (source
   doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md:974 to :1000).
   After the rollback no record stands,
   and `record-checkout` must run again before any unit names `mount-path-descendant`.
@@ -5286,11 +5166,9 @@ if (!modesReported.includes(rootModesVersionLine({ version, }))) {
 `monochromatic-git-policy-cli zfs-root <version>`,
 built from the same two constants the usage is;
 `handlerProgram` goes,
-and `bin/native-install-steps.ts:104` holds the two words and the group word instead of the family
-name.
+and `bin/native-install-steps.ts:104` holds the two words and the group word instead of the family name.
 `bin/native-install.unit.test.ts:417`'s test
-("refuses when the release archive moved only the wrapper")
-expects the words' line instead of the program's,
+("refuses when the release archive moved only the wrapper") expects the words' line instead of the program's,
 and `bin/stand-in-install-programs-for-tests.ts` (`:169` to `:186` and `:335`)
 teaches its stand-in `git` to answer the words and loses its stand-in handler.
 
@@ -5339,8 +5217,7 @@ after the entry and its tests:
   "ZED reconciliation and mount safety" keeps its two installed paths and says they are one file and its name,
   and "Decided defaults" replaces the second binary's cost with the numbers measured here;
 - `doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
-  `cli-git-zfs-start-probe-design.md` and
-  `cli-git-zfs-private-propagation-after-replacement-mount-design.md`
+  `cli-git-zfs-start-probe-design.md` and `cli-git-zfs-private-propagation-after-replacement-mount-design.md`
   keep their commands and gain a sentence that the name at the head of each is the one root-owned file
   (their `ExecStart`,
   `ExecReload` and probe lines name the modes' own name today,
@@ -5392,8 +5269,7 @@ in one place:
   through the root-owned path and never through the account's `git`;
 - the three unit lines it prints,
   the nested dataset's line,
-  the adoption's line and the record's line
-  carry the words and the checked-in constants.
+  the adoption's line and the record's line carry the words and the checked-in constants.
 
 Step 19 prints the one file and its name,
 and its guest arm starts a unit by that path with the words and reads `--version` through it.
@@ -5473,8 +5349,7 @@ What this round measured itself:
   and every guard text in the probe crate that runs them,
   with no diagnostic at all
   (run keep/clippy-printed-guards-seventh.log);
-- a statement-level `#[allow(clippy::disallowed_methods)]` excuses that statement and nothing above
-  it,
+- a statement-level `#[allow(clippy::disallowed_methods)]` excuses that statement and nothing above it,
   so a read inserted at the top of the function fails the typed ban,
   and the same statement allow keeps a `serde_json::json!` expansion compiling
   (run keep/statement-allow-scope-seventh.log);
@@ -5569,8 +5444,7 @@ replayed here and cited where it is used:
   and the eight lines with a `//` inside a string,
   which is why this revision stopped reading through a lexer at all
   (replay keep/stripper-over-the-release-tree.log);
-- the fifth revision's printed guards pass the variants they were written for and this round's
-  `nm6` fails them,
+- the fifth revision's printed guards pass the variants they were written for and this round's `nm6` fails them,
   which is the before column of the replay
   (replay the fifth read's `keep/guards-replay-this-read.log`);
 - the typed bans in a probe crate carrying the crate's own `clippy.toml` and the two new rows,
@@ -5658,8 +5532,7 @@ replayed here and cited where it is used:
   because this round changes no workflow;
 - the root-mode refusal's and the two new modes' exact texts:
   `refuse_root_mode_misuse`,
-  `record_checkout_mode` and
-  `mount_path_descendant_mode` do not exist yet,
+  `record_checkout_mode` and `mount_path_descendant_mode` do not exist yet,
   so their wording is this design's (proposal),
   not a build's;
 - `record-checkout --replace <the kernel's guid>` and the other replacement shapes:
@@ -5675,8 +5548,7 @@ replayed here and cited where it is used:
 - the crate's own build,
   tests and Clippy:
   this round changes no code,
-  and the two printed files and the guard texts are compiled and linted
-  in a stub crate and a probe crate instead,
+  and the two printed files and the guard texts are compiled and linted in a stub crate and a probe crate instead,
   so nothing here shows that the crate compiles with the change;
   `mise run //package/git-policy/cli:lint:types` was not run for the same reason;
 - the wiring assertions over the real files:
@@ -5713,8 +5585,7 @@ and the text a build edits first.
     what selects a root mode:
     the words select a mode on any file,
     and under the installed name ZED's no argument,
-    `--help` and `--version` are answered while every
-    other word is refused with status 2.
+    `--help` and `--version` are answered while every other word is refused with status 2.
     Written in "Choice 1:
     what selects a root mode",
     in `root_mode_names.rs` whole,
@@ -5782,8 +5653,7 @@ and the text a build edits first.
 11. Choice 11,
     the probe's deadline variable:
     compiled out of the release,
-    and the raised-deadline control builds the probe with
-    `--features start-probe-raised-deadline`.
+    and the raised-deadline control builds the probe with `--features start-probe-raised-deadline`.
     Written in "Choice 11:
     whether the release honours the probe's deadline variable",
     and in `probe_deadline.rs` and the crate's `[features]` table.
@@ -5886,16 +5756,13 @@ what this record uses from it is stated here):
 
 The rounds this one replays hold the logs it cites,
 and each is cited as a replay where it is used:
-the fifth round's
-`guards-replay-fifth.log`,
+the fifth round's `guards-replay-fifth.log`,
 `scan-needles-fifth.log`,
 `nested-dataset-properties-fifth.log`,
 `pin-cost-fifth.log`,
 `units-left-fifth.log`,
-`occurrences-fifth.txt` and
-`citations-at-this-rounds-base.txt`;
-the fourth round's
-`guards-replay-fourth.log`,
+`occurrences-fifth.txt` and `citations-at-this-rounds-base.txt`;
+the fourth round's `guards-replay-fourth.log`,
 `names-starts-fourth.log`,
 `non-utf8-starts-fourth.log`,
 `unit-argv0-fourth.log`,
@@ -5922,8 +5789,7 @@ the fourth round's
 `dispatch_probe.rs`,
 `zed_replay.c`,
 `replay_fixture.rs`,
-`coldstart_drop.c` and
-`analyse_cold_start.ts`;
+`coldstart_drop.c` and `analyse_cold_start.ts`;
 and the third round's variant logs.
 
 The sixth read's folder,
@@ -5942,8 +5808,7 @@ each cited where it is used:
 `init-array-constructor-reads-the-start-name.log`,
 `starts-of-the-sixth-revisions-printed-main-and-module.log`,
 `guards-replay-this-read.log`,
-`spot-checks-seeded-draw.log` and
-`spot-checks-the-rest-of-the-candidates.log`,
+`spot-checks-seeded-draw.log` and `spot-checks-the-rest-of-the-candidates.log`,
 with its `work/keep/variants/` beside them.
 
 The fourth read's folder,
@@ -5952,15 +5817,13 @@ The fourth read's folder,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
 holds the two upstream libzfs sources this design reads:
-`upstream-libzfs_mount-zfs-2.4.4.c` (the read-only-pool rule at `:428`) and
-`upstream-libzfs_dataset-zfs-2.4.4.c`.
+`upstream-libzfs_mount-zfs-2.4.4.c` (the read-only-pool rule at `:428`) and `upstream-libzfs_dataset-zfs-2.4.4.c`.
 The upstream `cmd/zfs/zfs_main.c` at `zfs-2.4.4` was fetched through `gh` by the sixth read and is
 `work/upstream-zfs_main-zfs-2.4.4.c` in that read's folder;
 this round read it there.
 
 This round's `scratch/` folder held the probe crates,
-their build trees and the two client crates
-the statement-allow probe used,
+their build trees and the two client crates the statement-allow probe used,
 and is removed when the round ends.
 Two logs are rebuilt by kept programs:
 `guard-repairs-seventh.log` by `sources/cut_fences_seventh.py`,

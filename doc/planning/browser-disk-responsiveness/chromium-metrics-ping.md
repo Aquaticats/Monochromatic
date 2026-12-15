@@ -1,7 +1,6 @@
 # BrowserMetrics mapped writes block browser main on Btrfs in Chromium 159.0.8141.0
 
-A fresh upstream Chromium run reproduced browser-main blocking while writing through the live
-`BrowserMetrics` mapping.
+A fresh upstream Chromium run reproduced browser-main blocking while writing through the live `BrowserMetrics` mapping.
 Is this live-write path already tracked by metrics owners,
 and which crash-retention guarantees should regression coverage preserve?
 

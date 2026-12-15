@@ -140,8 +140,7 @@ Metadata `dup` against `single` shows no measurable difference.
   `~/temp/agent/pi-runs/enable-trim-on-the-860.ts`
   (scratch,
   deleted on 2026-11-27;
-  not kept)
-  adds `--allow-discards` and `discard=async` to `mount-860.service`,
+  not kept) adds `--allow-discards` and `discard=async` to `mount-860.service`,
   applies both live,
   runs one full trim,
   and samples the drive before and after.
@@ -241,8 +240,7 @@ The owner,
 2026-11-10:
 "I want to once again talk about zfs,
 and whether it has the same problems as btrfs-cleaner and btrfs-transactions."
-and
-"What if we give both btrfs and zfs benefit of doubt and give the best possible configs they can get?
+and "What if we give both btrfs and zfs benefit of doubt and give the best possible configs they can get?
 For example,
 zfs supports ARC."
 
@@ -281,13 +279,11 @@ images on the NVMe both limited to the 860's measured rate and unlimited,
 and the repository's own workload of adds,
 commits,
 removals and large deletes at once.
-It writes
-[`btrfs-and-zfs-each-at-its-best.md`](btrfs-and-zfs-each-at-its-best.md),
+It writes [`btrfs-and-zfs-each-at-its-best.md`](btrfs-and-zfs-each-at-its-best.md),
 measured 2026-11-11.
 That run's short result:
 neither filesystem won the time twenty concurrent worktree adds took,
 and the throttled rounds differ by less than their run-to-run spread,
-but zfs kept ordinary `fsync` at 19 to 30 ms at the median where btrfs kept
-208 to 491 ms,
+but zfs kept ordinary `fsync` at 19 to 30 ms at the median where btrfs kept 208 to 491 ms,
 paid 3.5 to 4.3 GiB written per round against btrfs's 2.6 to 2.9,
 and took 2 to 9 seconds to destroy a clone where btrfs took 0.02 to 0.1.

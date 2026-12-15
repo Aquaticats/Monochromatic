@@ -17,8 +17,7 @@ so the inbound reports not-foreign and the narrowing pass deletes the candidate.
 
 So an unresolved caller,
 a non-call reference,
-a top-level call and a caller outside owned source all
-subtract.
+a top-level call and a caller outside owned source all subtract.
 None can add.
 
 ### `closureFor` does answer for a file nothing loaded, with one trap
@@ -64,8 +63,7 @@ The result is a non-empty foreign set for a callable nothing marked.
 and its doc comment calls that "an equivalence rather than a trade".
 For the case in the `What the reading turned up instead` section it is not an equivalence.
 A recursive callable in a marker-free scope is skipped and reported with no foreign parameters,
-while the same callable in a scope that names a marker anywhere gets a closure that reports its
-parameters foreign.
+while the same callable in a scope that names a marker anywhere gets a closure that reports its parameters foreign.
 
 The direction is worth being precise about,
 because it decides whether this is a defect or only an inconsistency.
@@ -120,8 +118,7 @@ and the consumer's own text names no marker at all.
 The same holds for `root(getForeignValue(),)`,
 where `directForeignByFormal` becomes true from the callee's return type.
 
-So the set of files that can seed foreign provenance is not the set of files whose text names a
-marker,
+So the set of files that can seed foreign provenance is not the set of files whose text names a marker,
 and any traversal rooted at marker-naming files starts in the wrong place.
 Worse for the proposed direction:
 the file declaring the marker is typically an outbound dependency of the caller,
@@ -145,8 +142,7 @@ so a directly marked root in a marker-naming file would have been missed by cons
 
 The reframing does.
 Markerless recursive components producing foreign candidates is confirmed independently,
-and it means the shipped whole-scope gate already changes answers rather than being the equivalence
-its comment claims.
+and it means the shipped whole-scope gate already changes answers rather than being the equivalence its comment claims.
 That is a precision defect worth its own task,
 not part of this one.
 
@@ -202,8 +198,7 @@ The fix keeps the existing greatest fixed point and adds a grounding pass over i
 
 -    Support edges.
      For a surviving candidate,
-      each inbound contributes an edge from the caller's contributing
-     candidates to it.
+      each inbound contributes an edge from the caller's contributing candidates to it.
 
 -    Grounding.
      Keep a candidate only when it is seeded,
@@ -300,8 +295,7 @@ Compute the foreign proof only when a verdict reads it.
 
 ### Why this one is not a gate
 
-The four earlier attempts each invented a predicate that tried to guess whether the proof could
-matter,
+The four earlier attempts each invented a predicate that tried to guess whether the proof could matter,
 and each was refuted by a case the predicate got wrong.
 This attempt has no predicate over the closure at all.
 It moves the proof out of `CallableEffectSummary` and into a second `EffectSummaryIndex` method,
@@ -319,23 +313,20 @@ an `opaque` parameter reports and returns before the read,
 `opaque-capability` matches no branch,
 and a `mutated` parameter whose type is already `mutable` has no offer left to suppress.
 The fourth item is an equivalence rather than an approximation because
-`reportRedundantForeignBorrowed` returns at its own first test unless the parameter's declared type
-carries the marker;
+`reportRedundantForeignBorrowed` returns at its own first test unless the parameter's declared type carries the marker;
 testing that before asking is the report function's own control flow,
 hoisted.
 
 ### The one thing that has to be true, and why it is
 
 Skipping a closure must not change any other callable's answer.
-`completeForeignByCallable` is one map shared by every closure and written for every key each closure
-returns,
+`completeForeignByCallable` is one map shared by every closure and written for every key each closure returns,
 which is exactly the shape attempt 2 died on,
 so the question is whether a read ever returns an entry another root wrote.
 
 It cannot,
 and the reason is three lines rather than an argument about graph shape:
-`initializeCandidates` calls `candidates.set(key, ...)` for every entry of `summaries` with no
-condition,
+`initializeCandidates` calls `candidates.set(key, ...)` for every entry of `summaries` with no condition,
 `groundForeignCandidates` returns one entry per candidate,
 and `completeForeignBorrowedGraph` seeds its root into `summaries` before enumerating anything.
 So a root's own closure always returns an entry for its own key,
@@ -343,8 +334,7 @@ that write always lands last before the read,
 and the `?? new Set()` fallback at the read site is dead code.
 
 The comment on the `?? new Set()` fallback says the opposite:
-"a callable the closure finds no inbound for is absent from the result rather than present and
-empty".
+"a callable the closure finds no inbound for is absent from the result rather than present and empty".
 That is false about this implementation and is corrected in the same commit.
 
 The reshaping keeps only each root's own entry,
@@ -352,10 +342,8 @@ so the hazard stops being a fact that needs remembering and becomes one the type
 Sol's reason for insisting on that,
 which is the durable half of attempt 2's refutation:
 `getSignatureUsage` enumerates references rather than call edges,
-a lexical caller is inserted into `summaries` and queued before `isCallExpression` and edge
-validation run,
-and a caller that fails validation stays in the map with its edge replaced by a synthetic unknown
-inbound.
+a lexical caller is inserted into `summaries` and queued before `isCallExpression` and edge validation run,
+and a caller that fails validation stays in the map with its edge replaced by a synthetic unknown inbound.
 Caller summaries therefore carry only the outbound edges the current root's walk discovered.
 They are not the summaries a closure rooted at that caller would have built,
 whatever the reachability sets say.
@@ -367,8 +355,7 @@ whatever the reachability sets say.
 -    The named failure mode is not the branch gating,
       which is equivalent by construction.
      It is the analysis budget.
-     `createEffectAnalysisBudget` defaults to 120000 ms per project index and every closure records a
-     phase against it,
+     `createEffectAnalysisBudget` defaults to 120000 ms per project index and every closure records a phase against it,
      so proving less spends less,
      and external implementation inference can now complete where it previously exhausted the budget
      and returned unavailable,
@@ -386,8 +373,7 @@ whatever the reachability sets say.
 ### The bar this attempt is measured against
 
 Wall time alone cannot say whether the direction worked,
-because the current 884.8s baseline includes the proof and no current measurement of the floor
-exists.
+because the current 884.8s baseline includes the proof and no current measurement of the floor exists.
 The 616s against 966s in the task description was taken at an older commit and is not comparable.
 So the floor is measured too:
 a throwaway build whose proof returns empty without running a closure.
@@ -499,8 +485,7 @@ Disabling it adds exactly seven offers and nothing else:
 -    `package/pi-plugin/goal/src/pi-runtime-verifier-provider.ts:244:22`
 
 Every one is an offer withheld because a marker proves the caller owns the parameter,
-and the first is the flaky one from
-`doc/troubleshooting/prefer-readonly-parameter-type-thread-nondeterminism.md` whose
+and the first is the flaky one from `doc/troubleshooting/prefer-readonly-parameter-type-thread-nondeterminism.md` whose
 order-dependence started this whole line of work.
 So the complete backwards closure exists to withhold seven offers in this workspace,
 and after this change it costs no measurable time to do it.
@@ -529,8 +514,7 @@ including the one whose condition this change actually rewrote,
 
 The proof for those is readable rather than measurable,
 so it is written out here instead of being re-derived from a sweep that cannot show it.
-`factsNeedForeignProof` returns false for a parameter that is `opaque` without
-`acceptedHostOpacity`,
+`factsNeedForeignProof` returns false for a parameter that is `opaque` without `acceptedHostOpacity`,
 which is exactly the set that reports and returns before any verdict reads the answer.
 For the rest,
 each clause stands for one reading verdict:
@@ -542,8 +526,7 @@ each clause stands for one reading verdict:
 -    `mutated && (kind === 'sound-readonly')` covers the sound arm of the `mutated` verdict.
 -    `(!mutated) && (kind === 'mutable')` covers the offer suppression.
 -    `redundantMarkerPossible` covers the redundant-marker report,
-     and carries `(!affected)` inside itself together with everything that report decides from the
-     declared type.
+     and carries `(!affected)` inside itself together with everything that report decides from the declared type.
 
 The union is exact rather than a superset in either direction.
 Nothing satisfies a clause without some verdict reading the answer,
@@ -567,14 +550,12 @@ which requires proving all seven.
 The reason the rest costs nothing is the diagnostic mix.
 Of 1937 findings,
 1862 are opacity reports,
-and an opaque parameter reports and returns before the
-foreign answer is read.
+and an opaque parameter reports and returns before the foreign answer is read.
 Most of the remainder are parameters this repository already types `readonly`,
 which is `sound-readonly` and matches no branch the answer can move.
 The closure was running once per callable regardless,
 including for `includeActiveSource`,
-which asks for every callable in the active file purely to seed
-the graph and reads no summary at all,
+which asks for every callable in the active file purely to seed the graph and reads no summary at all,
 and for `verifyOverloadConsistency`,
 which reads the summary but never its foreign field.
 Those two were paying the largest cost the rule has for answers nothing consumed.

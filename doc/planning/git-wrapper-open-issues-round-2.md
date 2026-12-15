@@ -8,8 +8,7 @@ what changed,
 and what is left for someone else.
 
 Why:
-the first pass (`doc/planning/git-wrapper-open-issues-against-main.md`)
-classified 427 issues,
+the first pass (`doc/planning/git-wrapper-open-issues-against-main.md`) classified 427 issues,
 verified some of them only by a surviving quote,
 and left six untested-arm reports plus one lossy-path audit for a fresh reading.
 
@@ -22,8 +21,7 @@ by reading the named module
 and the controls that are supposed to cover it.
 `origin/main` has moved on to `c6a356670b` since then,
 and this branch merges nothing into it.
-A claim that no longer matches a module was checked with `git log -S` for the commit that
-removed it,
+A claim that no longer matches a module was checked with `git log -S` for the commit that removed it,
 so "gone" names the commit rather than only the absence of the text.
 Every new control was proved by removing its guard and quoting the failure
 (`AGENTS.md` `GFP`).
@@ -68,16 +66,14 @@ all four sites were still there,
 and the Windows-only case reported a pass for a body that never ran.
 Fixed in `aa04adecdc` and `6ef1dcbcf2`:
 
-- `e2e/process-fixture.unit.test.ts` records uncaught exceptions during the grace window and
-  asserts there were none,
+- `e2e/process-fixture.unit.test.ts` records uncaught exceptions during the grace window and asserts there were none,
   which is the process-level failure the window exists to catch.
   The capture is a factory returning a `Disposable`,
   because Oxlint bans `try`/`finally` in this repository.
 - `prefer-readonly-parameter-type/src/typescript-sync-adapter.unit.test.ts` uses the harness
   `skip` flag with its reason,
   so this host reports `SKIP` instead of a pass.
-- `music-player/desktop-e2e/src/press.unit.test.ts` asserts the press reached the session and
-  nothing else did.
+- `music-player/desktop-e2e/src/press.unit.test.ts` asserts the press reached the session and nothing else did.
 - `translation-repair/shared-contract/src/bench-wire-model.unit.test.ts` names the accepted
   roster once and asserts it is nonempty,
   so the accepted case is a case the rule had to allow.
@@ -141,8 +137,7 @@ The decision it guarded survives as `landed_below` in
 any other failure is no answer),
 and the no-answer arm is covered by
 `landing::service_land::finish_git_failure_tests::a_failed_ancestry_question_keeps_the_batch_and_a_clean_no_drops_it`
-and
-`landing::service_land::finish_git_failure_tests::a_git_that_fails_does_not_make_a_landed_batch_look_unmoved`.
+and `landing::service_land::finish_git_failure_tests::a_git_that_fails_does_not_make_a_landed_batch_look_unmoved`.
 
 ### `#4515` `first_commit_touching`, unborn-base arm
 
@@ -160,22 +155,18 @@ Not as filed:
 `replay_reservation.rs` and its controls were deleted in `72e0534cca`.
 The live-or-dead read it exposed survives as `classify_transaction_owner` and
 `classify_transaction_owner_record` in `src/native/transaction/transaction_owner.rs`,
-whose dead arm is covered by
-`transaction::transaction_owner::tests::dead_owners_are_dead`
+whose dead arm is covered by `transaction::transaction_owner::tests::dead_owners_are_dead`
 (a reused PID,
 an exited process,
-a zombie)
-and whose other-namespace arm is covered by
+a zombie) and whose other-namespace arm is covered by
 `an_owner_of_another_namespace_is_alive_until_its_record_expires`.
 
 ## `#6005` lossy path conversions against strict reads
 
 The lease pair the issue names is gone:
-`index_writer_coordination.rs` was deleted in `72e0534cca` and
-`transaction_lease.rs` in `681791822c`,
+`index_writer_coordination.rs` was deleted in `72e0534cca` and `transaction_lease.rs` in `681791822c`,
 and `CLI_GIT_LANDING_LEASE` and `CLI_GIT_PREPARATION_LEASE` now appear only in three
-controls (`src/native/invocation/wrapped_command_tests.rs` and
-`src/native/binary/binary_frontier_tests.rs`),
+controls (`src/native/invocation/wrapped_command_tests.rs` and `src/native/binary/binary_frontier_tests.rs`),
 never in production code.
 The writing side is gone,
 so nothing writes a lease the strict read `lock_directory.to_str()` could miss.
@@ -186,17 +177,14 @@ and it is left for the agent that owns that folder:
 
 - writer:
   `src/native/landing/service_handoff.rs` writes
-  `handoff.repository.display().to_string()` and `handoff.git_dir.display().to_string()`
-  into a `WorkItem`,
+  `handoff.repository.display().to_string()` and `handoff.git_dir.display().to_string()` into a `WorkItem`,
   which loses every byte that is not UTF-8.
 - reader:
-  `is_acceptable` in
-  `src/native/landing/service_work_handlers_replanning_and_acceptance.rs` compares
+  `is_acceptable` in `src/native/landing/service_work_handlers_replanning_and_acceptance.rs` compares
   `Path::new(item.git_dir.as_str()) == git_dir`.
 - consequence:
   in a repository whose path is not valid UTF-8 the comparison cannot hold,
-  and `src/native/landing/service_work_drain_pending_claims.rs` moves every work item for it
-  to `FAILED`,
+  and `src/native/landing/service_work_drain_pending_claims.rs` moves every work item for it to `FAILED`,
   so the push,
   review and upkeep never run.
 - the idiom already in the tree,
@@ -223,8 +211,7 @@ It is applied in `work_item.rs`,
 `service_journal_intent_text_and_parse.rs`,
 `service_units_of_removed_worktrees.rs`,
 `worktree_removal_rescue.rs`,
-`service_protocol_encode_messages_to_lines.rs` and
-`service_protocol_decode_lines_to_messages.rs`.
+`service_protocol_encode_messages_to_lines.rs` and `service_protocol_decode_lines_to_messages.rs`.
 `WorkItem::repository` and `WorkItem::git_dir` are `PathBuf` now,
 so no call site can compare text with a path again.
 
@@ -242,8 +229,7 @@ with the reason each is not fixed here:
   (`selectedRoots`,
   `intendedEntries`,
   the created entries' `relativePath`,
-  the install log's intents and the manifest)
-  is still text decoded from Git's listing with replacement characters,
+  the install log's intents and the manifest) is still text decoded from Git's listing with replacement characters,
   so an ignored entry whose own name is not text is looked for under a name it does not have.
   That reaches the selection,
   manifest and install pipeline,
@@ -264,14 +250,12 @@ with the reason each is not fixed here:
   `real_git_resolution.rs`,
   and the `quote(...)` calls of `worktree_copying/` and `conflict/`):
   a byte lost in a line a person reads changes nothing.
-- `src/native/landing/service_rules_precompile.rs` and
-  `src/native/service/service_journal.rs`:
+- `src/native/landing/service_rules_precompile.rs` and `src/native/service/service_journal.rs`:
   each reads back what it wrote with the same lossy conversion,
   so the comparison stays consistent.
 - `src/native/service/service_provision.rs`:
   the placeholders of a systemd unit file are text by the file's own format.
-- `src/native/merge/merge_isolation_apply.rs` and
-  `src/native/push/auto_push_reconcile_branch_advance.rs`:
+- `src/native/merge/merge_isolation_apply.rs` and `src/native/push/auto_push_reconcile_branch_advance.rs`:
   each names its root through the intent record above,
   which keeps the bytes.
 
@@ -292,8 +276,7 @@ it is not fixed here.
   `a_relative_hooks_path_in_a_bare_repository_resolves_against_the_git_directory`.
 - The surviving controls named for `#4505` and `#4516`:
   `transaction::transaction_owner::tests::dead_owners_are_dead`
-  (1 passed)
-  and `landing::service_land::finish_git_failure_tests`
+  (1 passed) and `landing::service_land::finish_git_failure_tests`
   (4 passed,
   including `a_failed_ancestry_question_keeps_the_batch_and_a_clean_no_drops_it`
   and `a_git_that_fails_does_not_make_a_landed_batch_look_unmoved`).

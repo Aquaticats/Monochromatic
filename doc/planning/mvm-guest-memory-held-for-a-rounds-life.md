@@ -32,8 +32,7 @@ and the owner chooses.
 It was rewritten after a gate read of 2026-11-26T00:00-05:00.
 Every figure here is one run,
 and each says so where it appears.
-The readings and logs behind them are committed in
-`doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
+The readings and logs behind them are committed in `doc/planning/mvm-guest-memory-held-for-a-rounds-life-evidence/`,
 whose `README.md` names each file.
 
 The units are the samplers':
@@ -57,8 +56,7 @@ which is a different quantity
 and the error this revision removes.
 
 "The host out of memory" against "memory free" was false and is gone.
-`MemAvailable` was above 64 MiB in 167 of the 178 samples that hold a guest in
-`mem-a`'s file,
+`MemAvailable` was above 64 MiB in 167 of the 178 samples that hold a guest in `mem-a`'s file,
 and in 180 of the 182 in `mem-b`'s,
 and the drops of both guests ran with the host's memory free.
 Each kept drop is now a reading of its own,
@@ -133,8 +131,7 @@ and a compact form for a question dialog.
   for every arm whose subject is not the build;
   on `b3-8-flex`,
   which the round names now,
-  and the outside round is billed 13.0 minutes and CA$0.0213
-  against the inside route's 29.3 minutes and CA$0.0479,
+  and the outside round is billed 13.0 minutes and CA$0.0213 against the inside route's 29.3 minutes and CA$0.0479,
   16.6 minutes less like for like,
   and it costs this host 754 to 834 s of compiling at 2.96 to 3.08 GiB for the lock driver
   and 1,128 s at 7.48 GiB for the forced act;
@@ -153,8 +150,7 @@ and a compact form for a question dialog.
   the memfd route's RAM is page cache,
   which KSM never merges,
   and the one route that can merge has no `/mnt/shared`,
-  which
-  every driver's transfers need.
+  which every driver's transfers need.
 
 Free page reporting is decided and shipped
 (`doc/decision/mvm-guests-report-free-pages.md`,
@@ -166,9 +162,7 @@ and shipped" records what it buys and costs.
 ## The question
 
 At 2026-11-25T22:00:41Z,
-with three other
-rounds'
-guests running,
+with three other rounds' guests running,
 the host charged 24.03 GiB to those three guests
 (8.03,
 8.01 and 7.99 GiB;
@@ -176,8 +170,7 @@ the host charged 24.03 GiB to those three guests
 and its own RAM held 6.80 GiB of that charge.
 The rest was in the guests' swap,
 which the zram device held as 1.13 GiB over 34.43 GiB swapped across everything on the host
-(3.3 percent)
-at that moment.
+(3.3 percent) at that moment.
 The machine's `MemAvailable` was 5,498,576 kB (5.24 GiB),
 and the ARC held 2,088,789,208 bytes against a `c_min` of 2,069,377,152,
 19,412,056 bytes above its floor
@@ -198,16 +191,14 @@ and what each way back costs.
 
 ### The domain mvm writes
 
-`package/mvm/cli/src/config.ts` gives a guest 8,192
-MiB and 4 vCPUs,
+`package/mvm/cli/src/config.ts` gives a guest 8,192 MiB and 4 vCPUs,
 and no command-line flag changes either:
 `DEFAULT_MEMORY_MIB` and `DEFAULT_VCPUS` are read by `package/mvm/cli/src/domain-xml.ts`,
 which writes `<memory unit="MiB">8192</memory>` and `<vcpu>4</vcpu>`.
 
 When the share decision is `virtiofs`,
 `domain-xml.ts` also adds the share's device and,
-beside the memor
-y element,
+beside the memor y element,
 the backing that device needs:
 
 ```xml
@@ -265,8 +256,7 @@ so what a guest carried is a claim about the source and about the round that cre
   is off in QEMU unless the domain asks for it.
   QEMU's property default is off (`DEFINE_PROP_BIT("free-page-reporting", ..., VIRTIO_BALLOON_F_REPORTING, false)`
   in `hw/virtio/virtio-balloon.c`),
-  and libvirt writes the QEMU property only when the domain XML says
-  `freePageReporting='on'`
+  and libvirt writes the QEMU property only when the domain XML says `freePageReporting='on'`
   (`src/qemu/qemu_command.c` passes the XML's tristate straight through).
 - When it is on,
   QEMU discards a reported page through `ram_block_discard_range`,
@@ -274,10 +264,8 @@ so what a guest carried is a claim about the source and about the round that cre
   `fallocate(FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE)` on the memfd and then
   `madvise(MADV_DONTNEED)` on the mapping (`system/physmem.c`).
   Punching a hole in a memfd frees the page from the host's page cache,
-  so reporting is n
-  ot blocked by `access mode="shared"`:
-  nothing in t
-  he virtiofs route disables discards.
+  so reporting is n ot blocked by `access mode="shared"`:
+  nothing in t he virtiofs route disables discards.
   `ram_block_discard_disable` is called by vfio,
   vhost-vDPA,
   SEV guests,
@@ -286,9 +274,7 @@ so what a guest carried is a claim about the source and about the round that cre
 - KSM cannot touch that memory.
   QEMU marks a guest's RAM mergeable when merging is on
   (`backends/hostmem.c` calls `qemu_madvise(..., QEMU_MADV_MERGEABLE)`),
-  but the kern
-  el's KSM documentation states that KSM
-  "only merges anonymous (private) pages,
+  but the kern el's KSM documentation states that KSM "only merges anonymous (private) pages,
   never pagecache (file) pages",
   and a memfd is page cache.
   The host's own view agrees:
@@ -338,10 +324,8 @@ their shared plumbing lives in `package/git-policy/cli/bin/mvm-guest-*.ts`
 and in `e2e/guest-host/`,
 the removal arm's two guest scripts in `e2e/removal-lineage-proof-guest-arm-scripts.ts`,
 and the arms of the adoption,
-start-probe and step-22 drivers in
-`e2e/adoption-guest-arms/`,
-`e2e/start-probe-arms/` and
-`e2e/step-22-arms/`.
+start-probe and step-22 drivers in `e2e/adoption-guest-arms/`,
+`e2e/start-probe-arms/` and `e2e/step-22-arms/`.
 Issue 6611's round changed the lock driver's build alone
 (`managed-git-lock-guest.ts`).
 Before those commits the same sentences pointed at other lines of the same files.
@@ -362,8 +346,7 @@ so it is an arm the build location can move without losing its subject.
 Issue 6612's round then left one set of guest-step helpers where three stood:
 every shared step is in `package/git-policy/cli/bin/mvm-guest-*.ts`,
 `bin/guest-route-*.ts` and `e2e/guest-host/` are deleted,
-and the line numbers this document gives for the shared plumbing name
-files that no longer exist.
+and the line numbers this document gives for the shared plumbing name files that no longer exist.
 The drivers' own line numbers moved with that round too,
 so a reader who wants the text of today reads the section below,
 `A guest build's job count, and one set of guest steps`,
@@ -389,26 +372,21 @@ and these are one run each.
   the largest `rustc` at 2,817,788 kB (2.69 GiB),
   `MemAvailable` never fell below 4,306,628 kB (4.11 GiB),
   and the build took 6m 07s.
-- `deferred-origin-check-guest` built `cargo test --release --lib --no-run … -j 2`
-  in 9m 21s,
+- `deferred-origin-check-guest` built `cargo test --release --lib --no-run … -j 2` in 9m 21s,
   reaching `AnonPages` 7,158,060 kB (6.83 GiB),
-  one `rustc` at 7,355,484 kB (7.01 GiB)
-  and `MemAvailable` 475,396 kB (0.45 GiB).
+  one `rustc` at 7,355,484 kB (7.01 GiB) and `MemAvailable` 475,396 kB (0.45 GiB).
   It builds one job now,
   and the same step measured again at that job count took 13m 59s,
   reaching `AnonPages` 6,914,812 kB (6.59 GiB),
-  one `rustc` at 7,111,408 kB (6.78 GiB)
-  and `MemAvailable` 719,948 kB (0.69 GiB),
+  one `rustc` at 7,111,408 kB (6.78 GiB) and `MemAvailable` 719,948 kB (0.69 GiB),
   with the arm passing as it had at two.
 - `forced-act-guest` built the same target at two jobs in 8m 30s,
   reaching `AnonPages` 7,249,568 kB (6.91 GiB),
-  one `rustc` at 7,418,336 kB (7.07 GiB)
-  and `MemAvailable` 398,408 kB (0.38 GiB).
+  one `rustc` at 7,418,336 kB (7.07 GiB) and `MemAvailable` 398,408 kB (0.38 GiB).
   It builds one job now,
   and the same step measured again at that job count took 14m 35s,
   reaching `AnonPages` 6,993,068 kB (6.67 GiB),
-  one `rustc` at 7,190,092 kB (6.86 GiB)
-  and `MemAvailable` 633,212 kB (0.60 GiB),
+  one `rustc` at 7,190,092 kB (6.86 GiB) and `MemAvailable` 633,212 kB (0.60 GiB),
   with the arm passing as it had at two.
 - `managed-git-lock-guest` builds only `--test native_binary`,
   the target its arm starts,
@@ -420,11 +398,9 @@ and these are one run each.
   and `MemAvailable` 625,704 kB at its lowest,
   and the lib test's compile is the peak the arm never reads.
   This round measured the narrowed build in its own guest:
-  `cargo build --release --test native_binary --locked --features test-only-switches --jobs 1`
-  finished in 11m 31s
+  `cargo build --release --test native_binary --locked --features test-only-switches --jobs 1` finished in 11m 31s
   and reached `AnonPages` 2,970,104 kB (2.83 GiB),
-  one `rustc` at 2,698,380 kB (2.57 GiB)
-  and `MemAvailable` 4,667,288 kB (4.45 GiB) at its lowest,
+  one `rustc` at 2,698,380 kB (2.57 GiB) and `MemAvailable` 4,667,288 kB (4.45 GiB) at its lowest,
   with the same fifteen `LOCK` lines and no `SKIP`,
   and one test passed.
   So the arm's own target costs 3.9 GiB less at its peak and half the time.
@@ -503,8 +479,7 @@ The build's flags differ too:
 eight drivers pass `--features test-only-switches`,
 and three pass none:
 `sanoid-coverage-guest.ts:403`,
-`forced-act-guest.ts:211` and
-`zfs-step-22-measurements-guest.ts`'s `step-22-arms/crate-build.ts:76`.
+`forced-act-guest.ts:211` and `zfs-step-22-measurements-guest.ts`'s `step-22-arms/crate-build.ts:76`.
 `sanoid-coverage-guest.ts` builds and runs without `--release`,
 `start-probe-guest.ts`'s `start-probe-arms/crate-build.ts:60` to `:61` builds the executable twice,
 the second time in `target/raised-deadline`,
@@ -521,8 +496,7 @@ and nine drivers cap what they start:
   and issue 6611's round measured one at 7,019,956 kB of the guest's 7,755 MiB
   while four jobs reached 7,701,208 kB and the guest's killer ended the build;
 - `mount-git-worktree-clone-datasets-guest.ts`'s `adoption-guest-arms/crate-build.ts:71`
-  and `zfs-step-22-measurements-guest.ts`'s `step-22-arms/crate-build.ts:76`
-  with `CARGO_BUILD_JOBS=1`,
+  and `zfs-step-22-measurements-guest.ts`'s `step-22-arms/crate-build.ts:76` with `CARGO_BUILD_JOBS=1`,
   each beside the swap file of the shared bounds
   (`e2e/guest-host/guest-host-bounds.ts:36`,
   `:70` and `:74`),
@@ -536,16 +510,14 @@ and nine drivers cap what they start:
   a release rustc of this crate's tests took 6.9 GiB of that guest's 8 GiB,
   and four jobs is what the kernel killed.
 
-`doctor-zfs-route-guest.ts:255` to `:257` and
-`start-probe-guest.ts`'s `start-probe-arms/crate-build.ts:60` to `:61`
+`doctor-zfs-route-guest.ts:255` to `:257` and `start-probe-guest.ts`'s `start-probe-arms/crate-build.ts:60` to `:61`
 cap nothing:
 the first builds executables and one test target at the compiler's own count,
 and the second builds executables alone.
 The guest recipe caps its own wrapper builds at `--jobs 2`
 (`run-fixture.ts:747`,
 and `:1151`,
-`:2053` and `:2225` for its other steps)
-and OpenZFS's at `make --jobs=4`
+`:2053` and `:2225` for its other steps) and OpenZFS's at `make --jobs=4`
 (`run-fixture.ts:470` to `:471`).
 
 Two drivers run more than one test binary in their one guest:
@@ -553,15 +525,12 @@ Two drivers run more than one test binary in their one guest:
 and `removal-lineage-proof-guest-arm-scripts.ts:284` runs the lib and `:291` the `native_binary`,
 both through nextest.
 One driver runs four nextest invocations and a Python probe in its guest:
-`mount-git-worktree-clone-datasets-guest.ts`'s
-`adoption-guest-arms/adoption-arm.ts:73`,
+`mount-git-worktree-clone-datasets-guest.ts`'s `adoption-guest-arms/adoption-arm.ts:73`,
 `sweep-arm.ts:116`,
-`holder-scan-arm.ts:98` and
-`unmount-arm.ts:83`,
+`holder-scan-arm.ts:98` and `unmount-arm.ts:83`,
 beside `store-dataset-and-fsync.ts:175` for the probe.
 `zfs-step-22-measurements-guest.ts` runs two more:
-`step-22-arms/measurement-arm.ts:129` and
-`holder-scan-arm.ts:72`.
+`step-22-arms/measurement-arm.ts:129` and `holder-scan-arm.ts:72`.
 One driver runs its own probe steps against the built wrapper and no test binary
 (`start-probe-guest.ts`'s `start-probe-arms/`),
 and every other driver runs one nextest invocation.
@@ -583,12 +552,10 @@ The eight drivers that still unpack the archive themselves name it in the guest
 and the three whose arms were split hand it to `pushWorktreeSnapshot`
 (`e2e/guest-host/host-side-commands.ts:164`,
 which `adoption-guest-arms/crate-build.ts:57`,
-`start-probe-arms/crate-build.ts:47` and
-`step-22-arms/crate-build.ts:51` call).
+`start-probe-arms/crate-build.ts:47` and `step-22-arms/crate-build.ts:51` call).
 A step that runs detached from the command that started it does so through `detachedStep`
 (`adoption-guest-arms/detached-step.ts:73`,
-`step-22-arms/detached-step.ts:55`)
-or through `startDetachedGuestScript` and `awaitDetachedGuestScript`
+`step-22-arms/detached-step.ts:55`) or through `startDetachedGuestScript` and `awaitDetachedGuestScript`
 (`removal-lineage-proof-guest.ts:310` and `:318`,
 `settling-command-guest.ts:381` and `:389`).
 
@@ -620,8 +587,7 @@ with every file and line,
 is `compile-time-paths.txt` in the evidence folder.
 
 Two examples show the shape:
-`binary_zfs_doctor_route_guest_tests.rs` builds
-`{CARGO_MANIFEST_DIR}/target/release/monochromatic-git-policy-cli`,
+`binary_zfs_doctor_route_guest_tests.rs` builds `{CARGO_MANIFEST_DIR}/target/release/monochromatic-git-policy-cli`,
 and `binary_support_program_names_and_time_bound.rs` holds
 `pub const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");`.
 
@@ -673,8 +639,7 @@ That page's condition is what makes it a code change for this crate:
 use the value of `CARGO_MANIFEST_DIR` at runtime.
 This means `std::env::var("CARGO_MANIFEST_DIR")`,
 not `env!("CARGO_MANIFEST_DIR")`."
-For a crate's executables it names `NEXTEST_BIN_EXE_<name>` (0.9.113)
-and,
+For a crate's executables it names `NEXTEST_BIN_EXE_<name>` (0.9.113) and,
 from 0.9.130,
 `CARGO_BIN_EXE_<name>`,
 both set at run time;
@@ -740,8 +705,7 @@ What this says per image and backend:
 - Fedora 43:
   not measured.
   Its glibc is newer than 24.04's,
-  so a binary with a 2.39 floor would start
-  there,
+  so a binary with a 2.39 floor would start there,
   but nothing here proves the reverse direction for Fedora-built binaries.
 - Alpine 3.23:
   cannot run these binaries at all;
@@ -777,8 +741,7 @@ with the reporting balloon commit `269b812807` in it.
 Before each create a memory gate is read in one command of its own:
 `MemAvailable` plus the ARC's `size` minus `c_min` at least 16 GiB,
 and memory pressure's `some avg10` at or under its `avg60`.
-The gate reading and the create it permitted are in
-`memory-gate-readings-2026-11-26T03-56Z.txt`,
+The gate reading and the create it permitted are in `memory-gate-readings-2026-11-26T03-56Z.txt`,
 and the create's own log follows it.
 
 The host samples every 10 seconds,
@@ -803,8 +766,7 @@ and its step timings come from its driver's own clock
 because the preparation's three logs carry no timestamps.
 
 `mem-second-4g` needed a memory size `mvm` has no flag for,
-so the worktree that created it carried a temporary block in
-`package/mvm/cli/src/domain-xml.ts`
+so the worktree that created it carried a temporary block in `package/mvm/cli/src/domain-xml.ts`
 that read `MVM_MEMORY_PROBE`;
 that worktree was reverted before its commit,
 and the block is in no commit here.
@@ -866,8 +828,7 @@ under the backend decision of the same day.
   "The guests' unit at its own memory cap,
   2026-11-28").
 - The containers ran as `podman run --rm --cpus 2 --memory 10g --pids-limit 1024 --blkio-weight 10`
-  inside their own `systemd-run --user --scope --slice=agent-work.slice`
-  with `MemoryMax=12G`,
+  inside their own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=12G`,
   `CPUQuota=400%`,
   `TasksMax=1024`,
   `IOWeight=1` and `RuntimeMaxSec=2400`,
@@ -980,8 +941,7 @@ and an at-rest figure is a lower bound of what the guest believes it uses.
 A peak is the steadier reading,
 because the guest's own anonymous pages must be resident or in swap to run,
 but only within one configuration and one stage:
-a peak taken while the preparation builds OpenZFS and a peak taken while the crate is built
-measure different work,
+a peak taken while the preparation builds OpenZFS and a peak taken while the crate is built measure different work,
 and the questions turn on none of those peaks for an effect size.
 
 ## The cells, one run each
@@ -1002,8 +962,7 @@ and then it built the crate inside itself,
 as `managed-git-lock-guest.ts` does,
 except that the build command carries no `--features test-only-switches`:
 `cargo build --release --tests --locked`,
-which took 7 minutes 40 seconds (`mem-second-8g-guest-crate-build.log.txt`)
-and used almost the whole guest:
+which took 7 minutes 40 seconds (`mem-second-8g-guest-crate-build.log.txt`) and used almost the whole guest:
 its own `AnonPages` peaked at 7,641,948 kB (7.29 GiB) of the 7,755 MiB at 02:24:26Z,
 with `MemAvailable` down to 88,740 kB (86.7 MiB).
 `cargo nextest` ran the same lock test:
@@ -1198,8 +1157,7 @@ with two other rounds' guests on the host and the host's `MemAvailable` between 
   The charge read 6.17 GiB at 04:01:37Z,
   04:01:48Z,
   04:01:59Z and 04:02:10Z,
-  while the guest's own `Cached` fell from 3,912,288 kB (3.73 GiB) at 04:01:34Z
-  to 59,012 kB (0.06 GiB) at 04:01:49Z,
+  while the guest's own `Cached` fell from 3,912,288 kB (3.73 GiB) at 04:01:34Z to 59,012 kB (0.06 GiB) at 04:01:49Z,
   its peak having been 3,949,596 kB (3.77 GiB) at 04:01:39Z,
   and its `AnonPages` from 1,541,700 kB (1.47 GiB) to 49,328 kB (0.05 GiB).
   The guest ended reading `MemFree` 7,756,180 kB of 8,131,780 kB,
@@ -1377,8 +1335,7 @@ under unlike pressure:
   `MemAvailable` minimum 9.08 GiB);
 - the same preparation read 4.70 GiB at 02:15:01Z in `mem-second-8g`
   and 0.36 GiB by 02:15:45Z as the host's `some avg10` passed 34.75,
-  while `mem-third-8g-prebuilt`'s preparation peak of 6.17 GiB was held
-  with `some avg10` at or under 0.48:
+  while `mem-third-8g-prebuilt`'s preparation peak of 6.17 GiB was held with `some avg10` at or under 0.48:
   two runs of the same work,
   1.47 GiB apart;
 - the 4 GiB guest's 4.04 GiB is its whole request,
@@ -1433,8 +1390,7 @@ Counted at the size zram held them at the same sample:
   0.20 GiB resident plus 5.32 GiB swapped at the device's 13.25 percent,
   is about 0.9 GiB of host RAM;
 - `mem-a`'s file holds no zram counters,
-  so its compressed part is estimated at the 3.3 percent the device held at
-  2026-11-25T22:00:41+00:00,
+  so its compressed part is estimated at the 3.3 percent the device held at 2026-11-25T22:00:41+00:00,
   inside that guest's own window,
   and 0.98 GiB resident plus about 0.23 GiB gives about 1.2 GiB.
 
@@ -1523,8 +1479,7 @@ because the guest's view is what says whether a fall could be the drop's doing:
   so 1.23 GiB,
   while the guest's own `Cached` fell 1.40 GiB in the five seconds before it.
   The charge had already fallen 0.89 GiB from 4.03 GiB at 01:57:42Z,
-  as `MemAvailable` went from 1.40 GiB to 0.00 GiB at 01:57:54Z
-  with `some avg10` 8.52 at 01:58:05Z.
+  as `MemAvailable` went from 1.40 GiB to 0.00 GiB at 01:57:54Z with `some avg10` 8.52 at 01:58:05Z.
 - `mem-third-8g-prebuilt`,
   a default guest on container-built binaries,
   6.17 GiB at 04:01:37Z with `MemAvailable` 12.57 GiB and `some avg10` 0.03;
@@ -1536,8 +1491,7 @@ because the guest's view is what says whether a fall could be the drop's doing:
   the default guest of the decision's comparison,
   which carried no reporting balloon,
   7.98 GiB (0.98 resident,
-  7.00 swapped) at 21:54:43Z
-  with `MemAvailable` 17.12 GiB and `some avg10` 0.13;
+  7.00 swapped) at 21:54:43Z with `MemAvailable` 17.12 GiB and `some avg10` 0.13;
   7.98 GiB (1.09 resident,
   6.89 swapped) at 21:55:46Z,
   so nothing,
@@ -1615,8 +1569,7 @@ the drivers whose `all` step runs more than one arm
 `removal-lineage-proof-guest.ts:438`,
 `mount-git-worktree-clone-datasets-guest.ts:931`,
 `start-probe-guest.ts:859`,
-all quoted in "How a round uses guests today")
-would create,
+all quoted in "How a round uses guests today") would create,
 prepare and destroy a guest for each arm instead of for each `all` step.
 No `mvm` code.
 
@@ -2008,8 +1961,7 @@ from the container's path:
 `monochromatic-git-policy-cli 0.6.1-alpha.52, shadowing git at /usr/bin/git`
 (`gb-o1-outside-lock-place.log.txt`).
 The arm started no compiler.
-The step that unpacked the two binaries printed
-`cargo is not on PATH in this guest`,
+The step that unpacked the two binaries printed `cargo is not on PATH in this guest`,
 which is a statement about that step's `PATH` and not about the machine:
 the recipe's preparation had already built OpenZFS 2.4.4 and installed Rust 1.100.0 and `cargo-nextest` 0.9.152 inside it,
 with a rustup toolchain under `/root/.cargo`
@@ -2123,12 +2075,10 @@ and `MemoryMax=12G`,
 as `podman run --rm --cpus 2 --memory 10g --pids-limit 1024 --blkio-weight 10`,
 and each built this round's snapshot of commit `f855df5467`
 (the drivers' `copyWrapperSnapshot` list,
-14,807,265 bytes)
-at the path the driver holds its crate at.
+14,807,265 bytes) at the path the driver holds its crate at.
 
 - The lock driver's target,
-  `build --release --test native_binary --locked
-  --features test-only-switches --jobs 1`,
+  `build --release --test native_binary --locked --features test-only-switches --jobs 1`,
   built at `/opt/git-policy-cli-lock`:
   801 s from the container's start to its end,
   of which the `cargo` build is 762 s (11:49:55Z to 12:02:37Z),
@@ -2187,8 +2137,7 @@ The paths the binaries carry are the ones the guest will hold them at:
   89,659,368 bytes,
   names `/opt/forced-act` 111 times and the lock driver's path not at all;
 - neither lock artifact carries this host's checkout path,
-  and the one occurrence of `/home/user/Monochromatic` in the test binary
-  is a fixture string in the crate's own tests
+  and the one occurrence of `/home/user/Monochromatic` in the test binary is a fixture string in the crate's own tests
   (`package/git-policy/cli/src/native/worktree/worktree_clone_domain_tests.rs`,
   the fixture's own path string).
 
@@ -2240,8 +2189,7 @@ so the chain is shown for the pair this revision ran.
 
 The proposal's earlier case rested on a build the driver no longer runs.
 The one guest that built the crate in the 2026-11-26 cells put 7,641,948 kB (7.29 GiB)
-of its own `AnonPages` into `cargo build --release --tests --locked`
-at cargo's own job count.
+of its own `AnonPages` into `cargo build --release --tests --locked` at cargo's own job count.
 Issue 6612's round narrowed the lock driver to the one target its arm starts,
 at one job,
 and this round's control run measures that narrowed build:
@@ -2778,12 +2726,10 @@ and each is a departure from a recorded rule or is measured:
   which sends every container to the newest CachyOS image the host runs,
   and no recorded exception covers a binary a guest runs;
   and "by digest" departs from a second recorded rule,
-  "Base images carry no version tag and no digest"
-  (`doc/decision/container-base-distro.md`,
+  "Base images carry no version tag and no digest" (`doc/decision/container-base-distro.md`,
   "Owner directives"),
   whose own near precedent is the `24.04` tag the release images keep,
-  because "the tag is what fixes the glibc floor"
-  (the same record,
+  because "the tag is what fixes the glibc floor" (the same record,
   "Shipped release binaries keep their glibc floor").
 - `docker.io/library/ubuntu:24.04` on its `24.04` tag,
   with the same toolchain and the same measurement:
@@ -2813,8 +2759,7 @@ and each is a departure from a recorded rule or is measured:
 **How the path is kept the same.**
 The container extracts the drivers' snapshot at the driver's own crate path
 and builds there,
-so `env!("CARGO_MANIFEST_DIR")` and `env!("CARGO_BIN_EXE_monochromatic-git-policy-cli")`
-hold the path the guest uses,
+so `env!("CARGO_MANIFEST_DIR")` and `env!("CARGO_BIN_EXE_monochromatic-git-policy-cli")` hold the path the guest uses,
 and the guest's own push puts its source tree at that same path.
 Measured:
 the lock driver's Ubuntu binaries carry `/opt/git-policy-cli-lock` 27 and 97 times,
@@ -3163,8 +3108,7 @@ the 44000 MiB is the size a round names,
 which neither route changes;
 and this machine's memory pays 2.96 to 3.08 GiB of container cgroup peak
 and two CPUs for 754 to 834 s on the lock driver's route,
-against a `MemTotal` of 64,668,036 kB (61.7 GiB)
-and the other rounds' work on it,
+against a `MemTotal` of 64,668,036 kB (61.7 GiB) and the other rounds' work on it,
 which `doc/handover/agents-at-once-on-this-machine.md` bounds by the count of agents
 and not by a build's memory.
 The number of builds that can run at once on this machine is not bounded by this design,
@@ -6560,8 +6504,7 @@ not part of this question.
 What is measured,
 one run per guest:
 
-- the one guest that built the crate used 7,641,948 kB (7.29 GiB) of its own `AnonPages`
-  of a 7,941 MiB `MemTotal`,
+- the one guest that built the crate used 7,641,948 kB (7.29 GiB) of its own `AnonPages` of a 7,941 MiB `MemTotal`,
   with `MemAvailable` down to 88,740 kB (86.7 MiB).
   That is what the build used with cargo's default jobs,
   not what it needs:
@@ -6579,8 +6522,7 @@ one run per guest:
   two runs under unlike pressure and at different stages,
   so no difference between the guest sizes is claimed from the two.
 
-The guest that only ran prebuilt binaries peaked at 1,541,700 kB (1.47 GiB) of its own `AnonPages`
-over its whole life,
+The guest that only ran prebuilt binaries peaked at 1,541,700 kB (1.47 GiB) of its own `AnonPages` over its whole life,
 so it used far less than its 7,941 MiB;
 no run here gave that guest less.
 What would make a smaller default affordable is therefore the build's location,
@@ -6800,8 +6742,7 @@ and libvirt's domain XML has to name it.
 No run here measured it;
 it is the one alternative that could shrink a guest's memory while it runs,
 which reporting cannot do,
-and it is the only alternative that would make the guest's own size
-a live number rather than a boot-time one.
+and it is the only alternative that would make the guest's own size a live number rather than a boot-time one.
 
 ### Huge pages for the guest
 

@@ -9,11 +9,9 @@ in the worktree
 `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-subvolume-and-conversion-route-findings-on-main`,
 on branch `docs/cli-git-subvolume-and-conversion-route-findings`.
 No production code was changed and no test was committed.
-The scratch controls are in
-`package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`,
+The scratch controls are in `package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`,
 registered in that module for the runs only,
-and their fixtures are under
-`${HOME}/temp/agent/pi-subvolume-audit-fixtures`.
+and their fixtures are under `${HOME}/temp/agent/pi-subvolume-audit-fixtures`.
 Linux only:
 the owner's pause covers Windows and macOS.
 
@@ -29,8 +27,7 @@ Scope:
   `package/git-policy/cli/src/native/worktree/worktree_convert*.rs`
   (16 files,
   4,614 lines),
-  reached through
-  `git monochromatic-git-policy-cli convert-worktree-to-subvolume`;
+  reached through `git monochromatic-git-policy-cli convert-worktree-to-subvolume`;
 - the command that converts the main checkout,
   `git monochromatic-git-policy-cli migrate-to-subvolume`
   and its `--rollback` and `--remove-old` modes,
@@ -39,18 +36,15 @@ Scope:
 Out of scope:
 `git worktree add` and the btrfs ladder it decides with (the add path,
 which another audit covers),
-and everything the earlier pages below already
-record.
+and everything the earlier pages below already record.
 
-Every `path:line` on this page is relative to
-`package/git-policy/cli/src/native/`.
+Every `path:line` on this page is relative to `package/git-policy/cli/src/native/`.
 
 ## What the earlier pages already record
 
 `doc/planning/cli-git-worktree-removal-and-conversion-route-findings-on-main.md`
 (2026-11-08T22:25:01-05:00,
-`main` at `20acf6f904`)
-audits this route's sibling subject,
+`main` at `20acf6f904`) audits this route's sibling subject,
 what removes,
 renames or replaces whole directories.
 No file under `src/native/subvolume/` or `src/native/worktree/` changed between
@@ -64,8 +58,7 @@ Four of its seven findings touch this page's route and are not repeated here:
 - its finding 1,
   a file the carry leaves out before `--remove-old` deletes the old tree;
 - its finding 3,
-  a conversion interrupted past its swap whose old tree no command can clean
-  once the worktree is removed;
+  a conversion interrupted past its swap whose old tree no command can clean once the worktree is removed;
 - its finding 6,
   `--remove-old` never re-verifying which directory the checkout is;
 - its finding 7,
@@ -74,8 +67,7 @@ Four of its seven findings touch this page's route and are not repeated here:
   its locks section and its waits section,
   all of which this page extends rather than restates.
 
-`doc/planning/cli-git-copy-route-findings-on-main.md`
-is the copy route and shares no module with this one.
+`doc/planning/cli-git-copy-route-findings-on-main.md` is the copy route and shares no module with this one.
 
 `doc/handover/cli-git-rust-implementation.md`,
 "Open review findings",
@@ -83,8 +75,7 @@ records nothing about this route:
 its open items are the copy route's findings,
 the push route's findings,
 the audit-rotation generations,
-one accepted downgrade limit and the four Critical findings of the
-commits-never-fail review.
+one accepted downgrade limit and the four Critical findings of the commits-never-fail review.
 
 ## The owner's rules this page judges by
 
@@ -95,8 +86,7 @@ Quoted verbatim from the brief:
 - "Use as few locks as possible."
 - `AGENTS.md`,
   `NHP`:
-  what is normal on this machine includes
-  "a process killed at any instruction,
+  what is normal on this machine includes "a process killed at any instruction,
   a closed terminal or broken pipe,
   slow fsync,
   unusual filesystems,
@@ -114,8 +104,7 @@ From `doc/decision/`:
   so the decision holds.
   The same record,
   at `:158-160`,
-  gives a proven-alive `index.lock` holder an unbounded wait inside a forwarded
-  Git command.
+  gives a proven-alive `index.lock` holder an unbounded wait inside a forwarded Git command.
   This route refuses instead,
   naming the file
   (`subvolume_lock.rs:146-160`),
@@ -143,14 +132,12 @@ A conversion,
 `convert_worktree` (`worktree_convert.rs:147`):
 
 1.  `inspect` reads the worktree's `.git` file,
-    its administrative directory and
-    the back-pointer (`worktree_convert_inspection.rs:83`).
+    its administrative directory and the back-pointer (`worktree_convert_inspection.rs:83`).
 2.  A numbered claim file gives one command the conversion
     (`single_owner_claim.rs:348`).
 3.  The journal is created exclusively in the administrative directory
     (`worktree_convert.rs:255`).
-4.  `copy_phase` (`worktree_convert_phases.rs:215`)
-    creates `<path>.cli-git-converting` as a subvolume,
+4.  `copy_phase` (`worktree_convert_phases.rs:215`) creates `<path>.cli-git-converting` as a subvolume,
     records its identity,
     copies with cloned data,
     takes Git's `index.lock` with its token (`:227`),
@@ -158,8 +145,7 @@ A conversion,
     (`:229`).
 5.  `swap_phase` exchanges the two directories (`:311`).
 6.  `verify_swap` checks the installed identity and the `.git` bytes (`:353`).
-7.  `index_phase` rewrites the index stat fields under the held lock and
-    releases it (`:375`).
+7.  `index_phase` rewrites the index stat fields under the held lock and releases it (`:375`).
 8.  `removal_phase` reads the process table,
     compares the old tree with the installed one
     (`worktree_convert_remove.rs:99`),
@@ -199,14 +185,11 @@ A migration,
 ### 1. A permission, owner or extended-attribute change made in a conversion's last window is discarded, and the copy that held it is deleted
 
 Reproduced at the compare-and-delete step;
-the sequence that puts a person's change into that window is read from the
-code.
+the sequence that puts a person's change into that window is read from the code.
 
-`first_difference` (`worktree_convert_compare.rs:40`)
-decides whether the old tree is safe to delete.
+`first_difference` (`worktree_convert_compare.rs:40`) decides whether the old tree is safe to delete.
 For a regular file it compares the type,
-the size and the modification time to
-the nanosecond (`:66`);
+the size and the modification time to the nanosecond (`:66`);
 for a symbolic link the target (`:60`);
 for every entry the device (`:48`).
 It does not compare the permission bits,
@@ -232,10 +215,8 @@ Sequence:
 3.  `swap_phase` exchanges the directories (`:319`),
     so the copy is at W and the source,
     with the change,
-    is at
-    `W.cli-git-converting`.
-4.  `removal_phase` (`:421`)
-    compares and gets `Ok(None)`,
+    is at `W.cli-git-converting`.
+4.  `removal_phase` (`:421`) compares and gets `Ok(None)`,
     because size and modification time did not change,
     and deletes the old tree (`worktree_convert_remove.rs:104-120`).
 5.  `finish` removes the journal (`worktree_convert_phases.rs:453`),
@@ -271,18 +252,13 @@ Suggestion,
 not a decision:
 add the permission bits,
 the owner,
-the group and the carried extended
-attributes to the comparison.
-`carried_attributes_equal` (`subvolume_sync_attrs.rs`)
-already answers the last one,
+the group and the carried extended attributes to the comparison.
+`carried_attributes_equal` (`subvolume_sync_attrs.rs`) already answers the last one,
 and `file_is_equal`
-(`subvolume_sync_pass_state_and_checks.rs:191`)
-already compares the mode for the copy,
+(`subvolume_sync_pass_state_and_checks.rs:191`) already compares the mode for the copy,
 so the refusal shape the command has (keep the old tree,
-name the entry) works
-unchanged.
-The alternative is to copy the difference into the installed tree rather than
-keep the old one,
+name the entry) works unchanged.
+The alternative is to copy the difference into the installed tree rather than keep the old one,
 which would make the removal phase a merge;
 that is more machinery than the refusal needs.
 
@@ -311,8 +287,7 @@ Sequence:
     for example one a root shell or a colleague's process created,
     or one carrying a POSIX ACL.
     It is readable,
-    so the refusal that exists for unreadable files does not
-    fire (`worktree_convert_phases.rs:166`,
+    so the refusal that exists for unreadable files does not fire (`worktree_convert_phases.rs:166`,
     `require_complete`).
 2.  The copy sets the owner and the ACLs and the kernel refuses them
     (`subvolume_sync_attrs.rs:314`,
@@ -325,8 +300,7 @@ Sequence:
     the comparison does not look at the owner (`worktree_convert_compare.rs:66`),
     so the old tree is deleted
     (`worktree_convert_remove.rs:120`).
-5.  The worktree is now a subvolume whose files have the caller's owner and
-    none of the ACLs,
+5.  The worktree is now a subvolume whose files have the caller's owner and none of the ACLs,
     and nothing has said so.
 
 Wrong result:
@@ -334,14 +308,12 @@ an ownership or ACL change the person never asked for,
 applied silently,
 with the only tree that had the original attributes deleted.
 The copy path's own message names the shape:
-"not running as the owner or as root"
-(`subvolume_run.rs:201`).
+"not running as the owner or as root" (`subvolume_run.rs:201`).
 
 Reproduced for the skipped-special-file half:
 the socket run below printed exactly two lines about its copy,
 "copied 12 entries (7 files,
-0 cloned)"
-and "index:
+0 cloned)" and "index:
 6 of 7 entries refreshed",
 and no line about the socket it left out of the stage.
 The attribute-loss half is read from the code:
@@ -352,8 +324,7 @@ Suggestion,
 not a decision:
 print the three counts in `copy_phase` with the same wording the migration uses,
 which is one call to a shared line builder,
-and let `require_complete` refuse a stage with a non-empty `losses` before the
-swap,
+and let `require_complete` refuse a stage with a non-empty `losses` before the swap,
 where `--abandon` is still available.
 
 ### 3. A Unix socket or device node in a worktree makes a conversion unable to finish, and every rerun repeats the failure
@@ -393,13 +364,10 @@ Sequence:
 Wrong result:
 a conversion that can never finish on that worktree.
 The worktree path holds a subvolume that lacks the socket,
-a complete second copy sits at `W.cli-git-converting` with a journal nothing can
-close,
+a complete second copy sits at `W.cli-git-converting` with a journal nothing can close,
 and each rerun prints the same failure.
-The only way out is to delete an entry by hand from a directory whose name only
-the wrapper uses,
-which is what the message asks for in the abstract ("settle which version is
-wanted by hand").
+The only way out is to delete an entry by hand from a directory whose name only the wrapper uses,
+which is what the message asks for in the abstract ("settle which version is wanted by hand").
 
 The same shape reaches any entry the copy deliberately does not recreate:
 the two types are sockets and device nodes
@@ -410,13 +378,11 @@ so they are not affected.
 Suggestion,
 not a decision:
 have `require_complete`
-(`worktree_convert_phases.rs:166`)
-refuse a first pass with a non-empty `special_skipped`,
+(`worktree_convert_phases.rs:166`) refuse a first pass with a non-empty `special_skipped`,
 naming the entries,
 which stops the conversion before the swap,
 where `--abandon` still works.
-The alternative is to let the comparison pass over an entry the copy never
-promised to recreate,
+The alternative is to let the comparison pass over an entry the copy never promised to recreate,
 which keeps the socket only in the deleted old tree.
 
 ### 4. A named pipe where the migration reads blocks it forever, with the claim held
@@ -446,20 +412,17 @@ holding the claim file that names its live process.
 Every later command on that checkout is refused as busy with that process
 (`subvolume_command.rs:173-180`),
 and every conversion in the same repository is refused too,
-because a live
-migration claim is one of its refusals
+because a live migration claim is one of its refusals
 (`worktree_convert_inspection.rs:221`).
 Nothing says why,
 and the person has to find and kill the waiting process.
 The conversion's own reader refuses the same file at once
 (`worktree_convert_journal.rs:487-489`,
-which opens with `O_NONBLOCK | O_NOFOLLOW` and then refuses anything that is not
-a plain file),
+which opens with `O_NONBLOCK | O_NOFOLLOW` and then refuses anything that is not a plain file),
 which is the behavior `SPEC.md:1445-1447` promises:
 "A journal,
 a registration file or a `.git` that is a named pipe or any other
-file that is not plain ends the run with a reason instead of blocking while the
-lock is held."
+file that is not plain ends the run with a reason instead of blocking while the lock is held."
 
 The same shape is on every other file the migration reads with a plain call:
 the unreadable list (`subvolume_run.rs:80`),
@@ -517,16 +480,14 @@ Every line here was read from the code.
 The conversion's states,
 in order:
 
-1.  After `ensure_stage` created the subvolume and before the journal records its
-    identity:
+1.  After `ensure_stage` created the subvolume and before the journal records its identity:
     an empty directory the journal cannot prove,
     which every later run refuses with a message asking for `--abandon`
     (`worktree_convert_phases.rs:130-145`).
     Nothing is lost:
     the stage is empty.
 2.  Inside the first copy:
-    a file may be half written under `.cli-git-migrate-partial` in one
-    destination directory
+    a file may be half written under `.cli-git-migrate-partial` in one destination directory
     (`subvolume_sync_pass_state_and_checks.rs:34`),
     and the next pass in any directory removes that name before it writes
     (`subvolume_sync.rs:112`).
@@ -536,16 +497,14 @@ in order:
     (`worktree_convert_phases.rs:227`),
     so a Git writer to the index is held out from here to the end of the rewrite.
     A kill here leaves the lock and a journal before `synced`,
-    and the rerun accepts its own lock (`worktree_convert.rs:219-223`)
-    and proves the copy again.
+    and the rerun accepts its own lock (`worktree_convert.rs:219-223`) and proves the copy again.
 4.  Inside the proving pass:
     the journal still says `creating`,
     so a kill is repaired by repeating both passes,
     never by trusting a partial proof.
 5.  Between the end of the proving pass and the swap:
     finding 1's window.
-    A content change here is caught by the removal comparison and keeps the old
-    tree with a message naming the entry;
+    A content change here is caught by the removal comparison and keeps the old tree with a message naming the entry;
     a mode,
     owner or attribute change is not.
     A process that appears here is caught by `refusals_after_lock`
@@ -561,15 +520,13 @@ in order:
     and `verify_swap` refuses with the old tree kept
     (`worktree_convert_phases.rs:353-372`).
 8.  Inside the index rewrite:
-    the new index is written into the held lock file and the lock is renamed over
-    the index,
+    the new index is written into the held lock file and the lock is renamed over the index,
     so the index is either the old or the new one.
     A kill leaves the lock held and the journal before `refreshed`,
     and the rerun takes the lock again (`worktree_convert.rs:262-266`).
 9.  Between the lock release and the removal:
     another command may remove the worktree from here,
-    which is the earlier
-    page's finding 3.
+    which is the earlier page's finding 3.
 10. Inside the removal walk:
     entries are unlinked one at a time
     (`worktree_convert_remove.rs:110-113`).
@@ -594,8 +551,7 @@ adding what the earlier page's walk does not name:
 
 1.  Between `acquire_all` of the checkout and `mark("lock", "started")`
     (`subvolume_migrate.rs:205-211`):
-    `index.lock` files holding the journal's token exist while the journal has no
-    `lock` step.
+    `index.lock` files holding the journal's token exist while the journal has no `lock` step.
     They are this command's own,
     because the token is the journal's start time
     (`subvolume_lock.rs:74`),
@@ -603,16 +559,13 @@ adding what the earlier page's walk does not name:
     (`subvolume_migrate.rs:142`,
     `subvolume_journal.rs:297`),
     so the rerun's `is_ours` exempts them
-    (`subvolume_preflight.rs:334-388`)
-    and `acquire` accepts them (`subvolume_lock.rs:146-160`).
+    (`subvolume_preflight.rs:334-388`) and `acquire` accepts them (`subvolume_lock.rs:146-160`).
     Until the rerun or the rollback,
-    a person's Git commands in the checkout fail
-    on that file,
+    a person's Git commands in the checkout fail on that file,
     and the failure message names the journal.
 2.  Between `mark("exchange", "started")` and the exchange call
     (`subvolume_migrate.rs:211-214`):
-    the journal claims the exchange began while both directories are still in
-    place.
+    the journal claims the exchange began while both directories are still in place.
     The rerun finds the checkout is not a subvolume,
     so it repeats the delta,
     the lock acquisition and the exchange,
@@ -627,22 +580,18 @@ adding what the earlier page's walk does not name:
     directory and is removed by the next pass
     (`subvolume_sync_pass_state_and_checks.rs:34`);
     a pass interrupted anywhere is repeated whole.
-5.  Between the exchange and the rename of `<root>.subvol-new` to
-    `<root>.before-subvolume`:
-    the checkout is the new subvolume and the old tree still sits at
-    `<root>.subvol-new`.
+5.  Between the exchange and the rename of `<root>.subvol-new` to `<root>.before-subvolume`:
+    the checkout is the new subvolume and the old tree still sits at `<root>.subvol-new`.
     The rerun renames it (`subvolume_migrate.rs:196-205`),
     and `--rollback` finishes the same bookkeeping before it swaps back
     (`subvolume_rollback.rs:220-227`).
 6.  Inside `--remove-old`'s `remove_tree`:
     the old tree is partly deleted and the journal still records `verify`.
     A rerun carries the late writes and deletes the rest.
-    A `--rollback` from that state refills the hole from the checkout before it
-    swaps back,
+    A `--rollback` from that state refills the hole from the checkout before it swaps back,
     which is the first block under "Reproductions".
     I expected the opposite here and measured it instead;
-    the refill is the `update_only` pass copying every entry the destination
-    lacks (`subvolume_rollback.rs:168`).
+    the refill is the `update_only` pass copying every entry the destination lacks (`subvolume_rollback.rs:168`).
 7.  Inside the rollback's own exchange:
     the journal records `rollback-swap` started,
     and the checkout path tells the rerun which side it is on
@@ -659,8 +608,7 @@ and why it exists:
   (`worktree_convert_phases.rs:227`),
   from the proving pass to the end of the index rewrite (`:394`).
   Git's own protocol:
-  only its presence keeps a Git writer from replacing the
-  index across the exchange.
+  only its presence keeps a Git writer from replacing the index across the exchange.
   One file,
   one index,
   created with `O_EXCL`,
@@ -701,15 +649,13 @@ and what ends it:
 - No sleep,
   poll,
   retry loop or timer exists in the route;
-  `rg 'sleep\(|park\(|recv\(|Instant \+'` over the two folders matches test code
-  only,
+  `rg 'sleep\(|park\(|recv\(|Instant \+'` over the two folders matches test code only,
   except the runner below.
 - The claim takes at most 64 rounds and never waits
   (`single_owner_claim.rs:70`,
   `:348`).
   A live owner is a refusal with its process id.
-- The conversion's parallel runner waits on its own workers'
-  channel (`foundation/parallel_runner.rs:300`),
+- The conversion's parallel runner waits on its own workers' channel (`foundation/parallel_runner.rs:300`),
   which closes when every lane has finished:
   a worker blocked in the kernel holds the command,
   and nothing else can end it.
@@ -723,15 +669,12 @@ and what ends it:
   the kernel's own transaction is inside them.
 - Finding 4 is the one unbounded wait this page found that is not deliberate.
 - Two reads can wait on a state another process creates,
-  which the
-  accepted-risk notice covers only as a lost change,
+  which the accepted-risk notice covers only as a lost change,
   not as a hang:
   `copy_file` opens a listed file with a plain `File::open`
   (`subvolume_sync_copy_one_entry.rs:160`),
-  so an entry replaced by a named pipe between the listing and the open blocks
-  the pass;
-  `open_fifo` (`subvolume_sync_attrs.rs`)
-  uses `O_NONBLOCK` for the pipes it does expect.
+  so an entry replaced by a named pipe between the listing and the open blocks the pass;
+  `open_fifo` (`subvolume_sync_attrs.rs`) uses `O_NONBLOCK` for the pipes it does expect.
 
   Suggestion,
   not a decision:
@@ -740,8 +683,7 @@ and what ends it:
 
 ## Reproductions
 
-The throwaway file is
-`package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`,
+The throwaway file is `package/git-policy/cli/src/native/subvolume/audit_scratch_tests.rs`,
 registered in that module for these runs and not committed.
 It drives the real command on the stand-in platform of the migration controls
 (`subvolume_test_support.rs:55`,
@@ -765,8 +707,7 @@ mise run //package/git-policy/cli:native:test:host -- --no-capture audit_scratch
 ### A change the removal comparison cannot see
 
 Two trees with one file each,
-written separately and then given the same
-modification time,
+written separately and then given the same modification time,
 so each arm differs in nothing but its own field.
 The last arm is the positive control:
 the probe can show a difference.
@@ -785,17 +726,14 @@ the probe can show a difference.
 ```
 
 The mode arm made the old tree's file 0755 and the installed one 0644;
-the xattr arm gave the old tree's file a `user.*` attribute the installed copy
-does not have.
+the xattr arm gave the old tree's file a `user.*` attribute the installed copy does not have.
 Both old trees were deleted.
 
 ### The silence that follows finding 1's deletion
 
-The state after the swap is a tree with the copy's bytes and a copy of the
-index.
+The state after the swap is a tree with the copy's bytes and a copy of the index.
 Made directly,
-by copying a repository with its index and changing the mode in only one of the
-two:
+by copying a repository with its index and changing the mode in only one of the two:
 
 ```text
 --- the tree the person chmod'ed (the old tree):
@@ -810,8 +748,7 @@ reports nothing.
 The index rewrite only makes the stat fields agree with the installed files
 (`subvolume_index.rs:554`),
 and the mode field is not among them,
-so the clean report is what a person sees after the command has discarded the
-change.
+so the clean report is what a person sees after the command has discarded the change.
 
 ### A socket in a worktree, two reruns, and the abandon
 
@@ -853,18 +790,15 @@ the socket is gone with the old tree: true
 Two things to read there.
 The migration names the socket during every pass and then,
 at `--remove-old`,
-the socket is the entry the left-out count is about and it is deleted with no
-second word.
-That count cannot tell a person's restored file from a special file the copy
-never promised,
+the socket is the entry the left-out count is about and it is deleted with no second word.
+That count cannot tell a person's restored file from a special file the copy never promised,
 which is the earlier page's finding 1 seen from the other side.
 
 ### A named pipe where the migration's journal belongs
 
 The read the migration makes,
 and the read the conversion makes,
-on one named
-pipe,
+on one named pipe,
 each in a thread with a five-second ceiling.
 The same two calls on a regular journal file are the control.
 
@@ -883,8 +817,7 @@ Finding 4.
 The earlier page's finding 1 is about `--remove-old` losing a file it left out.
 The question here was the other order:
 the removal is interrupted,
-and the person then does what the failure message
-advises ("add --rollback to restore the original directory",
+and the person then does what the failure message advises ("add --rollback to restore the original directory",
 `subvolume_command.rs:154`).
 
 ```text
@@ -904,11 +837,9 @@ after: the checkout is a subvolume: Ok(false)
 after: git status --porcelain: ""
 ```
 
-The state a kill inside `remove_tree` leaves was made by unlinking two files
-from the old tree by hand;
+The state a kill inside `remove_tree` leaves was made by unlinking two files from the old tree by hand;
 the rest is the real command.
-The rollback copied the deleted entries back from the checkout before it
-swapped,
+The rollback copied the deleted entries back from the checkout before it swapped,
 so the person's tree came back whole and Git saw a clean worktree.
 This is a state I expected to be a finding and it is sound.
 
@@ -925,8 +856,7 @@ nothing was changed."]
 So that nobody repeats it:
 
 - A rollback after a partly deleted old tree:
-  the `update_only` carry-back refills every entry the old tree lacks before the
-  swap (`subvolume_rollback.rs:168`,
+  the `update_only` carry-back refills every entry the old tree lacks before the swap (`subvolume_rollback.rs:168`,
   `subvolume_sync.rs:149`),
   and the rollback run shows a clean checkout afterwards.
   The only refusal on that path is for a missing old tree
@@ -935,8 +865,7 @@ So that nobody repeats it:
 - Non-btrfs and a mount point are refused before anything is created,
   with the remedy in the same message
   (`subvolume_preflight.rs:239-286`),
-  and a root that is already a subvolume with no journal is refused rather than
-  converted again (`:287-300`).
+  and a root that is already a subvolume with no journal is refused rather than converted again (`:287-300`).
 - Nearly full filesystems are refused before the copy starts,
   from the entry count and the measured metadata cost per entry
   (`subvolume_preflight.rs:51-87`,
@@ -946,27 +875,22 @@ So that nobody repeats it:
   and a rerun after freeing space continues.
   The provision is metadata only because the copy shares data blocks;
   the fallback for a filesystem that refuses `FICLONE`
-  (`subvolume_sync_copy_one_entry.rs:185`)
-  copies data and is not provisioned for,
+  (`subvolume_sync_copy_one_entry.rs:185`) copies data and is not provisioned for,
   which is a limit,
   not a loss.
 - The migration carries a late permission change of an existing file:
-  its update-only passes compare the mode (`subvolume_sync_pass_state_and_checks.rs:191`)
-  and copy a file that differs,
-  so the mode change is in the checkout before `--remove-old` deletes the old
-  tree.
+  its update-only passes compare the mode (`subvolume_sync_pass_state_and_checks.rs:191`) and copy a file that differs,
+  so the mode change is in the checkout before `--remove-old` deletes the old tree.
   This is why finding 1 is a conversion finding and not a migration one.
 - Modes,
   owners,
   groups,
   times to the nanosecond and the carried extended
-  attributes (user attributes and POSIX ACLs) are all applied through the
-  descriptors of the copies
+  attributes (user attributes and POSIX ACLs) are all applied through the descriptors of the copies
   (`subvolume_sync_attrs.rs:402`),
   so a path swapped for a link cannot redirect them,
   and the security label is deliberately left to the policy.
-- Hard links are recreated as links inside one subvolume and as separate copies
-  across a subvolume boundary,
+- Hard links are recreated as links inside one subvolume and as separate copies across a subvolume boundary,
   which the copy records so a later pass does not take two copies for one file
   (`subvolume_sync_copy_one_entry.rs:87-152`).
 - A file this user cannot read stops a conversion before the swap and is listed
@@ -984,8 +908,7 @@ So that nobody repeats it:
   and the conversion's the same way from the recorded identity of the old root
   (`worktree_convert.rs:190-206`).
 - The index rewrite is conservative in the direction that matters:
-  an entry whose modification time is not older than the index file keeps its
-  fields,
+  an entry whose modification time is not older than the index file keeps its fields,
   so Git hashes it (`subvolume_index.rs:530-539`);
   an entry whose file does not agree with the tree the copy came from is not
   refreshed (`subvolume_index_files.rs:366-378`);
@@ -993,27 +916,23 @@ So that nobody repeats it:
   and an index whose lock another command holds is skipped with a line
   (`subvolume_index_files.rs:246`).
 - The two identities that make a deletion safe are recorded and compared:
-  the stage the conversion created (`worktree_convert_phases.rs:130-145`)
-  and the old root it is about to delete
+  the stage the conversion created (`worktree_convert_phases.rs:130-145`) and the old root it is about to delete
   (`worktree_convert_remove.rs:84-93`),
   both with birth time,
   so a reused inode is not mistaken for the recorded one.
 - The conversion refuses a worktree that is locked,
   has an `index.lock`,
-  is not
-  on btrfs,
+  is not on btrfs,
   has a worktree registered inside it,
   is not quiet,
-  or has a process
-  inside it,
+  or has a process inside it,
   and reports every reason at once
   (`worktree_convert_inspection.rs:263-306`).
 - `--abandon` destroys only the subvolume whose identity the journal recorded
   and only before the swap (`worktree_convert.rs:110-130`).
 - One claim file per item,
   published by one exclusive link,
-  with a live owner
-  refused in under a millisecond rather than queued
+  with a live owner refused in under a millisecond rather than queued
   (the earlier page measured this;
   the code is `single_owner_claim.rs:273-390`).
 
@@ -1025,11 +944,9 @@ So that nobody repeats it:
   not a real `chmod` made through a whole conversion.
 - How often a worktree holds a Unix socket.
   No census was taken;
-  the earlier page's census of this host's 356 registrations counted subvolume
-  roots and ordinary directories,
+  the earlier page's census of this host's 356 registrations counted subvolume roots and ordinary directories,
   not sockets.
-- Whether any worktree on this host holds a file owned by another user or an
-  ACL the person cannot set.
+- Whether any worktree on this host holds a file owned by another user or an ACL the person cannot set.
   Making one needs root,
   which this audit did not use,
   so finding 2's attribute half rests on the code.
@@ -1050,8 +967,7 @@ in this order:
 1.  finding 1 against `worktree_convert_compare.rs:40-72`,
     `worktree_convert_remove.rs:99-120` and `subvolume_index.rs:554`,
     with the first block under "Reproductions";
-2.  finding 2 against `worktree_convert_phases.rs:222-224` and
-    `subvolume_run.rs:196-212`,
+2.  finding 2 against `worktree_convert_phases.rs:222-224` and `subvolume_run.rs:196-212`,
     and the socket block that shows the silence;
 3.  finding 3 against the socket block's two rounds and the abandon line;
 4.  finding 4 against the named-pipe block and `subvolume_journal.rs:181`;
@@ -1060,8 +976,7 @@ in this order:
 Respond with:
 
 - whether finding 1 should be fixed by refusing (keep the old tree,
-  name the
-  entry) or by copying the difference into the installed tree;
+  name the entry) or by copying the difference into the installed tree;
 - whether a conversion should refuse a worktree holding a socket and a device
   node before the swap (finding 3) or pass over them;
 - whether the attribute losses the copy counts should refuse a conversion
@@ -1077,8 +992,7 @@ so nothing else is pending from this audit.
 
 ## Fixed after this audit
 
-Branch
-`fix/git-policy-cli-conversion-compares-modes-and-can-finish`,
+Branch `fix/git-policy-cli-conversion-compares-modes-and-can-finish`,
 cut from `main` at `2e267409a8`
 and not merged to it in this record.
 The page above stands as the record of the audited revision.
@@ -1092,8 +1006,7 @@ Every path below is relative to `package/git-policy/cli/src/native/`.
   control `c11a436b49`,
   fix `f129364b01`:
   `first_difference`
-  (`worktree_convert_compare.rs`)
-  now also compares the permission bits,
+  (`worktree_convert_compare.rs`) now also compares the permission bits,
   the owner,
   the group and the carried extended attributes of every entry of both trees,
   beside the type,
@@ -1107,8 +1020,7 @@ Every path below is relative to `package/git-policy/cli/src/native/`.
   so the comparison and the copy agree on what "carried" means;
   a security label the policy sets on the copies is not one of them.
   Cost,
-  measured on a 24,345-entry tree extracted from this repository's `HEAD` into a disposable
-  directory,
+  measured on a 24,345-entry tree extracted from this repository's `HEAD` into a disposable directory,
   five rounds alternating the arms:
   12.60 µs per entry for the walk as it was,
   12.70 with the permission bits,
@@ -1147,8 +1059,7 @@ Every path below is relative to `package/git-policy/cli/src/native/`.
   control `ff868602f7`,
   fix `1f38cd7ca2`:
   `require_complete`
-  (`worktree_convert_phases.rs`)
-  now also fails a pass that did not recreate a socket or a device node,
+  (`worktree_convert_phases.rs`) now also fails a pass that did not recreate a socket or a device node,
   naming up to twenty entries and the count and saying that nothing was swapped,
   which is the state `--abandon` ends;
   a socket that reaches the old tree after the swap is named by the comparison with the file
@@ -1161,8 +1072,7 @@ Every path below is relative to `package/git-policy/cli/src/native/`.
 - Finding 4,
   control `488a045e96`,
   fix `36c8f1d9c5`:
-  `read_plain_file` and `read_plain_text` moved from the conversion's journal to
-  `foundation/plain_file.rs`,
+  `read_plain_file` and `read_plain_text` moved from the conversion's journal to `foundation/plain_file.rs`,
   and the five reads the page names go through them:
   the migration's journal (`subvolume_journal.rs`),
   its list of unreadable files (`subvolume_run.rs`),
@@ -1191,8 +1101,7 @@ Every path below is relative to `package/git-policy/cli/src/native/`.
   a preview now runs the refusals of the mode it previews,
   prints them in the words the real run uses and exits with status 1 when any stands;
   only a mode whose refusals are clear says what it would do.
-  The refusals of a rollback and of a deletion are built by
-  `refusals_of_the_mode` and its helpers
+  The refusals of a rollback and of a deletion are built by `refusals_of_the_mode` and its helpers
   (`subvolume_rollback.rs`),
   which the preview and the real run both call,
   so their words cannot drift from the preview's.
@@ -1217,8 +1126,7 @@ Still open after this work:
   and whether a named pipe ever appears at one of the five read paths,
   remain uncensused,
   as the page's "What I could not determine" says.
-- The mebibyte bound on the migration's journal and on its list of unreadable files has no
-  measurement:
+- The mebibyte bound on the migration's journal and on its list of unreadable files has no measurement:
   no such file existed on this host to measure.
   The two record files that do exist are measured on this repository:
   `.git/config` at 74,878 bytes and a registration's `gitdir` at 122.
@@ -1230,10 +1138,8 @@ Still open after this work:
 ## Owner answer on finding 1
 
 Asked whether a late permission,
-owner or extended-attribute change during a conversion is a defect worth
-a wider comparison or an accepted risk,
+owner or extended-attribute change during a conversion is a defect worth a wider comparison or an accepted risk,
 the owner answered at 2026-11-10T07:24:16-05:00:
 "accepted risk."
 The wider comparison had already landed on `main` before that answer,
-and it stays there unless the owner
-asks for it to go.
+and it stays there unless the owner asks for it to go.

@@ -36,8 +36,7 @@ its versions and what must already be on crates.io.
 - 2026-11-07,
   verbatim:
   "My thinking is to deploy all releases on pnpr,
-  but only publish rc and stable releases on
-  crates.io".
+  but only publish rc and stable releases on crates.io".
   Picked "Label decides":
   `-alpha.N` and `-beta.N` go to pnpr only;
   `-rc.N` and plain numbers go to pnpr and crates.io.
@@ -82,8 +81,7 @@ the `Cargo.toml` version on `main`
 (equal in every case),
 and whether the README on `main` carries the notice.
 The notice landed 2026-11-04T23:53:33Z,
-after every one of these uploads (the latest is `monochromatic-cargo-shadow`
-0.1.3 at 2026-11-04T21:59:45Z),
+after every one of these uploads (the latest is `monochromatic-cargo-shadow` 0.1.3 at 2026-11-04T21:59:45Z),
 so no published README shows it yet.
 
 - `monochromatic-jsonc-edit`:
@@ -154,8 +152,7 @@ so no published README shows it yet.
   no notice (the 16 older versions are all yanked).
 
 Every one of the 14 crates with the notice has `readme = "README.md"` and `README.md` in its `include` list,
-so the
-notice ships in the packed crate.
+so the notice ships in the packed crate.
 `forbidden-regex` and `forbidden-strings` have no notice,
 by the owner's rule.
 Their older versions are already yanked (all but the newest of each);
@@ -232,14 +229,12 @@ with the optional exempt crates in brackets:
 xml-edit,
 dependency-catalog,
 browserslist and file-enforcer;
-`gpc-publish-crate` polls the crates.io index for the
-`forbidden-strings` version it requires for up to thirty minutes.
+`gpc-publish-crate` polls the crates.io index for the `forbidden-strings` version it requires for up to thirty minutes.
 The blocks of `monochromatic-lint`,
 `monochromatic-mpm-shadow`,
 `monochromatic-catalog-specifier`,
 `monochromatic-pnpm-shadow` and `monochromatic-cargo-shadow` have no such wait,
-and `gpc-publish-crate` does not wait for
-`monochromatic-jsonc-edit`,
+and `gpc-publish-crate` does not wait for `monochromatic-jsonc-edit`,
 `monochromatic-catalog-specifier` or `monochromatic-lint`.
 So the waves are enforced by this plan's order of dispatches,
 not by the workflow.
@@ -247,14 +242,12 @@ not by the workflow.
 ## Pins that move when a dependency gets its new version
 
 Tool-measured for `monochromatic-jsonc-edit`:
-in a throwaway worktree of `17eff86b35` its `version` was changed to
-0.1.3 and nothing else;
+in a throwaway worktree of `17eff86b35` its `version` was changed to 0.1.3 and nothing else;
 `file-enforcer check` then reported rule `rust-catalog` drift in exactly these eight manifests
 (the repository rule writes each internal path dependency's `version` as `=<target package.version>`,
 `doc/decision/rust-dependency-catalog.md`),
 plus one unrelated,
-pre-existing local drift in
-`.config/mise/conf.d/10-bin.local.toml`:
+pre-existing local drift in `.config/mise/conf.d/10-bin.local.toml`:
 
 - `package/catalog-specifier/core-rust/Cargo.toml`
 - `package/file-enforcer/core-rust/Cargo.toml`
@@ -267,8 +260,7 @@ pre-existing local drift in
 
 For the other crates the pin sets in the `Pins that move when a dependency gets its new version` section
 come from the `cargo metadata` graph and the same rule,
-not from a second
-`file-enforcer check` (`file-enforcer write` was never run):
+not from a second `file-enforcer check` (`file-enforcer write` was never run):
 
 - `monochromatic-xml-edit`:
   `package/file-enforcer/cli/Cargo.toml`,
@@ -290,8 +282,7 @@ not from a second
   `package/linter/monochromatic-lint.fuzz/Cargo.toml`.
 - `forbidden-regex` (only if released):
   `package/forbidden-strings/cli/Cargo.toml` (two lines,
-  `[dependencies]` and
-  `[build-dependencies]`),
+  `[dependencies]` and `[build-dependencies]`),
   `package/forbidden-strings/core.bench/Cargo.toml`,
   `package/forbidden-strings/core.fuzz/Cargo.toml` (multi-line table).
 - `forbidden-strings` (only if released):
@@ -359,8 +350,7 @@ the lockfiles to refresh per crate are the crate's own directory and:
   `git-policy/cli.fuzz`.
 
 Measured consequence of a missed pin:
-with `monochromatic-jsonc-edit` at 0.1.3 and the pin in
-`package/git-policy/cli.fuzz/Cargo.toml` left at `=0.1.2`,
+with `monochromatic-jsonc-edit` at 0.1.3 and the pin in `package/git-policy/cli.fuzz/Cargo.toml` left at `=0.1.2`,
 `cargo update --workspace --offline` in
 `package/git-policy/cli.fuzz` failed with "failed to select a version for the requirement
 `monochromatic-jsonc-edit = "=0.1.2"` ... candidate versions found which didn't match:
@@ -389,13 +379,11 @@ sidecars included.
 Each has a `crate` choice in `.github/workflows/crate-release.yml` and `release` / `release:wait` tasks in its package
 `mise.toml` (the wrapper's are `native:release` and `native:release:wait`).
 `crate-release.yml` has run for real on 2026-11-04 (`gh run list --workflow=crate-release.yml`:
-the four newest
-listed runs,
+the four newest listed runs,
 2026-11-04T19:47:40Z to 2026-11-04T21:56:42Z,
 concluded `success`).
 It moves only the crate's own version and the pins named in `pinFiles`;
-it does not move the pins of the crate's
-dependencies,
+it does not move the pins of the crate's dependencies,
 so the dependencies' new versions must already be pinned on `main` before it runs.
 
 The other twelve have no registry entry,
@@ -413,8 +401,7 @@ no `crate-release.yml` choice and no `release` task:
 `monochromatic-file-enforcer-cli`,
 `forbidden-regex`.
 They are released by a version bump on `main`:
-a push that changes the crate's `Cargo.toml` version starts
-`cargo-publish.yml`,
+a push that changes the crate's `Cargo.toml` version starts `cargo-publish.yml`,
 and a `workflow_dispatch` with `crate=<name>` publishes whatever version `main` holds.
 To go through `crate-release.yml` each would need (`package/crate-release/cli/README.md`,
 "The registry"):
@@ -428,13 +415,11 @@ and `release` / `release:wait` tasks like those of `package/forbidden-strings/cl
 - It has a `detect` and a `publish-crate` job for each of the 16 crates,
   and a `crate` choice for each of the 16.
 - Its `push` trigger lists the 16 `Cargo.toml` paths;
-  a push publishes every crate whose `version` line differs between
-  the pushed head and the previous head,
+  a push publishes every crate whose `version` line differs between the pushed head and the previous head,
   all in one run,
   in parallel except for the `needs` named above.
 - A push made with the repository's `GITHUB_TOKEN` (the bump of `crate-release.yml`) starts no workflow,
-  which is why
-  `crate-release.yml` dispatches `cargo-publish.yml` itself.
+  which is why `crate-release.yml` dispatches `cargo-publish.yml` itself.
 - A version already on crates.io:
   the publish step of every block except `forbidden-strings` checks
   `https://crates.io/api/v1/crates/<crate>/<version>` first and prints "already on crates.io;
@@ -443,8 +428,7 @@ and `release` / `release:wait` tasks like those of `package/forbidden-strings/cl
   only its push path checks the index,
   so a dispatch for a version
   that is already there fails at `cargo publish` (the README's recovery:
-  `gh run rerun <run id> --failed` after the
-  upload succeeded).
+  `gh run rerun <run id> --failed` after the upload succeeded).
 - The tools build and release binaries:
   `forbidden-strings` and `monochromatic-lint` for eight targets including macOS
   and Windows;
@@ -453,14 +437,12 @@ and `release` / `release:wait` tasks like those of `package/forbidden-strings/cl
   `monochromatic-pnpm-shadow`,
   `monochromatic-nested-wayland-session`,
   `monochromatic-file-enforcer-cli`,
-  `monochromatic-cargo-shadow` and
-  `monochromatic-git-policy-cli` for the two Linux gnu targets.
+  `monochromatic-cargo-shadow` and `monochromatic-git-policy-cli` for the two Linux gnu targets.
   The seven libraries have no binary and no GitHub release.
 - Both workflows use `concurrency` with `cancel-in-progress: false` and no `queue` key.
   GitHub's documentation ("Control the concurrency of workflows and jobs",
   read 2026-11-07):
-  by default at most one
-  run is pending,
+  by default at most one run is pending,
   and "any existing `pending` job or workflow in the same concurrency group will be canceled and the
   new queued job or workflow will take its place".
   So a second dispatch queued behind a running publish waits,
@@ -479,8 +461,7 @@ and compared with `main`.
   both versions stay unyanked because the owner exempted these two crates from the yank.
 - `forbidden-strings` 0.6.1 (built from `55f3a1634e`):
   no difference in `src` or `build.rs`,
-  except two new TypeScript
-  files in the crate directory (`src/mise.port-betterleaks.ts`,
+  except two new TypeScript files in the crate directory (`src/mise.port-betterleaks.ts`,
   `src/port-betterleaks-relaxations.ts`);
   the README differs (renamed command word and settings-file notes,
   a disk-weight line);
@@ -499,13 +480,11 @@ and compared with `main`.
   85 changed lines are not comments,
   and they are renames of shadowed variables,
   test constants,
-  and
-  `Node::Repeat { node: body, ... }` patterns;
+  and `Node::Repeat { node: body, ... }` patterns;
   no changed line declares a `pub` item.
   The README differs.
   The published `Cargo.toml.orig` points `homepage` at `.../tree/main/package/rust-module/forbidden-regex`,
-  a path that
-  does not exist on `main` any more (the crate lives at `package/forbidden-strings/core`).
+  a path that does not exist on `main` any more (the crate lives at `package/forbidden-strings/core`).
   The manifest also moved to workspace-inherited dependencies with the same floors in the catalog.
 - Neither README has the notice,
   by the owner's rule.
@@ -539,8 +518,7 @@ and no step of the tooling requires a minor.
   `monochromatic-git-policy-cli` 0.5.34 to 0.5.35.
 
 Flag for the owner:
-the 0.5.34 manifest (`0b5abc6fcb`) names the binary `cli-git-native` (and a second binary
-`cli-git-service`);
+the 0.5.34 manifest (`0b5abc6fcb`) names the binary `cli-git-native` (and a second binary `cli-git-service`);
 `main` names one binary,
 `monochromatic-git-policy-cli`.
 So 0.5.35 renames the installed program and changes what the binstall archive holds
@@ -549,49 +527,40 @@ Under 0.x semver that is a minor step,
 0.6.0.
 The plan uses 0.5.35 under the rule "next patch unless something forces more";
 nothing in the tooling forces 0.6.0,
-and
-the old command word keeps working with a notice,
+and the old command word keeps working with a notice,
 but the choice is listed under "Open choices".
 
 ## Known hazards
 
 - A crate published before its dependency floor moved keeps the old dependency.
-  `monochromatic-file-enforcer-cli` 0.1.1 went out built against
-  `monochromatic-dependency-catalog` 0.1.0,
+  `monochromatic-file-enforcer-cli` 0.1.1 went out built against `monochromatic-dependency-catalog` 0.1.0,
   and `bce22f7456` ("monochromatic-dependency-catalog 0.2.0 adds the trustLockfile setting")
   moved the cli crate's requirement to `=0.2.0` without a bump of the cli crate itself,
   so `912e82a0c7` ("rust-catalog.toml sets trustLockfile = true") made the installed 0.1.1 refuse
-  `rust-catalog.toml` ("is not a catalog table or a supported setting")
-  and `mise run sync:files` failed on `main`.
+  `rust-catalog.toml` ("is not a catalog table or a supported setting") and `mise run sync:files` failed on `main`.
   `fadde01fff` ("release 0.1.2 built against monochromatic-dependency-catalog 0.2.0")
   and its lock `7929d95d65` fixed it.
-  This is why every dependency bump in
-  "Pins that move when a dependency gets its new version"
+  This is why every dependency bump in "Pins that move when a dependency gets its new version"
   needs the depending crate's own version bump in the same wave.
-  Taken on 2026-11-08 from the 2026-11-04 release entry in
-  `doc/handover/cli-git-rust-implementation.md`,
+  Taken on 2026-11-08 from the 2026-11-04 release entry in `doc/handover/cli-git-rust-implementation.md`,
   which that page dropped;
   the failure was not re-run here,
   and the four commits above are the surviving evidence.
 - `package/git-policy/cli.fuzz` does not compile on `main`.
   Evidence:
   `cargo check --lib --offline --locked` there (throwaway worktree,
-  capped) ended with
-  `error[E0432]: unresolved import git_policy_cli::owner_lock_record` at `src/owners.rs:13`;
+  capped) ended with `error[E0432]: unresolved import git_policy_cli::owner_lock_record` at `src/owners.rs:13`;
   `git grep owner_lock_record -- package/git-policy` finds no module of that name in the library
   (only `src/owners.rs` and `bin/planted-table.ts` in the fuzz crate,
   and merge-corpus fixtures).
   It does not block the release:
   the release command runs `cargo check` only in the crate directory
   (`monochromatic-git-policy-cli`,
-  `--bin monochromatic-git-policy-cli`) and `cargo update --workspace` in the lock
-  directories,
+  `--bin monochromatic-git-policy-cli`) and `cargo update --workspace` in the lock directories,
   which resolves and compiles nothing;
-  `cargo update --workspace --offline` in `cli.fuzz` on the unchanged
-  tree exited 0 ("Locking 0 packages").
+  `cargo update --workspace --offline` in `cli.fuzz` on the unchanged tree exited 0 ("Locking 0 packages").
   It is still a `lockDirs` entry and a pin file of the wrapper and of `forbidden-strings`,
-  so its manifest must
-  satisfy the pins (see the measured consequence of a missed pin under
+  so its manifest must satisfy the pins (see the measured consequence of a missed pin under
   `Pins that move when a dependency gets its new version`).
   Repairing the import is separate work and does not gate this batch.
 - Pins that the release tool could not edit (fixed on `main`,
@@ -617,8 +586,7 @@ but the choice is listed under "Open choices".
   `package/nested-wayland-session/cli/Cargo.lock` locks `zbus` 5.19.0 (no other publishable crate does).
   `cargo-publish.yml` installs `rustup toolchain install nightly`,
   the floating channel,
-  so the result on the dispatch
-  day is unknown.
+  so the result on the dispatch day is unknown.
   The crate is a leaf with no dependent,
   so it goes last in wave 0 and a failure blocks nothing else;
   run its dry run first (`dry-run=true` also builds every target for this crate).
@@ -630,13 +598,10 @@ but the choice is listed under "Open choices".
   the workflow does not).
   Both previous releases (`forbidden-strings-v0.6.1`,
   `monochromatic-lint-v0.5.0`) hold all eight assets,
-  so the legs
-  passed on 2026-11-01.
+  so the legs passed on 2026-11-01.
   `ml-create-release` and the `forbidden-strings` `create-release` do not wait for the crate publish,
-  so a release can
-  exist (immutable) for a version whose crate upload failed;
-  a re-dispatch then fails at `gh release create` on the
-  existing tag after the crate uploaded.
+  so a release can exist (immutable) for a version whose crate upload failed;
+  a re-dispatch then fails at `gh release create` on the existing tag after the crate uploaded.
 - The seven tools named in `toolchain.lock.json` by exact version (`monochromatic-lint` 0.5.0,
   `monochromatic-git-policy-cli` 0.5.34,
   `monochromatic-cargo-shadow` 0.1.3,
@@ -657,8 +622,7 @@ but the choice is listed under "Open choices".
   "Publishing Rate Limits" (read 2026-11-07):
   new versions of existing crates,
   a burst of 30,
-  then one a
-  minute.
+  then one a minute.
   The batch is 14 versions (16 with the exempt pair),
   inside the burst,
   if nothing else is published in the hour.
@@ -687,8 +651,7 @@ as `mpm-shadow` already is:
 - The wrapper's 0.5.35 archive holds `monochromatic-git-policy-cli`,
   not `cli-git-native`;
   the lock's `bins` and `options.postinstall.link.sourceBin`,
-  the root `mise.toml` task and the link folder change with
-  the lock (`doc/planning/git-policy-cli-program-rename.md`,
+  the root `mise.toml` task and the link folder change with the lock (`doc/planning/git-policy-cli-program-rename.md`,
   "Edits that wait for the release (step 3)").
 - The yank of the seven locked versions waits on the lock move or accepts the window (see "Open choices").
 - `monochromatic-mpm-shadow` already installs from its archive;
@@ -737,15 +700,13 @@ The sections from `Whether the two exempt crates get a release` to
   nothing depends on a new version;
   fewest crates.io versions,
   as "we publish less" asks;
-  no Windows or macOS
-  build of `forbidden-strings` to run;
+  no Windows or macOS build of `forbidden-strings` to run;
   no pin changes in the wrapper,
   `cli.fuzz`,
   `core.bench`.
   Cons:
   "each of our published crates" is read as fewer than all;
-  the stale `homepage` of `forbidden-regex` stays on
-  crates.io;
+  the stale `homepage` of `forbidden-regex` stays on crates.io;
   the `forbidden-strings` README renames stay unpublished.
 - B.
   Only `forbidden-regex` 0.1.2.
@@ -755,8 +716,7 @@ The sections from `Whether the two exempt crates get a release` to
   its dependents then need new pins (`forbidden-strings`,
   `core.bench`,
   `core.fuzz`),
-  and `forbidden-strings`
-  would be out of step unless released too;
+  and `forbidden-strings` would be out of step unless released too;
   a behaviour-free refactor ships.
 - C.
   Both (`forbidden-regex` 0.1.2 in wave 0,
@@ -764,12 +724,10 @@ The sections from `Whether the two exempt crates get a release` to
   with the wrapper's pin moving to it).
   Pros:
   matches "each of our published crates" literally;
-  the `forbidden-strings` README renames and the
-  `forbidden-regex` metadata fix go out.
+  the `forbidden-strings` README renames and the `forbidden-regex` metadata fix go out.
   Cons:
   two more versions and a `forbidden-strings` binary matrix with Windows and macOS;
-  the `forbidden-strings`
-  dispatch has no skip for an existing version,
+  the `forbidden-strings` dispatch has no skip for an existing version,
   so a failed run is re-run,
   never re-dispatched.
 - Ranking:
@@ -790,8 +748,7 @@ The sections from `Whether the two exempt crates get a release` to
   a fresh install of the current `toolchain.lock.json` fails until the lock names new versions.
 - B.
   Yank the seven libraries and `monochromatic-mpm-shadow` right after the batch;
-  yank the seven locked tools in the
-  same session once the lock names the new versions (or the `archive` route).
+  yank the seven locked tools in the same session once the lock names the new versions (or the `archive` route).
   Pros:
   nothing that a lock names is hidden while the lock still names it;
   the rule still holds inside the session.
@@ -824,8 +781,7 @@ The sections from `Whether the two exempt crates get a release` to
 - Ranking:
   A > B.
   A beats B because exact pins make the number irrelevant to resolution,
-  the owner's rule is the next patch unless
-  forced,
+  the owner's rule is the next patch unless forced,
   and 0.6.0 would be a number chosen for readers who are told not to use the crate at all.
 
 ### How the twelve unregistered crates are released
@@ -840,8 +796,7 @@ The sections from `Whether the two exempt crates get a release` to
   Cons:
   no CI check before the bump lands on `main`,
   no dry run of the publish with the bump in place,
-  no signed
-  commit by the workflow;
+  no signed commit by the workflow;
   the three multi-line sidecar pins are handled by `file-enforcer write`.
 - B.
   Register all twelve first (entry,
@@ -853,8 +808,7 @@ The sections from `Whether the two exempt crates get a release` to
   Cons:
   a large preparatory change for a one-time batch,
   a registry unit test to satisfy,
-  and a pin file that the tool
-  cannot edit unless converted.
+  and a pin file that the tool cannot edit unless converted.
 - C.
   Register only the five tools that publish binaries (`monochromatic-search-shadow`,
   `monochromatic-nested-wayland-session`,
@@ -958,8 +912,7 @@ on the branch `feat/crate-release-register-every-published-crate`.
   `monochromatic-jsonc-edit` 0.1.2 to 0.1.3 (`mise run //package/jsonc-edit/core-rust:release -- --dry-run ...`,
   merged at `a6104c0f64`) concluded `success` in 51 seconds.
   Its log shows the crate manifest and all eight pin files edited,
-  among them the multi-line table of
-  `package/jsonc-edit/core-rust.fuzz`,
+  among them the multi-line table of `package/jsonc-edit/core-rust.fuzz`,
   then ten `cargo update --workspace` steps (one per lock directory),
   the publish dry run,
   and `RELEASE COMMITTED` at 2026-11-07T10:26:13Z;
@@ -968,8 +921,7 @@ on the branch `feat/crate-release-register-every-published-crate`.
   The dry run cannot show two things:
   the push step (the watch set of `monochromatic-jsonc-edit` is the `cargo metadata` closure of ten lock directories,
   which reaches most Rust code of the repository,
-  so its real release is the one most likely to be refused for a moved
-  `main` and need a second dispatch;
+  so its real release is the one most likely to be refused for a moved `main` and need a second dispatch;
   schedule it while no other Rust commits land),
   and the Wayland library step of `monochromatic-nested-wayland-session` (its own dry run,
   the first step of the runbook,
@@ -979,8 +931,7 @@ on the branch `feat/crate-release-register-every-published-crate`.
   coordinator as one dispatch per crate in wave order (dry run,
   real run,
   `release:wait`,
-  for the libraries read the
-  `crates.io` line because their `release:wait` exits 1 on the missing release assets).
+  for the libraries read the `crates.io` line because their `release:wait` exits 1 on the missing release assets).
   The wave-0 crates have no dependency among them;
   a dependent's dispatch must wait until its dependencies are in the crates.io index,
   and `release:wait` ends only after the publish run,
@@ -991,8 +942,7 @@ on the branch `feat/crate-release-register-every-published-crate`.
 Rules for every step:
 one dispatch at a time;
 wait for its run to end before the next;
-the next wave starts only when
-every crate of the previous wave is on crates.io.
+the next wave starts only when every crate of the previous wave is on crates.io.
 Use `cargo yank` and the commands below with the generic user agent `crate-release-plan-check` for reads.
 Nothing here puts a token on a command line,
 in an environment variable or in output.
@@ -1010,10 +960,8 @@ with the wave's crates only:
     Run `file-enforcer check`;
     it must report no drift other than the local `10-bin.local.toml`.
 3.  In each lockfile directory listed under "Pins that move" for the wave's crates,
-    run
-    `cargo update --workspace`;
-    then `cargo metadata --locked --format-version 1 --manifest-path <dir>/Cargo.toml`
-    must succeed in every one.
+    run `cargo update --workspace`;
+    then `cargo metadata --locked --format-version 1 --manifest-path <dir>/Cargo.toml` must succeed in every one.
     A "failed to select a version" error means a pin was missed:
     stop and fix the pin.
 4.  Commit with explicit pathspecs naming every changed `Cargo.toml` and `Cargo.lock`
@@ -1023,16 +971,14 @@ with the wave's crates only:
     which publishes each crate whose version line changed.
 5.  Find the run:
     `gh run list --workflow=cargo-publish.yml --event push --limit 5`,
-    take the run whose `headSha` is the
-    commit;
+    take the run whose `headSha` is the commit;
     `gh run watch <run id> --exit-status`.
 6.  For each crate of the wave,
     confirm it landed:
     `curl -sS -A 'crate-release-plan-check' https://crates.io/api/v1/crates/<crate>/<version>` returns the version with
     `"yanked":false`.
     For a tool also confirm the GitHub release:
-    `gh release view <crate>-v<version> --json assets`
-    lists the Linux tarballs (or run
+    `gh release view <crate>-v<version> --json assets` lists the Linux tarballs (or run
     `mise run //package/crate-release/cli:release:wait:commit -- --crate-name <crate> <sha> <version>`,
     which does both
     and exits 0 only when all is in place;
@@ -1045,8 +991,7 @@ Re-dispatch just that crate:
 `gh workflow run cargo-publish.yml --ref main -f crate=<crate> -f dry-run=false`
 (a version already on crates.io is skipped;
 the exceptions are `forbidden-strings`,
-which is re-run with
-`gh run rerun <run id> --failed`).
+which is re-run with `gh run rerun <run id> --failed`).
 A failure that is not a missing dependency in the index is a defect in that crate:
 report it;
 do not publish a fix.
@@ -1055,10 +1000,8 @@ do not publish a fix.
 
 1.  The `Preparatory steps` section.
 2.  Dry run of the leaf that is most likely to break:
-    `gh workflow run cargo-publish.yml --ref main
-    -f crate=monochromatic-nested-wayland-session -f dry-run=true`,
-    watch it (`gh run list --workflow=cargo-publish.yml
-    --limit 1`,
+    `gh workflow run cargo-publish.yml --ref main -f crate=monochromatic-nested-wayland-session -f dry-run=true`,
+    watch it (`gh run list --workflow=cargo-publish.yml --limit 1`,
     then `gh run watch <id> --exit-status`).
     It builds and verifies every target on the floating nightly.
     If it fails on `zbus` (`E0391`),
@@ -1068,8 +1011,7 @@ do not publish a fix.
     `monochromatic-dependency-catalog` 0.2.1,
     `monochromatic-browserslist` 0.1.1,
     `monochromatic-xml-edit` 0.1.1,
-    `monochromatic-search-shadow` 0.2.2 and
-    `monochromatic-nested-wayland-session` 0.6.3,
+    `monochromatic-search-shadow` 0.2.2 and `monochromatic-nested-wayland-session` 0.6.3,
     with the per-wave procedure.
     Wait for all six on crates.io,
     and for the GitHub releases of the two tools.
@@ -1103,8 +1045,7 @@ do not publish a fix.
     the wrapper last:
     `mise run //package/git-policy/cli:native:release -- --dry-run 0.5.34 0.5.35 "<note>"`,
     watch it,
-    then without
-    `--dry-run`,
+    then without `--dry-run`,
     then `mise run //package/git-policy/cli:native:release:wait -- <run URL or id> 0.5.35`.
     The `gpc-publish-crate` job polls for the required `forbidden-strings` version,
     which stays 0.6.1.
@@ -1112,8 +1053,7 @@ do not publish a fix.
     `monochromatic-catalog-specifier`
     and `monochromatic-lint`.
 8.  Verify the whole batch in one pass:
-    for each of the 14 crates the newest unyanked version on crates.io is the
-    new one,
+    for each of the 14 crates the newest unyanked version on crates.io is the new one,
     its GitHub release exists where it should,
     and `git -C <repo> status` shows no stray change.
 
@@ -1124,8 +1064,7 @@ After the push,
 follow `package/crate-release/cli/README.md` ("How a release runs"):
 start the publish again with
 `gh workflow run cargo-publish.yml --ref main -f crate=<crate> -f dry-run=false` when nothing was uploaded,
-and
-`gh run rerun <run id> --failed` once the crate upload succeeded.
+and `gh run rerun <run id> --failed` once the crate upload succeeded.
 A refused push for a moved `main` that names changed watched paths means another commit touched the crate's closure:
 dispatch again.
 
@@ -1163,13 +1102,11 @@ and `cargo yank --help` passes through it from a directory with no `Cargo.lock` 
 The one-time yank of 2026-11-04 (`yank-older-releases.ts` in the agent scratch directory `issue-6261`) ran one at a
 time with retry on 429;
 the same retry applies (a minute per yank after a burst,
-and an empty-body 429 from the cache in front
-of the registry).
+and an empty-body 429 from the cache in front of the registry).
 After each yank confirm with the API that `yanked` is true for that version and false for the new one.
 
 Under option B of "When the seven locked tool versions are yanked":
-yank the seven libraries and
-`monochromatic-mpm-shadow` first (`monochromatic-jsonc-edit`,
+yank the seven libraries and `monochromatic-mpm-shadow` first (`monochromatic-jsonc-edit`,
 `monochromatic-dependency-catalog`,
 `monochromatic-browserslist`,
 `monochromatic-xml-edit`,
@@ -1182,8 +1119,7 @@ and the seven locked tools (`monochromatic-lint`,
 `monochromatic-pnpm-shadow`,
 `monochromatic-search-shadow`,
 `monochromatic-file-enforcer-cli`,
-`monochromatic-nested-wayland-session`) once the lock no longer names their old
-versions.
+`monochromatic-nested-wayland-session`) once the lock no longer names their old versions.
 
 ### Release record
 
@@ -1192,8 +1128,7 @@ as run through `crate-release.yml`;
 the dry run of `monochromatic-nested-wayland-session` 0.6.2 to 0.6.3
 (`https://github.com/Aquaticats/Monochromatic/actions/runs/42368894213`,
 `success`,
-2026-11-07)
-proved the Wayland library step.
+2026-11-07) proved the Wayland library step.
 
 - `monochromatic-jsonc-edit` 0.1.2 to 0.1.3:
   release run `https://github.com/Aquaticats/Monochromatic/actions/runs/42369224009`,
@@ -1367,8 +1302,7 @@ in the order of the owner's decisions.
   no conflict.
 - Archive route (`c048f3a566`,
   2026-11-07T08:24:40-05:00):
-  in `toolchain.plan.jsonc` the seven tools take
-  `"request": "github:Aquaticats/Monochromatic@latest"`,
+  in `toolchain.plan.jsonc` the seven tools take `"request": "github:Aquaticats/Monochromatic@latest"`,
   `"route": "archive"` and `options.tagPrefix` `monochromatic-<crate>-v`,
   as `mpm-shadow` does;
   the ids keep their `cargo:` spelling because `.github/workflows/catalog-specifiers.yml` and
@@ -1379,20 +1313,17 @@ in the order of the owner's decisions.
   every Linux archive SHA-256 in it equals the digest GitHub reports for that release asset.
   The first update attempt (08:21:17,
   69 s) wrote nothing because one lookup failed (`conda:bubblewrap`,
-  HTTP 503 from
-  `api.anaconda.org`,
+  HTTP 503 from `api.anaconda.org`,
   an outage that ended about a minute later);
   the second (08:23:43,
   38 s) wrote the lock.
   The machine-global plan (outside the repository) got the same change for its `cargo:monochromatic-git-policy-cli` row,
   without `linkDir` (the link stays in `~/.local/bin`),
-  and `toolchain:update:global -- cargo:monochromatic-git-policy-cli`
-  moved that row alone,
+  and `toolchain:update:global -- cargo:monochromatic-git-policy-cli` moved that row alone,
   0.5.34 to 0.6.0.
 - Install:
   `mise run toolchain:install` 31.7 s (19 installed;
-  the six other repository tools in `cargo-monochromatic-*`
-  directories with a `.mpm-shadow-installed` marker,
+  the six other repository tools in `cargo-monochromatic-*` directories with a `.mpm-shadow-installed` marker,
   no compile) and `toolchain:install:global` 17.3 s (12 installed).
   The rehearsal's global install took 14 min 34 s because it compiled the wrapper.
 - Wrapper 0.6.0 live:
@@ -1408,10 +1339,8 @@ in the order of the owner's decisions.
   (it keeps running from the 0.5.34 install folder until it exits idle after three hours or someone stops it).
 - Yank (2026-11-07T08:28:45-05:00 to 08:29:19-05:00):
   the 14 older versions of "Yank step",
-  one at a time with
-  `cargo yank --version <v> <crate>` from `/var/home/user/temp/agent/post-release/yank`;
-  after each one the crates.io API showed the old
-  version `yanked` true and the new one false;
+  one at a time with `cargo yank --version <v> <crate>` from `/var/home/user/temp/agent/post-release/yank`;
+  after each one the crates.io API showed the old version `yanked` true and the new one false;
   no 429.
   Afterwards the unyanked versions are the new one of each of the 14,
   and `forbidden-regex` 0.1.2 and 0.1.1,
@@ -1471,8 +1400,7 @@ so its version ends in `-alpha.1` and goes to the GitHub release (and so to the 
   Every other crate's `-publish-crate`,
   `-build-binary` and `-create-release` job was skipped.
 - crates.io does not hold it:
-  the public API
-  `https://crates.io/api/v1/crates/monochromatic-mpm-shadow/0.2.7-alpha.1` answered HTTP 404
+  the public API `https://crates.io/api/v1/crates/monochromatic-mpm-shadow/0.2.7-alpha.1` answered HTTP 404
   (`crate ... does not have a version 0.2.7-alpha.1`,
   user agent `crate-release-plan-check`,
   no token),
@@ -1481,8 +1409,7 @@ so its version ends in `-alpha.1` and goes to the GitHub release (and so to the 
   because nothing went to crates.io.
 - GitHub release `monochromatic-mpm-shadow-v0.2.7-alpha.1` (published 2026-11-07T10:10:11-05:00):
   `isPrerelease` false;
-  assets are the aarch64 and x86_64 Linux tarballs and
-  `monochromatic-mpm-shadow-0.2.7-alpha.1-sha256sums.txt`.
+  assets are the aarch64 and x86_64 Linux tarballs and `monochromatic-mpm-shadow-0.2.7-alpha.1-sha256sums.txt`.
   (The release is not marked a pre-release,
   so `@latest` resolves to it;
   that is what moved the lock.)
@@ -1498,8 +1425,7 @@ so its version ends in `-alpha.1` and goes to the GitHub release (and so to the 
   main's four link folders (`.cache/monochromatic-git-policy-cli-bin`,
   `mpm-shadow-bin`,
   `cargo-shadow-bin`,
-  `pnpm-shadow-bin`)
-  were recorded (links,
+  `pnpm-shadow-bin`) were recorded (links,
   targets,
   modification times) before a plain `git worktree add --detach <path> main`,
   after it,
@@ -1509,8 +1435,7 @@ so its version ends in `-alpha.1` and goes to the GitHub release (and so to the 
   The copy's own links pointed at the copy's own `.cache/toolchain-launchers`.
   A first attempt put the worktree under `~/temp/agent`,
   which is on another filesystem,
-  so the wrapper copied the ignored files
-  instead of making a snapshot (tens of gigabytes staged);
+  so the wrapper copied the ignored files instead of making a snapshot (tens of gigabytes staged);
   it was stopped by PID after about seven minutes
   and its worktree and staging folder were removed.
   Main's links were identical after that attempt as well.
@@ -1541,8 +1466,7 @@ not to crates.io.
   fix commit `ed9e78b79a` 2026-11-07T11:18:09-05:00,
   merge `fc27f0bbc4` 2026-11-07T11:18:21-05:00):
   after `pnpm add --global`,
-  `install` reads the package back from the `pnpm list --global --depth=0 --json` listing that
-  `list` uses,
+  `install` reads the package back from the `pnpm list --global --depth=0 --json` listing that `list` uses,
   and a package that is absent or listed at another version fails the install,
   naming the package,
   the locked version and what pnpm lists.
@@ -1578,14 +1502,12 @@ not to crates.io.
 - GitHub release `monochromatic-mpm-shadow-v0.2.7-alpha.2` (published 2026-11-07T11:23:21-05:00):
   `isPrerelease` false,
   `isDraft` false;
-  assets are the aarch64 and x86_64 Linux tarballs and
-  `monochromatic-mpm-shadow-0.2.7-alpha.2-sha256sums.txt`.
+  assets are the aarch64 and x86_64 Linux tarballs and `monochromatic-mpm-shadow-0.2.7-alpha.2-sha256sums.txt`.
 - Lock move (commit `d48fb5cc36`,
   2026-11-07T11:25:37-05:00):
   `mise run toolchain:update` moved `mpm-shadow` 0.2.7-alpha.1 to
   0.2.7-alpha.2 and nothing else (`llama.cpp` stays pinned);
-  the two archive SHA-256 values in the lock equal the release's
-  checksums file.
+  the two archive SHA-256 values in the lock equal the release's checksums file.
   `mise run toolchain:install` fetched and verified the archive,
   removed the older copy,
   and reported no failure;
@@ -1653,12 +1575,10 @@ not to crates.io.
   so a build inside a capped `systemd-run --user --scope` ran uncapped (rule RXI).
   The route now reads `memory.max`,
   `cpu.max`,
-  `pids.max` and the `default` line of `io.weight` on the caller's cgroup and on
-  each ancestor up to,
+  `pids.max` and the `default` line of `io.weight` on the caller's cgroup and on each ancestor up to,
   and not including,
   the deepest ancestor it shares with the slice,
-  and the launcher passes the tightest
-  finite value of each as `--property=MemoryMax=`,
+  and the launcher passes the tightest finite value of each as `--property=MemoryMax=`,
   `CPUQuota=`,
   `TasksMax=` and `IOWeight=`.
   Absent limits stay absent.
@@ -1679,24 +1599,20 @@ not to crates.io.
   `lint` and `lint:clippy` with warnings denied are clean.
   `systemd-run` refuses `CPUQuotaPerSecUSec=` as a property ("Unknown assignment",
   probed),
-  so the quota is passed as
-  `CPUQuota=<percent with two decimals>%`,
+  so the quota is passed as `CPUQuota=<percent with two decimals>%`,
   rounded down.
 - Host proof,
   run inside `systemd-run --user --scope -p MemoryMax=1G -p CPUQuota=100% -p TasksMax=64 -p IOWeight=5`.
   `cargo --version` and `cargo metadata --no-deps` never start a bounded run (the shadow passes them through),
   so the probe is `cargo metadata` in a scratch git repository with a `rust-catalog.toml`,
-  whose install step starts
-  `git var GIT_CONFIG_SYSTEM` in a scope of its own;
+  whose install step starts `git var GIT_CONFIG_SYSTEM` in a scope of its own;
   a scratch `git` on `PATH` read its own cgroup's four files and then ran the real git.
   Before (binary built from the parent of the change):
-  scope `app.slice/cargo-shadow-<token>.scope` read
-  `memory.max=max`,
+  scope `app.slice/cargo-shadow-<token>.scope` read `memory.max=max`,
   `cpu.max=max 100000`,
   `pids.max=75462`,
   `io.weight=default 100`,
-  against the caller's
-  `1073741824`,
+  against the caller's `1073741824`,
   `100000 100000`,
   `64`,
   `default 5`.
@@ -1735,14 +1651,12 @@ not to crates.io.
 - GitHub release `monochromatic-cargo-shadow-v0.1.5-alpha.1` (published 2026-11-07T11:58:51-05:00):
   `isPrerelease` false,
   `isDraft` false;
-  assets are the aarch64 and x86_64 Linux tarballs and
-  `monochromatic-cargo-shadow-0.1.5-alpha.1-sha256sums.txt`.
+  assets are the aarch64 and x86_64 Linux tarballs and `monochromatic-cargo-shadow-0.1.5-alpha.1-sha256sums.txt`.
 - Lock move (commit `c6177b875b`,
   2026-11-07T12:01:43-05:00):
   `mise run toolchain:update` moved `cargo:monochromatic-cargo-shadow`
   0.1.4 to 0.1.5-alpha.1 and nothing else (`llama.cpp` stays pinned);
-  the two archive SHA-256 values in the lock equal the release's
-  checksums file.
+  the two archive SHA-256 values in the lock equal the release's checksums file.
   `mise run toolchain:install` reported `1 installed, 65 unchanged, 0 failed`;
   `.cache/cargo-shadow-bin/cargo --version` prints `cargo-shadow 0.1.5-alpha.1, shadowing cargo`.
 - Installed binary:
@@ -1768,8 +1682,7 @@ not to crates.io.
   `prove.sh` and `git` (the probe).
 - Round 21 (`feat/cargo-shadow-check-to-start-race`,
   unmerged):
-  `git merge-tree --write-tree` of this branch against it
-  reported no conflict,
+  `git merge-tree --write-tree` of this branch against it reported no conflict,
   and its tests build `Route` only as the same struct literals this change already updated or with
   `..RouteSettings::default()`.
 
@@ -1846,8 +1759,7 @@ not to crates.io.
   In `ml-publish-crate` the steps "Build .crate package (verifies by compile)",
   "Attest .crate provenance",
   "Authenticate with crates.io (Trusted Publishing)",
-  "Publish (dry run)" and "Publish (skips if this version is already on crates.io)"
-  were `skipped`,
+  "Publish (dry run)" and "Publish (skips if this version is already on crates.io)" were `skipped`,
   and the job itself ran,
   so `ml-create-release` was not skipped;
   every `ml-build-binary` job succeeded.
@@ -1929,8 +1841,7 @@ not to crates.io.
   the mpm-shadow package ended at 589 of 589 tests,
   clippy with warnings denied clean;
   the monochromatic-lint focused tests passed and its container clippy passed,
-  while its container test run stops at
-  `config_pin::tests::the_hint_names_a_measured_newer_pin_and_nothing_else`,
+  while its container test run stops at `config_pin::tests::the_hint_names_a_measured_newer_pin_and_nothing_else`,
   which fails alone as well and is in a module this change does not touch.
 - Release runs:
   0.2.7-alpha.3 `https://github.com/Aquaticats/Monochromatic/actions/runs/42398834142` (publish `42398943635`),
@@ -1940,14 +1851,12 @@ not to crates.io.
   crates.io skipped each ("the alpha label is not published to crates.io").
 - Lock moves:
   `ee2d870060` (mpm-shadow 0.2.7-alpha.2 to alpha.3 and monochromatic-lint 0.5.2-alpha.1 to alpha.2,
-  two tools moved) and
-  `5cd86b210f` (mpm-shadow alpha.3 to alpha.4,
+  two tools moved) and `5cd86b210f` (mpm-shadow alpha.3 to alpha.4,
   one tool moved);
   `toolchain:install` ended with `toolchain list: 66 tools in sync`.
 - Proof at the user boundary (disposable worktree of the parent of `c6177b875b`,
   lock cargo-shadow 0.1.4,
-  launcher record naming the deleted 0.1.4
-  folder,
+  launcher record naming the deleted 0.1.4 folder,
   launcher binary copied from the installed alpha.4,
   shell started in the main checkout):
   `cargo --version` printed the older-lock warning and the version lines with exit 0 (before:
@@ -2165,8 +2074,7 @@ not to crates.io.
   the version,
   the URL and sha256 of each of its four artifact entries
   (`aarch64` `23811288...20da`,
-  `x86_64` `518ba047...4c06`)
-  and the lock digest.
+  `x86_64` `518ba047...4c06`) and the lock digest.
   `toolchain:install` reported `1 installed, 65 unchanged, 0 failed`.
 - Machine-global lock:
   `mpm update -g cargo:monochromatic-git-policy-cli` reported
@@ -2181,8 +2089,7 @@ not to crates.io.
   (journal,
   22:01:52:
   `retire requested by a client; this service is release "0.6.1-alpha.1" and exits after its batch`)
-  and the unit started again with
-  `started release="0.6.1-alpha.2" protocol=7`.
+  and the unit started again with `started release="0.6.1-alpha.2" protocol=7`.
   One commit in a throwaway linked worktree landed (`64e8e54a81`),
   and `monochromatic-git-policy-cli-commit-timing.jsonl` holds its line
   (`"release":"0.6.1-alpha.2"`,
@@ -2301,8 +2208,7 @@ not to crates.io.
   The wait task said for each `crates.io <version>: skipped, the alpha label is not published to crates.io`.
   GitHub releases `monochromatic-<crate>-v<version>` (published 2026-11-07T20:13:06Z for mpm-shadow,
   20:15:34Z for search-shadow,
-  20:18:24Z for pnpm-shadow and
-  20:21:17Z for cargo-shadow):
+  20:18:24Z for pnpm-shadow and 20:21:17Z for cargo-shadow):
   `isPrerelease` false,
   `isDraft` false,
   with both Linux tarballs and the checksums file.
@@ -2524,8 +2430,7 @@ not to crates.io.
 - Lock scan:
   every tracked `Cargo.lock` for the 16 package names.
 - Measured in a throwaway worktree of `17eff86b35` (removed):
-  `cargo update --workspace --offline` in `cli.fuzz` on the
-  unchanged tree (exit 0);
+  `cargo update --workspace --offline` in `cli.fuzz` on the unchanged tree (exit 0);
   the same after setting `jsonc-edit` to 0.1.3 without moving pins
   (the failure quoted under `Pins that move when a dependency gets its new version`);
   `file-enforcer check` in that state (eight pin drifts);
@@ -2612,8 +2517,7 @@ go for the cargo-shadow release after the dry run.
 - GitHub release `monochromatic-cargo-shadow-v0.1.5-alpha.4` (published 2026-11-07T18:11:10-05:00):
   `isPrerelease` false,
   `isDraft` false;
-  assets are the aarch64 and x86_64 Linux tarballs and
-  `monochromatic-cargo-shadow-0.1.5-alpha.4-sha256sums.txt`.
+  assets are the aarch64 and x86_64 Linux tarballs and `monochromatic-cargo-shadow-0.1.5-alpha.4-sha256sums.txt`.
 - Lock move (commit `83b1f14f6a`,
   2026-11-07T18:12:33-05:00):
   `mise run toolchain:update` reported `1 tools moved`:
@@ -2697,8 +2601,7 @@ not to crates.io.
   the version,
   the URL and sha256 of each of its four artifact entries
   (`aarch64` `6e943b85...8129`,
-  `x86_64` `dcad52fb...774b`)
-  and the lock digest.
+  `x86_64` `dcad52fb...774b`) and the lock digest.
   `toolchain:install` reported `1 installed, 65 unchanged, 0 failed`.
   `.git/MERGE_HEAD` did not exist.
 - Machine-global lock:
@@ -2750,8 +2653,7 @@ not to crates.io.
   each run in its own scope (`CPUQuota=400%`,
   `MemoryMax=4G`,
   `TasksMax=400`,
-  `IOWeight=10`)
-  through `mise run --skip-deps //package/git-policy/cli:native:perf -- --binary <path>`:
+  `IOWeight=10`) through `mise run --skip-deps //package/git-policy/cli:native:perf -- --binary <path>`:
   the same-binary spread came first (two alpha.2 runs),
   then three rounds with the arm order alternating.
   `commit-service` added median in the two spread runs was 18.9 and 22.9 ms,

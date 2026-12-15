@@ -203,8 +203,7 @@ which is currently only contested inside `wg-quicker-exempt`.
 Risk:
 low.
 Falsifier:
-if the 4 sites outside that package disagree about kinds for the same
-failure,
+if the 4 sites outside that package disagree about kinds for the same failure,
 the mapping belongs in a shared crate immediately rather than later.
 
 ## 4. A base for shadow-dom elements
@@ -216,14 +215,12 @@ Measured:
 22 `attachShadow(` sites across 22 files,
 of 25 `extends HTMLElement` declarations.
 11 sites are in `done/app` and 11 in `done-postcss`,
-which the `done-*` pattern in `slopo.conf.yaml` excludes from indexing and #69 tracks as a
-deliberate fork.
+which the `done-*` pattern in `slopo.conf.yaml` excludes from indexing and #69 tracks as a deliberate fork.
 C305 is the cluster covering 9 of the `done` sites.
 
 Design:
 a factory rather than a base class,
-because the shadow root is stored in a `#private` field per `PPX` and `#private` state is not
-inherited usefully.
+because the shadow root is stored in a `#private` field per `PPX` and `#private` state is not inherited usefully.
 
 ```typescript
 // package/hyperscript/core/src/dom/define-shadow-element.ts
@@ -344,8 +341,7 @@ Risk:
 replacing 40 call sites changes ordering wherever a site relied on `localeCompare`'s locale
 sensitivity or on subtraction versus comparison semantics.
 Migration must be per site with the ordering asserted before and after,
-which is more work than the other seven proposals and is the reason this one is listed last
-among the eight.
+which is more work than the other seven proposals and is the reason this one is listed last among the eight.
 
 ## 7. One module-id query stripper
 
@@ -354,10 +350,8 @@ strip a query from a module id before resolving it.
 
 Measured:
 2 sites.
-`modulePath` in `git-policy/cli/src/trust/typescript-source-capture.ts` strips at the first `?`
-unconditionally;
-`stripAttrQuery` in `rolldown-plugin/import-attributes/src/patterns.ts` strips only at
-`` `?${ATTR_QUERY_KEY}=` ``.
+`modulePath` in `git-policy/cli/src/trust/typescript-source-capture.ts` strips at the first `?` unconditionally;
+`stripAttrQuery` in `rolldown-plugin/import-attributes/src/patterns.ts` strips only at `` `?${ATTR_QUERY_KEY}=` ``.
 They share 31 of 38 tokens.
 C187 is the cluster.
 
@@ -394,12 +388,10 @@ match on the DFA,
 and call one kernel or fall back.
 
 Measured:
-8 units sharing 67 of 68 tokens in
-`package/forbidden-strings/core/src/regex/batch.rs`,
+8 units sharing 67 of 68 tokens in `package/forbidden-strings/core/src/regex/batch.rs`,
 differing only in the kernel name.
 C604 is the cluster,
-whose recorded rationale describes the kernels in `dfa/sheng.rs` and `dfa/sheng2.rs`
-rather than these wrappers,
+whose recorded rationale describes the kernels in `dfa/sheng.rs` and `dfa/sheng2.rs` rather than these wrappers,
 which contain no intrinsics and no `cfg`.
 
 Design:
@@ -458,8 +450,7 @@ write both sides by hand.
 22 `*Async` function names today;
 10 differential-fuzz adapter pairs across 13 sidecars;
 3 complementary-predicate pairs;
-`runPipe` against `runPipeAsync` sharing 519 of 575 tokens with 54 async markers as the only
-variance;
+`runPipe` against `runPipeAsync` sharing 519 of 575 tokens with 54 async markers as the only variance;
 and eight mirror families
 (key handlers,
 navigation,
@@ -481,8 +472,7 @@ but it is currently written as a comment on a suppression rather than as a rule.
 Landed as review rules,
 not `AGENTS.md` rules.
 The maintainer's direction on 2026-10-09 was that both drafts were too narrow,
-applying only to
-duplicate-code dismissals rather than to every development task,
+applying only to duplicate-code dismissals rather than to every development task,
 and that they belong in the project code review skill.
 They are now `GRW` and `TWS` in `.agents/skills/project-code-review/SKILL.md`,
 under "Duplication and pattern ownership",
@@ -495,8 +485,7 @@ keeps or approves a repeated shape:
    macro,
    factory,
    lint rule or written convention,
-   and rejects "it is only two places" and "it is too small to
-   extract" as answers,
+   and rejects "it is only two places" and "it is too small to extract" as answers,
    because a pattern instantiated twice templates the third copy.
    Where nothing should own it,
    the reviewer states why the pattern is closed instead.
@@ -504,25 +493,20 @@ keeps or approves a repeated shape:
    already exists at ten or more sites.
 - `TWS` requires two-sided code to record which arrangement applies:
    a shared core,
-   one side
-   generated from the other,
+   one side generated from the other,
    or both hand-written on purpose.
    Severity is WARNING for a new pair with no stated choice and BLOCKER when the pair shares roughly
    50 or more tokens of identical body and still has none.
 
 Both carry the differential-fuzz exception the draft called for,
-since identical adapter code on
-both sides is what makes an observation difference mean a behaviour difference.
+since identical adapter code on both sides is what makes an observation difference mean a behaviour difference.
 Both codes were checked against `AGENTS.md`,
 the skills directory,
-and
-`forbidden-strings.append.txt` and `forbidden-strings.append.local.txt` on 2026-10-09.
+and `forbidden-strings.append.txt` and `forbidden-strings.append.local.txt` on 2026-10-09.
 
 The narrower dismissal-side form also landed,
-as rule 9 of the recording convention in
-`doc/troubleshooting/slopo-threshold-tuning.md`,
-so an ignore-file entry must name the pattern's
-owner,
+as rule 9 of the recording convention in `doc/troubleshooting/slopo-threshold-tuning.md`,
+so an ignore-file entry must name the pattern's owner,
 state that it is closed,
 or state the policy that accepts the copies.
 
@@ -535,11 +519,9 @@ filed 2026-10-09 and indexed at #665.
      so they go first.
 2.  #668 and #670 are small and local.
 3.  #666 is the largest mechanical change and migrates package by package,
-     with the
-    name-against-class comparison run before and after each step.
+     with the name-against-class comparison run before and after each step.
 4.  #669 waits on #69's decision about the `done-postcss` fork.
 5.  #671 goes last and per site,
      because it is the only one that can silently change ordering.
 6.  #672 is a decision rather than an implementation,
-     and rejecting it on cost is a defensible
-    outcome.
+     and rejecting it on cost is a defensible outcome.

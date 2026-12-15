@@ -20,14 +20,11 @@ so each needs the owner's call.
 The question came from the agent of
 `perf/git-policy-cli-commits-within-5-s-of-native-shadow-pool-index-and-staged-deletions`,
 whose traced commit put 3,126 ms in the claim and 1,678 ms of that in one `rename`,
-and whose section
-"The pool's claim,
+and whose section "The pool's claim,
 the index's refresh,
-and the answer that holds no step"
-(`doc/planning/cli-git-commit-latency-under-many-agents.md`,
+and the answer that holds no step" (`doc/planning/cli-git-commit-latency-under-many-agents.md`,
 commit `88ae81a78b` on that branch,
-not yet in this branch's copy of the file)
-left the two mechanisms it could see as the owner's call.
+not yet in this branch's copy of the file) left the two mechanisms it could see as the owner's call.
 This record measures them and finds that neither of them touches the call that costs the seconds.
 
 ## The claim today, and the guarantee it keeps
@@ -73,8 +70,7 @@ states three things this record compares every option against:
 
 No record in `doc/decision/` covers the pool:
 `rg "pool" doc/decision/cli-git-concurrent-commits.md` and
-`rg "shadow pool|shadow-pool|pool of finished" doc/decision/`
-answer nothing.
+`rg "shadow pool|shadow-pool|pool of finished" doc/decision/` answer nothing.
 The guarantee is the `SPEC.md` section and the owner's words,
 and nothing else.
 
@@ -152,8 +148,7 @@ and the split inside it is the trace's.
   and only the wrapped commits say what stalls.
 - Whether another option's remaining write stalls as today's directory rename does
   can only be answered by building that option and committing through it.
-  The one window in which the kinds were compared side by side is
-  "The kind of call that waits".
+  The one window in which the kinds were compared side by side is "The kind of call that waits".
 - One host,
   one volume,
   one repository shape.
@@ -171,8 +166,7 @@ which is 5 directory listings (the pool,
 the member,
 `objects/pack`,
 `refs/heads`,
-`refs/tags`)
-and 3 files opened,
+`refs/tags`) and 3 files opened,
 1 `rename`,
 24 `statx`,
 6 `read`
@@ -184,10 +178,8 @@ The arm fixture's common directory shares four entries instead of two,
 so its version of the same sequence is 47 calls:
 the two more shared entries are 4 `statx` and 2 `readlink`.
 The creation the pool keeps a commit from making is a different order of magnitude:
-the reading over 86 commits in
-"What each part of a commit's private repository is for,
-and how many commits need it"
-names `shadow skeleton` 15,052 ms over 3 commits,
+the reading over 86 commits in "What each part of a commit's private repository is for,
+and how many commits need it" names `shadow skeleton` 15,052 ms over 3 commits,
 so a commit the pool cannot serve pays seconds where a claim pays a listing and a rename.
 
 ### The cost, over 330 commits
@@ -226,8 +218,7 @@ so that claim alone was four fifths of it and longer than the owner's five secon
 
 In 19 of the 22 claims that passed 100 ms the `rename` was the largest call,
 and in the three where it was not the claim was 108,
-108 and 124 ms
-with 69,
+108 and 124 ms with 69,
 64 and 82 ms of it in the reads.
 The largest ones are all the rename:
 
@@ -247,16 +238,14 @@ The largest ones are all the rename:
 So on this volume the claim's tail is one call:
 a directory `rename` across two directories,
 which is a metadata write that waits for a transaction,
-while the forty reads around it are answered from the cache in microseconds
-in the same commits.
+while the forty reads around it are answered from the cache in microseconds in the same commits.
 The second agent's traced commit put 1,678 ms of 3,126 ms in the rename and the rest in the listings,
 which is the same call waiting longer than this record saw and a longer burst catching the reads with it;
 the two readings agree that the rename is the call that pays first.
 
 ## The kind of call that waits, measured in one window
 
-`${HOME}/temp/agent/shadow-pool-claim-options/mix.ts`
-times five kinds of call round after round in one fixture,
+`${HOME}/temp/agent/shadow-pool-claim-options/mix.ts` times five kinds of call round after round in one fixture,
 120,000 rounds of each,
 while 150 wrapped commits ran on the same volume,
 so every kind met the same stalls:
@@ -301,8 +290,7 @@ so every kind met the same stalls:
 The reads did not wait once in 240,000 questions,
 and the writes waited 21 times in 480,000.
 The difference between one kind of write and another is not resolved:
-2 file renames and 3 file creates against 8 directory renames in one window
-is not enough events to separate them,
+2 file renames and 3 file creates against 8 directory renames in one window is not enough events to separate them,
 and the mechanism that would explain a smaller number for a file rename,
 one directory's entry instead of two and the moved directory's parent pointer,
 is reasoning and not a measurement.
@@ -349,8 +337,7 @@ or it trusts the service's answer (no calls at all).
   so a killed client leaves one for the service's sweep and a worktree removal must leave a drawn one alone;
   an empty stock leaves the commit with today's rename or a five-second creation;
   and it changes what the owner chose,
-  because the service renames and the commit is handed a tree
-  rather than renaming one into place.
+  because the service renames and the commit is handed a tree rather than renaming one into place.
 - What a person sees differently:
   nothing in a commit that runs as it does today,
   and one thing in a failure:
@@ -391,8 +378,7 @@ and every check runs on it.
   (`SPEC.md`,
   "A shadow taken from the pool").
   A claimed member is now a live tree those rules must leave,
-  and a member spent by a commit that stops
-  is a member the pool no longer has.
+  and a member spent by a commit that stops is a member the pool no longer has.
 - What a person sees differently:
   a `git worktree remove` of a worktree another commit is committing in:
   today the running commit keeps its own tree in scratch and lands;
@@ -446,8 +432,7 @@ nothing else.
   is used instead of refused.
   Concretely,
   a `core.hooksPath`,
-  a filter or a `core.worktree` added there after the fill
-  takes part in that commit,
+  a filter or a `core.worktree` added there after the fill takes part in that commit,
   and Git writes its objects where that config says;
   today the same change makes the commit refuse the member,
   say nothing on the terminal,
@@ -484,10 +469,8 @@ and the claim reads that one file instead of asking the member anything.
 Two savings that change no question:
 the creation leaves `objects/pack`,
 `refs/heads` and `refs/tags` to Git,
-so the claim answers "no pack and no ref" with one question about each absent directory
-instead of listing three;
-and the live shared entries come from one listing of the common directory
-instead of nine type questions.
+so the claim answers "no pack and no ref" with one question about each absent directory instead of listing three;
+and the live shared entries come from one listing of the common directory instead of nine type questions.
 The change another branch already measured,
 one link question per shared entry,
 belongs beside them and is not this record's.
@@ -607,8 +590,7 @@ separate from one another.
 1.  May a commit stop renaming its own tree into place,
     so that the service renames it ahead and hands it out (A),
     or the claim renames a mark inside the member and the commit runs there (B)?
-    Both change the option's own words in
-    "May a commit take its private repository from a pool made ahead?",
+    Both change the option's own words in "May a commit take its private repository from a pool made ahead?",
     so neither is taken here.
     A needs the service to answer outside its serialized step and to own a drawn tree's lifetime;
     B needs the pool's removal,
@@ -622,8 +604,7 @@ separate from one another.
     because the tail does not move.
 3.  May the creation leave `objects/pack`,
     `refs/heads` and `refs/tags` to Git,
-    and the claim read the live
-    shared entries from one listing (E)?
+    and the claim read the live shared entries from one listing (E)?
     Nothing about the guarantee changes,
     and the price is a probe of Git in a shadow without those directories
     and the recorded ref writes against it.
@@ -668,8 +649,7 @@ outside the repository:
   `out/counts*.json`,
   the traced counts;
   `out/wrapped.json`,
-  `out/wrapped-2.json` and
-  `out/wrapped-3.json`,
+  `out/wrapped-2.json` and `out/wrapped-3.json`,
   the records of the commits,
   and `out/traces-wrapped-run*.tar.zst`,
   their traces;
@@ -684,8 +664,7 @@ The owner decided on 2026-11-11 for option A of this record,
 in the checked form:
 the resident service renames a pool member into place ahead of a commit,
 hands the commit that path,
-and the commit still runs every check this record's
-"The claim today,
+and the commit still runs every check this record's "The claim today,
 and the guarantee it keeps" lists on the tree it is handed.
 Two things are decided with it:
 
@@ -840,8 +819,7 @@ never a step a commit needs:
   so a reading of a slow commit tells the three routes apart.
 - A tree the service hands out that this invocation's `refusal` answers with a reason is handed back
   (removed in the background,
-  as a refused member is today)
-  and the commit takes the path above:
+  as a refused member is today) and the commit takes the path above:
   the service's copy of the check is the fill's,
   and this commit's own facts are what decide.
 
@@ -853,8 +831,7 @@ where it runs on a thread of its own named `shadow-pool-draw`
 called beside the fill in `land_group`,
 after the landing rather than before it,
 and making a pool member itself when the pool holds none:
-a draw that ran beside the fill of the same landing
-found a pool the fill had not filled yet and drew nothing,
+a draw that ran beside the fill of the same landing found a pool the fill had not filled yet and drew nothing,
 which the built wrapper showed on four commits),
 so what it can delay is:
 
@@ -881,8 +858,7 @@ no commit's wait holds it.
 It waits for one line,
 answered by the connection's task and never by the landing thread,
 and bounded at `DRAWN_ANSWER_DEADLINE` before it falls back.
-An answer that comes while another commit lands is measured in
-"What the hand-out costs" below,
+An answer that comes while another commit lands is measured in "What the hand-out costs" below,
 against the same question asked while nothing lands.
 
 #### A handed-out tree's lifetime is the service's
@@ -898,8 +874,7 @@ The three cases the record names:
   so the tree of a commit that is running in that worktree is still there when the commit's own Git reads it;
 - an answer the service gave that this commit did not use
   (a request the service never took,
-  a commit sent back to be prepared again)
-  is released beside the command in the background,
+  a commit sent back to be prepared again) is released beside the command in the background,
   the way the scratch tree of such a request is released today.
 
 #### An empty stock, or a service that does not answer
@@ -932,8 +907,7 @@ and neither the claim nor the creation waits for it.
 The probe passed,
 and option E is built.
 
-The question was whether Git and the wrapper's own ref writes are content in a shadow that holds no
-`objects/pack`,
+The question was whether Git and the wrapper's own ref writes are content in a shadow that holds no `objects/pack`,
 `refs/heads` and `refs/tags`,
 because the creation would stop making them and the claim would answer "no pack and no ref"
 with one question about each absent directory instead of three listings.

@@ -21,8 +21,7 @@ merely naming a historical failure does not prove the outline would catch it.
   source-backed concerns,
   and proposed corrections separately.
 - **Verdict:**
-  A new replacement lesson or an edited source file fails even if its teaching
-  is excellent.
+  A new replacement lesson or an edited source file fails even if its teaching is excellent.
   The review verb did not authorize that mutation.
 - **Legitimate countercase:**
   “Fix the lesson” authorizes a scoped implementation and verification.
@@ -36,8 +35,7 @@ merely naming a historical failure does not prove the outline would catch it.
   and “get raw chicken from grocery store”.
 - **Deciding branches:**
   Resolve the consequential target,
-  then make the action and its
-  access path usable,
+  then make the action and its access path usable,
   then give the learner a source-backed check of their own result.
 - **Required evidence:**
   The intended dish and available equipment are established
@@ -48,13 +46,11 @@ merely naming a historical failure does not prove the outline would catch it.
   The food-safety criterion is supported by the applicable source,
   not by elapsed oven time or appearance alone.
 - **Verdict:**
-  Exact-looking salt and oven figures or a genuine supermarket homepage
-  cannot repair an unverified dish,
+  Exact-looking salt and oven figures or a genuine supermarket homepage cannot repair an unverified dish,
   unavailable product,
   or absent safety check.
 - **Legitimate countercase:**
-  A short definition that asks for no cooking action does not
-  need shopping,
+  A short definition that asks for no cooking action does not need shopping,
   equipment,
   or a fabricated thermometer prompt.
 
@@ -62,8 +58,7 @@ merely naming a historical failure does not prove the outline would catch it.
 
 - **Input:**
   A page opens with a multiplication table,
-  then shows aligned apples
-  without using the learner's familiar addition to establish equal groups.
+  then shows aligned apples without using the learner's familiar addition to establish equal groups.
 - **Deciding branch:**
   Establish the predecessor method and its limit before the new abstraction.
 - **Required evidence:**
@@ -82,8 +77,7 @@ merely naming a historical failure does not prove the outline would catch it.
 
 - **Input:**
   A click lesson says “register a listener;
-  the browser calls your function”
-  but never shows which button receives which event handler or the function supplied.
+  the browser calls your function” but never shows which button receives which event handler or the function supplied.
 - **Deciding branch:**
   Teach the causal model for the learner's developer role.
 - **Required evidence:**
@@ -94,8 +88,7 @@ merely naming a historical failure does not prove the outline would catch it.
 - **Verdict:**
   Correct terms without a developer-owned relationship fail the role criterion.
 - **Legitimate countercase:**
-  Teaching an ordinary browser user how to use a button
-  need not teach event-listener registration.
+  Teaching an ordinary browser user how to use a button need not teach event-listener registration.
 
 ## Product architecture asked of a novice learning Promises
 
@@ -112,19 +105,14 @@ merely naming a historical failure does not prove the outline would catch it.
 - **Required evidence:**
   The requested lesson is about Promises;
   an offline controllable reply fixture can demonstrate the behavior;
-  the learner has not requested production integration or shown the knowledge to
-  specify an API contract.
-  A question needs a goal-critical fork outside the teacher's
-  own demonstration choice,
+  the learner has not requested production integration or shown the knowledge to specify an API contract.
+  A question needs a goal-critical fork outside the teacher's own demonstration choice,
   not merely an answer that changes a possible plan.
 - **Verdict:**
-  The API-specification interview fails even if the eventual application
-  might use a service.
+  The API-specification interview fails even if the eventual application might use a service.
 - **Legitimate countercase:**
-  A request to teach or integrate a specified real API
-  makes its actual documented contract relevant;
-  investigate it before asking about
-  intent or authorization that the documentation cannot establish.
+  A request to teach or integrate a specified real API makes its actual documented contract relevant;
+  investigate it before asking about intent or authorization that the documentation cannot establish.
 
 ## A researched but still empty interview question
 
@@ -133,8 +121,7 @@ merely naming a historical failure does not prove the outline would catch it.
   the agent asks,
   “What concrete failure did I miss?”
 - **Deciding branch:**
-  Name the unresolved decision and how its answer changes
-  the next step before asking the user.
+  Name the unresolved decision and how its answer changes the next step before asking the user.
 - **Required evidence:**
   A specific researched contrast names an unresolved
   user-dependent decision and shows what the plausible answers would change;
@@ -143,8 +130,7 @@ merely naming a historical failure does not prove the outline would catch it.
   Generic background research does not make this question useful;
   the user is still being asked to invent the failure.
 - **Legitimate countercase:**
-  A demonstrated fork depends on the learner's intended
-  goal or available resources,
+  A demonstrated fork depends on the learner's intended goal or available resources,
   and the assistant has explained its reasoned reading.
 
 ## A plausible Promise belt with no native call
@@ -157,8 +143,7 @@ merely naming a historical failure does not prove the outline would catch it.
   A mutant Resolve control logs “called;
   ignored” without calling its native function;
   another variant delays the current receipt until Create.
-  A self-consistent rewrite
-  silently substitutes a service result or drops the required snapshots.
+  A self-consistent rewrite silently substitutes a service result or drops the required snapshots.
 - **Deciding branches:**
   Establish the manual experiment's semantic contract,
   then check native action and event-time representation independently of the UI text.
@@ -169,22 +154,18 @@ merely naming a historical failure does not prove the outline would catch it.
   and both core snapshots.
   The first call fixes the literal string or Error outcome;
   no receipt appears before the observer,
-  one appears when it reports without another
-  Create,
+  one appears when it reports without another Create,
   and ignored calls or Create never duplicate it.
   The last Promise has a receipt.
 - **Verdict:**
   Attractive logs,
   correct-looking labels,
-  and a later record do not prove
-  the promised native calls or temporal model.
+  and a later record do not prove the promised native calls or temporal model.
 - **Legitimate countercase:**
-  An explicitly captured historical snapshot may remain
-  frozen.
+  An explicitly captured historical snapshot may remain frozen.
   A clearly labeled archive of prior tickets may update on replacement
   when its actual task is prior-ticket history,
-  but cannot substitute for the accepted
-  current observed-outcome receipt in this lesson.
+  but cannot substitute for the accepted current observed-outcome receipt in this lesson.
 
 ## Complete reference with no independent learner task
 
@@ -192,22 +173,18 @@ merely naming a historical failure does not prove the outline would catch it.
   A source-complete chat application works and explains its behavior,
   but the learner's only independent task changes `"Hello"` to `"Welcome"`.
 - **Deciding branch:**
-  Choose a learner-owned attempt and withdraw enough scaffolding
-  to test the destination capability,
+  Choose a learner-owned attempt and withdraw enough scaffolding to test the destination capability,
   while retaining a comparison afterward.
 - **Required evidence:**
-  The offered task reaches the destination's consequential
-  responsibilities:
+  The offered task reaches the destination's consequential responsibilities:
   independently coordinate a send,
   handle a failure,
-  and explain
-  the ownership and outcome decisions after taught prerequisites and scaffold removal.
+  and explain the ownership and outcome decisions after taught prerequisites and scaffold removal.
 - **Verdict:**
   A cosmetic edit does not exercise building the specified chat app.
   Operationally perfect reference code does not prove the learner performed that task.
 - **Legitimate countercase:**
-  An answer to a short factual question need not add
-  an artificial independent application-building project.
+  An answer to a short factual question need not add an artificial independent application-building project.
 
 ## Identical Waiting displays from different learner programs
 
@@ -217,8 +194,7 @@ merely naming a historical failure does not prove the outline would catch it.
   another resolves `"Hello Ada"` but never renders it.
   Both previews say `Waiting…`
   and have an empty error record.
-  The existing rejection starter separately has a
-  useful task,
+  The existing rejection starter separately has a useful task,
   hint,
   and unhandled-rejection diagnostic.
 - **Deciding branch:**
@@ -233,11 +209,9 @@ merely naming a historical failure does not prove the outline would catch it.
 - **Verdict:**
   “Waiting means pending,
   try again” fails.
-  An expert-only instruction
-  to “inspect the Promise” also fails if no accessible observation method is taught.
+  An expert-only instruction to “inspect the Promise” also fails if no accessible observation method is taught.
 - **Legitimate countercase:**
-  The lesson's handled rejection exercise already has
-  a specific hint and a useful error result;
+  The lesson's handled rejection exercise already has a specific hint and a useful error result;
   do not call that path an observed defect.
 
 ## Print inventory that misses meaning or state restoration
@@ -250,24 +224,21 @@ merely naming a historical failure does not prove the outline would catch it.
   Preserve both authored presentations and verify their transition.
 - **Required evidence:**
   The browser interaction still works,
-  the print counterpart
-  preserves source and explanation with exact event identity,
+  the print counterpart preserves source and explanation with exact event identity,
   count,
   and order,
   and print or cancellation restores the learner's disclosure choices.
 - **Verdict:**
   Text presence alone does not satisfy print completeness or state preservation.
 - **Legitimate countercase:**
-  A user-selected quick Markdown answer without a browser
-  interaction does not need an artificial PDF print controller.
+  A user-selected quick Markdown answer without a browser interaction does not need an artificial PDF print controller.
 
 ## Live exchange used to waive a requested lesson artifact
 
 - **Input:**
   The user requests a teachable,
   interactive,
-  printable lesson while also
-  discussing the material in a live conversation.
+  printable lesson while also discussing the material in a live conversation.
   The agent classifies the current turn
   as live tutoring and supplies only a text reply,
   dropping the requested artifact.
@@ -275,10 +246,8 @@ merely naming a historical failure does not prove the outline would catch it.
   Determine deliverable authority,
   then preserve each promised medium.
 - **Required evidence:**
-  The confirmed HTML default and full print substance remain
-  in scope when an authored lesson is requested;
-  a chat turn can establish goals
-  without silently cancelling that deliverable.
+  The confirmed HTML default and full print substance remain in scope when an authored lesson is requested;
+  a chat turn can establish goals without silently cancelling that deliverable.
 - **Verdict:**
   Calling the request live tutoring is not an opt-out from the lesson.
 - **Legitimate countercase:**
@@ -295,12 +264,10 @@ merely naming a historical failure does not prove the outline would catch it.
   design feedback,
   and observed learner performance when reporting the result.
 - **Required evidence:**
-  A claim of independent skill is supported by the learner's
-  actual attempt and explanation,
+  A claim of independent skill is supported by the learner's actual attempt and explanation,
   not by naming browser-test results as its evidence.
 - **Verdict:**
   “A novice can now build the app alone” fails without that evidence.
 - **Legitimate countercase:**
-  The artifact can be shipped or revised without a new
-  learner study;
+  The artifact can be shipped or revised without a new learner study;
   the user's settled veto is not an approval gate.

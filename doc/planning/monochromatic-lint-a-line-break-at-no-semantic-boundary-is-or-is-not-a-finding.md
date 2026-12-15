@@ -48,8 +48,7 @@ Five are answered by the owner,
 seven are taken as stated in a question's text,
 and two are picks with the veto open.
 
-The record is
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
+The record is `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`:
 the owner's two answers were recorded at 2026-11-28T17:17:20-05:00 and 17:27:14-05:00,
 and the two picks with the veto open are named in the second answer's own section,
 with the record's own note that they are unapproved and non-final beyond the question's text.
@@ -269,8 +268,7 @@ reports nothing for a permitted parenthesis or listed conjunction,
 leaves the removal fix for those breaks to a later release and outside the format task,
 and has that fix run over the whole tree in one round.
 
-The one fact that frames all fourteen is that the rule reports nothing for any of these
-breaks today.
+The one fact that frames all fourteen is that the rule reports nothing for any of these breaks today.
 The `210,207` breaks below sit in paragraphs the rule reports nothing for,
 so no finding of the class exists,
 and a yes adds findings to text that passes today.
@@ -284,8 +282,7 @@ Today's findings are work again at `error`,
 and their queue is a second population this page does not count:
 a run of `0.5.2-alpha.25` over a worktree of `main` at `c20340be96`
 reported `34,365` findings of the existing rule in `274` files,
-and the rounds that clear them are the steps of
-`doc/planning/repository-linter-stays-at-zero.md`.
+and the rounds that clear them are the steps of `doc/planning/repository-linter-stays-at-zero.md`.
 The class's `210,207` breaks sit in paragraphs that rule reports nothing for,
 so no finding of the class exists,
 and the answers add findings to text that passes.
@@ -335,8 +332,7 @@ when prose follows that character on the same line
 (`package/linter/monochromatic-lint/src/markdown_break_points.rs`,
 `break_offsets` and `is_break_point`)?
 It never looks at a break an author already wrote.
-So a paragraph hard-wrapped at a spot with no break-point character in front of the break
-passes the rule.
+So a paragraph hard-wrapped at a spot with no break-point character in front of the break passes the rule.
 
 `AGENTS.md` rule MD1 says,
 and this is the whole rule:
@@ -390,8 +386,7 @@ or period;
 Hyphenated compounds and CLI `--flags` are fine.
 ```
 
-So a break after a dash is a break after a character
-the repository forbids in prose at all.
+So a break after a dash is a break after a character the repository forbids in prose at all.
 
 The six characters the rule breaks after are the rule's own set,
 not a definition MD1 gives.
@@ -403,11 +398,9 @@ not a list MD1 or MD8 holds.
 
 No rule of the 29 this linter ships bounds a prose line's width:
 `monochromatic-lint --rules` lists 29 ids,
-and the kept record
-`figures-the-survey-does-not-count/no-rule-bounds-a-prose-line.txt`
+and the kept record `figures-the-survey-does-not-count/no-rule-bounds-a-prose-line.txt`
 names each and the width a run reached.
-A 123-character prose line with no break point inside it passes the repository's
-own configuration with exit 0,
+A 123-character prose line with no break point inside it passes the repository's own configuration with exit 0,
 and only `markdown/semantic-line-breaks`,
 which reads where to insert a break,
 reads a prose line at all.
@@ -430,10 +423,8 @@ One break is counted when all of these hold:
   (the nine characters `" ' ) ] } ” ’ » ›`),
   is not one of `,` `.` `;` `:` `?` `!`.
 
-The harness is kept in
-`package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/`.
-It reads Markdown and Rust doc comments through the linter's own
-`MarkdownSource` and `processors::extract`,
+The harness is kept in `package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/`.
+It reads Markdown and Rust doc comments through the linter's own `MarkdownSource` and `processors::extract`,
 so a paragraph and a doc comment are the ones the rule sees.
 It resolves each path's configuration through `config_lookup` and `config_match`,
 so a path the configuration ignores is not in the count.
@@ -444,8 +435,7 @@ Four kinds of line are counted apart because they are not one defect:
   The survey counts it and every predicate below leaves it alone.
   The run found none,
   so one condition of the clause predicate tests nothing.
-- A line whose last visible character is a bracket or a quote
-  is counted apart as a **closer-ended** break,
+- A line whose last visible character is a bracket or a quote is counted apart as a **closer-ended** break,
   because a reader may read such a line as ending at a boundary of its own.
   The survey still counts it at no boundary,
   and every predicate below reports it:
@@ -454,12 +444,10 @@ Four kinds of line are counted apart because they are not one defect:
   such as `word.**`,
   is an **emphasis ending**.
   `markdown_semantic_breaks.rs` climbs `Strong`,
-  `Emphasis` and `Delete`
-  through `delimiter_tail`,
+  `Emphasis` and `Delete` through `delimiter_tail`,
   so the rule wants the break after the delimiter,
   while `ends_at_break_point` strips only bracket and quote closers.
-  A run of the installed fix on
-  `- **Naming every status.** The status filter is the next thing.`
+  A run of the installed fix on `- **Naming every status.** The status filter is the next thing.`
   writes the break after `.**` and settles there.
   A predicate that reported this ending would ask for a join the rule breaks again.
 - A line ending `e.g.`,
@@ -487,8 +475,7 @@ The example quoted under "The kinds" is one of the `27` it does not remove.
 and what it counts
 
 The survey ran at commit `bc5b4ca2bae7fc5bb80475448c31d4d57f51f83c`
-(2026-11-28T03:19:11-05:00)
-over the `10,552` tracked `.md`,
+(2026-11-28T03:19:11-05:00) over the `10,552` tracked `.md`,
 `.mdx` and `.rs` paths of that commit in
 `package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt`.
 The harness reads each path's bytes with `git show <commit>:<path>`,
@@ -500,8 +487,7 @@ and none failed to parse.
 The corpus includes the earlier version of this proposal,
 because the list was taken before this revision;
 the records added after it are not counted.
-The whole output is
-`package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/output.txt`,
+The whole output is `package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/output.txt`,
 and the command and temporary changes are in `command.txt` beside it.
 
 The command,
@@ -619,8 +605,7 @@ parenthesis   37,033       forced 13,450       removable 26,056
 The `ordinary` class is `60.9` percent of the population.
 
 Each break also carries the width of its **clause**:
-the run of lines from the previous line ending at a break point or a hard break
-to the next one,
+the run of lines from the previous line ending at a break point or a hard break to the next one,
 joined with single spaces,
 after each line's own indentation,
 plus the paragraph's continuation indent.
@@ -635,8 +620,7 @@ no rewrap of that clause brings it under `120` on one line.
 `10,091` inline-span-class,
 `8,849` conjunction-class,
 `6` block-marker-class and `5` dash-class.
-The conflict between MD1's two halves therefore exists
-under the reading that permits none of those kinds;
+The conflict between MD1's two halves therefore exists under the reading that permits none of those kinds;
 an owner who permits a kind removes that kind's forced breaks with it.
 
 What "forced" says and does not say:
@@ -649,8 +633,7 @@ What "forced" says and does not say:
 - For the predicate that reports every break (`A`) the surviving break is a finding no rewrap clears,
   unless the author adds punctuation or words.
 - For the predicates that report a shape (a break before a short line,
-  or a short line of its own)
-  a rewrap usually clears the finding even though the clause stays forced,
+  or a short line of its own) a rewrap usually clears the finding even though the clause stays forced,
   but not always:
   "What clears a finding" counts the clauses that no rewrap clears.
 - All forced counts are widths of the line the rule sees.
@@ -658,8 +641,7 @@ What "forced" says and does not say:
   so a bound on the host line would move some clauses into the forced set;
   decision 3 says how far.
 
-The class issue 6642 names is a line of one or two words that itself ends at no
-boundary.
+The class issue 6642 names is a line of one or two words that itself ends at no boundary.
 There are `39,485` of them in `4,728` files.
 `36,540` of them are removals the shipped join's guards allow,
 `1,163` are emphasis endings,
@@ -696,16 +678,14 @@ So `66.6` percent of the population is under `doc/`,
 and `0.3` percent is elsewhere.
 
 Asked the other way,
-an author meets at least one finding of a predicate
-in this share of the `10,352` surveyed files,
+an author meets at least one finding of a predicate in this share of the `10,352` surveyed files,
 which is each predicate's file count over the surveyed files:
 `A` `84.24` percent (`8,721`),
 `B` `79.07` percent (`8,185`),
 `D` `78.10` percent (`8,085`),
 `F1` `68.32` percent (`7,072`),
 `F2` `45.67` percent (`4,728`).
-At `error` that is the share of existing files where an edit would meet a finding
-its author did not write.
+At `error` that is the share of existing files where an edit would meet a finding its author did not write.
 Those are the counts under decision 2's answers of "no" to all five kinds;
 a permitted kind takes its own breaks out of every file count,
 and `output.txt` prints no per-kind file count,
@@ -745,8 +725,7 @@ Each kind is one row of the class table,
 each is shown by a real break at the survey commit,
 and each example is the kind it is shown for.
 The quoted text is the file's own,
-read by
-`figures-the-proposal-derives/the-examples-checked-against-their-files.ts`,
+read by `figures-the-proposal-derives/the-examples-checked-against-their-files.ts`,
 whose output is `the-examples-checked-against-their-files.output.txt` beside it,
 so it is not retyped here.
 
@@ -878,8 +857,7 @@ a break can be closer-ended and conjunction-class at once,
 so `output.txt` prints its total without a split among the classes,
 and what a yes to decision 2e would remove from each predicate is not counted.
 It is offered as a decision anyway,
-because every predicate reports it and leaving it out of the questions
-was the fourth read's `L7`.
+because every predicate reports it and leaving it out of the questions was the fourth read's `L7`.
 
 ## What each predicate would report
 
@@ -928,8 +906,7 @@ interpreter executes.
 ```
 
 Reports,
-from the Rust doc comment at
-`package/git-policy/cli/src/native/service/wait_ceilings.rs:71`
+from the Rust doc comment at `package/git-policy/cli/src/native/service/wait_ceilings.rs:71`
 (class `ordinary`,
 clause `48` characters,
 not forced,
@@ -978,8 +955,7 @@ detail lives in the skill.
 ```
 
 Reports,
-from the Rust doc comment at
-`package/git-policy/cli/src/native/service/wait_ceilings.rs:192`
+from the Rust doc comment at `package/git-policy/cli/src/native/service/wait_ceilings.rs:192`
 (class `ordinary`,
 clause `54` characters,
 not forced,
@@ -1003,8 +979,7 @@ and a yes here leaves undecided that the fix does not exist.
 
 ### Report an unforced break at clause level (`D`)
 
-One finding per clause under `120` characters
-with at least one break at no boundary,
+One finding per clause under `120` characters with at least one break at no boundary,
 no hard break,
 and no emphasis ending,
 in a paragraph the rule reports nothing for.
@@ -1092,11 +1067,9 @@ the class is not reported.
 
 The rule prints one JSON object per finding,
 and the class would print one in that form.
-This is a real run of the installed binary (`0.5.2-alpha.25`)
-over two fixtures,
+This is a real run of the installed binary (`0.5.2-alpha.25`) over two fixtures,
 with the survey's one-rule configuration
-and the command and its whole output kept in
-`figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`:
+and the command and its whole output kept in `figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`:
 
 ```text
 {"message":"A line break belongs here, after a prose break-point character.","code":"markdown/semantic-line-breaks","severity":"error","causes":[],"filename":"a-lone-short-word-at-no-boundary.md","labels":[{"span":{"offset":8,"length":0,"line":1,"column":9}}],"related":[]}
@@ -1217,15 +1190,13 @@ and it does not clear every finding:
   `2,331` of them forced,
   `21` forced clauses of three words or fewer,
   and `1` of the `21` whose every break position is ordinary-class.
-  That one is
-  `doc/audit/dry.md` from line `2151`,
+  That one is `doc/audit/dry.md` from line `2151`,
   a clause of `135` characters in three words,
   and no answer to decision 2 clears it:
   a rewrap can only leave a finding of `F1` or of `F2`.
   The other `20` have a position of a class some answer to decision 2 permits,
   so a yes to that kind clears them.
-  How many of the `14,694` and `5,613` such clauses there are in the whole tree
-  is not counted:
+  How many of the `14,694` and `5,613` such clauses there are in the whole tree is not counted:
   the per-clause widths are not in `output.txt`,
   and this proposal does not rerun the survey.
 
@@ -1244,8 +1215,7 @@ and a later round measured it.
 started 2026-11-28T17:24:06-05:00,
 reported `34,365` findings of the rule in `274` files,
 every one at `error`,
-and the whole run and its counts are in
-`doc/planning/repository-linter-stays-at-zero.md` and
+and the whole run and its counts are in `doc/planning/repository-linter-stays-at-zero.md` and
 `doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
 So how many findings the rule reports today is known to that round's own measurement;
 this page still does not run the linter over the repository.
@@ -1333,8 +1303,7 @@ with each one's own date:
   18:38:01 `beb61ec46b`,
   `4,062` findings in `480` files of `package/git-policy/cli`.
 - 2026-11-27T22:35:41-05:00 `96c930201f`,
-  which repaired `771` doc paragraphs in `367` files
-  by running the installed fix over the pre-sweep copies,
+  which repaired `771` doc paragraphs in `367` files by running the installed fix over the pre-sweep copies,
   netting `90` fewer doc lines.
 - 2026-11-28T03:24:34-05:00 `58ed1e6c18`,
   a troubleshooting record broken at semantic line breaks,
@@ -1389,8 +1358,7 @@ and neither is the owner's word:
   it breaks `///` doc comments inside fenced Rust listings,
   it wraps a URL that sits inside a code span,
   and it converts a pipe table to an HTML table,
-  and it says they "belong in the linter package"
-  and are "listed in the report of the branch that fixed the findings".
+  and it says they "belong in the linter package" and are "listed in the report of the branch that fixed the findings".
   That file does not say whether they are fixed,
   and this round did not find that report.
   So any fix,
@@ -1401,8 +1369,7 @@ and neither is the owner's word:
   all three are closed,
   by `1aea3c84d2`,
   `eae8b994b7` and `32cf800a91`,
-  each with a whole-invocation control in
-  `package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`,
+  each with a whole-invocation control in `package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs`,
   and a fourth behavior of that round,
   a blockquote break that added a `>` token,
   by `1507b0a483`;
@@ -1424,8 +1391,7 @@ Both are fixed (`beb61ec46b`):
 Both figures are that record's own measurements,
 made at their own commits by the rounds that ran them;
 this round did not rerun them,
-and their passages are kept beside the survey in
-`figures-the-survey-does-not-count/`.
+and their passages are kept beside the survey in `figures-the-survey-does-not-count/`.
 
 What still stands:
 the hold was the last recorded owner instruction about this rule until 2026-11-28,
@@ -1433,8 +1399,7 @@ when the owner lifted it,
 and the rule stays at `error` severity in `monochromatic-lint.config.jsonc`
 (lines 258 to 260),
 so today's findings are work again at that severity.
-The fixer's earlier rewrite of rendered text remains the reason
-a blind sweep of quoted records is not safe,
+The fixer's earlier rewrite of rendered text remains the reason a blind sweep of quoted records is not safe,
 and its three recorded defects stand until the round that is in the fixer closes them.
 
 ### What runs the linter, and at which severity
@@ -1446,8 +1411,7 @@ and its three recorded defects stand until the round that is in the fixer closes
   stated there.
 - `mise run lint:monochromatic-lint` runs the linter over the paths it is given,
   or the whole tree when it is given none,
-  and `mise.toml` lines 1024 to 1025 say it
-  "Exits 1 on error findings and 2 when the run could not be completed;
+  and `mise.toml` lines 1024 to 1025 say it "Exits 1 on error findings and 2 when the run could not be completed;
   warnings alone exit 0."
   That is a person's or a script's command,
   and it fails that command.
@@ -1455,8 +1419,7 @@ and its three recorded defects stand until the round that is in the fixer closes
   `.mdx` and `.rs` files of a pull request,
   and the step is `continue-on-error: true` (line 192),
   so it reports and does not fail the job.
-- The installed `0.5.2-alpha.25` on `package/git-policy/cli`
-  reports `26` findings in `20` files and exits `1`:
+- The installed `0.5.2-alpha.25` on `package/git-policy/cli` reports `26` findings in `20` files and exits `1`:
   `14` `rust/max-lines` errors,
   `11` `rust/folder-uses-links` errors,
   and one `rust/avoidable-closure` warning.
@@ -1486,8 +1449,7 @@ It is not evidence of the owner's hand:
 `555` commits touch it,
 `102` of them carry a `Co-Authored-By` trailer naming a model or a bot,
 and rule GAP tells agents to edit it.
-The counts are in
-`figures-the-proposal-derives/the-sweeps-and-the-hold-in-the-records.txt`.
+The counts are in `figures-the-proposal-derives/the-sweeps-and-the-hold-in-the-records.txt`.
 So the wrapping below is the file's,
 written by whoever made those commits,
 and this proposal does not attribute it to the owner.
@@ -1501,8 +1463,7 @@ a break before `and` or before `(` is not its work.
 The two classes the walker finds most of are exactly those two.
 
 A line walker over that file at the survey commit,
-kept as `figures-the-proposal-derives/the-rule-files-prose-walked.ts`
-with its output beside it,
+kept as `figures-the-proposal-derives/the-rule-files-prose-walked.ts` with its output beside it,
 finds `1,030` breaks inside paragraphs and `21` at no boundary:
 `13` before a conjunction,
 `7` before a parenthesis,
@@ -1540,8 +1501,7 @@ and the edit is the owner's to make or not.
 
 **The answer is that it is lifted.**
 The owner chose the third option on 2026-11-28,
-recorded in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:822`
+recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:822`
 under "The hold on the semantic line break findings is lifted",
 recorded 2026-11-28T17:17:20-05:00.
 The option's own text:
@@ -1562,8 +1522,7 @@ The option's own text:
 The `>` markers are the record's own blockquote kept in the copy.
 
 The record's own sentence after it,
-at
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:842`:
+at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:842`:
 
 ```text
 This is decision 1 of
@@ -1712,8 +1671,7 @@ So this page repeats neither round:
 it does not count the rule's findings,
 and it does not diagnose or repair the fixer.
 Its own queue is the class's.
-The rounds that clear the existing rule's queue are the seven steps of
-"The order that clears them" in that record,
+The rounds that clear the existing rule's queue are the seven steps of "The order that clears them" in that record,
 and this page plans none of them again.
 
 ### 2. Which kinds does MD1 permit
@@ -1721,8 +1679,7 @@ and this page plans none of them again.
 **Two of the five kinds are permitted.**
 The question asked the owner to select every kind that may stay unreported,
 and the owner selected the parenthesis kind and the listed-conjunction kind,
-recorded at
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:997`
+recorded at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:997`
 under "Which kinds of line break may stay unreported",
 recorded 2026-11-28T17:27:14-05:00.
 A kind left out is reported,
@@ -1751,8 +1708,7 @@ and narrows what the class can tell an author about.
 
 The counts each answer takes out of each predicate,
 from `output.txt`'s per-class rows,
-recomputed by
-`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`:
+recomputed by `figures-the-proposal-derives/figures-for-each-kinds-answer.ts`:
 
 ```text
 kind              A          B          D         F1         F2
@@ -1960,8 +1916,7 @@ and the option's own text at
 ```
 
 So a break before any of those 31 words is never reported,
-and where the linter keeps its copy of the list is under
-"What the answers did not decide".
+and where the linter keeps its copy of the list is under "What the answers did not decide".
 
 `19,749` breaks in `A`,
 `12,392` in `B`,
@@ -1971,8 +1926,7 @@ and where the linter keeps its copy of the list is under
 
 #### A yes: a break before a listed conjunction stops being reported
 Mechanism:
-a break whose next line opens with one of the 31 words listed under "The kinds"
-stops being reported.
+a break whose next line opens with one of the 31 words listed under "The kinds" stops being reported.
 What it changes for good:
 a wrap before a clause-opening conjunction or subordinator is permitted,
 and the list becomes part of what the linter knows,
@@ -2015,8 +1969,7 @@ which this decision does not offer.
 
 **The answer is a no taken as stated in the question's text.**
 The question's text said,
-at
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1076`:
+at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1076`:
 
 ```text
 - A break after a dash is reported (decision 2d),
@@ -2082,8 +2035,7 @@ and the exact removal is unknown.
 
 #### A yes: a break after a closer stops being reported
 Mechanism:
-a break whose line's last visible character is one of `" ' ) ] } ” ’ » ›`
-stops being reported.
+a break whose line's last visible character is one of `" ' ) ] } ” ’ » ›` stops being reported.
 What it changes for good:
 a reader who reads such a line as ending at a boundary of its own is not contradicted.
 What it gives up:
@@ -2142,8 +2094,7 @@ the paragraph's continuation indent,
 the fragment and the following line,
 against `120`.
 In a Rust doc comment the host line is longer by the item's indent and the comment marker.
-A joined virtual line of `119` characters is a host line of
-`123` characters at item indent 0,
+A joined virtual line of `119` characters is a host line of `123` characters at item indent 0,
 `127` at indent 4,
 and `131` at indent 8,
 measured with the installed fix on copies of one fixture
@@ -2151,13 +2102,11 @@ measured with the installed fix on copies of one fixture
 
 This decision is adopted and veto open.
 `fc679b9392` (2026-11-28T03:02:49-05:00,
-released in `0.5.2-alpha.25`)
-made the join count the host line,
+released in `0.5.2-alpha.25`) made the join count the host line,
 its comment marker and host indent included,
 so a joined Rust doc line stays under `120` in the host file,
 and it settles in one pass.
-`package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md`
-records the choice,
+`package/linter/monochromatic-lint/doc/second-pass-reads-of-released-versions.md` records the choice,
 naming the cost of the way not taken:
 "it costs the rule writing lines over the limit it enforces,
 which the owner's own bound in `AGENTS.md` rule MD1 forbids",
@@ -2201,8 +2150,7 @@ Mechanism:
 revert `fc679b9392`,
 correct the linter `README.md` sentence that says the host line is the limit,
 and decide what the tests `the_host_prefix_is_part_of_the_width`,
-`the_indent_the_fix_writes_is_part_of_the_width` and
-`a_joined_doc_line_stays_under_the_limit_in_its_host_file` become.
+`the_indent_the_fix_writes_is_part_of_the_width` and `a_joined_doc_line_stays_under_the_limit_in_its_host_file` become.
 It needs a release,
 because `0.5.2-alpha.25` already carries the host bound:
 a veto reverts released behaviour.
@@ -2248,8 +2196,7 @@ bounded above by each predicate's Rust doc share that decision 3 lists.
 ### 4. Which predicate reports
 
 **What it is now is taken as stated in the question's text.**
-At
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1084`:
+At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1084`:
 
 ```text
 - It reports only a break that joining the two lines can repair within the line bound
@@ -2354,8 +2301,7 @@ because:
 
 - `B` over `A`:
   both clear `124,259` findings under the answered set,
-  and `A` also reports `29,166` findings (`47,500` under "no" to all five kinds)
-  that no join's guards allow,
+  and `A` also reports `29,166` findings (`47,500` under "no" to all five kinds) that no join's guards allow,
   each of which stays until a person rewraps the line or edits words.
   `B` reports none of them.
 - `A` over `F1`:
@@ -2388,11 +2334,8 @@ the route joins only a break a new wrap cut.
 The class's breaks were already there.
 The first key is then `0` for every predicate and the second key governs,
 fewest findings no join's guards allow first,
-which ranks
-`B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`47,500`) > `D` (`144,863`)
-at "no" to all five kinds,
-and `B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`29,166`) > `D` (`111,457`)
-under the answered set.
+which ranks `B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`47,500`) > `D` (`144,863`) at "no" to all five kinds,
+and `B` (`0`) > `F2` (`2,945`) > `F1` (`10,893`) > `A` (`29,166`) > `D` (`111,457`) under the answered set.
 So first place does not move under any set of kinds or any answer to decision 5,
 and the places below it are decision 5's to fix.
 
@@ -2405,8 +2348,7 @@ and that the issue's own class is `92.5` percent inside it:
 `36,540` of `F2`'s `39,485` breaks are ones `B` reports.
 
 The per-kind table above also answers "which kinds",
-so an owner who answers 2b and 2c yes
-can read every predicate's count by subtraction.
+so an owner who answers 2b and 2c yes can read every predicate's count by subtraction.
 First place does not move under any set of the four counted kinds;
 the order of `F1` over `F2` is not shown by these rows when both the inline-span and the parenthesis kinds are permitted,
 because their joinable ranges then overlap.
@@ -2421,8 +2363,7 @@ and this decision would have no basis.
 ### 5. What mechanism repairs the breaks already in the tree
 
 **What it is now is taken as stated in the question's text.**
-At
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1087`:
+At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1087`:
 
 ```text
 - A fix that joins them ships one release after the report (decisions 5 and 6),
@@ -2442,8 +2383,7 @@ decision 4 picks the predicate,
 and a clause predicate needs a fix that joins a whole clause,
 which does not exist and is not designed.
 Decision 3 decides whether the removable counts this decision's ranking reads
-are the printed ones (under a veto to the virtual line)
-or upper bounds (under the keep decision 3 picks).
+are the printed ones (under a veto to the virtual line) or upper bounds (under the keep decision 3 picks).
 
 The tree holds `210,207` quiet breaks at no boundary,
 of which `162,707` are joinable by the shipped join's guards.
@@ -2481,8 +2421,7 @@ What it changes for good:
 the lines a new wrap cuts are joined in the same pass.
 What it gives up:
 the lines already alone,
-and `3,367` one- and two-word doc lines
-in that package that prose follows with room under `120`.
+and `3,367` one- and two-word doc lines in that package that prose follows with room under `120`.
 A yes here leaves undecided what reaches the `458` and the `3,367`,
 and which round runs it.
 
@@ -2613,8 +2552,7 @@ and the linter applies a `fixClass: whitespace` fix under plain `--fix`.
 Joining two lines is a whitespace change:
 the only bytes it removes are a newline and the next line's indent,
 and the `>` or `///` markers of the container become syntax rather than words.
-So a removal fix in the existing rule's class would be applied by the format task
-over the whole tree,
+So a removal fix in the existing rule's class would be applied by the format task over the whole tree,
 the next time anyone runs `mise run format`,
 at either severity,
 with no separate decision.
@@ -2663,8 +2601,7 @@ because:
 ### 8. Which files the first repair round covers
 
 **What it is now is a pick with the veto open.**
-The record's words at
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`
+The record's words at `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1090`
 quoted at decision 3 name it:
 "the first repair covers the whole tree in one round (decision 8)".
 The owner did not answer it,
@@ -2785,8 +2722,7 @@ by comparing it with its old text once whitespace and comment markers are taken 
 ### 9. Whether the class has a rule id of its own
 
 **What it is now is taken as stated in the question's text.**
-At
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1083`:
+At `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:1083`:
 
 ```text
 - The class gets a rule id of its own (decision 9) and starts at `warn` (decision 10).
@@ -2826,13 +2762,11 @@ it can carry a path list that only shrinks,
 and the notices-file rule-off
 (`monochromatic-lint.config.jsonc` lines 339 to 341) needs a second entry beside it.
 What it gives up:
-a second definition of "a break at no boundary" beside the rule's own
-break-point test,
+a second definition of "a break at no boundary" beside the rule's own break-point test,
 and two codes to keep in step.
 A yes here leaves undecided the code's name,
 its allow list,
-and whether the notices file
-is covered by it.
+and whether the notices file is covered by it.
 
 #### The existing rule id
 Mechanism:
@@ -2886,8 +2820,7 @@ the class's findings are printed and no run fails on them.
 What it changes for good:
 every run reports the class and no run fails on it.
 What it gives up:
-the tree stays green while the predicate's findings go unreported
-by anything that stops a commit or a run.
+the tree stays green while the predicate's findings go unreported by anything that stops a commit or a run.
 A yes here leaves undecided when the severity rises.
 Today's findings do not move with it:
 decision 9's answer gives the class a code of its own,
@@ -2903,8 +2836,7 @@ What it gives up:
 every run over a file holding one fails until someone clears it,
 and this page's plan builds no fix for the class's breaks,
 so nothing clears one automatically;
-the repository's own principle that lint issues are cleared asap
-meets a queue with no repair.
+the repository's own principle that lint issues are cleared asap meets a queue with no repair.
 A yes here leaves undecided what clears the findings (decision 5),
 and,
 if decision 9 answers with the existing rule id,
@@ -2917,8 +2849,7 @@ because:
 
 - `warn` over `error` while no fix exists:
   `warn` reports every finding and fails no run,
-  and `error` fails every run over a touched file
-  with nothing to repair it.
+  and `error` fails every run over a touched file with nothing to repair it.
 
 Ranking under decision 6's "report only when the fix ships":
 `error` > `warn`,
@@ -2932,13 +2863,11 @@ because:
 ## The counts under the answers
 
 Every figure here is a row of the survey's `output.txt` or a sum or a difference of two of its rows.
-The script that does the arithmetic is
-`figures-the-proposal-derives/figures-for-each-kinds-answer.ts`,
+The script that does the arithmetic is `figures-the-proposal-derives/figures-for-each-kinds-answer.ts`,
 whose second answer set is exactly the answered kinds,
 named there "permit the conjunction and parenthesis kinds".
 This revision reran it over `output.txt`,
-and every figure it prints is unchanged from the kept
-`figures-for-each-kinds-answer.output.txt`
+and every figure it prints is unchanged from the kept `figures-for-each-kinds-answer.output.txt`
 (the two runs' first lines name different systemd scopes).
 
 ### Predicate `B` under the answers
@@ -3037,18 +2966,15 @@ Decision 9's answer says the class has a code of its own.
 The text names none,
 and the linter's table has to name one before anything reports.
 
-- `markdown/semantic-line-breaks-at-no-boundary`
-  carries the existing rule's whole name and then the shape,
+- `markdown/semantic-line-breaks-at-no-boundary` carries the existing rule's whole name and then the shape,
   so `--rules`,
   the configuration and a finding's `code` all show the relation between the two codes.
   It costs length,
   and a reader can mistake it for a setting of the old rule.
-- `markdown/line-break-at-no-boundary`
-  is shorter and names the shape alone.
+- `markdown/line-break-at-no-boundary` is shorter and names the shape alone.
   It costs the word "semantic",
   so nothing at the id says the two codes share one definition and one break-point test.
-- `markdown/wrapped-line-at-no-boundary`
-  uses "wrap",
+- `markdown/wrapped-line-at-no-boundary` uses "wrap",
   which is MD8's word for the act and the word an author uses.
   It costs the term the existing rule and the survey build everything on,
   which is a line break.
@@ -3098,8 +3024,7 @@ because its finding asks for the opposite act.
   mirrors the existing rule's sentence and names the test the class is built on.
   It costs a sentence that is also true of a permitted break,
   so it tells a finding from a permission by nothing.
-- `A line break here is at no boundary MD1 names; joining the two lines repairs it.`
-  names the rule the class enforces.
+- `A line break here is at no boundary MD1 names; joining the two lines repairs it.` names the rule the class enforces.
   It costs a citation of rule text that names none of the permitted kinds,
   and a reader then meets two documents that disagree about the same break.
 
@@ -3203,8 +3128,7 @@ and whether that growth needs a bound.
 - Print one finding per break,
   as every other rule prints one per finding.
   It costs a whole-tree run `124,259` more JSON objects,
-  each about the size of the object kept in
-  `figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`.
+  each about the size of the object kept in `figures-the-proposal-derives/a-finding-as-an-author-meets-it.txt`.
 - Print one finding per file.
   It costs every finding its place,
   so no editor or fix can go to one,
@@ -3225,8 +3149,7 @@ Three rounds in this order,
 each one thing,
 and each after the answers this page now carries.
 The queue the lifted hold names is not one of them:
-the seven steps of "The order that clears them" in
-`doc/planning/repository-linter-stays-at-zero.md` clear it.
+the seven steps of "The order that clears them" in `doc/planning/repository-linter-stays-at-zero.md` clear it.
 
 ### The first round: the class reports
 
@@ -3263,8 +3186,7 @@ What it does not do:
 no fix,
 no sweep of any file the class reports,
 and no change to the existing rule's severity or behaviour.
-The count it can check itself against is the `124,259` of
-"The counts under the answers",
+The count it can check itself against is the `124,259` of "The counts under the answers",
 with the two bounds that section states.
 
 ### The second round: the fix for lines already alone
@@ -3513,29 +3435,22 @@ or in `figures-the-proposal-derives/` beside it:
 - That no quoted paragraph carries a finding:
   `figures-the-proposal-derives/the-example-paragraphs-carry-no-finding.txt`.
 - The `26` findings in `20` files on `package/git-policy/cli`
-  are in `repository-configuration-on-package-git-policy-cli.jsonl`
-  beside that folder.
+  are in `repository-configuration-on-package-git-policy-cli.jsonl` beside that folder.
 - The host widths `123`,
 `127` and `131` are in `host-width-of-a-joined-doc-line.txt`.
-- The absent width rule and the passing 123-character line are in
-  `no-rule-bounds-a-prose-line.txt`.
-- The exit statuses and the fix at each severity are in
-  `exit-status-and-fix-at-each-severity.txt`.
+- The absent width rule and the passing 123-character line are in `no-rule-bounds-a-prose-line.txt`.
+- The exit statuses and the fix at each severity are in `exit-status-and-fix-at-each-severity.txt`.
 - The emphasis boundary test is in `emphasis-boundary-reproduced.txt`.
 - The corrected after-the-fix control,
   run once on fixtures,
   is in `reported-paragraph-control.txt`.
 - The sweeps',
-the repair's and the fence's commit records are in
-  `96c930201f-the-revert-and-fix-repair.txt`,
+the repair's and the fence's commit records are in `96c930201f-the-revert-and-fix-repair.txt`,
   `81650758c4-what-the-repair-reached.txt`,
   `beb61ec46b-the-sweep-merge.txt`,
-  `a287f226a0-the-merge-that-brought-the-repair.txt` and
-  `7cfdc9199e-no-rule-reports-an-unterminated-fence.txt`.
-- The quoted passages of
-  `doc/handover/cli-git-rust-implementation.md` and
-  `doc/planning/repository-linter-stays-at-zero.md` are in
-  `cli-git-rust-implementation-the-4-062-passage.txt`,
+  `a287f226a0-the-merge-that-brought-the-repair.txt` and `7cfdc9199e-no-rule-reports-an-unterminated-fence.txt`.
+- The quoted passages of `doc/handover/cli-git-rust-implementation.md` and
+  `doc/planning/repository-linter-stays-at-zero.md` are in `cli-git-rust-implementation-the-4-062-passage.txt`,
   `repository-linter-stays-at-zero-the-repository-wide-run-and-the-58-of-498.txt` and
   `repository-linter-stays-at-zero-the-hold.txt`.
 - The sweeps' commits and dates are read from `git log` with the commands in

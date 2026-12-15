@@ -77,8 +77,7 @@ so the kernel's release of it is what ends the command
 
 The stop's own words are right too:
 they name the longer bound,
-and they say
-"The kernel held it in a disk wait,
+and they say "The kernel held it in a disk wait,
 so it was waited for to that bound before it was stopped."
 The kernel side is recorded in
 [`doc/troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md`](../troubleshooting/sigkill-does-not-end-a-process-in-uninterruptible-sleep.md).
@@ -92,9 +91,7 @@ its bound taken from the one stall decision both enforcers share).
 After the ceiling stood aside (2026-11-12) that thread never breaks its loop:
 only a stop its own ceiling sent ends it,
 and the stop here was sent by the wait that owns the child.
-So it goes on printing
-"it is stopped if it lasts N seconds in all"
-long after N,
+So it goes on printing "it is stopped if it lasts N seconds in all" long after N,
 and after the stop it names was sent.
 At 40 seconds a person reads a sentence that promises,
 in the future tense,

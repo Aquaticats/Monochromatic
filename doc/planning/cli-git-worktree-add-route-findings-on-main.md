@@ -5,18 +5,15 @@ audit,
 2026-11-09T01:01:10-05:00.
 Audited revision:
 `main` at `f24cca91a9`,
-in the worktree
-`.claude/worktrees/pi-worktree-add-route-findings-on-main`
+in the worktree `.claude/worktrees/pi-worktree-add-route-findings-on-main`
 (the branch's base is `9d4e5a9970`;
 `git diff --name-only 9d4e5a9970..f24cca91a9 -- package/git-policy/cli/src package/git-policy/cli/SPEC.md`
 lists nothing,
 so every `path:line` in this page holds on both).
 No production code was changed and no control was committed.
-The throwaway controls are in
-`package/git-policy/cli/src/native/worktree/audit_scratch_tests.rs`
+The throwaway controls are in `package/git-policy/cli/src/native/worktree/audit_scratch_tests.rs`
 in that worktree only,
-registered by one `#[cfg(test)]` line in
-`package/git-policy/cli/src/native/worktree/mod.rs`,
+registered by one `#[cfg(test)]` line in `package/git-policy/cli/src/native/worktree/mod.rs`,
 and their output is quoted under "Reproductions".
 Linux only;
 the owner's pause covers Windows and macOS.
@@ -72,8 +69,7 @@ already audited elsewhere:
 `doc/handover/cli-git-rust-implementation.md`,
 "Open review findings",
 records nothing about how a worktree is made.
-Its worktree material is the copy route's nine findings and eight off-`main`
-fixes,
+Its worktree material is the copy route's nine findings and eight off-`main` fixes,
 the accepted downgrade limit,
 the push route's twelve findings,
 the commits-never-fail review's four Critical findings,
@@ -105,16 +101,14 @@ and the four states the removal audit fixed were re-read in this code and hold.
 Verbatim:
 
 - "never discard user data".
-- "nothing should ever wait forever or indefinitely"
-  (`doc/handover/cli-git-rust-implementation.md`,
+- "nothing should ever wait forever or indefinitely" (`doc/handover/cli-git-rust-implementation.md`,
   "Nothing waits forever",
   2026-11-03 about 12:37-05:00),
   and what happens at a bound:
   "Return with an error",
   with the saved work kept.
 - "Use as few locks as possible."
-- "60s is fine for adding worktrees"
-  (`doc/handover/cli-git-rust-implementation.md`,
+- "60s is fine for adding worktrees" (`doc/handover/cli-git-rust-implementation.md`,
   "Races with other programs",
   the speed answer of 2026-11-03T04:03:31-05:00).
 - `doc/decision/cli-git-concurrent-commits.md:299-307`,
@@ -123,8 +117,7 @@ Verbatim:
   Concurrent adds never wait for one another;
   the destination comes from the command line,
   and journals and stage claims name their owner process."
-- The accepted risk of another process changing names or files while the
-  wrapper works
+- The accepted risk of another process changing names or files while the wrapper works
   (`doc/handover/cli-git-rust-implementation.md:7136-7140`,
   owner 2026-11-03T00:15:33-05:00):
   "That is not an our problem.
@@ -132,8 +125,7 @@ Verbatim:
   make the user understand and accept the risk."
   Its adopted reading,
   veto open:
-  races caused by other processes are outside what the wrapper defends
-  against,
+  races caused by other processes are outside what the wrapper defends against,
   it states that risk plainly,
   and it keeps fixing its own deterministic bugs.
   This page separates its findings by that line:
@@ -152,15 +144,13 @@ Verbatim:
 
 ## The route as it runs on this host
 
-`git worktree add -b topic .claude/worktrees/topic`
-from the main checkout,
+`git worktree add -b topic .claude/worktrees/topic` from the main checkout,
 which is a btrfs subvolume root and clean:
 
 1.  Before anything else,
     every wrapped command settles and takes removal snapshots
     (`invocation/wrapped_command_notices_snapshots_and_manual_push.rs:118`).
-    For a main checkout that does not create a worktree this is all that
-    happens:
+    For a main checkout that does not create a worktree this is all that happens:
     a main checkout's other commands take no lifecycle
     (`worktree_copying/worktree_copy_forward.rs:96`,
     `copy_applies_with`,
@@ -173,8 +163,7 @@ which is a btrfs subvolume root and clean:
     `recorded_destination`).
     A form outside the table,
     a missing parent,
-    or a destination that is already a symbolic link leaves the whole
-    invocation to plain Git.
+    or a destination that is already a symbolic link leaves the whole invocation to plain Git.
 3.  `begin_ladder` chooses the rung
     (`worktree_ladder_run.rs:179`,
     `choose_rung`):
@@ -186,13 +175,11 @@ which is a btrfs subvolume root and clean:
     then the claim
     (`worktree_copy_stage_claim.rs:278`,
     `claim_stage_for_add`),
-    which writes two files under
-    `<common>/monochromatic-git-policy-cli/`:
+    which writes two files under `<common>/monochromatic-git-policy-cli/`:
     a `.stage` claim naming the stage container and the owning process,
     and an `.add` record naming the destination with `phase=planned`.
 4.  Real Git runs,
-    with `--no-checkout` inserted directly after `add` for the snapshot and
-    clone rungs
+    with `--no-checkout` inserted directly after `add` for the snapshot and clone rungs
     (`worktree_ladder_run.rs:331`,
     `first_step`).
     Git validates the request,
@@ -203,20 +190,16 @@ which is a btrfs subvolume root and clean:
     `commondir`,
     and `locked` when asked.
 5.  `bind_registration`
-    (`worktree_add_binding.rs:211`)
-    proves the destination and the registration name each other,
+    (`worktree_add_binding.rs:211`) proves the destination and the registration name each other,
     captures the identity of both directories and the pointer's bytes,
-    and `record_binding` writes them into the `.add` record as
-    `phase=registered`.
+    and `record_binding` writes them into the `.add` record as `phase=registered`.
 6.  The rung:
     for a snapshot,
     `prepare_target` reads the new `HEAD`,
-    the tree difference and the
-    configuration
+    the tree difference and the configuration
     (`worktree_ladder_target.rs:417`);
     `take_snapshot`
-    (`worktree_snapshot.rs:283`)
-    runs `BTRFS_IOC_SNAP_CREATE_V2` from the source root to a stage name
+    (`worktree_snapshot.rs:283`) runs `BTRFS_IOC_SNAP_CREATE_V2` from the source root to a stage name
     beside the destination
     (`.cli-git-worktree-copy-<uuid>`,
     `worktree_copying/worktree_copy_stage.rs:172`,
@@ -233,14 +216,11 @@ which is a btrfs subvolume root and clean:
     `restore_dirty`);
     a kill anywhere here leaves the destination exactly as step 4 made it.
 7.  `put_in_place`
-    (`worktree_snapshot.rs:399`)
-    checks that the destination is still the directory Git made,
+    (`worktree_snapshot.rs:399`) checks that the destination is still the directory Git made,
     exchanges it with the stage by `RENAME_EXCHANGE`,
     and checks the displaced identity again;
     `settle_displaced`
-    (`:445`)
-    moves anything another process added to Git's directory into the new
-    worktree,
+    (`:445`) moves anything another process added to Git's directory into the new worktree,
     removes Git's pointer when its bytes are the ones written,
     and removes the empty directory.
 8.  The add is marked complete
@@ -255,8 +235,7 @@ which is a btrfs subvolume root and clean:
     then marker,
     then claim).
 9.  The lifecycle then empties the snapshot's trash beside the package repair
-    (`worktree_copying/worktree_copy_after_lock.rs:191`) and repairs the
-    package managers of the new worktree.
+    (`worktree_copying/worktree_copy_after_lock.rs:191`) and repairs the package managers of the new worktree.
 
 The clone rung fills the destination itself
 (`worktree_clone.rs:494`,
@@ -292,8 +271,7 @@ on XFS and inside an overlay the clone rung still serves,
 because a reflink needs no subvolume
 (`worktree_snapshot_source.rs:275`,
 `may_clone`),
-and only a filesystem that never shares data blocks leaves the whole add to
-Git.
+and only a filesystem that never shares data blocks leaves the whole add to Git.
 No wait of the ladder's own exists there,
 and none of the five findings is new there:
 the waits are the copy's and the repair's,
@@ -309,13 +287,11 @@ the third control under "Reproductions".
 
 Sequence:
 
-1.  `git worktree add .claude/worktrees/topic` from the main checkout takes the
-    snapshot rung,
+1.  `git worktree add .claude/worktrees/topic` from the main checkout takes the snapshot rung,
     so the claim and the `.add` record exist before Git runs
     (`worktree_ladder_run.rs:220`).
 2.  Real Git returns zero:
-    the destination is registered and holds nothing but
-    its `.git` file
+    the destination is registered and holds nothing but its `.git` file
     (`worktree_ladder_finish.rs:453`,
     `finish_snapshot`).
 3.  The process is killed anywhere between there and the swap:
@@ -325,15 +301,12 @@ Sequence:
     during the index walk,
     or in the tree difference.
     For a large repository that window is seconds to minutes,
-    and it leaves a registered worktree with no checkout plus a full snapshot
-    subvolume at the stage name.
+    and it leaves a registered worktree with no checkout plus a full snapshot subvolume at the stage name.
 4.  The next command that takes the lifecycle
     (`worktree_copying/worktree_copy.rs:549`,
-    `recover_pending_worktree_copies`)
-    judges the claim's owner dead,
+    `recover_pending_worktree_copies`) judges the claim's owner dead,
     prints one line about the stage
-    (`worktree_copying/worktree_copy_stage_claim_reaping.rs:384-391`)
-    and one about the add
+    (`worktree_copying/worktree_copy_stage_claim_reaping.rs:384-391`) and one about the add
     (`:143-147`,
     `settle_text`,
     `Recorded::Registered`),
@@ -348,8 +321,7 @@ For a main checkout,
 step 4 happens only for a later command that creates a worktree
 (`worktree_copying/worktree_copy_forward.rs:96`,
 `copy_applies_with`,
-which gives a main checkout the lifecycle only when it creates one or the
-ladder serves it),
+which gives a main checkout the lifecycle only when it creates one or the ladder serves it),
 or for any command run inside a linked worktree.
 A person's `git status`,
 `git commit` or `git log` from the main checkout never reaches the recovery,
@@ -359,8 +331,7 @@ and the same is true for an agent that reads only its own command's output.
 What is left:
 a registration whose worktree holds only `.git`,
 which `git worktree list` shows as an ordinary entry,
-and a snapshot subvolume named
-`.cli-git-worktree-copy-<uuid>` in the destination's parent,
+and a snapshot subvolume named `.cli-git-worktree-copy-<uuid>` in the destination's parent,
 which only the one line ever names.
 
 What it risks:
@@ -380,11 +351,9 @@ and the record that carried it is deleted in the same step
 Suggestion,
 not a decision:
 keep the `.add` record while the destination is not proven whole,
-and report it once per command that takes the lifecycle until the worktree is
-finished or removed,
+and report it once per command that takes the lifecycle until the worktree is finished or removed,
 which is the shape the push route uses for an unshown notice;
-alternatively write the marker only when the destination's `git status` is
-empty and the registration resolves,
+alternatively write the marker only when the destination's `git status` is empty and the registration resolves,
 and leave a record for everything else.
 
 ### 2. A snapshot worktree can carry another add's stage container and its whole payload
@@ -398,21 +367,17 @@ Sequence:
     so the destination lies inside the source:
     `.claude/worktrees/topic`,
     as this repository makes them.
-2.  At the same time another command copies ignored state into a worktree whose
-    destination is in the same folder,
+2.  At the same time another command copies ignored state into a worktree whose destination is in the same folder,
     so `stage_ignored_snapshot`
     (`worktree_copying/worktree_copy_stage.rs:191`)
     has made `.claude/worktrees/.cli-git-worktree-copy-<uuid>` and is filling
     its `payload` with that worktree's ignored files.
     That container is an ordinary directory with mode 0700,
     and the copy takes minutes for a real `node_modules`.
-3.  `git worktree add .claude/worktrees/topic` from the main checkout takes the
-    snapshot rung,
+3.  `git worktree add .claude/worktrees/topic` from the main checkout takes the snapshot rung,
     which copies the whole subvolume.
 4.  `prune_snapshot`
-    (`worktree_trash.rs:321`)
-    leaves out a directory only when `Prune::skips_path` names it as a cache or
-    a run record
+    (`worktree_trash.rs:321`) leaves out a directory only when `Prune::skips_path` names it as a cache or a run record
     (`worktree_copying/worktree_copy_prune.rs:157`),
     or when `skips_checkout` finds a `.git` in it
     (`:195`).
@@ -422,16 +387,14 @@ Sequence:
     and `.claude` is not a tracked path,
     so the walk descends into it and keeps it.
 5.  `remove_snapshot_placeholders`
-    (`worktree_snapshot_placeholders.rs:180`)
-    removes only the empty stand-in directories btrfs shows for nested
+    (`worktree_snapshot_placeholders.rs:180`) removes only the empty stand-in directories btrfs shows for nested
     subvolumes (inode 2,
     `:112`),
     which is the shape a **snapshot** rung's stage has;
     an ordinary stage directory is not one.
 
 The wrong result:
-the new worktree holds
-`.claude/worktrees/.cli-git-worktree-copy-<uuid>/payload/...`,
+the new worktree holds `.claude/worktrees/.cli-git-worktree-copy-<uuid>/payload/...`,
 a full copy of another worktree's ignored state,
 with nothing that names it and nothing that empties it.
 The bytes can include the other worktree's credentials,
@@ -468,19 +431,15 @@ Sequence:
     which is ordinary on any repository.
 2.  The main checkout has one uncommitted change to a tracked file,
     so `source_or_dirty`
-    (`worktree_snapshot_source.rs:391`)
-    snapshots it and `restore_dirty` runs.
+    (`worktree_snapshot_source.rs:391`) snapshots it and `restore_dirty` runs.
 3.  `git read-tree --reset -u <new commit>`
-    (`worktree_dirty_restore.rs:211`)
-    brings the tracked `.gitignore` to the new commit,
+    (`worktree_dirty_restore.rs:211`) brings the tracked `.gitignore` to the new commit,
     so the stage's ignore rules are now the new commit's.
 4.  `git clean --force -d`
-    (`:219`)
-    removes every untracked file the stage's rules do not cover,
+    (`:219`) removes every untracked file the stage's rules do not cover,
     which now includes `cache/data.bin`.
 5.  `prove_restored`
-    (`:171`)
-    asks only for an empty `ls-files --others --exclude-standard`,
+    (`:171`) asks only for an empty `ls-files --others --exclude-standard`,
     a clean `diff-files`,
     and an index equal to the commit,
     so the deleted ignored file is exactly what the proof expects.
@@ -491,10 +450,8 @@ the same repository,
 with the same ignored state,
 hands `cache/data.bin` to a new worktree when the source is clean and does not
 when the source has one unrelated edit,
-and the same command on a filesystem without snapshots hands it over in both
-cases,
-because the copy route selects the source's ignored paths by the source's own
-exclusion rules
+and the same command on a filesystem without snapshots hands it over in both cases,
+because the copy route selects the source's ignored paths by the source's own exclusion rules
 (`package/git-policy/cli/SPEC.md`,
 "Linked-worktree ignored-state synchronization").
 For a worktree added to build,
@@ -514,8 +471,7 @@ and the journal entry records the same count.
 
 Suggestion,
 not a decision:
-run the restore's `clean` with an exclude list taken from the source's ignore
-rules,
+run the restore's `clean` with an exclude list taken from the source's ignore rules,
 or stage the source's ignored set aside before the clean and put it back,
 and tell the person how many ignored paths the clean removed.
 
@@ -531,9 +487,7 @@ Sequence:
     (`worktree_snapshot_index_step.rs:100`),
     which calls `install_index_in_with`
     (`subvolume/subvolume_index_install_into_new_worktree.rs:66`).
-2.  `install_index_in_with` creates
-    `<common>/worktrees/<id>/index.lock` in the new worktree's administrative
-    directory
+2.  `install_index_in_with` creates `<common>/worktrees/<id>/index.lock` in the new worktree's administrative directory
     (`:70-73`),
     writes the index into it,
     links it under the name `index`,
@@ -542,8 +496,7 @@ Sequence:
     `NHP` makes that normal here.
 4.  The destination is registered and holds only `.git`,
     and the administrative directory holds `index.lock` with no `index`.
-5.  The next recovery prints
-    "`git -C <destination> reset --hard` completes its checkout"
+5.  The next recovery prints "`git -C <destination> reset --hard` completes its checkout"
     (`worktree_copy_stage_claim_reaping.rs:144`).
 6.  That command fails:
 
@@ -560,10 +513,8 @@ and the stage is reported separately.
 
 What notices it later:
 nothing in the wrapper:
-`rg 'index.lock'` over `worktree/` and `worktree_copying/` finds the clean
-check's refusal
-(`worktree_clean.rs:57`)
-and nothing that sweeps an administrative directory.
+`rg 'index.lock'` over `worktree/` and `worktree_copying/` finds the clean check's refusal
+(`worktree_clean.rs:57`) and nothing that sweeps an administrative directory.
 
 Suggestion,
 not a decision:
@@ -577,8 +528,7 @@ Read from the code.
 
 Sequence:
 
-1.  The snapshot rung's tree difference runs
-    `git read-tree -m -u <source> <new>`
+1.  The snapshot rung's tree difference runs `git read-tree -m -u <source> <new>`
     (`worktree_ladder_target.rs:496`,
     `apply_difference`),
     the dirty restore runs `git read-tree --reset -u`
@@ -587,15 +537,13 @@ Sequence:
     (`worktree_ladder_finish.rs:281`,
     `checkout_like_git`).
 2.  Each goes through `run_step`
-    (`worktree_ladder_target.rs:379`)
-    to the lifecycle's runner,
+    (`worktree_ladder_target.rs:379`) to the lifecycle's runner,
     which starts real Git as a child and waits for it
     (`invocation/forwarding.rs:187`,
     `run_real_git`,
     `status()`).
 3.  Nothing in that path sets a deadline,
-    and `read-tree -m -u` and `read-tree --reset -u` run the checkout's
-    conversion filters,
+    and `read-tree -m -u` and `read-tree --reset -u` run the checkout's conversion filters,
     so a smudge filter,
     a Git LFS process,
     or a network filesystem that never answers holds the add forever.
@@ -620,10 +568,8 @@ which finding 1 covers.
 
 Suggestion,
 not a decision:
-run the ladder's own steps through the same bounded step runner as its
-queries,
-with the object ceiling for `read-tree` and a ceiling of its own for
-`reset --hard`,
+run the ladder's own steps through the same bounded step runner as its queries,
+with the object ceiling for `read-tree` and a ceiling of its own for `reset --hard`,
 and leave the person's own forwarded command uncapped as native Git is.
 
 ## Locks in this route
@@ -659,8 +605,7 @@ Nothing else in the route locks:
 - the stage name is a random name beside the destination,
   so no two adds choose the same one
   (`worktree_copy_stage.rs:172`);
-- the index install refuses rather than waits when an index or a lock is
-  already there
+- the index install refuses rather than waits when an index or a lock is already there
   (`subvolume_index_install_into_new_worktree.rs:72`,
   `:83`);
 - `RENAME_EXCHANGE` is the only mutual exclusion the swap needs,
@@ -671,8 +616,7 @@ Nothing else in the route locks:
   (`worktree_trash.rs:183-205`).
 
 The migration's `index.lock` tokens
-(`subvolume/subvolume_lock.rs`)
-are not in this route:
+(`subvolume/subvolume_lock.rs`) are not in this route:
 `git worktree add` never calls the migration.
 
 ## Waits and their ceilings
@@ -694,8 +638,7 @@ with its bound:
   (`:345`),
   and `START_CEILING` at a minute
   (`:60`),
-  configured at
-  `worktree/worktree_trash_dispose.rs:228`.
+  configured at `worktree/worktree_trash_dispose.rs:228`.
 - The disposal thread's join before the command ends
   (`worktree_copying/worktree_copy_after_lock.rs:166`),
   whose own work is the removal of the trash's directories,
@@ -719,13 +662,11 @@ Waits with no ceiling:
 - The `fsync` of the claim's writes and the journal root
   (`worktree_copy_stage_claim.rs:98-118`,
   `private_storage::sync_directory`),
-  which the owner's "Assume the final disk save would never be cut short"
-  makes deliberate
+  which the owner's "Assume the final disk save would never be cut short" makes deliberate
   (`doc/handover/cli-git-rust-implementation.md`,
   "The final disk save is never cut short").
 - The btrfs ioctls themselves:
-  a snapshot call on a busy filesystem is a kernel wait this code cannot
-  bound,
+  a snapshot call on a busy filesystem is a kernel wait this code cannot bound,
   which the owner's outside-our-control list covers.
 
 ## Kill points, one by one
@@ -746,8 +687,7 @@ the ones with a control are named.
     an empty subvolume at the destination that no record names.
     A later add at that path finds an empty directory Git accepts,
     so it is harmless;
-    the destination's parent keeps an empty directory if the person never adds
-    again.
+    the destination's parent keeps an empty directory if the person never adds again.
     No data,
     no notice needed.
 2.  Before the claim
@@ -766,8 +706,7 @@ the ones with a control are named.
 4.  After real Git returns:
     the registered worktree with only `.git`,
     the `planned` record,
-    and one line at the next recovery naming the destination and
-    `git worktree remove --force`
+    and one line at the next recovery naming the destination and `git worktree remove --force`
     (finding 1).
 5.  After `bind` and `record_binding`
     (`worktree_ladder_finish.rs:382`):
@@ -810,8 +749,7 @@ the ones with a control are named.
     After the exchange and before the identity check that follows it:
     the destination is the snapshot and the stage holds Git's empty directory.
     If the process dies there,
-    the next recovery says the add is "possibly incomplete" for a worktree that
-    is whole,
+    the next recovery says the add is "possibly incomplete" for a worktree that is whole,
     and changes nothing.
     A false alarm,
     which is the safer error.
@@ -837,8 +775,7 @@ the ones with a control are named.
     nothing else.
 13. After the release:
     nothing of the route's is left.
-    The trash and the package repair run beside the command and are the
-    removal audit's and the copy audit's.
+    The trash and the package repair run beside the command and are the removal audit's and the copy audit's.
 
 The clone rung adds no state of its own before the swap,
 because it fills the destination in place:
@@ -856,16 +793,14 @@ and the person is told nothing about them until the fallback's line
   the fourth control under "Reproductions":
   real Git refuses the loser with `fatal: '../dest' already exists`,
   whether or not the destination was created first as an empty subvolume,
-  because the winner has written its `.git` file before the loser reads the
-  directory.
+  because the winner has written its `.git` file before the loser reads the directory.
   The wrapper's Git step then fails,
   no rung runs,
   and the claim of the loser is released
   (`worktree_ladder_finish.rs:533-538`).
   Nothing of the loser's is left.
   The residual window is Git's own:
-  both processes would have to pass the "is this directory empty" test before
-  either writes its `.git` file,
+  both processes would have to pass the "is this directory empty" test before either writes its `.git` file,
   which the wrapper widens not at all in these five runs.
 - Two adds in one repository whose destinations differ:
   each claims its own random stage name,
@@ -875,8 +810,7 @@ and the person is told nothing about them until the fallback's line
   which the placeholders step reads
   (`worktree_snapshot_placeholders.rs:180`);
   it removes only empty inode 2 stand-ins,
-  so a directory that the other add has meanwhile filled is refused by the
-  empty-directory removal and stays.
+  so a directory that the other add has meanwhile filled is refused by the empty-directory removal and stays.
 - A destination inside another worktree of the same repository,
   for example `repo/.claude/worktrees/a/nested`:
   read from the code and not measured.
@@ -885,8 +819,7 @@ and the person is told nothing about them until the fallback's line
   and the stage is made beside the destination,
   so inside `a`.
   The snapshot of the source holds only a stand-in for `a`,
-  so `remove_stubs` removes that stand-in and then finds the destination's path
-  already gone,
+  so `remove_stubs` removes that stand-in and then finds the destination's path already gone,
   which it treats as removed
   (`worktree_snapshot.rs:242`,
   `:55`).
@@ -894,16 +827,13 @@ and the person is told nothing about them until the fallback's line
   so the destination becomes the snapshot of the source,
   which is what the command asked for,
   and nothing of `a` is moved or removed:
-  the only names the rung touches inside it are the stage's and the
-  destination's.
+  the only names the rung touches inside it are the stage's and the destination's.
 - An add from the main checkout and a copy into a worktree beside it:
   finding 2.
   The two never contend on a name,
-  and the copy's container is carried because the leave-out rules do not know
-  its name.
+  and the copy's container is carried because the leave-out rules do not know its name.
 - An add whose source is another worktree of the repository:
-  `snapshot_refusal` and `clone_refusal` ask only about the source and the
-  destination's filesystems,
+  `snapshot_refusal` and `clone_refusal` ask only about the source and the destination's filesystems,
   and the source's cleanliness,
   so an add from worktree A does not read or write worktree B's state.
   Its snapshot carries A only,
@@ -921,83 +851,67 @@ and the person is told nothing about them until the fallback's line
   (`worktree_clean.rs:57`),
   so the add falls to Git's own checkout:
   no snapshot of a moving index is ever taken.
-  A write to a tracked file between the clean check and the snapshot is caught
-  by the content walk
-  (`worktree_snapshot_index_step.rs:100-160`)
-  and a main checkout is restored instead,
+  A write to a tracked file between the clean check and the snapshot is caught by the content walk
+  (`worktree_snapshot_index_step.rs:100-160`) and a main checkout is restored instead,
   which is the accepted-risk line,
   not a finding.
 - An add and a `git worktree move` of its own destination:
   every write into the worktree is preceded by `verify_association`
   (`worktree_add_binding.rs:353`),
   which compares the identities and the pointer's bytes,
-  and the swap re-checks the destination's identity before and after the
-  exchange,
+  and the swap re-checks the destination's identity before and after the exchange,
   so a moved or replaced destination is never written into and never reset.
-  The two controls in
-  `worktree_ladder_finish_tests.rs`
-  move and replace the destination at exactly those points.
+  The two controls in `worktree_ladder_finish_tests.rs` move and replace the destination at exactly those points.
 - An add and another add's **snapshot** stage in the same folder:
   the stand-in that btrfs shows for it is removed as an empty directory,
   and a stand-in that gained anything is refused by the removal,
-  so nothing of the other add's stage can be destroyed from this one's
-  snapshot
+  so nothing of the other add's stage can be destroyed from this one's snapshot
   (`worktree_snapshot_placeholders.rs:112-140`).
 
 ## What I checked and found sound
 
 - The source is never written by the route.
-  Every Git run of a filling rung names the stage and the new worktree's Git
-  directory,
-  `restore_dirty` refuses to start when the stage is the source's own
-  directory or the Git directory is the source's
+  Every Git run of a filling rung names the stage and the new worktree's Git directory,
+  `restore_dirty` refuses to start when the stage is the source's own directory or the Git directory is the source's
   (`worktree_dirty_restore.rs:206`),
   and every read of the source uses `--no-optional-locks`
   (`worktree_snapshot_source_changed_paths.rs:161`).
 - The source's `.git` cannot reach the new worktree.
-  `replace_git_pointer` removes the snapshot's `.git` whole before writing
-  Git's pointer
+  `replace_git_pointer` removes the snapshot's `.git` whole before writing Git's pointer
   (`worktree_snapshot.rs:263-268`),
   so a held `index.lock`,
   a stale `MERGE_HEAD`,
   or a half-written index of the source is not carried anywhere;
-  and a source that held `index.lock` was never eligible for the snapshot in
-  the first place
+  and a source that held `index.lock` was never eligible for the snapshot in the first place
   (`worktree_clean.rs:57`,
   `worktree_clean_stat_verdicts.rs:86`,
   where the operation-in-progress kind is not restorable).
 - The swap cannot leave a half-written destination.
   `RENAME_EXCHANGE` is one call,
-  the destination is checked to be the directory Git made by identity before
-  it,
+  the destination is checked to be the directory Git made by identity before it,
   and the displaced identity is checked after it
   (`worktree_snapshot.rs:399-440`).
   A destination that changed is swapped back and reported,
-  and the stage is destroyed only when the name still holds this process's
-  object
+  and the stage is destroyed only when the name still holds this process's object
   (`worktree_ladder_run.rs:296`,
   `discard_stage`).
 - Files another process added to the destination are not deleted.
-  `settle_displaced` renames them into the new worktree without replacing
-  anything,
+  `settle_displaced` renames them into the new worktree without replacing anything,
   removes only a `.git` whose bytes are the ones Git wrote,
   and refuses the empty-directory removal when anything is left
   (`worktree_snapshot.rs:445-500`).
 - A destination that is not the add's is never written into.
   `bind_registration` proves the pointer and the registration name each other,
-  and `verify_association` repeats the proof before every write and after every
-  checkout
+  and `verify_association` repeats the proof before every write and after every checkout
   (`worktree_add_binding.rs:211`,
   `:353`).
-- The index the new worktree starts with is published without replacing
-  anything:
+- The index the new worktree starts with is published without replacing anything:
   the install refuses an existing index and an existing lock,
   and it links rather than renames over the name
   (`subvolume_index_install_into_new_worktree.rs:76-100`).
 - A `.git` pointer that Git wrote relative (`--relative-paths`,
   `worktree.useRelativePaths`) is resolved lexically against the registration,
-  and a pointer that reaches the registration through a link is refused with
-  a message that names the link
+  and a pointer that reaches the registration through a link is refused with a message that names the link
   (`worktree_add_binding.rs:282-330`).
 - `git worktree move` of a worktree whose root is a btrfs subvolume,
   which is the shape the snapshot rung leaves at the destination:
@@ -1017,21 +931,17 @@ and the person is told nothing about them until the fallback's line
   that no untracked file is left,
   and that no tracked file differs
   (`worktree_dirty_restore.rs:171`),
-  and a proof that fails destroys the stage and lets Git's own checkout make
-  the worktree
+  and a proof that fails destroys the stage and lets Git's own checkout make the worktree
   (`worktree_ladder_finish.rs:453`),
   which is why the second control's dirty worktree has an empty `git status`.
 - A running build in the source is three cases,
   none of them a stale lock:
-  a build that writes only ignored files is carried as of the snapshot's
-  instant,
+  a build that writes only ignored files is carried as of the snapshot's instant,
   which the accepted-risk line covers;
-  a build that writes a tracked file is caught by the content walk and the
-  restore;
+  a build that writes a tracked file is caught by the content walk and the restore;
   a build that holds `index.lock` refuses both cheap rungs,
   so no snapshot of a moving index is taken.
-- No wait in the route is unbounded except finding 5 and the deliberate
-  disk sync.
+- No wait in the route is unbounded except finding 5 and the deliberate disk sync.
 - One lock,
   Git's own,
   never waited for.
@@ -1047,18 +957,14 @@ All the controls ran on this host,
 btrfs with `user_subvol_rm_allowed`,
 six CPUs,
 with real Git 2.56.0 at `/usr/bin/git`.
-The three Rust controls are in
-`package/git-policy/cli/src/native/worktree/audit_scratch_tests.rs`,
-run as
-`mise exec -- cargo nextest run --locked --offline --lib audit_scratch --no-capture`
-with `CLI_GIT_TEST_ROOT` under
-`${HOME}/temp/agent/pi-add-route-audit/fixtures`.
+The three Rust controls are in `package/git-policy/cli/src/native/worktree/audit_scratch_tests.rs`,
+run as `mise exec -- cargo nextest run --locked --offline --lib audit_scratch --no-capture`
+with `CLI_GIT_TEST_ROOT` under `${HOME}/temp/agent/pi-add-route-audit/fixtures`.
 Each drives the seam:
 `begin_ladder` chooses the rung,
 real Git runs the `--no-checkout` add,
 and the rung is finished through the ladder's own `finish`.
-The two shell controls are
-`${HOME}/temp/agent/pi-add-route-audit/same-destination.ts` and
+The two shell controls are `${HOME}/temp/agent/pi-add-route-audit/same-destination.ts` and
 `${HOME}/temp/agent/pi-add-route-audit/lock-and-move.ts`,
 which start `/usr/bin/git` directly,
 never the installed wrapper.
@@ -1079,8 +985,7 @@ CONTROL 1 the stage's payload is in the new worktree: true
 CONTROL 1 the new worktree's .claude/worktrees lists: Ok([".cli-git-worktree-copy-8f14e45fceea167a5a36dedd4bea2543"])
 ```
 
-`steps: []` is the control that the snapshot served the add with no Git step of
-its own,
+`steps: []` is the control that the snapshot served the add with no Git step of its own,
 and the payload of the other add's stage is in the new worktree.
 
 ### The ignored files a restored snapshot drops
@@ -1104,8 +1009,7 @@ CONTROL 2 dirty: git status in the new worktree: ""
 ```
 
 The clean source is the control:
-its rung applies the tree difference (`read-tree -m -u`) and the ignored file
-reaches the new worktree.
+its rung applies the tree difference (`read-tree -m -u`) and the ignored file reaches the new worktree.
 The dirty source's rung restores (`read-tree --reset -u`,
 then the captured `clean` the runner does not see),
 and the ignored file is gone,
@@ -1148,8 +1052,7 @@ and the second command says nothing.
 
 `same-destination.ts`,
 five runs of each shape.
-The empty subvolume of the second column is what
-`prepare_subvolume_destination` makes.
+The empty subvolume of the second column is what `prepare_subvolume_destination` makes.
 
 ```text
 (a) destination absent: statuses [ 0, 128 ]
@@ -1167,8 +1070,7 @@ The empty subvolume of the second column is what
 ```
 
 One add wins in every run and the other is refused,
-with the same refusal whether or not the wrapper had made the destination
-first.
+with the same refusal whether or not the wrapper had made the destination first.
 
 ### A stale index lock, and a worktree moved
 
@@ -1196,8 +1098,7 @@ so the inode is what the control reads.
 
 ## What I could not determine
 
-- Whether a kill between `mark_complete_unsynced` and the release can leave a
-  marker whose disk copy did not survive,
+- Whether a kill between `mark_complete_unsynced` and the release can leave a marker whose disk copy did not survive,
   which the next recovery reads as an interrupted add.
   The unreleased records would produce one false alarm,
   and I did not make the kernel lose the marker.
@@ -1205,8 +1106,7 @@ so the inode is what the control reads.
   which decides how long an empty subvolume the wrapper made can stay behind
   after a late Git failure.
   I could not make Git 2.56.0 fail after filling a pre-created destination.
-- Whether a worktree made by the snapshot rung can be moved onto another
-  filesystem by `git worktree move`:
+- Whether a worktree made by the snapshot rung can be moved onto another filesystem by `git worktree move`:
   Git's own `rename` decides,
   and I measured only the same-filesystem rename.
 - Whether a repository whose main checkout is a `.git` file
@@ -1217,12 +1117,10 @@ so the inode is what the control reads.
   so it takes the clone rung or Git's checkout and I did not measure which.
 - Whether finding 2 can happen when the destination lies outside the source:
   it cannot,
-  because a stage container is made beside its destination and is then outside
-  the snapshot too,
+  because a stage container is made beside its destination and is then outside the snapshot too,
   which I read from `new_stage_container` and did not need to measure.
 - The height of finding 3's cost in a real repository:
-  it depends on whether the target branch's `.gitignore` covers the source's
-  ignored names,
+  it depends on whether the target branch's `.gitignore` covers the source's ignored names,
   which differs per repository.
 
 ## What to inspect and how to respond

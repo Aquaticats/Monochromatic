@@ -12,14 +12,11 @@ Give scattered,
 private,
 gitignored working notes a tidy,
 durable,
-versioned home
-without ever exposing them to a public host and without forcing them out of their
-in-tree locations.
+versioned home without ever exposing them to a public host and without forcing them out of their in-tree locations.
 
 The trigger was repository tidiness:
 roughly seven `*.local.md` process notes (merged issue drafts,
-PR reply drafts)
-pile up in the repository root because that is the only place they will not get lost.
+PR reply drafts) pile up in the repository root because that is the only place they will not get lost.
 They are gitignored (`*.local.*`,
 `.gitignore` line 11),
 cannot be published,
@@ -155,12 +152,10 @@ never against the real Kopia repository.
 
 ### Negative result: scattered notes cannot use an ignore whitelist
 
-An attempt to keep notes scattered in place by snapshotting the repository root
-with a gitignore-style whitelist
+An attempt to keep notes scattered in place by snapshotting the repository root with a gitignore-style whitelist
 (`*` to exclude everything,
 `!*/` to re-descend directories,
-`!*.local.md` to re-include notes)
-captured nothing,
+`!*.local.md` to re-include notes) captured nothing,
 under both rule orderings tried.
 
 Kopia normalizes and reorders ignore rules

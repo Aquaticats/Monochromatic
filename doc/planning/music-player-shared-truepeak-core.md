@@ -9,26 +9,22 @@ meter,
 gain,
 source trait,
 window math,
-policy
-identity) is implemented,
+policy identity) is implemented,
 tested,
 and committed.
-Stage two (the `truepeak-core.bench` evidence engine on the shared meter) is implemented and
-committed,
+Stage two (the `truepeak-core.bench` evidence engine on the shared meter) is implemented and committed,
 and its corpus run is recorded in the Stage-two evidence subsection.
 Stages three through seven (the full shared service,
 desktop migration,
 Android migration,
-and
-cleanup) are not started.
+and cleanup) are not started.
 
 Audience:
 a reviewer who has never seen this product.
 This document explains the product context,
 the problem,
 the agreed design,
-and the evidence that must exist before
-implementation is accepted.
+and the evidence that must exist before implementation is accepted.
 
 ## What this document is
 
@@ -53,8 +49,7 @@ The package should own the true-peak meter,
 the probe policy,
 gain decisions,
 Turso cache I/O,
-and background warming
-orchestration.
+and background warming orchestration.
 Desktop and Android should call the same shared service.
 Platform code may still provide decoded audio access at first,
 but the longer-term direction is to share more of the decode stack too.
@@ -218,8 +213,7 @@ target behavior,
 migration shape,
 evidence,
 risks,
-and open
-review questions.
+and open review questions.
 
 ### The corrected target is a benchmark target
 
@@ -272,17 +266,13 @@ Amended 2026-07-01,
 after the Stage-two evidence (see the fine-bin collect pass finding under
 `Stage two evidence and the feasible no-classifier finding`):
 strict exact fit is disproportionately expensive at the quarter budget,
-because a handful of
-tracks hide a sub-tenth-second transient that no sparse probe catches,
-and covering them forces
-about a decibel of extra too-quiet margin on every track.
-The accepted goal is therefore exact fit for about ninety-nine percent of tracks under a fixed
-`0.8 dB` margin,
+because a handful of tracks hide a sub-tenth-second transient that no sparse probe catches,
+and covering them forces about a decibel of extra too-quiet margin on every track.
+The accepted goal is therefore exact fit for about ninety-nine percent of tracks under a fixed `0.8 dB` margin,
 with the realtime clamp catching the rare too-loud transient and background
 warming full-scanning those tracks to an exact cached gain over time.
 There is no probe-feature or metadata classifier that routes the hard tracks,
-so the policy is
-classifier-free:
+so the policy is classifier-free:
 a proportional probe plus the fixed margin.
 
 ### Do not use an opaque model
@@ -429,8 +419,7 @@ It assumes no long-track exceptions.
 Once the classifier sends some long tracks to full scan,
 window seconds,
 classifier thresholds,
-or both may need retuning so the final decoded seconds stay at or below the
-corrected target.
+or both may need retuning so the final decoded seconds stay at or below the corrected target.
 
 The old lower-target candidate remains useful as historical evidence,
 but it is not the final target:
@@ -557,8 +546,7 @@ The bench sidecar owns corpus measurement and parameter search.
 The fuzz sidecar owns adversarial and randomized checks of window placement,
 meter behavior,
 cache serialization,
-and
-classifier invariants.
+and classifier invariants.
 
 Each package should have its own `README.md`,
 `Cargo.toml`,
@@ -809,15 +797,12 @@ because the too-quiet side is the only audible cost inside the bounds.
 
 ### Stage two evidence and the feasible no-classifier finding
 
-The Stage-two bench sidecar (`package/music-player/truepeak-core.bench`) was built on the
-shared `truepeak-core` meter,
+The Stage-two bench sidecar (`package/music-player/truepeak-core.bench`) was built on the shared `truepeak-core` meter,
 gain,
 window-placement,
 and policy math,
-and run against the
-existing per-track corpus (full peak plus per-second bin peaks,
-whose meter is identical to
-`truepeak-core`'s,
+and run against the existing per-track corpus (full peak plus per-second bin peaks,
+whose meter is identical to `truepeak-core`'s,
 so the bins are valid for the shared meter).
 That run changes the classifier approach above,
 so the steps stay but their conclusion moves.
@@ -826,8 +811,7 @@ The bench's own copies of the probe selection,
 the neighbour climb and the even pass,
 differed from the production probe in two places:
 a budget the copies left uncapped at the bin count,
-which no run could notice because the climb stops when the heap empties with every bin
-measured,
+which no run could notice because the climb stops when the heap empties with every bin measured,
 and a bones slot at or past the last bin,
 where the bucket copy measured only that bin and playback measures its neighbour too.
 The figures below come from the bones-free zoom path,
@@ -850,35 +834,26 @@ a full-scan violator classifier is not feasible at this budget.
 The oracle sweep (a perfect classifier that full-scans exactly the violators) lands inside
 the target only because it routes nothing extra;
 its headroom is about `500` seconds,
-roughly
-two extra full scans.
+roughly two extra full scans.
 Any real probe-feature classifier over-routes far past that.
-The violators are hot masters whose loudest sampled window overlaps the non-violators in
-amplitude,
+The violators are hot masters whose loudest sampled window overlaps the non-violators in amplitude,
 so no loudest-window threshold separates them:
-routing every loud-enough track
-costs over `780000` decoded seconds,
+routing every loud-enough track costs over `780000` decoded seconds,
 more than three times the budget.
 
 Second finding (the metadata signal):
 provenance metadata is a real but partial separator.
-A yt-dlp / youtube provenance tag appears in `0` of the `123` violators and about `21%` of the
-non-violators,
+A yt-dlp / youtube provenance tag appears in `0` of the `123` violators and about `21%` of the non-violators,
 and every lossless (FLAC) track is a non-violator,
-so a "lossless or yt-dlp"
-marker never mislabels a violator as safe.
+so a "lossless or yt-dlp" marker never mislabels a violator as safe.
 But the safe classes cover only part of the library;
-the remaining untagged lossy tracks hold
-all the violators,
+the remaining untagged lossy tracks hold all the violators,
 and metadata improves the average error,
-not the worst case (the safe group
-still has a worst under-read near `1.97 dB`).
+not the worst case (the safe group still has a worst under-read near `1.97 dB`).
 Provenance metadata is a legal classifier feature (it is encoding and origin,
-not a path or
-artist),
+not a path or artist),
 and it is worth using to lower the average error,
-but it does not rescue the
-full-scan approach.
+but it does not rescue the full-scan approach.
 
 Third finding (the feasible model):
 drop the violator classifier entirely.
@@ -887,15 +862,12 @@ and apply one fixed margin large enough to cover the worst under-read,
 which guarantees zero violators with no full scans.
 The objective then becomes spending the budget on probe density:
 more,
-shorter windows cover
-more distinct regions and shrink the gaps that cause under-read,
+shorter windows cover more distinct regions and shrink the gaps that cause under-read,
 so the required margin,
-and
-thus the worst-case too-quiet error,
+and thus the worst-case too-quiet error,
 falls.
 Measured on the corpus (windows at or above one second,
-the reliable resolution of the current
-one-second bins):
+the reliable resolution of the current one-second bins):
 
 ```text
 count=28, window~1.63s : margin 1.68 dB, worst-quiet -1.68 dB, decoded ~181000s (well under target)
@@ -904,53 +876,44 @@ count=56, window~0.93s : margin 1.61 dB, worst-quiet -1.61 dB, decoded ~206000s 
 
 Sub-second windows (for example `count=80`,
 `window~0.69s`) report a margin near `1.23 dB`,
-but a
-one-second bin overestimates a sub-second window,
-so that figure is optimistic until the
-collector emits finer bins.
+but a one-second bin overestimates a sub-second window,
+so that figure is optimistic until the collector emits finer bins.
 This model satisfies every agreed design decision:
 zero violations inside `+0.5 / -2.0 dB`,
 decoded seconds under the corrected target,
-no opaque model (the simplest possible classifier
-is a single fixed margin),
+no opaque model (the simplest possible classifier is a single fixed margin),
 and no path or full-truth input at runtime.
 The decided objective stands;
 the `-1.6 dB` worst-too-quiet is simply the honest achievable
 floor once the infeasible perfect-classifier assumption is removed,
-and probe density (plus a
-provenance-dependent margin for the average) is the lever that lowers it.
+and probe density (plus a provenance-dependent margin for the average) is the lever that lowers it.
 
 Fourth finding (why not a cheap probe plus a full-scan router):
 spending less on the probe and full-scanning the residual has a tempting oracle floor.
 A cheap twenty-second spread probe plus full-scanning exactly the tracks whose probe gain
 would violate reaches a worst-too-quiet near `-0.15 dB` and stays under budget,
-because the
-cheap probe frees roughly `140000` seconds for full scans.
+because the cheap probe frees roughly `140000` seconds for full scans.
 That floor is not reachable,
 because the router cannot be built from observable features.
 Some violators probe quiet (a loudest sampled window near `-4.5 dBTP`) yet hide a sharp
 transient in an undecoded gap whose true level is near `-0.5 dBTP`,
 a four-decibel under-read.
-No loudest-window threshold isolates them (routing to catch the quietest one routes nearly
-everything),
+No loudest-window threshold isolates them (routing to catch the quietest one routes nearly everything),
 and they are not a provenance class.
 A peak that lives in a gap the probe never decodes is invisible by definition,
-so guaranteed
-exact fit needs either a margin that covers the worst gap-miss or a probe dense enough that no
+so guaranteed exact fit needs either a margin that covers the worst gap-miss or a probe dense enough that no
 gap can hide a damaging transient.
 Dense probing reduces that worst gap-miss (it fell from over four decibels at twenty seconds to
 about `2.18 dB` at the forty-five-second density),
 which is why density,
 not a router,
-is the
-lever,
+is the lever,
 and why finer bins are the next step.
 
 The provenance-dependent margin is wired into the bench.
 At the forty-five-second density it gives the roughly `1250` safe-provenance tracks a `1.47 dB`
 margin and the rest `1.64 dB`,
-so it lowers the average too-quiet error while the worst case
-stays at the untagged group's `1.64 dB`.
+so it lowers the average too-quiet error while the worst case stays at the untagged group's `1.64 dB`.
 
 Fifth finding (the fine-bin collect pass,
 and why the worst case is irreducible by density):
@@ -958,8 +921,7 @@ the shared-meter `collect` pass (`truepeak-core-collect`,
 decoding through the production meter
 via an ffmpeg pipe) regenerated the corpus at one-tenth-second bins.
 It matches the prior corpus to `0.0000 dB`,
-and ffmpeg decoded the formerly-unsupported HE-AAC
-track plus more files,
+and ffmpeg decoded the formerly-unsupported HE-AAC track plus more files,
 so the current corpus is:
 
 ```text
@@ -970,13 +932,10 @@ corrected target (/4)  = 229215
 
 Finer window granularity does NOT lower the margin.
 At `450` windows of one-tenth second (a forty-five-second probe) the margin is `1.78 dB`,
-no
-better than the coarse result,
+no better than the coarse result,
 because the worst track is a LONG one:
-a forty-five-second probe
-is about one percent of an hour-long mix,
-so a transient in the unsampled remainder is missed
-regardless of how the probe seconds are sliced.
+a forty-five-second probe is about one percent of an hour-long mix,
+so a transient in the unsampled remainder is missed regardless of how the probe seconds are sliced.
 The limit is coverage FRACTION,
 not window granularity.
 Switching to proportional coverage (probe a fixed fraction of every long track) at the budget
@@ -1007,42 +966,32 @@ margin 1.2 dB -> worst-quiet -1.2,   7 tracks (0.19%) clamped
 
 The realtime per-sample clamp already catches any too-loud transient (no converter overflow,
 only brief distortion on that sub-second peak),
-and background warming eventually full-scans
-every track to an exact cached gain,
-so a clamped transient is a cold-start-only effect on a
-handful of tracks,
+and background warming eventually full-scans every track to an exact cached gain,
+so a clamped transient is a cold-start-only effect on a handful of tracks,
 not a permanent error.
 This reframes the policy:
-"exact fit at the quarter budget" is disproportionately expensive in
-the last percent,
+"exact fit at the quarter budget" is disproportionately expensive in the last percent,
 so the recommended shape is a proportional probe with a moderate fixed margin
 (the margin sets the clamp count,
 a design choice),
-the album and provenance priors layered on
-to make the average gain louder than that margin,
+the album and provenance priors layered on to make the average gain louder than that margin,
 the realtime clamp as the safety net,
-and
-background warming converging the cache to exact over time.
+and background warming converging the cache to exact over time.
 
 Stage-two decisions (2026-07-01):
 
 - The proportional-coverage probe and the margin-versus-clamp tradeoff are wired into the bench
   as the committed `--proportional` evaluation,
-   which reads the shipped
-  `truepeak_core::default_policy` and reproduces the numbers in the
+   which reads the shipped `truepeak_core::default_policy` and reproduces the numbers in the
   `Stage two evidence and the feasible no-classifier finding` section on the fine corpus.
 - The shipped margin is `0.8 dB`,
    decided with the requester:
-   about ninety-nine percent of
-  tracks stay within `-0.8 dB` too-quiet,
+   about ninety-nine percent of tracks stay within `-0.8 dB` too-quiet,
    and about one percent (forty-three tracks,
-   none of
-  them safe-provenance) clamp on cold start until background warming full-scans them to exact.
+   none of them safe-provenance) clamp on cold start until background warming full-scans them to exact.
 - The shipped policy now lives in `truepeak-core`'s `default_policy`:
-   a ninety-second full-scan
-  cutoff for short tracks,
-   one-fifth proportional coverage in tenth-of-a-second windows for long
-  tracks,
+   a ninety-second full-scan cutoff for short tracks,
+   one-fifth proportional coverage in tenth-of-a-second windows for long tracks,
    and the `0.8 dB` margin.
    The old classifier-era window-count parameters are gone.
 
@@ -1051,8 +1000,7 @@ Remaining Stage-two work:
 - Verify the chosen coverage and margin against exact decoded windows,
    not only the bins.
 - Layer the album prior (scan a few members per album,
-   infer the rest) to lower the average
-  error further;
+   infer the rest) to lower the average error further;
    the worst case and the clamp count are already handled by the margin above.
 
 ## Bench sidecar
@@ -1358,12 +1306,10 @@ because the exact decision is strictly better evidence.
 
 ### Meter truth is Catmull-Rom, not ITU true peak
 
-The plan calls a full scan "exact gain from the full true peak"
-and uses "full-track truth" as the benchmark label.
+The plan calls a full scan "exact gain from the full true peak" and uses "full-track truth" as the benchmark label.
 The meter samples Catmull-Rom interpolation at one quarter,
 one half,
-and three quarters between samples
-in `package/music-player/desktop-app/src/truepeak.rs`,
+and three quarters between samples in `package/music-player/desktop-app/src/truepeak.rs`,
 not the oversampling filter of ITU-R BS.
 1770 true-peak metering.
 Both probe and full scan share that meter,
@@ -1559,16 +1505,14 @@ because the service API depends on Turso being viable on Android:
   `package/music-player/truepeak-core` ships the meter,
    gain math,
    `TruePeakSource`,
-   window
-  placement,
+   window placement,
    and policy identity,
    with unit tests and a clean `lint:rust` and clippy run.
 - Stage two (engine done,
    search ongoing):
    durable evidence.
   `package/music-player/truepeak-core.bench` evaluates and searches on the shared meter;
-   its
-  run produced the feasible no-classifier finding in the
+   its run produced the feasible no-classifier finding in the
   `Stage two evidence and the feasible no-classifier finding` section.
   The finer-bin shared-meter `collect` regeneration and exact-window verification remain.
 - Stage three (shared surface done):
@@ -1587,10 +1531,8 @@ because the service API depends on Turso being viable on Android:
    desktop migration.
    The desktop peak-cache actor owns a shared `DecisionCache` (not a hand-rolled `peaks` table),
    the sync handle carries `u64` fingerprints and `Decision`s,
-   a `DesktopSource` adapts the
-   decoder to `TruePeakSource`,
-   and `resolve_current`/`resolve_full` drive the foreground and
-   warming paths onto a fresh `decisions.db`.
+   a `DesktopSource` adapts the decoder to `TruePeakSource`,
+   and `resolve_current`/`resolve_full` drive the foreground and warming paths onto a fresh `decisions.db`.
    78 tests,
    clippy and lint green.
 - Stage five (done):
@@ -1601,21 +1543,16 @@ because the service API depends on Turso being viable on Android:
    (`nativeTruePeakServiceCreate`/`Release`,
   `nativeResolveGain`,
   `nativeWarmTrack`),
-   the Kotlin
-   JSON peak cache and gain math are deleted,
-   and a `TruePeakGain` singleton owns the one shared
-   handle.
+   the Kotlin JSON peak cache and gain math are deleted,
+   and a `TruePeakGain` singleton owns the one shared handle.
    The `.so` cross-compiles for both ABIs with Turso linked;
-   on-device on the Pixel 6 the
-   `NativeBridgeTest` (9 tests,
-   including a full service-open + resolve + cache round-trip) and
-   `PeakSweepWorkerTest` (2 tests,
+   on-device on the Pixel 6 the `NativeBridgeTest` (9 tests,
+   including a full service-open + resolve + cache round-trip) and `PeakSweepWorkerTest` (2 tests,
    the warming sweep) pass.
 - Stage six (done):
    cleanup.
    Both apps' old measurement policies and the Kotlin peak cache are deleted;
-   the shared crate
-   gained `resolve_full_scan` (warming-upgrade primitive) and `DecisionCache::exact_fingerprints`
+   the shared crate gained `resolve_full_scan` (warming-upgrade primitive) and `DecisionCache::exact_fingerprints`
    (warming skip-snapshot).
 - Stage seven:
    decoder-sharing follow-up.

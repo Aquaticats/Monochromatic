@@ -16,8 +16,7 @@ Heading-only and media-only tasks are not automatically invalid,
 and an imperfect incumbent is not mislabeled gold in the producer instrument.
 
 However,
-`windward0032#14` pairs only the ten-character Chinese heading
-with an English heading and three body paragraphs,
+`windward0032#14` pairs only the ten-character Chinese heading with an English heading and three body paragraphs,
 849 characters in total.
 Its corresponding body source is in sibling `#15`,
 whose incumbent contains only the final English tail.
@@ -51,8 +50,7 @@ A provider-free review of its frozen input texts identified
 `gqt/source-section/6/target-section/6` as part of a whole-page English original.
 Both raw and normalized archive readings return `whole-page`.
 `package/module/translation-repair/src/corpus-run/pass-entry.ts:155` (moved on 2026-10-18 to
-`package/translation-repair/corpus-pass/src/corpus-run/pass-entry.ts`)
-declines such an entry before any purchase.
+`package/translation-repair/corpus-pass/src/corpus-run/pass-entry.ts`) declines such an entry before any purchase.
 The initial prototype's selected `hakureico` parent also requires the existing sealed-span treatment.
 
 Apply those production rules before freezing the acquisition population and deterministic draw.
@@ -78,8 +76,7 @@ the source contains `补` with author/date metadata,
 while the archive contains an English epitaph.
 Pinned history shows an archive-only change from `Supplement` to the epitaph at
 `66d280e75a8bf5b639f033615430c3117fd2c852`.
-The source blame at `388360c8e23a76dc7b1a59c47c2cd06fcd52b0b6`
-only wraps the existing word in a blockquote.
+The source blame at `388360c8e23a76dc7b1a59c47c2cd06fcd52b0b6` only wraps the existing word in a blockquote.
 Neither fact establishes authorial intent or original-English authority.
 
 An independent review initially recommended excluding unsupported positive archive content.

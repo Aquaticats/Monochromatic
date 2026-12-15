@@ -6,8 +6,7 @@ This record is what the round measured,
 what it built,
 which of the plan's named moves no longer fitted today's tree,
 and what the next round can stand on.
-It is read with
-`doc/planning/cli-git-source-layout-target-tree.md`
+It is read with `doc/planning/cli-git-source-layout-target-tree.md`
 ("Changes so that a library stands alone",
 "Move order",
 "Where each step stands today",
@@ -15,8 +14,7 @@ and item 5 of "Next").
 
 ## The branch and the commits that stand
 
-The branch is
-`refactor/git-policy-cli-split-libraries-stand-alone`,
+The branch is `refactor/git-policy-cli-split-libraries-stand-alone`,
 made from `main`.
 Two commits stand on it:
 
@@ -32,10 +30,8 @@ built as one commit.
 They are one commit because both rewrote the same file:
 `WatchTerms` lives in `push/child_watch_clock_marks_and_stopping.rs`,
 which is also where the plan puts `STOP_GRACE`,
-so a commit holding only the first change would have had to name a `STOP_GRACE` that
-no file held yet,
-and a commit holding only the second would have had to keep the `ChildClass` the first
-change removes.
+so a commit holding only the first change would have had to name a `STOP_GRACE` that no file held yet,
+and a commit holding only the second would have had to keep the `ChildClass` the first change removes.
 
 ## What the round measured before it changed anything
 
@@ -47,12 +43,10 @@ which are named here because the numbers below rest on them:
 
 - `place.py` reads `doc/planning/cli-git-source-layout-target-tree-files.md`
   (the plan's file-by-file tree,
-  one row per file the 2026-11-26 rescan placed)
-  and answers where each of today's 4,216 source files goes.
+  one row per file the 2026-11-26 rescan placed) and answers where each of today's 4,216 source files goes.
   A file the tree does not list joins the target of the placed file of its own source folder
   whose name is its longest prefix on an underscore boundary,
-  and a file with no such sibling takes the one crate the rest of its folder's placed files
-  share.
+  and a file with no such sibling takes the one crate the rest of its folder's placed files share.
   It places 2,259 files,
   of which 154 by the tree's own rows,
   188 by the prefix rule and 1,917 by their folder's one crate;
@@ -81,8 +75,7 @@ before the round's first edit
   in 35 files.
   The record of 2026-11-26 holds 72 in 36.
   The difference is not a disagreement about the rule:
-  `repair/package_repair_cargo_one_workspace.rs` and
-  `repair/package_repair_command_finding_the_program.rs`,
+  `repair/package_repair_cargo_one_workspace.rs` and `repair/package_repair_command_finding_the_program.rs`,
   both split out after that rescan,
   add uses the record does not name,
   and four files the record names make fewer uses than it counts
@@ -104,11 +97,9 @@ before the round's first edit
   12 `rust/folder-uses-links`,
   2 `markdown/semantic-line-breaks`,
   and one `core/processing-failure`,
-  which is `cargo dylint` failing to link
-  `rust/avoidable-closure` in this host's shared build folder.
+  which is `cargo dylint` failing to link `rust/avoidable-closure` in this host's shared build folder.
   The 12 folder uses are the ZFS route's wiring,
-  which the owner's answer of
-  2026-11-28 ("Merge red,
+  which the owner's answer of 2026-11-28 ("Merge red,
   untangle later") lets stand with no line recording them.
 
 ## What the round built
@@ -122,8 +113,7 @@ which the plan's rescan of 2026-11-26 never counted because two of the three fil
 use `panic_notice` were split out after it.
 
 The watcher takes plain terms.
-`WatchTerms::for_class(ChildClass)` and `grace_for(class, ..)` left
-`push/child_watch_clock_marks_and_stopping.rs`;
+`WatchTerms::for_class(ChildClass)` and `grace_for(class, ..)` left `push/child_watch_clock_marks_and_stopping.rs`;
 `WatchTerms` now carries a quiet window,
 a notice grace,
 the quiet window of a connected transfer,
@@ -141,13 +131,11 @@ instead of naming `OBJECT_STEP_CEILING`.
 The items move down,
 each into the library file whose job it is:
 
-- `STOP_GRACE` from `push/push_deadline_and_patience_settings.rs` to
-  `push/child_watch_clock_marks_and_stopping.rs`,
+- `STOP_GRACE` from `push/push_deadline_and_patience_settings.rs` to `push/child_watch_clock_marks_and_stopping.rs`,
   where the stop that waits it runs.
 - `Patience` and `push_patience` from the same file to `push/push_progress.rs`,
   the clock that keeps the patience it is built from.
-- `REPAIR_TOOL_CEILING` from `service/wait_ceilings.rs` to
-  `repair/package_repair_request.rs`,
+- `REPAIR_TOOL_CEILING` from `service/wait_ceilings.rs` to `repair/package_repair_request.rs`,
   the request that reads it.
 
 The program keeps its own paths through re-exports it already had:
@@ -157,21 +145,18 @@ and `forwarding` keeps `ChildOutcome` and `outcome_of`.
 
 ## The named moves that no longer fitted today's tree
 
-- `ChildOutcome` and `outcome_of` to a new file `how_a_child_program_ended`
-  in `starting-and-watching-programs`.
+- `ChildOutcome` and `outcome_of` to a new file `how_a_child_program_ended` in `starting-and-watching-programs`.
   Built and refused.
   The new file would sit in `process/`,
   and eleven program files of seven other folders name the type through `forwarding`,
   so each of those folders would gain a use of `process/`.
-  `worktree_clone_add_route/uses` has no link to it and the two folders sit inside one loop
-  the allow list tolerates,
+  `worktree_clone_add_route/uses` has no link to it and the two folders sit inside one loop the allow list tolerates,
   which is the finding no line may record,
   so the move gains findings this round may not gain.
   The items stay in `invocation/forwarding.rs`,
   and the six uses stay open.
   Closing them needs either the library lift (step 10),
-  where a crate dependency replaces a
-  folder use,
+  where a crate dependency replaces a folder use,
   or an owner's answer that such a wiring line may be recorded.
 - `positive_seconds` into `wait_notice_clock` (`push/wait_progress.rs`).
   Built and refused.
@@ -179,8 +164,7 @@ and `forwarding` keeps `ChildOutcome` and `outcome_of`.
   and the readers' users (`child_class.rs`,
   `push_minimum_rate.rs`,
   `push_retry_pauses.rs`) are listed before `wait_progress.rs`;
-  moving the readers there reported a finding gained on `push_minimum_rate` and on
-  `retry_pauses`.
+  moving the readers there reported a finding gained on `push_minimum_rate` and on `retry_pauses`.
   The readers stay in `push/push_deadline_and_patience_settings.rs`,
   and one use (`wait_progress.rs` reading `positive_seconds`) stays open.
   Closing it needs that folder's file list rewritten in dependency order,
@@ -197,8 +181,7 @@ and `forwarding` keeps `ChildOutcome` and `outcome_of`.
 - The watcher's plain terms had to place their builder in
   `transaction/transaction_git.rs` and not in `push/child_class.rs`,
   which the plan's wording ("the program's `child_class` builds them") names:
-  `child_class.rs` is listed before `child_watch_clock_marks_and_stopping.rs` and
-  `wait_progress.rs` in `push/mod.rs`,
+  `child_class.rs` is listed before `child_watch_clock_marks_and_stopping.rs` and `wait_progress.rs` in `push/mod.rs`,
   so a builder there reported two `rust/file-order-in-folder` findings.
   `transaction_git.rs` builds the terms of every request already,
   and nothing in its folder's order changed.
@@ -217,8 +200,7 @@ By the change that would close them:
   and the two callers (`worktree_clone_add_route/add_route_run_end.rs`,
   `worktree_copying/worktree_copy_after_lock.rs`) running it before they build the request.
   The listing's helpers (`directories_of_the_listing`,
-  its blocking job and its ceiling)
-  and their controls in `repair/package_repair_cargo_tests.rs` move with it.
+  its blocking job and its ceiling) and their controls in `repair/package_repair_cargo_tests.rs` move with it.
 - The repair's step times (change 5),
   3 uses:
   `repair/package_repair_cargo_jobs.rs`,
@@ -229,8 +211,7 @@ By the change that would close them:
   the program recording them,
   and the two hand-over files
   (`package_repair_cargo_hand_over.rs`,
-  `package_repair_prewarm_job*`) that also note work
-  through the same three calls.
+  `package_repair_prewarm_job*`) that also note work through the same three calls.
   Landed 2026-12-07T04:56:36-05:00 as `b715178d94`,
   on `refactor/git-policy-cli-the-repair-reports-its-step-times-and-the-program-records-them`,
   in five files that named the recorder:
@@ -257,8 +238,7 @@ By the change that would close them:
   `push_limit_held_for_an_ordering`,
   `wait_ceilings` and `push_deadline_and_patience_settings`;
   `foundation/diagnostic_lines_off_the_calling_thread.rs` and
-  `foundation/notice_stream_that_does_not_hold_its_writer.rs` reading
-  `wait_ceilings::WARNING_WRITE_CEILING`;
+  `foundation/notice_stream_that_does_not_hold_its_writer.rs` reading `wait_ceilings::WARNING_WRITE_CEILING`;
   `foundation/scratch_location.rs` reading `wrapper_names_old_and_new`;
   `foundation/runtime_probe.rs` reading `test_only_switches`.
   Each is a constant or a variable name that belongs to the program,
@@ -273,12 +253,10 @@ By the change that would close them:
   not closed),
   6 uses:
   `process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs` and
-  `process/wait_after_the_stop_saying_the_kernel_holds_it.rs` reading
-  `scratch_step_look_below`,
+  `process/wait_after_the_stop_saying_the_kernel_holds_it.rs` reading `scratch_step_look_below`,
   `scratch_step_stall_decided_once`,
   `scratch_step_held_by_the_kernel` and `waiting_for_a_step_the_kernel_holds`,
-  and `push/child_watch_one_shot_run.rs` reading
-  `transaction_git_request_and_reply_types::ABANDONED_CHILD`.
+  and `push/child_watch_one_shot_run.rs` reading `transaction_git_request_and_reply_types::ABANDONED_CHILD`.
   These are the program's step records and its one marker word;
   closing them means the value the library watches for arrives as a term or as a value,
   which is the same shape as the after-stop action of round 4.
@@ -306,8 +284,7 @@ By the change that would close them:
   `repair/package_repair_cargo_jobs.rs`,
   `repair/package_repair_command_finding_the_program.rs` and
   `repair/package_repair_request.rs` reading `start_directory` (4 uses);
-  `repair/package_repair_command.rs` and `package_repair_command_words.rs` reading
-  `wait_ceilings` (3 uses);
+  `repair/package_repair_command.rs` and `package_repair_command_words.rs` reading `wait_ceilings` (3 uses);
   `repair/package_repair_tree_clone_placing.rs` reading `worktree_copy_stage`;
   `worktree/worktree_trash_remove.rs` reading `worktree_path_failure_message`.
   Each is the plan's to name or the owner's to decide;
@@ -319,8 +296,7 @@ By the change that would close them:
 The plan's own check still finds 79 lines in 36 files
 (`keep/names-before-round-2026-11-29.txt`,
 `keep/names-after-round-2026-11-29.txt`):
-change 1 removed two `CLI_GIT_` literals and the two changes together replaced none of the
-message prefixes,
+change 1 removed two `CLI_GIT_` literals and the two changes together replaced none of the message prefixes,
 so the count holds.
 Each line,
 with the reason it stays,
@@ -357,8 +333,7 @@ not the program):
   `foundation/scratch_location.rs`:
   the scratch folder's own directory name (`monochromatic-git-policy-cli`) and its messages.
 - `process/signal_relay_child_published_to_the_handler.rs`:
-  the subject text
-  "a Git step of a commit",
+  the subject text "a Git step of a commit",
   passed by the program.
 - `push/child_watch_one_shot_clear_hold.rs`,
   `push/child_watch_one_shot_run.rs`,
@@ -366,8 +341,7 @@ not the program):
   `push/child_watch_step_bounds_and_errors.rs`,
   `push/wait_progress.rs`,
   `push/stop_cause_and_words.rs`:
-  the message prefix of a notice and the one
-  `CLI_GIT_WAIT_NOTICE_SECONDS` name.
+  the message prefix of a notice and the one `CLI_GIT_WAIT_NOTICE_SECONDS` name.
 - the repair's files:
   the message prefix,
   the `GitContext` field of a request (change 4's),

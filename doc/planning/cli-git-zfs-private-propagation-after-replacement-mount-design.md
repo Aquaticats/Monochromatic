@@ -23,8 +23,7 @@ its guest arms are specifications the build step writes and runs,
 and whether its provisional trigger stays is decided by a guest measurement still owed.
 It designs the open item "What re-applies private propagation after a replacement mount" of the accepted ZFS
 worktree design,
-and it makes no decision that design or the project's answers did not make beyond the writer's
-choices,
+and it makes no decision that design or the project's answers did not make beyond the writer's choices,
 which "Choices this design marks for the project's veto" lists.
 The project's four answers to this design's questions are decided,
 quoted under "The project's four answers,
@@ -125,14 +124,12 @@ as were the ones they did not list.
 
 What it read,
 on this branch of `main` at `5dd8883a60`:
-the decision record
-[`doc/decision/cli-git-zfs-worktree-design.md`](../decision/cli-git-zfs-worktree-design.md) whole,
+the decision record [`doc/decision/cli-git-zfs-worktree-design.md`](../decision/cli-git-zfs-worktree-design.md) whole,
 the proposal
 [`doc/planning/cli-git-zfs-worktree-design-proposal.md`](cli-git-zfs-worktree-design-proposal.md) in the sections
 "Boot and shutdown unit",
 "One-time move and checkout boot protection",
-"Checkout propagation policy" and "Open items
-the decisions leave",
+"Checkout propagation policy" and "Open items the decisions leave",
 the implementation plan
 [`doc/planning/cli-git-zfs-worktree-implementation-plan.md`](cli-git-zfs-worktree-implementation-plan.md) in the
 sections named under "Links",
@@ -147,21 +144,18 @@ accepted staging design's opening,
 the readiness record,
 the sweep
 and the credential rule,
-and the handler's code under
-`package/git-policy/cli/src/native/worktree_clone_mount_handler/` and
+and the handler's code under `package/git-policy/cli/src/native/worktree_clone_mount_handler/` and
 `package/git-policy/cli/src/native/worktree_clone_mount_protocol/`.
 
 What it read outside the repository,
 each at a named tag,
-in a shallow clone of its own under the round's scratch
-folder:
+in a shallow clone of its own under the round's scratch folder:
 Linux `v7.3`,
 OpenZFS `zfs-2.4.4` and systemd `v262`,
 whose version this host prints as `systemd 262
 (262.2-1-arch)`.
 Every kernel,
-ZFS and systemd fact here is read from those trees and cited by file and line at the
-tag;
+ZFS and systemd fact here is read from those trees and cited by file and line at the tag;
 nothing in this document was measured on a kernel.
 
 What it ran,
@@ -177,8 +171,7 @@ all of it read-only on this host:
 `git --version`;
 and text searches over the repository.
 The sibling documents were read with `git show` at the tips "Dependencies on sibling designs" gives,
-without checking
-a branch out and without editing one.
+without checking a branch out and without editing one.
 
 What it did not run:
 any guest,
@@ -193,13 +186,11 @@ No guest ran,
 so every claim
 that rests on kernel,
 ZFS or mount behaviour this repository has not already measured is written as unmeasured,
-and
-"Measurements owed" states the exact probe that would measure it.
+and "Measurements owed" states the exact probe that would measure it.
 
 The item is the plan's step 19 blocker ([plan][plan],
 "Open items and the step that needs each"):
-the entry named "What re-applies private propagation after a replacement mount" says
-"step 19",
+the entry named "What re-applies private propagation after a replacement mount" says "step 19",
 "blocking for its acceptance item",
 and "writer design work".
 
@@ -259,18 +250,15 @@ later in the same bullet,
 
 The item asks four things and this design answers each:
 what a replacement mount is,
-which event exists for each way
-it happens,
+which event exists for each way it happens,
 what re-runs the setting and what it verifies,
 and how a failure is reported.
-The answer this design
-gives is that the setting is re-applied by **the same root-run handler,
+The answer this design gives is that the setting is re-applied by **the same root-run handler,
 as the first step of both entry points that decide about attaches,
 after the compatibility gate,
 before either one enumerates,
 attaches or unmounts anything**,
-and that the boot unit remains the setter it was
-decided to be,
+and that the boot unit remains the setter it was decided to be,
 being one of those entry points.
 No event starts the setting directly:
 every trigger starts an entry point,
@@ -304,8 +292,7 @@ and this section quotes each and names its consequence.
   whenever the root handler runs,
   for any event,
   it first checks the checkout and sets it private when it finds it shared,
-  and records that it did"
-  ([record][repair-record],
+  and records that it did" ([record][repair-record],
   "Who may set the propagation when no person is present").
   The design does this in both attach-deciding entry points and in none of the other three modes;
   in the two,
@@ -347,8 +334,7 @@ and this section quotes each and names its consequence.
   for any other state,
   leave it,
   go on,
-  and report what was found"
-  ([record][repair-record],
+  and report what was found" ([record][repair-record],
   "What the repair does with a state that is neither private nor shared").
   The record first carried a sentence that "a combination is left as it is",
   withdrew it on 2026-11-22T20:21:19-05:00 as something the option did not say and the project was not asked,
@@ -366,18 +352,15 @@ and this section quotes each and names its consequence.
 - How far the setting reaches.
   The record:
   "the repair changes the checkout's own mount and no mount beneath it,
-  and reports a shared mount it finds beneath"
-  ([record][repair-record],
+  and reports a shared mount it finds beneath" ([record][repair-record],
   "How far the setting reaches").
   "The call that sets it" sends no `AT_RECURSIVE`,
   "What it reports beneath the checkout" reads the mounts under it and reports a shared one without changing it,
   and "What it verifies after" checks the one instance.
 - The boot unit's `ExecReload=` line.
-  The lost-event record chose
-  "a drop-in on the provider whose `ExecStartPost=` is prefixed with a dash and runs
+  The lost-event record chose "a drop-in on the provider whose `ExecStartPost=` is prefixed with a dash and runs
   `systemctl --no-block --no-ask-password reload-or-restart reconcile-git-worktree-clone-mounts.service`,
-  with the boot unit gaining an `ExecReload=` that runs the handler's `boot-reconcile`"
-  ([record][lost-record],
+  with the boot unit gaining an `ExecReload=` that runs the handler's `boot-reconcile`" ([record][lost-record],
   "Which trigger runs after the checkout becomes ready").
   The line is therefore accepted,
   and this design no longer offers it as a choice:
@@ -425,11 +408,9 @@ and "What the wrapper and the caller see between the replacement and the re-run"
 - The propagation policy itself,
   quoted under "The open item and the answer it carries":
   the boot unit sets it,
-  its setting does not
-  survive a replacement mount,
+  its setting does not survive a replacement mount,
   an administrator's one-off setting does not either,
-  it is rechecked regardless of who
-  sets it,
+  it is rechecked regardless of who sets it,
   and it is never changed silently ([proposal][proposal],
   "Checkout propagation policy",
   lines 1282 to 1305).
@@ -437,8 +418,7 @@ and "What the wrapper and the caller see between the replacement and the re-run"
   `reconcile-git-worktree-clone-mounts.service` with `Type=oneshot`,
   `RemainAfterExit=yes`,
   `Requires=` and `After=` the checkout provider,
-  `ExecStart` running
-  `mount-git-worktree-clone-datasets boot-reconcile` and `ExecStopPost` running `shutdown-unmount`
+  `ExecStart` running `mount-git-worktree-clone-datasets boot-reconcile` and `ExecStopPost` running `shutdown-unmount`
   ([proposal][proposal],
   "Boot and shutdown unit",
   lines 499 to 540).
@@ -449,8 +429,7 @@ and "What the wrapper and the caller see between the replacement and the re-run"
   lines 6272 to 6300).
 - The checkout's boot mount protection,
   decided as "Immutable entry (Recommended)":
-  the underlay is verified before
-  automated attach,
+  the underlay is verified before automated attach,
   including after reimport or rollback ([proposal][proposal],
   "Checkout boot mount protection",
   lines 1275 to 1281;
@@ -459,35 +438,28 @@ and "What the wrapper and the caller see between the replacement and the re-run"
 - The triggers the project controls ([proposal][proposal],
   lines 1393 to 1400):
   "the boot unit's start reconcile,
-  the
-  verified checkout provider's post-key-load readiness hook,
-  and the clone-local sweep nudge the wrapper writes on a
-  caller's behalf",
+  the verified checkout provider's post-key-load readiness hook,
+  and the clone-local sweep nudge the wrapper writes on a caller's behalf",
   with ZED's delivery described in the open items as "installed but not controlled by the design"
   ([proposal][proposal],
   "Open items the decisions leave",
   line 1784).
 - No configuration,
   wherever it can be avoided:
-  the project "first answered that everything must work by default with
-  no configuration",
+  the project "first answered that everything must work by default with no configuration",
   and for the case with no file at all it chose "1:
-  no file needed (Recommended)"
-  ([step 8 choices][sweep-choices],
+  no file needed (Recommended)" ([step 8 choices][sweep-choices],
   "With no configuration file").
-  This design adds no key to that file and no
-  setting the project has to keep.
+  This design adds no key to that file and no setting the project has to keep.
 - The threat model ([staging decision][staging-decision],
   "The handle record's place",
   lines 221 to 237),
   applied check by check under "What each check owes the threat model":
-  "We have
-  to assume my machine isn't compromised.
+  "We have to assume my machine isn't compromised.
   sudo is passwordless here anyway.",
   read there as "the account is trusted,
   and root and the account are not a security boundary here."
-  Every check this design adds is measured against that
-  sentence where it is stated.
+  Every check this design adds is measured against that sentence where it is stated.
 - Concurrency ([`AGENTS.md`](../../AGENTS.md),
   rule `NLK`):
   "Concurrency is lock-free first (atomic rename,
@@ -495,16 +467,13 @@ and "What the wrapper and the caller see between the replacement and the re-run"
   one owner per item);
   an unavoidable lock covers the smallest unit,
   never a whole repository,
-  with its reason
-  written beside it."
+  with its reason written beside it."
 - Shipped limits (rule `LQM`):
   "Shipped resource limits (unit caps,
   timeouts,
-  size bounds) cite a workload
-  measurement or owner decision beside the value".
+  size bounds) cite a workload measurement or owner decision beside the value".
   This design introduces no timeout and no cap on a unit's resources;
-  the sizes it states are
-  the record's file bound,
+  the sizes it states are the record's file bound,
   derived from kernel limits and named,
   and the record's four-path bound,
   which is a writer's choice listed for veto (V7).
@@ -513,13 +482,11 @@ and "What the wrapper and the caller see between the replacement and the re-run"
   whole):
   one file per item,
   `O_EXCL` staging then one `link`,
-  no listing on the
-  waiting path,
+  no listing on the waiting path,
   `doctor` reporting what is left over.
   This design takes the publication habit and the `doctor` duty,
   and takes the single-file replace that the store's parent record uses,
-  because there is one checkout and one
-  current answer.
+  because there is one checkout and one current answer.
 - The account's limits on asking for authority ([`SPEC.md`][spec],
   lines 7345 to 7352):
   "No command the wrapper runs
@@ -528,31 +495,25 @@ and "What the wrapper and the caller see between the replacement and the re-run"
   This design makes the wrapper refuse and print root's command;
   it never prompts.
 - Worktrees live under `.claude/worktrees/` in the main checkout (rule `WTU`),
-  and every path here comes from the
-  injected home (rule `HOM`),
+  and every path here comes from the injected home (rule `HOM`),
   never from a hard-coded user name.
 
 ## Facts
 
 Each fact names its source and the lines read.
 F1 is read on this host;
-the rest are read in the sources at the tags
-named,
+the rest are read in the sources at the tags named,
 and none is a measurement of behaviour.
 
 - F1.
   On this host `/` is `zpcachyos/ROOT/cos/root`,
   `/home` and `/home/user` are `zpcachyos/ROOT/cos/home`,
-  and
-  `~/.cache` is `zpcachyos/nosnap/user-cache`;
+  and `~/.cache` is `zpcachyos/nosnap/user-cache`;
   all three carry `PROPAGATION shared`.
-  The checkout path
-  `/home/user/Monochromatic` is on no mount of its own:
+  The checkout path `/home/user/Monochromatic` is on no mount of its own:
   `findmnt --target` answers the `/home` row for it.
-  Read
-  2026-11-22 with `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target <path>`.
-  The measurement record's host
-  inventory agrees for the same three mounts
+  Read 2026-11-22 with `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target <path>`.
+  The measurement record's host inventory agrees for the same three mounts
   ([measurements][measurements],
   "Fixture and evidence").
 - F2.
@@ -562,23 +523,18 @@ and none is a measurement of behaviour.
   (systemd `v262`,
   `src/shared/mount-setup.c:513` to `:521`).
   The comment beside it says why:
-  "The kernel defaults to
-  'private',
+  "The kernel defaults to 'private',
   but we think it makes more sense to have a default of 'shared'".
-  So a checkout whose parent is `/home`
-  has a shared immediate parent on an ordinary boot (F1 measured the same shape).
+  So a checkout whose parent is `/home` has a shared immediate parent on an ordinary boot (F1 measured the same shape).
 - F3.
-  A mount created under a shared parent is made shared itself and its mount event is propagated to the parent's
-  peers:
-  `attach_recursive_mnt` calls `invent_group_ids(source_mnt, true)` and `propagate_mnt` when
-  `IS_MNT_SHARED(dest_mnt)`,
+  A mount created under a shared parent is made shared itself and its mount event is propagated to the parent's peers:
+  `attach_recursive_mnt` calls `invent_group_ids(source_mnt, true)` and `propagate_mnt` when `IS_MNT_SHARED(dest_mnt)`,
   then runs `set_mnt_shared(p)` over the new subtree (Linux `v7.3`,
   `fs/namespace.c:2687` to `:2703`),
   and `invent_group_ids` allocates a fresh group id rather than reusing the parent's
   (`fs/namespace.c:2524` to `:2539`).
   The new instance therefore joins a fresh peer group of its own,
-  and it comes
-  back shared after every replacement,
+  and it comes back shared after every replacement,
   however often it was made private before.
 - F4.
   The same code leaves the new mount private when the destination parent is not shared:
@@ -586,21 +542,16 @@ and none is a measurement of behaviour.
   `propagate_mnt` and `set_mnt_shared` all sit inside the `IS_MNT_SHARED(dest_mnt)` branch (Linux `v7.3`,
   `fs/namespace.c:2687` to `:2703`).
   That is the mechanism the decided route relies on for clones:
-  a clone attached
-  under a private checkout stays private,
-  and a checkout replaced by a shared instance hands its later children a
-  shared mount.
+  a clone attached under a private checkout stays private,
+  and a checkout replaced by a shared instance hands its later children a shared mount.
 - F5.
   Propagation is changed by `mount_setattr`,
   not only by `mount(2)`:
-  `struct mount_attr` carries a `propagation`
-  field (Linux `v7.3`,
+  `struct mount_attr` carries a `propagation` field (Linux `v7.3`,
   `include/uapi/linux/mount.h:133` to `:138`),
-  `mount_setattr_commit` calls
-  `change_mnt_propagation(m, kattr->propagation)` for the mount and,
+  `mount_setattr_commit` calls `change_mnt_propagation(m, kattr->propagation)` for the mount and,
   with `MOUNT_KATTR_RECURSE`,
-  for each mount under
-  it (`fs/namespace.c:5073` to `:5091`).
+  for each mount under it (`fs/namespace.c:5073` to `:5091`).
 - F6.
   `mount_setattr` accepts `AT_EMPTY_PATH`,
   so it can act on a descriptor's own mount:
@@ -615,8 +566,7 @@ and none is a measurement of behaviour.
   (`check_mnt`,
   `fs/namespace.c:5119` to `:5120`).
   A mount detached by a lazy unmount is in no namespace,
-  so the call
-  answers `EINVAL` there rather than changing a mount nobody can see.
+  so the call answers `EINVAL` there rather than changing a mount nobody can see.
 - F7.
   Two gates guard a propagation change,
   and neither is the account's:
@@ -641,11 +591,9 @@ and none is a measurement of behaviour.
   `mnt_ns_id` and the mount point
   (Linux `v7.3`,
   `include/uapi/linux/mount.h:157` to `:182`),
-  `STATMOUNT_BY_FD` asks for "mountinfo for given fd"
-  (`:243` to `:245`),
+  `STATMOUNT_BY_FD` asks for "mountinfo for given fd" (`:243` to `:245`),
   and `do_statmount` reads `mnt_file->f_path.mnt`,
-  drops `STATMOUNT_MNT_POINT` and
-  `STATMOUNT_MNT_NS_ID` when the mount has no namespace,
+  drops `STATMOUNT_MNT_POINT` and `STATMOUNT_MNT_NS_ID` when the mount has no namespace,
   (`fs/namespace.c:5908` to `:5928`).
   The `ENOENT` for a mount id it cannot find belongs to the branch that looks a number up in a namespace
   (`:5930`,
@@ -668,8 +616,7 @@ and none is a measurement of behaviour.
   `src/native/worktree_clone_mount_handler/sweep_checkout_mount.rs:62` to `:73`).
 - F9.
   An ordinary unmount refuses while the mount has children or holders:
-  `do_umount` answers `EBUSY` unless
-  `propagate_mount_busy(mnt, 2)` is clear (Linux `v7.3`,
+  `do_umount` answers `EBUSY` unless `propagate_mount_busy(mnt, 2)` is clear (Linux `v7.3`,
   `fs/namespace.c:2004` to `:2012`;
   `fs/pnode.c:501` to `:531`,
   whose `:512` is the child-mount test).
@@ -710,8 +657,7 @@ and none is a measurement of behaviour.
   `/etc/fstab`) will be monitored by systemd and appear like any other mount unit" (systemd `v262`,
   `man/systemd.mount.xml:74` to `:79`).
   A mount that disappears puts its unit into the dead state,
-  and a mount that
-  appears puts it into the mounted state with a fresh invocation id,
+  and a mount that appears puts it into the mounted state with a fresh invocation id,
   both without a job
   (`src/core/mount.c:2242` to `:2271`,
   through `mount_set_state` at `:707`).
@@ -735,22 +681,18 @@ and none is a measurement of behaviour.
 - F14.
   A path unit cannot see a mount appear at a path it watches,
   and it is rate-limited:
-  path units watch with
-  inotify (`man/systemd.path.xml:49` to `:52`),
-  `PathExists=` fires on existence and `PathChanged=` on a change to
-  the watched file (`:115` to `:130`),
+  path units watch with inotify (`man/systemd.path.xml:49` to `:52`),
+  `PathExists=` fires on existence and `PathChanged=` on a change to the watched file (`:115` to `:130`),
   a path that already satisfies `PathExists=` fires at once and "Something
   similar does not apply to `PathChanged=`" (`:148` to `:156`),
   and a trigger limit of 2s and 200 activations,
   after
   which the unit is failed and stops watching,
   applies (`:193` to `:206`).
-  A mountpoint is a directory whether or not
-  a mount covers it.
+  A mountpoint is a directory whether or not a mount covers it.
 - F15.
   The checkout dataset gets a mount unit wherever the ZFS generator runs,
-  and the generator writes one
-  `<escaped mountpoint>.mount` per dataset with `canmount=on` and a path mountpoint,
+  and the generator writes one `<escaped mountpoint>.mount` per dataset with `canmount=on` and a path mountpoint,
   with `Before=zfs-mount.service`,
   `After=zfs-import.target` and the key-load unit,
   and a `[Mount]` section of `Where=`,
@@ -759,8 +701,7 @@ and none is a measurement of behaviour.
   (OpenZFS `zfs-2.4.4`,
   `etc/systemd/system-generators/zfs-mount-generator.c:629` to `:673`),
   reading its dataset list from the cache file.
-  On this host `/etc/zfs/zfs-list.cache` does not exist and
-  `/run/systemd/generator` holds one mount unit,
+  On this host `/etc/zfs/zfs-list.cache` does not exist and `/run/systemd/generator` holds one mount unit,
   `boot.mount`,
   so the generator is idle here;
   systemd nevertheless tracks the host's dataset mounts as mount units it learned from the mount table
@@ -776,8 +717,7 @@ and none is a measurement of behaviour.
   `ExecStart=<sbindir>/zfs mount -a` (OpenZFS `zfs-2.4.4`,
   `etc/systemd/system/zfs-mount.service.in:1` to `:25`).
   A dataset it mounts is mounted outside any mount unit,
-  which
-  is F12's extrinsic case.
+  which is F12's extrinsic case.
 - F17.
   ZFS has no event for a mount or an unmount:
   the sysevent classes are pool,
@@ -788,11 +728,9 @@ and none is a measurement of behaviour.
   config,
   history and bootfs ones (OpenZFS `zfs-2.4.4`,
   `include/sys/sysevent/eventdefs.h:96` to `:131`),
-  and the
-  mount path posts no ereport (`module/os/linux/zfs/zfs_vfsops.c`,
+  and the mount path posts no ereport (`module/os/linux/zfs/zfs_vfsops.c`,
   searched for `zfs_ereport_post`).
-  The proposal
-  already relies on the same list for its boot and shutdown argument ([proposal][proposal],
+  The proposal already relies on the same list for its boot and shutdown argument ([proposal][proposal],
   "Boot and shutdown unit",
   lines 489 to 497),
   which cites the same block at `:97` to `:137`;
@@ -800,12 +738,10 @@ and none is a measurement of behaviour.
 - F18.
   The built sweep already refuses a checkout whose mount is shared,
   and reads it live on every run:
-  the checkout
-  is `ready` only when "the checkout's own mount carries no `shared:` tag",
+  the checkout is `ready` only when "the checkout's own mount carries no `shared:` tag",
   `not-ready` "when the folder is missing,
   the path is not canonical or the mount is shared",
-  and "`unknown` admits nothing"
-  ([`SPEC.md`][spec],
+  and "`unknown` admits nothing" ([`SPEC.md`][spec],
   lines 6337 to 6346).
   The code reads the tag through the repository's own mountinfo parser
   (`src/native/worktree_clone_mount_handler/sweep_checkout_mount.rs:1` to `:60`,
@@ -815,22 +751,18 @@ and none is a measurement of behaviour.
   Nothing in that path sets anything.
 - F19.
   The handler already publishes a root-owned record atomically and proves it before believing it:
-  a root-owned
-  `0755` directory under `/run`,
-  a `0644` file staged under a name carrying the writer's pid and attempt and moved
-  into place by one `rename`,
+  a root-owned `0755` directory under `/run`,
+  a `0644` file staged under a name carrying the writer's pid and attempt and moved into place by one `rename`,
   a write refused when the writer could not read the record back
   (`src/native/worktree_clone_mount_protocol/clone_mount_readiness_file.rs:1` to `:60`;
   [`SPEC.md`][spec],
   "The readiness record",
   lines 6184 to 6218).
   The same file's reader proves the directory,
-  the
-  file's owner and its mode before use.
+  the file's owner and its mode before use.
 - F20.
   `move_mount` refuses a mount whose current parent is shared:
-  "`if (IS_MNT_SHARED(old->mnt_parent)) return
-  -EINVAL;`" (Linux `v7.3`,
+  "`if (IS_MNT_SHARED(old->mnt_parent)) return -EINVAL;`" (Linux `v7.3`,
   `fs/namespace.c:3789` to `:3790`).
   That refusal was measured with a shared checkout and
   disappeared once only the checkout was private ([measurements][measurements],
@@ -856,8 +788,7 @@ and none is a measurement of behaviour.
   which needs no capability in this namespace,
   and falls back to "same number,
   not a proven instance" where the kernel refuses it.
-  A caller-side check of the checkout's propagation needs no
-  new reader,
+  A caller-side check of the checkout's propagation needs no new reader,
   no device and no root.
 - F22.
   `systemctl` raises an authorization dialog rather than failing quietly,
@@ -869,8 +800,7 @@ and none is a measurement of behaviour.
   adding `POLKIT_ALLOW_INTERACTIVE` exactly when the message carries that flag
   (`src/core/dbus-util.c:161` to `:199`;
   `src/shared/bus-polkit.c:652` to `:660`).
-  So a request to change or signal a system unit is answered by whatever authorization agent the caller's session
-  has,
+  So a request to change or signal a system unit is answered by whatever authorization agent the caller's session has,
   and the command waits while that agent asks;
   `--no-ask-password` is what turns the wait into a plain refusal.
 - F23.
@@ -994,8 +924,7 @@ and none is a measurement of behaviour.
   `home.mount`,
   `home-user-.cache.mount`,
   `home-user-.cargo-build.mount`,
-  `home-user-.npm.mount` and
-  `home-user-Monochromatic-package-vm\x2dbuilder-cli-output.mount`.
+  `home-user-.npm.mount` and `home-user-Monochromatic-package-vm\x2dbuilder-cli-output.mount`.
   `/run/systemd/generator` holds only `boot.mount`.
 - F34.
   With no configuration file the project decided how the checkout is found:
@@ -1004,8 +933,7 @@ and none is a measurement of behaviour.
   takes the container beside it",
   "Only a dataset that is mounted counts",
   and "When the name matches none or several,
-  the handler refuses and lists them"
-  ([sweep-choices][sweep-choices],
+  the handler refuses and lists them" ([sweep-choices][sweep-choices],
   "With no configuration file",
   lines 45 to 55),
   with the setup still writing the file and "a file that is present wins".
@@ -1021,8 +949,7 @@ and none is a measurement of behaviour.
   `:105` to `:114`),
   and what that status does to the boot unit depends on which of its two commands ran it:
   a failed `ExecStart` fails the unit,
-  because "a boot unit's `ExecStart` that could not
-  reconcile must fail",
+  because "a boot unit's `ExecStart` that could not reconcile must fail",
   and a failed start runs the unit's `ExecStopPost` commands,
   which for this unit are `shutdown-unmount` ([proposal][proposal],
   "Boot and shutdown unit",
@@ -1081,8 +1008,7 @@ and none is a measurement of behaviour.
   then follows the state change those flags call for (`:2258` to `:2283`).
   A mount that leaves and returns between two reads of the table with the same source,
   options and type therefore compares equal,
-  and `mount.c` holds no mount number to compare (`rg 'mnt_id|mount_id' src/core/mount.c`
-  finds no match).
+  and `mount.c` holds no mount number to compare (`rg 'mnt_id|mount_id' src/core/mount.c` finds no match).
   systemd also rate-limits its own reading of the table,
   5 events in 1 second by default (`src/core/mount.c:2082` to `:2083`,
   set at `:2138`),
@@ -1106,8 +1032,7 @@ and none is a measurement of behaviour.
   `src/core/job.c:505` to `:510`).
   Without one it stays a restart,
   which any unit that can be stopped and started accepts (`unit_job_is_applicable`,
-  `src/core/unit.c:3056` to `:3058`)
-  and `job_type_collapse` leaves alone (`src/core/job.c:512` to `:514`):
+  `src/core/unit.c:3056` to `:3058`) and `job_type_collapse` leaves alone (`src/core/job.c:512` to `:514`):
   the unit is stopped,
   runs its `ExecStopPost=` commands,
   and started again.
@@ -1121,8 +1046,7 @@ and none is a measurement of behaviour.
   deactivating or under maintenance (`src/core/unit.c:1957` to `:1965`),
   while a failed unit is started normally.
   An activating unit is not started a second time:
-  `service_test_startable` answers no for a unit that is already starting (`src/core/service.c:6388` to
-  `:6389`),
+  `service_test_startable` answers no for a unit that is already starting (`src/core/service.c:6388` to `:6389`),
   `unit_start` returns without running it again (`src/core/unit.c:2012` to `:2016`),
   and a start job installed beside a running one merges and re-runs a no-op (`src/core/job.c:258` to `:277`).
   A reload that arrives while the unit is reloading is refused `-EAGAIN` (`src/core/unit.c:2148` to `:2153`),
@@ -1149,8 +1073,7 @@ and none is a measurement of behaviour.
 - A1.
   The checkout's immediate parent mount is shared on an ordinary boot,
   as F1 and F2 say for this host,
-  unless the
-  project changed it.
+  unless the project changed it.
   Where it is private,
   every checkout mount comes back private (F4) and the propagation step does nothing
   but record what it found.
@@ -1185,19 +1108,15 @@ and none is a measurement of behaviour.
   and "Dependencies on sibling designs" states every remaining difference.
 - A4.
   The build may add a mode or a step to the installed handler binary and a field list to a root-owned record,
-  and
-  the release still ships the two executables `SPEC.md` names ([`SPEC.md`][spec],
+  and the release still ships the two executables `SPEC.md` names ([`SPEC.md`][spec],
   lines 249 to 272).
-  Nothing here
-  needs a third executable,
+  Nothing here needs a third executable,
   and no new unit beyond the one the project's trigger answer installs.
 - A5.
   `mount_setattr` and `statmount` are available to the release's targets.
-  `mount_setattr` is already called by the
-  built start probe with `MS_PRIVATE` and a `mount(2)` fallback
+  `mount_setattr` is already called by the built start probe with `MS_PRIVATE` and a `mount(2)` fallback
   (`src/native/start_probe/probe_mount_calls.rs:30` to `:60`),
-  and `statmount` is not called anywhere in the
-  repository today,
+  and `statmount` is not called anywhere in the repository today,
   so its use here is new code on a kernel interface the ABI gate does not yet cover.
   The callers are two:
   the handler's step,
@@ -1218,8 +1137,7 @@ and none is a measurement of behaviour.
 - L1.
   Nothing here was measured.
   Every kernel,
-  ZFS and systemd sentence is read from source at the tags named under
-  "Sources read".
+  ZFS and systemd sentence is read from source at the tags named under "Sources read".
   The guest arms this design needs are owed under "Measurements owed",
   and no guest ran this round.
 - L2.
@@ -1232,8 +1150,7 @@ and none is a measurement of behaviour.
   A checkout made private in the host namespace is not thereby private everywhere.
   Copies of the checkout's mount
   that propagation already delivered to other namespaces stay where they are,
-  and F3 invents a fresh peer group for
-  each new instance rather than reconnecting to an old one;
+  and F3 invents a fresh peer group for each new instance rather than reconnecting to an old one;
   the measured namespace limits stand
   ([measurements][measurements],
   item 15;
@@ -1241,8 +1158,7 @@ and none is a measurement of behaviour.
   "Mounts held by other namespaces").
 - L4.
   Between a replacement and the next root handler run,
-  mounts made by anyone else under the checkout are created
-  under a shared parent and are propagated to its peers (F3),
+  mounts made by anyone else under the checkout are created under a shared parent and are propagated to its peers (F3),
   and on this host that window is routine rather than exceptional:
   `zfs mount -a` mounts the vm-builder output dataset under the new shared checkout before any handler run (F29,
   F33).
@@ -1280,14 +1196,12 @@ and none is a measurement of behaviour.
   "Blocked-removal cancellation").
 - L8.
   The record is a cache written after the act.
-  A reader that arrives between the set and the write sees the old
-  record;
+  A reader that arrives between the set and the write sees the old record;
   every reader therefore compares it with live facts (F8,
   F18) and none acts on it alone.
 - L9.
   The wrapper's refusal depends on the preflight that step 10 builds.
-  Until that step lands the wrapper says
-  nothing about propagation,
+  Until that step lands the wrapper says nothing about propagation,
   and a caller learns of it only at the sweep's refusal and its deadline.
 - L10.
   A refused step fails its unit only on the start path,
@@ -1328,8 +1242,7 @@ and none is a measurement of behaviour.
 A mount instance is the kernel's mount object:
 it carries the propagation,
 the peer group and the namespace link,
-and a replacement is any act that leaves a different
-object at the checkout path.
+and a replacement is any act that leaves a different object at the checkout path.
 Each of the seven ways says what the new instance's propagation is and what becomes of the children attached under the
 old one.
 
@@ -1347,14 +1260,11 @@ old one.
     An ordinary unmount refuses while any child mount stands,
     a clone or the vm-builder output dataset (F9,
     F29),
-    so
-    the route's own stop pass runs first,
+    so the route's own stop pass runs first,
     and an unmount with those attached is refused `EBUSY` by the kernel,
-    not by
-    this route.
+    not by this route.
     Once the old instance is gone and a new one is mounted,
-    F3 makes the new one shared and its later children
-    shared with it.
+    F3 makes the new one shared and its later children shared with it.
     A child mount cannot survive it,
     because the unmount refused while it stood.
 2.  A lazy unmount and a mount,
@@ -1388,8 +1298,7 @@ old one.
     and what it must show".
 4.  A rollback.
     A plain `zfs rollback` of a mounted checkout is not a replacement:
-    `zfs_ioc_rollback` suspends the mounted file
-    system,
+    `zfs_ioc_rollback` suspends the mounted file system,
     rolls back and resumes it,
     so the instance and its propagation stay as they were (F26).
     What a rollback can change is the underlay's immutable entry,
@@ -1402,8 +1311,7 @@ old one.
     [measurements][measurements],
     item 8).
     So a rollback is a protection event and not a propagation event,
-    and a rollback of a mounted checkout needs no
-    re-application.
+    and a rollback of a mounted checkout needs no re-application.
 5.  A rename.
     A plain `zfs rename` of a file system whose mountpoint is a path unmounts it and remounts it through the
     changelist (F27),
@@ -1415,15 +1323,13 @@ old one.
     so it is way 1 too.
     `mount -o remount` is not a replacement:
     it acts on the existing mount object and leaves its propagation alone,
-    and
-    `doctor` prints the live tag so the expectation is checked rather than assumed.
+    and `doctor` prints the live tag so the expectation is checked rather than assumed.
 6.  `zfs mount -a`,
     `zfs mount <dataset>`,
     and a reimport followed by either.
     `zfs mount -a` skips a dataset that is already mounted,
     and an explicit `zfs mount` of one refuses (F28),
-    so this
-    way is the second half of a replacement whose first half was way 1,
+    so this way is the second half of a replacement whose first half was way 1,
     way 2 or way 5.
     The accepted staging design recorded the same reading
     (`doc/planning/cli-git-zfs-staging-under-cache-design.md`,
@@ -1431,15 +1337,12 @@ old one.
     systemd notices the mount (F12);
     whether anything starts is "The trigger the route adds,
     and what it must show";
-    ZFS posts no
-    mount event (F17);
+    ZFS posts no mount event (F17);
     the new instance is shared by F3,
-    and on this host `zfs mount -a` also mounts the vm-builder
-    output dataset under that shared instance (F29,
+    and on this host `zfs mount -a` also mounts the vm-builder output dataset under that shared instance (F29,
     F33) before any handler run.
 7.  A mount that completes between two of systemd's reads of the mount table,
-    or inside a namespace systemd does not
-    read.
+    or inside a namespace systemd does not read.
     systemd compares no mount number and marks a mount point mounted again only from its own memory of the table,
     so a pair of commands that finishes between two reads leaves the entry equal and starts nothing (F38).
     That is the case no trigger bound to a mount unit can see,
@@ -1493,8 +1396,7 @@ What it costs,
 with each sentence's own owner named,
 because the repair record states no cost for this trigger:
 the untested-call cost is the lost-event record's for the same request,
-"a `systemctl` call from a unit's start is untested until a guest runs it"
-([record][lost-record],
+"a `systemctl` call from a unit's start is untested until a guest runs it" ([record][lost-record],
 "Which trigger runs after the checkout becomes ready"),
 and the cost of one unit and one drop-in to install and to report is the writer's own,
 stated here for the project to weigh against the trigger it chose.
@@ -1543,14 +1445,12 @@ and the wrapper's refusal,
 What goes with the trigger is its `doctor` finding and the arms that exercise it.
 So the run that repairs a replacement with no event behind it is the root command a person runs,
 which is the command the wrapper's refusal prints,
-and "the next run of the handler" throughout this design means the two entry points that pass the gate and the
-filter,
+and "the next run of the handler" throughout this design means the two entry points that pass the gate and the filter,
 or that command (L12,
 F40).
 
 The triggers the project did not choose are listed once under "The project's four answers,
-and what this design does
-with each",
+and what this design does with each",
 and none of them is ranked here.
 
 ### What the clones under the old instance become
@@ -1561,8 +1461,7 @@ and each needs saying because the sweep's answer differs:
 - Released:
   a stop pass unmounted them before the checkout was replaced (F9,
   F29),
-  so they are gone and their datasets
-  are free.
+  so they are gone and their datasets are free.
   The sweep attaches them again on intent.
 - Detached with the checkout:
   a lazy unmount took them out of the namespace (F10).
@@ -1571,12 +1470,10 @@ and each needs saying because the sweep's answer differs:
   while the detached one stays invisible (F11),
   which is unmeasured (M5).
   Nothing in the handler's namespace reaches the detached one,
-  and `doctor` reports the clone with its intent
-  standing.
+  and `doctor` reports the clone with its intent standing.
 - Blocked by a child:
   while the vm-builder output dataset is mounted under the checkout,
-  an ordinary unmount of the
-  checkout is refused (F29),
+  an ordinary unmount of the checkout is refused (F29),
   and a lazy one detaches it too.
 - Never attached:
   nothing to do.
@@ -1594,8 +1491,7 @@ in the same order as "The ways a checkout mount instance is replaced":
     M5).
 3.  A mount after a late key load:
     never attached,
-    and the boot unit's earlier run had refused the checkout as not
-    ready.
+    and the boot unit's earlier run had refused the checkout as not ready.
 4.  A rollback of a mounted checkout:
     unchanged,
     because the rollback does not replace the instance (F26);
@@ -1619,8 +1515,7 @@ in the same order as "The ways a checkout mount instance is replaced":
 
 The step is a new module of the installed handler,
 `checkout_propagation`,
-called as the first act of the two entry
-points that decide about attaches,
+called as the first act of the two entry points that decide about attaches,
 once the dispatch's compatibility gate has passed,
 and before either one enumerates anything.
 The gate runs before the mode,
@@ -1633,35 +1528,29 @@ lines 499 to 520).
 - `boot-reconcile`,
   from `ExecStart` of `reconcile-git-worktree-clone-mounts.service`,
   in this order:
-  read the
-  configuration and resolve the checkout;
+  read the configuration and resolve the checkout;
   **the propagation step**;
   the start probe's record and the boot's facts;
-  the
-  pool's state;
+  the pool's state;
   publish readiness `running`;
   the sweep;
   publish readiness `finished` or `failed`.
-  That is the order the
-  built mode has today,
+  That is the order the built mode has today,
   with the step inserted after the resolution and before `prepare`
   (`src/native/worktree_clone_mount_handler/boot_reconcile_mode.rs:1` to `:40`;
   [`SPEC.md`][spec],
   lines 6283 to 6289).
 - the default invocation,
   which is what the installed ZED event starts and what a caller's nudge starts,
-  in this
-  order:
+  in this order:
   read the configuration and resolve the checkout;
   **the propagation step**;
   the start probe's record;
-  the
-  pool and the checkout checks;
+  the pool and the checkout checks;
   one sweep.
   It publishes no readiness,
   and it must not start doing so,
-  because the
-  readiness record is the boot mode's (`attaching_sweep_mode.rs` calls no readiness writer;
+  because the readiness record is the boot mode's (`attaching_sweep_mode.rs` calls no readiness writer;
   [`SPEC.md`][spec],
   lines 6277 to 6282).
   A step that published readiness from a ZED event would tell a caller a
@@ -1669,8 +1558,7 @@ lines 499 to 520).
 
 Neither `shutdown-unmount`,
 `start-probe` nor `adopt-worktree-parent` calls it:
-the first unmounts and changes no
-durable state,
+the first unmounts and changes no durable state,
 the second already runs in a private namespace of its own and changes propagation there
 (`src/native/start_probe/probe_mount_calls.rs:30` to `:60`),
 and the third records identities and mounts nothing.
@@ -1678,8 +1566,7 @@ and the third records identities and mounts nothing.
 A refusal in the step enumerates nothing,
 attaches nothing,
 and publishes no readiness,
-which is the design's existing
-sentence for a failed prerequisite:
+which is the design's existing sentence for a failed prerequisite:
 "A failed prerequisite authorizes no attachment" ([proposal][proposal],
 "Boot and shutdown unit",
 line 523).
@@ -1701,8 +1588,7 @@ and it proves which instance before it touches it:
 
 1.  Take the checkout as the handler already resolved it:
     the path and the dataset together,
-    from the configuration's
-    `cloneMounts.checkout` and `cloneMounts.checkoutDataset`
+    from the configuration's `cloneMounts.checkout` and `cloneMounts.checkoutDataset`
     (`src/native/worktree_clone_mount_handler/sweep_configuration.rs:63` to `:67`),
     or,
     when the file names neither,
@@ -1711,15 +1597,13 @@ and it proves which instance before it touches it:
     the project answered that "the root handler finds the checkout as the one mounted ZFS dataset whose
     last name component is `monochromatic-git-checkout`",
     that "Only a dataset that is mounted counts",
-    and that "When
-    the name matches none or several,
+    and that "When the name matches none or several,
     the handler refuses and lists them" ([sweep-choices][sweep-choices],
     "With no configuration file",
     lines 44 to 51;
     F34).
     The step takes the same answer from the same place and never reads the key itself,
-    so a file that names neither
-    dataset leaves the step working,
+    so a file that names neither dataset leaves the step working,
     and the same two refusals,
     none and several,
     reach it unchanged,
@@ -1760,26 +1644,22 @@ and it proves which instance before it touches it:
 
 Everything here is a read.
 The refusal that follows the reads leaves the mount as it was,
-and the account never has the authority the change
-needs (F7).
+and the account never has the authority the change needs (F7).
 
 ### The call that sets it
 
 `mount_setattr(fd, "", AT_EMPTY_PATH, &mount_attr{ propagation: MS_PRIVATE }, size_of::<mount_attr>())`,
-with the
-descriptor from the verify read,
+with the descriptor from the verify read,
 never with a path (F5,
 F6).
 This is the repository's own idiom for the same change:
 the start probe already sends `mount_setattr` with
 `propagation: MS_PRIVATE` and falls back to `mount(NULL, path, NULL, MS_REC|MS_PRIVATE, NULL)`,
-both inside a namespace
-of its own (`src/native/start_probe/probe_mount_calls.rs:30` to `:60`).
+both inside a namespace of its own (`src/native/start_probe/probe_mount_calls.rs:30` to `:60`).
 The step has no path fallback:
 a path fallback is the substitution window the staging design refuses everywhere else,
 and a descriptor that is refused `EINVAL` for having no namespace (F6) is a fact the record should carry,
-not
-something to route around.
+not something to route around.
 Having no fallback is a writer's choice,
 and V4 lists it.
 Two arguments carry it,
@@ -1793,15 +1673,12 @@ and the staging design refuses that window everywhere else.
 
 The step acts when the propagation set carries `MS_SHARED`,
 because that is the measured disqualifier (F20,
-and
-[measurements][measurements],
+and [measurements][measurements],
 item 3),
 and it acts on the set rather than on one word:
-a mount that is shared and
-slave at once is ordinary (F30),
+a mount that is shared and slave at once is ordinary (F30),
 the repository's own measurement printed exactly that for one mount,
-and the built
-check reads the `shared:` field,
+and the built check reads the `shared:` field,
 which such a mount carries (`src/native/worktree_clone_mount_handler/sweep_checkout_mount.rs:172`).
 A set with `MS_SLAVE` or `MS_UNBINDABLE` and no `MS_SHARED` carries no `shared:` tag and is admitted by the built check
 today (F18),
@@ -1832,12 +1709,10 @@ and the summary line and `doctor` say the checkout no longer receives that maste
 
 No `AT_RECURSIVE`,
 and the reason is written beside the call:
-recursion would make every mount under the checkout
-private too,
+recursion would make every mount under the checkout private too,
 including the vm-builder output dataset,
 which the route did not make,
-and the design's sentence is
-"Do not silently change propagation" ([proposal][proposal],
+and the design's sentence is "Do not silently change propagation" ([proposal][proposal],
 line 1298).
 Recursion would also change a mount the route did not make,
 and that is what the project did not choose:
@@ -1854,8 +1729,7 @@ a run reached `applied` because it changed the mount,
 so it proves the change on the same descriptor,
 read again with `statmount(STATMOUNT_BY_FD)`,
 and all three must hold:
-`mnt_id` is the unique
-number the before read gave,
+`mnt_id` is the unique number the before read gave,
 so the instance is the same;
 the propagation set is `MS_PRIVATE`,
 with `mnt_peer_group`
@@ -1865,8 +1739,7 @@ so the instance was not detached under the call.
 Anything else is a refusal,
 and the record says which one.
 Test 5 forces a set that reports success and leaves `MS_SHARED` standing,
-and test 6 the instance that is detached
-between the two reads.
+and test 6 the instance that is detached between the two reads.
 A run whose outcome is `already-private` or `left` runs no after-read,
 because it changed nothing to verify:
 its `after` equals its `before`,
@@ -1874,11 +1747,9 @@ and the record says so.
 
 Then,
 and separately,
-the sweep's own live check re-reads the checkout from the mount table (F18) before the first clone
-is touched.
+the sweep's own live check re-reads the checkout from the mount table (F18) before the first clone is touched.
 That second check is the decision's "Recheck it regardless of who sets it" made mechanical:
-the step proves what it
-set,
+the step proves what it set,
 and the sweep proves what it is about to attach under,
 and a replacement in between is caught by the second read
 and refused (test 8).
@@ -1942,18 +1813,14 @@ and a mount made under a shared checkout comes up shared (F3).
 One record,
 over the previous one,
 published the way the readiness record is published (F19):
-root-owned `0755`
-directory `/run/git-worktree-clone-mount-propagation`,
+root-owned `0755` directory `/run/git-worktree-clone-mount-propagation`,
 root-owned `0644` file `result`,
-staged under
-`result.staging.<pid>.<attempt>` and moved into place with one `rename`,
-refused when the writer cannot read its own
-record back.
+staged under `result.staging.<pid>.<attempt>` and moved into place with one `rename`,
+refused when the writer cannot read its own record back.
 No lock:
 two runs write the same facts about the same instance,
 the last `rename` wins whole,
-and a reader sees one
-complete record (rule `NLK`).
+and a reader sees one complete record (rule `NLK`).
 "The propagation record" states its fields and their bounds,
 including the two mount numbers,
 the propagation as a set,
@@ -1964,17 +1831,13 @@ and the shared mounts found beneath the checkout.
 
 The project's sentence is "We have to assume my machine isn't compromised.
 sudo is passwordless here anyway.",
-read in
-the decision as "the account is trusted,
-and root and the account are not a security boundary here"
-([staging decision][staging-decision],
+read in the decision as "the account is trusted,
+and root and the account are not a security boundary here" ([staging decision][staging-decision],
 "The handle record's place",
 lines 221 to 237),
-and the accepted staging design
-followed it "without dropping one on the strength of the sentence alone".
+and the accepted staging design followed it "without dropping one on the strength of the sentence alone".
 This design follows both,
-and says for each check whether it survives that sentence or exists only for a hostile
-account.
+and says for each check whether it survives that sentence or exists only for a hostile account.
 
 - The descriptor-only set,
   with no path fallback (V4):
@@ -1982,8 +1845,7 @@ account.
   The race it closes is an administrator's replacement,
   or another handler run,
   between the read and the set,
-  and both
-  happen on a trusted machine.
+  and both happen on a trusted machine.
   A hostile account needs no part in it,
   and the refusal is about knowing which instance was changed and not about
   who could substitute one.
@@ -1992,8 +1854,7 @@ account.
   survive,
   for the same reason.
   They prove the step is changing the checkout's dataset mount and not a bind,
-  a tmpfs or another dataset at the same
-  path,
+  a tmpfs or another dataset at the same path,
   which is what a boot whose provider mounted the wrong thing produces.
 - The namespace-id check:
   survives.
@@ -2007,19 +1868,15 @@ account.
 - The record's owner and mode checks and its read-back refusal:
   survives in part.
   A trusted machine still has to tell a record root wrote from one a stale writer half-wrote,
-  so the read-back and the
-  proof of the directory stay.
+  so the read-back and the proof of the directory stay.
   What only a hostile account motivates is refusing a record whose owner or mode is wrong:
-  the account could replace
-  the record to steer `doctor`,
+  the account could replace the record to steer `doctor`,
   and `doctor` acts on nothing.
   That check stays,
   as the staging decision keeps its own,
-  because it costs one `stat` and makes the two records
-  behave alike.
+  because it costs one `stat` and makes the two records behave alike.
 - The fact that the wrapper refuses rather than setting the propagation itself:
-  not a check but the authority
-  boundary,
+  not a check but the authority boundary,
   and it survives:
   the account has no `CAP_SYS_ADMIN` (F7),
   so this is not a trust decision at all.
@@ -2036,14 +1893,12 @@ Step 10's preflight already lists "mount propagation" among the checks it shares
 "Add and Git registration",
 step 1,
 lines 365 to 375),
-and this design fills that check in with
-the repository's own reader (F21),
+and this design fills that check in with the repository's own reader (F21),
 which the account can call.
 The refusal is printed before any claim,
 snapshot,
 clone or registration is written,
-so nothing managed is left
-behind:
+so nothing managed is left behind:
 
 > `/home/user/Monochromatic` is mounted with the `shared` propagation tag,
 > so a clone mounted under it would be delivered to another mount namespace,
@@ -2079,8 +1934,7 @@ Without that line the same command on an active unit is a restart that runs the 
 
 The command the refusal prints is one this wrapper never runs and never waits on.
 A request to change or signal a system unit is answered by the caller session's authorization agent,
-and the command
-waits while that agent asks (F22),
+and the command waits while that agent asks (F22),
 which is why this route prints the act instead of performing it:
 nothing here asks
 for a credential,
@@ -2089,8 +1943,7 @@ A script that must not wait adds `--no-ask-password`,
 which turns the wait into a plain refusal (F22).
 
 A caller already waiting when a replacement happens has written its intent and its nudge;
-the sweep that answers it
-runs the step first,
+the sweep that answers it runs the step first,
 and either attaches or refuses.
 A refusal files no receipt,
 which is step 8's built rule ([`SPEC.md`][spec],
@@ -2141,14 +1994,12 @@ and none of them a prompt:
   which an operator and a guest arm read:
   `applied`,
   `already-private`,
-  `left` or `refused` for the
-  checkout,
+  `left` or `refused` for the checkout,
   with the cost the set paid where it detached a master,
   and with the shared mounts it found beneath it (R1's read),
   with both mount numbers,
   the propagation set before and after,
-  the failing step and the errno on a
-  refusal.
+  the failing step and the errno on a refusal.
 - The handler's journal,
   under the unit's name,
   which the design already names in its refusals ([`SPEC.md`][spec],
@@ -2158,8 +2009,7 @@ and none of them a prompt:
   tagged `checkoutPropagation`.
 - The record,
   `/run/git-worktree-clone-mount-propagation/result`,
-  which `doctor` reads and which any account can read
-  without root.
+  which `doctor` reads and which any account can read without root.
   It is a cache:
   F18's live check is what admits an attach,
   not the record.
@@ -2178,15 +2028,13 @@ and none of them a prompt:
   a shared checkout is `not-ready` (F18),
   readiness is not published for that run,
   and any attach is refused with the words the build already has,
-  extended by
-  the step to name the record and the root command.
+  extended by the step to name the record and the root command.
 
 A refused start is not only a report,
 and a refused reload is a quieter thing.
 A unit whose start fails runs its `ExecStopPost` commands ([proposal][proposal],
 "Boot and shutdown unit",
-lines 523
-to 527),
+lines 523 to 527),
 and this unit's are `shutdown-unmount`,
 so a refused start in `boot-reconcile` also runs the stop pass and
 leaves the managed clones unmounted until the next attach admits.
@@ -2209,8 +2057,7 @@ which is the consequence the sibling's "The shape the project did not take" sets
 
 Nothing is reported anywhere but those five places,
 and nothing asks for a credential or a password:
-the wrapper's
-refusal names the command root runs and prompts for nothing ([`SPEC.md`][spec],
+the wrapper's refusal names the command root runs and prompts for nothing ([`SPEC.md`][spec],
 lines 7345 to 7352).
 
 ## What becomes of `Type=oneshot` with `RemainAfterExit=yes`
@@ -2220,34 +2067,28 @@ Four reasons,
 and one addition:
 
 - The unit's remaining duty is the shutdown half,
-  and that needs a unit that was started and stays active so that its
-  `ExecStopPost` runs at a stop:
+  and that needs a unit that was started and stays active so that its `ExecStopPost` runs at a stop:
   a failed start already runs it,
   and a failed reload does not,
-  "execution continues with commands specified in
-  `ExecStopPost=`" (systemd `v262`,
+  "execution continues with commands specified in `ExecStopPost=`" (systemd `v262`,
   `man/systemd.service.xml:456` to `:459`),
-  and `RemainAfterExit=` is what keeps a
-  oneshot service active after its process exits (`:346` to `:353`).
+  and `RemainAfterExit=` is what keeps a oneshot service active after its process exits (`:346` to `:353`).
   The design's `ExecStopPost` passes are unaffected.
 - The installed unit's `Requires=` on the provider already makes a provider restart try-restart it (F13),
-  so a
-  `systemctl restart zfs-mount.service` re-runs `boot-reconcile` without anything new being installed.
+  so a `systemctl restart zfs-mount.service` re-runs `boot-reconcile` without anything new being installed.
   That is the one job-driven case the unit covers today,
   and it reaches ways 1 and 3 when systemd runs that restart;
   a restart of the checkout's own mount unit does not reach them on this host,
   because a mount unit systemd learned from its table cannot be started (F36).
 - `RemainAfterExit=yes` keeps one boot's readiness publication at one start,
-  which is what the record's `running` and
-  `finished` states mean,
+  which is what the record's `running` and `finished` states mean,
   and a ZED-driven run of the default invocation publishes no readiness ([`SPEC.md`][spec],
   lines 6277 to 6282,
   and "Where it runs,
   as whom,
   and in what order").
 - The addition is `ExecReload=<the same handler> boot-reconcile`,
-  paired with `reload-or-restart` as the printed
-  command,
+  paired with `reload-or-restart` as the printed command,
   so that a root command re-runs the checks,
   the propagation step and the sweep whether the unit is active
   or not (F25).
@@ -2266,13 +2107,11 @@ and what it misses the next run of the handler repairs.
 One file,
 replaced whole,
 for the reason the readiness record gives for its own shape (F19):
-a reader sees one
-complete answer,
+a reader sees one complete answer,
 and no reader takes a half-written one.
 It is written by whichever root entry point ran the step,
 after the step,
-and it names the instance so that a reader
-can compare it with the live one (F8).
+and it names the instance so that a reader can compare it with the live one (F8).
 
 Its text is `key value` lines,
 values running to the end of the line,
@@ -2375,15 +2214,13 @@ zero or more `beneath-path` lines;
 
 The field bounds are the kernel's and the existing records':
 36 bytes for the boot id,
-20 decimal digits for each of the
-two mount numbers and for the namespace id,
+20 decimal digits for each of the two mount numbers and for the namespace id,
 20 for `master` and for the count,
 16,380 for each of up to four `beneath-path` lines,
 which is 4,095 path bytes at the kernel's worst four bytes each,
 and which the count and the table carry beyond,
 4095 for the path (`MAXIMUM_CHECKOUT_PATH_BYTES`,
-the readiness record's
-own),
+the readiness record's own),
 255 for a ZFS dataset name (`MAXIMUM_POOL_NAME_BYTES`),
 13 for the propagation set,
 which is `shared+slave` and its terminator,
@@ -2392,15 +2229,13 @@ the longest set the kernel can produce:
 so it stands alone (`fs/pnode.c:93` to `:124`),
 15 for the longest outcome,
 32 for a step word,
-3 for
-an error number,
+3 for an error number,
 and 35 for a time.
 The file bound is derived from those and the key names the same way the readiness record's bound is derived and stated
 beside its constant ([`SPEC.md`][spec],
 "The readiness record",
 lines 6192 to 6193);
-the build computes the number and
-writes it beside `MAXIMUM_PROPAGATION_BYTES`,
+the build computes the number and writes it beside `MAXIMUM_PROPAGATION_BYTES`,
 and the file bound is derived rather than invented (rule `LQM`).
 
 The writer's side reuses `clone_mount_readiness_file.rs`'s publication and refusal machinery (F19):
@@ -2409,11 +2244,9 @@ and proven root-owned `0755`,
 the staging name carrying pid and attempt,
 one `rename`,
 a sync of the directory,
-and a
-read back before the write is called done.
+and a read back before the write is called done.
 The reader's side proves the directory's and the file's owner and mode before believing either,
-exactly as that
-module's reader does.
+exactly as that module's reader does.
 `doctor` prints the record,
 compares the unique `mount-id` with the descriptor's live number,
 and never needs it to act.
@@ -2421,8 +2254,7 @@ and never needs it to act.
 The precedent the project recorded for a root-owned store is weighed and not followed in one respect
 ([slot store][slot-store]):
 that store holds one file per item because items accumulate,
-and this record holds one
-file because one checkout has one current answer.
+and this record holds one file because one checkout has one current answer.
 Where a slot's file needed `O_EXCL` so that exactly one writer creates it,
 this record needs the single `rename` so
 that exactly one whole record stands,
@@ -2431,27 +2263,23 @@ which is the operation that store's parent record uses for the same purpose.
 ## The tests a build must have
 
 Each test names the race it forces and the way it forces it without timing luck:
-every kernel-facing piece is behind
-a trait or a fixture,
+every kernel-facing piece is behind a trait or a fixture,
 and no test waits.
 
 1.  A private checkout is left alone.
     Read says `private`;
     the setter is a double that fails the test if called;
-    the
-    record says `already-private`.
+    the record says `already-private`.
     No race.
 2.  A shared checkout is made private.
     Read says `shared`;
     the setter records the mount id it was given;
-    the second
-    read says `private` with the same id;
+    the second read says `private` with the same id;
     the record says `applied`,
     with `before` `shared` and `after` `private`.
     A second case reads `shared+slave`,
     which is the set the repository's own measurement printed (F30):
-    the same
-    result,
+    the same result,
     `before` `shared+slave`.
     No race.
 3.  A refusal at each verified field,
@@ -2469,18 +2297,15 @@ and no test waits.
 4.  The set refuses.
     The setter answers `EPERM`;
     the outcome is `refused` with step `set` and errno `1`;
-    nothing is
-    admitted.
+    nothing is admitted.
     No race.
 5.  The set appears to work and does not.
     The setter answers success and the second read still says `shared`;
-    the
-    outcome is `refused` with step `verify-after`.
+    the outcome is `refused` with step `verify-after`.
 6.  The instance is replaced between the before read and the set (race 1).
     The fixture's setter,
     when called,
-    swaps the
-    descriptor's mount to a detached one,
+    swaps the descriptor's mount to a detached one,
     which is the state the kernel refuses with `EINVAL` (F6),
     so the setter answers that;
     the outcome is `refused` with step `set` and errno `22`,
@@ -2496,31 +2321,24 @@ and no test waits.
     F37).
 8.  The instance is replaced between the step and the sweep (race 3).
     The step succeeds;
-    the mount fixture then reports
-    `shared` for the walk's read;
+    the mount fixture then reports `shared` for the walk's read;
     the run refuses with the existing shared-checkout refusal,
     enumerates no clone,
     attaches nothing,
     and publishes no readiness.
-    This is the decision's "Recheck it regardless of who sets it" as an
-    assertion.
+    This is the decision's "Recheck it regardless of who sets it" as an assertion.
 9.  Two runs at once (race 4).
     Two steps run in two threads against one fixture that both read before either sets;
-    both
-    set the same instance to `private`;
+    both set the same instance to `private`;
     both records are whole and name the same facts;
-    no lock file is created
-    anywhere,
+    no lock file is created anywhere,
     asserted by listing the record's directory.
     The interleaving is forced by the fixture's barrier,
-    not by
-    wall clock.
+    not by wall clock.
 10. The record is published whole and refused when unreadable.
-    A writer whose read-back fails leaves the previous
-    record standing and reports the refusal;
+    A writer whose read-back fails leaves the previous record standing and reports the refusal;
     a reader refuses a record whose directory mode,
-    file owner or file mode
-    is wrong;
+    file owner or file mode is wrong;
     a record naming another boot is stale and reported as such.
 11. The record's parser refuses each malformed shape:
     a missing key,
@@ -2531,14 +2349,12 @@ and no test waits.
     `after`,
     `outcome` or `step`.
 12. The boot mode publishes readiness only after the step admits.
-    A refused step leaves no readiness record for the
-    boot;
+    A refused step leaves no readiness record for the boot;
     an admitted step publishes `running` before the sweep and `finished` or `failed` after it.
 13. The refusal wording.
     The sweep's shared-checkout refusal names the record,
     the unit,
-    the journal query and the
-    root command;
+    the journal query and the root command;
     asserted on the text,
     as the existing refusals are
     (`clone_mount_receipt_parse_tests.rs:243`).
@@ -2550,19 +2366,16 @@ and no test waits.
     the message names the command and prompts for nothing.
 15. `doctor`.
     It prints the live word and the record's fields;
-    a record naming another mount id is reported as a stale
-    instance;
+    a record naming another mount id is reported as a stale instance;
     a missing record is reported as never written,
     not as a failure.
 16. Guest only:
     the set changes the kernel's answer,
     the pinned instance is the one changed,
-    and a detached instance is
-    refused.
+    and a detached instance is refused.
     These are arms M1 to M4 under "Measurements owed";
     none of them can run as a host test,
-    because every one
-    of them mounts.
+    because every one of them mounts.
 17. The no-file resolution.
     With no configuration file and a finder fixture that matches none,
     the step refuses with step `resolve` and names
@@ -2629,8 +2442,7 @@ and no test waits.
 
 No guest ran this round (L1).
 Each arm is written to be run as it stands,
-in a throwaway guest with a pool of its own on kernel
-`6.8.0-147-generic` unless it needs another,
+in a throwaway guest with a pool of its own on kernel `6.8.0-147-generic` unless it needs another,
 and each says what it would show and what it would change.
 They are additions to the record the build already owes ([measurements][measurements]) and to
 [`doc/planning/cli-git-zfs-measurements-owed-before-acceptance.md`](cli-git-zfs-measurements-owed-before-acceptance.md).
@@ -2639,12 +2451,9 @@ They are additions to the record the build already owes ([measurements][measurem
   What a replacement mount's propagation is,
   and what a private parent changes.
   Create `tank/chk` with `zfs create -o mountpoint=/home/guest/chk tank/chk`;
-  read
-  `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target /home/guest/chk`;
-  then
-  `mount --make-private /home/guest/chk` and read again;
-  then `zfs unmount tank/chk` and `zfs mount tank/chk` and read
-  again;
+  read `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target /home/guest/chk`;
+  then `mount --make-private /home/guest/chk` and read again;
+  then `zfs unmount tank/chk` and `zfs mount tank/chk` and read again;
   then `mount --make-private /home/guest` and repeat.
   Would show:
   a replacement under a shared parent comes back `shared` (F3),
@@ -2657,20 +2466,16 @@ They are additions to the record the build already owes ([measurements][measurem
   and refuses a detached one.
   With the checkout shared,
   `exec 9</home/guest/chk`;
-  call `mount_setattr(9, "", AT_EMPTY_PATH, {propagation:
-  MS_PRIVATE}, sizeof)`;
+  call `mount_setattr(9, "", AT_EMPTY_PATH, {propagation: MS_PRIVATE}, sizeof)`;
   read `statmount(9, STATMOUNT_BY_FD)` before and after,
-  comparing `mnt_id` and
-  `mnt_propagation`;
+  comparing `mnt_id` and `mnt_propagation`;
   then `umount --lazy /home/guest/chk` and call it again on descriptor 9,
   recording the errno;
-  then
-  `zfs mount tank/chk` and repeat on a fresh descriptor.
+  then `zfs mount tank/chk` and repeat on a fresh descriptor.
   A plain unmount would answer `EBUSY` while descriptor 9 holds the mount (F9),
   which is why the arm detaches instead.
   Would show:
-  the call succeeds on the live instance with the same unique number and answers `EINVAL` on the detached
-  one (F6),
+  the call succeeds on the live instance with the same unique number and answers `EINVAL` on the detached one (F6),
   and what the new instance reports afterwards (F3).
   Would change:
   F6's reading,
@@ -2680,8 +2485,7 @@ They are additions to the record the build already owes ([measurements][measurem
   Repeat [measurements][measurements] item 3 with the built step in place:
   a shared checkout,
   then the step,
-  then the
-  `move_mount` of a staged mount (F20).
+  then the `move_mount` of a staged mount (F20).
   Would show:
   `EINVAL` before the step and success after,
   with the clone private afterwards.
@@ -2767,17 +2571,14 @@ They are additions to the record the build already owes ([measurements][measurem
   With a clone attached under the checkout,
   `umount /home/guest/chk` (expect `EBUSY`,
   F9);
-  `umount --lazy
-  /home/guest/chk`;
+  `umount --lazy /home/guest/chk`;
   then `zfs mount <the clone's dataset> /home/guest/chk/clone` and record whether it mounts,
-  what
-  `findmnt --output TARGET,PROPAGATION` says for it,
+  what `findmnt --output TARGET,PROPAGATION` says for it,
   and whether the detached mount is still there in `mountinfo`;
   then have the handler attach the same clone and compare.
   Would show:
   whether a second mount of a live dataset succeeds (F11),
-  which decides what the sweep does after a lazy
-  detach.
+  which decides what the sweep does after a lazy detach.
   Would change:
   F11,
   L7,
@@ -2786,33 +2587,27 @@ They are additions to the record the build already owes ([measurements][measurem
   What the step costs.
   Time `statmount` on a descriptor,
   the `mount_setattr` call and one whole sweep,
-  each interleaved with a control of
-  the same shape (a `stat` of the same path),
+  each interleaved with a control of the same shape (a `stat` of the same path),
   in one guest,
-  and report ratios with their ranges (rules `TVC` and
-  `QNB`).
+  and report ratios with their ranges (rules `TVC` and `QNB`).
   Would show:
   whether the step is measurable beside the sweep at all.
   Would change:
   nothing shipped,
   because the design introduces no timeout and no cap on a unit's resources,
-  and it would give step 22 a
-  number if one is ever wanted.
+  and it would give step 22 a number if one is ever wanted.
 - M7.
   What must be run after a replacement,
   what admits an attach,
   and what a refused start leaves.
   `zfs unmount tank/chk` then `zfs mount tank/chk`,
   which is the pair a mount unit learned from the table needs (F36);
-  then
-  `monochromatic-git-policy-cli doctor` and one add;
+  then `monochromatic-git-policy-cli doctor` and one add;
   then a `systemctl stop` and `systemctl start` of a hand-written `home-guest-chk.mount` that carries its own
   `[Mount]` section,
   for the job-driven case;
-  then `systemctl reload-or-restart
-  reconcile-git-worktree-clone-mounts.service` and one add again;
-  then a `boot-reconcile` whose configuration names
-  another checkout dataset,
+  then `systemctl reload-or-restart reconcile-git-worktree-clone-mounts.service` and one add again;
+  then a `boot-reconcile` whose configuration names another checkout dataset,
   so the step refuses at `source`,
   run twice:
   once as a start,
@@ -2840,10 +2635,8 @@ They are additions to the record the build already owes ([measurements][measurem
   In a guest with an authorization agent on the session,
   and again with none,
   as an unprivileged account,
-  run
-  `systemctl reload reconcile-git-worktree-clone-mounts.service`,
-  `systemctl reload-or-restart
-  reconcile-git-worktree-clone-mounts.service`,
+  run `systemctl reload reconcile-git-worktree-clone-mounts.service`,
+  `systemctl reload-or-restart reconcile-git-worktree-clone-mounts.service`,
   and each with `--no-ask-password`;
   record each exit status and message.
   Would show:
@@ -2856,18 +2649,15 @@ They are additions to the record the build already owes ([measurements][measurem
   Whether a rename unmounts the managed clones,
   and whether the nested output dataset comes back shared.
   With a clone attached and `zpcachyos/nosnap/vm-builder-output` mounted under the checkout,
-  `zfs rename tank/chk
-  tank/chk2`;
+  `zfs rename tank/chk tank/chk2`;
   read `findmnt` for the clone's slot,
   for the nested dataset and for the checkout's propagation;
-  then
-  `zfs mount -a` and read again.
+  then `zfs mount -a` and read again.
   The owner destroyed `zpcachyos/nosnap/vm-builder-output` on 2026-11-30,
   so the measurement needs a dataset of its own mounted under the checkout.
   Would show:
   whether the legacy clones are among the changelist's dependents (F27),
-  and whether the nested dataset is
-  mounted under a shared checkout before any handler run (F28,
+  and whether the nested dataset is mounted under a shared checkout before any handler run (F28,
   F29).
   Would change:
   way 5's and way 6's clone outcomes,
@@ -2948,16 +2738,13 @@ They are additions to the record the build already owes ([measurements][measurem
 ### The acceptance arm step 19 owes
 
 The proposal's arm for this item is "Re-applying checkout propagation.
-Replace the checkout mount without a reboot and
-assert the checkout is private again" ([proposal][proposal],
+Replace the checkout mount without a reboot and assert the checkout is private again" ([proposal][proposal],
 "Decided behaviours with no test yet",
-lines 1926 to
-1928),
+lines 1926 to 1928),
 and the plan repeats it ([plan][plan],
 step 19,
 "Acceptance tests").
-It cannot assert "private again" without
-naming a replacement and a trigger,
+It cannot assert "private again" without naming a replacement and a trigger,
 so step 19's arm is these,
 each run in the guest on the built step:
 
@@ -2970,8 +2757,7 @@ each run in the guest on the built step:
     because a mount unit systemd learned from its table cannot be started at all (F36).
 2.  `zfs unmount` and `zfs mount` of the checkout dataset with nothing attached:
     assert `shared` in the window,
-    the
-    wrapper's refusal for an add in that window,
+    the wrapper's refusal for an add in that window,
     and `private` after the trigger the project chose,
     or after the root command if the trigger is dropped ("The trigger the route adds,
     and what it must show").
@@ -2997,26 +2783,21 @@ each run in the guest on the built step:
 Nothing this design adds is applied by a round.
 Applying anything to this machine is the project's act outside a round,
 and the design names the act,
-its command and
-the record that carries it:
+its command and the record that carries it:
 
 - The unit file.
   `reconcile-git-worktree-clone-mounts.service` is written to
   `/etc/systemd/system/reconcile-git-worktree-clone-mounts.service` with the `[Unit]`,
-  `[Service]` and `[Install]`
-  contents the design states,
+  `[Service]` and `[Install]` contents the design states,
   including the `ExecReload=` this design adds,
   and applied with
   `systemctl daemon-reload` followed by `systemctl enable --now reconcile-git-worktree-clone-mounts.service`,
-  both run
-  by the project with its own authorization,
+  both run by the project with its own authorization,
   never by a round and never by the wrapper.
   The content is step 19's,
-  printed by `doctor` and written in the setup runbook step 19 delivers under
-  `doc/runbook/`,
+  printed by `doctor` and written in the setup runbook step 19 delivers under `doc/runbook/`,
   and `doctor` reports the installed unit,
-  its ordering edges and its `ExecReload=` as findings of its
-  own.
+  its ordering edges and its `ExecReload=` as findings of its own.
 - The propagation service and its drop-in,
   which the project's trigger answer installs.
   Both files are written by the project outside a round,
@@ -3028,36 +2809,29 @@ the record that carries it:
   "The propagation service and its drop-in" gives the whole text of both and what systemd does after each way the
   service can end.
   A drop-in on a mount unit is read even where systemd learned the mount from its table (F24),
-  which is this host's
-  case for every dataset mount (F33).
+  which is this host's case for every dataset mount (F33).
   `doctor` reports the drop-in and the service,
-  and whether the service's `BindsTo=` names the mount unit the checkout
-  path escapes to.
+  and whether the service's `BindsTo=` names the mount unit the checkout path escapes to.
 - The record's directory.
   Nothing is installed for it:
-  the handler makes `/run/git-worktree-clone-mount-propagation` and proves it root-owned
-  on its first run,
+  the handler makes `/run/git-worktree-clone-mount-propagation` and proves it root-owned on its first run,
   the way the readiness record's directory is made (F19),
   and `/run` empties at every boot.
 - The propagation setting.
   It is not an installed fact and needs no `zfs set`,
   no mount option and no unit field:
-  the step applies it at run
-  time on the verified instance,
+  the step applies it at run time on the verified instance,
   and the record names that instance (F8).
 - The checkout dataset and its container.
   This design creates none and sets nothing on any dataset;
   step 19's migration does,
-  and that step's runbook carries
-  its commands.
+  and that step's runbook carries its commands.
 
 Where each act is recorded:
 `doctor` prints the commands and reports what is installed,
-the setup runbook holds what
-is applied,
+the setup runbook holds what is applied,
 the unit's journal holds what each run did,
-and the propagation record holds the last answer for the
-instance it names.
+and the propagation record holds the last answer for the instance it names.
 
 ### The propagation service and its drop-in
 
@@ -3104,8 +2878,7 @@ So the pair must not be installed without the line.
 Two checks keep that order:
 the setup runbook writes the line with the boot unit it belongs to,
 before the pair,
-and `doctor` reports the pair installed beside a boot unit that cannot reload it as a finding that says it is
-unsafe,
+and `doctor` reports the pair installed beside a boot unit that cannot reload it as a finding that says it is unsafe,
 not as an absent trigger.
 `doctor` reads the line from the unit file and its drop-in directory,
 which is a read and not a manager call (the lost-event design's V9 option A has `doctor` read no service manager),
@@ -3197,22 +2970,19 @@ activation (M4).
   its call at the head of `boot-reconcile` and of the default sweep;
   the unit's `ExecReload=`;
   the extended refusal wording of `checkout_state`;
-  the acceptance arm under "Measurements
-  owed";
+  the acceptance arm under "Measurements owed";
   and the SPEC section that states all of it,
   plus the propagation service and its drop-in,
   which the project's trigger answer installs.
   Step 8's code is where the call in the sweep lands,
   and the plan already gives that split:
-  "The checkout's private
-  propagation is checked here,
+  "The checkout's private propagation is checked here,
   and the unit that sets it is step 19's" ([plan][plan],
   step 8,
   "Open items").
 - Step 10 builds the wrapper's half:
   the propagation check in the shared preflight,
-  and the refusal in "What the
-  wrapper and the caller see between the replacement and the re-run".
+  and the refusal in "What the wrapper and the caller see between the replacement and the re-run".
   Until it lands,
   L9 stands.
 - Step 19 also builds the trigger the project chose:
@@ -3227,29 +2997,25 @@ activation (M4).
   F37);
   where step 18 lands first,
   the line is its own,
-  and step 19 adds the same line to "Doctor gains the migration and boot findings"
-  ([plan][plan],
+  and step 19 adds the same line to "Doctor gains the migration and boot findings" ([plan][plan],
   step 19,
   "What it builds").
 - Step 22 builds nothing here.
   This design ships no timeout and no cap on a unit's resources,
   so no value waits on its measurements;
-  M6 exists so that a later bound can
-  be sized if one is ever proposed.
+  M6 exists so that a later bound can be sized if one is ever proposed.
 - Steps 9,
   14 to 17 and 20 to 23 are unaffected:
   this design changes no unmount,
   no removal,
-  no sanitisation and no
-  measurement they own.
+  no sanitisation and no measurement they own.
 
 ## Choices this design marks for the project's veto
 
 Each entry is a writer's choice,
 adopted so that the design is whole,
 and each gives the option taken,
-the option it
-replaced with a concrete example for both,
+the option it replaced with a concrete example for both,
 and the ranking with its reason.
 A veto changes the sentence named and nothing else.
 
@@ -3264,8 +3030,7 @@ A veto changes the sentence named and nothing else.
     the same fields inside the readiness record.
     Example for the taken option:
     after a replacement at 14:00,
-    `/run/git-worktree-clone-mount-propagation/result`
-    reads `outcome refused` and `step source`,
+    `/run/git-worktree-clone-mount-propagation/result` reads `outcome refused` and `step source`,
     and `doctor` prints both beside the live tag.
     Example for the replaced one:
     the same facts appear as `propagation-outcome` and `propagation-step` lines in
@@ -3278,12 +3043,10 @@ A veto changes the sentence named and nothing else.
     Advantage of the replaced one:
     one file to read and one place to look,
     at the price of a version bump,
-    the step's fields and
-    one more thing a readiness record means.
+    the step's fields and one more thing a readiness record means.
     Ranking:
     taken > replaced,
-    because a record that a refusal must outlive the readiness gate cannot be the readiness
-    record.
+    because a record that a refusal must outlive the readiness gate cannot be the readiness record.
 2.  The record's words.
     Taken:
     `kind checkout-propagation`,
@@ -3293,15 +3056,13 @@ A veto changes the sentence named and nothing else.
     `refused`,
     and the word `unread` for the count of shared mounts beneath when the table was never read,
     with `none` for every other field a refusal never reached,
-    and the step words in "The
-    propagation record".
+    and the step words in "The propagation record".
     Replaced:
     reuse the readiness record's vocabulary and word the outcome as a state (`ready`,
     `not-ready`,
     `unknown`).
     Example for the taken option:
-    `outcome refused` and `step namespace` tell a reader that the descriptor's mount had
-    no namespace,
+    `outcome refused` and `step namespace` tell a reader that the descriptor's mount had no namespace,
     which a readiness state could not say.
     Example for the replaced one:
     the same event reads `checkout not-ready`,
@@ -3310,8 +3071,7 @@ A veto changes the sentence named and nothing else.
     Advantage of the taken option:
     the taken words name the act and the failing step;
     Advantage of the replaced one:
-    one vocabulary across two
-    records,
+    one vocabulary across two records,
     and fewer words to learn.
     Ranking:
     taken > replaced,
@@ -3325,8 +3085,7 @@ A veto changes the sentence named and nothing else.
     so a propagation refusal files a `refused` receipt naming the step.
     Example for the taken option:
     a caller waiting through a replacement reaches its deadline report,
-    which names the
-    journal and the record.
+    which names the journal and the record.
     Example for the replaced one:
     the same caller reads a `refused` receipt naming `propagation-not-private` at once,
     and its command fails with that answer instead of a timeout.
@@ -3334,8 +3093,7 @@ A veto changes the sentence named and nothing else.
     the taken option touches no built rule;
     Advantage of the replaced one:
     the caller learns at once,
-    at the price
-    of a rule change in `SPEC.md`,
+    at the price of a rule change in `SPEC.md`,
     in the sweep and in its tests.
     Ranking:
     taken > replaced,
@@ -3350,24 +3108,20 @@ A veto changes the sentence named and nothing else.
     Example for the taken option:
     the checkout is replaced between the read and the set;
     the set answers `EINVAL`,
-    the
-    record says `step set` and errno `22`,
+    the record says `step set` and errno `22`,
     and nothing changes.
     Example for the replaced one:
     the same race;
-    the fallback sets the new instance private by path and the record
-    says `applied`,
+    the fallback sets the new instance private by path and the record says `applied`,
     with nothing proving which instance it changed.
     Advantage of the taken option:
     the taken option never acts on an instance it did not verify;
     Advantage of the replaced one:
-    a repair that
-    succeeds in one more case.
+    a repair that succeeds in one more case.
     Ranking:
     taken > replaced,
     because the extra case is one where the fallback cannot say what it changed,
-    and the
-    staging design refuses the same window everywhere else.
+    and the staging design refuses the same window everywhere else.
     A replacement between the read and the set needs no hostile account,
     while the path a fallback would act on is the substitution window a hostile account needs;
     "What each check owes the threat model" states both once.
@@ -3392,8 +3146,7 @@ A veto changes the sentence named and nothing else.
     Advantage of the taken option:
     the taken option repairs what it can before refusing on something else;
     Advantage of the replaced one:
-    the
-    step runs only where a run is otherwise admissible,
+    the step runs only where a run is otherwise admissible,
     which is fewer root changes.
     Ranking:
     taken > replaced,
@@ -3413,8 +3166,7 @@ A veto changes the sentence named and nothing else.
     the record speaks to both readers,
     the one with a descriptor and the one with the table;
     Advantage of the replaced one:
-    one field
-    fewer and no reused number to explain.
+    one field fewer and no reused number to explain.
     Ranking:
     taken > replaced,
     because a reader that has only the table can still find the row,
@@ -3481,8 +3233,7 @@ Each is an unapproved proposal,
 except where one of the two records has answered a point it states,
 and there this design follows the record and says so.
 
-- "Which triggers a lost last event waits for"
-  (`docs/planning-cli-git-zfs-lost-last-event-triggers-design`,
+- "Which triggers a lost last event waits for" (`docs/planning-cli-git-zfs-lost-last-event-triggers-design`,
   tip `95d3b2074e`,
   2026-11-22T21:43:49-05:00).
   One mechanism,
@@ -3568,14 +3319,11 @@ and there this design follows the record and says so.
   `docs/planning-cli-git-zfs-cancelled-or-interrupted-removal-and-cancel-command-design`):
   no dependency.
   Each mentions this item only as out of its own scope or not interacting with it,
-  and two of them cite this
-  document as the owner of "What re-applies private propagation after a replacement mount"
-  (`cli-git-zfs-origin-cleanup-record-design` line 2667 and
-  `cli-git-zfs-deferred-destroy-checks-design` line 2187).
+  and two of them cite this document as the owner of "What re-applies private propagation after a replacement mount"
+  (`cli-git-zfs-origin-cleanup-record-design` line 2667 and `cli-git-zfs-deferred-destroy-checks-design` line 2187).
   This design reads no record they place and writes none they read.
 - The add-time lock's design says it has no interaction with this item (its line 2155);
-  this design adds one check to
-  the add's shared preflight and nothing else,
+  this design adds one check to the add's shared preflight and nothing else,
   so the two can be reconciled by whoever writes the later one.
 
 ## What this design does not cover
@@ -3583,8 +3331,7 @@ and there this design follows the record and says so.
 - It does not measure anything.
   Every kernel,
   ZFS and systemd claim is a source reading,
-  and "Measurements owed" says
-  what would change each reading.
+  and "Measurements owed" says what would change each reading.
 - It does not design any trigger:
   the provider hook,
   the way a trigger asks the boot unit to act,
@@ -3593,21 +3340,18 @@ and there this design follows the record and says so.
   and this design cites it for each.
 - It does not design the checkout's boot mount protection,
   the immutable entry,
-  or the migration that creates the
-  checkout dataset and its container;
+  or the migration that creates the checkout dataset and its container;
   step 19 builds those and the proposal's sections decide them.
 - It does not design the unmount of a staged mount,
   the removal's holder scan or the forced arm.
-  It states what a
-  detached clone is (F10,
+  It states what a detached clone is (F10,
   F11) and leaves its repair to those designs.
 - It does not change the readiness record,
   the receipts or the sweep's receipt rule.
 - It proposes no timer,
   no daemon,
   no executable and no configuration key,
-  and no new unit except the propagation
-  service the project's trigger answer installs;
+  and no new unit except the propagation service the project's trigger answer installs;
   it proposes no timeout and no cap on a unit's resources,
   and its one shipped bound other than the record's file bound is V7's.
 
@@ -3662,8 +3406,7 @@ and there this design follows the record and says so.
   `doc/planning/cli-git-zfs-start-probe-design.md`,
   `package/git-policy/cli/SPEC.md`,
   the handler and protocol modules named in the facts,
-  and the start probe's mount
-  calls.
+  and the start probe's mount calls.
 - The siblings named under "Dependencies on sibling designs",
   read with `git show` at the tips given there.
 
@@ -3678,16 +3421,14 @@ with its committer time from `git log --format=%cI`:
 - `c59e84088d`,
   2026-11-22T17:29:28-05:00:
   what must be applied to the machine,
-  and what an unprivileged request to
-  the system manager answers.
+  and what an unprivileged request to the system manager answers.
 - `fecdc987b1`,
   2026-11-22T17:30:29-05:00:
   the record may carry an errno from any kernel call.
 - `8609098715`,
   2026-11-22T18:17:49-05:00:
   the gate review's findings,
-  the corrected
-  citations throughout,
+  the corrected citations throughout,
   the triggers survey,
   both mount numbers,
   the propagation set,
@@ -3857,8 +3598,7 @@ with its committer time from `git log --format=%cI`:
   2026-11-22T22:10:47-05:00:
   the last read's two mediums and four lows are fixed:
   V7's reason says the number is the writer's choice and what it leaves room for,
-  V2 and this list say `unread` is the word for the count of shared mounts beneath when the table was never
-  read,
+  V2 and this list say `unread` is the word for the count of shared mounts beneath when the table was never read,
   and `none` is every other field a refusal never reached,
   the scan section writes `beneath unread` with no path line,
   M10's wait is one deadline the guest round sizes,

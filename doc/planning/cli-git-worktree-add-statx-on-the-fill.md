@@ -10,8 +10,7 @@ and,
 for worktrees,
 "60s is fine for adding worktrees".
 
-The coordinator's reading of a `strace -f` of a real add on `0.6.1-alpha.8`
-left one large cost unexplained:
+The coordinator's reading of a `strace -f` of a real add on `0.6.1-alpha.8` left one large cost unexplained:
 about 750,000 `statx` calls while the add filled the new tree,
 on a btrfs volume on a SATA SSD that measured 99 percent busy.
 Two other costs of those adds were already gone on `main`
@@ -23,8 +22,7 @@ and of what the fix removed.
 ## The fixture
 
 `${HOME}/temp/agent/wt-add-statx/fixture.ts`,
-run at
-2026-11-10T17:35:12-05:00 over 545 s here:
+run at 2026-11-10T17:35:12-05:00 over 545 s here:
 one disposable btrfs subvolume holding a `git clone --shared` of this repository
 (23,082 tracked files,
 1,876 distinct directories over them),
@@ -48,22 +46,18 @@ and every add runs with a home and an `XDG_RUNTIME_DIR` of its own under the run
 with `GIT_CONFIG_NOSYSTEM` set and a global configuration that does not exist.
 The two binaries are `${HOME}/temp/agent/wt-add-statx/before/git`
 (this branch at `aa7f601c6d`,
-built at 2026-11-10T16:51:07-05:00)
-and `${HOME}/temp/agent/wt-add-statx/after/git`
+built at 2026-11-10T16:51:07-05:00) and `${HOME}/temp/agent/wt-add-statx/after/git`
 (the same branch with the fix,
 built at 2026-11-10T17:38:41-05:00).
 
 ## How the system calls were attributed
 
 `add.ts` runs one add,
-optionally under
-`strace --follow-forks --summary-only`
+optionally under `strace --follow-forks --summary-only`
 for the classes above one percent of the calls,
-and under
-`strace --follow-forks --decode-fds=path --trace %stat,%file`
+and under `strace --follow-forks --decode-fds=path --trace %stat,%file`
 for the per-program and per-tree counts.
-The wrapper reaches a file through a held directory handle by naming
-`/proc/self/fd/<n>/<name>`,
+The wrapper reaches a file through a held directory handle by naming `/proc/self/fd/<n>/<name>`,
 so `breakdown.ts` follows the descriptors each pid opened and closed
 and turns every name into the path it names.
 `attribute.ts` ties each pid to the program it executed,
@@ -71,8 +65,7 @@ which tells the wrapper's own work from the Git child it starts.
 `stacks-stream.py` reads a `strace -k` run of the debug build
 and counts,
 for every `statx`,
-the first frame of the wrapper that is not the
-standard library's,
+the first frame of the wrapper that is not the standard library's,
 which names the function that asked for it.
 
 ## What one add spends, before the fix
@@ -88,8 +81,7 @@ traced at 2026-11-10T17:08:40-05:00
   `getdents64` 9,849,
   `openat` 6,436,
   `pread64` 7,441 and `fsync` 9.
-- The classes above one percent of the trace's time are
-  `futex` 62.14 percent and `epoll_wait` 21.13 percent,
+- The classes above one percent of the trace's time are `futex` 62.14 percent and `epoll_wait` 21.13 percent,
   which is the multi-threaded runtime idle under the trace and not the add's work;
   then `statx` 8.62 percent (0.930 s),
   the snapshot `ioctl` 1.81 percent (one call,
@@ -122,13 +114,10 @@ traced at 2026-11-10T17:08:40-05:00
   `process::process_tree::descendants_of_read` 2,053,
   and 180 from `repo_read::repo_read_tree::walk`.
 
-The two walks that own them are
-`worktree::worktree_clean::check_tracked_by_content`
+The two walks that own them are `worktree::worktree_clean::check_tracked_by_content`
 through `worktree::worktree_clean_tree_walk::tree_refusal_beneath`,
 one `statx` per tracked file of the source,
-and
-`worktree::worktree_snapshot_index_step::install_index`
-through `worktree_clean_tree_walk::tree_fields_by_content`,
+and `worktree::worktree_snapshot_index_step::install_index` through `worktree_clean_tree_walk::tree_fields_by_content`,
 one `statx` per tracked file of the stage.
 Neither of those two is removable:
 each is the proof the rung is built on.
@@ -161,8 +150,7 @@ holds the root and the chain of directories a walk has opened,
 with the root's device read once,
 and opens only the components a path does not share with the one before.
 It refuses a link,
-a mount and a directory on another device exactly as
-`open_directory_beneath` does,
+a mount and a directory on another device exactly as `open_directory_beneath` does,
 because it makes the same calls for the components it does open.
 `worktree_clean_tree_walk.rs` walks through it in three places:
 `tree_refusal_beneath`,
@@ -237,12 +225,10 @@ and one read per stand-in candidate.
 
 The adds were timed by alternating the two binaries in the same fixture,
 one pair after another,
-between 2026-11-10T18:05:33-05:00 and
-2026-11-10T18:11:11-05:00,
+between 2026-11-10T18:05:33-05:00 and 2026-11-10T18:11:11-05:00,
 each run adding a worktree of its own name.
 The wall time is what the add returned in,
-and the second number is the
-`totalMs` the add's own record in
+and the second number is the `totalMs` the add's own record in
 `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl` states:
 
 - before,
@@ -272,8 +258,7 @@ so this host under its load cannot separate these two binaries by wall time:
 the before arm is faster in three of the five pairs and slower in the other two,
 and the processor time the add and its children used
 (851 to 2,418 ms before,
-850 to 2,236 ms after)
-moves less than the syscall counts do and still overlaps.
+850 to 2,236 ms after) moves less than the syscall counts do and still overlaps.
 The step record moves the same way:
 `checkSource` is 188 to 328 ms before and 158 to 395 ms after,
 and `walkSnapshot` 337 to 5,431 ms before and 293 to 352 ms after,
@@ -286,8 +271,7 @@ the `statx` these adds made took 0.930 s before and 0.753 s after,
 the `openat2` 0.154 s and 0.036 s,
 and the `close` 0.129 s and 0.038 s.
 The trace inflates each call,
-so this bounds the saving at about 0.2 to 0.4 s of an add that took
-1.5 to 88 s here,
+so this bounds the saving at about 0.2 to 0.4 s of an add that took 1.5 to 88 s here,
 and it does not settle what it is on a host that is not loaded.
 
 ## What keeps its old shape, and why
@@ -304,10 +288,8 @@ and it does not settle what it is on a host that is not loaded.
   because a subvolume is not a mount.
   What the chain removed is reading the same device again for components it still holds.
 - `fs_kind::is_stand_in`'s own lookup for every directory of the snapshot,
-  and the same question in
-  `worktree::worktree_snapshot_placeholders::is_stand_in`.
-- The `fsync` of the add's record (`record_binding` in
-  `worktree_copying/worktree_copy_stage_claim.rs`),
+  and the same question in `worktree::worktree_snapshot_placeholders::is_stand_in`.
+- The `fsync` of the add's record (`record_binding` in `worktree_copying/worktree_copy_stage_claim.rs`),
   which is what makes "a killed add leaves a record or nothing" true.
   It is also the step that moves most between runs:
   0.01 s to 1.9 s here,
@@ -315,8 +297,7 @@ and it does not settle what it is on a host that is not loaded.
 
 ## What a listing cannot answer
 
-The first attempt at the stand-in question also took its inode number from the
-`read_dir` listing,
+The first attempt at the stand-in question also took its inode number from the `read_dir` listing,
 with `DirEntry::ino()`.
 `worktree::worktree_snapshot::tests::btrfs_a_snapshot_removes_the_stand_ins_of_stages_and_keeps_the_one_no_worktree_names`
 refused it at 2026-11-10T17:27:41-05:00:
@@ -327,8 +308,7 @@ not its inode number:
 measured here at 2026-11-10T17:33:04-05:00,
 `os.scandir` names `79139` for a stand-in whose `lstat` says `2`,
 while a plain directory's two numbers agree (`257`).
-So a listing can say whether an entry is a directory and cannot say whether it
-is a stand-in,
+So a listing can say whether an entry is a directory and cannot say whether it is a stand-in,
 and only the second question changed back.
 
 ## The controls
@@ -347,8 +327,7 @@ The existing controls that hold the behaviour this page changes nothing about,
 run at 2026-11-10T17:52:41-05:00:
 
 - `Summary [106.688s] 231 tests run: 231 passed, 6062 skipped`,
-  which is every test whose name holds
-  `worktree_add`,
+  which is every test whose name holds `worktree_add`,
   `worktree_clean`,
   `worktree_trash`,
   `worktree_snapshot`,
@@ -360,14 +339,12 @@ run at 2026-11-10T17:52:41-05:00:
   at 2026-11-10T18:32:04-05:00 with `--test-threads 2`.
   The same group run without that limit at 2026-11-10T18:11:31-05:00,
   beside another session's full suite,
-  gave
-  `Summary [947.011s] 75 tests run: 67 passed (27 slow), 7 failed, 1 timed out, 849 skipped`,
+  gave `Summary [947.011s] 75 tests run: 67 passed (27 slow), 7 failed, 1 timed out, 849 skipped`,
   and `fault_trace::a_worktree_copy_killed_at_each_unlink_leaves_a_recoverable_repository`
   passed alone in 63.8 s at 2026-11-10T18:05:12-05:00.
   Seven tests whose every case is a kill and a recovery do not become wrong
   because the host is busy,
-  so the serial run is the verdict and the parallel one
-  is the contention `AGENTS.md` rule `SUF` describes.
+  so the serial run is the verdict and the parallel one is the contention `AGENTS.md` rule `SUF` describes.
 
 ## What was not measured
 
@@ -383,7 +360,6 @@ run at 2026-11-10T17:52:41-05:00:
 - The 750,000 `statx` the coordinator's trace counted on `0.6.1-alpha.8`.
   The counts here are 85,224 for one add on this branch,
   and the difference between the two releases is not attributed in this page.
-- How much the `/proc` scan inside `descendants_of_read` costs on a host with
-  more processes than this one:
+- How much the `/proc` scan inside `descendants_of_read` costs on a host with more processes than this one:
   2,053 `statx` here,
   in one add's trace.

@@ -39,8 +39,7 @@ Every `mise.no-env.toml` citation below keeps the text of its time and its line 
   `bareimports.ts`,
   `misecensus.ts`,
   `testcensus.ts`,
-  `targetcount.ts`)
-   in the session scratchpad;
+  `targetcount.ts`) in the session scratchpad;
    their outputs are quoted where used.
   Regex-based census numbers are marked as heuristics.
 
@@ -185,17 +184,14 @@ The details and the full candidate list are in "Yikes candidates".
 - libc:
    rules_js maps `os` and `cpu` to constraints
    (verified:
-  `pnpm.bzl:55-98`)
-   and has no libc handling
+  `pnpm.bzl:55-98`) and has no libc handling
    (verified:
-  `rg --ignore-case 'libc|musl' npm/private --glob '*.bzl'` matched only pnpm binary checksums in
-   `versions.bzl`),
+  `rg --ignore-case 'libc|musl' npm/private --glob '*.bzl'` matched only pnpm binary checksums in `versions.bzl`),
    so glibc and musl variants of native bindings both link on Linux.
   Unverified whether any binding misloads because of that.
 - Native pnpm 12 executables for `bazel run @pnpm` exist on `main`
    (verified:
-  `npm/private/pnpm_repository.bzl:27-31`)
-   but not at v3.4.1
+  `npm/private/pnpm_repository.bzl:27-31`) but not at v3.4.1
    (verified:
   `gh api ...pnpm_repository.bzl?ref=v3.4.1` shows no native branch).
   Only needed if Bazel runs pnpm.
@@ -354,8 +350,7 @@ The details and the full candidate list are in "Yikes candidates".
   `rg 'entry_point = "[^"]*\.m?ts"'` over the clone returned nothing).
 - TypeScript (tsgo):
    see Area 3.
-  Files reached through a `node_modules` search are classified as external library files
-   even after realpath
+  Files reached through a `node_modules` search are classified as external library files even after realpath
    (verified:
   `typescript-go internal/compiler/fileloader.go:880-902`,
   `filesparser.go:474-476` and `:539-541`),
@@ -406,8 +401,7 @@ The details and the full candidate list are in "Yikes candidates".
    `options.typeAware: true` and `options.typeCheck: true`
    (`package/config/oxlint/src/config-base.ts`),
    and the installed schema describes `typeCheck` as
-   "experimental type checking (includes TypeScript compiler diagnostics)"
-   (verified:
+   "experimental type checking (includes TypeScript compiler diagnostics)" (verified:
   `oxlint@1.81.0/configuration_schema.json:17058-17061`).
 
 ### How Bazel would do it
@@ -426,8 +420,7 @@ The details and the full candidate list are in "Yikes candidates".
 - Version source:
    `ts_version_from = "//:package.json"` reads the `devDependencies.typescript` string literally
    (verified:
-  `npm_repositories.bzl:15-26`)
-   and would read `"catalog:"`,
+  `npm_repositories.bzl:15-26`) and would read `"catalog:"`,
    failing the mirror lookup at `:44-49`.
   Use `ts_version = "7.0.2"` or the rules_js `resolved.json` form accepted at `:17-19`.
 - Per package:
@@ -449,8 +442,7 @@ The details and the full candidate list are in "Yikes candidates".
   - `--project` and `--rootDir` are always passed
      (verified:
     `ts_project.bzl:160-166`).
-  - `tsconfig` is a `ts_config` target whose `deps` include
-     `:node_modules/@monochromatic-dev/config-typescript`,
+  - `tsconfig` is a `ts_config` target whose `deps` include `:node_modules/@monochromatic-dev/config-typescript`,
      so `extends` resolves through a link.
 - Composite and build info:
    the `composite` attribute makes rules_ts expect a `.tsbuildinfo` and one `.d.ts` per source
@@ -473,8 +465,7 @@ The details and the full candidate list are in "Yikes candidates".
    see Yikes candidate 2;
    tsgo's realpath is native
    (verified:
-  `typescript-go internal/vfs/osvfs/os.go:154-173`)
-   and used by module resolution
+  `typescript-go internal/vfs/osvfs/os.go:154-173`) and used by module resolution
    (verified:
   `internal/module/resolver.go:1881-1886`).
 
@@ -489,8 +480,7 @@ The details and the full candidate list are in "Yikes candidates".
    staleness logic in `dispatch_workspace_node`,
   `:357`).
 - Root `oxlint.config.ts` spreads `@monochromatic-dev/config-oxlint`,
-   whose default export is built `dist/final/node/index.mjs`
-   pointing `jsPlugins` at five co-located sidecar bundles
+   whose default export is built `dist/final/node/index.mjs` pointing `jsPlugins` at five co-located sidecar bundles
    (`package/config/oxlint/src/index.node.ts`,
   `rolldown.node.config.ts`).
 - `config-base.ts`:
@@ -593,8 +583,7 @@ The details and the full candidate list are in "Yikes candidates".
    `js_binary` for `oxlint` with `chdir` to the package's bin directory,
    env `OXLINT_TSGOLINT_PATH` pointing at the tsgolint binary
    (verified that oxlint 1.81.0 reads it:
-   `strings` over `@oxlint/binding-linux-x64-gnu/*.node` shows
-   "Failed to find tsgolint executable:
+   `strings` over `@oxlint/binding-linux-x64-gnu/*.node` shows "Failed to find tsgolint executable:
   OXLINT_TSGOLINT_PATH points to"),
    `--format json` once,
    human output rendered from JSON to avoid the double run.
@@ -820,8 +809,7 @@ or a per-package runner (109 targets).
 
 - `format_multirun` offers one tool per language attribute
    (verified:
-  `format/private/formatter_binary.bzl:5-38`)
-   and allows `<lang>_fix_args` and `<lang>_check_args`
+  `format/private/formatter_binary.bzl:5-38`) and allows `<lang>_fix_args` and `<lang>_check_args`
    (verified:
   `format/defs.bzl:25-40`,
   `:236-245`).
@@ -884,8 +872,7 @@ or a per-package runner (109 targets).
 - Unverified:
    whether Bazel convenience symlinks (`bazel-bin`,
   `bazel-out`,
-  `bazel-<workspace>`)
-   are walked by root-level oxlint,
+  `bazel-<workspace>`) are walked by root-level oxlint,
   dprint,
   or file watchers;
    a `--symlink_prefix` under an ignored directory avoids the question.

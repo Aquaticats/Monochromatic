@@ -13,8 +13,7 @@ not an accepted design.
 Written 2026-09-01 for the
 [post-redesign direction decision](../decision/translation-repair-post-redesign-direction.md)
 before the owner instructed a full reading of the failed redesign candidates.
-The reading's conclusions are in
-[`translation-repair-redesign-insights.md`](translation-repair-redesign-insights.md):
+The reading's conclusions are in [`translation-repair-redesign-insights.md`](translation-repair-redesign-insights.md):
 this plan covers the loop-bound half of the remediation,
 and the owner decides whether the review verdict-form change joins it before implementation.
 
@@ -93,8 +92,7 @@ unclaimed blocks recorded as findings.
 
 Keys are per-candidate latest placement tasks.
 Exhaustion terminal:
-unresolved passages stay unfilled and flow to the existing
-`UnfilledPageError` terminal,
+unresolved passages stay unfilled and flow to the existing `UnfilledPageError` terminal,
 which remains a bounded model-output failure,
 because no admissible candidate for required content was ever produced.
 
@@ -216,8 +214,7 @@ sizes from `git cat-file -s`:
 - `Carena0442` from corpus pull request 386,
   head `a80634a674f94861ea3b7056fba054ca9eab1a2c`,
   still open at 2026-09-01,
-  run through the surviving minimal fixture at
-  `~/temp/agent/pr386-mock-home-20260829/one-among-us/data`.
+  run through the surviving minimal fixture at `~/temp/agent/pr386-mock-home-20260829/one-among-us/data`.
 
 `RUN_CORPUS_PIN` in `src/corpus-run/run-config.ts` hardcodes clone dir and commit,
 so the Carena arm needs an environment override for both,

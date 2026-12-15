@@ -80,8 +80,7 @@ No raw score or margin is converted to a probability.
 
 ## Execution boundary
 
-The private experiment is
-`~/temp/agent/voyage-concrete-hypotheses-2026-09-28`.
+The private experiment is `~/temp/agent/voyage-concrete-hypotheses-2026-09-28`.
 Exact strings,
 bodies,
 references,
@@ -89,8 +88,7 @@ code,
 controls,
 and verifier were frozen before dispatch.
 Source `51bd56c` and input/control checkpoint `da3c181` retain the protocol.
-The 137-file manifest SHA-256 is
-`c6940e471d710546e33beef1260028687cc92c62f92be1c8cda7965b5b00203b`.
+The 137-file manifest SHA-256 is `c6940e471d710546e33beef1260028687cc92c62f92be1c8cda7965b5b00203b`.
 `proc_e633` passed single-field change isolation,
 full-policy/source preservation,
 reference exclusion,

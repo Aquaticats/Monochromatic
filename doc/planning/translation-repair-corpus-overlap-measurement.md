@@ -221,5 +221,4 @@ then checked by `verify-published`,
 rendering audit and damage probe.
 Every defect is traced to artifact slice,
 lane and ballots before it is filed.
-The durable reading record remains
-`doc/audit/translation-repair-output-reading-20260826.md`.
+The durable reading record remains `doc/audit/translation-repair-output-reading-20260826.md`.

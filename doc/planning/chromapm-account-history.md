@@ -37,8 +37,7 @@ implementation plan for the machine-global slice of
 requested by the maintainer 2026-10-28
 (`Migrate my global toolchain management off mise to mpm.run too`).
 Read that decision and
-[`doc/planning/previous-tool-manager-toolchain-migration.md`](previous-tool-manager-toolchain-migration.md)
-first;
+[`doc/planning/previous-tool-manager-toolchain-migration.md`](previous-tool-manager-toolchain-migration.md) first;
 this file carries only what the global scope adds or changes.
 
 ## What moves and what stays
@@ -73,8 +72,7 @@ carried into `toolchain.lock.json` at seeding time.
 
 - Plan,
  lock,
- and mpm manifests live machine-locally in
- `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
+ and mpm manifests live machine-locally in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
  Nothing personal is committed to the repository;
  the repository owns the tooling
  (providers,
@@ -91,8 +89,7 @@ carried into `toolchain.lock.json` at seeding time.
 ## Paths
 
 - Config stack (declarations and generated records):
- `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`
- holding `plan.tools.ts`,
+ `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/` holding `plan.tools.ts`,
  `plan.artifacts.ts`
  (renamed `plan.tools.data.ts` and `plan.artifacts.data.ts` on 2026-10-29,
  matching the `**/*.data.ts` data-module lint exemption;
@@ -101,8 +98,7 @@ carried into `toolchain.lock.json` at seeding time.
  `mpm.packages.toml`,
  and `mpm.managers.toml`.
 - Install root (payloads):
- `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global/`
- with `<id>/<version>/` install trees,
+ `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global/` with `<id>/<version>/` install trees,
  `bin/` as the `bin` CLI download directory
  (the repository scope's `toolchainBinDir` role),
  and `exposure/` as the exposure farm.
@@ -117,9 +113,7 @@ carried into `toolchain.lock.json` at seeding time.
  replacing the Mise `postinstall` that linked `git` there
  (`doc/planning/cli-git-global-install.md`).
 
-The path algebra in
-`package/file-enforcer/core/src/toolchain/paths.ts`
-gains a global variant
+The path algebra in `package/file-enforcer/core/src/toolchain/paths.ts` gains a global variant
 (`globalToolchainPaths`),
 built from `HOME`/`XDG_CONFIG_HOME`/`XDG_DATA_HOME`
 and reusable by every entry point with `--global`.
@@ -140,19 +134,16 @@ and reusable by every entry point with `--global`.
  `{track: 'latest'}` for the floating entries,
  `{pinned: '1.3.14'}` for `bun`,
  `{pinned: '0.1.32-aquaticat.0319832'}` for `npm:typeslayer`,
- `{pinned: 'ref:85e3eb76819762cdcaa732fa87533ff896546bac'}` for
- `cargo:https://github.com/slint-ui/slint`,
+ `{pinned: 'ref:85e3eb76819762cdcaa732fa87533ff896546bac'}` for `cargo:https://github.com/slint-ui/slint`,
  `{channel: 'next'}` for `npm:@deepseek-ai/dsh`,
  `{channel: 'stable'}` for `rust`.
  Commented-out declarations in the old config
  (`cargo:xremap`,
  `github:BtbN/FFmpeg-Builds`,
- `crush`)
- carry over as comments.
+ `crush`) carry over as comments.
 - Seeding writes each lock row at the version the old install recorded,
  then `toolchain:update:global --check` reports upstream drift without writing
- (the same "floating requests with committed resolutions" semantics the
- repository scope keeps).
+ (the same "floating requests with committed resolutions" semantics the repository scope keeps).
 
 ## Routing table
 
@@ -211,27 +202,23 @@ Family mapping (routes and precedents from the repository lock):
  `cargo:monochromatic-git-policy-cli`
  (postinstall link `git` into `$HOME/.local/bin`).
 - `cargo-git` (new route):
- `cargo:https://github.com/slint-ui/slint`
- at the pinned ref,
+ `cargo:https://github.com/slint-ui/slint` at the pinned ref,
  building the `slint-lsp` package
  (probe-verified against the Mise install's `bin/` listing).
 - `mpm-pnpm`:
  the 17 `npm:` entries
- (`npm:@opencode/cli`'s `allow_builds` becomes a pnpm build-script
- allowance,
+ (`npm:@opencode/cli`'s `allow_builds` becomes a pnpm build-script allowance,
  probe-verified before cutover).
 - `mpm-uvx`:
  `pipx:huggingface_hub`,
  `pipx:serena-agent`
- (the old `[settings.pipx] uvx = true` already routed them through
- `uv tool install`).
+ (the old `[settings.pipx] uvx = true` already routed them through `uv tool install`).
 - `go-install` (new route):
  `go:github.com/charmbracelet/crush`
  (`go install <pkg>@v<version>` into a scoped `GOBIN`,
  preserving the declaration's build-from-source semantics).
 - `rustup-toolchain`:
- `rust`
- at the `stable` channel
+ `rust` at the `stable` channel
  (resolves `1.98.1`,
  the version the old install recorded;
  `rustup` itself is the `rustup` entry in the `archive` family,
@@ -239,8 +226,7 @@ Family mapping (routes and precedents from the repository lock):
 - Bootstrap entries:
  `bin`
  (standalone binary,
- the repository scope's `0.29.4` pin)
- and `mpm`
+ the repository scope's `0.29.4` pin) and `mpm`
  (PyPI wheel `8.2.0`),
  both idempotent probes first.
 
@@ -262,14 +248,11 @@ each replacing something the old config expressed in Mise option syntax:
 - Resolver-side asset selection:
  `options.assetPattern`
  (llamacpp-rocm's `asset_pattern`,
- openinterpreter's `matching`)
- filters release assets when the lock row is resolved.
+ openinterpreter's `matching`) filters release assets when the lock row is resolved.
 - `options.allowBuilds`:
- the `mpm-pnpm` provider passes the pnpm build-script allowance for
- `@opencode/cli`.
+ the `mpm-pnpm` provider passes the pnpm build-script allowance for `@opencode/cli`.
 - `PostinstallLink.link.linkDir` accepts an absolute directory
- (the `$HOME/.local/bin` link)
- as well as the worktree-relative spelling.
+ (the `$HOME/.local/bin` link) as well as the worktree-relative spelling.
 
 Exposure names must be unique across one plan;
 the global plan declares `rustup` only on the `rustup` entry.
@@ -337,10 +320,8 @@ with the Mise installs left in place as rollback:
  (`cargo:fd-find`,
  `cargo:coreutils`,
  `cargo:monochromatic-git-policy-cli`,
- `npm:typescript-language-server`)
- the seeds agree today,
- but a later update of one scope alone moves the shared copy and the other
- scope's `toolchain:status` reports drift.
+ `npm:typescript-language-server`) the seeds agree today,
+ but a later update of one scope alone moves the shared copy and the other scope's `toolchain:status` reports drift.
  Rule:
  run both updates together,
  and let status report any drift
@@ -348,15 +329,12 @@ with the Mise installs left in place as rollback:
  not papered over).
 - The `git` wrapper links from both scopes
  (`.cache/cli-git-bin/git` repository-wide,
- `$HOME/.local/bin/git` global)
- point at the same `~/.cargo/bin/cli-git-native`
+ `$HOME/.local/bin/git` global) point at the same `~/.cargo/bin/cli-git-native`
  and therefore move together.
 - `rustup` home is shared;
  the repository scope's `nightly-2026-11-09`
  (the version `toolchain.lock.json` pins,
- and every `toolchain:update` moves it)
- and the global scope's `stable`
- toolchain coexist,
+ and every `toolchain:update` moves it) and the global scope's `stable` toolchain coexist,
  exactly as the old Mise `rust` entry did beside the repository pin.
 
 ## Verification
@@ -388,12 +366,10 @@ with the Mise installs left in place as rollback:
  (the tool acquisition parity gate).
 - The lock is machine-local,
  so it has no git history;
- the review surface is the `toolchain:update:global` output plus the file
- diff the maintainer reads in place.
+ the review surface is the `toolchain:update:global` output plus the file diff the maintainer reads in place.
 - Manager-native singletons can flip between scopes
  (the interplay rule under `Interplay with the repository scope`).
-- `mpm installed` sees `bin`-sourced tools only through the `bin` manager
- reading `bin`'s configuration,
+- `mpm installed` sees `bin`-sourced tools only through the `bin` manager reading `bin`'s configuration,
  so inventory runs carry the scope's `BIN_CONFIG`
  (the sync does;
  `toolchain:status:global` reports the true state regardless).
@@ -424,17 +400,14 @@ What the implementation needed beyond the shapes above.
  2026-10-28).
  The directory was restored from `.bin.old`,
  the archive route gunzips to the declared name,
- and `installBinSourced` now fails loudly when an install replaces the bin
- directory.
+ and `installBinSourced` now fails loudly when an install replaces the bin directory.
 - `uv tool install` passes `--force`,
  so tools whose executables survive from a retired Mise install
- (`~/.local/bin`)
- converge instead of failing
+ (`~/.local/bin`) converge instead of failing
  (the `pipx:huggingface_hub` case).
 - The `mpm-uvx` status probe matches names across registry spelling
  (`huggingface-hub` versus `huggingface_hub`).
-- Sync probes no longer crash the run when their own staging prerequisite is
- missing;
+- Sync probes no longer crash the run when their own staging prerequisite is missing;
  the install converges instead.
 - `bin`'s install database moved per scope
  (`<toolchainRoot>/bin.config.json` through `BIN_CONFIG`),
@@ -454,13 +427,10 @@ What the implementation needed beyond the shapes above.
  `59 of 59` in sync with the global lock,
  every declared tool resolving through the farm,
  `mise self-update` clean,
- and the `linked-worktree-only` guard still rejecting in main worktrees
- through the repointed `~/.local/bin/git`.
+ and the `linked-worktree-only` guard still rejecting in main worktrees through the repointed `~/.local/bin/git`.
  The seeding-time `npm:typeslayer` pin
- (`0.1.32-aquaticat.0319832`)
- was dropped from the plan at the maintainer's decision
+ (`0.1.32-aquaticat.0319832`) was dropped from the plan at the maintainer's decision
  ("Remove it entirely"),
  after probes showed the public registry no longer carries that build
  (`npm view typeslayer versions` lists 33 versions and none of them);
- its retired Mise install stays under the standing
- "leave the old installs" decision.
+ its retired Mise install stays under the standing "leave the old installs" decision.

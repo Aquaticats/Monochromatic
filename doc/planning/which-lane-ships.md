@@ -83,8 +83,7 @@ with the incumbent entered as one of them,
 and records who won.
 
 The same stage could be handed the repair lane's text as one more candidate.
-That turns `both-differ` from an unanswerable question into the question that stage
-already answers,
+That turns `both-differ` from an unanswerable question into the question that stage already answers,
 and it needs no new judging concept,
 roster or prompt shape.
 
@@ -96,8 +95,7 @@ and not measured here,
 because the shape has to be agreed before it is priced.
 
 WHAT WOULD HAVE TO BE CHECKED FIRST,
-since `#84` measured this judge on
-preserve-or-replace and not on choose-between-two-rewrites:
+since `#84` measured this judge on preserve-or-replace and not on choose-between-two-rewrites:
 whether it can rank two candidate rewrites at all,
 or whether it only recognises an incumbent worth keeping.
 That is a measurable question and it gates the whole option.
@@ -106,8 +104,7 @@ That is a measurable question and it gates the whole option.
 
 Choosing a lane by damage counts.
 The measurement in `The damage instruments cannot separate the lanes` shows those counts cannot carry the decision,
-and a rule built on three events would be overfitting to noise
-rather than to this corpus.
+and a rule built on three events would be overfitting to noise rather than to this corpus.
 
 ## A lane discriminator that looked decisive and was not
 
@@ -116,16 +113,14 @@ refuted the same hour,
 recorded so it is not retried naively.
 
 THE IDEA:
-a rare-word test cannot tell the translate lane's legitimate re-wording from
-deletion,
+a rare-word test cannot tell the translate lane's legitimate re-wording from deletion,
 but NAMES AND NUMBERS survive any faithful translation.
 A lane that drops a person,
 a place or a figure is damaging the page in either lane,
 so counting those should make the two comparable.
 
 THE PROXY:
-a token capitalised in the archive whose lowercase form never appears
-lowercase there,
+a token capitalised in the archive whose lowercase form never appears lowercase there,
 plus any token containing a digit.
 Sentence-initial common words were supposed to be excluded
 because they appear lowercase elsewhere in the document.
@@ -138,8 +133,7 @@ POOLED translate   kept 303 / 389   77.9%
 ```
 
 READING WHAT IT COUNTED KILLED IT.
-The supposedly lost names are dominated by ordinary words that happen to appear only
-capitalised in a short document,
+The supposedly lost names are dominated by ordinary words that happen to appear only capitalised in a short document,
 at sentence starts,
 in headings and in list items,
 together with list markers counted as numbers.
@@ -148,15 +142,13 @@ Genuine names are a small minority of the total.
 AND THE FAILURE IS BIASED,
 which is what makes it dangerous rather than merely noisy.
 The repair lane EDITS the incumbent,
-so it keeps the archive's sentence openings and
-scores well on those false positives by construction.
+so it keeps the archive's sentence openings and scores well on those false positives by construction.
 The translate lane writes fresh prose and starts sentences differently,
 so it loses them without losing any content at all.
 The measurement therefore rewards the repair lane for a property that is not quality.
 
 WHAT A REAL VERSION NEEDS:
-an actual named-entity list rather than a capitalisation
-heuristic,
+an actual named-entity list rather than a capitalisation heuristic,
 or the corpus's own structured fields,
 which carry names directly.
 Until then `#130` stands where it did:
@@ -178,8 +170,7 @@ It also restored 粘人 and 可能是因为我吧,
 both absent from the archive,
 un-softened 逼着 from "ask others" back to "force you",
 and corrected 熟人 from "friends" to "acquaintances",
-which had reversed who she
-was willing to trouble.
+which had reversed who she was willing to trouble.
 
 THE TRANSLATE LANE PRESERVED EVERY ONE OF THEM.
 On this entry it changed exactly one slice,
@@ -190,22 +181,17 @@ WHY THIS MATTERS FOR THE DECISION.
 The reasoning that makes the translate lane look like the safe default is that
 it owes the archive nothing and so cannot inherit its mistakes.
 On this entry the opposite happened:
-the lane that owes the archive nothing kept an archive sentence that
-misdescribes a dead person,
-and the lane that edits the archive is the one that read the Chinese closely
-enough to catch it.
+the lane that owes the archive nothing kept an archive sentence that misdescribes a dead person,
+and the lane that edits the archive is the one that read the Chinese closely enough to catch it.
 
 WHAT IT DOES NOT SETTLE.
 One entry is not a corpus.
-The `saurikissa` reading in the same document shows the repair lane losing
-register,
+The `saurikissa` reading in the same document shows the repair lane losing register,
 which is a real cost on a memorial page.
 Both readings together say the lanes fail differently rather than one dominating,
-which is what makes a per-slice contest the right shape and a whole-document
-lane choice the wrong one.
+which is what makes a per-slice contest the right shape and a whole-document lane choice the wrong one.
 That was already the recommendation here;
-it now rests on read passages rather than on telemetry that could not separate
-the lanes.
+it now rests on read passages rather than on telemetry that could not separate the lanes.
 
 ## Eight entries read complete: the lanes fail in opposite directions
 
@@ -217,22 +203,18 @@ three tied.
 
 THE COUNTS ARE NOT THE FINDING.
 They are one reader's judgement and several calls are close.
-The finding is that the two lanes fail in ways that do not trade off against
-each other:
+The finding is that the two lanes fail in ways that do not trade off against each other:
 
 -   THE REPAIR LANE FAILS BY INHERITANCE.
     It edits the archive,
     so an invention no critic flagged ships untouched.
     Two entire fabricated sentences shipped this way in six entries,
-    including
-    an invented characterisation of what a dead person did with her community.
+    including an invented characterisation of what a dead person did with her community.
 
 -   THE TRANSLATE LANE FAILS BY DISCARD.
     It owes the archive nothing,
-    so accurate detail the archive knew and the
-    source does not carry is lost,
-    and on a page whose content lives in
-    pictures it has nothing to translate and cannot improve the English at all.
+    so accurate detail the archive knew and the source does not carry is lost,
+    and on a page whose content lives in pictures it has nothing to translate and cannot improve the English at all.
 
 WHY THIS MATTERS FOR THE DECISION.
 A rule preferring one lane,
@@ -241,25 +223,19 @@ is choosing
 which of the two failures to accept everywhere.
 That explains the record in `Eight entries read complete: the lanes fail in opposite directions`
 better than anything already written here:
-every automatic discriminator was indefensible because the discriminating fact
-is not a property of the slice at all.
+every automatic discriminator was indefensible because the discriminating fact is not a property of the slice at all.
 It is a question about the archive's text:
 does this passage contain English the source does not support?
 
 Where the answer is yes,
 the translate lane is right.
 Where the archive carries accurate detail beyond the source,
-or the source is
-not in the document text at all,
+or the source is not in the document text at all,
 the repair lane is.
 Both are per-slice judgements about evidence,
-which is exactly what the panel
-already does.
+which is exactly what the panel already does.
 
-THE RECOMMENDATION IN `## The option that fits what already exists` therefore
-stands,
-and now rests on read passages rather than on telemetry that could not
-separate the lanes.
+THE RECOMMENDATION IN `## The option that fits what already exists` therefore stands,
+and now rests on read passages rather than on telemetry that could not separate the lanes.
 It was the recommendation before this reading;
-the reading is why it is the
-right one rather than merely the available one.
+the reading is why it is the right one rather than merely the available one.

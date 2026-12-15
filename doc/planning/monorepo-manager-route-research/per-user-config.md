@@ -61,8 +61,7 @@ These come from the design and decision records and close the choices they touch
    `doc/decision/monorepo-manager-cache-key-hash.md`).
 - Rules that write outside the repository live in a per-user `meow` configuration
    (Verified:
-   "Answers on 2026-09-17" in
-   `doc/planning/monorepo-manager-from-scratch-design.md:1221-1248`).
+   "Answers on 2026-09-17" in `doc/planning/monorepo-manager-from-scratch-design.md:1221-1248`).
   A per-user configuration therefore exists;
    refusing to have one is closed,
    and is recorded under `Options designed` as a rejected design rather than ranked.
@@ -73,8 +72,7 @@ These come from the design and decision records and close the choices they touch
 All measurements are from the development machine on 2026-09-17.
 
 - `XDG_CONFIG_HOME` is not set.
-  `XDG_CONFIG_DIRS` is
-   `/home/user/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
+  `XDG_CONFIG_DIRS` is `/home/user/.config/kdedefaults:/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg`,
    `XDG_RUNTIME_DIR` is `/run/user/1000`,
    and `HOME` is `/home/user`
    (Verified:
@@ -120,17 +118,13 @@ All measurements are from the development machine on 2026-09-17.
 
 ### What the repository writes outside itself today
 
-- The only home-directory use in the whole file-enforcer implementation is the JetBrains
-   options-directory lookup
+- The only home-directory use in the whole file-enforcer implementation is the JetBrains options-directory lookup
    (Verified:
    an `rg` for `homedir()`,
    `os.homedir`,
-   and `process.env.HOME`
-   over `file-enforcer.config.ts` and `package/file-enforcer/core/src/`
-   returns exactly one hit,
+   and `process.env.HOME` over `file-enforcer.config.ts` and `package/file-enforcer/core/src/` returns exactly one hit,
    `package/file-enforcer/core/src/jetbrains/options-dir.ts:336`).
-- That lookup is
-   `process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config')`,
+- That lookup is `process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config')`,
    then `JetBrains`
    (Verified:
    `package/file-enforcer/core/src/jetbrains/options-dir.ts:332-340`).
@@ -149,8 +143,7 @@ All measurements are from the development machine on 2026-09-17.
    and `$HOME/.cache` is the fallback.
   Its error type deliberately renders no environment values
    (Verified:
-   the `Display` implementation is commented
-   "Renders static root-resolution errors without environment values").
+   the `Display` implementation is commented "Renders static root-resolution errors without environment values").
 - The repository owns no XDG directory crate:
    no `dirs`,
    `dirs-next`,
@@ -208,18 +201,15 @@ Each entry is either a live run against the installed binary or a quoted primary
 ### Discovery
 
 - OpenTofu 1.12.6.
-  The documentation says the CLI configuration file
-   "configures per-user settings for CLI behaviors,
+  The documentation says the CLI configuration file "configures per-user settings for CLI behaviors,
    which apply across all OpenTofu working directories.
    This is separate from your infrastructure configuration",
    that it must be `.tofurc` in the home directory
    "or be named `tofurc` and placed in a valid XDG Base Directory config directory
    such as `$XDG_CONFIG_HOME/opentofu`",
    and that "The configuration file uses the same HCL syntax as `.tf` and `.tofu` files,
-   but with different attributes and blocks"
-   (Verified:
-   fetched
-   `https://raw.githubusercontent.com/opentofu/opentofu/main/website/docs/cli/config/config-file.mdx`).
+   but with different attributes and blocks" (Verified:
+   fetched `https://raw.githubusercontent.com/opentofu/opentofu/main/website/docs/cli/config/config-file.mdx`).
   The implementation reaches the XDG path only when `XDG_CONFIG_HOME` is non-empty
    and neither home dotfile exists
    (Verified:
@@ -240,9 +230,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   The source comments the override rationale:
    "we interpret the environment variable being set as an intention to ignore the default set of CLI config
    files because we're doing something special,
-   like running OpenTofu in automation with a
-   locally-customized configuration"
-   (Verified:
+   like running OpenTofu in automation with a locally-customized configuration" (Verified:
    fetched `internal/command/cliconfig/cliconfig.go:166-181`).
 - dprint 0.57.4.
   The per-user directory comes from `DPRINT_CONFIG_DIR` if set and non-empty,
@@ -269,23 +257,20 @@ Each entry is either a live run against the installed binary or a quoted primary
    "Hierarchical structure").
 - Bazel.
   "The system RC file ... `/etc/bazel.bazelrc`",
-   "The workspace RC file ... `.bazelrc` in your workspace
-   directory",
+   "The workspace RC file ... `.bazelrc` in your workspace directory",
    "The home RC file ... `$HOME/.bazelrc`",
    the `BAZELRC` environment variable,
    and `--bazelrc=file`,
    where "`/dev/null` indicates that all further `--bazelrc`s will be ignored,
    which is useful to disable the search for a user rc file,
-   such as in release builds"
-   (Verified:
+   such as in release builds" (Verified:
    fetched `https://bazel.build/run/bazelrc`).
 - ripgrep 15.2.0.
   Configuration comes only from `RIPGREP_CONFIG_PATH`,
    and `--no-config` disables it,
    with the help text adding
    "If ripgrep ever grows a feature to automatically read configuration files in pre-defined locations,
-   then this flag will also disable that behavior as well"
-   (Verified:
+   then this flag will also disable that behavior as well" (Verified:
    `rg --help`).
 - `gh` and starship on this machine use `$HOME/.config` with `XDG_CONFIG_HOME` unset:
    `/home/user/.config/gh/config.yml` exists at mode `0600` inside a `0710` directory,
@@ -295,16 +280,14 @@ Each entry is either a live run against the installed binary or a quoted primary
 - The XDG Base Directory Specification,
    version 0.8,
    08 May 2021,
-   states that
-   "All paths set in these environment variables must be absolute.
+   states that "All paths set in these environment variables must be absolute.
    If an implementation encounters a relative path in any of these variables it should consider the path
    invalid and ignore it",
    that `$XDG_CONFIG_HOME` defaults to `$HOME/.config` when "either not set or empty",
    that `$XDG_CONFIG_DIRS` defaults to `/etc/xdg`,
    that `$XDG_CONFIG_HOME` "is considered more important than any of the base directories defined by
    `$XDG_CONFIG_DIRS`",
-   and that a missing destination directory should be created "with permission 0700"
-   (Verified:
+   and that a missing destination directory should be created "with permission 0700" (Verified:
    fetched `https://specifications.freedesktop.org/basedir-spec/latest/`).
 
 ### Precedence and merging
@@ -318,8 +301,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and says "The files are read in the order given above,
    with last value found taking precedence over values read earlier",
    and that "When the XDG_CONFIG_HOME environment variable is not set or empty,
-   $HOME/.config/ is used as $XDG_CONFIG_HOME"
-   (Verified:
+   $HOME/.config/ is used as $XDG_CONFIG_HOME" (Verified:
    `man git-config`,
    `FILES`).
   The repository file therefore wins over the per-user file.
@@ -328,13 +310,11 @@ Each entry is either a live run against the installed binary or a quoted primary
    the values will get merged together.
    Numbers,
    strings,
-   and booleans will use the value in the deeper config directory taking precedence over
-   ancestor directories,
+   and booleans will use the value in the deeper config directory taking precedence over ancestor directories,
    where the home directory is the lowest priority.
    Arrays will be joined together with higher precedence items being placed later in the merged array",
    and "Configuration values specified this way take precedence over environment variables,
-   which take precedence over configuration files"
-   (Verified:
+   which take precedence over configuration files" (Verified:
    fetched Cargo configuration reference).
 - npm.
   Project `.npmrc`,
@@ -357,14 +337,12 @@ Each entry is either a live run against the installed binary or a quoted primary
   So mise's per-user configuration can add tasks that run in every repository the user visits.
 - Bazel reverses the direction:
    the home rc file is interpreted after the workspace rc file,
-   and "options in later files can override a value from an earlier file if a conflict arises"
-   (Verified:
+   and "options in later files can override a value from an earlier file if a conflict arises" (Verified:
    fetched `https://bazel.build/run/bazelrc`).
 - Turborepo reverses it too.
   Its sources,
    listed highest priority first,
-   are
-   `Cli`,
+   are `Cli`,
    `Environment`,
    `OverrideEnvironment`,
    `LocalConfig`,
@@ -381,8 +359,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and "Security-sensitive fields (`headers`,
    `use_remote_cache_token`) are coupled to `endpoint`:
    once an endpoint is set by a source,
-   credentials from lower-priority sources are discarded"
-   (Verified:
+   credentials from lower-priority sources are discarded" (Verified:
    same file,
    lines 1 to 18).
 - OpenTofu's own merge is per-field and hand-written,
@@ -394,20 +371,16 @@ Each entry is either a live run against the installed binary or a quoted primary
    once either configuration sets it,
    there is no way to override it back to off again",
    and a map merge carries "We just clobber an entry from the other file right now.
-   Will improve on this later"
-   (Verified:
+   Will improve on this later" (Verified:
    fetched `internal/command/cliconfig/cliconfig.go:150-158`,
    `:417-468`).
 - EditorConfig is the one measured precedent where the repository can cut off outer configuration.
   `root` is "Set to `true` to tell the core not to check any higher directory for EditorConfig settings",
-   and otherwise "pairs in closer files take precedence"
-   (Verified:
+   and otherwise "pairs in closer files take precedence" (Verified:
    fetched `https://spec.editorconfig.org/`).
 - ESLint removed its per-user configuration on purpose.
   The RFC's summary is "This RFC deprecates the personal config that is `.eslintrc` files on home directory",
-   and the deprecation message directs users to
-   "config files for each project or '--config' option"
-   (Verified:
+   and the deprecation message directs users to "config files for each project or '--config' option" (Verified:
    fetched `https://github.com/eslint/rfcs/blob/main/designs/2019-deprecating-personal-config/README.md`
    and the search result quoting the runtime warning).
   Unverified:
@@ -426,25 +399,20 @@ Each entry is either a live run against the installed binary or a quoted primary
    and a per-user `direnv.toml` at `$XDG_CONFIG_HOME/direnv/direnv.toml` may carry a `[whitelist]`
    whose `prefix` entries mean
    "If any of the strings in this list are a prefix of an .envrc file's absolute path,
-   that file will be implicitly allowed"
-   (Verified:
+   that file will be implicitly allowed" (Verified:
    fetched `https://direnv.net/man/direnv.1.html` and `https://direnv.net/man/direnv.toml.1.html`).
 - git splits scopes by trust.
   "Protected configuration refers to the system,
    global,
    and command scopes.
    For security reasons,
-   certain options are only respected when they are specified in protected
-   configuration,
+   certain options are only respected when they are specified in protected configuration,
    and ignored otherwise",
-   with the rationale
-   "Git treats these scopes as if they are controlled by the user or a trusted administrator".
+   with the rationale "Git treats these scopes as if they are controlled by the user or a trusted administrator".
   `safe.directory`,
    `safe.bareRepository`,
-   and `uploadpack.packObjectsHook` each carry
-   "This prevents untrusted repositories from tampering with this value"
-   or "This is a safety measure against fetching from untrusted repositories"
-   (Verified:
+   and `uploadpack.packObjectsHook` each carry "This prevents untrusted repositories from tampering with this value"
+   or "This is a safety measure against fetching from untrusted repositories" (Verified:
    `man git-config`,
    `SCOPES` and the option entries).
 - VS Code does the same at setting granularity:
@@ -464,8 +432,7 @@ Each entry is either a live run against the installed binary or a quoted primary
    and extensions",
    trust is keyed to a folder,
    a parent folder can be trusted for all its subfolders,
-   and policy settings "always override other setting values"
-   (Verified:
+   and policy settings "always override other setting values" (Verified:
    fetched `https://code.visualstudio.com/docs/configure/settings`
    and `https://code.visualstudio.com/docs/editing/workspaces/workspace-trust`).
 - mise implements the same split,
@@ -473,8 +440,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   A repository-local config may set ordinary settings:
    `jobs = 7` written into a project's `mise.toml` is reported by `mise settings get jobs`.
   A repository-local config may not set the trust list:
-   mise emits
-   `mise WARN trusted_config_paths in non-global config <path> is ignored for security reasons`
+   mise emits `mise WARN trusted_config_paths in non-global config <path> is ignored for security reasons`
    (Verified:
    `scratchpad/per-user-config/mise-settings-scope.ts`).
   mise's own settings list contains `ignored_config_paths`,
@@ -486,8 +452,7 @@ Each entry is either a live run against the installed binary or a quoted primary
   Caveat:
    the probe ran with `MISE_YES=1`,
    so it does not prove that an ungranted nested config would have been refused;
-   that refusal is already recorded from a separate probe in
-   `doc/troubleshooting/mise-disposable-worktree-trust.md`.
+   that refusal is already recorded from a separate probe in `doc/troubleshooting/mise-disposable-worktree-trust.md`.
 - Cargo has no trust model.
   Its configuration reference contains no occurrence of "trust",
    "security",
@@ -567,12 +532,10 @@ So a watch on the per-user configuration file alone stops working the first time
    home dotfile first with an XDG fallback.
   OpenTofu's measured shape:
    `$HOME/.meowrc`,
-   and `$XDG_CONFIG_HOME/meow/meow.hcl`
-   only when the dotfile is absent and the variable is non-empty.
+   and `$XDG_CONFIG_HOME/meow/meow.hcl` only when the dotfile is absent and the variable is non-empty.
 - Q1E,
    XDG directory with fragments.
-  `$XDG_CONFIG_HOME/meow/meow.hcl` plus `$XDG_CONFIG_HOME/meow/conf.d/*.hcl`
-   merged in lexicographic order.
+  `$XDG_CONFIG_HOME/meow/meow.hcl` plus `$XDG_CONFIG_HOME/meow/conf.d/*.hcl` merged in lexicographic order.
 - Q1F,
    no default path.
   Only `MEOW_CONFIG` and `--user-config`,
@@ -604,8 +567,7 @@ Pros:
 matches where the user's other tools already are,
 measured;
 the absolute-path check follows the XDG specification's explicit instruction
-and reuses the repository's own Rust policy in
-`package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`,
+and reuses the repository's own Rust policy in `package/forbidden-strings/cli/src/runtime_cache/path.rs:116-140`,
 so no new dependency;
 the override pair covers both "use this file instead" and "use no file",
 which are the two needs Bazel covers with `--bazelrc` and `--nohome_rc`
@@ -671,8 +633,7 @@ Q1B > Q1E > Q1D > Q1A > Q1F > Q1C.
 
 - Q1B over Q1E:
    Q1E reopens a precedence question inside a single author's own configuration,
-   and the only measured tool that layers configuration fragments this way documents its own order as
-   never specified;
+   and the only measured tool that layers configuration fragments this way documents its own order as never specified;
    Q1B has one file and therefore nothing to order.
 - Q1E over Q1D:
    Q1E always finds a file placed in the directory the user's other tools already use,
@@ -682,8 +643,7 @@ Q1B > Q1E > Q1D > Q1A > Q1F > Q1C.
    Q1D reaches the XDG directory when the variable is set,
    and Q1A never does;
    on a machine with 159 `.config` entries against three dotfiles,
-   never reaching it is worse than
-   sometimes reaching it.
+   never reaching it is worse than sometimes reaching it.
 - Q1A over Q1F:
    Q1A has a discoverable default the user can create with one `mkdir`,
    while Q1F requires editing a shell profile and leaves a running daemon unable to see a file created
@@ -884,8 +844,7 @@ Pros:
 keeps the repository as the author of policy and the user as the author of consent,
 which is the split the LI14 case actually has;
 matches Turborepo's measured coupling rule,
-where a destination set by one layer discards
-credentials supplied by a lower-priority layer;
+where a destination set by one layer discards credentials supplied by a lower-priority layer;
 the acceptance can name a path prefix,
 so one acceptance can serve many repositories.
 Cons:
@@ -898,8 +857,7 @@ Ranking:
 Q3iD > Q3iA > Q3iC > Q3iB.
 
 - Q3iD over Q3iA:
-   Q3iA discards the repository's ability to state a policy that today lives in
-   `file-enforcer.config.ts:1307-1367`,
+   Q3iA discards the repository's ability to state a policy that today lives in `file-enforcer.config.ts:1307-1367`,
    with nothing replacing it;
    Q3iD keeps the policy in the repository and moves only the consent and the destination.
 - Q3iA over Q3iC:
@@ -1012,8 +970,7 @@ Q3iiE > Q3iiB > Q3iiD > Q3iiC > Q3iiA.
    which is the clone case direnv's own security note names,
    while Q3iiB decides each path once.
 - Q3iiD over Q3iiC:
-   Q3iiC re-asks on every legitimate configuration edit in a repository whose configuration changes
-   constantly,
+   Q3iiC re-asks on every legitimate configuration edit in a repository whose configuration changes constantly,
    which trains acceptance without reading;
    Q3iiD asks once,
    in a file the user wrote deliberately.
@@ -1191,8 +1148,7 @@ one repository's broken configuration,
 frozen task,
 or crash does not reach another;
 matches the existing design,
-which has the user starting the daemon in its own terminal
-under a delegated cgroup (Verified);
+which has the user starting the daemon in its own terminal under a delegated cgroup (Verified);
 the per-user file must be evaluated per repository anyway,
 see the paragraph `The per-repository evaluation point is load bearing`,
 so a shared reader saves nothing.
@@ -1468,8 +1424,7 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
 - Uncacheable evaluations:
    a per-user file calling `timestamp`,
    `uuid`,
-   or `bcrypt` makes evaluations uncacheable in every
-   repository that user opens,
+   or `bcrypt` makes evaluations uncacheable in every repository that user opens,
    not just one.
   The existing diagnostic already names the function and the block;
    it should also name that the call sits in the per-user file.
@@ -1481,10 +1436,8 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
    per-user digests and `UserValue` fingerprints use XXH3-128 from `twox-hash` 2.1.4,
    as settled.
 - One recorded statement needs refining if Q4E is taken.
-  The design currently says "the cache key includes both the repository and per-user configuration digests"
-   (Verified:
-   "Consequences and risks" in
-   `doc/planning/monorepo-manager-from-scratch-design.md`).
+  The design currently says "the cache key includes both the repository and per-user configuration digests" (Verified:
+   "Consequences and risks" in `doc/planning/monorepo-manager-from-scratch-design.md`).
   That sentence is a consequence the HCL research recorded,
    not a user answer,
    and under Q4E it holds for the configuration evaluation key but not for a task entry's key,
@@ -1500,8 +1453,7 @@ A malformed per-user file keeps the last good snapshot and emits a diagnostic (Q
    make the scope a required field of the schema definition so omission does not compile.
 - Proposal and acceptance can drift.
   A repository can rename a proposal and every user's acceptance stops matching,
-   silently reducing
-   enforcement.
+   silently reducing enforcement.
   Mitigation:
    report unmatched proposals and unmatched acceptances,
    both,
@@ -1540,8 +1492,7 @@ Ranking and adjacent reasons are given for each.
   Pros:
    the Harper policy stays in the repository where a new contributor can read it;
    the repository can change rule names without asking every developer to edit a personal file;
-   matches the measured coupling rule that keeps a destination and its payload from being chosen by
-   different layers.
+   matches the measured coupling rule that keeps a destination and its payload from being chosen by different layers.
   Cons:
    two block kinds and a matching rule;
    an unmatched proposal is a no-op that only a diagnostic makes visible.
@@ -1699,8 +1650,7 @@ which is the property that makes a cache result explainable.
 
 Ranking:
 A > B > C.
-A over B because B decides a build's inputs from an inferred environment rather than from what someone
-wrote down.
+A over B because B decides a build's inputs from an inferred environment rather than from what someone wrote down.
 B over C because B at least has a switch,
 inferred or not,
 while C has no path to a reproducible run.
@@ -1728,8 +1678,7 @@ the recorded commands and outputs in `Comparable tools, measured` are the eviden
 - `inotify-rename.ts`:
    file watch against directory watch under a same-directory temporary file and rename.
 
-Fetched pages are cached under `~/temp/agent/` as
-`opentofu-config-file.mdx`,
+Fetched pages are cached under `~/temp/agent/` as `opentofu-config-file.mdx`,
 `tofu-cliconfig.go`,
 `tofu-config-unix.go`,
 `cargo-config.html`,

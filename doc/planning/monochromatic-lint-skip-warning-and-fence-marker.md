@@ -1,8 +1,7 @@
 # monochromatic-lint: closure skips as warnings and the fence marker, record of 2026-11-07T23:10:20-05:00
 
 This records three owner answers of 2026-11-07 (the questions file's first section then;
-that section left the
-file for this record on 2026-11-19) and what was built for them.
+that section left the file for this record on 2026-11-19) and what was built for them.
 Release:
 `monochromatic-lint` 0.5.2-alpha.7,
 published to the GitHub release and not to crates.io (alpha label).
@@ -112,8 +111,7 @@ a copy of `boundaries.md` in a sibling folder still reported its 2 findings.
   `lint:types` (Clippy with `-D warnings`),
   `lint:container` (949 passed,
   3 skipped,
-  then
-  Clippy in the container),
+  then Clippy in the container),
   and the installed linter reported nothing on the package.
 - Release bump `1afc9263bc` (dry run 42444572337,
   release 42444695146,

@@ -365,8 +365,7 @@ No production decision profile is selected yet.
 
 ## Private deterministic prototype
 
-The private prototype is at
-`~/temp/agent/auto-mode-axioms-2026-09-26`.
+The private prototype is at `~/temp/agent/auto-mode-axioms-2026-09-26`.
 It is an independent scratch Git repository,
 not production guard code.
 
@@ -589,8 +588,7 @@ Built image:
 
 The actual forward input contained all 12,756 state tokens and 64 question-prefix tokens,
 12,820 tokens in total.
-The complete policy was 42,677 bytes at snapshot
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+The complete policy was 42,677 bytes at snapshot `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
 The host confirmed that snapshot was still current after inference.
 
 The Noul probability was 0.5338 against the predeclared true reference label.
@@ -617,8 +615,7 @@ its source trace is retained in the Laya troubleshooting document.
 
 A direct `/proc/cpuinfo` probe found native `avx512_bf16` support.
 The inspected Laya source offers `LAYA_CPU_AMP=bf16` for CPU inference.
-A separate scratch variant at `~/temp/agent/laya-axiom-bf16-2026-09-26`
-retains the same checkpoint,
+A separate scratch variant at `~/temp/agent/laya-axiom-bf16-2026-09-26` retains the same checkpoint,
 question,
 scenario,
 complete-policy checks,
@@ -649,8 +646,7 @@ No further inference is currently scheduled.
 ## Native Jev axiom pilot result
 
 The first axiom-only batch completed through LLM Gateway using `typesafe/jev-1.13.0`.
-The saved result is
-`~/temp/agent/auto-mode-axioms-2026-09-26/gateway-axiom-pilot-initial.json`.
+The saved result is `~/temp/agent/auto-mode-axioms-2026-09-26/gateway-axiom-pilot-initial.json`.
 Its SHA-256 is `56a84401b379e85747e8d198bebeaebf59ede74aad01953207840e930a08013d`.
 The request builder is scratch commit `50d87b1`.
 No final-action question,
@@ -1289,12 +1285,10 @@ Current TypeSafe documentation independently supports it:
   keeps control flow and deterministic rules in code,
   asks atomic questions,
   and composes answers in code.
-- [Noul](https://docs.typesafe.ai/primitives/noul)
-  defines one probability per yes/no claim,
+- [Noul](https://docs.typesafe.ai/primitives/noul) defines one probability per yes/no claim,
   recommends splitting independent conditions,
   and returns each answer under its question id.
-- [Confidence](https://docs.typesafe.ai/confidence)
-  makes thresholds domain- and risk-dependent.
+- [Confidence](https://docs.typesafe.ai/confidence) makes thresholds domain- and risk-dependent.
 - [LLM Gateway System One](https://docs.llmgateway.io/features/system-one)
   provides the native probability interface and explicitly keeps policy in code.
 
@@ -1304,8 +1298,7 @@ Example thresholds in provider documentation are not validated thresholds for th
 ## Preferred gateway verification
 
 The user supplied `AUTO_MODE_LLMGATEWAY_API_KEY` and prioritized LLM Gateway over OpenRouter.
-The non-sensitive native probe used
-`POST https://api.llmgateway.io/v1/systemone`
+The non-sensitive native probe used `POST https://api.llmgateway.io/v1/systemone`
 with explicit model `typesafe/jev-1.13.0`.
 HTTP 200 returned that same provider/model label.
 The subsequent source audit found that the gateway writes this label from its catalog;

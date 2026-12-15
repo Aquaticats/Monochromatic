@@ -35,8 +35,7 @@ cargo run --release --manifest-path package/forbidden-strings/core.bench/Cargo.t
 
 The bin reads the two committed sources,
 rewrites each `/PATTERN/FLAGS` line,
-writes the two
-`.ported.txt` files,
+writes the two `.ported.txt` files,
 prints a per-rule change report,
 then strict-compiles every ported rule
 through `forbidden_regex::RegexSet::new` (never `compile_lenient`) and exits nonzero listing
@@ -44,8 +43,7 @@ the source line of any rule that fails.
 It is removed after the migration cutover.
 
 The three-casing expansion lives in the sidecar module `src/caseexpand.rs`,
-applied inside
-`dialect_body` before the shared normalizer runs.
+applied inside `dialect_body` before the shared normalizer runs.
 
 ## Summary of the diff
 
@@ -81,8 +79,7 @@ The 16 semantic changes fall into two groups
 - 2 rules (curl and mongodb) were reshaped.
 
 Everything else the port did preserves or approximately preserves the matched-input set;
-those adaptations are listed under "Approximately-preserving adaptations"
-and "Semantics-preserving adaptations".
+those adaptations are listed under "Approximately-preserving adaptations" and "Semantics-preserving adaptations".
 
 ## Semantic changes
 
@@ -148,16 +145,14 @@ so it is no longer a quantifier-bounding change.
 ### Rule 172 reshape (the curl basic-auth rule)
 
 Rule 172 is the only cross-line rule.
-The cutover decision dropped the leading `\bcurl\b` context and the up-to-five-line
-continuation window entirely,
+The cutover decision dropped the leading `\bcurl\b` context and the up-to-five-line continuation window entirely,
 keeping the `(?:-u|--user)` option,
 its separator,
 and the `user:pass` value alternation on a single line.
 The credential pair is the payload;
 `curl` is context,
 and the continuation window cannot survive the line-at-a-time model.
-The later [curl authentication option boundary decision][curl-auth-user-boundary]
-partially supersedes that reshape:
+The later [curl authentication option boundary decision][curl-auth-user-boundary] partially supersedes that reshape:
 line start or horizontal whitespace must now precede the kept option.
 Within the kept tail,
 the value alternation's `{3,}` bounds become `{3,512}`,
@@ -170,13 +165,11 @@ cutover: /(?:(?:-u)|(?:--user))(?:=|[ \t]{0,5})(?: ... {3,512} ... )(?:\s|$)/
 current: /(?:^|[ \t])(?:(?:-u)|(?:--user))(?:=|[ \t]{0,5})(?: ... {3,512} ... )(?:\s|$)/
 ```
 
-The full current form is line 179 of
-`package/forbidden-strings/cli/data/builtin-rules.txt`.
+The full current form is line 179 of `package/forbidden-strings/cli/data/builtin-rules.txt`.
 Compared with the original,
 the reshape broadens the rule
 (it flags a separately tokenized `-u user:pass` credential on any single line,
-without requiring `curl`)
-and drops cross-line correlation with the curl command.
+without requiring `curl`) and drops cross-line correlation with the curl command.
 This preserves detection on an option-bearing continuation line,
 while rejecting option-like substrings embedded inside larger words or paths.
 
@@ -195,8 +188,7 @@ the bounded password phase,
 and the `@` delimiter that ends the credential.
 Everything after `@` (the host-or-IP alternation,
 optional port,
-comma-separated replica-set
-list,
+comma-separated replica-set list,
 path,
 and trailing delimiter group) is dropped.
 
@@ -215,8 +207,7 @@ The reshape is the fix for the one rule that previously failed strict compile.
 The original nested host-or-IP alternation with several wide-range repeats
 (IPv4 octets,
 optional ports,
-and a comma-separated replica-set list)
-determinized past the engine's DFA state cap of 20000.
+and a comma-separated replica-set list) determinized past the engine's DFA state cap of 20000.
 The kept core is deterministic because the user-information class excludes `:`
 and the password class excludes `@`,
 so the two phases and the delimiter never overlap.
@@ -232,8 +223,7 @@ The full pi answer is preserved at `doc/planning/forbidden-strings-rule-518-pi-a
 
 ## Approximately-preserving adaptations
 
-These changes narrow the matched-input set only in the over-specific direction the corpus never
-exercises,
+These changes narrow the matched-input set only in the over-specific direction the corpus never exercises,
 so they are recorded here rather than among the semantic changes;
 the later differential validation should see at most the deliberate mixed-case narrowing.
 
@@ -255,13 +245,11 @@ three shapes people actually write:
   A single-token keyword capitalizes as a whole (`adobe` yields `adobe|Adobe|ADOBE`);
   a multi-run token capitalizes each alphabetic run
   (`api_key` yields `api_key|Api_Key|API_KEY`,
-  `x-figma-token` yields
-  `x-figma-token|X-Figma-Token|X-FIGMA-TOKEN`).
+  `x-figma-token` yields `x-figma-token|X-Figma-Token|X-FIGMA-TOKEN`).
 - A character class under `(?i)` scope widens each letter range or single to both cases
   (`[a-z]` becomes `[a-zA-Z]`,
   `[a-f0-9]` becomes `[a-fA-F0-9]`,
-   and the trailer's `[nr]`
-  becomes `[nNrR]` under a whole-pattern `(?i)`).
+   and the trailer's `[nr]` becomes `[nNrR]` under a whole-pattern `(?i)`).
 - A single quantified letter under `(?i)` scope widens to a two-case class
   (`A{22}` becomes `[aA]{22}`,
    the `s?` of `https?` becomes `[sS]?`).
@@ -490,10 +478,8 @@ which is the quantifier-bounding semantic change under Quantifier bounding to th
 Four of them (136,
 556,
 592,
- 756) produce byte-identical output to the earlier case-stripped
-port,
-because their case-insensitive scope holds no letter to three-case and no letter range to
-widen:
+ 756) produce byte-identical output to the earlier case-stripped port,
+because their case-insensitive scope holds no letter to three-case and no letter range to widen:
 the keyword sits inside a `(?-i:...)` island or before a mid-group flag,
 and the value class lies outside the folded scope.
 
@@ -502,8 +488,7 @@ and the value class lies outside the folded scope.
 The betterleaks generic detectors prepend a nullable identifier context repeat,
 `[\w.-]{0,50}`,
 before the keyword.
-Under the engine's unanchored line search a nullable leading repeat always matches the empty
-string,
+Under the engine's unanchored line search a nullable leading repeat always matches the empty string,
 so it never adds a constraint:
 a line matches `[\w.-]{0,50}(?:keyword)...` exactly when it matches `(?:keyword)...`.
 The port strips it
@@ -696,8 +681,7 @@ none of which change the matched-input set:
 - An unescaped space or tab outside a class is escaped (`\ ` or `\t`),
   because verbose mode swallows bare whitespace
   (lines 544 and 621 carry such spaces).
-- Alternation and intersection operands are wrapped in `(?:...)` where the dialect requires a
-  single atom;
+- Alternation and intersection operands are wrapped in `(?:...)` where the dialect requires a single atom;
   already-atomic operands are left unwrapped.
   The four set-algebra rules (105,
    321,
@@ -720,8 +704,7 @@ These costs come from large bounded repetitions over wide character sets
 and the cap-inflated `{n,512}` forms),
 and the three-casing expansion adds only small keyword alternations on top.
 
-Compiling the whole ruleset at scanner startup is therefore not viable against the README's
-sub-second budgets.
+Compiling the whole ruleset at scanner startup is therefore not viable against the README's sub-second budgets.
 The migration should embed a precompiled serialized `RegexSet`
 (`to_bytes`/`from_bytes`) built once at build time,
 rather than compiling `include_str!` text at each startup;
@@ -731,12 +714,10 @@ this resolves the first open implementation question in the migration plan.
 
 The port bin strict-compiles all 261 ported regex rules
 (259 builtin,
-2 append)
-through `forbidden_regex::RegexSet::new`,
+2 append) through `forbidden_regex::RegexSet::new`,
 fanned out across the available cores.
 All 261 rules compile;
-the mongodb rule 518 that previously failed the DFA state cap now compiles as the reshaped
-credential core,
+the mongodb rule 518 that previously failed the DFA state cap now compiles as the reshaped credential core,
 so the bin exits zero.
 No rule trips `EmptyMatchable`,
 and no rule is silently dropped.

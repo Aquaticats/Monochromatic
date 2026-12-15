@@ -30,8 +30,7 @@ The provider read is part of the read of `XingZ6017` (SETTLED in 268.7 min),
 made at 04:07 UTC on 2026-10-22 on tip `2a336603bf38a6a53aeb4f3e70f0a3447acf5487`.
 This build predates commit `e336d8efc7` (first-content window of 180 s,
 notes passed to the polish judges and writers;
-ledger B804 to B807)
-and commit `f829fc31b6` (composite by line difference;
+ledger B804 to B807) and commit `f829fc31b6` (composite by line difference;
 ledger B803),
 which landed after the run started.
 The K2 counts and the K3 claims in this record are a baseline from before those fixes,
@@ -252,8 +251,7 @@ so this split is a baseline from before the fix.
   but the grace cuts it the same way.
 - The `SEAT` tallies never count an abandoned call as asked.
   A seat is therefore never withheld for it:
-  `inception/mercury-2.5 asked=1455 ... abandoned=52` and
-  `hf:Qwen/Qwen3.8-27B asked=67 ... abandoned=43`.
+  `inception/mercury-2.5 asked=1455 ... abandoned=52` and `hf:Qwen/Qwen3.8-27B asked=67 ... abandoned=43`.
   Every later round waits for the seat again.
   Ledger B810 examined a hold on re-asking abandoned seats and rejected it on 2026-10-22 (UTC):
   at every setting tried it forwent more answers than it saved cuts.
@@ -377,8 +375,7 @@ Two scripts find 13 NeuralWatt calls that ended at the completion cap with exact
   19976 (01:19:34 UTC),
   20840 (01:26:40 UTC),
   20902 (01:27:21 UTC),
-  21912 (01:32:00 UTC) and
-  23712 (01:39:58 UTC).
+  21912 (01:32:00 UTC) and 23712 (01:39:58 UTC).
 - `deepseek-v4.1-flash`,
   6 calls,
   each at the 13,082-token cap,
@@ -482,8 +479,7 @@ Log lines 479 to 496 (23:16:50 to 23:17:55 UTC):
 - `gemma-4-31b`:
   failed outright (Bedrock credential,
   line 495).
-  Qwen and Kimi were withheld by the Synthetic meter in the seat line (478)
-  but Kimi read the picture through Hyper;
+  Qwen and Kimi were withheld by the Synthetic meter in the seat line (478) but Kimi read the picture through Hyper;
   mercury and deepseek do not read pictures.
   `readers=5 seeing=4` (line 478).
 

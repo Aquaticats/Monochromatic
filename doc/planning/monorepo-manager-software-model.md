@@ -7,8 +7,7 @@ No implementation is authorized.
 The user accepted the resource-aware non-task model and requested continued grilling,
 with an implementation-ready 0.x plan as the session's deliverable.
 The remaining discussion makes that model's contracts concrete.
-The [from-scratch design](monorepo-manager-from-scratch-design.md)
-remains the requirements record.
+The [from-scratch design](monorepo-manager-from-scratch-design.md) remains the requirements record.
 
 The user rejected Claude's framing:
 
@@ -295,8 +294,7 @@ not technology selections or runtime probes:
   describes intended goals rather than steps.
   This supports questioning recipe-shaped configuration,
   not importing its dependency syntax or plan/apply workflow.
-- Kubernetes' [`metav1.Condition` definition][condition-source]
-  distinguishes a result from the generation it observes.
+- Kubernetes' [`metav1.Condition` definition][condition-source] distinguishes a result from the generation it observes.
   This supports separating freshness from outcome without replacing meow's accepted content hashes.
 - Kubernetes' [Pod phase documentation][pod-phase]
   calls phases high-level summaries rather than comprehensive state machines.
@@ -348,8 +346,7 @@ apply its responsibility coverage requirement to model redesign as well as incum
 
 This covers omitted responsibilities,
 execution eligibility,
-and the distinction between a target label and a computation's identity
-without inventing another overlapping rule.
+and the distinction between a target label and a computation's identity without inventing another overlapping rule.
 
 For `VR2`,
 keep the active design layer when a feature is mentioned:

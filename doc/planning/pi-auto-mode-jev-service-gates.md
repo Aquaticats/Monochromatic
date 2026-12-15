@@ -55,8 +55,7 @@ Current [gateway privacy][gateway-privacy],
 updated August 20,
 2026,
 also states that Customer Data is not used to train models.
-Its [retention documentation][gateway-retention]
-describes metadata-only as the default,
+Its [retention documentation][gateway-retention] describes metadata-only as the default,
 30-day retained-payload clearing,
 and continued analytics metadata.
 Its separate Responses API storage exception is not this System One route.
@@ -81,8 +80,7 @@ Google Cloud,
 Resend,
 and PostHog for their stated operational purposes.
 Selected AI providers are a separate category.
-The [TypeSafe provider entry][gateway-typesafe]
-reports API training as No,
+The [TypeSafe provider entry][gateway-typesafe] reports API training as No,
 but prompt logging and retention as Unknown.
 Unknown is not none.
 
@@ -120,17 +118,14 @@ not newly invented consent requirements.
 
 The [TypeSafe models page][typesafe-models]
 continues to list `jev-1.13.0` and advises explicit version IDs rather than moving aliases.
-The current public gateway catalogue and all accepted study replies reported
-`typesafe/jev-1.13.0`.
+The current public gateway catalogue and all accepted study replies reported `typesafe/jev-1.13.0`.
 Keep that requested route/version identity distinct from upstream weight attestation.
 The [pinned gateway source](../troubleshooting/llmgateway-systemone-boundaries.md#request-forwarding-and-model-identity-are-different-evidence)
 normalizes the returned model label;
 matching text alone does not prove the underlying hosted model identity.
 No hosted model substitution was observed or alleged.
 
-The [current native API reference][typesafe-api]
-and [gateway System One schema][gateway-systemone]
-retain `model`,
+The [current native API reference][typesafe-api] and [gateway System One schema][gateway-systemone] retain `model`,
 `state`,
 and named `questions` with matching answer IDs and usage fields.
 TypeSafe explicitly says question-map keys are not used in inference.
@@ -185,14 +180,12 @@ The cap is not two attempts per source.
 
 The tested request/prose path already uses both client calls and enabled no retry.
 Adding a third call because one of those transports failed would violate the accepted cap.
-Any future optional retry must fit the remaining aggregate call and time budget
-without dropping required evidence.
+Any future optional retry must fit the remaining aggregate call and time budget without dropping required evidence.
 The same provider's internal attempts and possible charges remain outside that client-attempt count,
 as explicitly accepted.
 No new retry preference question is needed.
 
-The [current API guidance][typesafe-api]
-suggests backoff for `429` and `529` responses,
+The [current API guidance][typesafe-api] suggests backoff for `429` and `529` responses,
 and the model page warns that published rate limits may change without notice.
 That guidance does not grant another five-second window,
 a higher call cap,
@@ -309,8 +302,7 @@ without relaxing independent safeguards or changing standing directives.
 Q21 requires following applicable governing instructions;
 only a case with no relevant instruction has no user-specified outcome.
 Unknown applicability is not established absence.
-The [current interview frontier](pi-auto-mode-axioms.md#resumed-integration-interview)
-tracks the remaining choices.
+The [current interview frontier](pi-auto-mode-axioms.md#resumed-integration-interview) tracks the remaining choices.
 Q22 confirms shared understanding for the private contract and real-consumer qualification phase.
 Production remains unchanged;
 the remaining engineering gates and a separate cutover decision are still required.

@@ -76,8 +76,7 @@ source,
 controls,
 and verifier were frozen before querying.
 Source `fabcb3e` and input/control checkpoint `aa7abb0` retain the protocol.
-The 154-file manifest SHA-256 is
-`4609410c5560c5e29695fbf8463a1c970fcc56f18ccfe358e3ff5e541b1a8066`.
+The 154-file manifest SHA-256 is `4609410c5560c5e29695fbf8463a1c970fcc56f18ccfe358e3ff5e541b1a8066`.
 `proc_e5d4` passed unchanged concrete/abstract body checks,
 complete policy,
 full-role/polarity analysis,

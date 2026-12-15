@@ -5,8 +5,7 @@ the replacement is chosen,
 its design is complete,
 and its first piece is released:
 `package/file-enforcer/core-rust` and `package/file-enforcer/cli` are tracked,
-and releases publish them as
-`monochromatic-file-enforcer` 0.1.2 (`f86710023d`) and
+and releases publish them as `monochromatic-file-enforcer` 0.1.2 (`f86710023d`) and
 `monochromatic-file-enforcer-cli` 0.1.3 (`9d94aab55c`).
 The rest of the replacement,
 the Mise removal itself,
@@ -66,8 +65,7 @@ independent of the documentation gap.
 One current example of that breadth:
 Mise embeds aube for `npm:` version resolution and installs
 ([jdx/mise#11149](https://github.com/jdx/mise/pull/11149),
-released in v2026.7.12)
-rather than fanning out to an existing Node package manager.
+released in v2026.7.12) rather than fanning out to an existing Node package manager.
 
 ## Monorepo manager hard requirements
 
@@ -339,24 +337,20 @@ multi-binary or whole-tree payloads (`age`,
 the JDK,
 Node,
 `zig`,
-`bubblewrap`) and sources `bin` cannot fetch
-go through the checksummed `archive` provider.
+`bubblewrap`) and sources `bin` cannot fetch go through the checksummed `archive` provider.
 npm CLI tools route through MPM's `pnpm` manager id
 and `pipx:slopo` through MPM's `uvx` manager id
 (the one wrapping `uv tool install`).
 `cargo:` tools stay a repository provider over `cargo-binstall`.
 Rust stays MPM's `rustup` manager
-(toolchain ids carry the exact channel)
-plus direct `rustup component add` and `rustup target add` calls.
-Android SDK components stay a repository provider
-running the Android CLI shipped in cmdline-tools
+(toolchain ids carry the exact channel) plus direct `rustup component add` and `rustup target add` calls.
+Android SDK components stay a repository provider running the Android CLI shipped in cmdline-tools
 (`android sdk install <package>[@<version>]...`).
 Declarations carry no `@version` pin syntax and keep floating requests;
 `toolchain.lock.json` fixes what `toolchain:sync` installs
 (the `mise install` against `mise.lock` semantics),
 so the explicit pins still install exactly.
-The sync installs the locked versions the way `pnpm install` honors
-`pnpm-lock.yaml`,
+The sync installs the locked versions the way `pnpm install` honors `pnpm-lock.yaml`,
 and re-resolving versions is a separate update action
 (the `pnpm update` analogue).
 `mpm.managers.toml` entries are inventory and pin descriptions
@@ -510,8 +504,7 @@ configuration,
 or probe evidence.
 
 Update 2026-10-29:
-the disposable pilot is now recorded in
-[`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md),
+the disposable pilot is now recorded in [`pnpm-task-execution-pilot.md`](pnpm-task-execution-pilot.md),
 covering graph reshaping,
 declaration compilation,
 paths with spaces,
@@ -532,14 +525,12 @@ but its name grammar bans the colon task vocabulary,
 so the contract choice is now a three-way flagged decision.
 
 Update 2026-10-29 (task-slice comparison):
-[`task-slice-comparison.md`](task-slice-comparison.md)
-joins the measured Poe the Poet 0.49.0,
+[`task-slice-comparison.md`](task-slice-comparison.md) joins the measured Poe the Poet 0.49.0,
 Buck2 2026-10-14,
 Pants 2.33.1,
 projen 0.104.19,
 Please 17.34.0,
-and Tilt 0.37.8 pilots
-with pnpm 12.16,
+and Tilt 0.37.8 pilots with pnpm 12.16,
 Nadle 0.6.1,
 meow,
 and keeping Mise.
@@ -565,22 +556,17 @@ the user rejected parity with the current status quo
 as the scoring axis
 ("Parity with the current status quo is poor scoring axis.
 Assume we're fine with huge huge refactors and everything."),
-so [`task-slice-comparison.md`](task-slice-comparison.md)
-is rescored on intrinsic capability for the slice job.
+so [`task-slice-comparison.md`](task-slice-comparison.md) is rescored on intrinsic capability for the slice job.
 Migration and shape cost
 (renames,
 label grammar,
 body syntax,
 adapters,
 codegen,
-stubs)
-score nothing
+stubs) score nothing
 and are recorded as implementation notes.
-The task-slice gate below is reframed
-from "preserve X"
-to the capability the runner must deliver.
-The acceptance-boundary behaviors
-in `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
+The task-slice gate below is reframed from "preserve X" to the capability the runner must deliver.
+The acceptance-boundary behaviors in `package/monorepo-task/core-exec/src/build-and-test.unit.test.ts`
 stay requirements.
 This reframe is scoped to the task slice;
 the other slices in this document keep their own gates.
@@ -592,8 +578,7 @@ and chose the `OPT` tightening
 ("Score capability for the target workload,
 never fidelity to incumbents."),
 commit `3b928a1db5`.
-The reopened vet for Pants
-opens at
+The reopened vet for Pants opens at
 [`tech-task-slice-owner-vet-2026-10-29.md`](../audit/tech-task-slice-owner-vet-2026-10-29.md);
 adoption waits on that vet
 and on explicit acceptance,
@@ -626,8 +611,7 @@ recorded in [`task-slice-pants-migration.md`](task-slice-pants-migration.md).
 "We don't care about how much work hop 2 would take",
 so the later meow hop is not a design input,
 and "`task-run` (task CLI) is an extremely ugly hack we did because Mise was bugging out",
-so `@monochromatic-dev/monorepo-task-cli` and its 21 `task.ts` mirrors
-are a stopgap to retire,
+so `@monochromatic-dev/monorepo-task-cli` and its 21 `task.ts` mirrors are a stopgap to retire,
 not an owner to extend.
 CI already runs that stopgap instead of Mise,
 so the slice has two representations today
@@ -721,8 +705,7 @@ and the identity chain.
 SOPS and age own editing and cryptographic primitives.
 
 Evidence:
-`mise.no-env.toml:1212-1233` for the `secrets:edit` and `secrets:migrate`
-tasks,
+`mise.no-env.toml:1212-1233` for the `secrets:edit` and `secrets:migrate` tasks,
 `file-enforcer.config.ts:652-668` for the generated `[env]` `_.file` loader,
 and `package/env-local-json/core/src/` for the direct reader,
 identity resolver,
@@ -746,8 +729,7 @@ decryption,
 identity resolution,
 and interactive editing are selected and implemented in the module
 (2026-10-18).
-Child-only injection and output redaction for task commands remain in Mise and
-are unselected.
+Child-only injection and output redaction for task commands remain in Mise and are unselected.
 The identity location is decided:
 it stays at `~/.config/mise/age.txt`,
 and the shared chain also honors `MISE_CONFIG_DIR` and `XDG_CONFIG_HOME`.
@@ -880,11 +862,9 @@ executables through `.cache/toolchain-bin`.
 The `.idea/` path repoints and the Containerfile pin repoints land with the
 consumer migration in `doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Consumers`.
-The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same
-system on 2026-10-28
+The user-global `~/.config/mise/config.toml` `[tools]` slice moved to the same system on 2026-10-28
 (`doc/planning/chromapm-account-history.md`);
-the VM-builder and Containerfile seeding of a global Mise config still needs
-to follow that shape.
+the VM-builder and Containerfile seeding of a global Mise config still needs to follow that shape.
 
 Parity gate:
 editor linting,
@@ -907,8 +887,7 @@ and excludes Mise-installable tools from other package-manager provisioning path
 Evidence:
 `file-enforcer.config.ts`,
 `package/file-enforcer/core/src/package/manager-defs.ts`,
-and
-`package/file-enforcer/core/src/package/mise.generate-index.ts`.
+and `package/file-enforcer/core/src/package/mise.generate-index.ts`.
 
 Proposed owner:
 file-enforcer is the canonical TypeScript configuration compiler

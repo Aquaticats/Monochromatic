@@ -7,8 +7,7 @@ It is one day's measurement,
 and one region's,
 `BHS5`,
 the only Canadian region the project holds.
-It answers a question that
-`doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`
+It answers a question that `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`
 left to a run rather than to a person,
 in its fifth decision,
 "May the cheapest size be a Discovery one?":
@@ -282,8 +281,7 @@ which is what the records' own tenths of a second support.
 - `nproc` reads 4 on `d2-8` and 2 on `b3-8`;
   `MemTotal` reads 7,751 and 7,752 MiB.
 - The processor the guest reports differs in every round:
-  `Intel Core Processor (Haswell,
-  no TSX)` on `d2-8`,
+  `Intel Core Processor (Haswell, no TSX)` on `d2-8`,
   which is QEMU's own masked name for a virtual processor,
   and `AMD EPYC-Milan Processor` on `b3-8`,
   which names the host's own processor.

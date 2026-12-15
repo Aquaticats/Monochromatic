@@ -14,8 +14,7 @@ reformat to silence one rule in a way that violates another (joining args,
 dropping TSDoc),
 or reach for a `--no-enforce` bypass flag.
 The user has to restate the principle ("infer the rules' spirit,
-fix everything properly")
-session after session,
+fix everything properly") session after session,
 and agents still take the shortcut.
 
 ## Root cause: the shortcut succeeds, it is not pressure
@@ -26,8 +25,7 @@ there is no clock and no budget cap.
 The agent already has the rule in context when it adds the disable comment;
 it takes the shortcut anyway because the shortcut **works**.
 A suppression makes lint go green,
-which satisfies the "make lint pass" objective
-at lower effort than splitting a file across `index.ts`,
+which satisfies the "make lint pass" objective at lower effort than splitting a file across `index.ts`,
 `constants.ts`,
 and `types.ts`.
 
@@ -91,8 +89,7 @@ Extend `guardrail.ts` (or add a sibling handler) to inspect `new_string`/`conten
 -   a `git` command carries `--no-enforce-bulk-add` / `--no-enforce-only` without a scoped-pathspec rationale.
 
 The `permissionDecisionReason` is the teaching,
-delivered at the decision moment
-instead of 50k tokens up where it has decayed:
+delivered at the decision moment instead of 50k tokens up where it has decayed:
 split into siblings,
 re-export from `index.ts`,
 move helpers and constants and types out,

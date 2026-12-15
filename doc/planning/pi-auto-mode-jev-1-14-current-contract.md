@@ -61,12 +61,10 @@ and `jev-preview`.
 The [provider page][provider] and [Decisions guide][decisions] also still list 1.13.
 Catalogue absence alone does not prove a hosted request would fail.
 
-The [gateway source repository][gateway] was inspected at
-`ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`:
+The [gateway source repository][gateway] was inspected at `ebbeaf029ec4fbddf1a23ae03e46bf7c1c7d9259`:
 
 - `packages/models/src/models/typesafe.ts` declares only 1.13 and maps its aliases to that version.
-- `apps/gateway/src/decisions/handle-decision-request.ts:93`
-  resolves IDs and aliases against the catalogue.
+- `apps/gateway/src/decisions/handle-decision-request.ts:93` resolves IDs and aliases against the catalogue.
   Its no-match branch returns `model_not_found` before forwarding.
 - `apps/gateway/src/decisions/decisions.ts:299`
   and `apps/gateway/src/systemone/systemone.ts:236` use that shared handler.

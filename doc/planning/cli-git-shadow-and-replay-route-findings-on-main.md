@@ -5,8 +5,7 @@
 Audited `main` at `566be9a823d58f9532b14a48d54980a8e8b4fec4`,
 whose commit timestamp is `2026-11-09T05:45:38-05:00`.
 The audit worktree started at `b38de34bb23ba5fd29fcbc70e8be218ff9746edd`.
-`git diff --exit-code 566be9a823d58f9532b14a48d54980a8e8b4fec4 HEAD --`
-with `package/git-policy/cli/src/native`,
+`git diff --exit-code 566be9a823d58f9532b14a48d54980a8e8b4fec4 HEAD --` with `package/git-policy/cli/src/native`,
 `package/git-policy/cli/SPEC.md`,
 and `doc/decision/cli-git-concurrent-commits.md` returned zero:
 the audited production sources and those records match that `main`.
@@ -54,8 +53,7 @@ All source paths in this document are relative to the repository root.
   and reads the prepared object.
   The current scratch path is `<git-dir>/monochromatic-git-policy-cli-service-<id>/shadow`,
   not the historical per-transaction registry path still described in some source comments.
-- A commit sent back after its branch moved enters
-  `package/git-policy/cli/src/native/landing/service_replay.rs:245`,
+- A commit sent back after its branch moved enters `package/git-policy/cli/src/native/landing/service_replay.rs:245`,
   `merge_captured`.
   This first calls Git's `merge-tree` with the original preparation base.
   Only conflicted paths enter capture ordering and subsumption.
@@ -67,8 +65,7 @@ All source paths in this document are relative to the repository root.
 
 The accepted decision in `doc/decision/cli-git-concurrent-commits.md:79` says:
 "when the landed change for that path
-(its diff from the preparation base to the new `HEAD`)
-applies in reverse to the prepared version,
+(its diff from the preparation base to the new `HEAD`) applies in reverse to the prepared version,
 the prepared bytes already contain it and land as they are".
 Its implementation-time amendment at `:321` permits strict reverse application
 or a one-sided extension of the landed hunks.
@@ -99,8 +96,7 @@ Relevant code:
   formats that carrier string and calls `into_bytes()`,
   encoding it as UTF-8 instead of reversing the Latin-1 carrier.
   The deletion and exact-entry records at `:154` and `:173` have the same boundary error.
-- `package/git-policy/cli/src/native/shadow/replay_subsumption.rs:219`
-  reads the original base into a private index;
+- `package/git-policy/cli/src/native/shadow/replay_subsumption.rs:219` reads the original base into a private index;
   `:230` installs those wrongly named records with `update-index -z --index-info`.
 - `package/git-policy/cli/src/native/landing/service_replay.rs:251`
   lists paths before filtering them to the originally conflicted set,
@@ -178,8 +174,7 @@ The shadow route must not change a person's signing request into a successful un
 
 Relevant code:
 
-- `package/git-policy/cli/src/native/shadow/shadow_config.rs:244`
-  includes the real common config,
+- `package/git-policy/cli/src/native/shadow/shadow_config.rs:244` includes the real common config,
   but does not preserve the invocation's effective values from conditional gitdir includes.
 - `package/git-policy/cli/src/native/landing/service_prepare_changes_config_and_pathspec_steps.rs:113`
   routes effective `commit.gpgSign` configuration to native Git.
@@ -195,8 +190,7 @@ Exact sequence:
 2.  Put `commit.gpgSign=true`,
    `gpg.format=ssh`,
    and `user.signingKey=<disposable key>` in a separate configuration file.
-3.  Include that file from the repository config only under
-   `[includeIf "gitdir:<absolute repository path>/.git"]`.
+3.  Include that file from the repository config only under `[includeIf "gitdir:<absolute repository path>/.git"]`.
 4.  Native `git commit --allow-empty --message=<message>` succeeds.
    Require that its raw commit header contains `gpgsig`:
    this positive control was asserted,
@@ -223,8 +217,7 @@ The fixture has no other signing configuration,
 and `format_shadow_config` emits no signing override.
 The signed/unsigned disagreement is measured;
 this account of conditional matching is the interpretation of those inputs and the changed Git-directory selection.
-The existing conditional-include test in
-`package/git-policy/cli/src/native/shadow/shadow_create_tests.rs:82`
+The existing conditional-include test in `package/git-policy/cli/src/native/shadow/shadow_create_tests.rs:82`
 checks `onbranch:main`,
 which is preserved by the symbolic shadow `HEAD`;
 it does not exercise an exact gitdir condition.
@@ -246,14 +239,11 @@ It touches the owner's "Commits should never fail."
 The failure is specific to commits using native preparation,
 not every commit the embedded service can build without a shadow.
 
-`package/git-policy/cli/src/native/shadow/shadow_refs.rs:89`
-decodes the complete `for-each-ref` listing as UTF-8
+`package/git-policy/cli/src/native/shadow/shadow_refs.rs:89` decodes the complete `for-each-ref` listing as UTF-8
 and returns `GitFailure("git for-each-ref returned non-UTF-8 output.")` on any invalid sequence.
 `write_shadow_refs` calls it at `:205`,
-and the creator propagates its failure at
-`package/git-policy/cli/src/native/shadow/shadow_create.rs:370`.
-The production caller is the native builder at
-`package/git-policy/cli/src/native/landing/service_native.rs:214`.
+and the creator propagates its failure at `package/git-policy/cli/src/native/shadow/shadow_create.rs:370`.
+The production caller is the native builder at `package/git-policy/cli/src/native/landing/service_native.rs:214`.
 
 Exact sequence:
 
@@ -337,8 +327,7 @@ Replay's Git reads and object writers go through the watched transaction runner
 `transaction_git_step_bounds.rs:53`).
 The native preparation's no-editor path has its own ceiling.
 An editor-open native commit intentionally has no ceiling:
-the newer owner answer is "limit unless editor"
-and "no ceiling,
+the newer owner answer is "limit unless editor" and "no ceiling,
 only the waiting notice" with an editor open
 (`doc/handover/cli-git-rust-implementation.md:7525`).
 That exception must not be misreported as a newly discovered violation of the general no-indefinite-wait requirement.
@@ -356,8 +345,7 @@ Its named output ran `9` probes:
 `7` passed;
 `audit_path_collision_preserves_the_unrelated_landed_edit`
 and `audit_exact_gitdir_include_keeps_required_signing_enabled` failed with the quoted wrong results.
-A later filtered run with the separate name filters `audit_non_utf8 audit_partial_shadow`
-ran `2` probes:
+A later filtered run with the separate name filters `audit_non_utf8 audit_partial_shadow` ran `2` probes:
 `audit_partial_shadow_cleanup_does_not_follow_shared_links` passed,
 and `audit_non_utf8_tag_does_not_prevent_native_shadow_creation` failed with the quoted diagnostic.
 Thus each reported defect has a red assertion against an unmodified production seam.
@@ -448,10 +436,8 @@ No general safety claim follows for those surfaces.
 
 ## Fixes landed, 2026-11-09T07:47:32-05:00
 
-Each finding was reproduced first with real Git `2.56.0` beside the wrapper and against `main` at
-`566be9a823`,
-then fixed on the branch
-`fix/git-policy-cli-shadow-replay-keeps-distinct-files-and-signing`.
+Each finding was reproduced first with real Git `2.56.0` beside the wrapper and against `main` at `566be9a823`,
+then fixed on the branch `fix/git-policy-cli-shadow-replay-keeps-distinct-files-and-signing`.
 Every control was also checked by removal:
 with the fix taken out again,
 the control fails with the wrong result this document quotes for that finding.
@@ -467,8 +453,7 @@ The Latin-1 converters the replay used are gone.
 Controls:
 `landing::service_replay::tests::a_conflict_on_one_name_keeps_the_other_names_landed_edit`
 reads both names' bytes and modes from the accepted tree,
-and
-`shadow::replay_shared_paths::tests::raw_records_keep_path_bytes_that_are_not_text`
+and `shadow::replay_shared_paths::tests::raw_records_keep_path_bytes_that_are_not_text`
 keeps a name that is not UTF-8 through the parser.
 
 ### The signing request that an exact `gitdir` include lost
@@ -501,8 +486,7 @@ and any other listing shape is still refused whole.
 Controls:
 `shadow::shadow_create::tests::a_ref_name_that_is_not_text_does_not_stop_the_shadow`,
 `shadow::shadow_refs::tests::the_files_snapshot_keeps_a_name_that_is_not_text`
-and
-`shadow::shadow_refs::tests::the_reftable_snapshot_keeps_a_name_that_is_not_text`.
+and `shadow::shadow_refs::tests::the_reftable_snapshot_keeps_a_name_that_is_not_text`.
 
 The "Not determined" limits of the audit stand unchanged:
 submodules,
@@ -519,8 +503,7 @@ The review `shadow-and-replay-round-1-sol.txt` reported three findings in
 `package/git-policy/cli/src/native/commit/native_commit_configuration.rs`,
 which the signing fix above added.
 All three held.
-Each was reproduced first against this branch on top of `main` at `467edffe61`
-with real Git `2.56.0`,
+Each was reproduced first against this branch on top of `main` at `467edffe61` with real Git `2.56.0`,
 through the production capture and preparation functions.
 Each control was also checked by removal:
 with the fix taken out,
@@ -538,8 +521,7 @@ and the shadow started the program the person had overridden.
 
 Reproduced with a global `gpg.program` naming a program that does not exist
 and a repository `gpg.openpgp.program` naming a stand-in signer that counts its calls,
-under
-`commit::commit_preparation::tests::the_repository_openpgp_program_beats_the_legacy_global_program`.
+under `commit::commit_preparation::tests::the_repository_openpgp_program_beats_the_legacy_global_program`.
 Real Git signs the control commit with the repository's program and calls it once.
 Before the fix,
 the shadow's native commit exited `128`:
@@ -565,10 +547,8 @@ A configuration file states the subsection in quotes instead,
 and keeps the key whole.
 
 Reproduced with `[trailer "review=bot"]` (`key = Reviewed-by`,
-`cmd = printf reviewer`)
-in a file selected only by an exact `gitdir` include,
-under
-`commit::commit_preparation::tests::a_trailer_subsection_holding_an_equals_sign_keeps_its_configuration`.
+`cmd = printf reviewer`) in a file selected only by an exact `gitdir` include,
+under `commit::commit_preparation::tests::a_trailer_subsection_holding_an_equals_sign_keeps_its_configuration`.
 Real Git adds the configured `Reviewed-by: reviewer`.
 Before the fix,
 the shadow's prepared message was:
@@ -617,8 +597,7 @@ and the same bytes read back from a configuration file unchanged.
 The second and third findings have one cause,
 the command line as the carrier,
 so one carrier ends both.
-`native_commit_configuration` now writes the entries into `native-commit.config`
-in the commit's scratch directory,
+`native_commit_configuration` now writes the entries into `native-commit.config` in the commit's scratch directory,
 which is removed with the commit,
 and passes `-c include.path=<that file>`.
 One included file keeps the order Git resolved the entries in,
@@ -630,8 +609,7 @@ so the entries keep their precedence.
 
 The carrier was tested against real Git before it was relied on:
 `commit::native_commit_configuration::tests::real_git_reads_every_carried_value_from_the_file`
-runs Git with the exact arguments the production function builds and reads back
-a subsection holding an equals sign,
+runs Git with the exact arguments the production function builds and reads back a subsection holding an equals sign,
 the long value,
 and a value that is not text.
 `commit::native_commit_configuration::tests::every_entry_of_a_native_key_reaches_the_carried_file_in_order`
@@ -642,8 +620,7 @@ cover the empty and the unwritable cases.
 ### Verification runs
 
 Reproductions and controls used the host suite,
-with
-`mise run //package/git-policy/cli:native:test:host -- <filter> --success-output=final --no-fail-fast`,
+with `mise run //package/git-policy/cli:native:test:host -- <filter> --success-output=final --no-fail-fast`,
 under a `systemd-run --user --scope` unit with `CPUQuota=700%`,
 `MemoryMax=6G`,
 `TasksMax=512` and `IOWeight=10`.
@@ -664,8 +641,7 @@ ran the affected surface and the wrapper's own commit controls:
   through the installed wrapper's fixtures,
   which is the user boundary for the native commit path,
   its trailers and its signing.
-- `mise run //package/git-policy/cli:lint:clippy` and the package's
-  `lint:monochromatic-lint` (Rust,
+- `mise run //package/git-policy/cli:lint:clippy` and the package's `lint:monochromatic-lint` (Rust,
   rustdoc,
   Markdown and `SPEC.md`,
   at `--max-warnings 0`) passed over the whole package,

@@ -37,8 +37,7 @@ Candidate investigation still precedes further integration-policy interviewing.
 
 ## Primary source boundaries
 
-The [Laya source](https://github.com/NandhaKishorM/laya) is pinned at
-`4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
+The [Laya source](https://github.com/NandhaKishorM/laya) is pinned at `4066d5d5fbf08b66c6757ddeedbd797bd7655bc0`,
 version 0.3.20,
 in `~/temp/agent/laya-auto-mode-2026-09-26`.
 Laya-relative paths in this note refer to that clone.
@@ -46,8 +45,7 @@ Laya-relative paths in this note refer to that clone.
 The Laya README also points to [stuntd](https://github.com/bladedevoff/stuntd).
 It was read as a Laya head-training precedent,
 not promoted as another assessor candidate or selected dependency.
-The read-only clone is
-`~/temp/agent/stuntd-laya-finetune-source-2026-09-27`,
+The read-only clone is `~/temp/agent/stuntd-laya-finetune-source-2026-09-27`,
 revision `102a63116ef597231e3b2aa1455dea583e099cc0`.
 Its manifest declares 0.1.1 and its inspected license is Apache-2.0.
 No stuntd installation,
@@ -61,8 +59,7 @@ Stuntd-relative paths refer to that clone.
 
 ### Encoder and head adaptation
 
-Laya's notebook
-`notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb:110-132`
+Laya's notebook `notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb:110-132`
 converts Noul references into false/true target distributions.
 An independently authored binary reference can therefore be represented as a two-entry target;
 final approve/deny labels are not substitutes for those axiom references.
@@ -82,8 +79,7 @@ optimizer = torch.optim.AdamW([
 ```
 
 The inspected recipe does not freeze the encoder.
-Its loop combines a noisy-logit policy-gradient objective with soft cross-entropy guidance
-at lines 319 to 340.
+Its loop combines a noisy-logit policy-gradient objective with soft cross-entropy guidance at lines 319 to 340.
 Here "policy gradient" names an optimization method over typed outputs,
 not authority to learn or choose the guard's final actions.
 The objective's presence is not evidence that this guard's semantics or operating regime have been learned.
@@ -143,8 +139,7 @@ The guard needs grouping at its underlying state/family boundary,
 not an item-index split silently adopted as independent qualification.
 
 Stuntd does not solve those requirements by speaking the Jev protocol.
-Its `site_row` at `stuntd/train/trainer.py:73-77`
-uses `build_sequence` with a stored layout.
+Its `site_row` at `stuntd/train/trainer.py:73-77` uses `build_sequence` with a stored layout.
 `stuntd/train/layout.py:25-50` constructs a `choice` question and widens the option budget,
 not a complete-policy retention assertion.
 Thus this trainer is also a different question representation from the measured native Noul profile.
@@ -173,8 +168,7 @@ whereas the measured CPU inference profile uses BF16.
 That difference is a validation requirement,
 not an assertion that either precision is faulty.
 
-Stuntd's `_evaluate` at `stuntd/train/run.py:105-136`
-fits temperature,
+Stuntd's `_evaluate` at `stuntd/train/run.py:105-136` fits temperature,
 selects its operating point,
 and reports agreement/calibration metrics on the same holdout logits.
 Its reported holdout is not a separate final set untouched by calibration and threshold selection.
@@ -204,8 +198,7 @@ and device timings are not estimates for this task.
 
 ## Resource and execution limits
 
-The Laya notebook explicitly launches two workers for its Kaggle T4 environment
-at lines 443 to 457,
+The Laya notebook explicitly launches two workers for its Kaggle T4 environment at lines 443 to 457,
 uses NCCL/CUDA initialization at lines 221 to 227,
 and uses microbatches of eight at lines 266 to 278.
 It is not the bounded CPU inference recipe already measured here.
@@ -221,8 +214,7 @@ activations,
 checkpoint recomputation,
 precision,
 and any encoder cache remain unmeasured for a training run.
-Stuntd's default cache budget uses physical-memory reporting
-in `stuntd/train/trainer.py:92-116`,
+Stuntd's default cache budget uses physical-memory reporting in `stuntd/train/trainer.py:92-116`,
 not the explicit container budget used in this investigation.
 Any future experiment needs an explicit bounded allocation and validated stop conditions.
 

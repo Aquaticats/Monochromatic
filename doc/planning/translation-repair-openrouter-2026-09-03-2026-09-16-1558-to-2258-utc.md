@@ -46,8 +46,7 @@ the Chinese page says 有一个姐姐 in all seven of its revisions
 the English clause arrived in the translation commit `c7cc3259`,
 and the blog the page cites
 (`stblog.penclub.club/posts/InMemoryOfMio/`,
-fetched from its archived copy)
-says 「Mio 的姐姐也是 MtF。她大我们八岁，在小学五年级时就第一次穿了女装」.
+fetched from its archived copy) says 「Mio 的姐姐也是 MtF。她大我们八岁，在小学五年级时就第一次穿了女装」.
 True,
 and stated only by the reference.
 
@@ -85,16 +84,13 @@ and we have Exa.
 Such Exa fetched results need to be cached too to avoid hitting reference links too much",
 and while it was built:
 "Cache Exa results semi-permanently on disk since the reference links rarely change their content."
-Recorded in
-[the cited-references decision](../decision/translation-repair-cited-references-2026-09-16.md).
+Recorded in [the cited-references decision](../decision/translation-repair-cited-references-2026-09-16.md).
 
 The fix (`dff8c91d2`):
 every link the original writes
 (its own site and people's profiles left out,
-at most eight)
-is bought once through the Exa contents endpoint
-(4,000 characters of page text)
-into `~/.cache/translation-repair/lookup/reference/`,
+at most eight) is bought once through the Exa contents endpoint
+(4,000 characters of page text) into `~/.cache/translation-repair/lookup/reference/`,
 keyed by the url's digest and never expiring,
 and a `CITED REFERENCES, EVIDENCE ONLY` block with its rule rides after the pair on the critic sheet
 and after the claims on the panel sheet;
@@ -153,8 +149,7 @@ so Synthetic meter moves between passes are not pipeline spend),
 Hyper dry throughout.
 The log opened `REFERENCES cited=2 cached=2 bought=0`.
 
-The page still says `She has an older sister.`
-Traced through `artifacts/Mio.json`:
+The page still says `She has an older sister.` Traced through `artifacts/Mio.json`:
 
 - The panel rejected all three addition claims on the clause,
   3 unsupported to 2 supported
@@ -166,8 +161,7 @@ Traced through `artifacts/Mio.json`:
   Mio20 10 rejected and 11 accepted of 21;
   Mio19 6 rejected and 30 accepted of 36.
   Class thirty-five did what it was built to do.
-- The repair lane's final text for slice 2 kept
-  `she has an older sister who is also trans`.
+- The repair lane's final text for slice 2 kept `she has an older sister who is also trans`.
 - The lane contest lost it:
   three of five judges named the repair candidate unsupported for the clause
   ("incorrectly states the sister is trans"),
@@ -184,8 +178,7 @@ Class thirty-six:
 the lane contest,
 the consolidation writer,
 the consolidation gate and the translate judge
-(which also judges consolidation slates)
-never see the cited references;
+(which also judges consolidation slates) never see the cited references;
 only the critic and panel sheets did.
 
 The rest of the reading is clean and,
@@ -233,8 +226,7 @@ not a class.
 ## Class thirty-six, 2026-09-16, 19:03 UTC: the candidate sheets read the cited references too
 
 `20a7272dc`.
-`referenceContext` from the prepared pair now reaches
-`runPassContest` and the lane contest subject
+`referenceContext` from the prepared pair now reaches `runPassContest` and the lane contest subject
 (block after the candidates,
 before the damage claims),
 `runPassConsolidation` and the consolidation subject
@@ -251,8 +243,7 @@ never license a finding elsewhere.
 The three run shapes
 (`laneContestRunShape`,
 `consolidateRunShape`,
-`translateRunShape`)
-fold the block in only when non-empty,
+`translateRunShape`) fold the block in only when non-empty,
 so the 33 entries that cite nothing key as before.
 Guards on the three sheets,
 the translate judge,
@@ -327,10 +318,8 @@ of 28
 11 and 10 of 21).
 The references were on every sheet:
 the judges' own replies cite them,
-four select judges writing
-"this is true per the cited reference ... but is NOT stated in the ORIGINAL passage,
-so it is an addition that violates faithfulness"
-and "background context not in the ORIGINAL passage".
+four select judges writing "this is true per the cited reference ... but is NOT stated in the ORIGINAL passage,
+so it is an addition that violates faithfulness" and "background context not in the ORIGINAL passage".
 The sheet's addition category outranks the rule block beside the references.
 Class thirty-seven.
 
@@ -340,8 +329,7 @@ in Mio20 the judges tied at weight 1 and the archive stood):
 the revision restores the pat and the `mtf` question the transcript carries,
 corrects the archive's `musculine`,
 and drops the "WeChat post" line the transcript does not carry.
-It shipped with 14 straight apostrophes inside words and 10 straight double quotes
-on a page whose archive has none
+It shipped with 14 straight apostrophes inside words and 10 straight double quotes on a page whose archive has none
 (Mio20:
 none):
 the block review never called the typography restoration.
@@ -402,8 +390,7 @@ and as `- attested: ...` lines under the references in `referenceContext`,
 so every sheet and every cache key sees them;
 both rule constants name the attested lines.
 In the repair chunk
-(`reference-attest-claims.ts`)
-an `accuracy/addition` claim whose archive-side quote overlaps an attested quote
+(`reference-attest-claims.ts`) an `accuracy/addition` claim whose archive-side quote overlaps an attested quote
 is recorded rejected with an empty tally and never reaches the panel or the editor;
 the chunk logs `addition claim rejected before the panel, reference-attested`.
 The log prints `ATTESTED heard=H answered=A verified=V needed=N details=D`,
@@ -460,14 +447,12 @@ then the seven steps and the three checks.
 ## Class thirty-nine, 2026-09-16, 22:55 UTC: the translate writer never sees the attested details
 
 The translate writer sheet
-(`buildTranslateMessages`)
-shows the ORIGINAL,
+(`buildTranslateMessages`) shows the ORIGINAL,
 the EXISTING TRANSLATION as evidence,
 the pictures and the declared names,
 and nothing about the references:
 `referenceContext` reaches the translate judge
-(class thirty-six)
-and never the writer.
+(class thirty-six) and never the writer.
 So a translate candidate is written from the ORIGINAL alone,
 and an archive detail the ORIGINAL does not state is dropped by construction,
 attested or not.
@@ -521,22 +506,19 @@ Five of six voices
 minimax,
 gemma-4-26b,
 deepseek-v4.1-flash,
-mercury)
-attested "She has an older sister who is also trans."
+mercury) attested "She has an older sister who is also trans."
 against the blog's "Mio的姐姐也是MtF。";
 minimax's other four items
 (the university,
 the driving,
 the programming,
-the accident)
-verified word for word and fell to the quorum as one voice each.
+the accident) verified word for word and fell to the quorum as one voice each.
 One item was discarded unverified.
 
 Slice 2:
 the critic filed two mistranslation claims
 ("because of",
-"accepted" for 就读)
-and no addition claim on the sister,
+"accepted" for 就读) and no addition claim on the sister,
 so the pre-panel screen had nothing to reject
 (no `reference-attested` finding anywhere in the log).
 The repair lane kept the clause.

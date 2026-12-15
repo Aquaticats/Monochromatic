@@ -33,8 +33,7 @@ the first screen,
 the table of holder classes,
 the list of refusals that survive two forces,
 and the question that asked it.
-What the answers' own texts left open is in
-"What the answers did not decide",
+What the answers' own texts left open is in "What the answers did not decide",
 as open,
 for the coordinating session to adopt or ask;
 this design decides none of it.
@@ -50,8 +49,7 @@ and,
 asked how far that reaches,
 "Two force does everything.
 One force - you pick."
-The record's own reading is that
-`git worktree remove --force --force <slot>` passes every refusal the removal has
+The record's own reading is that `git worktree remove --force --force <slot>` passes every refusal the removal has
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "What force does on a ZFS removal,
 two refusals without it,
@@ -63,8 +61,7 @@ while the forced arm's waits have no value.
 
 Ten decisions follow from those two things.
 Three were put to the owner as questions and are answered;
-four were stated in a question's text as taken from the record's own
-"Two force does everything.",
+four were stated in a question's text as taken from the record's own "Two force does everything.",
 and are unapproved beyond that text;
 three were not asked,
 and are the session's picks with the veto open.
@@ -151,22 +148,19 @@ What each decision rests on,
 in one line:
 
 - decisions 1 and 2 rest on a reading of this round:
-  an unprivileged caller's
-  pin to another account's task answers `EPERM`,
+  an unprivileged caller's pin to another account's task answers `EPERM`,
   so the mechanism is the handler's and not the person's,
   and on the accepted channel record of 2026-11-22,
   which gives those tasks to the root handler;
   the answer gives a system unit's task that one mechanism too,
-  and drops the `system.slice` read the design's recommended option would have
-  added to tell the two apart;
+  and drops the `system.slice` read the design's recommended option would have added to tell the two apart;
 - decision 3 rests on a reading of this round and of the 2026-11-27 round:
   a locked copy answers `EINVAL` to every unmount,
   and its own task's end takes the copy with the namespace;
 - decision 4 rests on the manager's own answer,
   measured this round:
   a stop ends the unit and its main task,
-  a unit whose task was killed outside its manager comes back within two seconds and holds the
-  clone again,
+  a unit whose task was killed outside its manager comes back within two seconds and holds the clone again,
   and the locked shape the route exists for could **not** be made on this round's stack at all,
   which is stated with the reading;
 - decision 5 rests on a reading of this round with a pty:
@@ -174,14 +168,11 @@ in one line:
   and one that called `setsid` in a session of its own does not;
 - decision 6 rests on this machine's own control-group lines,
   read this round:
-  a command this project's agents run carries a control-group line whose last component is
-  `claude-code-bash`,
+  a command this project's agents run carries a control-group line whose last component is `claude-code-bash`,
   which names no unit,
-  and one run under `systemd-run --user --scope`
-  carries a line that ends `.scope`;
+  and one run under `systemd-run --user --scope` carries a line that ends `.scope`;
 - decisions 8 to 10 rest on step 22's proposals,
-  with this round's own readings of a guest that
-  is not the owner's stack beside them:
+  with this round's own readings of a guest that is not the owner's stack beside them:
   2000 ms is 9.9 times this round's slowest cooperating exit,
   1000 ms is 24.9 times its slowest act stage,
   and 2000 ms is 147 times its slowest stop of a unit that holds nothing.
@@ -213,8 +204,7 @@ and what is inferred.
   Each claim names the file and what it does.
 - **Inferred,
   and said so where it stands**:
-  what a force count would do once the
-  arm is switched on;
+  what a force count would do once the arm is switched on;
   what a systemd 262 user manager does (this round ran 259);
   what OpenZFS 2.4.4 does (this round ran 2.4.1 where the recipe's build is not the one measured).
 - **Not measured,
@@ -261,8 +251,7 @@ one line each:
   always,
   whichever holder was ended and even where no holder was involved;
 - **outside the clone**:
-  whatever a holder was writing when it was killed can be left
-  half written in the main repository's `.git`,
+  whatever a holder was writing when it was killed can be left half written in the main repository's `.git`,
   in a package store or in a database,
   because the act does not look outside the clone.
 
@@ -275,16 +264,13 @@ a destruction plan that cannot be read,
 a clone the pool does not prove,
 and Git's own cleanliness refusal.
 Nothing ends a process under any count:
-the forced arm in
-`src/native/worktree_clone_forced_removal/` is built and no command reaches it,
+the forced arm in `src/native/worktree_clone_forced_removal/` is built and no command reaches it,
 its kind table gives two kinds an ending no round has shown,
 and its waits have no value.
-The withdrawal of the system-unit refusal removes a read the design's recommended
-option would have added,
+The withdrawal of the system-unit refusal removes a read the design's recommended option would have added,
 so nothing in the build tells a system unit's task from any other:
 the `UnitTask` row of `holder_endings.rs` covers both,
-and its owed-arm sentence still says this removal "may never stop" a unit of the
-system manager.
+and its owed-arm sentence still says this removal "may never stop" a unit of the system manager.
 "What is built today,
 and what a release would change" gives the list.
 
@@ -386,8 +372,7 @@ a cell that is a design proposal says so.
   The person loses nothing.
 - **One force**:
   the same refusal.
-  The session decision of 2026-11-28 put the limits of
-  2026-11-23 behind one force,
+  The session decision of 2026-11-28 put the limits of 2026-11-23 behind one force,
   and that record's never-end set is the caller's session and
   every ancestor (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
   "Which processes a forced removal never ends").
@@ -474,8 +459,7 @@ a cell that is a design proposal says so.
   to a single `--force` through the root handler
   ("By what channel a holder of another account is ended").
   Nothing in the built code does it yet:
-  `holder_endings.rs` carries the ending with
-  "no round shows this kind's end" beside it.
+  `holder_endings.rs` carries the ending with "no round shows this kind's end" beside it.
 - **Two forces**:
   decision 1,
   the same mechanism.
@@ -498,8 +482,7 @@ a cell that is a design proposal says so.
 - **Two forces**:
   decision 4,
   the stop,
-  then the tasks' end where the stop failed or the unit
-  returned.
+  then the tasks' end where the stop failed or the unit returned.
   Measured this round:
   the stop ends the unit and its main task,
   and a unit whose task is killed outside its manager comes back within two seconds and holds the
@@ -509,8 +492,7 @@ a cell that is a design proposal says so.
   A `PrivateMounts=yes` unit of the unprivileged account had no mount namespace of its own on
   systemd 259 (`keep/arm-locked.log`),
   and the image forbids an unprivileged user namespace,
-  so the shape this route exists for was not
-  available to be stopped.
+  so the shape this route exists for was not available to be stopped.
   The 2026-11-27 reading that shows the stop ending a unit's control group and namespace is root's
   manager on systemd 255 (`SPEC.md`,
   "The forced arm,
@@ -540,8 +522,7 @@ a cell that is a design proposal says so.
   the wait,
   `SIGKILL` through a pin,
   and no control-group read tells a system unit from any other,
-  because the answer withdrew the `system.slice` read the design's recommended option
-  would have added.
+  because the answer withdrew the `system.slice` read the design's recommended option would have added.
   Where that unit's task holds the copy in a locked mount namespace,
   decision 3 governs and the unit's own manager is never asked,
   because decision 4's stop is the route for the person's own manager's units.
@@ -563,8 +544,7 @@ a cell that is a design proposal says so.
   the same,
   and one correction to the earlier revision:
   a scope's tasks are the scope's control group,
-  and **the shell that launched the scope is not
-  in it**.
+  and **the shell that launched the scope is not in it**.
   The earlier revision said the scope route spares that shell "because the scope is the
   session and its jobs are in the set",
   which its own log refutes:
@@ -572,8 +552,7 @@ a cell that is a design proposal says so.
   (`arm-scopes.log`,
   `C2 scope-jobs-before=2`,
   which counts the scope's shell and its child only).
-  So under decision 6 the shell is outside the set and is ended like any other session task if
-  it holds the clone.
+  So under decision 6 the shell is outside the set and is ended like any other session task if it holds the clone.
   What a person loses:
   that shell and its jobs.
 
@@ -591,8 +570,7 @@ a cell that is a design proposal says so.
   a kernel without `listns` refuses `holder-unendable`,
   because nothing names the namespace.
   This round could not read `listns` on its own guest's kernel,
-  so what is left open is that
-  kernel and not the route.
+  so what is left open is that kernel and not the route.
   What a person loses:
   nothing,
   since no task is there to lose anything.
@@ -615,15 +593,13 @@ a cell that is a design proposal says so.
 ### The two rules the gate read found contradicting each other
 
 The earlier revision said at once that "the manager is never ended,
-and no other unit is ever
-ended" and that a unit's task and a unit are ended.
+and no other unit is ever ended" and that a unit's task and a unit are ended.
 Both were wrong,
 and this revision replaces them with one rule:
 
 - the removal ends the tasks of the unit it was started in only as far as decisions 1 to 4 say,
   which is never the manager itself,
-  never another unit's tasks without that decision's
-  mechanism,
+  never another unit's tasks without that decision's mechanism,
   and a task of a system unit only by decision 2's mechanism,
   which is decision 1's,
   because the answer withdrew this design's exception for it;
@@ -677,27 +653,22 @@ and no production caller (`git grep`).
 - `OtherAccountTask` and `UnitTask`:
   `EndBlockersThenUnmount` in the table's data,
   with `shown_by` reading "no round shows this kind's end;
-  the schedule that ran is one
-  account's own child" and "no arm sent a pinned signal to a unit's task".
+  the schedule that ran is one account's own child" and "no arm sent a pinned signal to a unit's task".
   The module's own doc and `SPEC.md` say a kind the evidence does not show is refused,
   so **the prose and the data disagree**,
-  and nothing in the code classifies a holder into these
-  kinds.
-  The earlier revision repeated the prose and called these "three rows the table refuses
-  today",
+  and nothing in the code classifies a holder into these kinds.
+  The earlier revision repeated the prose and called these "three rows the table refuses today",
   which is wrong:
   no row carries a refusal for them.
 - `TasklessNamespace`:
   `EnterAndTakeTheCopyOut`,
-  built by commit `539313dc0c` and measured on
-  `7.3.5-1-cachyos`;
+  built by commit `539313dc0c` and measured on `7.3.5-1-cachyos`;
   it refuses `holder-unendable` only where `listns` answers `ENOSYS`.
   The earlier revision said it "stays refused",
   which is wrong.
 - `LockedHolder`:
   `StopTheAccountsOwnUnitThenGoOn`,
-  and the refusal for every other locked
-  holder is in `holder_preflight.rs` (`ForcedRefusal::Locked`),
+  and the refusal for every other locked holder is in `holder_preflight.rs` (`ForcedRefusal::Locked`),
   not in the table.
   So an owner who chose "end a locked namespace's tasks" needs a new ending,
   because `ends_blockers` is false for a locked holder today and the signal stage ends only the
@@ -715,8 +686,7 @@ and each item says where it goes:
    (`forced_arm_numbers.rs`;
    all three periods are `None`).
 3. A production caller of `ending_of`,
-   and one decision for the two rows whose data carries an
-   ending no round shows:
+   and one decision for the two rows whose data carries an ending no round shows:
    either an arm that shows them or a `Refuse` in the table.
    The answer settles which:
    an arm shows both,
@@ -744,8 +714,7 @@ and each item says where it goes:
    what a release adds is nothing.
 10. `SPEC.md`'s forced-arm section,
     the source-guard name list,
-    and the four records listed in
-    "What this amends".
+    and the four records listed in "What this amends".
 
 What the release does **not** need,
 though the earlier revision implied it:
@@ -771,8 +740,7 @@ refuses the removal under both counts today
 (`holder_preflight.rs`,
 `ForcedRefusal::ProtectedHolds`).
 Two forces lift it,
-and then the act must end a process above or beside itself and still
-reach its last step.
+and then the act must end a process above or beside itself and still reach its last step.
 
 The candidates,
 each with how it works,
@@ -799,8 +767,7 @@ The parent exits at once,
 or waits for as long as its own session gives it,
 whichever the terminal allows.
 The child's own ancestry is no longer the caller's,
-so ending the caller's session leader and
-the recorded ancestors reaches nothing that is doing the removal.
+so ending the caller's session leader and the recorded ancestors reaches nothing that is doing the removal.
 
 What it stores for good:
 nothing but the plan,
@@ -809,8 +776,7 @@ It adds no mount,
 no unit and no file outside the removal's own records.
 
 What makes it lawful under the rule the project accepted on 2026-11-22:
-the rule is that "the handler ends processes only while the very command that asked is still
-running,
+the rule is that "the handler ends processes only while the very command that asked is still running,
 checked by its process identity before every signal and every unmount"
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "How long a forced request's authority lasts").
@@ -822,13 +788,11 @@ and no request is left standing after the act.
 
 What it gives up:
 the person's terminal already dies with the session it is ending,
-so this candidate loses no
-output the others keep;
+so this candidate loses no output the others keep;
 it loses the exit status,
 which has no reader once the shell is gone;
 and it leaves a process whose parent has exited,
-so a failure after that point is visible only in
-the receipt and the plan,
+so a failure after that point is visible only in the receipt and the plan,
 and a person who wants to stop it uses the cancel command.
 
 What it does not need:
@@ -859,8 +823,7 @@ What it gives up:
 the account must have a running user manager **and lingering**;
 the removal's output moves to the manager's journal;
 a unit the person did not start holds the act's authority,
-and the receipt is the only thing that
-names the person as its cause.
+and the receipt is the only thing that names the person as its cause.
 
 Whose identity the root handler checks,
 and why that keeps the rule:
@@ -872,17 +835,14 @@ the wrapper is the thing whose session dies.
 This is **not** the root-mode candidate below,
 where the request outlives its writer:
 here the writer lives exactly as long as the act,
-so "only while the very command that asked is
-still running" holds,
+so "only while the very command that asked is still running" holds,
 with "the command" meaning the unit's task.
 What would have broken the rule is a request written by the wrapper and executed by the unit:
 then the writer is dead while the act runs,
-`blocker_end.rs`'s `caller-gone` stops the first
-signal,
+`blocker_end.rs`'s `caller-gone` stops the first signal,
 and the act ends half done.
 So the request must be written by the unit,
-and the wrapper's
-own copy,
+and the wrapper's own copy,
 if it wrote one,
 is discarded when the unit's request does not carry its identity.
 
@@ -892,8 +852,7 @@ the account's manager stops after `UserStopDelaySec`
 (ten seconds by default,
 `man logind.conf`) once the last login session ends,
 which is exactly what this route does by ending that session.
-A manager that is there when the route starts and gone ten seconds later stops the transient unit
-mid-act,
+A manager that is there when the route starts and gone ten seconds later stops the transient unit mid-act,
 so the trigger is "a running manager **and** lingering on",
 and with either missing the route falls to the detach or the plan.
 
@@ -905,8 +864,7 @@ the endings are made,
 the command stops,
 and the next command adopts the plan under a fresh nonce and finishes.
 This is exactly the owner's option text:
-"The command can then end the shell it runs in before it
-has finished,
+"The command can then end the shell it runs in before it has finished,
 leaving a destruction plan for the next run."
 What it stores for good:
 the plan,
@@ -920,11 +878,9 @@ and a slot that stays busy until someone runs the second command.
 
 How it works:
 the copy is taken out of the caller's own namespace,
-as question 1's second candidate does for
-any holder's namespace.
+as question 1's second candidate does for any holder's namespace.
 Measured:
-while the caller stands in the clone the unmount answers `EBUSY` and the destroy stays
-refused,
+while the caller stands in the clone the unmount answers `EBUSY` and the destroy stays refused,
 and once the caller's working directory is elsewhere the same unmount is accepted
 (`keep/arm-under-the-caller.log`).
 What it gives up:
@@ -939,8 +895,7 @@ What it stores for good:
 a standing request that can act again after a crash.
 What it gives up:
 the duration rule itself,
-which is the one thing that makes a stale request
-harmless today.
+which is the one thing that makes a stale request harmless today.
 This is the candidate the design does not choose.
 
 #### What the four fire together on
@@ -948,8 +903,7 @@ This is the candidate the design does not choose.
 The detach and the unit both end the same processes and both finish in one command;
 they differ in what they need and in what a person can read afterwards.
 The plan needs a second command.
-The unmount passes only a caller whose reference is not a path
-into the clone.
+The unmount passes only a caller whose reference is not a path into the clone.
 The root mode reverses the rule.
 
 ### Under the service manager
@@ -958,10 +912,8 @@ This is decision 6.
 
 What the refusal is today:
 `--force` is refused when the command's parent is the service manager,
-or when the
-session leader's parent is,
-with the reason that the manager "cannot be told apart from the
-process that asked for it"
+or when the session leader's parent is,
+with the reason that the manager "cannot be told apart from the process that asked for it"
 (`started_by_the_service_manager.rs`,
 `the_refusal_text`).
 The two reads are the parent's `/proc/<pid>/cgroup` and `comm`,
@@ -1014,8 +966,7 @@ and its witnesses are the manager's journal and the receipt.
 ## Every refusal that survives two forces
 
 Each is a state the act cannot finish,
-or a state in which finishing would destroy something the
-answer did not name.
+or a state in which finishing would destroy something the answer did not name.
 Each is named with its reason,
 and decision 7 keeps them all except the two
 that decisions 1 and 3 replace,
@@ -1025,8 +976,7 @@ which decision 2 now ends through decision 1's mechanism.
 
 1. **A blind read** (`ForcedRefusal::Blind`):
    a read the preflight could not make,
-   or a scan that
-   did not read every namespace.
+   or a scan that did not read every namespace.
    Force has nothing to pass:
    the act does not know what stands.
    Noted 2026-12-01T13:05:47-05:00,
@@ -1045,12 +995,10 @@ which decision 2 now ends through decision 1's mechanism.
    the act cannot tell what an unmount there would reach,
    which is another dataset's data.
 3. **A mount under the copy** (`Structure`):
-   destroying the clone would destroy whatever is
-   mounted inside it.
+   destroying the clone would destroy whatever is mounted inside it.
 4. **No destination for way 7** (`NoDestination`):
    the parent is read-only,
-   or the dataset has no
-   room for one directory,
+   or the dataset has no room for one directory,
    so no route names the copy.
 5. **An unendable holder** (`Unendable`):
    the preflight proved the task cannot be ended.
@@ -1062,11 +1010,9 @@ which decision 2 now ends through decision 1's mechanism.
    which is this project's own harness on this machine.
 9. **A destruction plan that cannot be read whose clone the pool no longer answers**
    (`ThePlanIsUnreadableAndTheCloneIsGone`):
-   deleting the plan would delete the only record of what
-   an earlier run destroyed.
+   deleting the plan would delete the only record of what an earlier run destroyed.
    This is the handover's own veto entry,
-   and the settling command
-   refuses that plan too,
+   and the settling command refuses that plan too,
    so a person has no way out of the state in this build.
 10. **A lock that could not be deleted** (`TheLockCouldNotGo`):
     the lock still stands,
@@ -1074,8 +1020,7 @@ which decision 2 now ends through decision 1's mechanism.
 11. **Four refusals the force round's own record keeps** (`doc/handover/questions-for-the-owner.md`,
     "Veto open:
     what the round that made the removal read force chose"):
-    the transferred-history
-    refusal,
+    the transferred-history refusal,
     the origin-side hit,
     the deferred-origin checks,
     and the holder scans,
@@ -1089,15 +1034,12 @@ and two others by this round's own reading:
   through decision 1's mechanism and nothing more,
   where this design recommended a refusal
   ("Three guards stay under two forces" in the record of 2026-11-28);
-- an **unenterable namespace** whose tasks the act can signal is now passed the way a locked
-  namespace is,
+- an **unenterable namespace** whose tasks the act can signal is now passed the way a locked namespace is,
   by ending those tasks:
   the copy goes with the namespace,
-  and entering it was never
-  needed for that;
+  and entering it was never needed for that;
 - a **locked namespace that is not the person's own unit** is passed by decision 3,
-  which amends the
-  2026-11-22 record named in "What this amends".
+  which amends the 2026-11-22 record named in "What this amends".
 
 ## What this amends
 
@@ -1105,24 +1047,18 @@ Four accepted records,
 each quoted from its own file,
 and this design's own recommendation once.
 
-1. **The lock design's sentence** that a removal must not release a lock it cannot attribute to
-   this add.
+1. **The lock design's sentence** that a removal must not release a lock it cannot attribute to this add.
    Merge `7c4962988d` already carries the change two forces make,
-   in the removal's own
-   report ("two forces were given,
-   so this removal deleted the lock at ... that this add did not
-   write"),
+   in the removal's own report ("two forces were given,
+   so this removal deleted the lock at ... that this add did not write"),
    and the record of 2026-11-28 amends the sentence in its own list.
 2. **The answer of 2026-11-26** that named three refusals "and no more",
-   which two forces go past
-   in the same merge.
+   which two forces go past in the same merge.
 3. **The forced design's set of processes a forced removal never ends**,
-   which decision 5 replaces
-   with the detach's recorded set:
+   which decision 5 replaces with the detach's recorded set:
    `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
    "Which processes a forced removal never ends",
-   chose "a forced removal never ends the caller's session or any ancestor of the command up to the
-   first process,
+   chose "a forced removal never ends the caller's session or any ancestor of the command up to the first process,
    and refuses,
    naming it,
    when one of them holds the clone".
@@ -1132,18 +1068,15 @@ and this design's own recommendation once.
    (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
    "How much a forced removal ends in another mount namespace".)
    Decision 3 does exactly what that sentence refuses,
-   for a locked namespace and for an
-   unenterable one whose tasks can be signalled,
+   for a locked namespace and for an unenterable one whose tasks can be signalled,
    and the reason is measured:
-   no unmount reaches a
-   locked copy,
+   no unmount reaches a locked copy,
    so the alternative is a refusal the owner's words did not ask for.
 5. **This design's own recommendation for a task of a system unit**,
    which the owner's answer withdrew
    (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
    "Two forces end a process of a system unit too"):
-   the design recommended the refusal "because a person's typed flag does not stop a
-   machine-wide service",
+   the design recommended the refusal "because a person's typed flag does not stop a machine-wide service",
    and ranked ending it last,
    "which no record of this project puts behind a typed flag".
    The answer is now that record and names the same cost:
@@ -1165,8 +1098,7 @@ and the design says why:
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "How long a forced request's authority lasts".)
 The detach keeps it,
-by making the requester of record the process that runs
-the act;
+by making the requester of record the process that runs the act;
 the unit route would have kept it the same way,
 and the root-mode candidate would break it,
 which is why it ranked last.
@@ -1196,8 +1128,7 @@ which is why it ranked last.
   so `ubuntu` could not make a locked namespace at all,
   and the locked shape this round measured was made as root.
 - **A holder that flushes a large file to a real disk**:
-  this round's 16 MiB writer wrote to the guest's own disk and its ratio to the control spread
-  threefold.
+  this round's 16 MiB writer wrote to the guest's own disk and its ratio to the control spread threefold.
 - **The wrapper's own binary and the wrapper's own removal**:
   every reading here is a kernel's or a manager's answer to the same calls the built arm makes,
   not the built binary's answer,
@@ -1211,12 +1142,10 @@ which is why it ranked last.
 - **A removal of a real clone that finishes**:
   on `main` and in releases `0.6.1-alpha.53` and
   `0.6.1-alpha.54` it stops before its first destroy for two causes (issue 6669),
-  so no arm here
-  makes the wrapper's own removal finish,
+  so no arm here makes the wrapper's own removal finish,
   and none needed to.
 - **The wrapper's own binary**:
-  every reading here is a kernel's or a manager's answer to the same
-  calls the built arm makes,
+  every reading here is a kernel's or a manager's answer to the same calls the built arm makes,
   not the built binary's answer.
 
 ## The values
@@ -1238,10 +1167,8 @@ What each is a bound on:
 
 - `T_wait` bounds how long a polite exit is waited for.
   It is a ceiling:
-  a holder that never
-  leaves costs the whole wait and is killed at its end.
-- `T_h` bounds how long the wrapper may read a counter that has not moved and still call the
-  handler alive.
+  a holder that never leaves costs the whole wait and is killed at its end.
+- `T_h` bounds how long the wrapper may read a counter that has not moved and still call the handler alive.
   The built mechanism advances the counter with a timer thread
   (`the_progress_file_writes.rs`),
   so a stage's length does not bound the period by itself;
@@ -1264,17 +1191,14 @@ from `doc/planning/cli-git-zfs-step-22-guest-half-measurements.md`,
 "The values this measurement would support":
 
 - a cooperating holder left in "0 to 2 milliseconds",
-  and 2000 ms is offered as "about a thousand
-  times the measured exit";
+  and 2000 ms is offered as "about a thousand times the measured exit";
 - a 64-clone sweep is 853 ms,
-  and 1000 ms with a four-period window of 4000 is offered as
-  "4.7 times the largest sweep the first round measured";
+  and 1000 ms with a four-period window of 4000 is offered as "4.7 times the largest sweep the first round measured";
 - the same record's second round measured 256-clone sweeps at 3,877 to 5,939 ms and 512-clone
   sweeps at 8,167 to 12,374 ms warm,
   and says the window "is shorter than one sweep at 256 clones
   in two rounds of three and two to three times shorter than one at 512",
-  so that a window of four
-  periods of 1000 ms "contradicts the proposal at any parent above about 205 clones";
+  so that a window of four periods of 1000 ms "contradicts the proposal at any parent above about 205 clones";
 - the same second round contradicts the 5000 ms mount and unmount deadlines it proposed,
   for the same reason.
 
@@ -1323,15 +1247,13 @@ HOLDERS kind=cwd destroy-at-the-exit={"immediately": "gone", "ms_to_gone": 33.93
 
 All four shapes answered the same way:
 the destroy was `gone` on its first call,
-so no deferred
-release of the mount appeared in these readings and the retry never fired.
+so no deferred release of the mount appeared in these readings and the retry never fired.
 The 24 to 34 milliseconds is the destroy call itself,
 not a wait.
 
 **`waits`**,
 three arms and two controls,
-every arm in every round so each round's own ratio can
-be recomputed.
+every arm in every round so each round's own ratio can be recomputed.
 The holder that ignores the ask ran against a one-second bound.
 
 ```text
@@ -1346,8 +1268,7 @@ What these say,
 with each round's own ratio:
 
 - the bare-sleep control's median is 0.799 ms;
-  a holder that runs `sync` and leaves has a median of
-  11.821 ms,
+  a holder that runs `sync` and leaves has a median of 11.821 ms,
   and its per-round ratios to the control are 8.0,
   9.4,
   15.9,
@@ -1357,33 +1278,27 @@ with each round's own ratio:
   83.2,
   90.9,
   100.4 and 181.7.
-  So the ratio's spread is about sixfold for the syncing holder and about threefold for the writing
-  one,
+  So the ratio's spread is about sixfold for the syncing holder and about threefold for the writing one,
   and the slowest cooperating exit measured is 202.905 ms;
 - a holder that ignores the ask did not leave inside the one-second bound in either round,
   and the `SIGKILL` through the same pin was observed 0.271 and 0.252 ms later;
 - the act's stage,
   named for every call it makes,
-  has a median of 37.251 ms and a slowest of
-  40.232 ms;
+  has a median of 37.251 ms and a slowest of 40.232 ms;
   the enter-and-unmount alone has a median of 3.353 ms,
   so the kill,
-  the reap and the
-  act's own unmount are about nine tenths of the stage and the namespace call is about a tenth;
+  the reap and the act's own unmount are about nine tenths of the stage and the namespace call is about a tenth;
 - the control written for the stage (`the same unmount at home`) **also makes the clone**,
   so its 79 to 83 ms is the fixture's creation and not an unmount's time,
   and it is not used as a ratio.
   That is the kind of arm the gate read's L2 finding named,
   and this round's own control has it;
-- the progress file's publish has a median of 0.082 ms with both syncs against 0.047 ms without
-  them,
+- the progress file's publish has a median of 0.082 ms with both syncs against 0.047 ms without them,
   per-round ratios 1.19 to 2.0,
-  so the file's own write is three orders of magnitude under
-  any period considered here.
+  so the file's own write is three orders of magnitude under any period considered here.
 
 **`unit-stops`**,
-run as the unprivileged account for the timings and as root for the namespace
-readings.
+run as the unprivileged account for the timings and as root for the namespace readings.
 
 ```text
 # keep/arm-unit-stops.log
@@ -1397,12 +1312,10 @@ INNER RESTART after-the-task-was-killed={"state": "active", "new-main": "152479"
   per-round ratios 0.70,
   0.78 and 0.87,
   so **the manager's stop shows no cost of the lock at all**,
-  and the whole time is the `systemctl` call
-  this arm makes;
+  and the whole time is the `systemctl` call this arm makes;
 - a unit with `Restart=always` whose main task is killed outside its manager came back inside two
   seconds with a new main task,
-  and that task held the clone again (`the-new-task-holds-the-clone`
-  is 1).
+  and that task held the clone again (`the-new-task-holds-the-clone` is 1).
 
 **`locked`**,
 what the three shapes of a locked holder are on this stack.
@@ -1421,14 +1334,11 @@ LOCKED private-mounts-and-private-users-unit-of-the-account destroy-with-its-cop
   (`kernel.apparmor_restrict_unprivileged_userns=1`),
   so the unprivileged account cannot make one:
   `unshare --user --map-root-user` answered `write failed /proc/self/uid_map: Operation not permitted`.
-  A bubblewrap sandbox or a rootless container of that account is therefore not available on this
-  image at all;
+  A bubblewrap sandbox or a rootless container of that account is therefore not available on this image at all;
 - a `PrivateMounts=yes` transient unit of the account's own manager,
-  with and without
-  `PrivateUsers=yes`,
+  with and without `PrivateUsers=yes`,
   **had no mount namespace of its own**:
-  its `/proc/<pid>/ns/mnt` is the
-  initial namespace's,
+  its `/proc/<pid>/ns/mnt` is the initial namespace's,
   its owner is the initial user namespace,
   and the destroy answered `gone`
   while the unit stood,
@@ -1437,8 +1347,7 @@ LOCKED private-mounts-and-private-users-unit-of-the-account destroy-with-its-cop
 
 **`userns`**,
 the locked shape made as root,
-which is the one the owner's stack would have to
-produce:
+which is the one the owner's stack would have to produce:
 
 ```text
 # keep/arm-userns.log
@@ -1450,8 +1359,7 @@ USERNS destroy-with-the-copy-standing=cannot destroy 'ztf/work/slot': dataset is
 USERNS destroy-after-the-end=
 ```
 
-So a copy in a namespace owned by another user namespace answers `EINVAL` to all three unmount
-calls,
+So a copy in a namespace owned by another user namespace answers `EINVAL` to all three unmount calls,
 refuses the destroy while it stands,
 and the dataset is `gone` once its task is ended.
 
@@ -1469,8 +1377,7 @@ OTHER destroy-at-the-exit={"immediately": "gone", "ms_to_gone": 34.709, "tries":
 ```
 
 So the unprivileged caller's pin is refused and the task stays;
-the same call from root ends it in
-0.587 ms and the destroy follows.
+the same call from root ends it in 0.587 ms and the destroy follows.
 
 **`session-death`**,
 a pty,
@@ -1489,8 +1396,7 @@ the child that called `setsid`,
 changed to `/` and ignored `SIGHUP` received nothing and kept working in a session of its own.
 Both wrote every tick,
 because this arm keeps the pty's master open in the parent,
-so the arm says
-nothing about a write to a terminal that has died.
+so the arm says nothing about a write to a terminal that has died.
 
 **`cgroups`**,
 this machine's own control-group lines:
@@ -1502,43 +1408,35 @@ The Claude Code shape,
 `.../app.slice/claude-code-bash`,
 is the gate read's own probe line,
 kept as `keep/probe-this-bash-cgroup-line-and-the-default-stop-timeout.txt`,
-and this round did not read it
-itself.
+and this round did not read it itself.
 
 ### The four proposed values
 
 - `T_wait` 2000 ms:
   step 22's proposal,
   carried over,
-  and **9.9 times** the slowest cooperating exit this round
-  measured (202.905 ms),
-  where step 22's own basis was 0 to 2 ms and its 2000 was "about a thousand
-  times" it.
+  and **9.9 times** the slowest cooperating exit this round measured (202.905 ms),
+  where step 22's own basis was 0 to 2 ms and its 2000 was "about a thousand times" it.
   A holder that ignores the ask costs the whole of it,
-  and the `SIGKILL` that follows is observed
-  within 0.3 ms of the bound.
+  and the `SIGKILL` that follows is observed within 0.3 ms of the bound.
   What this does not cover:
   a holder that flushes a large file to a real disk,
-  which this round
-  measured only on the guest's own disk.
+  which this round measured only on the guest's own disk.
 - `T_h` 1000 ms with `GIVE_UP_HEARTBEATS` 4,
   so a window of 4000 ms:
   step 22's proposal,
   carried over,
-  and 24.9 to 27.3 times this round's act stage (36.674 to
-  40.232 ms),
+  and 24.9 to 27.3 times this round's act stage (36.674 to 40.232 ms),
   with the window 99 to 109 times it.
   What contradicts the window:
   step 22's own 256-clone and 512-clone sweeps,
-  above about 205
-  clones.
+  above about 205 clones.
   What that costs is a wrapper that reads a live handler as dead during a large sweep,
   which cancels the act and leaves the plan.
 - `T_stop` 2000 ms:
   step 22's proposal,
   carried over,
-  and **147 times** this round's slowest stop of a unit that holds
-  nothing (13.561 ms),
+  and **147 times** this round's slowest stop of a unit that holds nothing (13.561 ms),
   where step 22 measured a transient unit's stop at 6 to 15 milliseconds,
   median 7,
   and this round's own slower figure is what sizes the value.
@@ -1549,11 +1447,9 @@ itself.
 - `T_release` 1000 ms with a pause of one millisecond between two asks,
   new:
   the kernel may release a mount's last reference from a delayed work item,
-  so the act asks the
-  destroy again rather than refusing at the first answer.
+  so the act asks the destroy again rather than refusing at the first answer.
   The four readings of the round that wrote this passage all answered `gone` on the first call,
-  so the retry never fired there and
-  **no reading of that round set this bound**.
+  so the retry never fired there and **no reading of that round set this bound**.
   Round 8 measured one in its own guest of 2026-11-29,
   over the six shapes the act ends,
   and its figures are in "What round 8 measured" below;
@@ -1573,12 +1469,10 @@ each option says how it works and what it leaves undecided,
 and each ranking gives the reason for every adjacent pair in what the option delivers.
 The option texts stand as they were put on 2026-11-28,
 so an option the answer took still says "what a yes leaves undecided" in its own words;
-those open points are listed together in "What the answers did not decide" and beside each
-decision.
+those open points are listed together in "What the answers did not decide" and beside each decision.
 The owner answered three of them on 2026-11-28,
 and each of those opens with the record's own words for it;
-four were stated in a question's text as taken from the record's
-"Two force does everything.",
+four were stated in a question's text as taken from the record's "Two force does everything.",
 and are unapproved beyond that text;
 three were not asked,
 and are this session's picks with the veto open.
@@ -1607,8 +1501,7 @@ in the record's own words:
 >   a wait and `SIGKILL`;
 
 Somebody else's command is working in the clone,
-with its working directory or an open file inside
-it.
+with its working directory or an open file inside it.
 Your account cannot signal that process:
 this round measured that a pin from `ubuntu` to a
 task of a second account answers `EPERM` (`keep/arm-other-account.log`).
@@ -1629,17 +1522,14 @@ sends `SIGKILL` to a survivor,
 takes the copy out of that task's namespace where it can,
 and destroys the clone.
 Root checks your own process identity before every signal and every unmount,
-so the request dies
-with your command.
+so the request dies with your command.
 What you see:
-`git worktree remove --force --force <slot>` prints the clone destroyed and one line naming the
-task's account and pid;
+`git worktree remove --force --force <slot>` prints the clone destroyed and one line naming the task's account and pid;
 nothing else on the machine changes.
 What you lose:
 that person's unsaved work,
 ended on the strength of a flag you typed,
-and nothing tells them
-afterwards except the half-written files they find.
+and nothing tells them afterwards except the half-written files they find.
 What a yes leaves undecided:
 whether your command waits for the handler's receipt or returns once the request is filed,
 and whether the line names the task's command line.
@@ -1666,12 +1556,10 @@ What a yes leaves undecided:
 whether the refusal reuses the pool's `dataset is busy` or gets a word of its own.
 
 Ranking A > B,
-because A finishes the removal you asked for and B leaves you holding a process you
-have no right to touch;
+because A finishes the removal you asked for and B leaves you holding a process you have no right to touch;
 the cost of A,
 the other person's unsaved work,
-is real and is the reason
-B is on the list at all.
+is real and is the reason B is on the list at all.
 
 ### Question 2: a process of a unit you cannot signal holds the clone
 
@@ -1713,8 +1601,7 @@ What follows in this design's own terms:
   the `system.slice` read this design's recommended option would have added is not built,
   and the `UnitTask` row of `holder_endings.rs` carries both;
 - a system unit's task that holds the copy in a locked mount namespace takes question 3's route,
-  because question 4's stop is the route for the person's own manager's units and no manager is
-  asked here;
+  because question 4's stop is the route for the person's own manager's units and no manager is asked here;
 - the refusal this design recommended is gone from "Every refusal that survives two forces";
 - the answer's text leaves three things open,
   which are the last three of "What the answers did not decide":
@@ -1737,21 +1624,18 @@ and refuse for a system unit.**
 How it works:
 as question 1's option A,
 with one read added:
-a task whose control-group line names a unit under
-`system.slice` is a system unit's task,
+a task whose control-group line names a unit under `system.slice` is a system unit's task,
 and the removal refuses there by name.
 What you see:
 the clone destroyed with one line naming the unit,
 or exit 1 naming the system unit.
 What you lose:
 the other account's service work where the unit is not a system unit;
-nothing but the wait where
-it is.
+nothing but the wait where it is.
 What it leaves undecided:
 nothing that is still live:
 the read it added is not built,
-so the point it raised (whether a task a person started under a system unit counts as one)
-no longer arises.
+so the point it raised (whether a task a person started under a system unit counts as one) no longer arises.
 
 **Option B,
 which is the answer:
@@ -1778,11 +1662,9 @@ A > C > B:
 A finishes and keeps the machine's services out of a flag's reach;
 C does not finish;
 B finishes at the cost of a machine-wide service,
-which no record of this
-project put behind a typed flag.
+which no record of this project put behind a typed flag.
 The answer of 2026-11-28 is that record,
-and the point it gives up in the same words is "a typed flag in one checkout can take down a
-machine-wide service,
+and the point it gives up in the same words is "a typed flag in one checkout can take down a machine-wide service,
 and the act cannot see what depends on it".
 
 ### Question 3: a locked mount namespace holds the copy
@@ -1841,8 +1723,7 @@ and you have to find and stop the sandbox yourself.
 Ranking A > B,
 because the only other way to free a locked copy is to stop its tasks by hand,
 so B moves the same work onto you and calls it a refusal.
-A amends the answer of 2026-11-22 quoted in
-"What this amends",
+A amends the answer of 2026-11-22 quoted in "What this amends",
 and that amendment is the price.
 
 ### Question 4: a locked holder that is a service unit of your own user manager
@@ -1868,18 +1749,14 @@ and what it means for the question:
 on systemd 259 with an unprivileged account,
 a `PrivateMounts=yes` transient unit had **no mount
 namespace of its own** and held no copy of the clone (`keep/arm-locked.log`),
-and the image
-forbids unprivileged user namespaces outright
+and the image forbids unprivileged user namespaces outright
 (`kernel.apparmor_restrict_unprivileged_userns=1`),
-so the account cannot make a locked namespace
-by hand either.
-The shape this question is about exists on this project's own record for root's manager on systemd
-255,
+so the account cannot make a locked namespace by hand either.
+The shape this question is about exists on this project's own record for root's manager on systemd 255,
 and a bubblewrap sandbox on a machine whose kernel allows unprivileged user namespaces;
 neither was available on this round's guest.
 So this question is put on the 2026-11-27 reading and the code,
-and this round's own contribution is
-the `Restart=` reading and the fact that the shape did not appear.
+and this round's own contribution is the `Restart=` reading and the fact that the shape did not appear.
 
 **Option A,
 recommended,
@@ -1939,8 +1816,7 @@ the removal does not finish.
 
 Ranking A > B > C:
 A finishes and keeps the service's own way of leaving,
-which is the only
-difference between A and B;
+which is the only difference between A and B;
 B finishes and takes the service's cleanup away;
 C does not finish.
 
@@ -1971,8 +1847,7 @@ The record's own words
 > whether a failure in the detached child is also printed by the next command,
 > and how long a plan stands when the act never finishes.
 
-The two things that text leaves open are the first two of
-"What the answers did not decide".
+The two things that text leaves open are the first two of "What the answers did not decide".
 Option A below is the same route in this design's own words,
 and the detached child measured this round is its evidence.
 
@@ -1994,13 +1869,11 @@ writes the caller property with its own identity,
 and makes the act;
 the parent exits.
 The act then ends the recorded session leader and ancestors,
-which are neither its session nor
-its ancestry any more.
+which are neither its session nor its ancestry any more.
 What you see:
 the shell dies;
 the clone is gone;
-the removal's own lines are in the receipt and
-the plan,
+the removal's own lines are in the receipt and the plan,
 not on the dead terminal.
 Measured this round,
 with a pty and a session leader holding the clone:
@@ -2029,8 +1902,7 @@ the clone is gone,
 and the manager's journal names the unit.
 What you lose:
 the manager must be running **and lingering must be on**,
-because ending the last
-login session stops the account's manager after `UserStopDelaySec`,
+because ending the last login session stops the account's manager after `UserStopDelaySec`,
 ten seconds by default,
 which stops the unit mid-act;
 and the receipt is the only thing naming you as the cause.
@@ -2061,8 +1933,7 @@ the shell stays.
 What you see:
 the removal's ordinary report,
 because the terminal survives,
-or `EBUSY` while the
-caller stands in the clone.
+or `EBUSY` while the caller stands in the clone.
 What you lose:
 nothing is ended,
 and the commonest case is not passed.
@@ -2084,11 +1955,9 @@ and B needs a manager and lingering,
 which a server account and a container do not have and a desktop does not have by default,
 while what B adds is a journal line and not a finished removal.
 B over C because both finish and B finishes in one command where C needs two.
-C over D because C passes every case by ending what holds the clone and D does not pass the caller
-standing in it.
+C over D because C passes every case by ending what holds the clone and D does not pass the caller standing in it.
 D over E because D ends nothing and needs no new authority,
-where E makes a destructive request
-act after its writer is gone,
+where E makes a destructive request act after its writer is gone,
 which is the one thing the duration rule exists to prevent.
 
 **Pairs that cannot both be built**:
@@ -2115,8 +1984,7 @@ and the control-group lines read on this machine are its evidence.
 
 Today the removal refuses `--force` outright when the command's parent is the manager,
 or its session leader's parent is,
-because the manager "cannot be told apart from the process that
-asked for it" (`started_by_the_service_manager.rs`).
+because the manager "cannot be told apart from the process that asked for it" (`started_by_the_service_manager.rs`).
 
 **Option A,
 recommended,
@@ -2126,13 +1994,11 @@ and name the requester by its own unit.**
 How it works:
 the removal reads its unified control-group line,
 takes the last component,
-and requires it to end
-`.service` or `.scope`;
+and requires it to end `.service` or `.scope`;
 that unit's tasks are the never-end set;
 a line whose last component names no unit refuses.
 Read on this machine (`keep/arm-cgroups.log`):
-a Pi run's own command carries
-`0::/user.slice/user-1000.slice/user@1000.service/app.slice/<the run's unit>.service`,
+a Pi run's own command carries `0::/user.slice/user-1000.slice/user@1000.service/app.slice/<the run's unit>.service`,
 and a command under `systemd-run --user --scope` carries `.../run-<token>.scope`.
 The gate read's own probe,
 kept beside this round's logs,
@@ -2144,13 +2010,11 @@ the report names the unit it was started from.
 What you lose:
 the sentence that told you to run it as a child of the process that wants it,
 and the guarantee that a request from a unit cannot act:
-its witnesses are the journal and the
-receipt.
+its witnesses are the journal and the receipt.
 What a yes leaves undecided:
 whether a unit name that no longer exists refuses or falls back to the session,
 and whether the harness's own unit name (a run's service,
-which is every command of that run)
-should be the set rather than the command.
+which is every command of that run) should be the set rather than the command.
 
 **Option B:
 keep today's refusal.**
@@ -2170,8 +2034,7 @@ Ranking A > B:
 A is the only one of the two that finishes a removal the manager started,
 and the property the refusal protected (the removal never ends the manager or an unrelated unit) is kept
 by the new set;
-B keeps a refusal whose stated reason was that the requester could not be told
-apart,
+B keeps a refusal whose stated reason was that the requester could not be told apart,
 which the control-group line answers.
 
 ### Question 7: which refusals survive two forces
@@ -2204,16 +2067,14 @@ which the answer withdrew.
 
 Every state in "Every refusal that survives two forces" stays refused under the answer.
 Each is listed with its reason there,
-and each can be lifted only by a mechanism the act does not
-have today:
+and each can be lifted only by a mechanism the act does not have today:
 
 - a blind read,
   an unendable holder and a task that outlives `SIGKILL` are states where the act
   does not know what stands or could not finish what it started;
 - a parent mount that is not the checkout's,
   and a mount under the copy,
-  would destroy another
-  dataset's data;
+  would destroy another dataset's data;
 - no destination for way 7 leaves no route that names the copy;
 - a taskless namespace on a kernel without `listns` cannot be named;
 - a control-group line that names no unit gives no identity;
@@ -2226,8 +2087,7 @@ have today:
   the origin-side hit,
   the deferred-origin checks,
   and the holder scans,
-  which still run and still refuse what they
-  cannot prove.
+  which still run and still refuse what they cannot prove.
 
 **Option A,
 recommended and the answer:
@@ -2258,18 +2118,15 @@ and the report says what it did without a proof.
 What you lose:
 for each lifted state,
 the thing its reason protects,
-which is another dataset's
-data,
+which is another dataset's data,
 the only record of an earlier run,
 or the truth of what the act could not read.
 What a yes leaves undecided:
-what the act does when the lifted state is the only thing that stood
-between it and a destroy it cannot attribute.
+what the act does when the lifted state is the only thing that stood between it and a destroy it cannot attribute.
 
 Ranking A > B:
 B lifts the only guards the act has for states it cannot read,
-and each of them
-protects data rather than a process;
+and each of them protects data rather than a process;
 A keeps them and says so.
 
 ### Question 8: `T_wait`, the wait between `SIGTERM` and `SIGKILL`
@@ -2295,8 +2152,7 @@ recommended and the pick:
 9.9 times the slowest cooperating exit this round measured (202.905 ms).
 How it works:
 a holder is asked out;
-if it is still there after 2000 ms it is killed through the
-same pin.
+if it is still there after 2000 ms it is killed through the same pin.
 What you see:
 a cooperating holder leaves in milliseconds and you never wait;
 a holder that ignores the ask costs two seconds.
@@ -2305,8 +2161,7 @@ two seconds,
 once,
 for a holder that will not leave.
 What a yes leaves undecided:
-whether the wait is one budget for the whole act or restarted for each
-holder,
+whether the wait is one budget for the whole act or restarted for each holder,
 which changes what a clone with three ignoring holders costs.
 
 **Option B:
@@ -2317,8 +2172,7 @@ What you see:
 an ignoring holder costs one second.
 What you lose:
 the margin over a holder that flushes a large file,
-which this round did not measure
-on a real disk.
+which this round did not measure on a real disk.
 What a yes leaves undecided:
 the same budget question.
 
@@ -2356,19 +2210,15 @@ with four periods,
 so a window of 4000 ms.**
 How it works:
 the handler advances a counter each period;
-the wrapper reads four periods of no
-movement as a dead handler.
+the wrapper reads four periods of no movement as a dead handler.
 What you see:
-a dead handler costs four seconds before the removal cancels itself and leaves the
-plan.
+a dead handler costs four seconds before the removal cancels itself and leaves the plan.
 The lowest measured basis for it is this round's act stage at 40.232 ms,
-so the period is 24.9
-times the slowest stage and the window 99 times it.
+so the period is 24.9 times the slowest stage and the window 99 times it.
 What you lose:
 nothing at rest;
 on a parent past about 205 clones,
-a live handler running one sweep
-can be read as dead,
+a live handler running one sweep can be read as dead,
 and the removal cancels itself and leaves the plan for the next command.
 What a yes leaves undecided:
 whether the window is four periods or a fixed duration,
@@ -2398,8 +2248,7 @@ A keeps step 22's window,
 which covers this project's own parent size today
 (between 31 and 33 linked worktrees when the gate read counted) and not a 256-clone sweep;
 C covers the larger sweep and costs four more seconds of a dead handler;
-B narrows the window to the point where a third of step 22's own 256-clone readings would read as
-death.
+B narrows the window to the point where a third of step 22's own 256-clone readings would read as death.
 
 ### Question 10: `T_stop`, the wait for a locked unit's stop
 
@@ -2415,17 +2264,14 @@ recommended and the pick:
 2000 ms.**
 How it works:
 the manager is asked to stop the unit;
-the act waits up to 2000 ms for the control
-group and the namespace to go,
+the act waits up to 2000 ms for the control group and the namespace to go,
 then ends the unit's tasks and says so.
 What you see:
 a service whose own stop is quick is stopped cleanly;
-a slow one is cut short at two
-seconds and its tasks ended.
+a slow one is cut short at two seconds and its tasks ended.
 What you lose:
 a service whose `ExecStop` needs longer than two seconds,
-which the manager's own
-default allows up to ninety,
+which the manager's own default allows up to ninety,
 is ended the hard way.
 What a yes leaves undecided:
 whether the wait is one per unit or one for the whole act,
@@ -2436,8 +2282,7 @@ and whether a unit still active at the bound is asked again before its tasks are
 the same,
 one second earlier.
 What you lose:
-twice as many
-services cut short.
+twice as many services cut short.
 
 **Option C:
 5000 ms.** What you see:
@@ -2450,8 +2295,7 @@ Ranking A > C > B:
 step 22 measured a transient unit's stop at 6 to 15 ms,
 median 7,
 and this round's slowest stop of a unit that holds nothing is 13.561 ms,
-so the wait is a bound on a service's own cleanup and not on the
-manager's answer;
+so the wait is a bound on a service's own cleanup and not on the manager's answer;
 A is the only arm that neither doubles the cut-short rate (B) nor pays three
 extra seconds for a service that is not stopping (C).
 
@@ -2500,8 +2344,7 @@ nothing beyond the receipt and the plan.**
   What it gives up:
   a failure is only where a person who was told to look for it looks,
   so a person who never returns to that slot never learns that the flag failed,
-  and the answer's cost ("the terminal output and the exit status") becomes
-  the loss of the answer itself.
+  and the answer's cost ("the terminal output and the exit status") becomes the loss of the answer itself.
 - **Way B:
 the next command that reads the slot prints one line of the receipt.**
   How it works:
@@ -2574,8 +2417,7 @@ a bound in time from the plan's own start moment.**
   and the plan already carries the moment.
   What it gives up:
   the number itself,
-  because what makes a plan unresumable is what a reboot or another command changed and not
-  how long the clock ran;
+  because what makes a plan unresumable is what a reboot or another command changed and not how long the clock ran;
   a plan interrupted over lunch would be refused while one interrupted overnight would not.
 - **Way C:
 a bound by the boot.**
@@ -2587,8 +2429,7 @@ a bound by the boot.**
   one key in the plan's header,
   which is a fixed list of eighteen keys today (`plan_words.rs`,
   `PLAN_KEYS_IN_ORDER`),
-  so the grammar's version moves and a reader refuses an older plan by its version line
-  instead of misreading it.
+  so the grammar's version moves and a reader refuses an older plan by its version line instead of misreading it.
   What it gives up:
   an act interrupted by a reboot cannot be finished by any command,
   and every reader of a plan learns one more key.
@@ -2641,8 +2482,7 @@ nothing beyond the answer's words.**
 one read after the last signal,
 reported and not acted on.**
   How it works:
-  the act asks the manager once whether the holder's unit is active again and says so in the
-  receipt and the report,
+  the act asks the manager once whether the holder's unit is active again and says so in the receipt and the report,
   ending nothing further.
   What it stores:
   one word in the act's answer beside the outcome it already files.
@@ -2707,8 +2547,7 @@ the same pin and the same wait as decision 1's.
 - **Way B:
 the act's own recorder is excluded by process identity.**
   How it works:
-the child records the process number and start time of the task that files the receipt in the
-request,
+the child records the process number and start time of the task that files the receipt in the request,
 and the matcher never ends that one,
 by the rule the preflight already uses to name the caller and its ancestors.
   What it stores:
@@ -2841,15 +2680,12 @@ A finding is "wrong" only where the line or the run that settles it says so.
 **Right,
 and fixed.**
 The two sentences it quotes (the manager and "no other unit" never ended,
-beside a unit's task
-ended) are gone,
-replaced by the one rule in "The two rules the gate read found contradicting each
-other".
+beside a unit's task ended) are gone,
+replaced by the one rule in "The two rules the gate read found contradicting each other".
 Its scope claim is right too and is corrected in "A scope,
 and the shell that launched it":
 the scope's jobs share the caller's session but not its control group,
-so the shell that launched
-the scope is outside the set,
+so the shell that launched the scope is outside the set,
 and this revision says what happens to it.
 Its absence finding (no table of holder classes) is answered by "Holder classes against no force,
 one force and two".
@@ -2860,19 +2696,15 @@ one force and two".
 and fixed.**
 "How long a forced request's authority lasts" is quoted in "What this amends" and kept:
 the unit's own task writes the request,
-so the requester of record is the process that runs the
-act,
+so the requester of record is the process that runs the act,
 and the handler's identity check is meaningful.
 "This is not the root mode" says why.
 Lingering is named as part of the route's trigger,
-with `UserStopDelaySec` and the ten-second
-default.
+with `UserStopDelaySec` and the ten-second default.
 What the read says the arms did not exercise (root's manager,
-a script doing the kill itself)
-is what question 5's option B still rests on:
+a script doing the kill itself) is what question 5's option B still rests on:
 **designed,
-and not run on an unprivileged manager
-with lingering off.**
+and not run on an unprivileged manager with lingering off.**
 
 ### H3: what is built is misdescribed
 
@@ -2880,17 +2712,14 @@ with lingering off.**
 and fixed.**
 The two rows carry an ending in the data,
 the taskless route is built,
-and the locked refusal is
-in the preflight;
+and the locked refusal is in the preflight;
 "What is built today" says all three,
-and "The delta a release would have to
-make" lists what a release changes.
+and "The delta a release would have to make" lists what a release changes.
 One thing the read could not see,
 because it read commit `0d03853329`:
 merge `7c4962988d` landed
 after that commit and the removal **does** read a force count now,
-in the four places
-"What is built today" names.
+in the four places "What is built today" names.
 The read's statement that "the removal reads no force at all and no part of the code reads two" is
 therefore wrong at `main` and right at the commit it read.
 Its finding that no force count ends a process stands.
@@ -2900,8 +2729,7 @@ Its finding that no force count ends a process stands.
 **Right,
 and fixed.**
 "The values" states each as step 22's proposal with what sizes it,
-and states what contradicts
-them,
+and states what contradicts them,
 including its own 256-clone and 512-clone sweeps and the "above about 205 clones" reading.
 The "sixty-four" figure is corrected there.
 The read's point that a timer thread makes a stage's length no bound on the period is accepted:
@@ -2914,16 +2742,14 @@ which nothing has measured.
 and fixed.**
 "Every refusal that survives two forces" listed twelve when the read was answered,
 each with its reason,
-and question 7 put
-them to the owner.
+and question 7 put them to the owner.
 One of the twelve is gone since the answer:
 the refusal for a task of a system unit,
 which leaves eleven,
 and the first screen and that list say so.
 The fourth record is named and quoted in "What this amends".
 The scope-of-yes point is accepted:
-a yes to question 1 covers ending another account's task and
-nothing else,
+a yes to question 1 covers ending another account's task and nothing else,
 and "what a yes leaves undecided" says so in each question.
 
 ### H6: the first screen
@@ -2939,10 +2765,8 @@ and what rests on a measurement".
 **Right,
 and fixed by narrowing.**
 The two service-manager arms' claims are no longer made:
-the earlier revision's sentence that a
-unit "held its copy" and the `EBUSY` it cited are gone,
-and the `plan-then-next-run` arm is cited
-only for what it shows,
+the earlier revision's sentence that a unit "held its copy" and the `EBUSY` it cited are gone,
+and the `plan-then-next-run` arm is cited only for what it shows,
 that a plan survives and a second run finishes from it.
 The candidate the read says was never examined (the detach) is now question 5's option A,
 designed in full,
@@ -2955,8 +2779,7 @@ that stays in the session does (`keep/arm-session-death.log`).
 **Right,
 and fixed.**
 `T_release` is proposed with this round's reading:
-the destroy is asked at the instant the exit is
-reported,
+the destroy is asked at the instant the exit is reported,
 then every millisecond until it answers or one second passes.
 The reading is in "This round's readings".
 
@@ -2968,8 +2791,7 @@ Ten questions,
 one decision each,
 with the pair that cannot be built named in question 5.
 The body no longer ranks complements as alternatives:
-"end then unmount" is the act's order and
-not an option beside its parts.
+"end then unmount" is the act's order and not an option beside its parts.
 
 ### M4: no reasons between adjacent pairs
 
@@ -2983,20 +2805,16 @@ every question's ranking gives one.
 and fixed.**
 Each option has "what you see",
 "what you lose" and "what a yes leaves undecided",
-and the slot
-holds a choice rather than a cost.
+and the slot holds a choice rather than a cost.
 Question 4's option B (keep today's refusal) is kept only because the read's point is that the
 owner's own option text accepted the service manager:
-so it is now question 6's option B and is
-labelled as today's behaviour,
+so it is now question 6's option B and is labelled as today's behaviour,
 while question 4's is about the stop's route,
-which the owner's
-text did not touch.
+which the owner's text did not touch.
 Internal labels ("the retort",
 "the protected set",
 "way 7",
-"the kind's own word") are gone from
-the questions.
+"the kind's own word") are gone from the questions.
 
 ### M6: readings on the older stack read as settled
 
@@ -3006,8 +2824,7 @@ The earlier revision's sentences that read as settled are either corrected ("the
 is now an open question for 262) or moved to "What was not measured,
 and why".
 This round added readings on a newer stack where it could,
-and says which of the four facts each
-of them has.
+and says which of the four facts each of them has.
 
 ### M7: what a person loses
 
@@ -3017,8 +2834,7 @@ five losses the read names (ancestors,
 other accounts,
 dependent units,
 outside the clone,
-the clone's own uncommitted files) are in "What a person loses" and in each
-option.
+the clone's own uncommitted files) are in "What a person loses" and in each option.
 
 ### L1: slips in what the design quotes
 
@@ -3038,14 +2854,11 @@ two rounded multiples) are recorded here so a reader of the old revision knows w
 
 **Right,
 and fixed.**
-This round's stage arm is named `enter a holder's namespace, unmount, reap the holder, unmount at
-home`,
+This round's stage arm is named `enter a holder's namespace, unmount, reap the holder, unmount at home`,
 and the enter-and-unmount is timed beside it as its own arm,
 so the parts can be told apart.
-Every ratio in "The values" is given with the range it was taken over where the arm has more than
-one round,
-and this round's own stage control turned out to time the fixture's creation rather than
-an unmount,
+Every ratio in "The values" is given with the range it was taken over where the arm has more than one round,
+and this round's own stage control turned out to time the fixture's creation rather than an unmount,
 which the values section says instead of using it.
 
 ### L3: arms whose controls could not have failed
@@ -3053,12 +2866,10 @@ which the values section says instead of using it.
 **Right,
 and fixed.**
 The holder arm of this round has a before-state for every shape:
-a plain unmount refused (path
-holders) or a destroy refused with the pool's own `dataset is busy` (namespace holders).
+a plain unmount refused (path holders) or a destroy refused with the pool's own `dataset is busy` (namespace holders).
 `MNT_FORCE`'s reading cites the sources the read itself checked
 (`do_umount` calling `umount_begin` only where the file system defines one,
-and OpenZFS defining
-none).
+and OpenZFS defining none).
 
 ### L4: two numbering systems for "Question 3"
 
@@ -3067,16 +2878,13 @@ and fixed**:
 ten questions,
 numbered once,
 each named by its topic,
-and no sentence refers
-to a question by number alone.
+and no sentence refers to a question by number alone.
 
 ### L5: re-running an arm on the backend the project uses
 
 **Wrong at `main`.**
-The earlier revision's block said an arm cannot reach its guest on the OVHcloud backend because of
-the shared folder;
-the package's own README says "Nothing an arm does is refused on `ovh` any
-more",
+The earlier revision's block said an arm cannot reach its guest on the OVHcloud backend because of the shared folder;
+the package's own README says "Nothing an arm does is refused on `ovh` any more",
 and `bin/mvm-guest-shared-folder.ts` makes `/mnt/shared` once per guest.
 This round ran every arm on that backend through that folder,
 which is the run that settles it.
@@ -3098,8 +2906,7 @@ and what each waits for").
 Those four are the coordinating session's and come first;
 a round here that meets one is blocked by it and says so.
 Every round is unapproved and non-final,
-and a round building a decision that is a pick with the veto open says which pick it stands on
-in its commit.
+and a round building a decision that is a pick with the veto open says which pick it stands on in its commit.
 
 The answer removed one round from what this design's recommended option implied:
 nothing reads a holder's control group for `system.slice`,
@@ -3868,24 +3675,20 @@ and the act says which of the three it met.
 
 What was built,
 and what its controls hold.
-`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`
-is the fallback:
+`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs` is the fallback:
 `WhyTheStopDidNotEndIt` names the design's three states,
 `of_the_stops_answer` maps the stop's four answers onto them,
 so a bus that could not be reached is a stop that was refused,
 because the manager was never asked,
 `the_tasks_file_of` and `the_tasks_the_unit_holds` read the unit's tasks from the
 kernel's own `cgroup.procs` after the stop,
-`end_the_units_tasks` hands them to `blocker_end::end_the_blockers` with the window and the
-caller's liveness,
+`end_the_units_tasks` hands them to `blocker_end::end_the_blockers` with the window and the caller's liveness,
 and `TheStopsFallback` carries the state it met,
 what the manager or the wait said,
 the stage's endings,
 and one read of the unit after the last signal.
-The read is
-`process::a_service_unit_stopped_through_the_accounts_manager::the_units_state_after_the_last_signal`,
-which connects to the account's own bus under the same bound the stop uses and takes one
-`ActiveState`,
+The read is `process::a_service_unit_stopped_through_the_accounts_manager::the_units_state_after_the_last_signal`,
+which connects to the account's own bus under the same bound the stop uses and takes one `ActiveState`,
 and the fallback hands it the stage,
 so the read cannot be taken before the signals.
 The act's journal has one line for it,
@@ -3923,8 +3726,7 @@ the fallback serving the locked row's ending and no other,
 and the request still refusing a locked holder's task.
 Seven lines were planted and each took one control down:
 `ends_blockers` answered true for the locked row,
-which served a request naming such a task and failed
-`a_request_still_refuses_a_locked_holders_task`;
+which served a request naming such a task and failed `a_request_still_refuses_a_locked_holders_task`;
 the map from the stop's answers lost its bus arm;
 the stage call was replaced by an empty stage;
 the ending gate was removed;
@@ -3935,11 +3737,9 @@ The eighth line a control needed,
 the row's own words,
 was planted in `holder_endings.rs` and failed the row's control.
 Two controls elsewhere hold the other halves:
-`holder_endings_tests.rs`'s
-`the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
+`holder_endings_tests.rs`'s `the_two_kinds_a_request_ends_say_which_control_shows_it_and_what_is_owed`
 holds that the row names the fallback and its own phase,
-and `a_refusal_ends_no_blocker` holds that the row's ending still answers false at the
-request's gate;
+and `a_refusal_ends_no_blocker` holds that the row's ending still answers false at the request's gate;
 `the_acts_journal_lines_tests.rs` holds the line's fields.
 
 The guest phase.
@@ -3948,19 +3748,16 @@ The guest phase.
 which the driver's marker list holds,
 and the phase makes each of the three real with a unit it starts itself:
 a unit with `RefuseManualStop=yes`,
-which the manager answers
-`org.freedesktop.systemd1.OnlyByDependency`
+which the manager answers `org.freedesktop.systemd1.OnlyByDependency`
 (`src/core/unit.c`,
 `unit_queue_job_check_and_mangle_type`),
 a unit with `KillMode=none`,
 which leaves its processes "in their control group" after the stop
 (`systemd.kill(5)`),
-and a unit a `.timer` with `OnUnitInactiveSec=` activates one second after it was
-deactivated
+and a unit a `.timer` with `OnUnitInactiveSec=` activates one second after it was deactivated
 (`systemd.timer(5)`),
 which is the manager's own way to bring a unit back,
-because `Restart=` is not applied to "the service ... stopped with `systemctl stop`"
-(`systemd.service(5)`).
+because `Restart=` is not applied to "the service ... stopped with `systemctl stop`" (`systemd.service(5)`).
 The phase shows the red first:
 a unit whose own stop ends it takes no fallback,
 it is never signalled,
@@ -3980,21 +3777,18 @@ and the manager brings the unit back 1.09 s after a stop,
 which two probes on the guest and the phase's own run all answer.
 The phase's cleanup named `--kill-whom=cgroup`,
 which the call refuses,
-so a left-over task stayed in its unit's control group and a second run of the phase was
-refused over the name;
+so a left-over task stayed in its unit's control group and a second run of the phase was refused over the name;
 `--kill-whom=all` ends the task,
 the manager collects the unit,
 and the name starts again.
 The stop's wait lost the verdict it held:
 its last look started after the deadline,
 so the read could only answer a timeout,
-and the phase reported `the-unit-stayed` for a unit its own journal shows running again
-one second after the stop.
+and the phase reported `the-unit-stayed` for a unit its own journal shows running again one second after the stop.
 The wait now checks its end before a look starts,
 cuts the pause to what the window has left,
 and ends at once on a unit the manager reports running again,
-because the design's third state is that answer and the rest of the window cannot change
-it.
+because the design's third state is that answer and the rest of the window cannot change it.
 The phase's line gained `{what}-said`,
 the sentence the manager or the wait answered,
 which is what named that:
@@ -4012,8 +3806,7 @@ so the removal stops at its sentence and no holder of any kind is ended.
 The controls that hold that answer are round 2's eight,
 in `removal_completion_forced_arm_tests.rs`;
 this round's own controls hold what an act that ran the stop and its fallback would get.
-What still stops a command from ending this kind is that no round in this list gives the
-ordered act a caller:
+What still stops a command from ending this kind is that no round in this list gives the ordered act a caller:
 the act's caller is the round named by none of them,
 round 9 writes the act's words and its receipts,
 and round 10 shows the act in a guest.
@@ -4022,8 +3815,7 @@ so the fallback a person's command could reach is reached by no line of it.
 
 The picks this round made with the owner's veto open,
 and what each cost.
-The fallback waits no second `T_stop` for a `Restart=` unit to come back before it ends
-its tasks:
+The fallback waits no second `T_stop` for a `Restart=` unit to come back before it ends its tasks:
 the way not taken delays every fallback by a whole wait for a unit that may not restart,
 and what this one costs is that a unit which restarts afterwards holds the next clone,
 which the one read reports and the destroy then refuses `dataset is busy`.
@@ -4031,12 +3823,10 @@ A unit still active at `T_stop` is not asked again:
 the way not taken spends a second `T_stop` on a unit whose own cleanup is already late,
 and what this one costs is that such a service is ended the hard way,
 which `T_stop`'s own record says it bounds.
-The three states' tasks are read from the kernel's `cgroup.procs` rather than from the
-preflight's proved pairs:
+The three states' tasks are read from the kernel's `cgroup.procs` rather than from the preflight's proved pairs:
 a unit that was stopped and came back holds a task the preflight never saw,
 and the cost is one file read after the stop.
-The fallback lives in the forced removal's folder rather than beside the stop in
-`process/`:
+The fallback lives in the forced removal's folder rather than beside the stop in `process/`:
 the stage it enters belongs to that folder,
 and `process/` may not use it,
 so the cost is that the stop's own half and its fallback sit in two folders.
@@ -4073,8 +3863,7 @@ and round 5's split rows,
 which runs beside this round:
 the one `LockedHolder` row that stands is the account's own unit's already,
 because the preflight refuses every other locked holder,
-so the fallback is built on the row as it stands and joins round 5's split when
-`origin/main` is merged.
+so the fallback is built on the row as it stands and joins round 5's split when `origin/main` is merged.
 Meets the fix rounds:
 none;
 its own guest phase stops a unit and reads the pool,
@@ -4087,8 +3876,7 @@ Unapproved and non-final.
 
 What this round built,
 and what its controls hold.
-`src/native/worktree_clone_forced_removal/the_detached_child.rs` is the child the fifth answer
-describes,
+`src/native/worktree_clone_forced_removal/the_detached_child.rs` is the child the fifth answer describes,
 and every call it makes was taken from the kernel's manual pages read for this round:
 `setsid(2)` makes the caller the leader of a session and a group of its own and refuses `EPERM` to a
 process group leader,
@@ -4096,11 +3884,9 @@ which is why the call is in the child and never in the parent;
 `fork(2)` gives the child a copy of the memory and the descriptor table,
 and,
 in a parent that holds more than one thread,
-allows only async-signal-safe calls until an
-`execve(2)`,
+allows only async-signal-safe calls until an `execve(2)`,
 which this child never makes;
-`signal(7)` gives `SIGHUP`'s default action as terminate and a child a copy of its parent's
-dispositions;
+`signal(7)` gives `SIGHUP`'s default action as terminate and a child a copy of its parent's dispositions;
 and `credentials(7)` says a new session has no controlling terminal until its leader opens one.
 What travels with the request is `RecordedAncestry`:
 the session the command was started in,
@@ -4115,14 +3901,12 @@ The child's traces are the receipt it files and the progress file it publishes,
 and a call that stops it before it can answer says so back through the pipe its parent still reads,
 because the terminal may be gone by then.
 `holder_preflight.rs` turns one refusal into a route:
-the holder that is the command's own session or an ancestor is handed to the act by the read the
-detached child makes,
+the holder that is the command's own session or an ancestor is handed to the act by the read the detached child makes,
 and stays `ProtectedHolds` for the read a command makes.
 Every other refusal of that list still refuses in both reads,
 which is what `detaching_passes_no_other_refusal` holds.
 The child's own file,
-the set the request records and the line it says its session through sit in
-three files,
+the set the request records and the line it says its session through sit in three files,
 because one file that held all of it passed the linter's code-line limit,
 and the line's file and the child's use each other in one direction only,
 which the folder's file-order rule holds.
@@ -4154,14 +3938,10 @@ The child runs the act after `fork` without an `execve`,
 which `fork(2)` allows only async-signal-safe calls before;
 this crate's other forked act (`mount_namespace_child.rs`) has the same shape for `setns`,
 and the cost is the limit stated rather than a feature that cannot work.
-The two steps of the child that can stop it after the pipe is closed take the nearest words the
-design already gives,
-`holder-blind` for a plan it could not reread and `caller-gone` for a requester the kernel no longer
-answers for,
-because the receipt's grammar refuses a failed answer that names no step and the act's words are
-round 9's.
-A progress file that cannot be written leaves the receipt as the act's only trace and the act goes
-on,
+The two steps of the child that can stop it after the pipe is closed take the nearest words the design already gives,
+`holder-blind` for a plan it could not reread and `caller-gone` for a requester the kernel no longer answers for,
+because the receipt's grammar refuses a failed answer that names no step and the act's words are round 9's.
+A progress file that cannot be written leaves the receipt as the act's only trace and the act goes on,
 because both live in the same folder and a child that stopped there would answer nothing.
 A child whose parent never read the session line makes the act too,
 rather than stopping there or waiting for a handshake,
@@ -4178,8 +3958,7 @@ under a `dead_code` reason the round that wires the act deletes with its first c
 rather than about forty lines of the published-name list for a surface nothing outside reads.
 
 What round 9 can stand on.
-A child that makes an act of its own session over a request that carries the recorded set and the
-plan's own place,
+A child that makes an act of its own session over a request that carries the recorded set and the plan's own place,
 with its own identity read from the kernel and its answer filed where a person can read it;
 a preflight whose protected set is the one state two forces turn into a route,
 held by a control that shows every other refusal still refusing;
@@ -4224,8 +4003,7 @@ and what changed.
 The destroy was asked once,
 at `removal_head_destroy.rs`'s `destroy_the_head`,
 and its answer was read as final:
-a refusal left the plan's head word at `refused` and the removal stopped with
-`TheHeadDestroyWasRefused`.
+a refusal left the plan's head word at `refused` and the removal stopped with `TheHeadDestroyWasRefused`.
 Touches:
 `forced_arm_numbers.rs` for the new constant and the pause,
 `removal_head_destroy.rs` for the re-ask,
@@ -4250,16 +4028,14 @@ marks the mount `MNT_DOOMED`,
 unhashes it,
 and then defers the release itself two ways:
 `init_task_work(&mnt->mnt_rcu, __cleanup_mnt)` and
-`task_work_add(task, &mnt->mnt_rcu, TWA_RESUME)` run `cleanup_mnt` when that task next
-returns to user mode,
+`task_work_add(task, &mnt->mnt_rcu, TWA_RESUME)` run `cleanup_mnt` when that task next returns to user mode,
 and a task that cannot take the work
 (`task_work_add` failing,
 or a kernel thread) parks the mount on `delayed_mntput_list`,
 where `schedule_delayed_work(&delayed_mntput_work, 1)` runs it one tick later.
 A mount still attached to a namespace is not released by that call at all:
 `if (likely(READ_ONCE(mnt->mnt_ns)))` returns after one count,
-because the namespace's own reference is dropped after an RCU delay once `mnt_ns`
-is turned NULL,
+because the namespace's own reference is dropped after an RCU delay once `mnt_ns` is turned NULL,
 so a task that held a namespace holds the dataset until its namespace goes.
 What bounds the delay in the source is the one-tick delay of `delayed_mntput_work`
 and the RCU grace period around the namespace's reference;
@@ -4307,8 +4083,7 @@ the count and the time;
 the self-cancelling stop point that was already there answers before it.
 The two numbers travel through the arm the crate root threads down,
 because the removal's folder may not name the forced folder,
-and a build whose bound is unset stops before the first ask with
-`RemovalStop::TheReAskBoundHasNoValue`.
+and a build whose bound is unset stops before the first ask with `RemovalStop::TheReAskBoundHasNoValue`.
 Reading the arm's answer and filling the destroy's request became a step of its own,
 `removal_head_destroy_the_act_asks_again.rs`,
 when the two files that could have held it reached the linter's 300-line bound:
@@ -4323,13 +4098,11 @@ Seven controls hold it:
 two in `removal_head_destroy_tests.rs` (a release the pool refuses twice and then takes,
 and a pool that never takes it,
 read against a control's own bound and pause),
-one in `removal_completion_tests.rs` (the head answer becomes the new stop and its
-sentence),
+one in `removal_completion_tests.rs` (the head answer becomes the new stop and its sentence),
 two in `forced_arm_numbers_tests.rs` (the bound has a value,
 the pause is shorter than it,
 and the refusal names `T_release`),
-one in `removal_completion_forced_arm_tests.rs` (an arm that answers no bound stops the
-removal before its destroy),
+one in `removal_completion_forced_arm_tests.rs` (an arm that answers no bound stops the removal before its destroy),
 and the head control that was there already,
 which now reads the count and the empty pause of a first ask.
 Six guards were planted,
@@ -4352,13 +4125,11 @@ and the other way threads a second value down every frame the arm already travel
 The pause is its own constant of one millisecond rather than no pause at all,
 which would spend the whole bound asking and burn a core for it:
 the cost is a second number to keep.
-The stop is a new `RemovalStop` variant rather than a word added to
-`forced_removal_words.rs`,
+The stop is a new `RemovalStop` variant rather than a word added to `forced_removal_words.rs`,
 which is round 9's file and the receipt's own grammar:
 the cost is that the word `holder-still-holds` lives in the removal's sentence today,
 and round 9 decides whether the receipt carries it too.
-The re-ask is made in the file that owns the destroy rather than in
-`removal_destruction.rs`,
+The re-ask is made in the file that owns the destroy rather than in `removal_destruction.rs`,
 for the folder's file-order rule:
 the cost is the disagreement with this paragraph's own touch list.
 
@@ -4434,8 +4205,7 @@ who is answered instead about the clone's absence;
 it asks for that answer to name the plan the refusal was about,
 and for the record to say which states have no route and what a person does then.
 This round is where a refusal and the state with no route are written down together,
-including the one state in "Every refusal that survives two forces" where a person has no way out in
-this build.
+including the one state in "Every refusal that survives two forces" where a person has no way out in this build.
 
 Must also show,
 from the alpha.54 read's M2 and the issue draft that read left:
@@ -4443,8 +4213,7 @@ the bookmark rule's count written in one place.
 One force and two forces waive the rule that refuses a removal leaving a
 bookmark no live snapshot and no plan line explains,
 which no answer and no design record states,
-so the shipped records said "nothing in this route destroys a bookmark" while
-the code destroyed it.
+so the shipped records said "nothing in this route destroys a bookmark" while the code destroyed it.
 The round for issue 6690 built that count:
 a removal refuses at such a bookmark with no force and with one,
 naming each bookmark and the two forces that pass it,
@@ -4490,30 +4259,24 @@ with controls over injected reads and over this machine's own control-group line
 and with nothing shown against a real pool or a real manager.
 Unapproved and non-final.
 This round is named by none of the ten:
-round 3 left the second half of the never-end set to a round the list does not
-number,
+round 3 left the second half of the never-end set to a round the list does not number,
 and this is that round.
 
 What stood when the round began.
-`caller_chain_walk.rs` walked from the command to the first process and proved
-one set with two users:
+`caller_chain_walk.rs` walked from the command to the first process and proved one set with two users:
 the spared set of `holder_preflight.rs`,
 which was the caller,
 every task of its session and every ancestor up to the first process
 (`CallerChain::spares`),
 and round 7's `the_recorded_set_a_forced_act_may_end.rs`,
-which records the session leader and the ancestors a detached child may end
-from the same chain.
-`the_requesters_unit.rs` read the requester's unit and the tasks in its control
-group,
+which records the session leader and the ancestors a detached child may end from the same chain.
+`the_requesters_unit.rs` read the requester's unit and the tasks in its control group,
 and no command asked it.
 
 What this round built,
 and what its controls hold.
-`src/native/worktree_clone_forced_removal/the_never_end_set.rs` is the set the
-sixth decision gives:
-`TheNeverEndSet` holds the command's own record and the requester's unit with
-the tasks the kernel lists in it,
+`src/native/worktree_clone_forced_removal/the_never_end_set.rs` is the set the sixth decision gives:
+`TheNeverEndSet` holds the command's own record and the requester's unit with the tasks the kernel lists in it,
 and `the_holder_the_set_spares` answers which half spares a holder,
 as the pair `PreflightReads::protected` already takes.
 The halves are four:
@@ -4521,12 +4284,10 @@ the command itself,
 a task of the requester's own unit,
 a process above that unit,
 and the machine's first process.
-`runs_in_the_units_cgroup` spares a task that moved into a group of its own
-under the unit,
+`runs_in_the_units_cgroup` spares a task that moved into a group of its own under the unit,
 `runs_above_the_unit` reads the two unified control-group paths and spares a
 process of a control group the requester's own sits inside,
-and it spares the account's own manager's unit and the group inside it the
-manager's own processes stand in,
+and it spares the account's own manager's unit and the group inside it the manager's own processes stand in,
 worked out from the `user-<number>.slice` the requester's path names.
 `caller_chain_walk.rs` keeps the walk and no longer spares anything:
 the session and the ancestors are what the request records,
@@ -4539,9 +4300,7 @@ the removal in the command's read and in the detached child's read alike.
 and the two printed sentences now give each half's own reason
 (`why_no_count_ends_it`),
 because the sentence that said the holder "is the caller,
-or is in the caller's
-session or its ancestor chain" would send a person to a process the removal
-now may end.
+or is in the caller's session or its ancestor chain" would send a person to a process the removal now may end.
 
 What each force count does at each row after the change.
 The caller's own session or one of its ancestors:
@@ -4549,8 +4308,7 @@ no force refuses (`ProtectedHolds`),
 one force refuses,
 and two forces end them through the detached child,
 which is round 7's route and unchanged by this round,
-because what that child ends is the set the request records and not the
-never-end set.
+because what that child ends is the set the request records and not the never-end set.
 A scope and the shell that launched it:
 no force refuses where either holds the clone,
 one force ends them as tasks of their own units,
@@ -4558,8 +4316,7 @@ and two forces spare the scope's own tasks and end the shell,
 which is in the session and not in the scope's control group,
 so the correction under "Under the service manager" now holds in the code.
 A unit of the person's own user manager:
-the manager and anything above the requester's unit are refused by both reads
-under every count,
+the manager and anything above the requester's unit are refused by both reads under every count,
 and another unit's tasks are what decisions 1 to 4 end.
 The machine's first process:
 refused by both reads under every count,
@@ -4571,32 +4328,24 @@ Once the ancestors leave the spared set,
 three things hold that rule:
 `FIRST_PROCESS_NUMBER` spares the machine's first process by its number,
 because the kernel never reaps it and so never gives its number to another,
-`runs_above_the_unit` spares the manager's own group and every group the
-requester's own sits inside,
-and `plan_the_forced_removal` hands the act a holder only where its half is the
-requester's own unit,
+`runs_above_the_unit` spares the manager's own group and every group the requester's own sits inside,
+and `plan_the_forced_removal` hands the act a holder only where its half is the requester's own unit,
 so a half no count ends is a refusal in the detached child's read too.
 Controls hold all three:
-`the_never_end_set_tests.rs`'s
-`the_manager_and_the_first_process_are_never_among_what_the_act_may_end` and
-`holder_preflight_tests.rs`'s
-`a_holder_no_count_ends_is_refused_by_the_child_too`.
+`the_never_end_set_tests.rs`'s `the_manager_and_the_first_process_are_never_among_what_the_act_may_end` and
+`holder_preflight_tests.rs`'s `a_holder_no_count_ends_is_refused_by_the_child_too`.
 
 What the act's caller can stand on.
 One value and one comparison:
-`TheNeverEndSet::of(caller_record, read_the_requesters_unit()?)` reads both
-halves,
-`the_holder_the_set_spares` answers the pair the preflight's `protected` field
-takes,
+`TheNeverEndSet::of(caller_record, read_the_requesters_unit()?)` reads both halves,
+`the_holder_the_set_spares` answers the pair the preflight's `protected` field takes,
 and the answer names the half in `SparedBy`,
 which the refusal carries and the plan keeps.
 What it must not assume:
 the preflight does not read the set itself,
 so the caller reads it before it judges any holder,
-and a read the unit refuses is the caller's to turn into the sentence
-`the_refusal_text` prints,
-because this round's set is built from a unit that was read and never from a
-line that names none.
+and a read the unit refuses is the caller's to turn into the sentence `the_refusal_text` prints,
+because this round's set is built from a unit that was read and never from a line that names none.
 
 The picks this round made with the owner's veto open,
 and what each cost.
@@ -4604,25 +4353,20 @@ The command itself is the set's first half,
 though the kernel's tasks list also names it,
 so the caller's identity is one comparison even where the list lost it;
 the cost is a comparison that list would have answered.
-A task of the unit is spared by the number the kernel listed and not by a
-start time,
-so a number the kernel gave another process after the unit's task ended is
-spared as a refusal and never ended,
+A task of the unit is spared by the number the kernel listed and not by a start time,
+so a number the kernel gave another process after the unit's task ended is spared as a refusal and never ended,
 because `blocker_end.rs` proves a holder's pair again before any signal;
-the cost is a removal that refuses where the clone is held by a process the
-kernel gave such a number.
+the cost is a removal that refuses where the clone is held by a process the kernel gave such a number.
 "Above the requester's own unit" is read from the two unified control-group
 paths rather than from the manager's own answer for its unit,
-which would need the session bus and a manager's reply in a preflight that has
-neither;
+which would need the session bus and a manager's reply in a preflight that has neither;
 the cost is a path that names no `user-<number>.slice`,
 which a container's does not,
 so a container's removal has no manager clause,
 and a manager's task outside its `init.scope` is not spared by this half.
 `PreflightReads` keeps one `protected` slot and the half travels in it,
 rather than a second field for the halves no count ends;
-the cost is a guard inside the decision instead of a shape that cannot be
-written wrong,
+the cost is a guard inside the decision instead of a shape that cannot be written wrong,
 and the benefit is one place the caller fills.
 The receipt word stays `caller-protected-holds`,
 though "the caller's protected set" is no longer what the set is called,
@@ -4640,8 +4384,7 @@ and what it leaves unedited.
 of processes a forced removal never ends
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md`,
 "Which processes a forced removal never ends",
-which chose "a forced removal never ends the caller's session or any ancestor of
-the command up to the first process,
+which chose "a forced removal never ends the caller's session or any ancestor of the command up to the first process,
 and refuses,
 naming it,
 when one of them holds the clone").
@@ -4650,8 +4393,7 @@ the session and the ancestors are what the detached child may end,
 and what a removal never ends is the requester's own unit's tasks,
 the processes above it and the first process.
 The record stands unedited,
-and the sentence where the two differ is a question for the owner in this
-round's report.
+and the sentence where the two differ is a question for the owner in this round's report.
 
 Touches of this round as built:
 `src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
@@ -4671,12 +4413,10 @@ and this paragraph.
 
 Waits for:
 rounds 2 and 3,
-because a count reaches the act only through the caller built there and the set
-is the unit round 3 reads.
+because a count reaches the act only through the caller built there and the set is the unit round 3 reads.
 Meets the fix rounds:
 none;
-its evidence is this machine's own control-group lines and the controls over
-them.
+its evidence is this machine's own control-group lines and the controls over them.
 
 ### The round the list does not number: the act gets its caller
 
@@ -4758,8 +4498,7 @@ handed through the seam as `ThePlanToReread` and `TheRestOfTheRemoval`;
 the preflight's decision (`plan_the_forced_removal`) is still reached by no release call,
 because the reads it decides over (every holder's mount table,
 its lock,
-its route) have no
-production reader either,
+its route) have no production reader either,
 and this round's read is the endability,
 kind and protected-set read the request needs;
 the structural stage (`make_the_way_ready`) and the unmount stage (`take_the_copy_out`) are
@@ -4773,15 +4512,13 @@ The seam's shapes live in `foundation`
 (`foundation/the_holders_a_forced_removal_hands_over.rs`),
 as round 2 threaded the arm down from the crate root for the same reason:
 the removal's folder may not name the forced folder,
-because the two folders sit in one loop the folder-uses rule tolerates and lets a round remove a use and
-never add one.
+because the two folders sit in one loop the folder-uses rule tolerates and lets a round remove a use and never add one.
 The seven `dead_code` reasons round 7 left for the child and the two files it uses are deleted with the
 pin that listed them (`source_guard/lint_attribute_tests.rs`),
 because the act reaches them.
 A file loop this round would have closed,
 between the act and the child that makes it,
-is untangled by moving the shapes and the endings both use into
-`the_acts_shapes_and_endings.rs`,
+is untangled by moving the shapes and the endings both use into `the_acts_shapes_and_endings.rs`,
 which sits before both.
 
 The requester's unit.
@@ -4931,8 +4668,7 @@ It meets no fix round.
   ten questions in place of five,
   and this section.
   The round that made it also ran its own arms on an OVHcloud guest,
-  and each reading below
-  carries that guest's four facts.
+  and each reading below carries that guest's four facts.
 - The round that wrote the owner's answers in (`c7f144c55a` and the commits after it):
   each decision's status line with the record's own option text quoted,
   the withdrawal of the refusal for a task of a system unit and every passage that leaned on it,
@@ -4959,8 +4695,7 @@ It meets no fix round.
   round 7's paragraph rewritten from its touches to what was built,
   the kernel pages each call of the child rests on,
   the set the request records and the leader that refuses the detach,
-  the one refusal the preflight turns into a route and the control that keeps every other one a
-  refusal,
+  the one refusal the preflight turns into a route and the control that keeps every other one a refusal,
   the place the fork belongs and why the command path may not call it,
   the picks this round made with their costs,
   and this entry.
@@ -4993,8 +4728,7 @@ It meets no fix round.
   because it is a round the list does not number,
   with what each force count does at each row after the change,
   the three things that keep the manager,
-  the first process and anything above the requester's own unit from being
-  ended,
+  the first process and anything above the requester's own unit from being ended,
   the two printed sentences rebuilt around each half's own reason,
   the picks this round made with its costs,
   what the act's caller can stand on and what it must not assume,

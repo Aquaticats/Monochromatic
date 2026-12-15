@@ -133,8 +133,7 @@ the character half of `RLM` is already broken by 14 rules
 (over 200 characters after whitespace normalization,
 maximum 277 at `RXI`),
 while the counting convention exists only as recorded practice
-(`doc/planning/agents-md-gap-proposals.md` measures a proposal at
-"39 words and 279 characters",
+(`doc/planning/agents-md-gap-proposals.md` measures a proposal at "39 words and 279 characters",
 which reproduces only with the code prefix included).
 The boundary is ambiguous the same way:
 `QRY`,
@@ -142,8 +141,7 @@ The boundary is ambiguous the same way:
 `WR2` sit at exactly 200 characters,
 and "under 50 words and 200 characters" read strictly flags them too.
 A checker
-(`gh issue view 566`)
-would have to guess both points.
+(`gh issue view 566`) would have to guess both points.
 
 Proposed wording,
 replacing the current `RLM` text

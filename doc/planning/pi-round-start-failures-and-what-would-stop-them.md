@@ -11,8 +11,7 @@ Unapproved and non-final:
 nothing in "Proposed prevention" is built,
 and the owner decides each item.
 A Claude Sonnet read of the first version (a same-vendor second pass,
-not an independent review)
-found it not ready:
+not an independent review) found it not ready:
 its merge-on-end item reversed the owner's merge bar,
 its start command already exists in the driver package,
 and live text still carried the retracted limits
@@ -56,14 +55,11 @@ three minutes apart,
 behind a memory test.
 The owner:
 "Just because the 1st pool is 5 at a time doesn't mean you gotta limit yourself."
-and
-"I didn't tell you to apply the 3 minutes apart and memory test rules."
+and "I didn't tell you to apply the 3 minutes apart and memory test rules."
 The spacing and the memory test came from a session's own reading under the owner's "Up to 64 rounds at once."
 (`doc/decision/zfs-route-later-pieces-built-ahead-unwired-and-up-to-64-rounds-at-once.md`,
-"What it means")
-and from the coordinator's handover section "Memory,
-and how many rounds build at once"
-(`doc/handover/cli-git-rust-implementation.md`).
+"What it means") and from the coordinator's handover section "Memory,
+and how many rounds build at once" (`doc/handover/cli-git-rust-implementation.md`).
 The coordinator's compaction summary then listed both among the owner's standing directions,
 and the next context applied them as the owner's.
 

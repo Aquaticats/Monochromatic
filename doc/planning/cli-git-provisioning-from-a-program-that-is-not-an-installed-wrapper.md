@@ -76,8 +76,7 @@ What that costs when the running program is not a real wrapper is measured,
 not imagined.
 On 2026-11-27 a threaded test run of this crate provisioned with the test binary as the program:
 the user journal holds 100 starts that ended with
-`monochromatic-git-policy-cli-service[<pid>]: error: Unrecognized option: 'journal'` between 07:31:27 and
-08:01:43,
+`monochromatic-git-policy-cli-service[<pid>]: error: Unrecognized option: 'journal'` between 07:31:27 and 08:01:43,
 five starts each for two fixture worktrees until their units reached `Result=start-limit-hit`,
 and the link `/run/user/1000/monochromatic-git-policy-cli-bin` named the test binary until another
 session's command pointed it back
@@ -89,8 +88,7 @@ The same account's link names a program that is not an install today:
 on 2026-11-27T08:36:23-05:00 it was
 `/home/user/Monochromatic/.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`,
 a build made from `main` and kept by hand.
-So any rule about "an installed wrapper" also decides whether this machine may keep committing from a
-build,
+So any rule about "an installed wrapper" also decides whether this machine may keep committing from a build,
 which is the practice every round of this worktrees' development depends on.
 
 ## Option A: keep provisioning from whatever program runs, and refuse nothing
@@ -136,8 +134,7 @@ and stops with a message when they differ.
 
 Example:
 the installed release is `~/.cargo/bin/monochromatic-git-policy-cli`.
-A commit from `target/debug/monochromatic-git-policy-cli` stops with
-"this program is not the installed wrapper;
+A commit from `target/debug/monochromatic-git-policy-cli` stops with "this program is not the installed wrapper;
 install it with `cargo install`,
 and commit again",
 and nothing is written;

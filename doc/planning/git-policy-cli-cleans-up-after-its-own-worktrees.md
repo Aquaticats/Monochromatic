@@ -31,8 +31,7 @@ quoted with their paths:
    So the wrapper must not decide where a worktree's Cargo build folder is,
    and the removal of that folder belongs to `package/cargo-shadow/cli`.
 - The same record,
-   sections "Throwaway worktree builds outlive their worktree" and
-   "Nothing prunes `~/.cargo/build/` automatically",
+   sections "Throwaway worktree builds outlive their worktree" and "Nothing prunes `~/.cargo/build/` automatically",
    records that a removed worktree's build folder stays in the host cache.
 
 ## What was measured on the live repository, read-only
@@ -143,8 +142,7 @@ which is the defect this work closes where it can.
    `worktree_landed_removal.rs` `sweep_landed_worktrees`,
    on the merge that lands the worktree's branch.
 - The ignored-state copy's stage,
-  `.cli-git-worktree-copy-*` and `.monochromatic-git-policy-cli-partial-*`
-   beside a new worktree.
+  `.cli-git-worktree-copy-*` and `.monochromatic-git-policy-cli-partial-*` beside a new worktree.
    Created by `worktree_copy_stage.rs`.
    Removed by `worktree_copy_stage_claim_reaping.rs` and `worktree_copy_journal_removal.rs`,
    and by the next command in the repository,
@@ -252,8 +250,7 @@ which is the defect this work closes where it can.
    Gap,
   3.3M and growing one entry per landing.
 - `monochromatic-git-policy-cli/scene` was not found;
-  `monochromatic-git-policy-cli/shadow/` holds two empty
-   directories from 2026-10-11,
+  `monochromatic-git-policy-cli/shadow/` holds two empty directories from 2026-10-11,
   which this release no longer writes there
    (`landing/service_native.rs` puts a shadow inside the commit's own scratch directory).
    Nothing removes them.
@@ -307,8 +304,7 @@ which is the defect this work closes where it can.
    A commit's scratch tree,
   created by the commit,
    removed by the service once that attempt's landing is over,
-  within
-   `SCRATCH_REMOVAL_CEILING` (thirty seconds),
+  within `SCRATCH_REMOVAL_CEILING` (thirty seconds),
    or by the command when no service took it.
    Event:
   the end of the landing.
@@ -375,8 +371,7 @@ which is the defect this work closes where it can.
    This change does not build it:
   it is another package's owner,
   its own tests,
-  and the
-   decision quoted above forbids the wrapper from deciding those paths.
+  and the decision quoted above forbids the wrapper from deciding those paths.
 
 ## What this change does
 
@@ -445,8 +440,7 @@ each one a control:
   `CHERRY_PICK_HEAD`,
   `REVERT_HEAD`,
   `rebase-merge`,
-  `rebase-apply` or `sequencer`
-   stands in its administrative directory;
+  `rebase-apply` or `sequencer` stands in its administrative directory;
 - `worktree_process_inside.rs` `process_working_inside` finds no process whose working folder is it or below it,
   and no process of this account that hides its working folder,
   that stands in this command's mount namespace,
@@ -644,8 +638,7 @@ They are never removed by the wrapper,
 and the new sweep names each one whose branch lands,
 with the `git worktree remove` line that removes it,
 so a person can act on it.
-Writing a record for them by inference would defeat the only proof that keeps a person's own
-worktree safe,
+Writing a record for them by inference would defeat the only proof that keeps a person's own worktree safe,
 so this change does not.
 
 ## Tests
@@ -693,17 +686,13 @@ The four runs below were made against the committed code with
 whose last line is `restored: true`:
 
 - the authorship record ignored:
-   `1 test run: 0 passed, 1 failed, 6308 skipped` for
-   `a_landed_worktree_this_program_cannot_prove_it_made_is_left`.
+   `1 test run: 0 passed, 1 failed, 6308 skipped` for `a_landed_worktree_this_program_cannot_prove_it_made_is_left`.
 - the process table not read:
-   `1 test run: 0 passed, 1 failed, 6308 skipped` for
-   `a_landed_worktree_with_a_process_inside_stays`.
+   `1 test run: 0 passed, 1 failed, 6308 skipped` for `a_landed_worktree_with_a_process_inside_stays`.
 - the sweep examining nothing:
-   `1 test run: 0 passed, 1 failed, 6308 skipped` for
-   `a_landed_clean_worktree_is_removed_and_its_branch_stays`.
+   `1 test run: 0 passed, 1 failed, 6308 skipped` for `a_landed_clean_worktree_is_removed_and_its_branch_stays`.
 - Git asked to remove with `--force`:
-   `1 test run: 0 passed, 1 failed, 6308 skipped` for
-   `a_landed_worktree_with_uncommitted_work_stays`,
+   `1 test run: 0 passed, 1 failed, 6308 skipped` for `a_landed_worktree_with_uncommitted_work_stays`,
    which is the control that proves the test would catch a `--force` creeping in and taking a person's untracked file.
 
 ## What this change does not do
@@ -754,8 +743,7 @@ which was checked file by file:
 `src/native/service/service_server_connection_handling_tests.rs`,
 `src/native/worktree/idle_io_priority.rs`,
 `src/native/worktree/worktree_trash_hand_over.rs`,
-`src/native/worktree/worktree_trash_dispose.rs` and
-`src/native/worktree/worktree_trash_entries.rs`.
+`src/native/worktree/worktree_trash_dispose.rs` and `src/native/worktree/worktree_trash_entries.rs`.
 The `lint:oxlint` and `lint:types` children of the same task also fail;
 this change holds no TypeScript and no generated file,
 so neither failure can be this branch's.
@@ -763,8 +751,7 @@ so neither failure can be this branch's.
 ## The continuation run: the review's reproductions and the whole suite
 
 An earlier run of this work was stopped while it rewrote the removal line,
-and the rewrite it left behind put the ignored-files module in
-`worktree_landed_sweep_notice.rs`,
+and the rewrite it left behind put the ignored-files module in `worktree_landed_sweep_notice.rs`,
 so the crate did not compile.
 That file was taken back from `HEAD`,
 and the move the rewrite was for was made with a control first:
@@ -859,15 +846,13 @@ in its section at 2026-11-10T20:56:59-05:00
   (`1 test run: 1 passed` for each),
   so it fails only under the whole suite's own concurrency.
   The run before this one failed a different member of that family
-  (`worktree_added_again_at_the_same_path_gets_its_own_filling`)
-  and not these two,
+  (`worktree_added_again_at_the_same_path_gets_its_own_filling`) and not these two,
   which is the spread between one full run and the next.
 
 The modules this branch touches,
 run again on the finished branch:
 `worktree_landed` `27 tests run: 27 passed`,
-`worktree_process_inside` `10 tests run: 10 passed` and
-`index_writer_forward` `10 tests run: 10 passed`;
+`worktree_process_inside` `10 tests run: 10 passed` and `index_writer_forward` `10 tests run: 10 passed`;
 `native:clippy` clean;
 and both test targets build,
 the binary one with `965 tests` known to it.
@@ -929,8 +914,7 @@ The owner's binding words:
 "Agents should never wait on each other on commits or merges.",
 "nothing should ever wait forever or indefinitely",
 and "The wrapper should have cleaned up after itself automatically deterministically."
-`doc/decision/cli-git-concurrent-commits.md` lines 220 to 222 record that no wait between
-commits is unbounded;
+`doc/decision/cli-git-concurrent-commits.md` lines 220 to 222 record that no wait between commits is unbounded;
 the landed sweep's wait was,
 because a step that may not be run twice is never ended.
 
@@ -1087,8 +1071,7 @@ And the release itself failed both ways:
 
 ### What this does not do, and what it costs
 
-- A removal Git refuses now says so in the commit service's journal and in the record's `failed`
-  state,
+- A removal Git refuses now says so in the commit service's journal and in the record's `failed` state,
   not on the merge's standard error:
   the merge cannot know Git's answer without waiting for it.
   The notice names both places.

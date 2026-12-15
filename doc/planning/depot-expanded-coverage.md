@@ -118,8 +118,7 @@ The discovery check must compare matching test files with the selected configura
 ### Shared audio core and native consumers
 
 - Tasks:
-  [`truepeak-core`](../../package/music-player/truepeak-core/mise.toml)
-  `build:default`,
+  [`truepeak-core`](../../package/music-player/truepeak-core/mise.toml) `build:default`,
   `lint:clippy`,
   and `test`;
   the latter runs nextest with all features.
@@ -159,8 +158,7 @@ The discovery check must compare matching test files with the selected configura
 ### Android host and native checks
 
 - Tasks:
-  [`android-app`](../../package/music-player/android-app/mise.toml)
-  `test:unit`,
+  [`android-app`](../../package/music-player/android-app/mise.toml) `test:unit`,
   `lint`,
   `lint:detekt`,
   `lint:clippy`,
@@ -245,8 +243,7 @@ The discovery check must compare matching test files with the selected configura
 ### Desktop native and Alpine smoke checks
 
 - Tasks:
-  [`desktop-app`](../../package/music-player/desktop-app/mise.toml)
-  `test`,
+  [`desktop-app`](../../package/music-player/desktop-app/mise.toml) `test`,
   `lint:clippy`,
   `lint:slint`,
   `test:alpine`,
@@ -281,8 +278,7 @@ The discovery check must compare matching test files with the selected configura
 ### Desktop interaction and graphics environment
 
 - Tasks:
-  desktop-app `test:e2e` builds then calls
-  [`desktop-e2e:run`](../../package/music-player/desktop-e2e/mise.toml).
+  desktop-app `test:e2e` builds then calls [`desktop-e2e:run`](../../package/music-player/desktop-e2e/mise.toml).
   Its own `test:unit` and `lint:types` verify harness logic separately.
 - Trigger:
   UI,
@@ -363,8 +359,7 @@ The discovery check must compare matching test files with the selected configura
   Other selected browser packages remain unmeasured,
   and production routing remains unwired.
   [Expanded execution evidence](../audit/depot-expanded-execution-2026-10-16.md#browser-results)
-  The [`done` task file](../../package/done/app/mise.toml)
-  declares build/type/lint/unit tasks,
+  The [`done` task file](../../package/done/app/mise.toml) declares build/type/lint/unit tasks,
   and its discovered test file covers database migrations.
   No `done` browser or end-to-end test is selected by the current Playwright configuration.
   Desired user-flow coverage for that application is therefore a test-selection/authoring gap,
@@ -373,19 +368,16 @@ The discovery check must compare matching test files with the selected configura
 ### Other native applications and desktop infrastructure
 
 - Tasks:
-  [`terminal`](../../package/terminal/app/mise.toml)
-  `build`,
+  [`terminal`](../../package/terminal/app/mise.toml) `build`,
   `test`,
   `lint:clippy`,
   and `lint:slint`;
-  [`ide`](../../package/ide/app/mise.toml)
-  `test`,
+  [`ide`](../../package/ide/app/mise.toml) `test`,
   `test:native`,
   `inspect:bundle`,
   `inspect:bundle-guards`,
   and the relevant language-lifecycle/confinement inspections.
-  The [nested compositor](../../package/nested-wayland-session/cli/mise.toml)
-  has native tests and explicit input,
+  The [nested compositor](../../package/nested-wayland-session/cli/mise.toml) has native tests and explicit input,
   clipboard,
   rendering,
   and desktop-service inspection tasks.
@@ -416,8 +408,7 @@ The discovery check must compare matching test files with the selected configura
   `fuzz:coverage`,
   and conformance tasks where declared.
   [Logger workflow](../../.github/workflows/logger-fuzz.yml)
-  and [TOML workflow](../../.github/workflows/toml-edit-fuzz.yml)
-  already run bounded campaigns and coverage gates;
+  and [TOML workflow](../../.github/workflows/toml-edit-fuzz.yml) already run bounded campaigns and coverage gates;
   TOML also runs conformance.
 - Trigger:
   relevant runtime/sidecar/fixture changes for bounded smoke checks;
@@ -488,8 +479,7 @@ The discovery check must compare matching test files with the selected configura
   affected packaging changes for disposable validation.
   Keep [CodeQL](../../.github/workflows/codeql.yml),
   [Scorecard](../../.github/workflows/scorecard.yml),
-  and [forbidden strings](../../.github/workflows/forbidden-strings.yml)
-  as independently reported policy checks.
+  and [forbidden strings](../../.github/workflows/forbidden-strings.yml) as independently reported policy checks.
 - Platform and route:
   existing GitHub release and policy routes.
   Trial builds contain no production publication credentials.
@@ -560,8 +550,7 @@ Alpine includes `truepeak-core` and the compositor;
 Windows includes `truepeak-core`.
 They do not generally include root toolchain changes.
 Logger/TOML workflow filters select package-specific files but omit the root lockfile.
-The semantic-bridge filter includes `pnpm-lock.yaml` but still names
-`package/ownership-markers/foreign-borrowed/**`,
+The semantic-bridge filter includes `pnpm-lock.yaml` but still names `package/ownership-markers/foreign-borrowed/**`,
 while the active package is [`package/ownership-marker/foreign-borrowed`](../../package/ownership-marker/foreign-borrowed).
 These are concrete selection gaps for a proposed routing design,
 not claims that every affected historical change escaped testing.
@@ -672,12 +661,10 @@ and completion criteria as the engineering recommendation.
 The selected trial execution and cost replay are finished,
 but the complete intended CI pipeline remains unmeasured.
 Oxlint and the other applicable quality gates belong in that pipeline.
-the [resumed cost report](../audit/depot-resumed-cost-2026-10-16.md)
-includes revision-specific preparation,
+the [resumed cost report](../audit/depot-resumed-cost-2026-10-16.md) includes revision-specific preparation,
 expanded browser/native execution,
 and test/standalone usage sensitivities.
-The named unmeasured checks are tracked in the
-[issue inventory](../handover/depot-trial-issues.md).
+The named unmeasured checks are tracked in the [issue inventory](../handover/depot-trial-issues.md).
 Further account inspection is intentionally excluded by the user's decision,
 not unfinished trial work.
 Production implementation and provider adoption remain a separate action request.

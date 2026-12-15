@@ -32,8 +32,7 @@ The `an1298` host is what the account served when this record was written.
 On 2026-10-01 the account's `workers.dev` subdomain changed,
 so the same Worker,
 the same R2 bucket,
-and the same object oids now serve from
-`https://monochromatic-lfs.aquaticat.workers.dev`,
+and the same object oids now serve from `https://monochromatic-lfs.aquaticat.workers.dev`,
 and the `an1298` host no longer resolves.
 
 Answer:

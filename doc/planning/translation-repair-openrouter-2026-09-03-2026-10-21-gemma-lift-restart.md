@@ -21,8 +21,7 @@ Each pass has its own file or files,
 so that no file passes the repository's limit of 1,000 lines:
 
 - `zheermao22`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-zheermao22-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-zheermao22-run.md) (log,
   NeuralWatt meter,
   seats,
   why the repair counts rose,
@@ -38,8 +37,7 @@ so that no file passes the repository's limit of 1,000 lines:
   the recurrence of earlier findings,
   the comparison with `zheermao21`).
 - `CuspariaKLSY22`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-cuspariaklsy22-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-cuspariaklsy22-run.md) (log,
   the new rulings and whether they fired,
   what became of the findings of the `CuspariaKLSY21` read,
   the classes named,
@@ -56,8 +54,7 @@ so that no file passes the repository's limit of 1,000 lines:
   what became of the page findings of that read,
   the departures classified).
 - `XingZ6017`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-xingz6017-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-gemma-lift-restart-xingz6017-run.md) (log,
   the wall clock by phase,
   the class verdict,
   the lost claims checked by hand,
@@ -131,8 +128,7 @@ so that no file passes the repository's limit of 1,000 lines:
   slices 0 to 2 are better than those of `CuspariaKLSY21` and slice 3 is worse.
   The read names two classes by mechanism
   (the alphabetical key order of Hyper replies,
-  and the full-grace wait on a seat whose stream is dead)
-  and one open item for the owner (the plan energy).
+  and the full-grace wait on a seat whose stream is dead) and one open item for the owner (the plan energy).
 - `XingZ6017` (entry `XingZ60`):
   SETTLED (`slices=118`,
   `repairChanged=80`,
@@ -227,8 +223,7 @@ From the `CuspariaKLSY22` read
   and then held it out.
   Every `METERS` line read `bedrock=wet` while the `JUDGE SEATS` lines read `bedrock=dry` from the second line on.
 - The NeuralWatt plan figure rose 37.3 Wh over the run
-  (the first nonzero figure of this entry's series)
-  against 21.11 Wh of the run's own settled calls.
+  (the first nonzero figure of this entry's series) against 21.11 Wh of the run's own settled calls.
   The other 16.2 Wh cannot be attributed from the log and is unverified;
   the owner's dashboard for the window,
   by model,
@@ -252,29 +247,23 @@ From the `XingZ6017` read
   The phases were preparation 25.1 min,
   repair 96.8 min,
   translate 40.6 min,
-  contest 6.6 min and
-  consolidation 99.2 min (37 percent of the pass).
+  contest 6.6 min and consolidation 99.2 min (37 percent of the pass).
   About half of the consolidation was spent waiting on streams that never answered,
   by a proportional estimate that was not measured exactly.
 - The build predates two fixes.
   Commit `e336d8efc7` (the first-content window of 180 s,
   and the notes passed to the polish judges and writers;
-  ledger B804 to B807)
-  and commit `f829fc31b6` (the composite of archive revisions by line difference;
-  ledger B803)
-  landed after the run started at 23:05 UTC on 2026-10-21,
+  ledger B804 to B807) and commit `f829fc31b6` (the composite of archive revisions by line difference;
+  ledger B803) landed after the run started at 23:05 UTC on 2026-10-21,
   and neither is an ancestor of `2a336603bf`.
   The run's K2 split (52 mercury abandonments,
   43 Qwen,
-  2 deepseek and 1 minimax)
-  and its K3 lost claims (6 verified in 5 slices)
-  are a baseline from before those fixes,
+  2 deepseek and 1 minimax) and its K3 lost claims (6 verified in 5 slices) are a baseline from before those fixes,
   not recurrences after them.
 - Bedrock was held out at its first ask (HTTP 401),
   and three more providers ran dry in turn:
   Synthetic at 23:27:48 UTC,
-  Hyper at 00:03:36 UTC and
-  NeuralWatt at 01:39:35 UTC.
+  Hyper at 00:03:36 UTC and NeuralWatt at 01:39:35 UTC.
   OpenRouter alone carried the run for about 114 min and spent 9.218 USD,
   against 0.13 and 0.07 USD on the two prior reads.
 - NeuralWatt's measured energy was 2.84 times its estimate
@@ -388,10 +377,8 @@ From [the handover](../handover/translation-repair-handover-2026-09-06-neuralwat
   and Hyper's key order is to be handled.
   The round is to be gated and landed after K1 to K4.
 - From the `XingZ6017` read,
-  the fixes under way are
-  the NeuralWatt energy estimate (ledger B808),
-  rounds held open by a hung stream (ledger B809) and
-  seats re-asked after their calls were abandoned (ledger B810).
+  the fixes under way are the NeuralWatt energy estimate (ledger B808),
+  rounds held open by a hung stream (ledger B809) and seats re-asked after their calls were abandoned (ledger B810).
   On 2026-10-22 (UTC) B808 recalibrated the estimate,
   B809 was fixed in part by a first-content window of 90000 ms on the Mercury card (open to the owner's veto),
   and B810 was examined and rejected;

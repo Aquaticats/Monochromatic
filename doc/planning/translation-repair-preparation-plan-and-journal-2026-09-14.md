@@ -6,8 +6,7 @@ journal and comparison runner this record tracks (tasks 41 to 67) were removed i
 no pass or probe entry reached them,
 and no page came out of them.
 The owner authorized the teardown;
-the decision is
-[the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
+the decision is [the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
 This record stays as history of what was tried and why it was set aside.
 
 ## Current state
@@ -69,8 +68,7 @@ No paid acquisition or writer calibration is authorized by this work record.
 
 The canonical standing constraints and completed input-runner evidence are in
 [`translation-repair-writer-unit-scope-2026-09-11.md`](translation-repair-writer-unit-scope-2026-09-11.md).
-The original input artifact has SHA-256
-`12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
+The original input artifact has SHA-256 `12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
 The corrected 2821531-byte input artifact has SHA-256
 `475506126e6e990014b64ff2d4a694e099645e2b396efff690de7908449763a0`.
 The [definition-order incident](../troubleshooting/translation-repair-root-order-serialization.md)
@@ -218,8 +216,7 @@ retention tests and complete native integration verification.
 ## Native persisted-comparison probe
 
 The frozen probe `node_modules/.frozen-preparation-input-comparison-2JDKo6/run.mjs`
-under the translation-repair package has SHA-256
-`7c454c004db3b82c3bc6af49830cfcf604d8d1a0376ce698e57cceed159bce15`.
+under the translation-repair package has SHA-256 `7c454c004db3b82c3bc6af49830cfcf604d8d1a0376ce698e57cceed159bce15`.
 It invokes the actual Task47 `WWrgVV` bootstrap and `fOagX0` runtime,
 not `runProducerInputHost` from a differently authenticated entry.
 Both runs use the unchanged pinned corpus and frozen selection in fresh exclusive namespaces.
@@ -307,8 +304,7 @@ with no source changes or OOM/PID event.
 The complete owner passes types,
 normal/bootstrap builds and the separate runtime seal.
 The earlier frozen parent runtime `node_modules/.frozen-input-comparison-runtime-TnArUr`
-has 164 manifest files and manifest SHA-256
-`4a89d5c9c466e4b80a051324a604196f3e82b7bdc2b5bcf3eb8c34f82c030cf5`.
+has 164 manifest files and manifest SHA-256 `4a89d5c9c466e4b80a051324a604196f3e82b7bdc2b5bcf3eb8c34f82c030cf5`.
 `current-input-comparison-native-N6oMvI/verification.json` under private agent scratch
 records matching and wrong-reference calls through this built API and the actual Task47 bootstrap.
 Both retain their native artifact and completion.
@@ -380,8 +376,7 @@ Commit `5ed18da3d` makes directory observations deeply readonly
 and fixes the remaining literal/chain layout findings.
 R5 `comparison-r5-verification-20260914.out` passes types,
 normal/bootstrap builds and focused tests.
-Its read-only lint oracle `devlint256go1-PGjjx1` reports zero warnings and zero errors
-on 1561 files with 484 rules.
+Its read-only lint oracle `devlint256go1-PGjjx1` reports zero warnings and zero errors on 1561 files with 484 rules.
 Peak cgroup memory is `2147483648` bytes with no recorded OOM event;
 this is not evidence of spare capacity or universal memory stability.
 Source and configuration remain read-only to the verifier;
@@ -569,12 +564,9 @@ Those additions pass fresh R4 normal/bootstrap builds,
 types,
 focused artifact tests and full-scope lint.
 
-The current parent runtime `.frozen-observed-comparison-runtime-U8mJbo`
-contains 164 manifest-listed files.
-Its manifest is 28415 bytes with SHA-256
-`ac956a8102929d1a81e22dd29587af8172b18f531134b28e896644292e391d60`.
-The frozen native driver `.frozen-observed-comparison-native-mcSCd6/run.mjs`
-is 8382 bytes with SHA-256
+The current parent runtime `.frozen-observed-comparison-runtime-U8mJbo` contains 164 manifest-listed files.
+Its manifest is 28415 bytes with SHA-256 `ac956a8102929d1a81e22dd29587af8172b18f531134b28e896644292e391d60`.
+The frozen native driver `.frozen-observed-comparison-native-mcSCd6/run.mjs` is 8382 bytes with SHA-256
 `7ce7fdf8a81516c778b58d552709b667aa7d370d5753c35b183547f17d1784e2`.
 `observed-input-comparison-native-t17RdK` verifies actual CLI runs for ordinary match/mismatch,
 matching bytes with persistent debug/info throws,
@@ -627,8 +619,7 @@ exact-ID cleanup removes 55 listed stopped diagnostic containers plus the stoppe
 All 40 unselected container IDs remain present.
 The corpus,
 Task47 frozen proofs and original owner-lock backup remain untouched.
-Owner `mise.lock` stays unstaged at SHA-256
-`6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
+Owner `mise.lock` stays unstaged at SHA-256 `6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
 Task54 is complete within this callback-observation/retention scope;
 task51's other comparison branches remain separate.
 The implementation has not been reviewed as a whole.
@@ -658,8 +649,7 @@ cancellation after native input-namespace creation,
 cancellation after successful native close,
 a retained comparison-record collision,
 and artifact content drift after successful child completion.
-The frozen driver `.frozen-comparison-native-failures-8Q4N41/run.mjs`
-is 10264 bytes with SHA-256
+The frozen driver `.frozen-comparison-native-failures-8Q4N41/run.mjs` is 10264 bytes with SHA-256
 `b33b65efdc2be4fc59840402f8a20d2f88810b7f7da1ff2412af27813d7bcf19`.
 The startup-cancellation case records exit code 143,
 authored interruption stderr and an independently absent container name;
@@ -732,12 +722,9 @@ The R4 build/bootstrap/types/focused tests,
 read-only lint and runtime seal all pass.
 `devfull-9czYKj` then passes the full suite with 632 expected and observed Node `26.8.2` test entries,
 no source change and no OOM event.
-The new frozen parent `.frozen-owned-signal-comparison-runtime-UJeHke`
-contains 164 manifest-listed files;
-its 28415-byte manifest has SHA-256
-`8d4738b0563780e21ab4934295b104e2ef4ce18d5ac4e1975bb7919a5ee21d13`.
-The frozen native driver `.frozen-owned-signal-native-qualification-v2VLsF`
-contains separately hashed base,
+The new frozen parent `.frozen-owned-signal-comparison-runtime-UJeHke` contains 164 manifest-listed files;
+its 28415-byte manifest has SHA-256 `8d4738b0563780e21ab4934295b104e2ef4ce18d5ac4e1975bb7919a5ee21d13`.
+The frozen native driver `.frozen-owned-signal-native-qualification-v2VLsF` contains separately hashed base,
 failure and signal case files plus its fixed import entry.
 Native qualification passes in `current-owned-signal-base-native-mr8ekc`,
 `current-owned-signal-failures-R2iq1s` and `owned-signal-native-cases-GyLkgt`.
@@ -772,8 +759,7 @@ full-scope lint and runtime sealing pass.
 `devfull-s2a1q9` passes with 632 expected and observed Node `26.8.2` test entries,
 no source change and no OOM event.
 
-Current durable evidence is under
-`package/module/translation-repair/node_modules/.monochromatic/comparison-evidence/`.
+Current durable evidence is under `package/module/translation-repair/node_modules/.monochromatic/comparison-evidence/`.
 `archive-6jqfai` copies and hash-matches 38993 files totaling 784400359 bytes,
 preserving 4457 symlinks without dereferencing them.
 Its path mapping retains original bound locations without rewriting frozen contracts.
@@ -782,11 +768,9 @@ Mio12 results and owner-lock backup no longer depend solely on temporary storage
 The active R6 outputs are added by final retention separately.
 
 `frozen-runtime-m1aVqu` contains 164 manifest-listed files;
-its 28415-byte manifest has SHA-256
-`eb214bf4711069de09bf5df9cb95565f2ded58fbe0749851fa943438f622cfe3`.
+its 28415-byte manifest has SHA-256 `eb214bf4711069de09bf5df9cb95565f2ded58fbe0749851fa943438f622cfe3`.
 The current native fixture base changes only the output parent into durable storage;
-its 1525-byte launch has SHA-256
-`390210bd3f53619554baaad15e1ce833c6c94bf09848676e1078a94deb7e04b2`.
+its 1525-byte launch has SHA-256 `390210bd3f53619554baaad15e1ce833c6c94bf09848676e1078a94deb7e04b2`.
 All inner Task47 executable and input bindings remain unchanged.
 The base,
 failure,
@@ -834,8 +818,7 @@ Its full-suite resource record reports no source changes or OOM events.
 `devlint256go1-Hq0WTn/task.out` reports zero warnings/errors without analysis-omission messages.
 
 Current frozen runtime `r8-frozen-runtime-rSoOtk` has 164 manifest-listed files.
-Its 28415-byte manifest SHA-256 is
-`3096cccffd8a5fda6ff7c89d6b15d1bef14470ce3d4648a7076ed3c776f13034`.
+Its 28415-byte manifest SHA-256 is `3096cccffd8a5fda6ff7c89d6b15d1bef14470ce3d4648a7076ed3c776f13034`.
 Its native suites pass,
 including the warning-only throw cases in `r8-native-terminal-O81ww3`.
 Those preserve contract/mismatch/interruption metadata and return exactly `['warn']` telemetry,
@@ -886,8 +869,7 @@ all 255 selected containers were removed without force or prune,
 with independent absence checks.
 All forty unselected containers were preserved;
 their identities match the task54 preserved set.
-The owner's unstaged `mise.lock` retains SHA-256
-`6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
+The owner's unstaged `mise.lock` retains SHA-256 `6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
 Final documentation/issue readbacks and their scoped check-container cleanup are supplemental records,
 not changes to the original inventory.
 

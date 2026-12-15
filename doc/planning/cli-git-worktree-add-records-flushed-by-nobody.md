@@ -54,8 +54,7 @@ load average 90 to 100 while other sessions worked):
   the first `git status` of a new snapshot took 21.7 s here and the second 0.57 s,
   which is the fixture's cost and not the add's.
 
-Every wrapped add writes its own split into
-`<common-git-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`
+Every wrapped add writes its own split into `<common-git-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl`
 (`src/native/worktree/add_timing.rs`),
 so the steps below are the wrapper's own record of the same runs,
 not a second instrument.
@@ -131,8 +130,7 @@ same tree
 - the wrapped add:
   twelve `fsync` calls summing 43.4 s of 82.5 s wall clock.
 
-The twelve were
-the stage claim and its journal directory (1.98 s + 9.92 s),
+The twelve were the stage claim and its journal directory (1.98 s + 9.92 s),
 the destination record written three times,
 planned,
 named,
@@ -173,8 +171,7 @@ Nothing else changes:
 - the journal of a copy,
   its install log and the record of an unfilled worktree keep theirs;
 - the trash and the set-aside entries keep theirs,
-  which is the rule's own case of a person's uncommitted bytes
-  being moved.
+  which is the rule's own case of a person's uncommitted bytes being moved.
 
 ## The controls
 

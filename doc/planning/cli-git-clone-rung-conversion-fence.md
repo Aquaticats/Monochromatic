@@ -2,8 +2,7 @@
 
 **Unapproved and non-final.**
 Nothing here is declared complete;
-the owner declares
-completion.
+the owner declares completion.
 This is a proposal with a prototype and measurements on this host,
 under the load it had.
 **The project has chosen option B as the remedy**
@@ -22,13 +21,11 @@ GitHub issue 6323,
 a cloned worktree keeps the source bytes where Git checkout would convert line endings or ident".
 Prototype branch:
 `docs/planning-cli-git-clone-rung-conversion-fence`,
-made from ZFS plan step 3's integration tip
-`74caa69e7a`.
+made from ZFS plan step 3's integration tip `74caa69e7a`.
 Related records:
 `doc/decision/cli-git-zfs-clone-rung-dirty-source-waiver.md` (the merge bar and its one waiver),
 `doc/planning/cli-git-btrfs-worktree.md` (the ladder and its conversion rule,
-the bullet "Both rungs require the new
-worktree's effective conversion settings"),
+the bullet "Both rungs require the new worktree's effective conversion settings"),
 `package/git-policy/cli/SPEC.md` (what rung 1 and rung 2 promise).
 
 ## The trade, first
@@ -75,25 +72,20 @@ are in this round's runs section and in the options section below.
 
 Both fast rungs carry the source checkout's working bytes:
 rung 1 snapshots the whole directory,
-rung 2 clones every
-tracked file and installs the source's index.
+rung 2 clones every tracked file and installs the source's index.
 Git's own checkout does not copy those bytes:
-it writes the conversion of
-each blob (a line-ending rule,
+it writes the conversion of each blob (a line-ending rule,
 `core.autocrlf`,
 `ident`,
 a `working-tree-encoding`,
 a filter's smudge).
-Where such a
-rule applies,
+Where such a rule applies,
 the source file need not be the conversion of its blob,
 and nothing tells:
-the clean filter maps both
-forms to the same blob,
+the clean filter maps both forms to the same blob,
 and the installed index carries the clone's own stat data,
 so `git status` is clean.
-The new
-worktree then holds other bytes than `git worktree add` writes,
+The new worktree then holds other bytes than `git worktree add` writes,
 and every check the add runs stays green.
 
 Measured before this proposal,
@@ -107,8 +99,7 @@ with controls equal:
   `*.txt text eol=crlf` over LF files,
   `core.autocrlf=true` set after the files were written,
   `notes.txt ident` over an unexpanded `$Id$`,
-  and
-  `* text=auto eol=lf` over a CRLF file that was then `git add`ed all differ from Git's checkout
+  and `* text=auto eol=lf` over a CRLF file that was then `git add`ed all differ from Git's checkout
   (`~/temp/agent/clone-rung-line-ending-reproduction-on-step-3-and-main-2026-11-20/keep/`;
   scratch,
   deleted on 2026-11-27;
@@ -117,8 +108,7 @@ with controls equal:
   `main` at `2df9b1689b`:
   rung 1 with a clean source,
   rung 1 with a dirty source,
-  and rung 2 with a
-  clean source all differ from Git's checkout in those same four cases,
+  and rung 2 with a clean source all differ from Git's checkout in those same four cases,
   with the controls equal
   (`~/temp/agent/snapshot-and-clone-rungs-under-conversion-in-a-btrfs-guest-2026-11-20/keep/findings.md`;
   scratch,
@@ -138,29 +128,24 @@ the waiver covers time costs only).
 
 Git's own fast path is the stat:
 `read-cache.c`,
-`ie_modified` returns 0 as soon as `ie_match_stat` says the entry's
-recorded size,
+`ie_modified` returns 0 as soon as `ie_match_stat` says the entry's recorded size,
 times,
 inode and owner are the file's.
 The wrapper's clean check makes the same comparison and only
 reads a file whose stat data cannot vouch for it (`worktree_clean_tree_walk.rs:248`,
 `matches_stored_exactly`).
-The
-content judge in `worktree_clean_content.rs` does refuse a path where a conversion could change the bytes,
-but only
-entries it reads reach it:
+The content judge in `worktree_clean_content.rs` does refuse a path where a conversion could change the bytes,
+but only entries it reads reach it:
 in every case above,
 all entries are stat-exact,
-so it reads none (the guest report's
-"judge read 2 entries" counts only the genuinely dirty files).
+so it reads none (the guest report's "judge read 2 entries" counts only the genuinely dirty files).
 `serve_clones` takes no `ConversionEnvironment` at all.
 
 ## What Git's checkout actually does, from its own source
 
 These are the rules the fence implements,
 read from Git 2.56.1's `convert.c` (the gate image's Git is 2.56;
-the guest's
-was 2.43 and behaved the same in the four cases).
+the guest's was 2.43 and behaved the same in the four cases).
 
 - `convert_attrs` makes one action per path from the attributes and then from the configuration,
   in one order that the fence now follows exactly (`convert.c` at 2.56.1,
@@ -175,8 +160,7 @@ was 2.43 and behaved the same in the four cases).
   `text` alone becomes `CRLF_TEXT`,
   which `text_eol_is_crlf` turns into the input or the carriage-return ending from `core.autocrlf` first
   (true is the carriage return,
-  `input` is the line feed)
-  and only from `core.eol` when `core.autocrlf` is false or unset on a Unix host;
+  `input` is the line feed) and only from `core.eol` when `core.autocrlf` is false or unset on a Unix host;
   and only an action still unnamed falls to `core.autocrlf`
   (false is binary,
   `input` is `CRLF_AUTO_INPUT`,
@@ -191,11 +175,9 @@ was 2.43 and behaved the same in the four cases).
   `text` with `core.eol=crlf`,
   and `core.autocrlf=true`,
   and then only when `will_convert_lf_to_crlf` holds:
-  the blob has a
-  lone line feed,
+  the blob has a lone line feed,
   and for the `auto` actions it also has no carriage return and is not binary.
-  A blob with no line feed
-  at all is never converted,
+  A blob with no line feed at all is never converted,
   which the fence does not need:
   it gives those paths to Git as well.
 - `ident_to_worktree` expands `$Id$` and `$Id: ...$` with the blob's object name.
@@ -205,8 +187,7 @@ was 2.43 and behaved the same in the four cases).
   the clean side,
   only ever *removes* carriage returns,
   and only for a non-binary action.
-  That is the
-  one property the fence's cheap proof rests on:
+  That is the one property the fence's cheap proof rests on:
   where the checkout writes the blob unchanged,
   a rule can only have shrunk a file it touched on the way in,
   so a file whose size equals its blob's size has had nothing removed,
@@ -219,20 +200,16 @@ was 2.43 and behaved the same in the four cases).
 The fence decides one tracked path at a time,
 in the source,
 before the clone.
-It may carry a path only when both
-sides are proven:
+It may carry a path only when both sides are proven:
 the checkout's conversion of the blob is the blob,
 and the source's file is the blob.
 
 - the checkout's conversion is the blob when the action's output ending is not the carriage return,
-  no `ident` and no
-  converting `working-tree-encoding` applies,
+  no `ident` and no converting `working-tree-encoding` applies,
   the `filter` attribute names no program,
-  and the `text` value is one Git
-  names;
+  and the `text` value is one Git names;
 - the source's file is the blob when no filter,
-  `ident` or encoding applies and either the action is binary (no clean
-  conversion at all)
+  `ident` or encoding applies and either the action is binary (no clean conversion at all)
   or the index entry's recorded size equals the blob's,
   **including the path where no rule applies at all**:
   a file with no rule today can still hold a form an earlier rule wrote,
@@ -260,8 +237,7 @@ then the size.
   no filter,
   no `ident`,
   no encoding):
-  the
-  checkout and the clean side are both the identity,
+  the checkout and the clean side are both the identity,
   so the clone carries the file when its recorded size equals its blob's.
   The size read is the fence's one `git ls-tree`,
   which a repository whose paths are all in the line-feed class pays anyway,
@@ -276,15 +252,12 @@ then the size.
   `text=input`,
   `core.autocrlf=input`):
   the checkout writes the blob unchanged,
-  and
-  the clean side can only drop carriage returns,
-  so the path is carried exactly when the recorded size equals the
-  blob's size.
+  and the clean side can only drop carriage returns,
+  so the path is carried exactly when the recorded size equals the blob's size.
   This repository's own first attribute line,
   `* text=auto eol=lf`,
   is this class,
-  so every one of its
-  tracked files takes the size comparison.
+  so every one of its tracked files takes the size comparison.
 - **A text rule whose output ending is the carriage return** (`eol=crlf` alone,
   `text eol=crlf`,
   `text=auto eol=crlf`,
@@ -317,26 +290,22 @@ then the size.
   and what that costs at a repository's own share of binaries is not priced.
   `!text` is a different spelling:
   it leaves the attribute unspecified (`ATTR_UNSET`),
-  so `eol` and
-  `core.autocrlf` decide exactly as they do for a path with no `text` line at all.
+  so `eol` and `core.autocrlf` decide exactly as they do for a path with no `text` line at all.
 - **`ident`**:
   Git's checkout expands the keyword in the blob,
   so Git writes the path.
-  A blob with no `$Id...$` in it
-  would be carried safely,
+  A blob with no `$Id...$` in it would be carried safely,
   but the fence does not read blobs to find that out.
 - **`working-tree-encoding`**:
   both sides convert,
   and the source's file is the working-tree form,
-  which is what Git's
-  checkout writes back;
+  which is what Git's checkout writes back;
   a stat-vouched file is the same bytes.
   The prototype nevertheless gives these paths to Git,
   because it cannot prove that the encode and decode pair is the inverse.
   The control that measures this class
   (`a_working_tree_encoding_carries_the_sources_bytes_as_gits_checkout_does`) passes on step 3 as well,
-  so the fence's
-  choice here costs time and buys nothing measured.
+  so the fence's choice here costs time and buys nothing measured.
 - **A `filter` attribute**:
   the rung already declines every filter but the standard Git LFS definition
   (`external_conversion_refusal`,
@@ -383,30 +352,25 @@ then the size.
 
 - **Tracked `.gitattributes` files**:
   read by both worktrees.
-  `prepare_target` already refuses a new `HEAD` whose
-  attribute files differ from the source's (`attributes_agree`),
+  `prepare_target` already refuses a new `HEAD` whose attribute files differ from the source's (`attributes_agree`),
   so one answer stands for both.
 - **`$GIT_DIR/info/attributes`,
   `core.attributesFile` and the default global file,
   and the system file**:
-  shared by both
-  worktrees,
+  shared by both worktrees,
   and `core.attributesFile` must be absolute (`external_conversion_refusal`).
 - **An untracked `.gitattributes` anywhere above a tracked path,
   ignored or not**:
   the source alone has it,
-  so Git read
-  it when the files were added and the new worktree will not have it.
+  so Git read it when the files were added and the new worktree will not have it.
   The fence refuses the rung:
-  it walks the
-  ancestors of every tracked path in process,
+  it walks the ancestors of every tracked path in process,
   compares each `.gitattributes` against the index,
   and answers
   `<path> is in the source and not in its index, so the rules Git read when its tracked files were added cannot be
   known`.
   The clean check lists untracked files with `--exclude-standard` (`worktree_clean_untracked_scan.rs`),
-  which
-  hides an ignored one,
+  which hides an ignored one,
   so without this the gate review's finding L3 stays open.
   The in-process walk costs no Git run
   and no walk of the ignored directories.
@@ -416,8 +380,7 @@ then the size.
   the clean check already refuses `GIT_ATTR_SOURCE`;
   `attr.tree` is **not** refused by the prototype,
   and this proposal does not claim it is (the gate review's L3):
-  the one refusal of a fixed attribute source is `load_fixed` in
-  `worktree_clean_content_attributes.rs`,
+  the one refusal of a fixed attribute source is `load_fixed` in `worktree_clean_content_attributes.rs`,
   reached only from the content judge's per-path read,
   which a stat-exact source never reaches.
   `git check-attr` does honour `attr.tree`,
@@ -441,11 +404,9 @@ then the size.
 ## How the fence is computed, and what it reuses
 
 The fence is `worktree_clone_conversion_rules.rs` (Git's `convert_attrs`,
-`output_eol` and
-`will_convert_lf_to_crlf` as a pure decision,
+`output_eol` and `will_convert_lf_to_crlf` as a pure decision,
 with its own controls),
-`worktree_clone_conversion_fence.rs` (the reads and the two write steps)
-and,
+`worktree_clone_conversion_fence.rs` (the reads and the two write steps) and,
 for the shipped order,
 `worktree_clone_conversion_beside_the_clone.rs` (the reads as a job beside the copies and the seed the index is
 installed from).
@@ -454,8 +415,7 @@ Its steps are the same in both orders this round built:
 1. `first_untracked_attributes`:
    the index entries' ancestor directories,
    in process,
-   one `lstat` of `.gitattributes`
-   each;
+   one `lstat` of `.gitattributes` each;
    a hit refuses the rung.
    It costs no Git run and no copy,
    so both orders take it in `choose_rung`,
@@ -464,11 +424,9 @@ Its steps are the same in both orders this round built:
    in the source:
    one run,
    every attribute source,
-   macros
-   expanded,
+   macros expanded,
    precedence resolved by Git.
-   This replaces the prototype's earlier idea of matching patterns again with
-   `worktree_attributes.rs`'s parser,
+   This replaces the prototype's earlier idea of matching patterns again with `worktree_attributes.rs`'s parser,
    which the clean check uses where it must answer without a Git process.
 3. the decline rule,
    from the attributes alone and before any blob is read:
@@ -483,8 +441,7 @@ Its steps are the same in both orders this round built:
 5. the decision per entry,
    from `stored_stats(source.clean.index_bytes, …)`:
    the entry's recorded size,
-   its mode and
-   the attributes,
+   its mode and the attributes,
    and the paths Git must write.
 6. the write step,
    after the tree difference and only when the fence left paths to Git:
@@ -498,8 +455,7 @@ The two orders differ in when steps 2 to 5 run and what the index holds when ste
 
 - **A′,
   the fence before the clone** (this branch's earlier shape,
-  kept behind the off-by-default
-  `measurement-routes` feature because it is the arm the report times):
+  kept behind the off-by-default `measurement-routes` feature because it is the arm the report times):
   steps 2 to 5 run in `choose_rung`,
   before the add's record is claimed and before real Git runs;
   nothing is cloned when step 3 declines.
@@ -534,38 +490,29 @@ and that case keeps the ending after the copies.
 
 What it reuses rather than reimplements:
 `SnapshotSource` and its proven `CleanSource` (the index bytes,
-the tree and
-the hash length),
+the tree and the hash length),
 `stored_stats` and `StatEntry` from the clean check,
-`metadata_verdict`'s stat reading where the
-entry's own fields must be judged,
-`run_git`/`GitRequest` (which records each run as a step of the add's timing
-record),
+`metadata_verdict`'s stat reading where the entry's own fields must be judged,
+`run_git`/`GitRequest` (which records each run as a step of the add's timing record),
 `checkout_environment`,
 `add_timing`'s steps and its cross-thread `begin_work`/`end_work`,
 `subvolume_index::rewrite_index_stat_with` and the index install the rung already used,
 and `attributes_agree`,
-`conversion_agrees` and
-`external_conversion_refusal` in `prepare_target`,
+`conversion_agrees` and `external_conversion_refusal` in `prepare_target`,
 which already narrow what the fence must consider.
 
 What it does *not* use,
 and why:
-`worktree_clean_content.rs`'s `conversion_is_the_identity` answers only for the four
-tokens `filter`,
+`worktree_clean_content.rs`'s `conversion_is_the_identity` answers only for the four tokens `filter`,
 `ident`,
 `working-tree-encoding` and a carriage return in the file (`CONVERTING_ATTRIBUTES`);
-it has no
-line-ending action,
+it has no line-ending action,
 so it cannot tell `text=auto eol=lf` (carry,
 with the size proof) from `eol=crlf` (Git writes),
-and
-it reads file bytes to find a carriage return,
+and it reads file bytes to find a carriage return,
 which a per-path fence over 24,000 files cannot afford.
-Its
-`ContentJudge` is still the right tool for the entries the clean check reads by content,
-and the fence leaves those
-paths to Git.
+Its `ContentJudge` is still the right tool for the entries the clean check reads by content,
+and the fence leaves those paths to Git.
 
 ## Option B: the order beside the clone, and why each step is safe
 
@@ -833,8 +780,7 @@ The rule's answer is the same and its price changed with this round's order.
 Decided in step 1,
 before the add's record and before any copy,
 a decline pays one `git check-attr` (35.5 ms on this repository,
-47.5 on the 0.199 source)
-and then Git's own checkout,
+47.5 on the 0.199 source) and then Git's own checkout,
 which is what option A′ paid.
 The previous round's order,
 which decided the same rule after the copies,
@@ -1149,8 +1095,7 @@ the same code plus `measurement-routes` for A′ and C (sha256 `dc5de205…`),
 and `main` at `f055bdc5c4`,
 the tip this round merged (sha256 `ccd37cc5…`;
 the two commits after it are handover documents and touch no module the add runs),
-all under
-`~/temp/agent/clone-rung-conversion-fence-beside-the-clone-2026-11-20/scratch/keep/binaries/`
+all under `~/temp/agent/clone-rung-conversion-fence-beside-the-clone-2026-11-20/scratch/keep/binaries/`
 with `sha256.txt` and `commits.txt` beside them.
 The shipped build holds no `MONOCHROMATIC_CLONE_FENCE` string (`strings` finds none) and the measurement build does.
 The commits after `57c6bae080` change no shipped code:
@@ -1499,8 +1444,7 @@ Three things the runs say about the order:
 - The totals are still inside the pair's disagreement where the rung serves the add,
   so this round claims no wall-time win for B over A′:
   it claims that the decline no longer costs a copy,
-  and that the rest of the fence no longer waits in front of the
-  copies.
+  and that the rest of the fence no longer waits in front of the copies.
 
 ### The decline rule's threshold, from these runs
 
@@ -1535,8 +1479,7 @@ neither is measured,
 and the quarter is kept as the threshold A′'s runs set.
 What it does:
 it keeps the clone rung for sources whose converting share is small
-(this repository's 0.065 is measured at 0.98 to 1.11 of `main`)
-and declines past a quarter,
+(this repository's 0.065 is measured at 0.98 to 1.11 of `main`) and declines past a quarter,
 where writing the paths would cost more than Git's checkout.
 What it leaves:
 a source whose share lies between the break-even and a quarter pays up to about 1.2 of `main`
@@ -1560,8 +1503,7 @@ which this repository already paid before this round because all its paths are `
 and a repository with no attributes at all pays it for the first time
 (the gate review's H2).
 
-The in-process replacement this proposal's earlier draft promised to remove them with
-**was not built this round**,
+The in-process replacement this proposal's earlier draft promised to remove them with **was not built this round**,
 and the earlier draft's ground for calling it a large change was wrong:
 the repository already has a pack reader.
 `package/git-policy/cli/src/native/repo_read/repo_read_pack.rs` is the version 2 index lookup by object name and
@@ -1664,8 +1606,7 @@ because their `text` action applies before the size is looked at).
 - The btrfs guest at this repository's size:
   not run.
   The guest this round ran the ladder module's 66 controls on a btrfs image (§ "The twelve class controls,
-  in a
-  guest"),
+  in a guest"),
   which is not the same as an add of this repository's 24,426 paths.
 - A share between the measured 0.065 and 0.199 to locate the break-even more tightly,
   and a run at another decline boundary than the quarter (the threshold section says what this leaves).
@@ -1687,8 +1628,7 @@ decided after it,
 as the previous round's rung 1 did,
 the installed index carries the source's proven stat fields for the paths Git must write,
 and a process killed before the fence's zeroing leaves an index that vouches for the source's bytes there.
-`choose_rung` now decides the whole fence for rung 1 (`fence_the_clone`)
-before it claims the stage,
+`choose_rung` now decides the whole fence for rung 1 (`fence_the_clone`) before it claims the stage,
 and its answer travels in the rung.
 What that changes:
 
@@ -1774,8 +1714,7 @@ and each option below carries the cost it was measured at,
 so the project can see what it accepted.
 
 Every option keeps the clone rung (or gives it up) while writing no byte Git's own checkout would not.
-The numbers are kept runs'
-medians of the whole add,
+The numbers are kept runs' medians of the whole add,
 24,435 tracked files and 1,578 LFS paths in this round's fixtures,
 with the identical-binary control beside every arm that this round ran,
 and every arm's worktree clean with `diffVsMain=0` against `main`'s.
@@ -1840,8 +1779,7 @@ runs the fence,
 so the copies' wait overlaps the fence's reads.
 The fence's steps on the add's own thread are **451 ms on this repository** (`git check-attr` 35.8,
 `git ls-tree` 299.8,
-the decision 12.7 and the window's own tail 73.1)
-against A′'s **276 ms** (35.5,
+the decision 12.7 and the window's own tail 73.1) against A′'s **276 ms** (35.5,
 197.7 and 43.9),
 and on the 0.199 source **463 against 266**:
 B's `git ls-tree` is slower because during its pipe reads the add's thread also drives the copies' task.
@@ -2103,8 +2041,7 @@ after the restore's steps:
 ### `package/git-policy/cli/README.md`, the ladder's two items
 
 The README's item 1 (the snapshot rung) and item 2 (the clones) are where a person reads what the ladder does,
-so both
-now name the fence:
+so both now name the fence:
 which paths a clone or a snapshot may carry and why the proof is the recorded size against the blob's,
 that the attributes and the decline are decided before anything is copied,
 that the rest of the fence runs beside the copies in rung 2 and on the waiting path in rung 1,
@@ -2193,8 +2130,7 @@ with the evidence kept beside this round's records:
   the decision is Git's `convert_attrs`.**
   `action_of` reads `text` first,
   falls back to the legacy `crlf` attribute,
-  lets `eol` refine an action nothing has
-  named,
+  lets `eol` refine an action nothing has named,
   and only then consults `core.autocrlf`,
   which is `convert_attrs` line for line at 2.56.1.
   Unit controls added for `eol=crlf` alone,
@@ -2207,8 +2143,7 @@ with the evidence kept beside this round's records:
   `m02`,
   `m03`,
   `m03b`,
-  `m04` and `m06` and equals it
-  everywhere else (16 scenarios,
+  `m04` and `m06` and equals it everywhere else (16 scenarios,
   `class-records-prototype-old.json`);
   the fixed binary equals it on all sixteen (`class-records-new.json`);
   step 3 at `74caa69e7a` differs on `c01`,
@@ -2225,8 +2160,7 @@ with the evidence kept beside this round's records:
   so `git ls-tree` is unconditional;
   the sentence "invisible to any fence" is gone,
   and the price is stated (202.8 ms here,
-  already paid by this
-  repository,
+  already paid by this repository,
   new for a repository with no attributes).
   Binary controls for an unset `core.autocrlf` after the add (`m04`) and a tracked attributes file a later commit
   deleted (`m06`),
@@ -2260,11 +2194,9 @@ with the evidence kept beside this round's records:
   The `r3` spread line,
   the "271 of 482 ms" decomposition,
   the `41 ms` and `230 ms` steps,
-  the "55 ms of decision
-  work",
+  the "55 ms of decision work",
   option B's three different savings,
-  the "wrong on 24,389 files" sentence and the stale first introduction are
-  gone;
+  the "wrong on 24,389 files" sentence and the stale first introduction are gone;
   this proposal's numbers now come from `measure-r5b-real-*`,
   `measure-r5-crlf-*` and,
   where marked,
@@ -2277,8 +2209,7 @@ with the evidence kept beside this round's records:
   B is listed as unmeasured and ranked nowhere;
   the break-even between A and `main` (about 7,175 paths,
   0.294 of 24,389) is shown,
-  which is what the decline rule
-  is set from.
+  which is what the decline rule is set from.
 - **M3,
   the in-process reads.**
   Not built this round,
@@ -2318,17 +2249,14 @@ with the evidence kept beside this round's records:
   The three routes are behind an off-by-default `measurement-routes` feature which no shipped build enables:
   `strings` on the shipped release binary finds no `MONOCHROMATIC_CLONE_FENCE`,
   and the `off` route,
-  which carried every
-  path,
+  which carried every path,
   is deleted.
   The proposal says the feature is for measurement only and does not ship enabled.
   Only two `mise` tasks name it (`native:build:measurement`,
   `native:clippy:measurement`),
-  their descriptions say the
-  feature is off by default and that they exist only beside it,
+  their descriptions say the feature is off by default and that they exist only beside it,
   and `native:test:host:cargo`,
-  a second test runner
-  beside the nextest one rule `RNQ` names,
+  a second test runner beside the nextest one rule `RNQ` names,
   is removed:
   `cargo-nextest` 0.9.152 is installed on this host.
 - **L1,
@@ -2351,8 +2279,7 @@ with the evidence kept beside this round's records:
   the three doc and code disagreements.**
   The `attr.tree` sentence now says the prototype does not refuse it and the proposal's new text requires the refusal;
   the rung-1 ancestor walk is corrected in the text to run in the stage;
-  and the declined-add count is a class the
-  decline rule now names.
+  and the declined-add count is a class the decline rule now names.
 - **L4,
   the fixture's `core.autocrlf=true`.**
   This round's converting fixture sets no `core.autocrlf`;
@@ -2382,8 +2309,7 @@ What went wrong and is recorded so the numbers are not read for more than they s
 
 ### The previous round's gate, at its final commit
 
-Run as its own capped unit at `a690379aa5`
-through `mise run //package/git-policy/cli:native:gate`
+Run as its own capped unit at `a690379aa5` through `mise run //package/git-policy/cli:native:gate`
 (the image build,
 the compile,
 the suite and Clippy of `native:test:container`),
@@ -2422,8 +2348,7 @@ what this record uses from it is stated here):
   "the repository the command ran in gained nothing",
   left `("... ", [... "cli-git-lock-holders" ...])`,
   right `("...", [...])`),
-  and
-  `service_no_manager::a_commit_with_no_service_manager_stops_plainly_and_changes_nothing`.
+  and `service_no_manager::a_commit_with_no_service_manager_stops_plainly_and_changes_nothing`.
   The earlier round failed the same two at `39e12fdbc3`-era code and read them as naming the host;
   this round did not re-run the gate at `74caa69e7a` to compare,
   so the honest statement is "the same two fail before and after this change,
@@ -2434,8 +2359,7 @@ what this record uses from it is stated here):
   and the suite failed first.
   The host's Clippy is clean for both configurations (`native:clippy` and `native:clippy:measurement`).
 - The clone-capable controls do not run in that image (fixture root `Ok(Other)`,
-  so "CONTROL NOT RUN" for every btrfs
-  control,
+  so "CONTROL NOT RUN" for every btrfs control,
   each naming `native:test:host:btrfs`),
   which is the gap the gate review's M5 named and this round states rather than closes.
 
@@ -2445,8 +2369,7 @@ Run as its own capped `systemd-run --user --scope` unit
 (`CPUQuota=800%`,
 `MemoryMax=14G`,
 `TasksMax=800`,
-`IOWeight=10`)
-through `node bin/test-native-container.ts` in `package/git-policy/cli`,
+`IOWeight=10`) through `node bin/test-native-container.ts` in `package/git-policy/cli`,
 at the code of `21ad9d8ef8` plus the comment reflow committed after it,
 with the image `localhost/git-policy-native-test:development`:
 
@@ -2490,8 +2413,7 @@ raw key,
 its `checkout` dataset the fixture root,
 so every control's add was served by the clone rung on a real ZFS dataset.
 The crate was built inside the guest (`cargo build --release --tests --locked --jobs 2`,
-9 min 27 s)
-because the host's glibc is newer than the guest's.
+9 min 27 s) because the host's glibc is newer than the guest's.
 
 **`worktree_clone_conversion`:
 18 of 18 passed**,
@@ -2533,8 +2455,7 @@ mounted it at `/mnt/bt`,
 and ran this round's ladder module on it,
 because no host here and no gate image is btrfs:
 **66 of 66 passed**,
-including
-`worktree_ladder_run::tests::btrfs_a_clean_ordinary_source_gets_the_clone_rung_and_a_subvolume`,
+including `worktree_ladder_run::tests::btrfs_a_clean_ordinary_source_gets_the_clone_rung_and_a_subvolume`,
 `btrfs_a_dirty_subvolume_source_is_snapshotted_and_a_merging_one_keeps_its_reason` and
 `worktree_ladder_finish::tests::btrfs_the_clone_rung_writes_nothing_when_the_registration_was_replaced`,
 which are the clone rung's own controls for the decision this round moved into `choose_rung`;
@@ -2660,14 +2581,12 @@ this control and the whole-repository runs are what reach the concurrent order.
 ### The class controls
 
 The eighteen committed binary controls of `worktree_clone_conversion` (the twelve classes,
-the two spellings fixed last
-round,
+the two spellings fixed last round,
 and the four decline boundaries) ran in a throwaway `libvirt` guest through `mvm`
 (their fixtures have three paths each,
 so they exercise the one-thread order,
 the same fence and the same seed the concurrent order uses,
-not the concurrent start)
-(`crf-b-controls`,
+not the concurrent start) (`crf-b-controls`,
 created by the recipe of `package/zfs/request-to-openzfs-kernel-device`,
 Ubuntu 24.04 on 6.8.0-147-generic,
 Git 2.43.0,
@@ -2722,8 +2641,7 @@ in `matrix-beside-346ec0bec0-seed11-n150.json`
   (`a step an add enters has no sentence of its own: ["conversionBesideTheClone"]`).
   The gate's first log is kept as `container-gate-beside-db5bc6818b.log`.
 - The first fix moved the fence onto the blocking pool,
-  and the measurement run that followed showed every served add
-  ending at the tree difference:
+  and the measurement run that followed showed every served add ending at the tree difference:
   `a Git run of the fence could not start (the runtime that runs this command's waits was asked for from inside itself…)`.
   The synchronous Git face enters the runtime around the pipes it reads,
   and a blocking-pool thread carries the runtime's handle,
@@ -2740,13 +2658,11 @@ in `matrix-beside-346ec0bec0-seed11-n150.json`
 - - Three timing batches were run.
   The first (`measure-beside-real-real-…T04-26-36`,
     `-md-md-…T04-32-09`,
-    `-crlf-crlf-…T04-39-00`)
-  measured the thread version under another session's load,
+    `-crlf-crlf-…T04-39-00`) measured the thread version under another session's load,
   with the control's disagreement reaching 44 percent on this repository;
   the second (`…T05-27-11`,
     `…T05-34-38`,
-    and the `-crlf` run this round stopped)
-  measured the pool version,
+    and the `-crlf` run this round stopped) measured the pool version,
     whose served adds all ended at the tree difference;
   the third (`…T05-45-56`,
     `…T05-51-05`,
@@ -2823,8 +2739,7 @@ what this record uses from it is stated here).
 That report found B right on every case it checked
 (18 of 18 guest conversion controls,
 62 of 62 btrfs controls,
-300 of 300 sampled combinations)
-and wrong about one thing where it resolved:
+300 of 300 sampled combinations) and wrong about one thing where it resolved:
 **where the fence declines,
 B cost 1.67 to 1.75 of `main`,
 because the decline was decided after the copies,
@@ -2849,8 +2764,7 @@ Everything it measured and every log it kept is under
   (the untracked-attributes refusal,
   one `git check-attr --all -z --stdin`,
   the conversion rules,
-  the count of the paths a rule of their own would convert)
-  and decides the quarter rule;
+  the count of the paths a rule of their own would convert) and decides the quarter rule;
   a decline or a refusal is the caller's signal to take Git's checkout,
   and it now comes before the add's record is claimed and before real Git runs.
 - `decide_the_paths` runs what the attributes left beside the copies:
@@ -2901,8 +2815,7 @@ each with the previous order planted:
   green (`green-decline-before-the-copy-control.log`).
 
 The clone rung's own ordering control
-(`the_installed_index_vouches_for_no_path_git_still_has_to_write`)
-still passes with this round's shape,
+(`the_installed_index_vouches_for_no_path_git_still_has_to_write`) still passes with this round's shape,
 because the seed and the write step are the ones it was built for.
 
 ### The controls, by name
@@ -2929,8 +2842,7 @@ with the crate built inside the guest:
   the clone's,
   the snapshot rung's and the dirty restore's own controls,
   176 tests,
-  of which the ones this round changed are
-  `btrfs_a_converting_path_is_written_by_git_and_the_snapshot_rung_is_clean`,
+  of which the ones this round changed are `btrfs_a_converting_path_is_written_by_git_and_the_snapshot_rung_is_clean`,
   `btrfs_a_configuration_rule_writes_gits_bytes_in_the_snapshot_rung`,
   `a_converting_source_is_declined_before_anything_is_claimed_or_copied` and
   `the_fence_beside_the_clone_answers_what_the_fence_before_it_answers`:
@@ -2965,8 +2877,7 @@ against the built binary `b`:
 ### The runs, and this round's gate
 
 The three timing runs are this round's runs section,
-with their JSON and summary files kept as
-`measure-decides-<label>-<mode>-<stamp>.json` and `.summary.txt`,
+with their JSON and summary files kept as `measure-decides-<label>-<mode>-<stamp>.json` and `.summary.txt`,
 beside `measure-fence.ts` and `run-measurements.ts`,
 so every number above can be recomputed.
 
@@ -3042,21 +2953,18 @@ as merge `bfab8057e0`,
 and the five conflicts are the two sides' different splits of `worktree_clone.rs`:
 
 - `worktree_clone_paths.rs` is that branch's path module (an indexed path's names,
-  the times and identity a clone must find
-  again,
+  the times and identity a clone must find again,
   the entries a run created,
   the destination directories one entry is made in) and is taken whole;
   `worktree_clone_entry.rs` keeps only the per-entry work and the seams,
   and imports those names.
 - `worktree_clone_entries.rs` and `worktree_clone_slices.rs` stay as the fence wrote them:
   the fence beside the clone's order (the copies as one task of the runtime,
-  the fence's reads on the add's own thread)
-  is the shape this branch ships,
+  the fence's reads on the add's own thread) is the shape this branch ships,
   so the other side's `clone_all` and the index install it carries are not taken.
 - `worktree_clone.rs` keeps this branch's entry points (`clone_tracked_bytes`,
   `clone_tracked_bytes_beside`,
-  and the
-  measurement-build-only `clone_tracked_files`).
+  and the measurement-build-only `clone_tracked_files`).
 - `worktree_clone_tests.rs` keeps this branch's controls and gains that branch's
   `a_file_with_bytes_is_offered_to_the_clone_wherever_the_run_is`.
 - The two doc comments that branch's own fix moved off the wrong functions are moved here too.
@@ -3130,11 +3038,9 @@ the administrative directory held `index.pending` and no `index`,
 `git status` reported every tracked path deleted and every file untracked,
 the recovery said the add was possibly incomplete and printed the commands that finish or remove it,
 and the command it prints (`git reset --no-enforce-worktree --hard --no-recurse-submodules`,
-the worktree guard's hatch)
-left the worktree equal to Git's own checkout of the same commit.
+the worktree guard's hatch) left the worktree equal to Git's own checkout of the same commit.
 
-The control over the order is
-`the_installed_index_vouches_for_no_path_git_still_has_to_write`,
+The control over the order is `the_installed_index_vouches_for_no_path_git_still_has_to_write`,
 which now reads the waiting file,
 asserts the worktree holds no `index` and that `add_is_finished` says unfinished,
 asserts the published entry records Git's byte count,
@@ -3278,8 +3184,7 @@ destroyed at the end.
   2 failed,
   **no `BTRFS CONTROL NOT RUN` line**.
   The two failures are `worktree_clone_mount`'s two store controls that cannot fail as root,
-  the same two the earlier
-  rounds record.
+  the same two the earlier rounds record.
   The conversion controls that passed by name include
   `btrfs_a_converting_path_is_written_by_git_and_the_snapshot_rung_is_clean`,
   `btrfs_a_configuration_rule_writes_gits_bytes_in_the_snapshot_rung`,
@@ -3389,8 +3294,7 @@ this branch `a6d8c40645…`,
   2026-11-21):
   the 0.73 to 0.83 lies outside it,
   while the spread of either arm's ratio to `main` is a spread of the round.
-  The route is `Git's checkout` in every round where it was
-  `Git's checkout after the clone rung ended` before.
+  The route is `Git's checkout` in every round where it was `Git's checkout after the clone rung ended` before.
   The step split,
   medians of the counted rounds,
   this branch against `main`:
@@ -3640,8 +3544,7 @@ Each line is a case where option B,
 which the project has chosen
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 10's notes,
-the project's 2026-11-20T23:27:33-05:00
-word "Yeah,
+the project's 2026-11-20T23:27:33-05:00 word "Yeah,
 do B."),
 is still not completely right,
 with the evidence behind it.
@@ -3723,18 +3626,15 @@ with the evidence behind it.
   and no waiver names it.
   The two conversions the guest does prove are `btrfs_a_converting_path_is_written_by_git_and_the_snapshot_rung_is_clean`
   and `btrfs_a_configuration_rule_writes_gits_bytes_in_the_snapshot_rung`,
-  and the ordering rule behind them is
-  `the_index_the_snapshot_installs_vouches_for_no_path_the_fence_leaves_to_git`.
+  and the ordering rule behind them is `the_index_the_snapshot_installs_vouches_for_no_path_the_fence_leaves_to_git`.
 - **An add killed while the clone rung's index waits under its own name leaves the worktree with no index.**
   From the copies' end to the end of Git's write the worktree holds no `index`,
-  so `git status` reports every tracked
-  path deleted and every file untracked,
+  so `git status` reports every tracked path deleted and every file untracked,
   and the recovery keeps the add's record and prints the commands that finish or remove it
   (`git reset --no-enforce-worktree --hard`,
   whose hatch the sentence names,
   and then the ignored-state copy,
-  which the
-  next command in that worktree makes).
+  which the next command in that worktree makes).
   That is the safe direction and not a clean worktree:
   the person has to run one command,
   and an add that finished pays nothing for it.
@@ -3744,8 +3644,7 @@ with the evidence behind it.
   which `add_is_finished` already calls unfinished.
 - **A path with the `-text` attribute under `core.autocrlf=true` is written by Git.**
   The exemption the class table describes holds only where nothing converts,
-  so such a repository's binaries count toward
-  the decline share,
+  so such a repository's binaries count toward the decline share,
   and that cost is not priced.
 - **The LFS paths are copied and then overwritten.**
   The clone copies this repository's 1,578 LFS files and Git's smudge writes them again;
@@ -3822,16 +3721,14 @@ with the evidence behind it.
 - **A rung that ends after Git rewrote the waiting index leaves that file behind.**
   The discard removes `index.pending` only when the name still holds the file this run wrote;
   once Git's `read-tree -u` or `checkout-index -u` has rewritten it,
-  the identity differs and the file stays in the
-  administrative directory.
+  the identity differs and the file stays in the administrative directory.
   Nothing reads a file of that name,
   the fallback writes `index`,
   and the worktree is whole;
   the file is clutter the next interrupted-add report does not name.
 - **Every byte-equality control runs below the clone's break-even.**
   The guest's eighteen class controls,
-  the host's scenarios and the 150-combination sample use repositories of three to
-  eight tracked entries,
+  the host's scenarios and the 150-combination sample use repositories of three to eight tracked entries,
   so all of them take the one-thread order,
   where the fence answers before the copy instead of beside it.
   The concurrent order is reached by `the_slices_answer_beside_a_job_that_runs_with_the_copies` and by the
@@ -3840,8 +3737,7 @@ with the evidence behind it.
 - **The `attr.tree` setting is still not refused by the shipped code.**
   `git check-attr` honours it and so would the destination,
   so the two agree,
-  but the refusal the proposed `SPEC.md` text
-  requires is not in `prepare_target`.
+  but the refusal the proposed `SPEC.md` text requires is not in `prepare_target`.
 - **A repository with no conversion rules,
   XFS and overlayfs are unmeasured for B.**
   The no-rule case is arithmetic on measured steps,

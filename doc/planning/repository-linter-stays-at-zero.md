@@ -57,8 +57,7 @@ That is 136,897 fewer than the 171,262 the 2026-11-07 run reported,
 and the same run holds 34,623 findings of every rule against the earlier 174,916.
 The run,
 its command,
-and every figure below are in
-`doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
+and every figure below are in `doc/planning/line-break-count-of-2026-11-28-and-what-clears-it/`.
 None of it is approved,
 and this round cleared nothing.
 
@@ -280,8 +279,7 @@ and neither waits for a person to read prose:
 - `.agents/skills`,
   78 findings in 2 files,
   waits for eight branches:
-  `pi-as-subagent/SKILL.md` alone holds 74 of them and is changed by
-  `feat/agent-branch-landing-cli`,
+  `pi-as-subagent/SKILL.md` alone holds 74 of them and is changed by `feat/agent-branch-landing-cli`,
   three `feat/pi-shared-subagent-driver-*` branches,
   two `fix/pi-shared-subagent-driver-*` branches,
   `fix/git-policy-cli-issue-6293-*`
@@ -456,8 +454,7 @@ a blockquote line break that added a `>` token,
 is closed by `1507b0a483` (2026-11-07T15:09:21-05:00).
 
 The rendered-text question was measured again on 2026-11-28,
-on copies of the `3,638` files under `doc/`
-of the tree merged with `origin/main` at `1f2803e94d`,
+on copies of the `3,638` files under `doc/` of the tree merged with `origin/main` at `1f2803e94d`,
 and with the built `0.5.2-alpha.26`:
 `monochromatic-lint --fix` changed `188` of them,
 and `pandoc --from=gfm --to=html5` rendered all `188` identically before and after,

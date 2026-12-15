@@ -41,8 +41,7 @@ No source paragraph was padded or concatenated to meet the existing 400-characte
 The manifest must use absolute pinned-file ranges,
 not provisional deterministic slice indexes as authority.
 All files remain at corpus commit `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
-Full passages and generated variants remain private in
-`~/temp/agent/verified-fidelity-fixture-proposal-20260911.json`.
+Full passages and generated variants remain private in `~/temp/agent/verified-fidelity-fixture-proposal-20260911.json`.
 
 ### gqt biography
 
@@ -218,8 +217,7 @@ The revised admission driver must persist:
 
 The native default sixteen-row cap is a bounded exploratory prefix,
 not complete admission evidence for this reviewed matrix.
-The corrected plan at `~/temp/agent/v41-reviewed-plan-20260911-eiI5so/plan.json`
-contains twenty-eight logical rows,
+The corrected plan at `~/temp/agent/v41-reviewed-plan-20260911-eiI5so/plan.json` contains twenty-eight logical rows,
 fourteen actual message-plus-schema questions and 140 cells.
 All peers' and the candidate's initial requests were captured and checked for equality.
 The frozen,
@@ -238,8 +236,7 @@ without changing production depth.
 The 170-call simulation remains evidence of the loop path only,
 with no real model calls.
 It does not verify the post-loop recovery or actual transport wrapper.
-Current launch constraints are tracked in
-[driver verification](translation-repair-calibration-driver-2026-09-11.md).
+Current launch constraints are tracked in [driver verification](translation-repair-calibration-driver-2026-09-11.md).
 
 Task 34 must verify physical-call bounds and route attribution through compiled clients,
 retain sufficient private wire evidence without exposing secrets,

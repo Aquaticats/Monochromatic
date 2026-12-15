@@ -13,8 +13,7 @@ Nothing on a Git command's path asks the manager to re-read its units any more,
 so the question "which of the three directions" is answered by the measurements below rather than by a preference.
 What was measured,
 what was chosen,
-and what the migration from the units an earlier release left behind costs are recorded under
-"What was built,
+and what the migration from the units an earlier release left behind costs are recorded under "What was built,
 and what it measured".
 The proposal itself is kept as it was written.
 
@@ -40,8 +39,7 @@ and the finished reproductions are in
   The requesters are the wrapper (161),
   `git` (41),
   and `systemctl` (6).
-- A manager that is reading every unit can pass a unit's start deadline before reading a reply the bus already
-  sent.
+- A manager that is reading every unit can pass a unit's start deadline before reading a reply the bus already sent.
   sd-bus expires that reply,
   and the manager reads the expiry as a lost bus name,
   which stops a running `Type=dbus` unit.
@@ -54,8 +52,7 @@ and the finished reproductions are in
   (`package/git-policy/cli/src/native/service/wait_ceilings.rs`).
   A reload longer than three seconds,
   which 40 of the 208 were,
-  already outlives the silence the wrapper reads as a
-  service stuck inside its own process.
+  already outlives the silence the wrapper reads as a service stuck inside its own process.
 - The shared template in `/run/user/1000/systemd/user/` embeds the absolute path of whichever executable ran the
   commit (`unit_texts`),
   so two releases,
@@ -80,8 +77,7 @@ and the finished reproductions are in
 ### Option 1: name a stable program link in the shared template
 
 `unit_texts` would name a per-user link,
-for instance
-`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
+for instance `$XDG_RUNTIME_DIR/monochromatic-git-policy-cli-bin`,
 which the wrapper points at the release it is running,
 instead of the release's absolute path.
 
@@ -211,8 +207,7 @@ on the same steps:
 **no reload at all**,
 and the service kept its bus name and its target stayed active after every step.
 
-The proof is the container test
-`mise run //package/git-policy/cli:test:service-manager`,
+The proof is the container test `mise run //package/git-policy/cli:test:service-manager`,
 whose arm from `main` has to end the unrelated service and its arm from this branch has to keep it.
 It also runs the arm from this branch on a machine that the release from `main` provisioned first,
 which is the migration,
@@ -301,8 +296,7 @@ no process):
   1,086 ms.
 
 That is about **0.26 ms per loaded unit plus 50 ms** of fixed cost,
-and the same manager with a user generator that sleeps 500 ms reloaded in
-1,651,
+and the same manager with a user generator that sleeps 500 ms reloaded in 1,651,
 1,597 and 1,649 ms:
 **the generator's whole running time is spent inside the reload**,
 because the manager waits for it on its own event loop,
@@ -398,8 +392,7 @@ and Git.
 twice**
 (`mise run //package/git-policy/cli:test:service-manager -- --units 1000 --probe-deadline 100ms …`,
 each machine holding 1,059 units),
-with the control arm running the release from `main` (`0.6.1-alpha.15`)
-and the other arm this branch's build:
+with the control arm running the release from `main` (`0.6.1-alpha.15`) and the other arm this branch's build:
 
 - A machine carrying `0.6.1-alpha.13`'s template
   (`ExecStart=/opt/release-seed/git …`,
@@ -471,8 +464,7 @@ A review of `1cb47223f8` reproduced three defects against the real `provision_wi
 all of one family:
 the unload of one worktree's units turned a manager that was slow,
 or a service that was still landing,
-into a
-failed commit,
+into a failed commit,
 where the design's own handling elsewhere let the commit go on.
 Its reproduction is a crate that calls `provision_with` with a scripted `Manager`,
 built from the reviewed source;
@@ -526,8 +518,7 @@ which is what keeps a worktree that is gone from leaving a file that says what t
 
 **What the repair costs a commit,**
 measured on the scripted manager with the shipped retirement wait (10 s) and,
-for the
-last row,
+for the last row,
 a wait of 1 s so the control reads fast:
 
 - service leaves at once:
@@ -550,7 +541,6 @@ it changes what the end of a wait means.
   before the whole start ceiling.
   The measurement behind it (52 cold starts,
   the slowest 1,041 ms,
-  on an unloaded machine) is what the incident showed
-  to be too narrow for a loaded one.
+  on an unloaded machine) is what the incident showed to be too narrow for a loaded one.
 - Nothing here changes the desktop's own units,
   and no upstream systemd report is proposed.

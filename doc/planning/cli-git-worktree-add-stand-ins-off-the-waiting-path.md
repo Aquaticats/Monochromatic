@@ -20,8 +20,7 @@ About 50 agents started at once,
 and after 40 minutes only nine more of 47 `git worktree add` runs had finished.
 A sample of the 34 that were still running
 (`what-are-the-stuck-worktree-adds-waiting-on.ts` in `${HOME}/temp/agent/pi-runs`)
-found 33 with a thread in state `D` in `wait_current_trans` inside `unlinkat` (syscall 263)
-and one inside `mkdir`,
+found 33 with a thread in state `D` in `wait_current_trans` inside `unlinkat` (syscall 263) and one inside `mkdir`,
 with 357 open descriptors on `<worktree>/.claude/worktrees` across the adds.
 
 That folder is where the stand-ins are removed:
@@ -46,8 +45,7 @@ One disposable repository whose source is a btrfs subvolume,
 with `.claude/worktrees` holding the nested subvolumes,
 and the add's destination inside that folder,
 as this repository makes its worktrees.
-Every add runs under
-`strace --follow-forks --trace unlinkat,rename,renameat,renameat2,mkdir,mkdirat,execve,execveat`.
+Every add runs under `strace --follow-forks --trace unlinkat,rename,renameat,renameat2,mkdir,mkdirat,execve,execveat`.
 Only the wrapper's own processes are counted:
 the wrapper is the one process the trace shows an `execve` for,
 and every process that exec'd anything else (real Git,
@@ -93,8 +91,7 @@ What the three pairs say:
 
 The largest term that grew with the number of worktrees was not a stand-in at all.
 A snapshot of a main checkout carries the whole common Git directory,
-with one administrative directory under
-`.git/worktrees` for every worktree of the repository,
+with one administrative directory under `.git/worktrees` for every worktree of the repository,
 and `replace_git_pointer` used to remove that copy inside the add:
 three directory removals and a handful of unlinks per worktree,
 on the waiting path.

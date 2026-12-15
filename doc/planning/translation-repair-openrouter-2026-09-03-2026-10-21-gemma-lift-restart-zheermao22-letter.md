@@ -52,8 +52,7 @@ The artifact records `archive block reviewed and revised` for `block/20`,
 The seats of each review round are a rotated window of the writers' bench:
 `archive-block-review-stage.ts:103` to `110` says the window is "rotated by the sheet text and a sheet edit
 elsewhere moves which seats it holds".
-The ruling of B732 edited the sheet of the archive block review (`e5bc27f9f0` lists
-`archive-block-review-wire.ts`),
+The ruling of B732 edited the sheet of the archive block review (`e5bc27f9f0` lists `archive-block-review-wire.ts`),
 so the seating of this run need not match `zheermao21`'s:
 the letter round here seated `inception/mercury-2.5`,
 `gemma-4-26b-a4b-it`,
@@ -342,8 +341,7 @@ Line by line against `photo1.webp`,
 - [64 to 67] 虽然不知道你经历了什么，但Arts想，你内心中一定是一个善良美好的女孩子。 ... 人生将会是怎样的 ... 你也可能会困惑迷茫:
   "Although I cannot comprehend what you’ve been through,
   I believe you’re a good girl at heart.
-  /
-  Arts understands that it’s not easy to live without the support of a family.
+  / Arts understands that it’s not easy to live without the support of a family.
   / You may be lonely,
   because you have no one to turn to when in pain;
   you may be helpless,

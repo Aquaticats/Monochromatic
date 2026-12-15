@@ -39,8 +39,7 @@ master at `d0936c36705bdaf87deca0f157a40c651345600c`).
   U+21B3,
   U+2937,
   and U+21AA that the font can display,
-  drawn in the editor font at the row's
-  baseline,
+  drawn in the editor font at the row's baseline,
   and a drawn arrow when none can be displayed.
   Its color is `c0c0c0` in the Default scheme;
   the Darcula scheme has `parent_scheme="Default"` and no override,
@@ -75,8 +74,7 @@ master at `d0936c36705bdaf87deca0f157a40c651345600c`).
   `moveCaretToLineEnd`,
   smart Home on):
   Home goes to the start of the visual row,
-  and from there to the first non-blank column
-   of the logical line's first row;
+  and from there to the first non-blank column of the logical line's first row;
   End goes to the end of the visual row (trailing blanks skipped),
   and from there to the logical line end.
   Shift variants extend the selection.
@@ -128,8 +126,7 @@ silent failures first:
 
 1.  `src/shaped_row.rs`:
     `hit` probes at half the layout height,
-    so every click on a wrapped line lands
- in the middle row;
+    so every click on a wrapped line lands in the middle row;
     `range` hard-codes `y: self.top` and a height of one code row,
     so selection,
     find,
@@ -199,16 +196,14 @@ is affordable on a worker thread:
   about one microsecond per line.
 - The kept layouts held about 158 MB for 50,000 lines (3.2 KB per line).
 - Parley's `OverflowWrap::Anywhere` and `set_line_break_override` behaved as assumed,
- no row start fell inside a grapheme
-  in the cases tried,
+ no row start fell inside a grapheme in the cases tried,
   and the layout width scales with the builder scale (use `width * scale`).
   The syntax brush runs of production were not pushed,
   so shaping cost is a lower bound.
   966 of 57,938 rows reported an advance wider than the width at width 600.
   The advance includes the hanging space;
   the visible advance fits every row (test `every_row_of_real_source_fits_its_width`,
-  98,020 rows of the crate's own
-  source at widths 600,
+  98,020 rows of the crate's own source at widths 600,
   900,
   1400 and scales 1,
   2).
@@ -223,10 +218,8 @@ starting at the viewport and spreading outward
 (slice 5 adds a bounded step on the window thread
 for the lines near the view after a new width);
 lines not yet shaped count as one row (or their last known height) in the vertical map,
-and each finished chunk
-corrects the map with the existing keep-view-still machinery,
-so the first full pass of a very large file never
-blocks a frame and the scroll extent settles as the pass completes.
+and each finished chunk corrects the map with the existing keep-view-still machinery,
+so the first full pass of a very large file never blocks a frame and the scroll extent settles as the pass completes.
 Option B's estimate is therefore only the starting value of that map,
 not a separate design.
 
@@ -280,8 +273,7 @@ without running code.
   `Selection::geometry` returns one rectangle per visual row.
   The existing note `doc/troubleshooting/parley-cursor-from-point-inside-grapheme.md` still applies.
 - Continuation indent:
-  `Layout::set_text_indent(amount, IndentOptions { each_line: false, hanging: true })` indents
- every
+  `Layout::set_text_indent(amount, IndentOptions { each_line: false, hanging: true })` indents every
   row but the first and takes one amount per layout,
   so a layout per logical line works;
   the indent becomes the row offset in `align()`,
@@ -299,19 +291,16 @@ without running code.
   and a second blank after it starts the next row
   (so a continuation row can start with a tab).
   When the last blank of a text overflows the width,
-  the engine also adds one line with no characters after the last
-  row;
+  the engine also adds one line with no characters after the last row;
   the source view does not count that line (`ShapedRow::has_empty_tail`).
 - Tabs:
   Parley 0.11.1 has no tab stops;
-  `src/tab_layout.rs` measures them on an unbroken layout and corrects with
-  letter spacing,
+  `src/tab_layout.rs` measures them on an unbroken layout and corrects with letter spacing,
   which must be redone per row (see `doc/troubleshooting/parley-tab-stops.md`).
 - Still unverified:
   runtime behavior of the indent and the breaker setters,
   the UAX 14 class of a tab,
-  and whether
-  Flickable blocks shift-wheel motion when its content width equals its width.
+  and whether Flickable blocks shift-wheel motion when its content width equals its width.
 
 ## Order of work
 
@@ -339,15 +328,13 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     underlines,
     and the terminator mark are placed on their visual row;
     hits resolve the visual row (`hit_at`);
-    a click keeps the clicked side of a wrap offset in
-    `State::caret_affinity` until slice 3,
+    a click keeps the clicked side of a wrap offset in `State::caret_affinity` until slice 3,
     which moved it into `ReadingPosition::affinity`.
 3.  Gutter and scrolling:
     **built.**
     One gutter entry per visual row,
     the number on first rows only,
-    the wrap indicator (IntelliJ's symbol chain checked
-    against the fonts,
+    the wrap indicator (IntelliJ's symbol chain checked against the fonts,
     `c0c0c0`,
     or a drawn arrow) on continuation rows;
     horizontal scrolling is gone.
@@ -383,11 +370,9 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     a hint that would pass the right edge ends at it,
     a label wider than the area breaks into pieces,
     and a message line is broken again at the width as a whole,
-    with its 12-row cap kept and a message that would
-    pass the edge moved left.
+    with its 12-row cap kept and a message that would pass the edge moved left.
     The block of a line stands over its first visual row,
-    because the user decided on 2026-10-05 that virtual rows stand
-    over the code line;
+    because the user decided on 2026-10-05 that virtual rows stand over the code line;
     IntelliJ puts a block inlay over the visual row that holds its offset
     (`VisualLinesIterator.setInlays`),
     which is a known difference.
@@ -422,16 +407,14 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     a test that raced the 200 ms scroll quiet time reads a clock the test holds;
     and scrolling inside a built tile of a wrapped file is counted to do no source work.
     The README (`package/ide/app/README.md`,
-    "Soft wrap") holds the numbers and the list of known differences
-    from IntelliJ.
+    "Soft wrap") holds the numbers and the list of known differences from IntelliJ.
 8.  Slice 5 (2026-10-13),
     a new width on the window thread:
     **built.**
     A new wrap width no longer waits for the worker's tile.
     The window thread breaks the kept layouts of the lines near the view again (shaping the lines not yet shaped),
     updates their heights in the row map with the view kept still,
-    and paints the stage 1 tile for the new width in
-    the draw that follows the resize,
+    and paints the stage 1 tile for the new width in the draw that follows the resize,
     within an allowance of 384 lines,
     24,000 units of work,
     and a 32 MiB raster
@@ -444,8 +427,7 @@ Status as of 2026-10-12 (the branch `feat/ide-soft-wrap`):
     the step took a few milliseconds,
     and the count of frames that do not fit did not change in the 16 ms drag,
     because the compositor shows the previous step's content at each new size,
-    while a 100 ms drag showed far
-    fewer such frames than the worker-only tile.
+    while a 100 ms drag showed far fewer such frames than the worker-only tile.
     The remaining one-step lag was measured on 2026-10-13:
     it is the recorder's capture model and winit's redraw gate,
     not the application (`doc/troubleshooting/nested-wayland-recording-previous-resize-step.md`).
@@ -464,8 +446,6 @@ so the same rule binds it:
 a scroll step must not wait on shaping,
 rasterizing,
 or layout on the UI thread.
-The scroll measurements of 2026-10-10 (app renders had a median of 2 ms but a p95 near 30 ms and spikes of 60 to
-77 ms;
+The scroll measurements of 2026-10-10 (app renders had a median of 2 ms but a p95 near 30 ms and spikes of 60 to 77 ms;
 the first reading that only half the possible frames painted was a harness denominator artifact,
-see
-`doc/planning/slint-ide-scroll-pipeline.md`) are the baseline to beat.
+see `doc/planning/slint-ide-scroll-pipeline.md`) are the baseline to beat.

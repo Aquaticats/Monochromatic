@@ -2,15 +2,13 @@
 
 ## Purpose and settled input
 
-Continue the authorized light-surface queue after the completed D26
-scan-indicator publication.
+Continue the authorized light-surface queue after the completed D26 scan-indicator publication.
 This item carries D11's accepted Settings pane into the current Fold player
 and its light/dark schemes.
 D81's template editor remains a separate design problem.
 No Settings-template ballot or production implementation is authorized.
 
-D11 in `package/music-player/design/decisions.md` selects candidate
-settings-a:
+D11 in `package/music-player/design/decisions.md` selects candidate settings-a:
 three flat switch rows and a closing sentence that says the pane is short.
 D12 removed settings-b's analysis-status row;
 Re-analyse lives on the track menu.
@@ -30,17 +28,14 @@ The two-row study this plan produced is therefore withdrawn and kept as a record
 Everything this plan says about the two-row pane is history,
 and this item is closed.
 
-The accepted source is
-`package/music-player/design/candidates/settings-a.dc.html`.
+The accepted source is `package/music-player/design/candidates/settings-a.dc.html`.
 It is an 860 by 600px dark mock shaped like a desktop window.
-Its top row is 56px high and holds an outlined `Back to Camellia` control and
-a `Settings` label.
+Its top row is 56px high and holds an outlined `Back to Camellia` control and a `Settings` label.
 Each setting row has a 64px minimum height,
 a 15px title,
 a 13px supporting line and a 52 by 32px switch.
 A 13px closing paragraph follows the rows.
-The mock's 40px Back control is not authority to violate the current 48dp
-layout floor,
+The mock's 40px Back control is not authority to violate the current 48dp layout floor,
 and its window proportions are not Fold geometry under D49.
 
 D11 records these rows and mock states:
@@ -63,8 +58,7 @@ It renders a `Page controls` heading,
 one radio option per page-control style and a `Back to library` button.
 `showingSettings` at line 2140 opens it,
 `BackHandler` at line 2148 returns on system Back,
-and line 2220 swaps it with the track pager while the surrounding chrome
-stays.
+and line 2220 swaps it with the track pager while the surrounding chrome stays.
 Desktop `app.slint:1786` renders the same page-control chooser.
 
 A scoped search of Android production source,
@@ -80,11 +74,9 @@ and system Back returns to the library.
 
 ## Constraints from later decisions
 
-D49 makes the Fold's cover and inner panels the visual source for every
-platform,
+D49 makes the Fold's cover and inner panels the visual source for every platform,
 so the desktop mock's width does not govern this study.
-D50 requires the playback/control deck to stay visible while the Fold is
-unfolded.
+D50 requires the playback/control deck to stay visible while the Fold is unfolded.
 D51 keeps the Search page and its header on the right of the unfolded panel,
 leaves the same folder browser and the deck on the left,
 and uses one full-width destination with the same header on the cover.
@@ -120,10 +112,8 @@ D11's third row is a two-state switch.
 D27's first-run prompt has four answers,
 and two of them persist:
 `Always scan` and `Dismiss forever`.
-D27 says Re-analyse on the track menu is the only entry point after
-`Dismiss forever`.
-Neither decision says whether the Settings switch reflects or reverses a D27
-answer.
+D27 says Re-analyse on the track menu is the only entry point after `Dismiss forever`.
+Neither decision says whether the Settings switch reflects or reverses a D27 answer.
 The fit study can draw the row in both positions without settling this.
 Raise it with the human only if a built state shows a concrete conflict.
 
@@ -135,10 +125,8 @@ When analysis runs is not decided by D84.
 ### Title prefixes, templates and Search
 
 The first row changes displayed titles.
-D81 makes supporting text templated and states that title customization is
-not implied.
-The filename investigation recorded that D11's example does not settle
-Search's extension display.
+D81 makes supporting text templated and states that title customization is not implied.
+The filename investigation recorded that D11's example does not settle Search's extension display.
 Draw the row as accepted;
 do not extend it to Search or to templates.
 
@@ -147,8 +135,7 @@ do not extend it to Search or to templates.
 D81 puts template configuration in Settings,
 while section 11e of `open-questions.md` leaves its fields,
 grammar and editor controls undesigned.
-The closing sentence was accepted before D81 and says the pane holds
-everything.
+The closing sentence was accepted before D81 and says the pane holds everything.
 Do not invent a template entry.
 Record that the closing sentence depends on the 11e design round.
 
@@ -169,8 +156,7 @@ on the cover,
 one full-width Settings destination with the same header.
 That is the proposed placement to build,
 not an accepted decision.
-Under standing standards 2 and 3 it is a designer call made with built
-evidence and a recommendation,
+Under standing standards 2 and 3 it is a designer call made with built evidence and a recommendation,
 not a verbal question.
 
 ## Independently verifiable queue
@@ -182,8 +168,7 @@ not a verbal question.
   specification source and record them in `md3-tokens.md`.
 - [x] Build pure authored Settings state with checked toggle events,
   without persistence or production wiring.
-- [x] Build an isolated native host using the accepted player and the
-  proposed Fold placement.
+- [x] Build an isolated native host using the accepted player and the proposed Fold placement.
 - [x] Measure light/dark fit on both panels at 100% and 200% text,
   including the long supporting lines and both switch positions.
   Preserve the 48dp layout floor.
@@ -214,15 +199,12 @@ so the row supplies the 48dp floor rather than the switch's 40dp state layer.
 Both text lines may wrap.
 The page header follows the accepted Search header:
 a 48dp Back target and a one-line title in a 72dp bar.
-The unfolded arrangement reuses the Search page's deck host and folder
-browser on the left;
+The unfolded arrangement reuses the Search page's deck host and folder browser on the left;
 the cover page is full width.
-Prototype `6bc622ff7` then makes each measured element report its unclipped
-rectangle beside its visible one,
+Prototype `6bc622ff7` then makes each measured element report its unclipped rectangle beside its visible one,
 so a row scrolled partly out of view is not judged shorter than it is.
 The complete unit task and APK build passed for that commit.
-The current APK SHA-256 is
-`40d0b0e4ab592e920372be8d4771fb9381e4e885501b54f575ac3db567a11f0d`;
+The current APK SHA-256 is `40d0b0e4ab592e920372be8d4771fb9381e4e885501b54f575ac3db567a11f0d`;
 the first host build,
 `2faeddc682baf92aaf3d0bfcb4f5c53d4c1d29dc6d2803b2fe46e40513305ee1`,
 was never installed.
@@ -233,8 +215,7 @@ the study opens the page from an authored scene or an explicit debug event.
 
 ## First native visit and what inspection rejected
 
-The first owned visit installed APK `40d0b0e4…` and captured both panels in
-light and dark at 100% and 200% text.
+The first owned visit installed APK `40d0b0e4…` and captured both panels in light and dark at 100% and 200% text.
 Every measured rule passed:
 72dp header,
 48dp Back target,
@@ -257,8 +238,7 @@ Measured rectangles could not show either defect.
 Prototype `483f16cdd` puts the opened study in the same kind of filled region,
 names the header's colour and makes the row fill transparent.
 Its complete unit task and APK build passed.
-The current APK SHA-256 is
-`85e4a2080d1d737eb01a16bdcc5172bcc7103fe014770891d68d3cdf1854ca50`.
+The current APK SHA-256 is `85e4a2080d1d737eb01a16bdcc5172bcc7103fe014770891d68d3cdf1854ca50`.
 The first visit's captures are superseded and stay private;
 they are not publication inputs.
 
@@ -288,12 +268,9 @@ The column scrolls only at 200% text:
 Fresh inspection of all 16 light/dark pairs found the dark header and deck
 text legible and the separators uniform across the connector.
 It also records four observations:
-at 200% text on the unfolded panel `Resume where I left off` leaves `off`
-alone on its second line;
-at the start of a scrolling column the last visible line runs under the
-gesture handle;
-opening Settings narrows the left folder browser exactly as the Search page
-does;
+at 200% text on the unfolded panel `Resume where I left off` leaves `off` alone on its second line;
+at the start of a scrolling column the last visible line runs under the gesture handle;
+opening Settings narrows the left folder browser exactly as the Search page does;
 and the 24dp Back arrow reads small beside the 200% title.
 
 The viewer builder now re-measures three things from the embedded images:
@@ -325,35 +302,28 @@ restores those exact fields and verifies owner shutdown and runtime absence.
 Row toggles,
 the Back target,
 one authored reopen and system Back passed in all eight environments.
-Each toggle changed pixels only inside its own row and toggling back
-restored the app pixels exactly;
-both Back paths returned to a player identical in geometry and app pixels
-to a freshly launched one,
+Each toggle changed pixels only inside its own row and toggling back restored the app pixels exactly;
+both Back paths returned to a player identical in geometry and app pixels to a freshly launched one,
 and the host was created once.
-The 90 retained input captures were replayed offline and reproduced every
-field of the live manifest.
+The 90 retained input captures were replayed offline and reproduced every field of the live manifest.
 Recorded guest fields were restored,
 the owner exited `0` and no matching runtime remains.
 
 `questions/evidence/settings-pane-witnesses.json`,
 its 32 PNGs,
-`questions/evidence/settings-pane-native-verification.json` and
-`questions/settings-pane.html` are published.
+`questions/evidence/settings-pane-native-verification.json` and `questions/settings-pane.html` are published.
 Seven changed publisher inputs were rejected before any public write.
-The viewer's 105 rules each have at least one rejected consumer input among
-142 and a deletion proof;
+The viewer's 105 rules each have at least one rejected consumer input among 142 and a deletion proof;
 its pixel rules decode PNGs in process,
 matching ImageMagick byte for byte on all 36 images they read.
 Four offline Chromium contexts passed with no axe violations,
 and all sixteen screenshots were inspected.
-`questions/evidence/settings-pane-review-verification.json` records that check of the
-viewer,
+`questions/evidence/settings-pane-review-verification.json` records that check of the viewer,
 builder,
 test and evidence;
 `evidence/settings-pane-boundaries.md` holds the scope.
 
-That three-row publication completed the item within its declared
-design/debug scope,
+That three-row publication completed the item within its declared design/debug scope,
 then D84 and D85 withdrew its third row and closing sentence.
 
 ## Two-row rebuild after D84 and D85
@@ -369,11 +339,9 @@ Fresh unknown-scene,
 copy-drift,
 row-position-swap,
 unknown-event,
-cross-row-toggle and reinstated-analysis-toggle mutants each failed their
-intended test,
+cross-row-toggle and reinstated-analysis-toggle mutants each failed their intended test,
 and the restored complete unit task passed.
-The APK SHA-256 is
-`5f3a23911f2a5c32859a78e533704298bfb5afa042cf968f4fc82691ef35e9ab`.
+The APK SHA-256 is `5f3a23911f2a5c32859a78e533704298bfb5afa042cf968f4fc82691ef35e9ab`.
 Android lint keeps the five inherited errors and reports no Settings finding.
 
 A fourth visit,
@@ -396,8 +364,7 @@ the host was created twice in one process,
 because a configuration change from the environment step reached the app
 after its launch.
 The one-creation guard refused that capture.
-Its restoration then failed on a 15 s `podman inspect` bound in
-`restore-stop-fresh-fold.ts`,
+Its restoration then failed on a 15 s `podman inspect` bound in `restore-stop-fresh-fold.ts`,
 the same bound that ended the second visit;
 that bound is now 120 s,
 and the restoration was rerun by hand.
@@ -409,8 +376,7 @@ if it is created again;
 each capture records the attempts its launch used.
 A sixth visit repeats the run.
 
-The fifth visit's inner cohort shows two rows fit without scrolling at both
-text sizes:
+The fifth visit's inner cohort shows two rows fit without scrolling at both text sizes:
 the last row ends at 748px at 100% and 1483px at 200%,
 above a root bottom of 2074px,
 and the divider between rows measures 2px.
@@ -453,8 +419,7 @@ every launch needed one attempt and nothing scrolls.
 Row toggles,
 the Back target,
 one authored reopen and system Back passed in all eight environments,
-and the 72 retained input captures were replayed offline and reproduced
-every field of the live manifest.
+and the 72 retained input captures were replayed offline and reproduced every field of the live manifest.
 Recorded guest fields were restored on the first readback,
 the owner exited `0` and no matching runtime remains.
 
@@ -470,30 +435,25 @@ the strip is below the measured application root,
 no rule or comparison reads it,
 and the viewer and boundary document state it.
 
-The publisher removed the withdrawn three-row files only after each matched
-the hash its own witness file recorded,
+The publisher removed the withdrawn three-row files only after each matched the hash its own witness file recorded,
 then wrote the 24 PNGs,
 `questions/evidence/settings-pane-witnesses.json` and
 `questions/evidence/settings-pane-native-verification.json` in one commit.
 Eight changed publisher inputs were rejected before any public write.
-At publication the viewer's 99 rules each had at least one rejected consumer input among
-135 and a deletion proof;
+At publication the viewer's 99 rules each had at least one rejected consumer input among 135 and a deletion proof;
 D88 later removed its digest rules,
 which leaves 94 rules and 130 rejected inputs;
-its in-process PNG decoder matched ImageMagick byte for byte on all 28 images
-it reads.
+its in-process PNG decoder matched ImageMagick byte for byte on all 28 images it reads.
 Four offline Chromium contexts passed with no axe violations,
 and all sixteen screenshots were inspected.
-`questions/evidence/settings-pane-review-verification.json` records that check of the
-viewer,
+`questions/evidence/settings-pane-review-verification.json` records that check of the viewer,
 builder,
 test and evidence;
 `evidence/settings-pane-boundaries.md` holds the scope.
 
 This Settings item is complete within its declared design/debug scope.
 One follow-up is recorded and not done:
-the published first-run study still says
-`After opening a library, choose whether to analyse it.`,
+the published first-run study still says `After opening a library, choose whether to analyse it.`,
 which D84 contradicts.
 It was left alone at first on the ground that its review verification bound the page by hash.
 D88 (2026-10-05) rules that out:
@@ -501,8 +461,7 @@ nothing is locked by hash.
 The rebuild is tracked in `package/music-player/design/HANDOFF.md`.
 
 The viewer builder now expects two rows,
-reads the column end from the last row and the measured divider between the
-rows,
+reads the column end from the last row and the measured divider between the rows,
 and re-measures from the images that nothing is drawn between the last row
 and the application root bottom.
 
@@ -512,8 +471,6 @@ and the application root bottom.
 - [x] Capture both panels in light and dark at 100% and 200% text,
   and exercise every input again.
 - [x] Inspect every light/dark pair afresh and record the findings.
-- [x] Replace the withdrawn three-row evidence with the inspected two-row
-  cohort and rebuild and verify the viewer.
+- [x] Replace the withdrawn three-row evidence with the inspected two-row cohort and rebuild and verify the viewer.
 
-D81's template editor (`open-questions.md` 11e) is the next design item and
-needs the human's direction.
+D81's template editor (`open-questions.md` 11e) is the next design item and needs the human's direction.

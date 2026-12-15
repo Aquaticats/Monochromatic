@@ -45,8 +45,7 @@ one model's reading is not evidence.
 One logging defect:
 gemma-4-31b's reply was 27 characters followed by about 2,700 ideographic spaces.
 The sense verdict judged the trimmed 28 characters,
-but the stage logged "2753 characters"
-and handed the padded text on.
+but the stage logged "2753 characters" and handed the padded text on.
 The usable branch of `readImageAsset` now logs and returns the trimmed reading,
 as the short branch did
 (guard red first `a6ce93330`,
@@ -89,8 +88,7 @@ not findings.
 The time over aiyysk2's 26.7 min is the providers':
 Synthetic read wet on 12 meter readings,
 so Qwen (70 usable) and Kimi-K3 (35 usable) ran there at its latency,
-and Mercury drew 156 upstream rate-limit lines
-against aiyysk2's 24 (94 of its 582 seats threw).
+and Mercury drew 156 upstream rate-limit lines against aiyysk2's 24 (94 of its 582 seats threw).
 No class.
 
 ## aiyysk2 read, 2026-09-26: class one hundred fifty-seven live, class one hundred fifty-eight
@@ -121,8 +119,7 @@ the threat line reads "Sakurana threatened to take her own life:".
 and "I'd never actually dated a trans woman before" on aiyysk1,
 a romance the original never states.
 The narrator had simply never spent time with trans women;
-the next paragraph says
-"It was my first time ever talking with a trans woman",
+the next paragraph says "It was my first time ever talking with a trans woman",
 and the archive wrote "I'd never actually talked to an MTF person before".
 The pinned corpus carries 交往 four times,
 all on aiyysk (lines 157,
@@ -136,8 +133,7 @@ The floor matches refused forms as lower-cased substrings (`refusedFormIn`,
 `translate-community-term.ts`),
 so the refused forms are multi-word ("never dated",
 "dated a trans",
-"dating them" and the like)
-and never bare "dated" or "dating",
+"dating them" and the like) and never bare "dated" or "dating",
 which "updated" and "validating" hold;
 the guard carries an "updated" case.
 Guard `rendering-glossary-contact.unit.test.ts`,
@@ -186,8 +182,7 @@ scope `pass-aiyysk4`).
 
 aiyysk1,
 the first run of aiyysk,
-ran on `.frozen-dist-6cf583ca3-class156` (the `0899e69b1` tree)
-and SETTLED at 14:37 UTC in 37.6 min,
+ran on `.frozen-dist-6cf583ca3-class156` (the `0899e69b1` tree) and SETTLED at 14:37 UTC in 37.6 min,
 one attempt,
 78 slices,
 3,913 calls,
@@ -321,8 +316,7 @@ two archive-revision-refused lines and five archive review lines.
 
 Under the owner's standing instruction to translate better wherever possible:
 初中 shipped "junior middle school" (line 76),
-自考 "self-taught exams" (line 79)
-and 压力话 "frequently subjected to pressured remarks" (line 82).
+自考 "self-taught exams" (line 79) and 压力话 "frequently subjected to pressured remarks" (line 82).
 初中 stands nine times in five pinned entries;
 the archives write "junior high school" (Jennife80677612 once,
 aiyysk twice),
@@ -417,8 +411,7 @@ no unendorsed standing,
 7 abstention lines.
 Class one hundred fifty-one live:
 the father's insult reads "insulted as an 'unfilial son'—a disgrace,
-someone with no capability"
-where shi_Yumiaoya37 wrote "rebellious child".
+someone with no capability" where shi_Yumiaoya37 wrote "rebellious child".
 初三 now reads "In Grade 9".
 
 ### Class one hundred fifty-four: 跨圈 read as the crossdressing community
@@ -427,16 +420,14 @@ where shi_Yumiaoya37 wrote "rebellious child".
 Three shipped "the trans community";
 source line 77,
 在跨圈内结识了很多朋友,
-shipped
-"made many friends in the crossdressing community",
+shipped "made many friends in the crossdressing community",
 where shi_Yumiaoya37 had "across different communities".
 Crossdressing is another word (女装) for another thing.
 The corpus carries 跨圈 on shihai4h (3),
 XingZ60 (1) and shi_Yumiaoya (4);
 shihai4h's archive renders it "the Trans Community" (its heading "She and the Trans Community").
 Fixed in `42319ff3a` (guard red first `5c51bd440`):
-跨圈 joins the community glossary
-with "trans community" first and "crossdressing community",
+跨圈 joins the community glossary with "trans community" first and "crossdressing community",
 "cross-dressing community" and the "circle" forms refused
 by the source-carry floor before any judge reads the candidate.
 Suite 1,153 PASS,
@@ -451,8 +442,7 @@ in that insult,
 with no archive English.
 Under the owner's standing instruction to translate better wherever possible,
 fixed in `6cf583ca3` (guard red first `c160b2006`):
-没本事 joins the wording glossary
-with "good-for-nothing" first and "no capability" and its variants refused.
+没本事 joins the wording glossary with "good-for-nothing" first and "no capability" and its variants refused.
 Suite 1,154 PASS,
 0 FAIL (`suite-class155.log`).
 shi_Yumiaoya39 launched 11:57 UTC on `.frozen-dist-6cf583ca3` (pid 2592631,
@@ -515,8 +505,7 @@ on slices 36,
 61 and 64 the base was one line a paragraph and the polish was wrapped,
 and three ballots weighed the polish's added breaks
 (minimax-m3 "adds line breaks inside a paragraph",
-gemma-4-26b-a4b-it "introduces unnecessary line breaks"
-and "its line breaks are not requested by the source").
+gemma-4-26b-a4b-it "introduces unnecessary line breaks" and "its line breaks are not requested by the source").
 Slice 36 settled on base after a 2 to 2 tie with the one line-break ballot abstaining;
 slice 61 lost its polish ("I did what I'd planned from the start ... She was sad too that she never got to meet you") 3 to 1.
 Fixed in `12b581811` (guard red first `b2f5f373c`):
@@ -538,8 +527,7 @@ every candidate reaches the sheet one line a paragraph.
 
 - The absolute naturalness review still names soft breaks on prose although its sheet says they render as spaces:
   slice 23 "excessive line breaks",
-  slice 50 "poem-like line breaks ... choppy verse formatting"
-  and a capitalisation "error" at a wrapped line's start,
+  slice 50 "poem-like line breaks ... choppy verse formatting" and a capitalisation "error" at a wrapped line's start,
   slice 84 "the line break creates an unnaturally abrupt fragment".
   Slice 50's polish shipped anyway on its other findings;
   no outcome turned on these,
@@ -557,8 +545,7 @@ every candidate reaches the sheet one line a paragraph.
 ### What the run did
 
 yingying12 (frozen `.frozen-dist-0de47d546`,
-classes one hundred fifty and fifty-one)
-SETTLED at 10:35 UTC in 10.4 min,
+classes one hundred fifty and fifty-one) SETTLED at 10:35 UTC in 10.4 min,
 one attempt,
 Bedrock 20.43 to 20.39 and OpenRouter 48.17 to 48.01 by the meters.
 Synthetic and Hyper read dry throughout.
@@ -586,8 +573,7 @@ she said it made everyone who went into her washroom burst out laughing").
 
 ### Class one hundred fifty-two: the polish gate weighed a prose slice's wrap
 
-The third gate run tied 2 to 2 and the base shipped
-"It is a pity that all this stopped abruptly;
+The third gate run tied 2 to 2 and the base shipped "It is a pity that all this stopped abruptly;
 she lost her life forever in a car accident."
 deepseek-v4.1-flash chose the polish for replacing "the stiff calque";
 inception/mercury-2.5 kept the base because the polish "changes line structure",
@@ -621,8 +607,7 @@ types clean.
 ### What the run did
 
 shi_Yumiaoya37 (the uncommitted class one hundred fifty build,
-frozen as `.frozen-dist-class150-20260926`)
-SETTLED at 10:18 UTC in 15.8 min,
+frozen as `.frozen-dist-class150-20260926`) SETTLED at 10:18 UTC in 15.8 min,
 one attempt,
 901 seats,
 51 retry rounds,
@@ -665,8 +650,7 @@ and shi_Yumiaoya8 left it in Han.
 No archive English covers the passage (the archive is partial),
 so nothing on any sheet said which.
 
-`逆子` joins the community glossary (`community-glossary.ts`)
-with the renderings "unfilial son",
+`逆子` joins the community glossary (`community-glossary.ts`) with the renderings "unfilial son",
 "undutiful son",
 "disobedient son",
 "ungrateful son" and "rebellious son",
@@ -681,8 +665,7 @@ The corpus carries 逆子 only on shi_Yumiaoya (the Simplified and Traditional o
 
 The departure line on the judges' sheets ended "the archive renders it so",
 which was already untrue for 药娘 (the archive keeps it in Han,
-and the owner's ruling overrides it)
-and would be untrue for 逆子.
+and the owner's ruling overrides it) and would be untrue for 逆子.
 It now ends "the community glossary renders it so".
 The glossary's header says which entries have no archive rendering.
 
@@ -698,8 +681,7 @@ full suite 1,152 PASS,
 
 A throwaway probe with pass,
 fail,
-pass in one `describe` showed the runner prints one PASS line per `describe`
-naming every passing test in it,
+pass in one `describe` showed the runner prints one PASS line per `describe` naming every passing test in it,
 and one FAIL line per failing test.
 Suite PASS counts are therefore counts of `describe` blocks,
 not tests;
@@ -723,8 +705,7 @@ about 0.50 USD by the meters (Bedrock 20.83 to 20.65,
 OpenRouter 49.36 to 49.04).
 Synthetic and Hyper read dry throughout,
 so the two seats only they serve threw every call (Qwen3.8-27B 117,
-glm-5.3 81)
-and class one hundred forty-nine was not exercised again.
+glm-5.3 81) and class one hundred forty-nine was not exercised again.
 
 Every shi_Yumiaoya35 check held:
 front matter equal,
@@ -763,8 +744,7 @@ Fixed in two parts:
   a candidate whose original names a suicide (自杀,
   自尽,
   轻生,
-  outside comments)
-  and which carries no wording for suicide at all.
+  outside comments) and which carries no wording for suicide at all.
   A word on the stem `suicid`,
   a kill verb with a reflexive ("killed herself"),
   or an end or take verb closing on a life ("tried to end her life",
@@ -788,8 +768,7 @@ The floor now refuses those two lines as standings,
 so those slices go to the lanes instead of shipping as the archive has them.
 
 The guard `suicide-drop.unit.test.ts` was red against the old build (two FAIL,
-one PASS)
-and passes on the new one.
+one PASS) and passes on the new one.
 The full suite passed 1,152 with no FAIL (scratch `suite-class150.log`).
 That suite ran before the polish gate's log line was added;
 the polish gate's own tests pass on the rebuilt dist.

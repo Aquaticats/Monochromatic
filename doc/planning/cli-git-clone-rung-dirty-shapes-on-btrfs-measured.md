@@ -42,8 +42,7 @@ The limit is `THE_FEWEST_TRACKED_BYTES_THAT_KEEP_THE_CLONE_RUNG = 762_000_000`
 (`package/git-policy/cli/src/native/worktree/worktree_clone_rung_limits.rs`).
 Its pin was measured on ZFS only,
 on three dirty shapes:
-a tree of 10,001 files of 2,600 bytes (26,000,028 bytes of tracked files)
-cloned at 1.30 of Git's own checkout,
+a tree of 10,001 files of 2,600 bytes (26,000,028 bytes of tracked files) cloned at 1.30 of Git's own checkout,
 a tree of 10,001 files of 26,000 bytes (260,000,028 bytes) at 1.32 (1.03 to 1.71,
 identical control 1.40,
 8 counted rounds),
@@ -174,8 +173,7 @@ The four arms of every round:
   the identical-binary control the ZFS round used.
 - `plain`:
   the guest's own `/usr/bin/git`,
-  the same words (`git worktree add --quiet -b <branch> <destination>`)
-  through a PATH that holds no wrapper.
+  the same words (`git worktree add --quiet -b <branch> <destination>`) through a PATH that holds no wrapper.
 
 The ZFS round's `plain` arm was `main`'s own binary under `--no-optional-locks`,
 a form the ladder does not read.
@@ -447,8 +445,7 @@ yes:
   8 of 8 as the whole rung's snapshot.
 
 So the record's condition for dropping the limit on Btrfs
-("the clone is no slower than Git's checkout in that round")
-holds on every shape measured here,
+("the clone is no slower than Git's checkout in that round") holds on every shape measured here,
 including the two small trees where the clone lost on ZFS at 1.30 and 1.32.
 The limit is not dropped by this round:
 this round only measures and records,
@@ -527,8 +524,7 @@ The pair's own medians say how little that movement shifts a median:
 So the clone's medians (0.24 on the clean twin,
 0.41,
 0.54,
-0.55 and 0.73) are below parity by more than
-the medians' own agreement,
+0.55 and 0.73) are below parity by more than the medians' own agreement,
 while a single round can still read above 1.0,
 as two of the 26 MB tree's sixteen do.
 
@@ -539,8 +535,7 @@ as two of the 26 MB tree's sixteen do.
   The drop and the decision record are the next round's,
   not this one's.
 - The D1,
-  D3 and D4 answers are recorded in
-  `doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`
+  D3 and D4 answers are recorded in `doc/decision/cli-git-clone-rung-four-answers-after-the-alpha-45-release-pass.md`
   and not built in `main` at the merge.
   The untracked-only shape's 0.54 and its clean twin's 0.24 are the figures the D1 build will meet;
   D3's sum changes which trees the limit declines.
@@ -611,8 +606,7 @@ What did move is the changed-path cut,
 which applies on every filesystem:
 btrfs's own reading at 4,249 changed paths of this repository's tree,
 an eighth of it,
-took **1.219** of the deciding
-checkout (0 of 8 counted rounds at or below 1.0),
+took **1.219** of the deciding checkout (0 of 8 counted rounds at or below 1.0),
 where ZFS at the same count took 0.936,
 so btrfs takes the hundredth and the floor of 500 that XFS's measurement puts the copy under,
 and ZFS keeps the quarter it stood at before the round,

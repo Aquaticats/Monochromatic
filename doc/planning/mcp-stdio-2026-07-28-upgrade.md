@@ -6,8 +6,7 @@ Opened 2026-08-16 after `/mcp` reported `Failed to reconnect to mvm: CONNECTION_
 
 ## Defect 1: `mvm` server path was stale
 
-`~/.claude.json` registered the server as
-`/home/user/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs`.
+`~/.claude.json` registered the server as `/home/user/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs`.
 The path segment is `packages`,
 but the repo directory is `package` (rule `SGD`,
 singular segments):
@@ -103,8 +102,7 @@ Probed with a throwaway stdio server registered at local scope in a scratch dire
 health-checked through `claude mcp list` and `claude mcp get`.
 
 When the probe answers `server/discover`,
-the client stays modern and sends `tools/list`
-with the same `_meta`.
+the client stays modern and sends `tools/list` with the same `_meta`.
 Returning `{"tools":[]}` without `resultType` is rejected:
 
 ```text
@@ -144,8 +142,7 @@ This also corrects how this work was verified.
 Several `claude mcp get mvm` runs earlier that day reported Connected,
 and were cited as boundary evidence.
 A fresh health check cannot produce that result against this server,
-so those readings reflected connection state the session already held rather than a
-handshake the check performed.
+so those readings reflected connection state the session already held rather than a handshake the check performed.
 The durable evidence is driving the built binary over stdio,
 which is what the package tests do.
 
@@ -190,31 +187,25 @@ several surfaced by a source-bearing `sol` review:
 
 -   **Dual-era server.**
      Planned first and supported by the spec,
-     dropped when the user scoped
-    the work to the latest revision only.
-     Revisit only if a client that opens with `initialize`
-    needs serving.
+     dropped when the user scoped the work to the latest revision only.
+     Revisit only if a client that opens with `initialize` needs serving.
 -   **Empty object as absent metadata.**
      `readRequestMeta` returned `{}` when `_meta` was unusable,
     to escape a `no-nullish-union` report.
-     The rule names an empty object outright as a banned
-    stand-in for absent,
+     The rule names an empty object outright as a banned stand-in for absent,
      and the shape was wrong regardless:
-     it made "client sent nothing"
-    indistinguishable from "client sent empty metadata".
+     it made "client sent nothing" indistinguishable from "client sent empty metadata".
      Replaced by failing loud at the boundary,
     the rule's prescribed branch,
      which also deleted the helper.
 -   **Testing `destroy_vm` by importing package source.**
-     `require-eventual-artifact` requires tests
-    to exercise shipped output.
+     `require-eventual-artifact` requires tests to exercise shipped output.
      The cases moved to the stdio boundary suite,
      which is stronger evidence.
 
 ## Verified at the user boundary
 
-A tap on the real in-session exchange confirms the client negotiates 2026-07-28 with no
-`initialize` fallback.
+A tap on the real in-session exchange confirms the client negotiates 2026-07-28 with no `initialize` fallback.
 This tap,
 not a `claude mcp get` reading,
 is the evidence:
@@ -241,23 +232,20 @@ then built.
     Fixed:
      `processStdoutWriter` now awaits `drain` whenever the stream refuses a chunk.
     The guard test in `package/mcp/stdio/src/transport.unit.test.ts`
-    ("parks a write on a backed-up stream until it drains")
-    was proven to fail without the fix.
+    ("parks a write on a backed-up stream until it drains") was proven to fail without the fix.
     The measured failure was worse than the buffering this entry predicted:
      `serve` could return with replies still unflushed,
      which a process exiting on stdin close then loses outright.
 -   Tool results carried text content only.
     Fixed:
-     `ToolContent` in `package/mcp/stdio/src/protocol-tool.ts` is now the full
-    content-block union of text,
+     `ToolContent` in `package/mcp/stdio/src/protocol-tool.ts` is now the full content-block union of text,
      image,
      audio,
      resource link,
      and embedded resource.
 -   A long `run_in_vm` blocked the read loop,
      so `notifications/cancelled` could not be observed while it ran.
-    Fixed in the commit closing
-    [#433](https://github.com/Aquaticat/Monochromatic/issues/433):
+    Fixed in the commit closing [#433](https://github.com/Aquaticat/Monochromatic/issues/433):
      the read loop only enqueues,
      and `package/mcp/stdio/src/transport-queue.ts` runs entries one at a time.
     Execution stayed serial deliberately,
@@ -268,8 +256,7 @@ then built.
 
 -   Advertised `inputSchema` was not validated against incoming arguments before dispatch,
      so a missing required field failed inside the handler.
-    Fixed in the commit closing
-    [#434](https://github.com/Aquaticat/Monochromatic/issues/434):
+    Fixed in the commit closing [#434](https://github.com/Aquaticat/Monochromatic/issues/434):
      a tool declares its arguments once in valibot,
      `package/mcp/stdio/src/tool-schema.ts` converts that into the advertised JSON Schema,
      and the same declaration gates every call.

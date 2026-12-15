@@ -106,8 +106,7 @@ all three open:
   "English translation of the letter from Arts:"
   and "English translation of this email conversation:".
 - The email's sentence the archive left as a translator's note
-  (`{/* 可以避开黑暗的锋芒，到那些有光的地方躲一躲。 这句不知道如何翻译 */}`)
-  is translated:
+  (`{/* 可以避开黑暗的锋芒，到那些有光的地方躲一躲。 这句不知道如何翻译 */}`) is translated:
   "you can slip past the darkness’s edge and take shelter where there is light."
   The note is gone with the gap it named.
 - Two `>   > ` blank lines in the email end in a space.
@@ -239,8 +238,7 @@ all three open:
   ("She loves Sunflowers",
   "Her first language is Russian").
 - "She thought she didn't have many friends",
-  "She often told me she was going without meals" (吃不上饭)
-  and "She wasn't much of a believer in God" (不是太信上帝)
+  "She often told me she was going without meals" (吃不上饭) and "She wasn't much of a believer in God" (不是太信上帝)
   follow the source where the archive drifts
   ("cannot have a good meal",
   "doesn't trust God 100%").
@@ -250,8 +248,7 @@ all three open:
   which the source does not have;
   no house rule governs a dash on a page.
 - The list of reasons follows the source item by item,
-  item 2 now with 一直在观望 ("She had been watching from the sidelines")
-  and ACG expanded once;
+  item 2 now with 一直在观望 ("She had been watching from the sidelines") and ACG expanded once;
   the markers are `1. ` throughout,
   as in the source,
   where the archive mixes `1.  ` and `2. `.

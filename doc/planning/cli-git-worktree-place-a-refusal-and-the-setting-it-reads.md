@@ -2148,8 +2148,7 @@ and it says the control is a general one.
 
 The project chose the ordinary policy,
 with the shared points the question listed.
-The record is
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+The record is `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "The shape of the worktree rule (issue 6313)".
 The page's second question is not asked:
 `doctor` reports only,

@@ -47,8 +47,7 @@ and "Any caller-supplied timeout is preserved,
 including `0`,
 `500`,
 and `600000`."
-`shouldApplyBlockingTimeout` in
-`package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts`
+`shouldApplyBlockingTimeout` in `package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts`
 returns `false` when `timeout` is present,
 and the committed bundle the live settings run has the same branch.
 
@@ -115,8 +114,7 @@ and `BASH_MAX_TIMEOUT_MS` is `86400000` in `~/.claude/settings.json`,
 so the model is told it may wait in front for a day.
 The longest-timeout samples are wait loops
 (polling run markers,
-`timeout 7500 tail --pid=...`)
-whose tool timeout sits just above the loop's own bound.
+`timeout 7500 tail --pid=...`) whose tool timeout sits just above the loop's own bound.
 The value `3480000` appears in no string of the 2.1.332 executable,
 and in this repository only as a digit run inside unrelated numbers in evidence files;
 it is the models' own choice.
@@ -139,8 +137,7 @@ They report that hook finishing and do not hold the call.
 
 ## A native cap in Claude Code 2.1.332
 
-The installed executable `~/.local/share/claude/versions/2.1.332`
-bundles this function,
+The installed executable `~/.local/share/claude/versions/2.1.332` bundles this function,
 extracted with `rg --text --only-matching`;
 names are minified:
 
@@ -155,8 +152,7 @@ when the command may move to the background,
 the timeout becomes the smaller of the requested timeout
 and the larger of `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS` and 2000 ms.
 Subagents get `subagentCapMs` instead and never read the variable.
-`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md`
-traced the same function in 2.1.316.
+`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md` traced the same function in 2.1.316.
 
 The variable is undocumented:
 <https://code.claude.com/docs/en/env-vars.md>,
@@ -338,8 +334,7 @@ It can.
 The [tools reference][tools-reference-foreground-move] says a foreground command that reaches its timeout moves
 to the background "unless the command starts with `sleep`",
 and the filter wrapper already avoids that by starting the command with `set -o pipefail &&`.
-A hook that also starts each unwrapped `sleep`-first command with a no-op such as `true &&`
-gets the same treatment.
+A hook that also starts each unwrapped `sleep`-first command with a no-op such as `true &&` gets the same treatment.
 
 Probe on Claude Code 2.1.332 at about 12:27 -05:00,
 one disposable session without the native cap,
@@ -451,8 +446,7 @@ after the gate review raised REPL commands and the mislabeled pair was disclosed
 For the native cap:
 
 - `~/.claude/settings.json` gains the variable in `env`.
-- `doc/decision/claude-code-bash-blocking-timeout.md` and
-  `package/claude-code-plugin/bash-output-filter/README.md`
+- `doc/decision/claude-code-bash-blocking-timeout.md` and `package/claude-code-plugin/bash-output-filter/README.md`
   ("Eligibility and caller intent") say that a caller timeout no longer keeps a main-session call in front past 2 s.
 - A troubleshooting record notes the variable,
   its 2000 ms floor and the re-probe after each Claude Code upgrade.
@@ -507,8 +501,7 @@ weighed against the accepted design:
 
 Branch `feat/claude-code-plugin-source-bash-caller-timeout-clamp-and-sleep-prefix`,
 in the worktree `.claude/worktrees/claude-code-bash-caller-timeout-clamp-and-sleep-prefix`.
-`package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts`
-holds `isTimeoutPolicyCall`,
+`package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts` holds `isTimeoutPolicyCall`,
 `canMoveToBackground`,
 `clampedTimeout`,
 `startsWithSleepWord` and `withSleepPrefix`;
@@ -595,8 +588,7 @@ weighed:
   but settings-file hooks never run there (bundle text confirmed),
   so it needs no check.
 - Two shapes slipped past the prefix:
-  a redirection-only first statement (`> log` on its own line)
-  and a leading backslash-newline.
+  a redirection-only first statement (`> log` on its own line) and a leading backslash-newline.
   Live under the merged bundle both were stopped at about 1 s;
   fixed,
   both moved at about 2.1 s
@@ -627,8 +619,7 @@ and `test:unit` with no `[FAIL]` line and the `startsWithRedirection` suite pres
 ## Traffic since the merges
 
 A scan of main-session transcripts on 2026-11-27 at about 13:18 -05:00
-for Bash results that start with "Exit code 143 Command timed out after"
-found one since 2026-11-26,
+for Bash results that start with "Exit code 143 Command timed out after" found one since 2026-11-26,
 a `sleep 6; cat ...` on 2026-11-26 under the earlier hook (the scan's positive control),
 none between the two merges (12:49:47 to 13:14:31 -05:00),
 and none after.

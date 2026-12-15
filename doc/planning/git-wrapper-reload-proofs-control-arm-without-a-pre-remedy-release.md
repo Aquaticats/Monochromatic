@@ -11,15 +11,13 @@ task or test is changed for this document.
 ## What the control arm is for
 
 `mise run //package/git-policy/cli:test:service-manager`
-(`package/git-policy/cli/bin/service-manager-proof.ts`)
-runs one scenario on two machines,
+(`package/git-policy/cli/bin/service-manager-proof.ts`) runs one scenario on two machines,
 one arm per machine.
 
 The arm named `this worktree` runs the release built from this branch
 on a machine that the release from `main` provisioned first,
 which is the migration the remedy has to survive.
-The arm named `main` runs the release the account installed from `main`
-on a second,
+The arm named `main` runs the release the account installed from `main` on a second,
 fresh machine,
 and the proof refuses to call the run a pass unless that second arm did two things:
 it asked the manager to read every unit it holds at least once,
@@ -27,8 +25,7 @@ and it ended the unrelated `Type=dbus` service and the target bound to it.
 
 Those two refusals are the sentences
 `the release from main asked for no reload, so this fixture would prove nothing about it`
-and
-`the release from main did not end the unrelated desktop, so this fixture does not reproduce the harm`,
+and `the release from main did not end the unrelated desktop, so this fixture does not reproduce the harm`,
 in `main_` of `service-manager-proof.ts`.
 The proof's own docblock states the same contract:
 
@@ -36,8 +33,7 @@ The proof's own docblock states the same contract:
 > and the arm from this worktree has to keep both and ask for no manager-wide operation at all.
 
 The task's `description` in `package/git-policy/cli/mise.toml`
-and the README's section "The two service-manager proofs"
-repeat it.
+and the README's section "The two service-manager proofs" repeat it.
 
 So the arm carries two jobs,
 and both have to be named to judge it:
@@ -49,8 +45,7 @@ and both have to be named to judge it:
    (`bin/service-manager-machine.ts`,
    `bin/service-manager-desktop.ts`).
    Unless a manager-wide reload is seen to end that stand-in,
-   the other arm's `0 reloads` and `the stand-in never ended`
-   are the reading of a fixture that may be blind.
+   the other arm's `0 reloads` and `the stand-in never ended` are the reading of a fixture that may be blind.
    `main_` says the same about a weaker control:
    "a control that only counted `Reload` calls in a stand-in manager would prove nothing about a real manager".
 2. **It reproduces the harm on the code that caused it.**
@@ -58,19 +53,16 @@ and both have to be named to judge it:
    a reply to the window manager's unit expired while it did,
    and the session ended
    (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-   That the reload then ended the stand-in is measured in
-   `doc/planning/git-wrapper-reload-remedy.md`,
+   That the reload then ended the stand-in is measured in `doc/planning/git-wrapper-reload-remedy.md`,
    section "What the merged code measured":
    one reload of 304 ms and one of 308 ms,
    with the stand-in ended at the first step after it.
 
 ## What the arm printed on 2026-11-27
 
-The run was
-`mise run //package/git-policy/cli:test:service-manager`
+The run was `mise run //package/git-policy/cli:test:service-manager`
 with `--image localhost/git-policy-native-test:gpc-gate-wrapper-next-alpha-on-1c8acd5bfb-20261127T075019-0500`
-(this host's gate image)
-and `--main-wrapper` naming the executable of `0.6.1-alpha.48`,
+(this host's gate image) and `--main-wrapper` naming the executable of `0.6.1-alpha.48`,
 the newest release this host holds.
 Both machines held 1,557 units,
 and both arms ran every step of the scenario.
@@ -95,8 +87,7 @@ arm this worktree:
 the arm from main asked for 0 manager-wide reload(s); the arm from this worktree asked for 0
 ```
 
-Every one of both arms' eight step lines read
-`service=active target=active owner=s ":1.1502"` or `:1.1503`,
+Every one of both arms' eight step lines read `service=active target=active owner=s ":1.1502"` or `:1.1503`,
 and the run ended with
 
 ```text
@@ -137,8 +128,7 @@ a machine seeded with `0.6.1-alpha.48` itself,
 which is the default
 (`--seed-wrapper` defaults to `--main-wrapper`),
 holds the same text the arm's own release writes,
-which is why the migration arm's seeded template printed
-`ExecStart=/run/user/0/monochromatic-git-policy-cli-bin ...`.
+which is why the migration arm's seeded template printed `ExecStart=/run/user/0/monochromatic-git-policy-cli-bin ...`.
 
 Measured for this document:
 a machine seeded with `0.6.1-alpha.47` prints the same
@@ -162,8 +152,7 @@ and the second one does not need the control arm to be fixed first.
 What still writes a different text is a release from before `0.6.1-alpha.20`:
 
 - `0.6.1-alpha.13` filled `@SERVICE_BINARY@` with the absolute path of the executable that wrote the text,
-  which `doc/planning/git-wrapper-reload-remedy.md` records as
-  `ExecStart=/opt/release-seed/git ...`;
+  which `doc/planning/git-wrapper-reload-remedy.md` records as `ExecStart=/opt/release-seed/git ...`;
 - `0.6.1-alpha.14` filled it with the notes folder's `service-program` pointer,
   which the same section records as
   `ExecStart=/run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program ...`.
@@ -189,13 +178,10 @@ whose text names the notes folder's pointer.
 
 Where they would come from:
 the published release assets.
-`gh release view monochromatic-git-policy-cli-v0.6.1-alpha.19 --json assets`
-answers one x86_64 asset,
+`gh release view monochromatic-git-policy-cli-v0.6.1-alpha.19 --json assets` answers one x86_64 asset,
 `monochromatic-git-policy-cli-0.6.1-alpha.19-x86_64-unknown-linux-gnu.tar.gz`,
-10,921,701 bytes with sha256
-`c044c816b7bdf988fea6d6fbb74ad0d0d79a08f0ac1f9299c35c1bed62d2bfbb`,
-so
-`gh release download monochromatic-git-policy-cli-v0.6.1-alpha.19 --pattern '*x86_64-unknown-linux-gnu.tar.gz'`
+10,921,701 bytes with sha256 `c044c816b7bdf988fea6d6fbb74ad0d0d79a08f0ac1f9299c35c1bed62d2bfbb`,
+so `gh release download monochromatic-git-policy-cli-v0.6.1-alpha.19 --pattern '*x86_64-unknown-linux-gnu.tar.gz'`
 fetches it,
 and `0.6.1-alpha.13` publishes the same shape of asset.
 They would live beside the two releases the checkout's `.cache` already holds.

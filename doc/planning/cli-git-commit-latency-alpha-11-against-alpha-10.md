@@ -79,8 +79,7 @@ Method:
   after three discarded warm-up commits per binary.
   The command is the same one file commit each time,
   `git commit --message ... -- notes.md`.
-- The raw figures are in
-  `package/git-policy/cli/perf/commit-alpha-10-against-alpha-11-2026-11-12-alternating.json`.
+- The raw figures are in `package/git-policy/cli/perf/commit-alpha-10-against-alpha-11-2026-11-12-alternating.json`.
 
 Thirty rounds,
 2026-11-12T02:06Z to 02:09Z,
@@ -207,8 +206,7 @@ between rounds:
 - Both were repeated four times each,
   alternating alpha.11 and alpha.12,
   and the first commit in each of the four worktrees after each write is the sample.
-- The raw figures are in
-  `package/git-policy/cli/perf/commit-changeover-2026-11-12-four-worktrees.json`.
+- The raw figures are in `package/git-policy/cli/perf/commit-changeover-2026-11-12-four-worktrees.json`.
 
 Sixteen commits after a change of release,
 15 landed:
@@ -249,8 +247,7 @@ The marker is not the noise though:
 every commit after a change met a service of the other release and no commit of the control did.
 
 Two commits failed during the run,
-one of them at the scratch `git commit` ceiling
-with `ssh-keygen` running for over ten seconds:
+one of them at the scratch `git commit` ceiling with `ssh-keygen` running for over ten seconds:
 signing a commit takes seconds on this machine at this load,
 which is what the ceiling and its branch are about.
 
@@ -303,14 +300,12 @@ in a linked worktree,
 which is where agents commit),
 the scan is not distinguishable from the noise:
 *wall time minus the record's own `totalMs`* was 13 ms (alpha.10),
-14 ms (alpha.11) and 7 ms (this branch)
-with 12 rounds each,
+14 ms (alpha.11) and 7 ms (this branch) with 12 rounds each,
 and a machine-readable command such as `git log --oneline` never runs the scan at all
 (11 to 14 ms on every binary).
 A queue of 525 small records whose blocks are in the page cache costs milliseconds;
 the same 525 opens on a saturated disk are what makes a command take seconds.
-The figures are in
-`package/git-policy/cli/perf/commit-queue-scan-2026-11-12-three-binaries.json` and
+The figures are in `package/git-policy/cli/perf/commit-queue-scan-2026-11-12-three-binaries.json` and
 `package/git-policy/cli/perf/commit-queue-worktree-2026-11-12-three-binaries.json`.
 
 ## The time the record did not name
@@ -372,8 +367,7 @@ go,
   so the wait is neither the units nor the bus;
   it is the client's reach for the new service (`startWaitMs`,
   `connectTries`,
-  `refusedConnects`)
-  and the new service's first answer (`answerWaitMs`),
+  `refusedConnects`) and the new service's first answer (`answerWaitMs`),
   which are what its change moves.
   The empty shadow pool a new service starts with (`buildParts.shadow pool` up to 6,604 ms)
   belongs to `perf/git-policy-cli-commit-service-hands-a-commit-its-shadow`.

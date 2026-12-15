@@ -57,8 +57,7 @@ and only two of them are a refusal:
   A real refusal.
 - `BuiltFlavor::CurrentThread`:
   the plan asked for no worker,
-  because this process's thread and address-space limits
-  left no room for one.
+  because this process's thread and address-space limits left no room for one.
   A limit,
   in the way the sentence means it.
 - `BuiltFlavor::CurrentThreadAfterDeadline`:
@@ -97,8 +96,7 @@ The same sentence is said by a control that plants the refusal,
 so a reader of a gate log cannot tell a real refusal from a planted one.
 The round for issue 6562 read it as the cause of a failure that was a control's own window
 (issue 6590,
-and the counter control
-`the_thread_a_watch_is_refused_is_no_limit_this_process_reached` in
+and the counter control `the_thread_a_watch_is_refused_is_no_limit_this_process_reached` in
 `src/native/push/child_watch_tests.rs` measures that no limit is near when it is said).
 That is a cost of the stand-in's words,
 not of a release state,
@@ -137,8 +135,7 @@ and the sentence is worded from the flavor (`flavor_words`) rather than assuming
   a push waits up to one more second before a step whose watch cannot start is treated as unwatched.
 - Con:
   the state needs a control before it can be trusted,
-  and producing a late build in a control needs the
-  build-pause switch,
+  and producing a late build in a control needs the build-pause switch,
   which is a stand-in for the slow machine rather than the machine.
 
 ### A2. Keep giving up at once, and word the state from the flavor
@@ -176,8 +173,7 @@ and the sentence naming the program holding the stream is said by the diagnostic
 - Pro:
   a person's push stops waiting up to two seconds,
   and longer on a loaded host,
-  for a sentence about a leftover
-  program.
+  for a sentence about a leftover program.
 - Pro:
   the answer's bytes stop depending on the process table.
 - Con:

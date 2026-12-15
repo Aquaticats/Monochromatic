@@ -63,8 +63,7 @@ and the Biome JSON crates need three exact pins rather than seven.
 - Disclosure:
    `gh api` calls (repository metadata,
    IntelliJ source files,
-   `tombi` releases)
-   and `gh repo clone` used the machine's existing `gh` authentication,
+   `tombi` releases) and `gh repo clone` used the machine's existing `gh` authentication,
    as the repository's `CLN` rule and the caller's clone instruction prescribe;
    no name or email address was sent in any request made by this research.
 - Deviation:
@@ -184,8 +183,7 @@ and the Biome JSON crates need three exact pins rather than seven.
      and `index.ts` exports).
 - JSON and JSONC (Verified):
   - file-enforcer uses strict `JSON.parse` and `JSON.stringify(value, null, 2)` (`FE/pipeline/json.ts:118`,
-     `:139`)
-     for LSP4IJ embedded JSON and whole generated files.
+     `:139`) for LSP4IJ embedded JSON and whole generated files.
   - `module-jsonc-edit` has no production consumer:
      `rg` for `module-jsonc-edit` outside `node_modules` and `dist` found only its sidecars,
      documentation,
@@ -472,8 +470,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      76 of 91 valid;
      fails the TOML 1.1 fixtures (`inline-table-sample01-1.1`,
      `string-sample01-1.1-basic-strings`,
-     five `toml10-invalid-toml11-valid-*`)
-     and several date and exponent fixtures;
+     five `toml10-invalid-toml11-valid-*`) and several date and exponent fixtures;
      107 of 108 invalid rejected.
 - `tombi-parser` at commit `12c3b5b` (path dependency on the clone):
    parser only,
@@ -552,8 +549,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      missing:
      `is_trivia`",
      and after pinning `biome_parser` and `biome_rowan`,
-     `biome_json_parser` 0.5.7 failed with
-     "non-exhaustive patterns:
+     `biome_json_parser` 0.5.7 failed with "non-exhaustive patterns:
      `biome_unicode_table::Dispatch::DOL` not covered".
     It compiled only after `cargo update ... --precise 0.5.7` for `biome_parser`,
      `biome_rowan`,
@@ -630,8 +626,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      #xD,
      #xA,
      #x9),
-     append a space character (#x20) to the normalized value"
-     (fetched `https://www.w3.org/TR/xml/`),
+     append a space character (#x20) to the normalized value" (fetched `https://www.w3.org/TR/xml/`),
      and `quick-xml` documents the same translation for `\n` and `\t`
      (`REG/quick-xml-0.42.0/src/events/attributes.rs:95-101`).
   - `x09`:
@@ -860,8 +855,7 @@ Repository Rust incumbents (Verified by `rg` over tracked `Cargo.toml` and `Carg
    in `5bc05682ec`:
    the only direct `toml` dependency today is `package/ide/app/Cargo.toml:70`
    (`toml = ">=1.2.1"` from `rust-catalog.toml:112`),
-   and `rowan` 0.15.18 now arrives through `ra_ap_syntax` in
-   `package/linter/monochromatic-lint/Cargo.lock`.
+   and `rowan` 0.15.18 now arrives through `ra_ap_syntax` in `package/linter/monochromatic-lint/Cargo.lock`.
 
 ## TOML options
 
@@ -1354,8 +1348,7 @@ X1 > X2 > X3 > `twig-doc` > `uppsala` > `xmloxide` > X4 > X5 > X6.
 
 - `toml_edit`:
    the `Table::insert` doc comment says only "Inserts a key-value pair into the map."
-   (`REG/toml_edit-0.25.15+spec-1.1.0/src/table.rs:428`)
-   while the occupied branch resets key formatting;
+   (`REG/toml_edit-0.25.15+spec-1.1.0/src/table.rs:428`) while the occupied branch resets key formatting;
    whether docs mention the `Item::None` placeholder from `get_mut` was not checked.
 - `jsonc-parser`:
    the crate description is "JSONC parser."

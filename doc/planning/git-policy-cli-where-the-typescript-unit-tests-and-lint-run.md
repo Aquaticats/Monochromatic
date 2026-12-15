@@ -271,8 +271,7 @@ run = [
 the browser suite,
 the e2e suite and then every package's own `test` task
 (`mise.toml:802`,
-whose description is
-"Run all tests (root unit,
+whose description is "Run all tests (root unit,
 browser,
 e2e and every package's own test task)").
 `//:test:unit` discovers `**/*.unit.test.ts` and leaves a file alone only when its package declares its own `test` task
@@ -320,8 +319,7 @@ Markdown and MDX.
 ### What the coordinator's batch check runs
 
 The handover recorded the tip check the coordinator ran after a batch
-(`doc/handover/cli-git-rust-implementation.md`
-[section removed on 2026-11-27 under rule H0P;
+(`doc/handover/cli-git-rust-implementation.md` [section removed on 2026-11-27 under rule H0P;
 the quotation below is its record]):
 
 ```text
@@ -374,8 +372,7 @@ The work it does run is a fast subset of six packages
 (`.github/workflows/advisory-core.yml:227`),
 none of them this one,
 and its own summary says the results are advisory,
-with "no required checks and no branch-protection change"
-(`:241`).
+with "no required checks and no branch-protection change" (`:241`).
 
 `git-policy-cli-fuzz.yml` is the one workflow that filters on this package.
 It runs on `push` to `main`,
@@ -446,21 +443,16 @@ so each run was bounded by the round's own command bound instead.
 
 What each check cost:
 
-- `mise run //package/git-policy/cli:lint:types`
-  exited 0 in 2,810 ms on its first run,
+- `mise run //package/git-policy/cli:lint:types` exited 0 in 2,810 ms on its first run,
   with a peak of 452.9 MB;
   the second run exited 0 in 2,639 ms with a peak of 447.1 MB.
   The two agree within 6 per cent,
   so the build is not much cheaper when its record already exists,
   and the figure to plan with is 2.8 s and 0.45 GB.
-- `mise run //package/git-policy/cli:lint:oxlint`
-  exited 1 in 12,791 ms with a peak of 987.1 MB,
-  and printed
-  `Found 1856 warnings and 850 errors.`
-  `Finished in 10.0s on 242 files with 491 rules using 4 threads.`
+- `mise run //package/git-policy/cli:lint:oxlint` exited 1 in 12,791 ms with a peak of 987.1 MB,
+  and printed `Found 1856 warnings and 850 errors.` `Finished in 10.0s on 242 files with 491 rules using 4 threads.`
   The four threads are what oxlint read from the scope's 400 per cent CPU quota.
-- `mise run //package/git-policy/cli:test:unit`
-  exited 1 in 22,166 ms with a peak of 4,541.9 MB,
+- `mise run //package/git-policy/cli:test:unit` exited 1 in 22,166 ms with a peak of 4,541.9 MB,
   and printed
   `Error: test files failed: .../package/git-policy/cli/e2e/service-mode-words.unit.test.ts, .../package/git-policy/cli/bin/native-planted-controls.unit.test.ts`.
   The 4.5 GB is the runner's parallel `node` processes,
@@ -476,8 +468,7 @@ For scale,
 the gate's own recorded phases are much larger.
 `doc/planning/git-policy-cli-cachyos-test-containers.md:498` records the suite at 883 to 1,104 s and Clippy at 195 to 261 s
 for the gates of 2026-11-10,
-and the gates of 2026-11-27 took 20 minutes 36 seconds and 21 minutes 43 seconds
-from unit start to stop,
+and the gates of 2026-11-27 took 20 minutes 36 seconds and 21 minutes 43 seconds from unit start to stop,
 of which the suite was 889 s and 1,259 s
 (`:1009`).
 Against those figures the three checks are about 3 per cent of a gate's wall time.
@@ -541,8 +532,7 @@ which is line 77 of `package/git-policy/cli/e2e/service-mode-words.unit.test.ts`
 and `14053c4fd5` (2026-11-26T05:10:52-05:00,
 "refactor(git-policy-cli):
 hold every list of names,
-sites and words as a slice")
-changed the declaration to a slice
+sites and words as a slice") changed the declaration to a slice
 (`git log -S'pub const SERVICE_WORDS: &[&str]'`):
 
 ```text
@@ -779,8 +769,7 @@ and the batch's note has that line in it.
 
 ### D: in the existing advisory CI workflow's fast subset
 
-`.github/workflows/advisory-core.yml` gains three `task-run` lines
-beside the six packages it already runs
+`.github/workflows/advisory-core.yml` gains three `task-run` lines beside the six packages it already runs
 (`:224`),
 and its summary line names the package.
 
@@ -813,8 +802,7 @@ Cons:
   not a named answer about this package.
 
 What a person sees when it goes red:
-a red `advisory-core` run whose `Unit fast subset` step ends with
-`//package/git-policy/cli:lint:oxlint` failing,
+a red `advisory-core` run whose `Unit fast subset` step ends with `//package/git-policy/cli:lint:oxlint` failing,
 on the eight or fewer pushes a day that the window admitted.
 
 ### E: in a CI workflow of its own, path-filtered like the fuzz workflow
@@ -871,8 +859,7 @@ whose log ends `Found 1856 warnings and 850 errors.`
 
 The package guide's "A round runs no whole container gate" section gains one more check:
 a round that touches `bin/`,
-`e2e/` or `perf/` runs
-`mise run //package/git-policy/cli:native:ts-checks -- //package/git-policy/cli:lint:oxlint`
+`e2e/` or `perf/` runs `mise run //package/git-policy/cli:native:ts-checks -- //package/git-policy/cli:lint:oxlint`
 and names the result in its report,
 beside the modules it ran and `source_guard`.
 
@@ -914,8 +901,7 @@ Biome is the closest shape:
 `cargo check` and `cargo nextest run --workspace --no-fail-fast`
 (`.github/workflows/pull_request.yml` in `biomejs/biome`),
 and `pull_request_js.yml` runs the JavaScript side,
-filtered to
-`packages/@biomejs/**`,
+filtered to `packages/@biomejs/**`,
 `package.json` and `pnpm-lock.yaml`,
 on `pull_request` and in the merge queue
 (`.github/workflows/pull_request_js.yml` in `biomejs/biome`).

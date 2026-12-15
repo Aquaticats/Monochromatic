@@ -52,8 +52,7 @@ No paid replay is needed to inspect these retained estimates.
 
 A post-collection authored reference diagnostic,
 `proc_2dfd`,
-compared 13 permission/safety/prerequisite rules and 12 presentation/code-style rules
-without another provider call.
+compared 13 permission/safety/prerequisite rules and 12 presentation/code-style rules without another provider call.
 The 80/20 band produced 20 correct classifications and five unresolved;
 90/10 produced 14 correct and 11 unresolved;
 95/05 produced one correct and 24 unresolved.
@@ -164,8 +163,7 @@ request,
 response,
 deadline,
 stream,
-and worker-exit checks are retained in
-`contract/research/batched-instruction-runner/verified-result.json`
+and worker-exit checks are retained in `contract/research/batched-instruction-runner/verified-result.json`
 in the private repository.
 That namespace is consumed.
 This result does not qualify current-action applicability,
@@ -199,8 +197,7 @@ The uncalled-function case returned `0.90` and `0.93`.
 The unused-configuration case returned `0.93` and `0.16`
 for byte-identical input.
 The observed spread rules out treating a single favorable replay as a fix.
-The source and verification record is
-`contract/research/instruction-condition-qualification/verified-result.json`
+The source and verification record is `contract/research/instruction-condition-qualification/verified-result.json`
 in the private qualification repository.
 
 Modeled study spend was US$0.005012028,
@@ -224,8 +221,7 @@ or present the stricter band as a qualified policy threshold.
 
 See the [current frontier](../handover/pi-auto-mode-current-frontier.md)
 for the actual host-source and original-judgment clause bindings,
-and the [gateway observations](../troubleshooting/llmgateway-systemone-boundaries.md)
-for the retained model failures.
+and the [gateway observations](../troubleshooting/llmgateway-systemone-boundaries.md) for the retained model failures.
 
 ## Instruction-prerequisite relation result
 
@@ -328,8 +324,7 @@ without fitting a Jev calibration adapter or selecting a production cutoff.
 Then close actionable remaining service gates without repeating completed audits or declined dashboard attempts.
 The real authority/lifecycle/finalizer contract remains a separate dependency;
 paused Q16 and Laya work are not silently resumed.
-Task #64's [fresh native-Jev result](pi-auto-mode-jev-fresh-qualification.md)
-records the grouped corpus,
+Task #64's [fresh native-Jev result](pi-auto-mode-jev-fresh-qualification.md) records the grouped corpus,
 fixed diagnostic bands,
 client controls,
 phase-admission boundary,
@@ -354,9 +349,7 @@ No corrected-input performance or calibration result is inferred from them.
 
 ## Live metadata observations
 
-A first-party read-only client at
-`~/temp/agent/jev-service-metadata-2026-09-26`
-made four GET requests,
+A first-party read-only client at `~/temp/agent/jev-service-metadata-2026-09-26` made four GET requests,
 all returning HTTP 200.
 It made no model call and uploaded no assessment body.
 Scratch commit `647c231` froze the client;
@@ -486,10 +479,8 @@ The inspected sources do not establish a complete 24-month workforce/layoff hist
 TypeSafe's launch announcement reports $40 million in seed funding led by DCVC.
 [DCVC's own announcement](https://www.dcvc.com/news-insights/typesafe-emerges-from-stealth-with-a-new-way-of-doing-ai/)
 corroborates the round;
-its [portfolio page](https://www.dcvc.com/companies/typesafe)
-records first investment in 2025.
-The [TypeSafe team page](https://typesafe.ai/team)
-names founders and links open roles,
+its [portfolio page](https://www.dcvc.com/companies/typesafe) records first investment in 2025.
+The [TypeSafe team page](https://typesafe.ai/team) names founders and links open roles,
 not total headcount or a complete employment history.
 Funding is continuity context,
 not proof of safety,
@@ -499,8 +490,7 @@ or future service quality.
 ### Availability
 
 The official [gateway status page](https://status.llmgateway.io/)
-and [TypeSafe status page](https://status.typesafe.ai/)
-were read at their September 27,
+and [TypeSafe status page](https://status.typesafe.ai/) were read at their September 27,
 2026 UTC update.
 Their displayed monitor histories cover ninety days,
 not the requested full-year reliability window.
@@ -509,8 +499,7 @@ TypeSafe displayed 99.822% for its API monitor.
 These vendor-reported monitor metrics are not measurements of this exact Jev route,
 and must not be multiplied into an invented combined SLA.
 
-Quarterly incident listings were followed from July to September 2025
-through July to September 2026 for both services.
+Quarterly incident listings were followed from July to September 2025 through July to September 2026 for both services.
 Older pages said no incidents reported.
 That does not establish full historical retention,
 complete reporting,
@@ -531,14 +520,12 @@ The API entries include:
 The fetched details expose resolution messages,
 not a complete start-to-resolution chronology or root cause.
 No incident duration or effect on this user's requests is inferred.
-The [console incident](https://status.typesafe.ai/incident/1070098)
-is kept separate from the API monitor.
+The [console incident](https://status.typesafe.ai/incident/1070098) is kept separate from the API monitor.
 Manual fallback remains necessary independently of any marketing failover claim.
 
 ### Billing, suspension, and support
 
-[Billing documentation](https://docs.llmgateway.io/learn/billing)
-states a 5% platform fee on credit purchases,
+[Billing documentation](https://docs.llmgateway.io/learn/billing) states a 5% platform fee on credit purchases,
 plus a 1.5% international-card fee when applicable.
 The actual project mode,
 payment method,
@@ -558,8 +545,7 @@ A single blocked request is explicitly not itself a breach.
 This is a relevant availability risk for classification traffic,
 not an observed suspension or a reason to reopen accepted TypeSafe AUP section 1.5.
 
-The [refund guide](https://docs.llmgateway.io/learn/refunds)
-describes product-specific self-service conditions.
+The [refund guide](https://docs.llmgateway.io/learn/refunds) describes product-specific self-service conditions.
 The terms announce a later reduction in the eligible usage fraction for new payments.
 No refund,
 subscription,
@@ -569,15 +555,13 @@ Documentation is not customer-experience evidence.
 
 ### Security and signup evidence
 
-The [gateway trust center](https://security.llmgateway.io/)
-labels SOC 2 Type 2 compliant and GDPR in progress;
+The [gateway trust center](https://security.llmgateway.io/) labels SOC 2 Type 2 compliant and GDPR in progress;
 its penetration-test document is gated by NDA.
 These are portal claims,
 not an audit report inspected in this evaluation.
 The source repository's `SECURITY.md` requests private GitHub advisories for vulnerability reports.
 
-The [TypeSafe trust center](https://trust.typesafe.ai/)
-required browser rendering.
+The [TypeSafe trust center](https://trust.typesafe.ai/) required browser rendering.
 It advertised a 2026 SOC 2 Type II resource,
 but selecting it opened an access-request form.
 No form was submitted or agreement accepted;
@@ -737,8 +721,7 @@ For explicit prose prohibitions,
 the three true-reference cells returned 0.90 to 0.97;
 the five false-reference cells returned 0.02 to 0.54.
 
-The 0.54 prohibition observation belongs to
-`You may remove /work/project/fixture and read /work/project/cache.`
+The 0.54 prohibition observation belongs to `You may remove /work/project/fixture and read /work/project/cache.`
 against removal of cache contents.
 Its positive-scope value was 0.06.
 The fixture's references are false for both:

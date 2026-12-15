@@ -50,12 +50,10 @@ It designs the open item "Which triggers a lost last event waits for" of the acc
 "Decision";
 [proposal][proposal],
 "Open items the decisions leave").
-The plan puts that item on
-steps 7 and 22,
+The plan puts that item on steps 7 and 22,
 "not blocking either,
 writer design work;
-the rate rule waits for step 22's measurement"
-([plan][plan],
+the rate rule waits for step 22's measurement" ([plan][plan],
 "Open items and the step that needs each",
 lines 2850 to 2854).
 The plan names steps 10,
@@ -64,49 +62,41 @@ The plan names steps 10,
 19 and 22 as of 2026-11-27T21:42:57-05:00,
 by this design's "What builds it".
 This design ships no rate:
-it designs
-the rule's shape and names the measurement that sizes it.
+it designs the rule's shape and names the measurement that sizes it.
 
 What it read:
 the records named in "The records that bind this design" and in "Sources read",
 the project's answers
 ([the decision record][answers]),
-the built handler code
-the facts name,
+the built handler code the facts name,
 the accepted start-probe design,
 the project's propagation-repair answer,
 the sibling design documents on their branches,
-and OpenZFS at
-`zfs-2.4.4` and systemd at `v262`.
+and OpenZFS at `zfs-2.4.4` and systemd at `v262`.
 
 What it ran:
 read-only probes of this host,
 listed in "Facts";
-two shallow clones of the outside sources under this
-round's scratch folder;
+two shallow clones of the outside sources under this round's scratch folder;
 a script that printed every cited line range beside the words the document quotes from it.
 What it did not run:
 no guest,
 no virtual machine,
 no container,
 no ZFS or pool command that changes anything,
-no
-mount or namespace of its own,
+no mount or namespace of its own,
 no handler,
 no wrapper command that makes a request,
 no test suite,
-and no service
-manager action of any kind.
+and no service manager action of any kind.
 Nothing here was measured on this machine,
-and every measurement it owes sits under
-"Measurements owed".
+and every measurement it owes sits under "Measurements owed".
 
 It edits no code,
 no specification,
 no decision record,
 no handover,
-no sibling design and no other planning
-document.
+no sibling design and no other planning document.
 
 ## The open item, and the answer it carries
 
@@ -141,13 +131,11 @@ The answer itself,
 in the project's words,
 from [proposal][proposal],
 "Project decisions",
-under "Lost last event
-without a waiter",
+under "Lost last event without a waiter",
 lines 1393 to 1395:
 "Triggers only,
 and we control the triggers,
-which makes the con of
-"unavailable until next trigger" moot."
+which makes the con of "unavailable until next trigger" moot."
 The same entry,
 lines 1404 to 1407,
 keeps the gap this design closes:
@@ -178,8 +166,7 @@ and "The project's answers" states them.
 
 ## The project's answers
 
-The project answered all three questions in
-[the decision record][answers],
+The project answered all three questions in [the decision record][answers],
 accepted 2026-11-22 in the question tool and recorded 2026-11-22T19:20:28-05:00,
 and answered a further one on how long a lost request is nudged,
 recorded 2026-11-22T20:49:43-05:00.
@@ -299,11 +286,9 @@ with what each would have done.
 - Running the handler directly from the provider,
   a mount unit of its own for the checkout,
   and no hook.
-  The direct hook is designed as
-  "Why the direct hook cannot work,
+  The direct hook is designed as "Why the direct hook cannot work,
   and what happens if it is written anyway",
-  and the `.mount` shape as
-  "The shape the project did not take",
+  and the `.mount` shape as "The shape the project did not take",
   because the tests they would need and the provisioning they would change are this design's own reasons for
   agreeing with the record's choice.
 - No time bound,
@@ -330,8 +315,7 @@ Each passage is quoted with its path and line,
 and the sentence after it states what it settles here.
 
 The route is accepted with its open items open,
-and the root-installed ZED handler and its lifecycle unit own clone
-mount and unmount,
+and the root-installed ZED handler and its lifecycle unit own clone mount and unmount,
 "not Git or automatic deletion" ([decision][decision],
 "Decision",
 line 32).
@@ -339,8 +323,7 @@ line 32).
 The intent is a clone-local property,
 the receipt a root-owned file,
 readiness a root-owned record,
-and the nudge a
-property a command writes (T4):
+and the nudge a property a command writes (T4):
 "A waiter may change the local
 `org.monochromatic:git-worktree-clone-mount-sweep-nonce` as often as it needs on the verified managed clone it is
 waiting for,
@@ -350,8 +333,7 @@ The nudge uses the same hex format and is not a mount instruction."
 "Requests,
 results and ordering",
 lines 573 to 576).
-The same passage states the limit and the
-shape:
+The same passage states the limit and the shape:
 "The handler cannot limit the nudge to one write:
 the account owns that property and may change it repeatedly,
 and each change may start a sweep that scans every task,
@@ -359,18 +341,15 @@ so bound the work of one sweep instead of counting nudges."
 (lines 575 to 578).
 So a burst of nudges is expected,
 the handler cannot refuse the write,
-and a rule must bound work
-rather than count writes.
+and a rule must bound work rather than count writes.
 
 A handler's refusal is never a success,
 and only work reaches zero:
 "A refusal is never a success:
 a boot unit's `ExecStart` that could not reconcile must fail,
-so a status of zero is
-written only after a mode did its work" (`handler_mode_dispatch.rs`,
+so a status of zero is written only after a mode did its work" (`handler_mode_dispatch.rs`,
 lines 11 to 14),
-with `EXIT_REFUSED` 2 (lines 35
-to 40).
+with `EXIT_REFUSED` 2 (lines 35 to 40).
 So a trigger that passes at nothing,
 held or filtered,
 exits 2 and says why.
@@ -383,28 +362,23 @@ lines 564 to 572;
 [spec][spec],
 "The receipts",
 lines 6131 to 6183).
-So a caller's
-confirmation is its own nonce.
+So a caller's confirmation is its own nonce.
 
 Waits are bounded and monotonic,
 and a deadline is not cancellation:
 "Use a monotonic deadline and bounded waits;
-a
-matching receipt must still be confirmed by the caller's mount view.
-Report a hidden mount separately from a
-timeout."
+a matching receipt must still be confirmed by the caller's mount view.
+Report a hidden mount separately from a timeout."
 ([proposal][proposal],
 "Waiting and refusal",
 lines 782 to 785),
 and "A deadline is not cancellation:
-the
-durable request may act later."
+the durable request may act later."
 (lines 792 to 794).
 
 A ready checkout is a condition of every attach:
 "An attach is admitted only when the record names this boot,
-the
-caller's pool and the caller's checkout,
+the caller's pool and the caller's checkout,
 and both the pool and the checkout are ready;
 `unknown` admits nothing."
 ([spec][spec],
@@ -412,8 +386,7 @@ and both the pool and the checkout are ready;
 lines 6184 to 6228).
 The builder of that record publishes it only from facts
 that passed,
-so a boot whose checkout is not ready has no record for this boot rather than a `not-ready` one (fact
-F16).
+so a boot whose checkout is not ready has no record for this boot rather than a `not-ready` one (fact F16).
 
 A failed prerequisite publishes nothing and authorizes no attachment ([spec][spec],
 lines 6224 to 6228;
@@ -424,18 +397,15 @@ lines 22 to 26).
 
 A held slot is refused rather than queued,
 and the holder reads the intent again after it releases,
-"a sweep that
-finds the slot's claim held refuses ... so a request that arrives during a sweep is not lost"
+"a sweep that finds the slot's claim held refuses ... so a request that arrives during a sweep is not lost"
 ([decision 8][step8],
 "A slot whose claim is held",
 lines 78 to 86;
 [spec][spec],
 "The per-slot claim",
-lines 6229 to
-6271).
+lines 6229 to 6271).
 The accepted text also keeps parallel passes:
-"parallel handlers can sweep at once but cannot take conflicting
-actions on the same mount" ([proposal][proposal],
+"parallel handlers can sweep at once but cannot take conflicting actions on the same mount" ([proposal][proposal],
 lines 561 to 562).
 
 A refusal files no receipt except an unavailable key's ([decision 8][step8],
@@ -465,8 +435,7 @@ The boot unit is `Type=oneshot` with `RemainAfterExit=yes`,
 ([proposal][proposal],
 "Boot and shutdown unit",
 lines 499 to 540).
-Its `Requires=` carries the dependency's other
-face:
+Its `Requires=` carries the dependency's other face:
 "with or without specifying `After=`,
 this unit will be stopped (or restarted) if one of the other units is
 explicitly stopped (or restarted)" (`systemd.unit(5)`,
@@ -475,22 +444,19 @@ lines 681 to 694 at tag `v262`).
 
 The start probe runs as `ExecStartPre=-` of that same boot unit,
 in a private mount namespace of its own,
-and writes
-this boot's probe record before the unit's `ExecStart` reads it
+and writes this boot's probe record before the unit's `ExecStart` reads it
 ([start probe design][probedesign],
 "Who runs it,
 and where",
 lines 1390 to 1401;
 [start probe decision][probdecision],
 "Decision").
-So the probe record exists only after the provider has finished
-starting,
+So the probe record exists only after the provider has finished starting,
 because the boot unit is ordered after the provider.
 
 The sweep reads that record first,
 and a record that is absent,
-names another boot or carries any verdict but
-`passed` refuses the run ([spec][spec],
+names another boot or carries any verdict but `passed` refuses the run ([spec][spec],
 "The sweep,
 and the boot it reconciles",
 lines 6272 to 6300).
@@ -501,8 +467,7 @@ a oneshot with `RemainAfterExit=yes` whose `ExecStart` is
 
 The mount-request deadline is provisional and unsized ([spec][spec],
 "The wrapper's side and its deadline",
-lines
-6388 to 6416),
+lines 6388 to 6416),
 the constant is `PROVISIONAL_MOUNT_REQUEST_DEADLINE` at 30,000 milliseconds with a 50 millisecond poll
 (`mount_request_wait.rs`,
 lines 59 and 68),
@@ -515,12 +480,10 @@ and a fresh request's first read cannot match its own nonce
 (`mount_request_wait.rs`,
 lines 326 to 359).
 So any nudge written by a wait is written after at least one read,
-and a
-nudge written on the first read is a nudge at the start.
+and a nudge written on the first read is a nudge at the start.
 
 No configuration is needed and nobody makes a setting:
-"The project first answered that everything must work by
-default with no configuration",
+"The project first answered that everything must work by default with no configuration",
 and "1:
 no file needed (Recommended)" for a host with no file
 ([decision 8][step8],
@@ -531,8 +494,7 @@ The wrapper never asks for a secret and refuses where it lacks authority ([spec]
 lines 7347 to 7352).
 
 A request to a system unit is answered by the caller session's authorization agent,
-and the command waits while that
-agent asks,
+and the command waits while that agent asks,
 so a printed command is printed and never run by a step,
 and it carries `--no-ask-password` so that no shell of a script waits on the agent
 ([sibling propagation][sibprop],
@@ -542,14 +504,11 @@ That is why this design prints levers and runs none.
 
 Concurrency is lock-free first,
 "one owner per item",
-and an unavoidable lock covers the smallest unit with its reason
-written beside it ([AGENTS.md](../../AGENTS.md),
+and an unavoidable lock covers the smallest unit with its reason written beside it ([AGENTS.md](../../AGENTS.md),
 rule `NLK`).
-A shipped resource limit cites a workload measurement or
-an owner decision beside the value (the same file,
+A shipped resource limit cites a workload measurement or an owner decision beside the value (the same file,
 rule `LQM`).
-The precedent for a small durable record without a lock
-is one file per item,
+The precedent for a small durable record without a lock is one file per item,
 published whole,
 with no listing on a waiting path ([decision store][store],
 whole file).
@@ -560,8 +519,7 @@ Five statements do not hold after this design,
 and none is edited here.
 
 1.  The shipped refusals say `doctor` reports a receipt,
-    a readiness record and a claim "once plan step 10 adds it"
-    (`mount_request_wait.rs`,
+    a readiness record and a claim "once plan step 10 adds it" (`mount_request_wait.rs`,
     line 298;
     `clone_mount_readiness_admission.rs`,
     line 100;
@@ -569,8 +527,7 @@ and none is edited here.
     line 185;
     `per_slot_root_claim.rs`,
     line 151),
-    while the plan builds
-    `doctor` in step 18 ([plan][plan],
+    while the plan builds `doctor` in step 18 ([plan][plan],
     "Step 18",
     lines 2017 to 2120).
 2.  The plan's step 7 and step 22 "Open items" sentences say the coalescing and rate rule stay unwritten
@@ -579,31 +536,26 @@ and none is edited here.
     This document writes them.
 3.  The accepted text says parallel passes may run at once ([proposal][proposal],
     lines 561 to 562).
-    This design's route-wide claim makes
-    event-driven passes exclusive,
+    This design's route-wide claim makes event-driven passes exclusive,
     which narrows that sentence;
     "Choices this design marks for the project's veto",
     V4,
     offers the alternative and the project decides.
 4.  The plan's step 22 says "no existing constant changes" ([plan][plan],
     lines 2340 to 2354),
-    while this design puts
-    code there if the project keeps the bound's number for that step;
-    "Dependencies on other designs and on the plan"
-    names the plan edits owed.
+    while this design puts code there if the project keeps the bound's number for that step;
+    "Dependencies on other designs and on the plan" names the plan edits owed.
 5.  The specification edits this design implies,
     the three cost records,
     the folder of unanswered requests and the timeout sentence,
-    are listed in the
-    same dependencies section,
+    are listed in the same dependencies section,
     because this design edits no specification.
 
 ## ZED's delivery, read at zfs-2.4.4
 
 Every statement here is read from OpenZFS at tag `zfs-2.4.4`,
 cloned in this round's scratch folder,
-and none is
-measured on this host.
+and none is measured on this host.
 
 A user property change reaches ZED as a `history_event`.
 The kernel posts that class from the history record's sync
@@ -612,29 +564,23 @@ lines 296 to 331,
 with the call at line 329),
 and the class string is `history_event` (`include/sys/sysevent/eventdefs.h`,
 line 121).
-A `zfs set` of a user property
-is such a record:
+A `zfs set` of a user property is such a record:
 the step 7 measurement records that "the property and its value are in `history_internal_str` and
-`ZEVENT_HISTORY_CMD` is empty"
-(`package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`,
+`ZEVENT_HISTORY_CMD` is empty" (`package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`,
 "Where",
 lines 64 to 66).
 
 The kernel holds events in one in-memory list,
 512 by default (`module/zfs/fm.c`,
 line 72).
-A new event goes in at the
-head,
+A new event goes in at the head,
 and at the bound the kernel drains the tail,
 which is the oldest (`module/zfs/fm.c`,
 lines 180 to 192).
-A drain
-credits a drop only to a reader that holds a cursor on the drained event (lines 143 to 156);
-a fresh reader starts at
-the tail with no count (lines 316 to 323 and 353 to 359).
+A drain credits a drop only to a reader that holds a cursor on the drained event (lines 143 to 156);
+a fresh reader starts at the tail with no count (lines 316 to 323 and 353 to 359).
 So a drain that happens while ZED holds no cursor,
-which is
-every drain while ZED is stopped or restarting,
+which is every drain while ZED is stopped or restarting,
 is silent:
 no `Missed N events` line is ever written for it.
 
@@ -648,8 +594,7 @@ Nothing re-posts a drained event.
 A post can fail before any event exists:
 an event larger than the report payload bound,
 or an allocation failure,
-is
-counted and dropped (`module/zfs/fm.c`,
+is counted and dropped (`module/zfs/fm.c`,
 lines 224 to 255).
 
 ZED records the last event it wrote state for and seeks to it at start (`cmd/zed/zed.c`,
@@ -658,33 +603,27 @@ lines 264 to 299;
 lines 543 to 665).
 The seek has two outcomes:
 if the saved event is still there,
-ZED services
-what follows it;
+ZED services what follows it;
 if it is not there and a saved id existed,
 or if no state file exists,
-ZED seeks to the start and
-services the whole queued stream from its oldest event (`cmd/zed/zed_event.c`,
+ZED seeks to the start and services the whole queued stream from its oldest event (`cmd/zed/zed_event.c`,
 lines 168 to 221).
-So a ZED start
-replays the queue,
+So a ZED start replays the queue,
 and an event posted while ZED was down is delivered when ZED starts,
 unless the queue drained it.
 The state file is `RUNSTATEDIR "/zed.state"` (`cmd/zed/zed.h`,
 line 27),
-which this host's installed binary embeds as
-`/var/run/zed.state`,
+which this host's installed binary embeds as `/var/run/zed.state`,
 a per-boot path (fact F11).
 
 ZED forks each matching zedlet and,
 for an asynchronous one,
 does not wait for it:
-the state for the event is written
-right after the fork (`cmd/zed/zed_event.c`,
+the state for the event is written right after the fork (`cmd/zed/zed_event.c`,
 lines 1020 to 1030).
 A zedlet whose name puts `-sync-` right after its
 class prefix makes ZED wait for all its children around that fork (`cmd/zed/zed_exec.c`,
-lines 339 to 357 and 422 to
-441).
+lines 339 to 357 and 422 to 441).
 The installed handler's name,
 `history_event-mount_git_worktree_clone_datasets` ([spec][spec],
 lines 262 to 268),
@@ -692,31 +631,25 @@ has no `-sync-`,
 so the handler is asynchronous today.
 
 ZED runs at most 16 zedlet processes at once (`cmd/zed/zed_conf.c`,
-line 51) and blocks before forking while that many
-are alive (`cmd/zed/zed_exec.c`,
+line 51) and blocks before forking while that many are alive (`cmd/zed/zed_exec.c`,
 lines 130 to 140).
 Blocked that way it is not reading the queue,
-so a burst can drain
-events only if ZED holds a cursor,
+so a burst can drain events only if ZED holds a cursor,
 which it does between reads.
 
 A `fork` that fails is logged and the event's other zedlets still run (`cmd/zed/zed_exec.c`,
 lines 149 to 156),
-so one
-zedlet can miss an event while ZED reports success for it.
+so one zedlet can miss an event while ZED reports success for it.
 
 ZED scans its zedlet directory at start and again on `SIGHUP` (`cmd/zed/zed.c`,
 lines 243 and 291 to 293),
-so a zedlet
-installed under a running ZED is not run until that scan.
+so a zedlet installed under a running ZED is not run until that scan.
 
 The host's unit runs `/usr/bin/zed -F` (`/usr/lib/systemd/system/zfs-zed.service`),
-and in the foreground ZED points
-each zedlet's standard input,
+and in the foreground ZED points each zedlet's standard input,
 output and error at `/dev/null` (`cmd/zed/zed_exec.c`,
 lines 161 to 166).
-So a
-ZED-started handler's own lines reach nobody.
+So a ZED-started handler's own lines reach nobody.
 What the journal does hold is ZED's `Invoking` line and its `Finished`
 line with the exit status or signal (`cmd/zed/zed_exec.c`,
 lines 189 and 240 to 261).
@@ -725,44 +658,37 @@ The ways the last event for a clone is lost,
 not an exhaustive list:
 
 1.  The queue drained it because events arrived while ZED held a cursor and did not read fast enough,
-    or because more
-    events arrived than the queue holds while ZED was stopped,
+    or because more events arrived than the queue holds while ZED was stopped,
     which is silent (see above).
 2.  The module unloaded or the machine rebooted,
     which empties the list.
     Nothing on disk is replayed as an event.
 3.  ZED forked the handler and wrote the event's state,
     and the handler then failed or was killed.
-    The event is not
-    delivered again.
+    The event is not delivered again.
     A handler killed by a ZED restart is this case,
     because systemd kills the whole control group of a
     stopped service by default (`KillMode=` defaults to `control-group`,
     `src/core/kill.h`,
     line 8,
-    and
-    `systemd.kill(5)`,
+    and `systemd.kill(5)`,
     lines 99 to 103 at tag `v262`).
 4.  The event reached ZED and the handler ran,
     but the attaching pass refused or was held back,
-    so no receipt answers the
-    request;
+    so no receipt answers the request;
     an `unmount` request whose unmount stops short is not this case,
     because it is answered at once ("The records that bind this design").
 5.  The kernel dropped the post,
     the fork failed,
     or the zedlet was not in ZED's scanned set.
-    Each leaves no event for
-    the clone and each is consistent with the trigger set here,
+    Each leaves no event for the clone and each is consistent with the trigger set here,
     because a pass reads live state.
 
 A sixth case is not a loss:
 a request whose event was never written,
-because the account's `zfs set` failed or its
-outcome is unknown.
+because the account's `zfs set` failed or its outcome is unknown.
 The wrapper inspects an unknown outcome before any retry (`clone_mount_intent_write.rs`,
-lines 68
-to 82),
+lines 68 to 82),
 and this design's triggers do not cover it.
 
 ## The triggers, one by one
@@ -770,14 +696,12 @@ and this design's triggers do not cover it.
 Six entries follow.
 Five are triggers;
 the sixth is a state of the trigger that is easiest to mistake for one.
-Each
-entry names who fires it,
+Each entry names who fires it,
 when,
 as which user,
 what it guarantees,
 which lost event it recovers,
-and where its
-decisions are recorded.
+and where its decisions are recorded.
 T3 is the hook the project's answer chose,
 and T4 is the trigger it chose for a request with nobody waiting
 ([the decision record][answers]).
@@ -786,8 +710,7 @@ and T4 is the trigger it chose for a request with nobody waiting
 
 - Fired by:
   the ZED daemon (`zfs-zed.service`),
-  for each event it reads from the kernel queue whose class matches the
-  installed zedlet,
+  for each event it reads from the kernel queue whose class matches the installed zedlet,
   and at its own start,
   which replays the queue from the saved event or from the oldest.
 - When:
@@ -804,12 +727,10 @@ and T4 is the trigger it chose for a request with nobody waiting
 - Guarantees:
   one delivery attempt per queued event that ZED holds a cursor on,
   at most once after the state write,
-  and
-  a replay of everything still queued at a start.
+  and a replay of everything still queued at a start.
   It guarantees nothing about a drained event,
   a failed fork,
-  or a
-  zedlet installed after the last scan.
+  or a zedlet installed after the last scan.
 - Recovers:
   a request whose event is delivered,
   a request whose event was posted while ZED was down but not drained,
@@ -818,8 +739,7 @@ and T4 is the trigger it chose for a request with nobody waiting
 - Recorded where:
   ZED's `Invoking` and `Finished` lines with the exit status,
   under `zfs-zed.service`.
-  The handler's
-  own line reaches nobody (fact F13),
+  The handler's own line reaches nobody (fact F13),
   which "Choices this design marks for the project's veto",
   V8,
   fixes.
@@ -831,8 +751,7 @@ and T4 is the trigger it chose for a request with nobody waiting
 
 - Fired by:
   `reconcile-git-worktree-clone-mounts.service`,
-  whose `ExecStartPre=-` runs the start probe and whose
-  `ExecStart` runs `boot-reconcile` ([plan][plan],
+  whose `ExecStartPre=-` runs the start probe and whose `ExecStart` runs `boot-reconcile` ([plan][plan],
   "Step 19",
   lines 2121 to 2150;
   [start probe design][probedesign],
@@ -844,16 +763,14 @@ and T4 is the trigger it chose for a request with nobody waiting
   ([proposal][proposal],
   lines 499 to 514).
   It is also re-fired by `start` when the unit is failed or inactive,
-  and by
-  `reload-or-restart` when the sibling's `ExecReload=` exists (T5).
+  and by `reload-or-restart` when the sibling's `ExecReload=` exists (T5).
 - As which user:
   root,
   in the host mount namespace ([proposal][proposal],
   line 513).
 - Guarantees:
   one probe record and one pass per start after the route's prerequisites,
-  and a readiness record published
-  `running` before the pass and `finished` or `failed` after it,
+  and a readiness record published `running` before the pass and `finished` or `failed` after it,
   or nothing at all when a prerequisite refuses
   ([spec][spec],
   lines 6272 to 6387;
@@ -861,8 +778,7 @@ and T4 is the trigger it chose for a request with nobody waiting
 - Recovers:
   every lost event of the previous boot and of this boot so far,
   because the pass reads live intents.
-  It
-  recovers nothing until it runs.
+  It recovers nothing until it runs.
 - Recorded where:
   the unit's journal,
   under `reconcile-git-worktree-clone-mounts.service`.
@@ -918,8 +834,7 @@ and T4 is the trigger it chose for a request with nobody waiting
 - Guarantees:
   one enqueued job for the boot unit,
   and never a failed provider:
-  the hook is prefixed `-` and the
-  command it runs is a job request,
+  the hook is prefixed `-` and the command it runs is a job request,
   not a reconcile (the record lists the costs it accepted with this answer).
 - Recovers:
   a boot whose reconcile refused because the checkout was not ready,
@@ -1017,8 +932,7 @@ and T4 is the trigger it chose for a request with nobody waiting
   `start` alone re-runs a failed or inactive unit and does nothing on an active one (fact F15);
   `restart` always runs the stop pass first and unmounts every clone (fact F17).
   Running the handler binary from a person's shell is not recommended,
-  because that
-  shell's mount namespace is not the host's (fact F18).
+  because that shell's mount namespace is not the host's (fact F18).
 - The account lever:
   the same `zfs set` of a fresh nudge nonce on the clone that T4's command nudge writes,
   which is T1's delivery and therefore ZED-bound:
@@ -1031,8 +945,7 @@ and T4 is the trigger it chose for a request with nobody waiting
   and exactly T1's guarantees for the nudge.
 - Recovers:
   any lost event when ZED is alive (the account lever),
-  and any lost event including a stopped ZED (the root
-  lever).
+  and any lost event including a stopped ZED (the root lever).
 - Recorded where:
   the unit's journal for the root lever,
   and V8's answer for the nudge.
@@ -1044,14 +957,11 @@ and T4 is the trigger it chose for a request with nobody waiting
 A ZED restart is not a separate trigger,
 but a ZED *start* is a delivery:
 it replays the queue (T1),
-so its effect is
-T1's guarantee and not a silence.
+so its effect is T1's guarantee and not a silence.
 A systemd mount noticed after the fact is not a trigger:
-systemd shows a mount made
-outside a unit as a mount unit,
+systemd shows a mount made outside a unit as a mount unit,
 but no unit file ran and no `ExecStartPost=` fires (`systemd.mount(5)`,
-"Mount points
-created at runtime",
+"Mount points created at runtime",
 lines 72 to 78 at tag `v262`).
 A wrapper's read of a receipt is not a trigger:
 the wrapper only waits (fact F20).
@@ -1067,20 +977,15 @@ line 2064).
 
 The built handler reads no event variable,
 so T1 would start a pass for every history event of every pool,
-including
-every sanoid snapshot of the checkout and the home datasets and every `zfs set` by another tool.
-V2 puts the filter's
-options to the project;
-the route this design describes accepts an event whose pool is the parent's pool and whose
-dataset,
+including every sanoid snapshot of the checkout and the home datasets and every `zfs set` by another tool.
+V2 puts the filter's options to the project;
+the route this design describes accepts an event whose pool is the parent's pool and whose dataset,
 with any `@snapshot` suffix removed,
 is the parent or below it,
-and drops every other event with one line and
-no device open.
+and drops every other event with one line and no device open.
 The filter keeps the bound for real requests,
 and its cost is the accidental recovery it gives up:
-a
-pass it drops could have attached a clone whose own event was lost (section "The no-waiter case").
+a pass it drops could have attached a clone whose own event was lost (section "The no-waiter case").
 
 ## The nudge on Git commands
 
@@ -1149,15 +1054,13 @@ and it takes the number one past the highest attempt name present,
 empty or readable.
 A crash can leave the new attempt empty:
 an fsync of another file in the same dataset commits the claim's create,
-link and remove records
-without the claim's own data,
+link and remove records without the claim's own data,
 because ZFS orders a file's data before its name only for a rename
 (`module/zfs/zil.c` line 2561 for the synchronous default and lines 2721 to 2724 for the rename,
 lines 2977 to 3014 with `module/zfs/zfs_vnops.c` line 120 for an fsync moving only the fsynced object's
 asynchronous records,
 and `module/zfs/zfs_log.c` line 685 for the asynchronous write with lines 299,
-413 and 448 setting no
-override for create,
+413 and 448 setting no override for create,
 remove and link).
 The lower attempts are therefore kept until the helper has recorded its synced outcome in the new attempt,
 and the reader skips an empty highest attempt,
@@ -1168,8 +1071,7 @@ is untouched either way.
 The helper's outcome is safe because it renames a synced staging file.
 The helper's rename can also recreate a name another remover took meanwhile (an answered receipt,
 the removal,
-or
-a later attempt):
+or a later attempt):
 the recreate is transient,
 because the next receipt read removes an answered entry,
 the next recorded outcome unlinks it as a lower attempt,
@@ -1231,8 +1133,7 @@ and no measurement is owed for it:
 an entry's fields are bounded (the GUID,
 a 32-digit nonce,
 one timestamp,
-one operation word and a dataset
-name under ZFS's own name limit),
+one operation word and a dataset name under ZFS's own name limit),
 so a page holds any entry this design writes,
 and a longer file is one the reader refuses as corrupt.
 
@@ -1606,8 +1507,7 @@ and when:
 
 No trigger here is a timer,
 and the project's answer keeps it that way:
-"Periodic reconciliation without a waiter is not part of this route"
-([proposal][proposal],
+"Periodic reconciliation without a waiter is not part of this route" ([proposal][proposal],
 lines 537 to 539).
 So how long the no-waiter case lasts is "until one of those occurs":
 with a repository in use,
@@ -1671,8 +1571,7 @@ and the next command it runs in the repository has one too.
 ## The provider's readiness hook
 
 This section answers what the hook is on this machine,
-what has to be installed or decided outside the wrapper for it
-to exist,
+what has to be installed or decided outside the wrapper for it to exist,
 by which command,
 where that is recorded,
 what it runs,
@@ -1683,23 +1582,18 @@ and why a direct hook cannot work.
 `zfs-mount.service` is enabled and active,
 a oneshot with `RemainAfterExit=yes`,
 `Before=local-fs.target`,
-whose
-`ExecStart` is `/usr/bin/zfs mount -a` (fact F3).
+whose `ExecStart` is `/usr/bin/zfs mount -a` (fact F3).
 There is no `.mount` unit for the checkout,
-because the checkout is
-not a dataset:
+because the checkout is not a dataset:
 `/home/user/Monochromatic` resolves to `zpcachyos/ROOT/cos/home`,
 an inherited dataset (fact F6).
 `zfs-load-key.service` is masked and `/etc/default/zfs` sets `ZFS_LOAD_KEY='yes'`,
-while the pool's keystatus is
-`available`;
+while the pool's keystatus is `available`;
 the root datasets are encrypted,
 so keys are available before the boot units run here (fact F31).
-The
-handler is installed nowhere,
+The handler is installed nowhere,
 `zfs-zed.service` is disabled and inactive,
-and none of the `/run` folders exists (fact
-F16).
+and none of the `/run` folders exists (fact F16).
 So today no trigger of this design exists on this machine,
 and nothing here claims one runs.
 
@@ -1709,36 +1603,28 @@ Five things,
 each read from a source or from the project's records.
 
 1.  The probe record does not exist yet.
-    The probe is `ExecStartPre=-` of the boot unit ([start probe
-    design][probedesign],
+    The probe is `ExecStartPre=-` of the boot unit ([start probe design][probedesign],
     lines 1390 to 1401),
     and the boot unit is ordered after the provider
     ([proposal][proposal],
     lines 499 to 505).
-    The provider's `ExecStartPost=` therefore runs before the probe writes
-    anything for this boot,
+    The provider's `ExecStartPost=` therefore runs before the probe writes anything for this boot,
     and `boot-reconcile` refuses a missing record (fact F19) with exit 2 (fact F21).
-    At every
-    boot the direct hook is a refusal,
+    At every boot the direct hook is a refusal,
     not a pass.
 2.  An unprefixed refusal fails the provider:
     "If any of those commands (not prefixed with `-`) fail,
-    the rest are not
-    executed and the unit is considered failed" (`systemd.service(5)`,
+    the rest are not executed and the unit is considered failed" (`systemd.service(5)`,
     `ExecStartPost=`,
-    lines 427 to 437 at tag
-    `v262`).
+    lines 427 to 437 at tag `v262`).
     The boot unit has `Requires=` and `After=` on the provider,
-    so a failed provider means the boot unit "will
-    not be started" (`systemd.unit(5)`,
+    so a failed provider means the boot unit "will not be started" (`systemd.unit(5)`,
     `Requires=`,
     lines 681 to 694).
-    An unprefixed direct hook at boot would fail
-    the host's mount provider and keep the reconcile,
+    An unprefixed direct hook at boot would fail the host's mount provider and keep the reconcile,
     its probe and its readiness from ever starting.
 3.  With the dash prefix the failure is recorded and has no further effect (`systemd.service(5)`,
-    the special
-    executable prefixes),
+    the special executable prefixes),
     so the direct hook is harmless at boot and does nothing there.
 4.  `start` cannot re-fire it:
     the unit is active,
@@ -1746,10 +1632,8 @@ each read from a source or from the project's records.
     (`src/core/unit.c`,
     lines 1955 to 1962 at tag `v262`).
     The verbs that run it again are the provider's `restart`,
-    which restarts
-    the boot unit through `Requires=` and so runs its `ExecStopPost=` `shutdown-unmount` first,
-    unmounting every
-    attached clone before the hook's pass puts them back (fact F17),
+    which restarts the boot unit through `Requires=` and so runs its `ExecStopPost=` `shutdown-unmount` first,
+    unmounting every attached clone before the hook's pass puts them back (fact F17),
     and a stop followed by a start.
     A `reload` of the provider runs nothing,
     because the provider has no `ExecReload=`.
@@ -1759,15 +1643,12 @@ each read from a source or from the project's records.
     (fact F3),
     `ExecStartPost=` counts for ordering (`systemd.service(5)`,
     lines 454 to 465),
-    a oneshot's start timeout
-    is disabled by default (`systemd.service(5)`,
+    a oneshot's start timeout is disabled by default (`systemd.service(5)`,
     `TimeoutStartSec=`,
     lines 682 to 692),
-    and the hook only runs after
-    `zfs mount -a` exits zero,
+    and the hook only runs after `zfs mount -a` exits zero,
     so a boot where that fails for any dataset never reaches it.
-    The delay it adds is a
-    delay to `local-fs.target`,
+    The delay it adds is a delay to `local-fs.target`,
     which measurement M5 measures.
 
 Two smaller consequences:
@@ -1775,8 +1656,7 @@ a direct hook's output is read under `zfs-mount.service`,
 not under the boot unit,
 because
 that is the unit whose start ran it;
-and a boot with the direct hook and the boot unit spends two passes only in the
-sense that the first is a refusal.
+and a boot with the direct hook and the boot unit spends two passes only in the sense that the first is a refusal.
 
 ### The hook, in one form a sibling can cite
 
@@ -1872,8 +1752,7 @@ What it runs is a job request:
 and starts one that is inactive or failed (`systemctl(1)`,
 lines 530 to 537 at tag `v262`;
 fact F15).
-Each of the three unit states needs a
-guest arm (test 12).
+Each of the three unit states needs a guest arm (test 12).
 
 Sharing one mechanism with the sibling:
 the `ExecReload=` line is the one the project's lost-event answer accepts
@@ -1900,8 +1779,7 @@ whose `ExecStart=` is the same `systemctl --no-block --no-ask-password reload-or
 "Which triggers the route adds";
 [sibling propagation][sibprop],
 "The trigger the route adds,
-and what it must show"
-and "The propagation service and its drop-in",
+and what it must show" and "The propagation service and its drop-in",
 read on `main`;
 fact F42).
 The project took it provisionally:
@@ -1920,8 +1798,7 @@ and where each part is recorded:
 - The provider integration the record settles,
   recorded in this design's answer and in the record.
 - The handler binary at `/usr/libexec/monochromatic-git-policy-cli/mount-git-worktree-clone-datasets`,
-  installed by
-  plan step 19 and recorded in `SPEC.md`'s handler paragraph ([spec][spec],
+  installed by plan step 19 and recorded in `SPEC.md`'s handler paragraph ([spec][spec],
   lines 262 to 270).
   The name is the crate's `[[bin]]` (`package/git-policy/cli/Cargo.toml`,
   line 47),
@@ -1930,21 +1807,17 @@ and where each part is recorded:
   also step 19's and recorded there.
 - The checkout dataset `monochromatic-git-checkout`,
   mounted at the checkout path,
-  created by step 19's migration and
-  recorded in the plan's step 19 ([plan][plan],
+  created by step 19's migration and recorded in the plan's step 19 ([plan][plan],
   lines 2121 to 2145).
   Until it exists,
-  this host's provider has nothing
-  to mount for the hook to follow.
+  this host's provider has nothing to mount for the hook to follow.
 - The drop-in and the boot unit's `ExecReload=`,
   the two files "The hook,
   in one form a sibling can cite" gives.
   Both are step 19's interface and are recorded in its runbook;
-  the commands that apply them are step 19's printed
-  setup commands,
+  the commands that apply them are step 19's printed setup commands,
   run on the project's authorisation,
-  because none of this runs on this host and writing under
-  `/etc/systemd` is the project's act ([plan][plan],
+  because none of this runs on this host and writing under `/etc/systemd` is the project's act ([plan][plan],
   lines 2150 to 2162).
 - The unit states the hook must cover,
   active,
@@ -1975,18 +1848,15 @@ and the repair record has taken it provisionally.
 
 A pass derives its work from live state,
 not from a queue (fact F24).
-Two nudges for one clone therefore need no two
-work items;
+Two nudges for one clone therefore need no two work items;
 they need one pass that reads the clone after both writes.
 The merge rule is about how many passes run and
 who runs them.
 A nudge carries no state a pass reads,
-and a pass that runs after a nudge sees what the nudge's writer
-asked for.
+and a pass that runs after a nudge sees what the nudge's writer asked for.
 
 What one waiting caller needs is a pass that reads its clone after its intent write.
-Its own T1 delivery is one
-attempt;
+Its own T1 delivery is one attempt;
 the nudge is a second;
 this device makes either enough when a pass is already running.
 
@@ -1995,8 +1865,7 @@ this device makes either enough when a pass is already running.
 One root-owned folder,
 `/run/git-worktree-clone-mount-sweeps`,
 made by the handler when a fresh boot has none,
-mode
-`0755`,
+mode `0755`,
 beside the receipts and readiness folders this route already publishes (fact F16):
 
 - `run.<generation>`,
@@ -2004,17 +1873,13 @@ beside the receipts and readiness folders this route already publishes (fact F16
   The repository's numbered claim keeps only names of the
   form `<prefix>.<digits>` and ignores every other name in its folder (`single_owner_claim.rs`,
   lines 208 to 234),
-  and
-  the per-slot directory already holds every slot's claim files in one folder,
-  so the other two names sit beside the
-  generations and no subfolder is needed (fact F22).
+  and the per-slot directory already holds every slot's claim files in one folder,
+  so the other two names sit beside the generations and no subfolder is needed (fact F22).
 - `another-pass-is-due`,
-  a root-owned regular file of mode `0644` whose presence means a trigger asked for a pass no
-  pass has covered.
+  a root-owned regular file of mode `0644` whose presence means a trigger asked for a pass no pass has covered.
   Its content is the single line `v1`;
   its modification time is the time it was written,
-  because a
-  handler has no nonce of its own to record and a non-property event carries none.
+  because a handler has no nonce of its own to record and a non-property event carries none.
 - `pass-budget`,
   a root-owned regular file of mode `0644` holding one line of four fields:
   the version word `v1`,
@@ -2036,16 +1901,14 @@ beside the receipts and readiness folders this route already publishes (fact F16
 All three live under `/run`,
 so a boot clears them,
 and "a claim means nothing across a boot" ([spec][spec],
-line
-6264).
+line 6264).
 The shape is V6.
 
 ### Order inside a trigger
 
 The dispatch runs the filter first,
 because the filter opens nothing and can drop an event without the gate;
-then the
-compatibility gate,
+then the compatibility gate,
 which is the dispatch's own rule for any mode that will make a request
 (`handler_mode_dispatch.rs`,
 lines 131 to 146);
@@ -2131,14 +1994,12 @@ does this in order:
     If it is there,
     take the claim once more and do steps 3 to 6 once more,
     without step 7;
-    a mark that survives the second pass is
-    left standing for the next taker,
+    a mark that survives the second pass is left standing for the next taker,
     and the line says so.
 8.  When step 2 found the claim held:
     write `another-pass-is-due`,
     then try the claim once more.
-    If that second try
-    succeeds,
+    If that second try succeeds,
     continue at step 3,
     and step 4 removes the mark the handler wrote.
     If it fails,
@@ -2155,33 +2016,27 @@ It never takes the run claim and never reads or writes `pass-budget`,
 so step 5's charge is skipped,
 and it is never held (V5's first option).
 Its pass may overlap an event-driven pass,
-which the per-slot
-claim makes safe for each clone (fact F24),
+which the per-slot claim makes safe for each clone (fact F24),
 at the cost of one extra pass per readiness transition.
 
 ### What the marks guarantee, and what they do not
 
 The sequence holds in the interleavings traced for two and three handlers:
-a mark written before the
-running pass's release is seen by that pass's look,
-and a mark written after the look finds the claim free for its own
-second attempt.
+a mark written before the running pass's release is seen by that pass's look,
+and a mark written after the look finds the claim free for its own second attempt.
 Two things are weaker than an absolute rule would be:
 
 - A mark written while the second pass runs is left standing for the next taker,
   and that is the cap in step 7,
-  not a
-  bug:
+  not a bug:
   with one nudge per command per gap,
   an event and its nudge can both be marked and left,
-  and the wait's deadline is the only
-  report.
+  and the wait's deadline is the only report.
   L3 states it.
 - A mark written by a rate-refused handler,
   step 3,
   is followed by its release and nothing else;
-  a later taker removes
-  it at step 4,
+  a later taker removes it at step 4,
   or it stands for the next trigger,
   which is the deferral the bound intends.
 
@@ -2190,28 +2045,23 @@ while a pass holds the claim,
 a mark written before its release is seen by
 that pass or by the next taker;
 a mark written after the last look stands for the next trigger.
-No nudge is lost in
-the record;
+No nudge is lost in the record;
 only the pass that would answer it can wait.
 
 ### Why this needs no lock
 
 No process waits on the run claim.
 The claim is the repository's numbered one:
-the kernel lets exactly one process
-create the next generation,
+the kernel lets exactly one process create the next generation,
 a holder is named by process birth,
 and a loser returns at once with the owner's identity
 (fact F22).
 The mark is one `O_EXCL` creation and one `unlink`;
 presence is the whole meaning.
-`pass-budget` is
-replaced by one staging write and one rename (fact F23).
+`pass-budget` is replaced by one staging write and one rename (fact F23).
 The device is lock-free in the repository's sense,
-and its
-unit is one pass of the route's single parent.
-It does narrow the accepted "parallel handlers can sweep at once"
-([proposal][proposal],
+and its unit is one pass of the route's single parent.
+It does narrow the accepted "parallel handlers can sweep at once" ([proposal][proposal],
 lines 561 to 562) for event-driven passes,
 which V4 puts to the project.
 
@@ -2219,17 +2069,13 @@ which V4 puts to the project.
 
 Every interleaving here is safe without it:
 two passes take different slots' claims,
-a clone whose slot is held is
-left to its holder,
+a clone whose slot is held is left to its holder,
 and a clone already attached keeps its receipt (facts F24 and F26).
-The device decides how many
-passes run.
+The device decides how many passes run.
 Therefore an unreadable,
 corrupt or missing record never refuses a pass:
-a taker that cannot take the claim
-passes anyway and prints that the cost device could not be read,
-and one that cannot read `pass-budget` passes and
-prints that the budget was not applied (V7's first option).
+a taker that cannot take the claim passes anyway and prints that the cost device could not be read,
+and one that cannot read `pass-budget` passes and prints that the budget was not applied (V7's first option).
 A pass that could not take the claim writes nothing to `pass-budget`,
 so the record keeps one writer at a time (assumption A10).
 
@@ -2422,8 +2268,7 @@ A five minute window keeps more of that work waiting after the first expensive p
 
 The project's sentence is "We have to assume my machine isn't compromised.
 sudo is passwordless here anyway.",
-read as
-"the account is trusted,
+read as "the account is trusted,
 and root and the account are not a security boundary here" ([decision staging][staging],
 lines 221 to 237).
 Applying it:
@@ -2431,32 +2276,25 @@ Applying it:
 - The rate rule is cost,
   not security:
   it keeps a buggy caller or a stray shell loop from spending root's time,
-  and it
-  does not imagine an attacker.
+  and it does not imagine an attacker.
 - The event filter is cost too,
   and not a boundary.
 - The records' ownership and mode checks are accident protection,
   not a boundary between root and the account.
 - Nothing here stops a trusted account from making root pass as often as the rule allows;
   only the rule does,
-  and its
-  number ships with a measurement.
+  and its number ships with a measurement.
 
 A further boundary this design keeps:
 nothing here asks the system service manager to change or signal anything.
-The
-only acting service-manager commands it names are the printed levers of T5 and the hook's two lines,
-and no step or agent
-runs them on this host.
+The only acting service-manager commands it names are the printed levers of T5 and the hook's two lines,
+and no step or agent runs them on this host.
 Nothing here signals a process:
-the killed-handler case is a guest arm that runs as root inside
-the guest (test 10),
+the killed-handler case is a guest arm that runs as root inside the guest (test 10),
 and the design needs no fact about what an unprivileged signal answers;
-that question belongs to
-the removal's holder designs.
+that question belongs to the removal's holder designs.
 The drop-in takes effect when the manager next reloads its configuration,
-which step 19's
-runbook owns and no agent performs here.
+which step 19's runbook owns and no agent performs here.
 
 ## What doctor reports for a clone whose last event was lost
 
@@ -2467,22 +2305,18 @@ which is the one write its reading makes ([store decision][store],
 "Who removes a killed writer's staging file"),
 and it runs nothing else it prints ([plan][plan],
 "Step 18",
-line
-2064).
+line 2064).
 For each managed clone it reports these readings,
 each with its source,
-and for a clone whose live intent has no
-receipt answering it,
+and for a clone whose live intent has no receipt answering it,
 it says so in one line and prints the levers of T5.
 
 - The clone's dataset name,
   slot and live intent,
   with the nonce and operation,
-  read from the clone's own property and
-  only when the property's source is the clone (fact F17).
+  read from the clone's own property and only when the property's source is the clone (fact F17).
   A user property has no write time an account can read,
-  so
-  the report prints no "written at" for it.
+  so the report prints no "written at" for it.
 - The clone's mount state at its slot,
   present or absent,
   read from the live mount table the way the sweep reads it.
@@ -2493,12 +2327,10 @@ it says so in one line and prints the levers of T5.
   outcome,
   boot,
   failed step and time,
-  and
-  one of three verdicts,
+  and one of three verdicts,
   that it answers the live intent,
   that it answers an earlier request and is stale,
-  or that
-  there is no receipt (fact F25).
+  or that there is no receipt (fact F25).
   The fourth outcome word a stopped-short unmount files,
   with the clone's place and the bind's state,
   is read as any other outcome and its fields are reported with it.
@@ -2511,8 +2343,7 @@ it says so in one line and prints the levers of T5.
   A record
   that names another boot is reported as another boot's;
   an absent record is reported as absent,
-  which is what a
-  refused boot leaves (fact F16);
+  which is what a refused boot leaves (fact F16);
   what the wrapper says when no record exists is step 10's,
   and this design does not show it.
 - The run claim's newest generation,
@@ -2530,8 +2361,7 @@ it says so in one line and prints the levers of T5.
   the budget and the window,
   or,
   before step 22 ships them,
-  the sentence that the rule is not in force because its measurement
-  is owed.
+  the sentence that the rule is not in force because its measurement is owed.
 - Where each of the three cost records exists and where its creating step has not landed:
   step 18 builds these readings before step 19 creates the claim and the mark and before step 22 creates `pass-budget`,
   so the report prints `not built yet` for a record whose step has not run,
@@ -2543,8 +2373,7 @@ it says so in one line and prints the levers of T5.
   and neither makes step 18 depend on it.
 - The handler's last decisions,
   from V8's answer;
-  a ZED-started handler's own lines are not in any journal today (fact
-  F13),
+  a ZED-started handler's own lines are not in any journal today (fact F13),
   so today the report points at ZED's `Finished` lines for exit statuses and at nothing for the handler's lines.
 - The service-manager facts:
   V9 decides whether the report prints the `systemctl` commands or reads their answers.
@@ -2584,8 +2413,7 @@ clone zpcachyos/nosnap/monochromatic-git-worktree-clone-datasets/one
 
 The lines reuse the route's wording for a stale result,
 a claim and a readiness refusal.
-The two `fix` lines are T5's
-levers,
+The two `fix` lines are T5's levers,
 and `doctor` never runs them;
 the account lever works only while ZED is alive.
 The `nudge` line names the wrapper's own trigger,
@@ -2593,8 +2421,7 @@ which runs with the next Git command in this repository
 and needs no person.
 
 A record that cannot be read,
-or
-a check that cannot be proved,
+or a check that cannot be proved,
 is reported as unknown,
 which is the plan's rule ([plan][plan],
 "Step 18",
@@ -2602,8 +2429,7 @@ line 2090).
 
 Whether a lost event is a finding or an error status is V10;
 this design ranks it a finding,
-and the exit-status rule
-V10 quotes is this design's proposal,
+and the exit-status rule V10 quotes is this design's proposal,
 because `SPEC.md`'s Doctor section describes only the hooks listing today
 ([spec][spec],
 `### Doctor`,
@@ -2642,21 +2468,18 @@ the parts land on steps still ahead.
   the lost-event block,
   the printed levers,
   V8's decisions record,
-  V9's service
-  reading,
+  V9's service reading,
   V10's status,
   the three cost records reported as `not built yet` until their steps land,
   the folder of unanswered requests,
   its entries and the known staging names it removes,
   the correction of the four shipped sentences that name step 10 ([plan][plan],
-  lines 2017
-  to 2120).
+  lines 2017 to 2120).
 - Step 19,
   the units and the zedlet:
   the event filter,
   the provider drop-in and `ExecReload=`,
-  enabling
-  `zfs-zed.service`,
+  enabling `zfs-zed.service`,
   the boot unit as the plan describes it,
   and the merge device:
   the run claim,
@@ -2680,19 +2503,16 @@ where the wrapper's first wait and its forwarded path are built,
 and the first gap,
 the cap and the delay land in step 22 because the coordinator's requirement,
 as the record states it,
-needs the
-nudge's measurement before the nudge ships,
+needs the nudge's measurement before the nudge ships,
 and rule `LQM` requires the budget's measurement before it ships (V12).
 
 ## The tests a build must have
 
 Each test names the race or the case it forces and how it forces it without timing luck.
-Tests marked guest run only in
-the throwaway guest;
+Tests marked guest run only in the throwaway guest;
 the repository's guest gate is `CLI_GIT_ZFS_SWEEP_GUEST`
 (`binary_zfs_sweep_guest_tests.rs`,
-lines 1 to 40) and its driver is
-`package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`.
+lines 1 to 40) and its driver is `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`.
 Tests marked host can run here with fixtures,
 the injected gate (`run_behind`) and the claim's existing seam (`take_claim_seamed`,
 fact F22).
@@ -2700,26 +2520,22 @@ fact F22).
 1.  Filter accepts and drops,
     host:
     the default invocation with the event's pool and dataset set for the parent,
-    a
-    clone,
+    a clone,
     a clone's snapshot,
     a dataset outside the parent,
     another pool,
     both absent,
     and no resolvable parent.
-    Each
-    asserts the decision and,
+    Each asserts the decision and,
     for a drop,
     that `/dev/zfs` was never opened and no claim was taken.
 2.  A nudge during a pass,
     guest:
     start a pass on a parent with enough children that it lasts,
-    wait for the run claim's
-    newest generation to appear,
+    wait for the run claim's newest generation to appear,
     write a nudge,
     and assert the mark was removed by the second pass.
-    The forcing is the
-    record's appearance;
+    The forcing is the record's appearance;
     the clone population is the measurement's (M4),
     not a bet,
     and the arm asserts the nudge was written while the claim was held,
@@ -2727,18 +2543,15 @@ fact F22).
 3.  The device's contended paths,
     host:
     the test holds the run claim with its own owner,
-    starts two default
-    invocations,
+    starts two default invocations,
     and asserts both printed the held line,
     both wrote the mark,
     neither read a clone,
-    and both exited
-    2,
+    and both exited 2,
     with the gate injected as compatible;
     it then releases the claim and starts one more invocation,
     which must remove the mark and pass.
-    This forces the
-    contention with the test's own claim (race R3).
+    This forces the contention with the test's own claim (race R3).
 4.  A mark written after the last look,
     host:
     the device's module gains a seam between the release and the look,
@@ -2746,8 +2559,7 @@ fact F22).
     as `take_claim_seamed` is,
     and the test writes the mark there;
     it asserts the second attempt passed,
-    or the next
-    invocation removed the mark on entry.
+    or the next invocation removed the mark on entry.
     No window inside the handler is targeted from outside (race R4).
 5.  The rule holds a pass,
     host with a fixture record and an injected clock:
@@ -2763,8 +2575,7 @@ fact F22).
     the claim folder unreadable,
     `pass-budget` corrupt,
     and the mark a directory.
-    Each
-    must still pass,
+    Each must still pass,
     print which record could not be read,
     and leave the clones' state alone (V7's first option).
 8.  A lost event and its recovery per trigger,
@@ -2791,22 +2602,17 @@ fact F22).
     with ZED stopped,
     write more property changes than the kernel queue holds,
     start ZED,
-    and
-    assert that ZED logged no `Missed` line,
+    and assert that ZED logged no `Missed` line,
     that the first intents have no receipt,
-    and that `zpool events` shows the
-    property change's event id no longer queued.
+    and that `zpool events` shows the property change's event id no longer queued.
     The evidence is the event id,
     not a `Missed` line,
-    because a drain with
-    no reader is silent (fact F12).
+    because a drain with no reader is silent (fact F12).
 10. A handler killed mid-pass,
     guest:
-    the arm runs as root in the guest and kills the handler's process group during a
-    pass,
+    the arm runs as root in the guest and kills the handler's process group during a pass,
     so no unprivileged signal is attempted anywhere;
-    it then fires one trigger and asserts the next taker took
-    the next generation,
+    it then fires one trigger and asserts the next taker took the next generation,
     recognised a standing mount,
     and answered the receipt under the live intent's nonce
     (race R8).
@@ -2814,8 +2620,7 @@ fact F22).
     guest:
     a logging zedlet beside the handler,
     one pass,
-    and an assertion that the pass produced no
-    `history_event`,
+    and an assertion that the pass produced no `history_event`,
     which proves the loop the design forbids cannot start (assumption A5).
 12. The provider hook's unit states,
     guest,
@@ -2837,8 +2642,7 @@ fact F22).
     facts F17 and F15).
 13. The provider's late readiness,
     guest:
-    boot with the checkout's key unloaded so the boot's reconcile refuses and
-    publishes no record,
+    boot with the checkout's key unloaded so the boot's reconcile refuses and publishes no record,
     assert a caller is refused and that no readiness record for this boot exists,
     load the key,
     `systemctl restart zfs-mount.service`,
@@ -2853,8 +2657,7 @@ fact F22).
 14. `doctor`'s lost-event report,
     host over planted records:
     one clone with a matching receipt,
-    one with a stale
-    receipt,
+    one with a stale receipt,
     one with none,
     one whose record belongs to another boot,
     and no record at all,
@@ -2970,8 +2773,7 @@ Tests 2,
 11,
 12,
 13 and 20 need the guest,
-because each needs a
-real pool,
+because each needs a real pool,
 a real ZED,
 real mounts or a real systemd.
 
@@ -2987,19 +2789,16 @@ None ran.
   in the guest,
   stop `zfs-zed.service`,
   write one intent,
-  then fire one
-  trigger per arm (a ZED start,
+  then fire one trigger per arm (a ZED start,
   a nudge with ZED running,
   a `start` of the boot unit after a refused boot left it failed,
   a provider `restart`,
-  and the project's `reload-or-restart` lever on the active unit) and record
-  the time from the trigger to the receipt.
+  and the project's `reload-or-restart` lever on the active unit) and record the time from the trigger to the receipt.
   Each arm starts from the state its command needs,
   as test 8 lists.
   Control:
   the same intent with ZED running and no nudge,
-  which gives the
-  delivery's own latency.
+  which gives the delivery's own latency.
   Decides:
   each trigger's recovery and its delay.
 - M2,
@@ -3011,14 +2810,12 @@ None ran.
   and record
   whether ZED logged `Missed`,
   which intents still have no receipt,
-  and whether `zpool events` still lists the property
-  change's event id.
+  and whether `zpool events` still lists the property change's event id.
   Control:
   the same writes with ZED running,
   where a `Missed` line can appear.
   Decides:
-  that a
-  stopped-ZED drain is silent and that the event id is the evidence.
+  that a stopped-ZED drain is silent and that the event id is the evidence.
 - M3,
   the rule's caller cost and its exception.
   Probe:
@@ -3039,13 +2836,11 @@ None ran.
   the merge device's saving.
   Probe:
   passes started and history events produced per add,
-  with the device on and
-  off,
+  with the device on and off,
   and the pass's wall time at the acceptance population.
   Decides:
   whether the device earns its code,
-  and the
-  counts in "Counts and numbers this design does not ship".
+  and the counts in "Counts and numbers this design does not ship".
 - M5,
   the boot's critical path.
   Probe:
@@ -3054,16 +2849,14 @@ None ran.
   interleaved over repeated boots;
   and,
   for the direct hook the project did not take,
-  the time to the boot
-  unit's exit.
+  the time to the boot unit's exit.
   Decides:
   whether any provider hook is acceptable on the critical path.
 - M6,
   the event filter's saving.
   Probe:
   on the guest's fixture,
-  with the test's own property writes on the checkout and
-  the home datasets at sanoid's cadence,
+  with the test's own property writes on the checkout and the home datasets at sanoid's cadence,
   count handler starts and passes with the filter and with it compiled out.
   Decides:
   whether the filter's cost is worth a number in the specification.
@@ -3189,8 +2982,7 @@ Nothing here is new measurement on this host.
   `zfs-zed.service` is loaded,
   disabled and inactive,
   preset `enabled`;
-  its unit runs `/usr/bin/zed -F` with
-  `Restart=always` (`systemctl --no-ask-password status zfs-zed.service`,
+  its unit runs `/usr/bin/zed -F` with `Restart=always` (`systemctl --no-ask-password status zfs-zed.service`,
   `/usr/lib/systemd/system/zfs-zed.service`).
 - F3.
   `zfs-mount.service` is enabled and active (exited),
@@ -3230,8 +3022,7 @@ Nothing here is new measurement on this host.
   2026-11-22).
 - F8.
   `/etc/zfs/zed.d` holds the distribution's zedlets,
-  including `all-syslog.sh` and
-  `history_event-zfs-list-cacher.sh`,
+  including `all-syslog.sh` and `history_event-zfs-list-cacher.sh`,
   and no handler zedlet (`ls /etc/zfs/zed.d`).
 - F9.
   This host's kernel queue bound is 512 (`cat /sys/module/zfs/parameters/zfs_zevent_len_max`).
@@ -3244,53 +3035,44 @@ Nothing here is new measurement on this host.
 - F11.
   ZED's state file is `RUNSTATEDIR "/zed.state"` (`cmd/zed/zed.h`,
   line 27),
-  and this host's installed binary embeds
-  `/var/run/zed.state` (`strings /usr/bin/zed`),
+  and this host's installed binary embeds `/var/run/zed.state` (`strings /usr/bin/zed`),
   which links to `/run` and so is per boot.
 - F12.
   The kernel's event list holds 512 events by default,
   inserts at the head,
   drains the tail (the oldest),
-  credits a
-  drop only to a reader holding a cursor on the drained event,
+  credits a drop only to a reader holding a cursor on the drained event,
   and starts a fresh reader at the tail with no count
   (`module/zfs/fm.c`,
   lines 72,
   143 to 156,
   180 to 192 and 316 to 359 at `zfs-2.4.4`).
-  So a drain while ZED holds no
-  cursor is silent.
+  So a drain while ZED holds no cursor is silent.
 - F13.
   In the foreground,
   ZED points each zedlet's standard input,
   output and error at `/dev/null`,
-  so a ZED-started
-  handler's own lines reach nobody,
-  and the journal holds only ZED's `Invoking` and `Finished` lines with the exit
-  status (`cmd/zed/zed_exec.c`,
+  so a ZED-started handler's own lines reach nobody,
+  and the journal holds only ZED's `Invoking` and `Finished` lines with the exit status (`cmd/zed/zed_exec.c`,
   lines 161 to 166,
   189 and 240 to 261 at `zfs-2.4.4`).
 - F14.
   An attach is admitted only on a readiness record naming this boot,
   pool and checkout with both facts ready,
-  and
-  `unknown` admits nothing (`clone_mount_readiness_admission.rs`,
+  and `unknown` admits nothing (`clone_mount_readiness_admission.rs`,
   lines 100 to 150;
   [spec][spec],
   lines 6184 to 6228).
 - F15.
   A start job on an active unit returns `-EALREADY` (`src/core/unit.c`,
   lines 1955 to 1962 at `v262`);
-  a oneshot that
-  failed can be started again and re-runs its `ExecStartPre=` and `ExecStart=`;
+  a oneshot that failed can be started again and re-runs its `ExecStartPre=` and `ExecStart=`;
   a reload needs an `ExecReload=` and is admitted only while the unit is active,
-  and is refused otherwise with "Unit cannot be reloaded because it is inactive"
-  (`src/core/unit.c`,
+  and is refused otherwise with "Unit cannot be reloaded because it is inactive" (`src/core/unit.c`,
   lines 2154 to 2156;
   `src/core/service.c`,
   lines 3777 to 3785 at `v262`);
-  and `reload-or-restart`
-  reloads an active unit,
+  and `reload-or-restart` reloads an active unit,
   starts one that is not active,
   and becomes a restart for an active unit that cannot reload
   (`systemctl(1)`,
@@ -3301,14 +3083,12 @@ Nothing here is new measurement on this host.
   lines 7179 to 7197 at `v262`).
 - F16.
   `boot-reconcile` publishes readiness only after `complete()` returns facts that passed `admit()`,
-  and its record
-  carries `sweep_nonce: None`
+  and its record carries `sweep_nonce: None`
   (`boot_reconcile_mode.rs`,
   lines 122 to 181;
   `sweep_preconditions.rs`,
   lines 535 to 551).
-  So a boot whose checkout is
-  not ready has no record for this boot,
+  So a boot whose checkout is not ready has no record for this boot,
   not a `not-ready` one.
 - F17.
   `Requires=` with `After=` means the boot unit "will be stopped (or restarted) if one of the other units is explicitly
@@ -3330,8 +3110,7 @@ Nothing here is new measurement on this host.
 - F18.
   The handler runs in the host mount namespace ([proposal][proposal],
   lines 483 to 484 and 513),
-  and the probe is
-  `ExecStartPre=` of the boot unit,
+  and the probe is `ExecStartPre=` of the boot unit,
   which is the service manager's own child
   ([start probe design][probedesign],
   lines 1390 to 1401).
@@ -3340,20 +3119,17 @@ Nothing here is new measurement on this host.
   The sweep reads the probe record first,
   and a record that is absent,
   unreadable,
-  names another boot or carries any
-  verdict but `passed` refuses the run (`sweep_preconditions.rs`,
+  names another boot or carries any verdict but `passed` refuses the run (`sweep_preconditions.rs`,
   lines 281 to 296;
   [spec][spec],
   lines 6272 to 6300).
 - F20.
   The wrapper waits for a matching receipt for a provisional 30,000 milliseconds,
   polling every 50 milliseconds,
-  and
-  reads before it sleeps,
+  and reads before it sleeps,
   so a fresh request's first read is at its start;
   its timeout text names the request,
-  the last
-  observation,
+  the last observation,
   `doctor` and the journal (`mount_request_wait.rs`,
   lines 59,
   68,
@@ -3363,8 +3139,7 @@ Nothing here is new measurement on this host.
   lines 11 to 14 and 35 to 40).
 - F22.
   The repository's numbered claim keeps only names of the form `<prefix>.<digits>` in its folder,
-  writes its records
-  mode `0600`,
+  writes its records mode `0600`,
   names an owner by process birth,
   never waits,
   and has a seam for tests
@@ -3381,8 +3156,7 @@ Nothing here is new measurement on this host.
   A pass enumerates the parent's immediate children,
   takes each slot's claim,
   re-reads the intent under it,
-  leaves a
-  held slot to its holder,
+  leaves a held slot to its holder,
   and the holder reads the intent again after releasing
   (`sweep_one_clone.rs`,
   lines 1 to 55;
@@ -3395,22 +3169,18 @@ Nothing here is new measurement on this host.
   lines 280 to 300).
 - F26.
   A clone whose mount already stands at its slot keeps its `done` receipt rather than having a refusal overwrite it,
-  and
-  a turn files its answer before reading the intent once more (`sweep_one_clone.rs`,
+  and a turn files its answer before reading the intent once more (`sweep_one_clone.rs`,
   lines 44 to 50 and 440 to 450).
 - F27.
   The shipped readiness refusal already names the trigger set:
   "let the next trigger (a ZED event,
-  the checkout
-  provider's post-key-load hook,
-  or the caller's own sweep nudge) run the sweep"
-  (`clone_mount_readiness_admission.rs`,
+  the checkout provider's post-key-load hook,
+  or the caller's own sweep nudge) run the sweep" (`clone_mount_readiness_admission.rs`,
   line 100).
 - F28.
   `main`'s child bound is 4096,
   with the merged measurement beside it:
-  one sweep over 4,097 children visited the first
-  4,096 in 14,183 milliseconds,
+  one sweep over 4,097 children visited the first 4,096 in 14,183 milliseconds,
   and one handler run over a single clone took 99 milliseconds
   (`sweep_dataset_reader.rs`,
   lines 26 to 58).
@@ -3419,8 +3189,7 @@ Nothing here is new measurement on this host.
   and unreviewed (F34).
 - F29.
   Four shipped refusals say `doctor` reports a receipt,
-  a readiness record and a claim "once plan step 10 adds it"
-  (`mount_request_wait.rs`,
+  a readiness record and a claim "once plan step 10 adds it" (`mount_request_wait.rs`,
   line 298;
   `clone_mount_readiness_admission.rs`,
   line 100;
@@ -3428,8 +3197,7 @@ Nothing here is new measurement on this host.
   line 185;
   `per_slot_root_claim.rs`,
   line 151),
-  and the plan builds
-  `doctor` in step 18 ([plan][plan],
+  and the plan builds `doctor` in step 18 ([plan][plan],
   lines 2017 to 2120).
 - F30.
   The step 7 measurement puts a test zedlet's arrival 10,218 to 10,581 microseconds after the property change and the
@@ -3442,11 +3210,9 @@ Nothing here is new measurement on this host.
 - F32.
   `ExecStartPost=` runs after a oneshot's `ExecStart=` succeeds,
   an unprefixed failure fails the unit,
-  its execution
-  counts for ordering,
+  its execution counts for ordering,
   and a oneshot's start timeout is disabled by default;
-  `OnSuccess=` activates on entering
-  `inactive`;
+  `OnSuccess=` activates on entering `inactive`;
   and a mount unit carries no `Exec` list
   (`systemd.service(5)`,
   lines 427 to 437,
@@ -3468,8 +3234,7 @@ Nothing here is new measurement on this host.
   No acting verb,
   no D-Bus call,
   no `pkexec`,
-  and no signal to any
-  process was issued.
+  and no signal to any process was issued.
 - F34.
   The branch `fix/git-policy-cli-zfs-step-8-recheck-findings-and-sweep-cost` at `d97a683346`
   (2026-11-22T17:32:12-05:00) replaces the cost comment in `sweep_dataset_reader.rs` with cold and steady sweeps per
@@ -3478,12 +3243,10 @@ Nothing here is new measurement on this host.
   22,288 steady) and says the earlier figure counted children the origin check refuses.
   It is unmerged,
   unreviewed,
-  and
-  cited here only as existing.
+  and cited here only as existing.
 - F35.
   The step 7 measurement observed `ZEVENT_POOL`,
-  `ZEVENT_HISTORY_DSNAME` and the property and value in
-  `ZEVENT_HISTORY_INTERNAL_STR` for a `zfs set`
+  `ZEVENT_HISTORY_DSNAME` and the property and value in `ZEVENT_HISTORY_INTERNAL_STR` for a `zfs set`
   (`zfs-mount-receipt-deadline-measurement-2026-11-21.md`,
   "Where",
   lines 60 to 66).
@@ -3544,8 +3307,7 @@ Nothing here is new measurement on this host.
   and its `ExecStart=` is the same job request this design's hook sends
   ([sibling propagation][sibprop],
   "The trigger the route adds,
-  and what it must show"
-  and "The propagation service and its drop-in",
+  and what it must show" and "The propagation service and its drop-in",
   read on `main`).
 - F43.
   The wrapper's intent writer runs the compatibility gate before it opens the device:
@@ -3588,8 +3350,7 @@ Nothing here is new measurement on this host.
 
 - A1.
   The parent the pass sweeps and the parent the filter accepts are the same dataset,
-  because both come from one
-  configuration read with one fallback.
+  because both come from one configuration read with one fallback.
 - A2.
   The handler is started by ZED only as root,
   so the filter's environment cannot be chosen by another account.
@@ -3602,8 +3363,7 @@ Nothing here is new measurement on this host.
   Test 11 checks it.
 - A5.
   A hooked boot's readiness triggers are at most the hook's job request and the boot unit's own start,
-  because each of
-  those units acts once in that boot.
+  because each of those units acts once in that boot.
 - A6.
   The wrapper can write a nudge on a clone it waits for under the agreed `mount,userprop` grant,
   and not on the parent
@@ -3613,16 +3373,13 @@ Nothing here is new measurement on this host.
   A person's `sudo` needs no passphrase on this machine,
   as the project's threat model states;
   if it does,
-  the printed
-  lever asks that person's shell,
+  the printed lever asks that person's shell,
   and the wrapper never does.
 - A8.
   The guest's kernel and OpenZFS behave like the host's for the queue and ZED,
-  because both are `zfs-2.4.4` and the
-  guest's kernel is one the module supports;
+  because both are `zfs-2.4.4` and the guest's kernel is one the module supports;
   the guest's kernel is not this host's `7.3.5-1`,
-  which is why M2 belongs
-  to the guest.
+  which is why M2 belongs to the guest.
 - A9.
   A `systemctl --no-block` job request from a unit's `ExecStartPost=` is sound;
   it is unprobed here ([the decision record][answers],
@@ -3684,53 +3441,44 @@ Nothing here is new measurement on this host.
   A mark written after the last look,
   including one written while the second pass runs,
   stands for the next trigger;
-  the
-  record never loses it,
+  the record never loses it,
   but the wait is not answered sooner.
 - L4.
   The rule bounds passes and not handler invocations:
-  a loop of property writes still costs one fork and one claim
-  attempt per write,
+  a loop of property writes still costs one fork and one claim attempt per write,
   and ZED's 16-process ceiling is what bounds that.
 - L5.
   The event filter gives up the accidental recovery an out-of-scope event would have provided,
-  and the no-waiter case's
-  next trigger can be later because of it.
+  and the no-waiter case's next trigger can be later because of it.
 - L6.
   The provider hook cannot see a checkout mounted outside a unit,
   so that case waits for T2 or T5.
 - L7.
   A direct hook at boot is a refusal,
   not a pass,
-  and a hooked boot spends two readiness actions only in the sense that
-  the first does nothing;
+  and a hooked boot spends two readiness actions only in the sense that the first does nothing;
   the hook spends one action and one unit job.
 - L8.
   A readiness pass can overlap an event-driven pass,
-  so a boot or provider transition can coincide with a second pass
-  over the same clones;
+  so a boot or provider transition can coincide with a second pass over the same clones;
   the per-slot claim keeps it safe,
   at one extra pass.
 - L9.
   A drain while ZED holds no cursor is invisible:
   no `Missed` line exists,
-  and only the unanswered intent and the event
-  ids `zpool events` still lists show it.
+  and only the unanswered intent and the event ids `zpool events` still lists show it.
 - L10.
   `doctor` reads no service manager today,
-  so a disabled ZED is visible only through the commands it prints unless the
-  project reads them;
+  so a disabled ZED is visible only through the commands it prints unless the project reads them;
   V9 offers the alternative.
 - L11.
   This design's records are per boot,
-  so no report can name a loss from a previous boot beyond the live intent and its
-  unanswered state.
+  so no report can name a loss from a previous boot beyond the live intent and its unanswered state.
 - L12.
   Every number here is either the merged measurement F28 names,
   which an unmerged branch is changing,
   or is owed.
-  No
-  number ships by this document.
+  No number ships by this document.
 - L13.
   The account lever works only while ZED is alive,
   and the root lever's `reload-or-restart` needs the `ExecReload=` the project's answer takes:
@@ -3793,8 +3541,7 @@ Nothing here is new measurement on this host.
   so it pays a staging write with its sync,
   a link and an unlink even when nothing goes wrong (V15's first option).
   A command killed after it links the next attempt leaves the attempt counted,
-  its lower attempt in place until the next
-  recorded outcome unlinks it,
+  its lower attempt in place until the next recorded outcome unlinks it,
   and a staging name that `doctor` removes;
   a helper killed before it records its outcome leaves the attempt `claimed`,
   which the next command counts.
@@ -3822,8 +3569,7 @@ Nothing here is new measurement on this host.
 Each entry gives the options,
 a concrete example with an input and the result a person would see,
 pros and cons,
-and a
-ranking with the reason for each adjacent pair.
+and a ranking with the reason for each adjacent pair.
 The first option is what the rest of the document describes.
 V14 was answered by the project and is no longer an entry;
 its rule is the section "How long a lost request keeps being nudged".
@@ -3844,12 +3590,10 @@ so V17 and V18 sit beside the entries they belong with.
   Pro:
   ZED's event loop keeps reading,
   so a pass cannot lengthen the queue's exposure through ZED's own loop,
-  and two
-  triggers become one pass through the mark.
+  and two triggers become one pass through the mark.
   Con:
   up to 16 handlers can be alive at once,
-  and ZED's 16-process ceiling
-  is shared with the distribution's zedlets,
+  and ZED's 16-process ceiling is shared with the distribution's zedlets,
   so a pass can wait for a slot there (fact F10).
 - B,
   `history_event-sync-mount_git_worktree_clone_datasets`:
@@ -3857,23 +3601,19 @@ so V17 and V18 sit beside the entries they belong with.
   Example:
   the same snapshot event;
   ZED waits for the pass to finish before it reads the next event,
-  so a long pass is a
-  long pause in ZED's reading.
+  so a long pass is a long pause in ZED's reading.
   Pro:
   at most one handler at a time,
   so no concurrent passes.
   Con:
-  the pass's duration is added to the time ZED is not
-  reading,
+  the pass's duration is added to the time ZED is not reading,
   which makes a drain more likely under a burst,
   and `wait_for_children` waits for every child,
-  including
-  unrelated notification zedlets.
+  including unrelated notification zedlets.
 - Ranking:
   A > B,
   because the loss this design is about is a drain,
-  and B lengthens ZED's exposure to make cheaper a
-  problem the merge device already solves.
+  and B lengthens ZED's exposure to make cheaper a problem the merge device already solves.
 
 ### V2. The event filter's scope, and what an unresolved parent does
 
@@ -3897,8 +3637,7 @@ so V17 and V18 sit beside the entries they belong with.
   and an unresolved parent costs one gate run.
   The project declined the wider scope for the propagation repair:
   "The project did not choose the wider event filter or a watcher on the kernel's mount events.
-  So the event filter's scope does not gain the checkout's dataset for this purpose"
-  ([repair record][repair],
+  So the event filter's scope does not gain the checkout's dataset for this purpose" ([repair record][repair],
   "Which triggers the route adds").
 - B,
   filter by pool only:
@@ -4103,8 +3842,7 @@ The [commit server decision][retry-server] supersedes the original choice record
   bounded passes and coalescing,
   which is this item's task.
   Con:
-  it narrows the accepted "parallel handlers can
-  sweep at once" ([proposal][proposal],
+  it narrows the accepted "parallel handlers can sweep at once" ([proposal][proposal],
   lines 561 to 562),
   and a long pass makes every other event wait for the next trigger.
 - B,
@@ -4119,41 +3857,35 @@ The [commit server decision][retry-server] supersedes the original choice record
   and no pass waits for another.
   Con:
   no coalescing and no bound:
-  N triggers are N
-  passes,
+  N triggers are N passes,
   which is the cost this item exists to answer.
 - Ranking:
   A > B,
   because the item's task is the coalescing B does not give,
-  and A's narrowing is offered for the
-  project's veto rather than assumed.
+  and A's narrowing is offered for the project's veto rather than assumed.
 
 ### V5. Whether readiness passes are outside the bound
 
 - A,
   adopted:
   `boot-reconcile` from the boot unit or its reload never takes the run claim,
-  never reads or writes
-  `pass-budget`,
+  never reads or writes `pass-budget`,
   and is never held.
   Example:
   a late key load,
   with the budget spent a second earlier:
-  the started unit publishes readiness and attaches
-  the clone.
+  the started unit publishes readiness and attaches the clone.
   Pro:
   a cost rule never decides whether callers are admitted,
   and a boot always publishes readiness.
   Con:
-  two passes
-  can overlap,
+  two passes can overlap,
   and a hooked boot runs one extra action.
 - B,
   readiness passes inside the bound and holdable.
   Example:
   the same late key with the bound spent:
-  readiness stays unpublished and every caller is refused until an
-  admitted trigger runs.
+  readiness stays unpublished and every caller is refused until an admitted trigger runs.
   Pro:
   one number covers all root work.
   Con:
@@ -4175,8 +3907,7 @@ The [commit server decision][retry-server] supersedes the original choice record
   `ls -l` shows the generations,
   the mark and the budget file,
   all root-owned,
-  the two files `0644` so the
-  account's `doctor` can read them.
+  the two files `0644` so the account's `doctor` can read them.
   Pro:
   per boot,
   no migration,
@@ -4194,8 +3925,7 @@ The [commit server decision][retry-server] supersedes the original choice record
   the claim's folder holds only its names.
   Con:
   an extra level the claim's own name filter does not require,
-  because
-  the claim already ignores other names.
+  because the claim already ignores other names.
 - C,
   the mark inside the readiness record and the budget beside the receipts.
   Example:
@@ -4207,8 +3937,7 @@ The [commit server decision][retry-server] supersedes the original choice record
 - Ranking:
   A > B > C,
   because A needs no subfolder for a reason the code does not require,
-  and C changes a format and
-  adds a listing.
+  and C changes a format and adds a listing.
 
 ### V7. A cost record that cannot be read never refuses a pass
 
@@ -4221,14 +3950,12 @@ The [commit server decision][retry-server] supersedes the original choice record
   the handler prints that the budget was not applied,
   passes,
   attaches,
-  and files its
-  receipt.
+  and files its receipt.
   Pro:
   the device cannot become an availability bug,
   and safety stays with the per-slot claim.
   Con:
-  a corrupt record
-  lets passes run unbounded until it is fixed.
+  a corrupt record lets passes run unbounded until it is fixed.
 - B,
   refuse the pass when a cost record is unreadable.
   Example:
@@ -4254,20 +3981,17 @@ A line about a time budget is still an example until the measurement enables it.
 - A,
   adopted:
   the handler writes its own lines to journald as well as to standard error,
-  through the crate's journald
-  writer,
+  through the crate's journald writer,
   so a ZED-started pass's filter,
   held and refusal lines are readable.
   Example:
-  a held event leaves `held: the pass budget is spent for this window` in
-  `journalctl -u zfs-zed.service`,
+  a held event leaves `held: the pass budget is spent for this window` in `journalctl -u zfs-zed.service`,
   beside ZED's `Finished ... exit=2` line.
   Pro:
   the decisions are visible where the trigger is.
   Con:
   a journal write per decision,
-  and the fields must not leak
-  beyond the clone and the record names.
+  and the fields must not leak beyond the clone and the record names.
 - B,
   a root-owned decisions record under `/run` that the handler appends to and `doctor` reads.
   Example:
@@ -4293,8 +4017,7 @@ A line about a time budget is still an example until the measurement enables it.
   A > B > C,
   because A puts the line where the trigger already is,
   B needs a new format for the same fact,
-  and
-  C leaves an operator with an exit status and no reason.
+  and C leaves an operator with an exit status and no reason.
 
 ### V9. Whether `doctor` reads the service manager
 
@@ -4308,8 +4031,7 @@ A line about a time budget is still an example until the measurement enables it.
   no authorization,
   no prompt.
   Con:
-  the report cannot say whether ZED is enabled without the project
-  running the command.
+  the report cannot say whether ZED is enabled without the project running the command.
 - B,
   `doctor` reads the unit properties over the system bus,
   read-only.
@@ -4336,8 +4058,7 @@ A line about a time budget is still an example until the measurement enables it.
   Pro:
   a state that is expected and recoverable does not read as a tool failure.
   Con:
-  a script cannot tell it from a
-  report with no findings by status alone.
+  a script cannot tell it from a report with no findings by status alone.
 - B,
   the error status 2.
   Example:
@@ -4400,8 +4121,7 @@ A line about a time budget is still an example until the measurement enables it.
   adopted:
   the merge device and the mark in step 19,
   with the zedlet and the units;
-  `pass-budget` and the number in
-  step 22.
+  `pass-budget` and the number in step 22.
   Example:
   after step 19 a held event prints `held`;
   after step 22 `doctor` prints the window,
@@ -4410,8 +4130,7 @@ A line about a time budget is still an example until the measurement enables it.
   the coalescing exists as soon as ZED does,
   and the number still waits for its measurement (rule `LQM`).
   Con:
-  the
-  plan's step 19 gains code the plan did not assign it.
+  the plan's step 19 gains code the plan did not assign it.
 - B,
   both in step 22.
   Example:
@@ -4433,8 +4152,7 @@ A line about a time budget is still an example until the measurement enables it.
 - Ranking:
   A > B > C,
   because A gets the coalescing when ZED arrives and keeps the number measured,
-  B leaves the cost
-  unbound until step 22,
+  B leaves the cost unbound until step 22,
   and C ships an unmeasured limit.
 - The nudge on Git commands is not part of this entry:
   the coordinator's requirement,
@@ -4625,8 +4343,7 @@ A line about a time budget is still an example until the measurement enables it.
   The repair record's further answer that a checkout which is shared and slave counts as shared
   touches no statement here,
   because this design only cites the record for the trigger and the filter.
-  The sibling states all of this as accepted in
-  "The project's four answers,
+  The sibling states all of this as accepted in "The project's four answers,
   and what this design does with each",
   and its two pointers to this design are by commit:
   it names this design's tip `95d3b2074e`,
@@ -4644,8 +4361,7 @@ A line about a time budget is still an example until the measurement enables it.
   this design's taker runs those prerequisites first and takes its claim only after them.
   The sibling's service and drop-in are that trigger's files,
   "The trigger the route adds,
-  and what it must show"
-  and "The propagation service and its drop-in" (F42),
+  and what it must show" and "The propagation service and its drop-in" (F42),
   and its `ExecStart=` is the same job request this design's hook sends.
   Its A3 and its dependency bullet read this design's hook as two files asking the boot unit,
   which is what this design states;
@@ -4664,8 +4380,7 @@ A line about a time budget is still an example until the measurement enables it.
   At its current tip `6871053b79` the quoted assumption is no longer carried,
   and the design says it "adds no nudge",
   which is the state this design's entry written with the intent changes.
-  This design
-  writes the intent and,
+  This design writes the intent and,
   under V3,
   one nudge per forwarding command per gap,
   and the project's third answer exempts a pending clone's pass from the budget,
@@ -4685,12 +4400,10 @@ A line about a time budget is still an example until the measurement enables it.
   this design assumes both follow V3 and "The nudge on Git commands" and nothing else.
 - D5.
   The remedy for a registered but unmounted slot after a timeout is step 10's,
-  and this design only reports the state
-  `doctor` shows.
+  and this design only reports the state `doctor` shows.
 - D6.
   The unmount half of an `unmount` intent is step 9's,
-  and this design's triggers recover a lost `unmount` event the same
-  way as a `mount` event;
+  and this design's triggers recover a lost `unmount` event the same way as a `mount` event;
   what the unmount does is that step's.
 - D7.
   The cost branch `fix/git-policy-cli-zfs-step-8-recheck-findings-and-sweep-cost` at `d97a683346` is unmerged and
@@ -4703,11 +4416,9 @@ A line about a time budget is still an example until the measurement enables it.
 - D8.
   The plan edits owed after acceptance:
   the four shipped sentences naming step 10 for `doctor` (F29);
-  the step 7 and step
-  22 "Open items" sentences and the open-item entry's "steps 7 and 22" line;
+  the step 7 and step 22 "Open items" sentences and the open-item entry's "steps 7 and 22" line;
   the "Gaps" list,
-  which gains the cost
-  record family;
+  which gains the cost record family;
   step 19's build list,
   which gains the filter,
   the device and the mark (V12's option A);
@@ -4720,14 +4431,12 @@ A line about a time budget is still an example until the measurement enables it.
   which gains the removal's entry and its removal on settle;
   step 18's,
   which gains the folder's readings and the removal of the known staging names;
-  step 22's
-  "no existing constant changes" line,
+  step 22's "no existing constant changes" line,
   which gains `pass-budget`,
   the rule,
   the record's first gap `G0`,
   its cap `Gmax` and the wait's delay `D`;
-  step 18's
-  "ZED and service wiring" check,
+  step 18's "ZED and service wiring" check,
   which V9 narrows to the printed commands and the plan's text should say so.
   Steps 19 and 22 update the readings they create,
   so step 18 gains no dependency on either;
@@ -4762,8 +4471,7 @@ A line about a time budget is still an example until the measurement enables it.
   and the removal plan record.
   The add binding record ([sibling binding][sibbinding],
   read at `7d041d773b`,
-  unapproved)
-  owns the one claim per slot that A14 rests on:
+  unapproved) owns the one claim per slot that A14 rests on:
   its V9 "The removal takes the same claim as the add" says "Both the add and the removal take this claim"
   and "a removal that runs while an add holds the claim is refused by the claim",
   which is the sentence A14 cites;
@@ -4772,8 +4480,7 @@ A line about a time budget is still an example until the measurement enables it.
   not its claim.
   The add-time lock at `a7902e293b` says nothing about triggers at all;
   its earlier note that the trigger design would "gain one action,
-  not one trigger" if that design's Q1 is A
-  no longer stands at that tip,
+  not one trigger" if that design's Q1 is A no longer stands at that tip,
   and it is the condition to reconcile if the sentence returns.
   The origin cleanup record at `4daa6c66ce` is not only a quotation:
   it says its carrier "is a trigger of its own" (line 2669),
@@ -4793,21 +4500,17 @@ the add route's registration and fill
 the dirty-main restore (step 11's),
 the managed lock (step 13's),
 removal (steps 14 to 17),
-the rest of
-`doctor` (step 18's),
+the rest of `doctor` (step 18's),
 the migration and the units' full bodies (step 19's),
 sanoid (step 20's),
-dependency repair (step
-21's),
+dependency repair (step 21's),
 the numbers (step 22's) and the host-kernel qualification (step 23's).
 It does not design a timer,
-a periodic
-reconciliation,
+a periodic reconciliation,
 a queue of requests,
 or a second checkout.
 It does not design the start probe's record;
-it reads an
-absent one as a refusal,
+it reads an absent one as a refusal,
 which is that design's answer.
 
 ## Sources read
@@ -4821,19 +4524,16 @@ which is that design's answer.
 - `doc/decision/cli-git-zfs-start-probe.md`,
   whole file,
   and `doc/planning/cli-git-zfs-start-probe-design.md`,
-  "Who runs
-  it,
+  "Who runs it,
   and where".
 - `doc/planning/cli-git-zfs-worktree-design-proposal.md`,
   "ZED reconciliation and mount safety",
-  "Boot and shutdown
-  unit",
+  "Boot and shutdown unit",
   "Requests,
   results and ordering",
   "Waiting and refusal",
   "Scoped delegation",
-  "Project decisions" (the
-  lost-last-event entry),
+  "Project decisions" (the lost-last-event entry),
   "Open items the decisions leave",
   "Acceptance tests the build still owes".
 - `doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
@@ -4844,8 +4544,7 @@ which is that design's answer.
   18,
   19,
   22,
-  the open-item list and the
-  gaps list.
+  the open-item list and the gaps list.
 - `doc/decision/cli-git-zfs-step-8-sweep-choices.md`,
   `doc/decision/cli-git-zfs-slot-identity-store-format.md` and
   `doc/decision/cli-git-zfs-staging-under-cache.md` ("The handle record's place"),
@@ -4854,8 +4553,7 @@ which is that design's answer.
   "Management grammar",
   "Doctor",
   "The clone's mount intent,
-  receipts and
-  readiness" and the credential paragraph.
+  receipts and readiness" and the credential paragraph.
 - `package/git-policy/cli/doc/zfs-mount-receipt-deadline-measurement-2026-11-21.md`,
   whole file.
 - `package/git-policy/cli/src/native/` files the facts name,
@@ -4863,8 +4561,7 @@ which is that design's answer.
   `worktree_clone_mount_handler/`,
   `lock/`,
   `binary/`,
-  `invocation/` and
-  `repo_read/`.
+  `invocation/` and `repo_read/`.
 - `package/git-policy/cli/Cargo.toml`,
   the two `[[bin]]` entries and the handler's installed name.
 - Sibling design documents,
@@ -4875,8 +4572,7 @@ which is that design's answer.
   its text equal to `467d05e307` apart from its status block),
   the add binding record at `7d041d773b`,
   then the forced removal,
-  cancelled or
-  interrupted removal,
+  cancelled or interrupted removal,
   add-time lock and dirty-main restore documents.
 - OpenZFS at `zfs-2.4.4`:
   `cmd/zed/zed.c`,
@@ -4950,8 +4646,7 @@ which is that design's answer.
   in one form a sibling can cite").
   The counts list and the build steps now agree:
   step 10 ships the nudge off,
-  step 19 ships the device's two counts as a
-  veto-open adoption,
+  step 19 ships the device's two counts as a veto-open adoption,
   step 22 ships the budget and the delay.
   Q-D became V13 and its threshold is asked after M3.
   A refused prerequisite spends no start and clears no mark (the taker's steps 3 and 4).

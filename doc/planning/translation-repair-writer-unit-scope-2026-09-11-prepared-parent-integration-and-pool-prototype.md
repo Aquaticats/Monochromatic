@@ -36,8 +36,7 @@ its build,
 types,
 zero-warning lint and full unit suite pass;
 `writer-pairing-reader-final-unit-20260911.out` ends at line 9187 with `unit exit 0`.
-Independent review then identified the separate identity preconditions recorded in
-`Pairing identity verification`.
+Independent review then identified the separate identity preconditions recorded in `Pairing identity verification`.
 
 Production also changes the actual writer surface after subdivision.
 `settleTranslateSlice` in `package/module/translation-repair/src/translate-slice.ts` (moved on 2026-10-18 to
@@ -143,10 +142,8 @@ It contains 283 deterministic parent pairs,
 not the raw census's 275.
 The proposed forty-parent pool spans 32 entries,
 with 20591 source and 55002 incumbent characters.
-Its ordered population digest is
-`dd26c62568689c68c2320aaaa96dd43f8f49a138acd0079a010cfa50a95dea71`.
-The private `preparation-pool-prototype.json` and `preparation-pool-reading/` directory
-retain full entry context.
+Its ordered population digest is `dd26c62568689c68c2320aaaa96dd43f8f49a138acd0079a010cfa50a95dea71`.
+The private `preparation-pool-prototype.json` and `preparation-pool-reading/` directory retain full entry context.
 They remain a prototype,
 not approval for paid calls.
 

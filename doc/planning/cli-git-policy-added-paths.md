@@ -14,8 +14,7 @@ This record keeps the names of its time.
 Note 2026-11-09:
 `package/git-policy/repository` was deleted on 2026-10-13 in `642b6d72cb`
 (`refactor(*): delete the TypeScript Git policy wrapper`),
-and the native wrapper owns the dependent-bump policy at
-`package/git-policy/cli/src/native/dependent_version/`.
+and the native wrapper owns the dependent-bump policy at `package/git-policy/cli/src/native/dependent_version/`.
 Every `package/git-policy/repository` path below names the tree as it stood then.
 The `git cli-git trust` and `git cli-git untrust` commands below are retired in the native program,
 which names the retirement and changes nothing when either runs.
@@ -52,8 +51,7 @@ see "Implementation state" for what landed and what remains.
 ## Current engine limits (measured 2026-09-15)
 
 - Policies see only candidates:
-   `LazyPolicyGitFacts` in `package/git-policy/cli/src/api/context-types.ts` exposes
-   `candidates`,
+   `LazyPolicyGitFacts` in `package/git-policy/cli/src/api/context-types.ts` exposes `candidates`,
    `headOid`,
    `landedCommitOid`,
    and `pushUpdates`;
@@ -91,8 +89,7 @@ see "Implementation state" for what landed and what remains.
     `headFiles` over the `HEAD` tree,
     because `git ls-tree` rejects `:(glob)` pathspec magic
     (`fatal: ... pathspec magic not supported by this command: 'glob'`,
-     measured 2026-09-15)
-    and because reading the current index spares policies from merging candidates over `HEAD`.
+     measured 2026-09-15) and because reading the current index spares policies from merging candidates over `HEAD`.
 - A `PolicyPatch` whose `targetId` names a tracked file that is not a candidate asks the engine to add that path.
 - Post-commit and manual-push lifecycles return no tracked files;
    only `pre-forward` commit transactions and direct fix apply added-path patches.
@@ -225,8 +222,7 @@ Landed:
      amend,
      unstaged and staged conflicts,
      `--include` refusal;
-     it fails when the worktree install is removed)
-   and `built-dependent-version-bump-consumer.ts`
+     it fails when the worktree install is removed) and `built-dependent-version-bump-consumer.ts`
     (runtime and bundled dependents bumped,
      test-only importer untouched,
      clean status).
@@ -254,8 +250,7 @@ Remaining:
       and simulates an installed index,
       then asserts recovery leaves an uncommitted dependent alone
       and writes the committed dependent to index and worktree.
-      Ablating either `installAddedWorktreeFiles` call in `commit-transaction-recovery.ts`
-      made the packed fixture fail
+      Ablating either `installAddedWorktreeFiles` call in `commit-transaction-recovery.ts` made the packed fixture fail
       (`commit-created recovery worktree added path: expected bumped, got stale`
        and `index-already-installed recovery worktree added path: expected bumped, got stale`).
 3.   Closed in `a37690a0d`:

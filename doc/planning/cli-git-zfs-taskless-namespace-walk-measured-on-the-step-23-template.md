@@ -61,11 +61,9 @@ and its sha256 is the one the record names:
 Two guests were made from it,
 one after the other,
 and each was destroyed through `mvm` when its work was done:
-`zfs-r10-listns-walk`
-made at 2026-11-27T21:42-05:00,
+`zfs-r10-listns-walk` made at 2026-11-27T21:42-05:00,
 and `zfs-r10-taskless-final` made at 2026-11-28T02:40-05:00,
-each with
-`mvm --backend libvirt create --image cachyos-7.3.5-1-zfs-2.4.4 <name>`,
+each with `mvm --backend libvirt create --image cachyos-7.3.5-1-zfs-2.4.4 <name>`,
 four processors and 7.9 GiB of memory.
 The second was made because the arm's phase changed after the first run,
 and the lines quoted below are the second's.
@@ -230,8 +228,7 @@ so it is context and not a finding.
 
 ## What the build does now
 
-`worktree_clone_forced_removal/holder_endings.rs` names the kind's ending
-`Ending::EnterAndTakeTheCopyOut`,
+`worktree_clone_forced_removal/holder_endings.rs` names the kind's ending `Ending::EnterAndTakeTheCopyOut`,
 with `TASKLESS_SHOWN_BY` beside it saying which run on which kernel showed it,
 and `ends_blockers` answers false for it,
 because such a namespace has no task to signal.
@@ -302,8 +299,7 @@ FORCEDACT phase=arm-finished phases=8 result=every-phase-held
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11028 filtered out; finished in 33.03s
 ```
 
-So on `6.8.0-147-generic` the arm answers the listing `ENOSYS` and refuses with the design's
-`holder-unendable`,
+So on `6.8.0-147-generic` the arm answers the listing `ENOSYS` and refuses with the design's `holder-unendable`,
 while the row it reads still names the ending this build has for a kernel that lists.
 
 That control found a defect in the phase and not in the walk:

@@ -111,8 +111,7 @@ and `.tfvars` file in the `opentofu`,
 `hcl`,
 `hcl-rs`,
 `tofu-ls`,
-and `hcl-lang`
-clones,
+and `hcl-lang` clones,
 plus three local files:
 
 - `corpus/meow-inventory.hcl`,
@@ -167,8 +166,7 @@ Verified (`data/go-validate.jsonl`,
 - `babbel_hcl` 0.2.1 fails on 199 of the 2185 files the reference accepts.
 - `hashicorp-configuration-language-rs` (`SamuelMarks`,
    path dependency,
-   unpublished)
-  fails on 85 of the 2185 and panics on 1.
+   unpublished) fails on 85 of the 2185 and panics on 1.
 - `tree-sitter-hcl` 1.1.0 produces zero `ERROR` nodes on all 2185 accepted files,
   and also produces zero `ERROR` nodes on 5 of the 61 files the reference rejects,
   which is expected of an error-recovering grammar and means it cannot be used alone as a validator.
@@ -225,8 +223,7 @@ Verified (`data/logs/semantics-release.log` against `data/logs/go-oracle-eval.lo
   `hcl-rs` yields `["b", "a"]`,
    the reference yields `["a", "b"]`.
   Verified (`hcl/hclsyntax/spec.md` line 467):
-  the specification requires pairs to be visited
-  "in the order defined by a lexicographic sort of the attribute names".
+  the specification requires pairs to be visited "in the order defined by a lexicographic sort of the attribute names".
   The same divergence appears inside a template `for`:
   `"ba"` against `"ab"`.
 - `5 % 0`:
@@ -284,14 +281,12 @@ a prototype patch in a disposable clone
 (checked arithmetic with a float fallback,
 a divisor-zero error,
 a finite-range guard,
-sorted object iteration)
-makes a new 12-case conformance test pass and leaves the upstream workspace suite green.
+sorted object iteration) makes a new 12-case conformance test pass and leaves the upstream workspace suite green.
 
 Verified (`rg 'span' hcl-rs/crates/hcl-rs/src/` returns no matches):
 `hcl-rs` evaluation errors carry an owned cloned `Expression`
 (`crates/hcl-rs/src/eval/error.rs` line 168,
-`expr: Option<Expression>`)
-and no source span,
+`expr: Option<Expression>`) and no source span,
 so a diagnostic built from them cannot point at a line,
 a column,
 or a file.
@@ -315,8 +310,7 @@ arrays,
 objects,
 calls,
 and unary operators at depth 1000
-(6386 to 8323 microseconds)
-and dies with `signal=Some(6)` at depth 5000 for every shape,
+(6386 to 8323 microseconds) and dies with `signal=Some(6)` at depth 5000 for every shape,
 in both the parse and the evaluate phase.
 
 Verified (`data/logs/go-deep.log`,
@@ -352,8 +346,7 @@ Verified (`data/logs/robust-run.log`):
   The worst case measured is 200000 nested interpolations at 1310981 microseconds,
    still returning.
 - `hashicorp-configuration-language-rs` aborts with `signal=Some(6)`
-  and `fatal runtime error: stack overflow`
-  on nested parentheses,
+  and `fatal runtime error: stack overflow` on nested parentheses,
    arrays,
    objects,
    and unclosed parentheses at depth 20000,
@@ -404,8 +397,7 @@ Verified (`opentofu/internal/command/fmt.go` lines 328 to 366):
 `tofu fmt` is `hclwrite.ParseConfig` followed by three normalizations
 (unwrap a provable single `"${ ... }"` into its expression,
 normalize a `variable` block `type` expression,
-re-set block labels to the idiomatic quoted form)
-and then `f.Bytes()`,
+re-set block labels to the idiomatic quoted form) and then `f.Bytes()`,
 which applies the same token-level formatting.
 So `tofu fmt` equals `hclwrite` formatting plus three Terraform-specific rewrites,
 none of which apply to meow's block set.
@@ -501,8 +493,7 @@ bytes of the stripped static-pie executable):
 
 Verified (`data/sizes.jsonl` first `tower-lsp-server` row,
 status 101):
-the first `tower-lsp-server` build failed with `E0063` for a missing `offset_encoding` field in
-`InitializeResult`;
+the first `tower-lsp-server` build failed with `E0063` for a missing `offset_encoding` field in `InitializeResult`;
 the `tower-lsp-server` 0.23.0 measurement is the successful rebuild using `..InitializeResult::default()`.
 
 ## Question 1: the evaluator
@@ -905,8 +896,7 @@ Adjacent-pair reasons.
 - 1G over 1H:
   both are single-author and unproven,
   but `babbel_hcl` rejects 199 valid files against 85,
-   and has 14 downloads against an unpublished crate that at
-  least builds and formats.
+   and has 14 downloads against an unpublished crate that at least builds and formats.
 - 1H over 1I:
   `babbel_hcl` parses most files;
   `rust-hcl` has 280 `todo!()` bodies and cannot be depended on from crates.io at all.
@@ -1996,8 +1986,7 @@ option 4A.
    the byte pre-scan described in question 1,
    plus the same limit inside meow's evaluator.
 - No error recovery in `hcl-edit`
-  (Verified)
-  limits the language server's behaviour on a file that is mid-edit.
+  (Verified) limits the language server's behaviour on a file that is mid-edit.
   This is the most likely reason a future session would move from option 1C to option 1D.
 - Writing the evaluator means owning HCL semantics,
   and the 12 Verified divergences in `hcl-rs` are exactly the places a second implementation gets it wrong.
@@ -2019,8 +2008,7 @@ option 4A.
    and `hcl-lang`,
   plus one synthetic meow inventory.
   A meow-specific corpus does not exist yet,
-   so formatter and parser conformance is proven against
-  the language,
+   so formatter and parser conformance is proven against the language,
    not against meow's idioms.
 
 ## Tool quirks documented

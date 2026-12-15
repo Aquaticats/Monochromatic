@@ -10,8 +10,7 @@ A fresh reviewer should treat it as a proposal with alternatives,
 probes,
 and owner decisions.
 
-It supersedes specific recommendations in
-[the remediation plan](wall-clock-bound-test-remedies.md),
+It supersedes specific recommendations in [the remediation plan](wall-clock-bound-test-remedies.md),
 [the plan review](wall-clock-bound-test-remedies-review.md),
 and the [investigation handover](../handover/wall-clock-bound-unit-tests.md):
 the deferred interval API,
@@ -19,8 +18,7 @@ the `concurrency: 1` fake-timer guidance,
 and the per-site framing of items 2 and 3.
 The review's factual findings (inventory,
 measurements,
-citation corrections)
-stand and are reused here.
+citation corrections) stand and are reused here.
 
 ## The model behind the symptoms
 
@@ -53,13 +51,10 @@ When the deadline wins:
   verification,
   or flush continues past the verdict;
 - a late rejection can become an unhandled rejection;
-- a top-level await that never settles makes Node exit 13 with no `[FAIL]`
-  diagnostic,
-  which is the incident shape in
-  `doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`.
+- a top-level await that never settles makes Node exit 13 with no `[FAIL]` diagnostic,
+  which is the incident shape in `doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`.
 
-The `withTimeout` cross-domain clear defect ([issue 1771][i1771]) is one
-instance of this ownership gap:
+The `withTimeout` cross-domain clear defect ([issue 1771][i1771]) is one instance of this ownership gap:
 a timer scheduled in one time domain is cleared through another,
 because neither the timer nor the disposer has an owner.
 
@@ -80,8 +75,7 @@ Sinon's fake timers do exactly that,
 which produces the sequencing rule,
 the native-clear hazard,
 and the descriptor deadlock trap.
-The README's recipe is incomplete because the model makes completeness
-impossible:
+The README's recipe is incomplete because the model makes completeness impossible:
 a process-global replacement cannot be per-test.
 
 The inventory is small enough to change and large enough to matter:
@@ -109,8 +103,7 @@ which was the P1b probe deadlock.
 Results carry `{ name }` only.
 Per-attempt and suite durations are computed for log lines,
 not returned,
-so tests that want to prove concurrency must time the suite
-from outside.
+so tests that want to prove concurrency must time the suite from outside.
 That is why the describe test asserts `elapsed < 180`.
 
 ### The runner supervises nothing
@@ -120,8 +113,7 @@ and awaits `once(proc, 'exit')`
 (`mise.toml:592` and `:593`).
 There is no per-file timeout and no process-group kill.
 The 32-process width is intended throughput,
-but a file that hangs
-occupies its worker for the rest of the run.
+but a file that hangs occupies its worker for the rest of the run.
 `mise.toml` also records that per-task timeouts are not implemented
 (`mise.toml:341`).
 
@@ -172,14 +164,12 @@ the change is who owns execution.
   settled,
   disposed) and an owner.
 - **R2 Deterministic time**:
-  code under test can run on a virtual clock
-  without replacing process globals.
+  code under test can run on a virtual clock without replacing process globals.
 - **R3 Cancellation**:
   the scope exposes an `AbortSignal`;
   a deadline aborts it and then awaits cleanup.
 - **R4 Hard deadline**:
-  uncooperative or synchronous work is bounded
-  by the runner,
+  uncooperative or synchronous work is bounded by the runner,
   which kills the file process group.
 - **R5 Observation**:
   results carry execution events
@@ -196,8 +186,7 @@ the change is who owns execution.
 - **R7 Verdict purity**:
   no default-run verdict depends on real elapsed time.
   Real-time supervision is allowed;
-  audited real-time observations are allowed
-  by exception.
+  audited real-time observations are allowed by exception.
 - **R8 Enforcement**:
   a repo-owned check rejects new real-time verdict bounds,
   with a small reviewable allowlist.
@@ -249,8 +238,7 @@ cancellation,
 and cleanup.
 Late work is a scope violation:
 after `dispose`,
-any recorded event or tracked cleanup is reported as a defect
-in the verdict,
+any recorded event or tracked cleanup is reported as a defect in the verdict,
 because it means the test left work running.
 
 ### Clock
@@ -266,8 +254,7 @@ type Clock = {
 ```
 
 `RealClock` wraps host timers.
-`VirtualClock` owns a due-time queue and exposes `advance(ms)` and
-`runUntilIdle({ maxSteps })`.
+`VirtualClock` owns a due-time queue and exposes `advance(ms)` and `runUntilIdle({ maxSteps })`.
 `advance` fires due timers in time order and drains microtasks between them,
 so a timer scheduled by a timer callback is observed deterministically.
 The clock is runtime-neutral:
@@ -277,8 +264,7 @@ which the existing `withHostTimeout` guard already anticipates.
 
 The clock is passed explicitly into code under test.
 It is not installed into `globalThis`,
-and it does not replace `Date` or
-`performance`.
+and it does not replace `Date` or `performance`.
 Tests that assert time use `scope.clock.now` or the journal.
 
 ### Cancellation and deadlines
@@ -320,8 +306,7 @@ but the harness may still use real time to stop uncooperative work.
 - consuming a descriptor after a completed dispatch does not re-run,
   and a second dispatch is an explicit scheduler action.
 
-The scheduler becomes an explicit task loop rather than an array of already
-started promises.
+The scheduler becomes an explicit task loop rather than an array of already started promises.
 `Promise.allSettled` may remain an implementation detail for concurrency,
 but each child is a journaled task with a start and an end event.
 
@@ -393,8 +378,7 @@ The logger gains an optional clock (and signal where it abandons work),
 and its flush deadline uses it.
 
 Other code that reads ambient time is out of scope for virtualization.
-Tests that exercise it stay on the real clock and are covered by R7's
-audited exception.
+Tests that exercise it stay on the real clock and are covered by R7's audited exception.
 
 ### Enforcement
 
@@ -404,8 +388,7 @@ A repo-owned check scans default-run `*.unit.test.ts` files for:
 - comparison-in-argument shapes such as `expect(delta < N,).toBe(true,)`;
 - `performance.now()` or `Date.now()` feeding an upper bound.
 
-Allowed exceptions carry an inline annotation with a reason and are listed in
-an allowlist file the check reads.
+Allowed exceptions carry an inline annotation with a reason and are listed in an allowlist file the check reads.
 The check itself is tested with allowed and rejected fixtures
 (GFP and QPC:
 prove it can fail before trusting it).
@@ -434,8 +417,7 @@ Each stage is independently reviewable and reversible.
 4.  **`module-async-time` seam and logger migration.**
     Add the optional clock and signal;
     move the logger deadline tests to the scope clock;
-    delete the `shouldClearNativeTimers` workaround and the `concurrency: 1`
-    requirement.
+    delete the `shouldClearNativeTimers` workaround and the `concurrency: 1` requirement.
 5.  **Descriptor memoization.**
     Change `.then` to memoize;
     update the self-tests that currently rely on double execution.
@@ -453,8 +435,7 @@ Each stage is independently reviewable and reversible.
     Per-site tests,
     contention batches,
     full suite,
-    and the check's positive
-    control.
+    and the check's positive control.
 
 The old plan's items map onto stages 4 and 6;
 its docs item maps onto stage 7;
@@ -478,8 +459,7 @@ It fixes the observed cases without changing the model that produced them.
 
 ### B. Global timer multiplexer
 
-Replace `globalThis.setTimeout` once with a router that selects a clock from
-the current async context,
+Replace `globalThis.setTimeout` once with a router that selects a clock from the current async context,
 so any code is virtualized.
 Pros:
 transparent to code under test;
@@ -520,8 +500,7 @@ Cons:
 public API churn across published packages,
 and most of that code is not exercised by the unit harness.
 Rejected as disproportionate;
-the `module-async-time` seam covers the timing
-code the unit suite actually exercises.
+the `module-async-time` seam covers the timing code the unit suite actually exercises.
 
 ### E. Scope clock, journal, and supervisor (recommended)
 
@@ -541,8 +520,7 @@ migration work.
 
 Test bodies yield effects (`sleep`,
 `awaitCancellation`,
-`observe`) interpreted
-by the harness.
+`observe`) interpreted by the harness.
 Pros:
 complete control,
 no ambient anything,
@@ -572,8 +550,7 @@ and F is a rewrite.
     same observations as the P2 sinon probe,
     without globals.
 2.  **Describe overlap.**
-    Two timer-held children produce journal intervals with
-    `max(starts) < min(ends)`;
+    Two timer-held children produce journal intervals with `max(starts) < min(ends)`;
     sequential dispatch does not.
 3.  **Supervisor.**
     A fixture that never exits is killed at the budget and reported as a hang;
@@ -614,20 +591,16 @@ and F is a rewrite.
   Keep them additive;
   `module-test` is published but not cleared for release.
 - **Descriptor behavior change.**
-  Tests that relied on re-execution will break
-  by design;
+  Tests that relied on re-execution will break by design;
   find them with the self-tests first.
 - **Browser parity.**
   The scope clock must not assume Node.
 - **Enforcement false positives.**
-  Start with a narrow shape set and an
-  allowlist;
+  Start with a narrow shape set and an allowlist;
   expand only with fixtures.
 - **Real-time supervision.**
-  The attempt timeout and runner budget are
-  real-time mechanisms by necessity;
-  keep them out of verdict logic and label
-  them as supervision in docs.
+  The attempt timeout and runner budget are real-time mechanisms by necessity;
+  keep them out of verdict logic and label them as supervision in docs.
 
 ## Site remediation under this architecture
 
@@ -636,8 +609,7 @@ and F is a rewrite.
   delete the 100 ms timers and the 180 ms bound.
 - **logger deadlines**:
   use the scope clock;
-  assert zero virtual advance and
-  the exact deadline tick;
+  assert zero virtual advance and the exact deadline tick;
   no sinon,
   no `concurrency: 1`,
   no `shouldClearNativeTimers`.
@@ -646,14 +618,12 @@ and F is a rewrite.
   real subprocess,
   no clock.
 - **mvm lingering stream**:
-  make the lingering child print a marker at hold
-  end;
+  make the lingering child print a marker at hold end;
   assert the marker is absent from the captured stdout.
   Real subprocess,
   no clock.
 - **bash-poke cancellation**:
-  assert `outcome.cancelled` plus a signalled
-  outcome (`exitCode` absent or nonzero);
+  assert `outcome.cancelled` plus a signalled outcome (`exitCode` absent or nonzero);
   real subprocess,
   no clock.
 - **wg-quicker complexity**:
@@ -663,8 +633,7 @@ and F is a rewrite.
   (b) keep an audited real-time bound with a positive control,
   (c) move the guard to a separate performance task.
   Probe feasibility of (a) first;
-  it is the only observation of the actual
-  property.
+  it is the only observation of the actual property.
 
 ## Acceptance mapping for issue 1762
 
@@ -673,8 +642,7 @@ Completion means:
 - no surrogate real-elapsed upper bounds in the default run;
 - every surviving real-time observation is audited,
   documented,
-  and has a
-  positive control;
+  and has a positive control;
 - no `*.expensive.*` quarantine;
 - the inventory is complete (seven assertions in six files);
 - the harness check rejects new violations,

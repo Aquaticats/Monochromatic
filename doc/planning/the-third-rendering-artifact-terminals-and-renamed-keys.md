@@ -16,15 +16,13 @@ which lists every file of this record.
 second judging the way the translate lane does.
 Taking that count found something that outranks it.
 
-`consolidate-settle.ts` assigns `terminal: 'slate-kept-standing'` on a single
-condition,
+`consolidate-settle.ts` assigns `terminal: 'slate-kept-standing'` on a single condition,
 `decided.origin !== 'fresh'`.
 That condition is true in two opposite cases.
 It is true when the panel could not agree,
 or rejected every candidate,
 and the slice keeps its standing text because nobody chose anything.
-It is also true when the panel deliberately read the standing text as the best
-rendering on the slate and picked it.
+It is also true when the panel deliberately read the standing text as the best rendering on the slate and picked it.
 One says the judges failed.
 The other says the judges succeeded and the archive won.
 The record calls both the same thing.
@@ -54,8 +52,7 @@ measured rather than assumed:
     but only as free text.
     The decline path logs the judge's own reason and `keeping the incumbent`.
     The enum name is computed one line earlier in `translate-judge.ts`,
-    and it is used only in the `TranslateAbsenceError` thrown when the incumbent
-    is absent,
+    and it is used only in the `TranslateAbsenceError` thrown when the incumbent is absent,
     so on the keep path it is never written anywhere that outlives the run.
 
 So the count `#165` asked for is not available from either durable output.
@@ -83,8 +80,7 @@ It is recorded only so the finished run can be compared against it.
 -   **Record `decision` and `origin` on the artifact's consolidation slice.**
     Durable,
     measurable across every future run without a log,
-    and it separates the two verdicts for every consumer rather than only for
-    this count.
+    and it separates the two verdicts for every consumer rather than only for this count.
     Against it:
     an artifact schema change,
     so `parseSettledArtifactV2` and its refusal tests move with it.
@@ -110,8 +106,7 @@ then the log line.
 The field beats the split because it leaves the terminal vocabulary alone while
 adding the fact that is actually missing,
 and because it carries which decline it was rather than only that there was one.
-The split beats the log line because it puts the distinction in the durable
-record where consumers read it,
+The split beats the log line because it puts the distinction in the durable record where consumers read it,
 while a log file is deleted with the run.
 
 This is not only a measurement gap.
@@ -147,8 +142,7 @@ The capture holds this case live on `Zha_Ke`.
 
 Judges heard a slate and refused it.
 `decision` is `declined-indecision` or `declined-rejection`,
-which `translate-judge.ts:439` assigns when the panel could not agree or rejected
-what it saw.
+which `translate-judge.ts:439` assigns when the panel could not agree or rejected what it saw.
 `Acheron` slice 0 took this path,
 its winner short of the minimum vote weight.
 
@@ -171,16 +165,13 @@ The settlement collapses them one call later.
 `#165` previously ranked an artifact field over a terminal split.
 Reading the surrounding code reverses that.
 
-`consolidate-settle.ts:424` already splits the gate side of the same question
-into three named terminals,
+`consolidate-settle.ts:424` already splits the gate side of the same question into three named terminals,
 `consolidated`,
 `wrap-erased-difference` and `gate-kept-standing`,
-under a comment saying they are kept apart because they answer different
-questions about the roster.
+under a comment saying they are kept apart because they answer different questions about the roster.
 Splitting the slate side the same way is the design this file already states,
 not a new mechanism.
-An artifact field would record the discriminator beside a terminal that still
-reports one state for three.
+An artifact field would record the discriminator beside a terminal that still reports one state for three.
 
 The split is three terminals in place of one,
 distinguished by the `decision` the judge already produced.
@@ -202,8 +193,7 @@ Queued behind the source freeze.
 Five tasks are queued behind the source freeze,
 and three of them change the same artifact contract.
 Landing them one at a time would migrate the schema three times,
-and would write `#166`'s shipped-text reader against a terminal vocabulary
-`#165` is about to change.
+and would write `#166`'s shipped-text reader against a terminal vocabulary `#165` is about to change.
 
 The order,
 decided rather than left to whichever is picked up first.
@@ -260,8 +250,7 @@ return `alignment ${finding.kind} (pair ${String(finding.pairIndex,)}: ${finding
 Moved on 2026-10-18 from `package/module/translation-repair/src/document-preparation.ts`
 to `package/translation-repair/adjudication/src/document-preparation.ts`.
 
-`alignment structure-mismatch (pair 0: ...)` is byte-identical whatever the
-TypeScript field is called.
+`alignment structure-mismatch (pair 0: ...)` is byte-identical whatever the TypeScript field is called.
 The field name never reaches an artifact.
 So the rename is a rename,
 and it is free.
@@ -270,18 +259,15 @@ and it is free.
 
 Two producers write that word over two different numbering spaces.
 
-`chunk-document.ts:385` sets `pairIndex` to `step.sourceIndex` or
-`step.targetIndex` for a refusal,
+`chunk-document.ts:385` sets `pairIndex` to `step.sourceIndex` or `step.targetIndex` for a refusal,
 which is an index on the refused chunk's own side.
 `chunk-document.ts:290` sets it to zero for a whole-document observation.
 Both render as `structure-mismatch (pair N: ...)`.
 
-`document-preparation.ts:300` renders `target-unclaimed (pair N: ...)` from the
-loop at `document-preparation.ts:242`,
+`document-preparation.ts:300` renders `target-unclaimed (pair N: ...)` from the loop at `document-preparation.ts:242`,
 where N is a real pair index.
 
-So a reader meeting `(pair 0: ...)` cannot tell which numbering space the zero
-lives in,
+So a reader meeting `(pair 0: ...)` cannot tell which numbering space the zero lives in,
 and the two families are told apart only by the kind word beside it.
 Changing that word is what the settled artifacts would notice.
 
@@ -295,8 +281,7 @@ The heads are `structure-mismatch (pair 0` five times,
 `target-unclaimed (pair 0`.
 
 A first probe reported 0 of 164 for the version 1 side,
-because it looked for a key whose name mentions alignment and these are prose
-strings inside a findings array.
+because it looked for a key whose name mentions alignment and these are prose strings inside a findings array.
 No key in any of the 56 mentions alignment at all.
 
 ### What this changes
@@ -308,8 +293,7 @@ caught only when a reader takes the wrong one.
 The field rename is free and needs no migration.
 The rendered word is the part that costs comparability,
 and it is worth paying,
-because a refusal reporting a side index as a pair index is the reading that
-sends someone to the wrong section.
+because a refusal reporting a side index as a pair index is the reading that sends someone to the wrong section.
 
 Queued behind the source freeze.
 
@@ -369,26 +353,22 @@ while the reader carries the retired one as well.
 
 ### What the split confirmed on the first run
 
-The test named `KEEPS THE STANDING TEXT WHEN EVERY JUDGE DECLINES`
-has always described a declining panel,
+The test named `KEEPS THE STANDING TEXT WHEN EVERY JUDGE DECLINES` has always described a declining panel,
 and had always asserted the name a panel ENDORSING the archive would carry.
 Under the split it settles as `slate-declined-standing`.
 
 That is the defect the task predicted,
 found in the repository's own test suite rather than in a run,
-and it is the clearest evidence that one name for three states
-was being read as the wrong one of the three.
+and it is the clearest evidence that one name for three states was being read as the wrong one of the three.
 
 ### The decision read survives, against the plan to retire it
 
-Splitting the terminal was expected to make
-`consolidationWorthResuming` a pure terminal read.
+Splitting the terminal was expected to make `consolidationWorthResuming` a pure terminal read.
 It does not,
 and the reason is worth recording so a later session does not retry it.
 
 `slate-declined-standing` covers both the two declines a second panel might
-change and the settled `no-candidate-backed` recorded after that second panel
-has already run.
+change and the settled `no-candidate-backed` recorded after that second panel has already run.
 Those get opposite answers,
 so the terminal alone cannot decide them.
 The other four terminals now decide by name,
@@ -402,8 +382,7 @@ because it changes the same type
 and doing it separately would rewrite that type and its reader twice.
 
 `ConsolidationSettlement` carried no findings field,
-so the produce half's findings reached a reader only where a judged round or a
-gate round happened to run.
+so the produce half's findings reached a reader only where a judged round or a gate round happened to run.
 The two terminals that end before either,
 `no-standing-text` and `incumbent-only`,
 dropped them on EVERY run rather than only on a resume.
@@ -449,8 +428,7 @@ beside a `target-unclaimed (pair N: ...)` carrying a real pair index.
 The field is now `attachedTo`,
 a union over the three numbering spaces,
 so the whole-document case has no index at all rather than a borrowed zero.
-A refusal now reads
-`alignment structure-mismatch (source section 1: ...)`,
+A refusal now reads `alignment structure-mismatch (source section 1: ...)`,
 measured on live output before and after:
 the same fixture rendered `(pair 1: ...)` under the previous code,
 where the 1 was a source-side index.
@@ -463,8 +441,7 @@ because the template interpolates the value and writes the word itself.
 
 ### The comparison row's verdict is now a lane relation
 
-`comparison[].verdict` and `laneSelection.slices[].verdict`
-sat at sibling paths of one artifact under one bare key.
+`comparison[].verdict` and `laneSelection.slices[].verdict` sat at sibling paths of one artifact under one bare key.
 The first says WHICH LANES CHANGED a slice and names no winner.
 The second says WHO WON,
 which is the question about shipping.
@@ -482,8 +459,7 @@ because it is the one a reader asking about shipping wants.
 
 ### The reader takes either spelling, and that was verified on the archive
 
-Refusing the retired key would have made every settled artifact unreadable
-to buy a name,
+Refusing the retired key would have made every settled artifact unreadable to buy a name,
 so the reader accepts either,
 and refuses a row carrying both rather than resolving it.
 
@@ -495,8 +471,7 @@ all 47 carrying a comparison,
 and all 271 spelled under the retired key.
 Zero rows were refused.
 
-The relations read back as
-138 `both-differ`,
+The relations read back as 138 `both-differ`,
 56 `translate-only`,
 36 `repair-only`,
 36 `archive-stands`
@@ -507,12 +482,10 @@ and this distribution is not that.
 
 ### What this batch did not touch
 
-A third field spelled `verdict` sits at
-`comparison[].decisionComparison.verdict`,
+A third field spelled `verdict` sits at `comparison[].decisionComparison.verdict`,
 holding `same` or `different`.
 It is nested rather than a sibling,
-so a reader reaches it through a name that already says which question it
-answers,
+so a reader reaches it through a name that already says which question it answers,
 and it was left alone deliberately rather than missed.
 
 ## The archive read was one level below the boundary it claimed
@@ -520,33 +493,26 @@ and it was left alone deliberately rather than missed.
 The rename check read `parseComparisonRowV2` per row.
 That covers the comparison half and nothing else.
 The terminal half of the same batch had only its declaration:
-`slate-kept-standing` sat in the reader's allowed names with a comment saying
-the archive stays readable,
+`slate-kept-standing` sat in the reader's allowed names with a comment saying the archive stays readable,
 and no test anywhere carried the string,
 because the split had moved every fixture onto the three new names.
 
 `parseSettledArtifactV2` is the real boundary.
-It runs `assertRecordedComparisonMatches` over the whole artifact and reads the
-consolidation beside it,
+It runs `assertRecordedComparisonMatches` over the whole artifact and reads the consolidation beside it,
 so it is the only entry point that exercises a retired terminal at all.
-Reading all of it through that function reports
-47 version 2 artifacts,
+Reading all of it through that function reports 47 version 2 artifacts,
 271 comparison rows,
 271 of them under the retired relation spelling,
-11 consolidation rows under the retired terminal across 9 artifact files
-spanning 4 entries,
+11 consolidation rows under the retired terminal across 9 artifact files spanning 4 entries,
 and zero refusals.
 
-The 11 rows and the 4 entries reconcile with the census this batch recorded
-earlier.
+The 11 rows and the 4 entries reconcile with the census this batch recorded earlier.
 The distinct-slice count is smaller than 11,
-because `vub-run1-20260821` keeps a second copy of its artifacts and one entry
-appears only in that copy.
+because `vub-run1-20260821` keeps a second copy of its artifacts and one entry appears only in that copy.
 
 ### The probe reproduced the defect it was checking
 
-The first run of that read reported zero legacy terminal rows while `rg` found
-the string in four files.
+The first run of that read reported zero legacy terminal rows while `rg` found the string in four files.
 The probe asked for `artifact.consolidate.slices`.
 The artifact writes `artifact.consolidation.slices`.
 A wrong key on a JSON object returns `undefined`,
@@ -556,5 +522,4 @@ and the count comes back zero with nothing raised anywhere.
 That is the same failure this batch renamed two fields to prevent,
 committed in the instrument built to measure it,
 and it was caught only because a second measurement disagreed.
-A count that reads as an answer is worth nothing without something independent
-saying the same number.
+A count that reads as an answer is worth nothing without something independent saying the same number.

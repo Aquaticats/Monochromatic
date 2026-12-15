@@ -122,8 +122,7 @@ each with the file and lines where the repository records them:
   "Principle 2:
   every name of a dirent must be understandable to a monkey.
   If jargon is unavoidable,
-  the file's top doc
-  must explain everything,
+  the file's top doc must explain everything,
   in a way that would make any monkey understand."
   and "Principle 3:
   Who depends on who must be immediately visible from looking at the file structure."
@@ -143,8 +142,7 @@ each with the file and lines where the repository records them:
 - No unbounded waits,
   `package/git-policy/cli/SPEC.md`,
   lines 2274 to 2275:
-  "nothing should ever wait forever or
-  indefinitely".
+  "nothing should ever wait forever or indefinitely".
 - Runtime and crates,
   `doc/planning/cli-git-source-layout-target-tree.md`,
   lines 196 to 233:
@@ -166,9 +164,7 @@ each with the file and lines where the repository records them:
   same file,
   lines 145 to 169:
   "Shelf + summaries (Recommended)",
-  "Four libraries (Recommended)" and
-  "tracing (Recommended)"
-  (libraries emit through the `tracing` crate;
+  "Four libraries (Recommended)" and "tracing (Recommended)" (libraries emit through the `tracing` crate;
   the program installs the output).
 - JavaScript identity is not a requirement,
   same file,
@@ -281,8 +277,7 @@ These facts in it decide the order of work:
   so the benchmark and the end-to-end suite share the code that starts the commit service.
 - Some modules are also imported by TypeScript in another package.
   `package/git-policy/cli.fuzz/bin` (10 files,
-  2,058 lines) imports
-  `bin/native-verification-process.ts`,
+  2,058 lines) imports `bin/native-verification-process.ts`,
   `bin/native-wrapper-snapshot.ts`,
   `bin/container-limits.ts`
   and `bin/native-nextest-snapshot.ts`.
@@ -292,9 +287,7 @@ These facts in it decide the order of work:
 Further facts matter for the port itself:
 
 - The planted-control tables (`bin/native-planted-controls-commit.ts`,
-  `-entry.ts` and `-landing.ts`)
-  name 48 guard removals
-  by Rust source path and exact text.
+  `-entry.ts` and `-landing.ts`) name 48 guard removals by Rust source path and exact text.
   The wrapper's layout move (issue 6261) renames those paths,
   and `doc/planning/cli-git-source-layout-target-tree.md` says the tooling is updated in the same commit as each move
   (lines 4540 to 4560).
@@ -1959,8 +1952,7 @@ This group holds 29 files,
     `observation-attempt-fixture.ts`.
 - `e2e/hook-program-fixture.ts` (305 lines)
   - What:
-    the text of the Node programs registered as hooks and installed as editors (they hold and release on
-    marker files).
+    the text of the Node programs registered as hooks and installed as editors (they hold and release on marker files).
   - Run by:
     runs inside the end-to-end container.
   - Depends on:
@@ -2499,8 +2491,7 @@ This group holds 24 files,
     `scenario-service-kill-fixture.ts`.
 - `e2e/service-kill-lease.unit.test.ts` (110 lines)
   - What:
-    tests that the claim-recovery wait equals the lease the service gives a claim and fits the scenario
-    timeout.
+    tests that the claim-recovery wait equals the lease the service gives a claim and fits the scenario timeout.
   - Run by:
     mise task `test:unit`.
   - Depends on:
@@ -2838,8 +2829,7 @@ so each changes in the step that deletes its target.
   `git-policy-native-e2e`,
   `git-policy-test-git-image`;
   an `rg` over `.github`,
-  the root `mise.toml` and every package's `mise.toml` and `package.json`
-  finds no user of them),
+  the root `mise.toml` and every package's `mise.toml` and `package.json` finds no user of them),
   `tsconfig.json`,
   and the importer entry `package/git-policy/cli:` in `pnpm-lock.yaml` (line 2402).
 - Documents that name the files:
@@ -2926,8 +2916,7 @@ Nothing in the 145 files has to stay JavaScript.
   (`toml-edit-fuzz.yml`,
   `env-local-json.yml`,
   `advisory-core.yml`,
-  `logger-fuzz.yml`)
-  or for a published package (`npm-publish.yml`,
+  `logger-fuzz.yml`) or for a published package (`npm-publish.yml`,
   whose package is an input;
   this package is `"private": true` and is never published to npm).
   So the case "a step the Actions runner must run as JavaScript" does not occur here.
@@ -3116,8 +3105,7 @@ and `MKY` still asks that a name say what its contents do.
   its host runner,
   the trace miner and the hook and editor programs.
   Its `Cargo.toml` lists `cli.container-tests` (images,
-  snapshots and the command runner)
-  and the wrapper library for the names it shares (command word,
+  snapshots and the command runner) and the wrapper library for the names it shares (command word,
   service words,
   service socket naming,
   claim lease).
@@ -3191,8 +3179,7 @@ then `cli.bench`,
   or the wrapper library's captured-run helper if its public items suffice
   (`pub mod process` is declared in `src/native/lib.rs`,
   line 267,
-  and `captured_child_run_to_its_end` is a `pub mod`
-  there;
+  and `captured_child_run_to_its_end` is a `pub mod` there;
   whether the helper meets the cleanup contract was not checked for this proposal).
 
 ### Image and gate runners
@@ -3211,8 +3198,7 @@ then `cli.bench`,
   the settings-file name,
   the pinned `cargo-nextest` download that only the fuzz sidecar uses today),
   `writing_the_test_containerfile/`
-  (the Containerfile text and its layered build)
-  and `recording_that_a_gate_passed/`.
+  (the Containerfile text and its layered build) and `recording_that_a_gate_passed/`.
 - Tests:
   the four test files become `_tests.rs`.
   The Containerfile text is pure,
@@ -3267,8 +3253,7 @@ then `cli.bench`,
   and the first campaign after the port reruns the controls (about 24 minutes).
   The Rust reader still parses the old records and says why it rejects them.
 - Dependency:
-  everything here waits for the owner's answer to "The shared mutation engine"
-  and for the wrapper's layout move,
+  everything here waits for the owner's answer to "The shared mutation engine" and for the wrapper's layout move,
   because the tables name wrapper source paths.
 
 ### Latency benchmark
@@ -3309,8 +3294,7 @@ then `cli.bench`,
   `image` and `run`
   (tasks `test:e2e:concurrent:image`,
   `test:e2e:concurrent:native:image`,
-  `test:e2e:concurrent:native`)
-  and `mine-commit-shapes` (task `e2e:concurrent:trace`,
+  `test:e2e:concurrent:native`) and `mine-commit-shapes` (task `e2e:concurrent:trace`,
   whose inline TypeScript in `mise.toml` becomes a plain `cargo run`).
 - Image change:
   the image stage that compiles the release wrapper in the gate's base image also compiles the suite's programs,
@@ -3416,8 +3400,7 @@ not the groups:
 a TypeScript file can go only when nothing that remains imports it,
 tests included.
 `${HOME}/temp/agent/ts-to-rust/simulate-v2.ts` (kept in scratch,
-not committed) simulates the deletions step by step
-over the 145 files.
+not committed) simulates the deletions step by step over the 145 files.
 It treats a remaining entry or a remaining test as a root,
 deletes a test at the earliest step at which one of the files it imports is deleted
 (so its Rust twin must exist by that step),
@@ -3681,8 +3664,7 @@ smallest and most independent first:
   the Containerfile text is generated by both from the same snapshot and compared line by line;
   both gates run on the same checkout (two real runs of about half an hour cold each,
   at the gate's 2 CPUs and 2 GiB,
-  in their own units)
-  and list the same tests and the same Clippy result
+  in their own units) and list the same tests and the same Clippy result
   (the nextest test names are the oracle,
   and the run counts only when the expected names appear,
   rule `TRV`);
@@ -3805,15 +3787,12 @@ smallest and most independent first:
   passes against the wrapper's sources.
   The readers are tested in both directions on every record kind with the compatibility stated in the design.
   Then one planted-controls run through each program on the same gate image
-  (about 24 minutes each)
-  must report the same noticed controls,
+  (about 24 minutes each) must report the same noticed controls,
   and a blinded control (its test kept but its assertion disabled in a disposable copy,
-  then its guard removed)
-  must be reported unnoticed by both.
+  then its guard removed) must be reported unnoticed by both.
   Last,
   one scoped mutation campaign over one small source file through each program
-  (`native:mutation:scoped -- --file <glob>`)
-  must list the same mutants and give the same caught and missed counts,
+  (`native:mutation:scoped -- --file <glob>`) must list the same mutants and give the same caught and missed counts,
   or the difference is recorded and explained.
 
 ### The fuzz sidecar's own TypeScript
@@ -3828,15 +3807,13 @@ smallest and most independent first:
   (outside the 145 files).
 - Proof:
   the sidecar's `build`,
-  `smoke` and `test:planted` tasks give the same results through both implementations
-  on the same image,
+  `smoke` and `test:planted` tasks give the same results through both implementations on the same image,
   and its planted controls fail on their planted defects through both.
 
 ### The four modules the fuzz sidecar imports
 
 - Waits for:
-  the answer to "The fuzz sidecar's TypeScript"
-  (option B copies the modules into the sidecar first;
+  the answer to "The fuzz sidecar's TypeScript" (option B copies the modules into the sidecar first;
   option C leaves this step undone).
 - Deletes:
   `bin/native-verification-process.ts`,
@@ -3885,8 +3862,7 @@ and the name and place of any crate the plan adds.
 
 ### The shared mutation engine
 
-The mutation and planted-controls files import 34 symbols of
-`@monochromatic-dev/mutation-test-cli-cargo-mutants`,
+The mutation and planted-controls files import 34 symbols of `@monochromatic-dev/mutation-test-cli-cargo-mutants`,
 a TypeScript package of 111 files and 25,875 lines with five consumers besides this one.
 The 34 fall into groups:
 limit parsing (`diskWeightArguments`,
@@ -4240,8 +4216,7 @@ and C > B because C keeps one copy while B creates two to port.
 ### Fuzzing the ported readers
 
 The quoted completion requirement (`doc/decision/cli-git-rust-rewrite.md`,
-lines 24 to 26)
-was written for the wrapper's rewrite.
+lines 24 to 26) was written for the wrapper's rewrite.
 Whether it reaches verification tooling is not recorded.
 The port creates readers of persistent formats (gate and controls records,
 the commit-shape trace,
@@ -4365,8 +4340,7 @@ and the layout plan says the tooling is updated in the same commit as each move.
 The mutation step comes late for this reason;
 porting it before the move would write each table twice.
 The check that a moved line still exists (`bin/native-planted-controls-proof.ts`,
-today)
-must be kept and must fail on a path that no longer exists.
+today) must be kept and must fail on a path that no longer exists.
 
 ### A rule says scripts are TypeScript
 

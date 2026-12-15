@@ -53,8 +53,7 @@ The migration-specific acceptance gate is complete.
   Commit `d2240c4c5` adds a deterministic pause at the stage-to-publish boundary,
   where contenders observe no owner before publication and a live complete owner afterward.
   Commits `965d4cf32` and `b8a649536` use one-shot release operations
-  and prevent a vanished predecessor observation from
-  deleting its successor.
+  and prevent a vanished predecessor observation from deleting its successor.
   Commit `4e28505f8` releases 8 writers together against one manifest lock.
   Commit `920bc0439` starts a real competing `acquireManifestLock()` while owner metadata remains privately staged,
   proves that acquisition stays pending,
@@ -321,8 +320,7 @@ and skips non-enforced
 - commit `dbb5616ee` moves `ForeignBorrowed` into shared plugin configuration for package-wide foreign-boundary use;
 - commits `1c662eb1a` and `6a21274b0` migrate TSDoc and stylistic plugin foreign inputs and verified context effects;
 - commits `f3c61a669` and `807cdcb2c` preserve current callable identities across direct-summary cache hits
-and always index
-  configured active source despite stale external-library metadata;
+and always index configured active source despite stale external-library metadata;
 - a repeat one-worker workspace sweep reports zero semantic bridge failures across 1,315 replacement-rule diagnostics;
 - commit `37e48c19b` removes caller-owned coercion hooks from `module-or-throw` failure formatting;
 - unknown-call diagnostics now distinguish method receivers from other call inputs,
@@ -357,8 +355,7 @@ and always index
   and audits `StdoutWriter.write` as receiver mutation;
 - after the user rejected an absent `message` mutation contract as unsupported,
   commit `c6e026a82` moves MCP response serialization to ownership-known call sites
-  and passes primitive text through the
-  generic writer;
+  and passes primitive text through the generic writer;
 - after the user required a dedicated package seam,
   commit `092963df8` moves semantic rule source,
   focused tests,
@@ -450,8 +447,7 @@ and always index
   filesystem,
   and retained callback ingress uses exact `ForeignBorrowed` boundaries;
 - observational inputs now use explicit readonly data structures or `ReadonlyDeep` only
-when the complete reachable value
-  is capability-free;
+when the complete reachable value is capability-free;
   exported hyperscript and Penpot option bags retain their mutable public declarations,
   and reflective `Object.entries`,
   JSON,
@@ -511,8 +507,7 @@ when the complete reachable value
   archive writes,
   or root configuration writes;
   the host/provider and residual phases own those mixed boundaries;
-- the coercion phase centralizes arbitrary caught-value rendering in
-  `@monochromatic-dev/caught-value-core`;
+- the coercion phase centralizes arbitrary caught-value rendering in `@monochromatic-dev/caught-value-core`;
   `caughtValueText` preserves `Error.message` and exact JavaScript string conversion,
   while `caughtValueStack` preserves available stack detail;
   both expose conversion hooks through one authoritative `@mutates` contract;
@@ -592,8 +587,7 @@ when the complete reachable value
   `43401eb56`,
   and `68a0e2f71`.
   They cover locale date formatting and byte concatenation,
-  replace unsupported standard grouping calls
-  with encounter-ordered grouping,
+  replace unsupported standard grouping calls with encounter-ordered grouping,
   and expose DOM,
   crypto,
   and logger retention effects in `Aquati.cat`;
@@ -664,8 +658,7 @@ when the complete reachable value
 - Kiwi no longer carries coarse `Buffer.from(Uint8Array)` uncertainty contracts;
   Penpot retains archive uncertainty only where caller-owned storage-object bytes are actually retained;
   two-argument and three-argument `child_process.spawn` behavior is covered by the semantic fixture;
-- `3e1851bc7` and `a52f7ea13` remove the reverse development dependency from
-  `module-caught-value` to `module-test`;
+- `3e1851bc7` and `a52f7ea13` remove the reverse development dependency from `module-caught-value` to `module-test`;
   caught-value consumer tests now live in `package/test-harness/core` and the caught-value package task delegates to those
   exact tests;
 - commits `c3a01aa05` through `f815b434b` make `prefer-caught-value-text` resolve global `Error` and `String`
@@ -804,8 +797,7 @@ Ask only when alternatives encode genuinely different policy or correctness outc
 ## Goal
 
 Retire Oxlint's type-aware `typescript/prefer-readonly-parameter-types` rule and replace its useful policy with a
-project-owned JavaScript rule in dedicated
-`@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`.
+project-owned JavaScript rule in dedicated `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`.
 
 The replacement must reduce false positives and configuration maintenance without claiming guarantees that its chosen
 analysis pipeline has not proved.
@@ -821,8 +813,7 @@ A repository scan on 2026-07-12 found:
 - 363 allowed type names,
    comprising 190 TypeScript library names and 173 package type names;
 - 122 uses of `ReadonlyDeep` across the repository;
-- one output-level false-positive suppression in
-  `package/monorepo-task/core-exec/src/oxlint-suppress.ts`.
+- one output-level false-positive suppression in `package/monorepo-task/core-exec/src/oxlint-suppress.ts`.
 
 The active disable reasons include external SDK types,
 mutable-by-design accumulators and caches,
@@ -878,8 +869,7 @@ The implementation is split at its runtime and policy boundaries:
   `package/config/oxlint/src/plugin-prefer-readonly-parameter-type.ts` and
   `package/config/oxlint/src/rule/restriction.ts`;
 - bypass-prevention rule and fixtures:
-  `package/oxlint-plugin/no-restricted-syntax/` and
-  `package/test-fixture/oxlint-no-restricted-syntax/`;
+  `package/oxlint-plugin/no-restricted-syntax/` and `package/test-fixture/oxlint-no-restricted-syntax/`;
 - user-facing contracts:
   the dedicated plugin README,
   ownership-marker README,
@@ -955,8 +945,7 @@ a syntax-only or body-analysis rule must not be documented as deep type immutabi
 
 ### Build the rule test-first
 
-Add invalid and valid fixture files under
-`package/test-fixture/oxlint-no-restricted-syntax/src/`.
+Add invalid and valid fixture files under `package/test-fixture/oxlint-no-restricted-syntax/src/`.
 Extend the dedicated fixture config and integration test so the new diagnostic appears under
 `no-restricted-syntax/<settled-rule-name>`.
 
@@ -993,10 +982,8 @@ Verify that the shared parser performs one parse per comment for all participati
 
 ### Switch shared configuration
 
-Add the project rule to
-`package/config/oxlint/src/rule/restriction.ts` at the agreed rollout severity.
-Remove `typescript/prefer-readonly-parameter-types` from
-`package/config/oxlint/src/rule/correctness.ts`.
+Add the project rule to `package/config/oxlint/src/rule/restriction.ts` at the agreed rollout severity.
+Remove `typescript/prefer-readonly-parameter-types` from `package/config/oxlint/src/rule/correctness.ts`.
 Update overrides so test and external-signature behavior matches the settled policy rather than inheriting the old
 rule's exemptions accidentally.
 
@@ -1105,8 +1092,7 @@ Current checkpoint:
 
 - the technology vet selected TypeScript 7.0.2's `typescript/unstable/sync` API
   (`typescript/unstable/sync` was renamed `typescript/sync` in 7.1.0-beta,
-  2026-10-20) and rejected every
-  TypeScript 6 fallback;
+  2026-10-20) and rejected every TypeScript 6 fallback;
 - real Oxlint-boundary probes covered imported semantic types,
   mapped readonly state,
   representative direct and higher-order effects,
@@ -1223,8 +1209,7 @@ Supporting `@mutates` therefore requires coordinated changes rather than a one-l
   unknown names,
   duplicate targets,
   and missing descriptions independently of semantic mutation analysis;
-- `package/oxlint-plugin/tsdoc/src/index.ts` and
-  `package/config/oxlint/src/rule/tsdoc.ts`:
+- `package/oxlint-plugin/tsdoc/src/index.ts` and `package/config/oxlint/src/rule/tsdoc.ts`:
   register and enable the new validation rules;
 - `package/test-fixture/oxlint-tsdoc/` and TSDoc unit tests:
   add valid,
@@ -1342,8 +1327,7 @@ and common ecosystem packages.
 Package effects are keyed by resolved package identity and supported major version;
 an effect entry for one major must never apply to another major implicitly.
 A package is eligible for intrinsic coverage when its package name occurs in the current pnpm lockfile baseline,
-`pnpm-lock.yaml` lockfile version 9.0 with SHA-256
-`3912af5f960cef4c459f6dc99966dcdf9947507690f39969a4951404036cf76d`.
+`pnpm-lock.yaml` lockfile version 9.0 with SHA-256 `3912af5f960cef4c459f6dc99966dcdf9947507690f39969a4951404036cf76d`.
 Transitive and direct packages use the same eligibility rule.
 A later lockfile addition is not silently admitted to this baseline.
 
@@ -1364,10 +1348,8 @@ description or link.
 This supersedes the earlier adapter-only design while retaining adapters as the fail-closed boundary.
 
 `@mutates` means "may mutate,
-"
-not "always mutates.
-"
-The effect analyzer uses three outcomes:
+" not "always mutates.
+" The effect analyzer uses three outcomes:
 
 - proven observation requires an sound deep-readonly type and rejects a stale tag;
 - proven caller-observable effect permits a mutable type and makes an accurate tag optional;
@@ -1384,9 +1366,7 @@ This permits explicit external adapters without pretending their implementation 
 
 ### Rejected higher-order TSDoc relation DSL
 
-A proposed tag such as
-`@propagates visitor.value to value`
-is rejected.
+A proposed tag such as `@propagates visitor.value to value` is rejected.
 It embeds parameter relations,
 path syntax,
 and directional keywords in unchecked comment text.
@@ -1408,8 +1388,7 @@ Higher-order propagation should instead come from machine-readable program struc
 - use conservative signature-local `@mutates` effects for bodyless or opaque callables when specialization cannot be
   proved;
 - prototype TypeScript-level effect metadata only if a bodyless generic API needs expressiveness that generated
-summaries
-  cannot carry.
+summaries cannot carry.
 
 ### Chosen test and declaration exemptions
 
@@ -1724,8 +1703,7 @@ not proof that the resulting capability is soundly immutable.
 The semantic rule must still inspect the resolved projection and its reachable effects.
 The probe showed that `ReadonlyDeep<Map<...>>` and `ReadonlyDeep<Set<...>>` produce useful collection projections,
 while `ReadonlyDeep<AbortController>` retains `abort()` and must produce `projectedReadonlyCapability`
-when used as a supposedly
-nonmutating contract.
+when used as a supposedly nonmutating contract.
 
 Suggestions may introduce `ReadonlyDeep<T>` only when the target package already declares `type-fest` or when the
 migration explicitly adds that dependency.

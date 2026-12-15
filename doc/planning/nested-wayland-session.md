@@ -12,8 +12,7 @@ This document assumes you know nothing about this project,
 programming,
 or how a computer draws windows.
 Every unfamiliar word is explained the first time it appears,
-and a plain-word glossary is in the Glossary
-section.
+and a plain-word glossary is in the Glossary section.
 
 ## In one sentence
 
@@ -36,13 +35,11 @@ the main one here is a music player.
 Like anything with a screen,
 an app can look wrong or misbehave:
 a button in the wrong place,
-a slider that
-sticks,
+a slider that sticks,
 artwork that fails to appear.
 We want a machine to catch those problems automatically,
 over and over,
-so that a person does not have to open
-the app and check it by eye after every change.
+so that a person does not have to open the app and check it by eye after every change.
 
 ## Why checking an app's screen is surprisingly hard
 
@@ -50,8 +47,7 @@ Here is a picture to hold onto.
 An app is like an actor,
 and to watch an actor perform you need a stage.
 On this kind of computer,
-the "stage" is a background program that hands each app a rectangle to draw into and
-shows it on the monitor.
+the "stage" is a background program that hands each app a rectangle to draw into and shows it on the monitor.
 The technical name for such a program is a compositor,
 and people sometimes loosely call it a window manager;
 in this document we will just call it a screen program.
@@ -65,15 +61,13 @@ and a fast,
 more realistic way that uses the computer's graphics card (the dedicated chip built for drawing).
 The fast graphics-card way is the one real users get,
 and an app can behave differently on it,
-so that is the
-way we most want to check.
+so that is the way we most want to check.
 
 Second,
 the fast graphics-card way only works when a real stage is present.
 But the machines that run our checks automatically,
 such as build servers and automated helper programs,
-usually
-have no monitor and no stage at all.
+usually have no monitor and no stage at all.
 So there is nothing for the app to draw on,
 and the check cannot run.
 
@@ -111,8 +105,7 @@ a small program that
 
 Because we write it ourselves,
 it will install through our project's ordinary one-command setup,
-with no messy
-system-wide change.
+with no messy system-wide change.
 That is the whole point:
 less friction for everyone.
 
@@ -122,14 +115,12 @@ This was the central question,
 and we did not answer it by guessing.
 We surveyed the ready-made screen programs that exist in the world,
 read their source code,
-and ran the most
-promising one against our actual app on real hardware to confirm it works.
+and ran the most promising one against our actual app on real hardware to confirm it works.
 
 Several ready-made options would technically do the job,
 and one of them,
 called cage,
-we confirmed can host our
-app correctly using the fast graphics-card path.
+we confirmed can host our app correctly using the fast graphics-card path.
 But every ready-made option shares one disqualifying problem:
 none can be installed by our project's one-command
 setup tool without the same messy system-wide change we are trying to get rid of.
@@ -143,21 +134,17 @@ and it is why "use what already exists" does not win here.
 Building our own is also less work than it sounds,
 because we are not starting from nothing.
 We build on an existing,
-well-regarded open-source toolkit (named Smithay) that already provides the hard
-graphics parts.
+well-regarded open-source toolkit (named Smithay) that already provides the hard graphics parts.
 Our own share of the code is small,
 and,
 because we own the screen program,
-taking photos and pressing buttons
-become simple built-in features rather than extra tools we would have to bolt on.
+taking photos and pressing buttons become simple built-in features rather than extra tools we would have to bolt on.
 
 For the curious,
 the ready-made options we set aside,
 in plain terms:
-one is enormous and bundles video
-streaming and a web browser we would never use;
-another popular one turned out not to speak the exact modern
-graphics language our app uses,
+one is enormous and bundles video streaming and a web browser we would never use;
+another popular one turned out not to speak the exact modern graphics language our app uses,
 so it was a risky fit;
 and the rest are all blocked by the install problem above.
 
@@ -168,8 +155,7 @@ We are deliberately doing the easier half first.
 Stage one,
 build now.
 The version that works on an ordinary computer that already has a screen,
-such as a contributor's laptop or
-desktop.
+such as a contributor's laptop or desktop.
 This is the well-trodden,
 low-risk path,
 and it is enough to run the checks during everyday development.
@@ -178,8 +164,7 @@ Stage two,
 left for later,
 tracked separately as issue #273.
 The version that works on a bare machine with no screen at all,
-such as a build server in a data center (the
-plain word for such a machine is headless).
+such as a build server in a data center (the plain word for such a machine is headless).
 This is the genuinely tricky part,
 so we are not rushing it.
 Splitting it off means the useful first version does not have to wait for the hard part to be solved.
@@ -192,11 +177,9 @@ looks like this.
 One command starts our app on the pretend screen,
 saves a photo,
 clicks something or presses a key,
-changes the
-window size,
+changes the window size,
 and saves a second photo,
-and the two photos show the app drawing itself correctly at both sizes
-using the fast graphics-card path.
+and the two photos show the app drawing itself correctly at both sizes using the fast graphics-card path.
 A repeating mode also exists:
 it photographs the screen every so often and produces a sequence of images.
 
@@ -221,8 +204,7 @@ it photographs the screen every so often and produces a sequence of images.
    the background program that gives apps a rectangle to draw in and shows it on the monitor.
   Our tiny tool is a very small one of these.
   Its technical name is a compositor;
-   Wayland is the name of the modern system on this kind of computer that it
-  is part of;
+   Wayland is the name of the modern system on this kind of computer that it is part of;
    a window manager is a loosely related term.
 - Graphics card,
    or GPU:
@@ -236,16 +218,14 @@ it photographs the screen every so often and produces a sequence of images.
    the programming language we will write the tool in.
 - Smithay:
    an existing open-source toolkit that provides the hard graphics building blocks,
-   so we do not have to
-  write them ourselves.
+   so we do not have to write them ourselves.
 - mise:
    the single command our project uses to install everything a contributor needs.
   Whatever we build has to be installable by it;
    that requirement shaped the whole plan.
 - Issue #272 and issue #273:
    the project's task tickets,
-   one for the main tool and one for the harder
-  no-screen version left for later.
+   one for the main tool and one for the harder no-screen version left for later.
 
 ## Where the detailed reasoning lives
 

@@ -93,8 +93,7 @@ It does not include maintaining an executable program inside an argument,
 heredoc,
 command substitution,
 or pipeline.
-An approved-language wrapper that sends project-specific code to an unapproved interpreter
-still violates the boundary.
+An approved-language wrapper that sends project-specific code to an unapproved interpreter still violates the boundary.
 Splitting shell logic into shorter commands or separate steps does not change its language.
 
 Native configuration can connect jobs,
@@ -111,8 +110,7 @@ or ordinary compiler output from approved source.
 
 The word "approved" refers to an explicit approval applicable to the work,
 not the presence of a language in existing files or installed tools.
-The [iOS stack decision](../decision/ios-iphone-x-music-player-kopia-stack.md)
-records Kotlin,
+The [iOS stack decision](../decision/ios-iphone-x-music-player-kopia-stack.md) records Kotlin,
 TypeScript,
 and Rust for that scoped comparison.
 It is not evidence of a universal repository allowlist.

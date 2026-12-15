@@ -10,8 +10,7 @@ in the worktree
 (fast-forwarded to `main` before writing;
 every file this page cites is byte-identical to the tip).
 No production code was changed and no test was committed.
-The throwaway scripts are in
-`${HOME}/temp/agent/pi-config-dependent-version-audit`,
+The throwaway scripts are in `${HOME}/temp/agent/pi-config-dependent-version-audit`,
 and each quoted result names the script that produced it.
 Linux only.
 
@@ -44,8 +43,7 @@ and what it rewrites in a commit on someone's behalf:
 Purpose:
 `doc/handover/cli-git-rust-implementation.md`
 ("Open review findings",
-recorded 2026-11-09)
-lists eleven open findings,
+recorded 2026-11-09) lists eleven open findings,
 the copy route's audit and the push route's audit,
 and records no review of either the settings route or the dependent-version step.
 This page answers the route's own questions,
@@ -72,10 +70,8 @@ with a sequence and a wrong result for each finding:
     `invocation/wrapped_command.rs:444-452` decides,
     `:291` calls `invocation_config.rs:46`
     (`load_identity_config`),
-    which asks `config/config_file.rs:364` (`load_repository_config`)
-    for the settings of the worktree Git reported.
-    `invocation/entry_forward_action_planning.rs:106`
-    makes the same call for the fast forwarding path,
+    which asks `config/config_file.rs:364` (`load_repository_config`) for the settings of the worktree Git reported.
+    `invocation/entry_forward_action_planning.rs:106` makes the same call for the fast forwarding path,
     for index writers only.
 3.  `load_repository_config` resolves the name:
     the current file when it exists,
@@ -105,8 +101,7 @@ with a sequence and a wrong result for each finding:
     and the discarded-copies limits.
     Duplicate keys are refused (`config/config_values.rs:174`,
     the repeated-key refusal at `:213`).
-6.  A refusal ends the command with status 2 and one
-    `config-invalid` engine event naming the file and the cause
+6.  A refusal ends the command with status 2 and one `config-invalid` engine event naming the file and the cause
     (`wrapped_command.rs:291-299`;
     `management_direct_commands.rs:311`,
     whose event goes to standard output on `check` and `fix`).
@@ -114,8 +109,7 @@ with a sequence and a wrong result for each finding:
     so a refused commit leaves `HEAD`,
     the index and the worktree as they were.
 7.  Git's own configuration is read once by the commit path
-    through `config/config_snapshot.rs:612` (`read_config_snapshot`)
-    as `git config --list -z --show-scope` (`:647`).
+    through `config/config_snapshot.rs:612` (`read_config_snapshot`) as `git config --list -z --show-scope` (`:647`).
     A failure,
     a non-zero exit,
     or a listing of an unexpected shape returns `None`,
@@ -128,8 +122,7 @@ with a sequence and a wrong result for each finding:
     and decides the flushes of the wrapper's own in-process writes.
 8.  The rules files are chosen after the settings load,
     when the forbidden-strings policy runs:
-    `candidate/scanner_selection.rs:124` (`rules_source`)
-    takes the configured `rulesFile` entries first,
+    `candidate/scanner_selection.rs:124` (`rules_source`) takes the configured `rulesFile` entries first,
     then `FORBIDDEN_STRINGS_RULES`,
     then `forbidden-strings.local.txt` (`:68`).
     A named file that is missing,
@@ -141,14 +134,12 @@ with a sequence and a wrong result for each finding:
     the rules are not loaded at all (`:450-458`),
     so a commit that changes nothing scannable cannot be stopped by a missing rules file.
 9.  The dependent-version step runs only where its trigger table says:
-    `policy/policy_trigger.rs:131-136` gives it
-    `pre-forward`,
+    `policy/policy_trigger.rs:131-136` gives it `pre-forward`,
     `direct-check` and `direct-fix`,
     and not `post-commit` or `manual-push`.
     On `pre-forward` it returns before reading anything
     (`dependent_version/policy_dependent_version.rs:309`),
-    and the request it builds for every other trigger sets
-    `forwards_commit: false` (`:320`),
+    and the request it builds for every other trigger sets `forwards_commit: false` (`:320`),
     which `dependent_version/dependent_version_policy.rs:166` turns into "plan nothing".
     This is finding 2.
 10. Planning itself starts at `dependent_version_plan.rs:222`
@@ -194,8 +185,7 @@ with a sequence and a wrong result for each finding:
     nothing in the worktree.
     The scanner's compiled-rules cache is a private temporary published by rename,
     and a killed compile leaves a temporary no reader opens
-    (already recorded in
-    `doc/planning/cli-git-commit-checks-route-findings-on-main.md`,
+    (already recorded in `doc/planning/cli-git-commit-checks-route-findings-on-main.md`,
     "What I checked and found sound").
 4.  During dependent-version planning:
     nothing.
@@ -227,15 +217,13 @@ with a sequence and a wrong result for each finding:
 7.  During a commit's policy pass:
     the dependent-version step has written nothing to lose,
     because it planned nothing.
-    The private index and scratch directory a killed commit leaves are the
-    commit route's,
+    The private index and scratch directory a killed commit leaves are the commit route's,
     not this one's.
 
 Work cannot be lost by this route before item 5;
 from item 5 on,
 the residue is the direct-fix install's,
-whose loss window (a write that arrives between the read and the rename) is
-already recorded in
+whose loss window (a write that arrives between the read and the rename) is already recorded in
 `doc/planning/cli-git-commit-checks-route-findings-on-main.md`
 as its first finding.
 No state in this route can be applied to the wrong place:
@@ -244,33 +232,27 @@ and the planner names files by their bytes from the candidate state.
 
 ## Waits and their ceilings
 
-- The settings read itself (`config_file.rs:262-347`)
-  is an ordinary file read with **no ceiling**.
+- The settings read itself (`config_file.rs:262-347`) is an ordinary file read with **no ceiling**.
   `symlink_metadata`,
-  `File::open` and `read_to_end` block for as long as the
-  filesystem takes,
+  `File::open` and `read_to_end` block for as long as the filesystem takes,
   and no thread the wrapper owns can end them.
   On a filesystem that stops answering
   (a suspended encrypted volume,
   a FUSE mount whose daemon is gone,
-  a removed network filesystem)
-  every index-writing command blocks with no output.
-  This is the one wait in the route that the owner's
-  "nothing should ever wait forever or indefinitely" cannot reach;
+  a removed network filesystem) every index-writing command blocks with no output.
+  This is the one wait in the route that the owner's "nothing should ever wait forever or indefinitely" cannot reach;
   see "What I could not determine".
 - The Git configuration snapshot is a quick step:
   `config` is in `PLUMBING_SUBCOMMANDS` (`push/child_class.rs:104-118`),
   so it is ended after 60 seconds without sign of work
   (`:69`,
-  `QUERY` quiet window)
-  and at the plumbing ceiling of two minutes
+  `QUERY` quiet window) and at the plumbing ceiling of two minutes
   (`service/wait_ceilings.rs:378`,
   applied by `transaction_git_step_bounds.rs:52-70`).
 - Candidate and object reads of the planner are bounded the same way:
   `git cat-file --batch` runs under a `ChildWatch` at the object ceiling of ten minutes
   (`candidate/candidate_reader.rs:252`,
-  `service/wait_ceilings.rs:395`)
-  with a five-minute quiet window (`push/child_class.rs:76`).
+  `service/wait_ceilings.rs:395`) with a five-minute quiet window (`push/child_class.rs:76`).
 - The rules load reads files through the scanner library with no ceiling of its own,
   inside the bounded forbidden-strings policy pass;
   the policy has no wait and no retry.
@@ -279,14 +261,12 @@ and the planner names files by their bytes from the candidate state.
   sleeps,
   polls,
   or retries.
-  `rg 'sleep|retry|Instant|Duration'` over `config/` and `dependent_version/`
-  finds no production hit.
+  `rg 'sleep|retry|Instant|Duration'` over `config/` and `dependent_version/` finds no production hit.
 
 ## Locks and why each exists
 
 There is no lock in either folder:
-`rg 'flock|lockf|fcntl|Mutex|RwLock|Condvar'` over
-`config/` and `dependent_version/`,
+`rg 'flock|lockf|fcntl|Mutex|RwLock|Condvar'` over `config/` and `dependent_version/`,
 test sidecars excluded,
 finds nothing.
 The two things that look like shared state are not locks:
@@ -304,16 +284,14 @@ exclusive creation of the sibling files
 `create_new`),
 rename over each destination,
 and a byte comparison of the real index before and after.
-An interleaved `git add` therefore makes the fix roll back
-rather than lose an entry.
+An interleaved `git add` therefore makes the fix roll back rather than lose an entry.
 
 ## Reproductions
 
 All ran against the debug binary built from this revision
 (`mise run //package/git-policy/cli:native:build`,
 two minutes fifty seconds),
-on fixtures under
-`${HOME}/temp/agent/pi-config-dependent-version-audit/runs`,
+on fixtures under `${HOME}/temp/agent/pi-config-dependent-version-audit/runs`,
 each a repository with `git init`,
 a settings file,
 and one workspace of `package/module/a` and `package/module/b`.
@@ -399,8 +377,7 @@ which is the same output a clean workspace gives.
 
 Script:
 `repro-3-config-refusals.ts` (eight cases,
-each its own fixture) and
-`repro-5-config-reach.ts` (the reach).
+each its own fixture) and `repro-5-config-reach.ts` (the reach).
 Each case is one commit of one staged edit,
 with one difference in the settings file,
 and the order below is the order that script prints.
@@ -529,8 +506,7 @@ Sequence:
     and both commands report the same silence a clean workspace produces.
 
 Wrong result:
-a publishable dependent's version does not move with the dependency it
-bundles,
+a publishable dependent's version does not move with the dependency it bundles,
 and the two commands that exist to notice are the ones that stay silent.
 This ranks first because it defeats the only signal a person has:
 finding 2's commit does not notify either,
@@ -541,27 +517,22 @@ Owner decision touched:
 `doc/decision/private-npm-registry.md:158-164`
 ("A cli-git commit policy bumps dependents by patch,
 transitively,
-in the same commit as a hand bump")
-and `doc/decision/cli-git-policies-platform.md:744-756`
-("patch-bumps every publishable dependent ... adding their manifests to the
-commit through tracked targets").
+in the same commit as a hand bump") and `doc/decision/cli-git-policies-platform.md:744-756`
+("patch-bumps every publishable dependent ... adding their manifests to the commit through tracked targets").
 Suggestion (suggestion):
 read the list the generator writes by its structure rather than by position,
 or have the generator emit a marker line the reader requires,
 and refuse the ripple with a named failure
 (`policy-incomplete`,
-naming the file and the line it read)
-when the publish set comes out empty while a workspace version was raised.
+naming the file and the line it read) when the publish set comes out empty while a workspace version was raised.
 The second half alone would have turned both reproductions into a message.
 
 ### 2. A wrapped commit never plans a dependent bump, and nothing says so
 
-`dependent_version/policy_dependent_version.rs:309-313` returns "clean"
-for every `pre-forward` trigger,
+`dependent_version/policy_dependent_version.rs:309-313` returns "clean" for every `pre-forward` trigger,
 `:320` sets `forwards_commit: false` for the request it builds elsewhere,
 and `dependent_version_policy.rs:166` then makes `should_plan` false.
-The trigger table (`policy/policy_trigger.rs:131-136`) does not include
-`post-commit`,
+The trigger table (`policy/policy_trigger.rs:131-136`) does not include `post-commit`,
 so a landed commit is never checked for a stale dependent either.
 The commit path's own stage request is `Trigger::PreForward`
 (`commit/commit_command.rs:207-212`),
@@ -573,8 +544,7 @@ Sequence:
     naming that manifest,
     as `add-explicit` and `commit-only` require.
 2.  `commit/commit_command.rs:215` hands the prepared commit to the service.
-    The policy pass in `commit/commit_convergence.rs:259-274`
-    runs with `can_apply_patches = true`,
+    The policy pass in `commit/commit_convergence.rs:259-274` runs with `can_apply_patches = true`,
     but the dependent-version arm has already returned.
 3.  The commit lands with one file.
     No finding,
@@ -590,8 +560,7 @@ Wrong result:
 the committed tree pins the old dependency,
 the local check cannot see it any more,
 and the owner's decided behavior
-(in the same commit as the hand bump)
-does not happen at all.
+(in the same commit as the hand bump) does not happen at all.
 The person is told nothing,
 which is the part that turns a design gap into a silent one.
 Owner decisions and records touched:
@@ -600,31 +569,24 @@ Owner decisions and records touched:
   "A cli-git commit policy bumps dependents by patch,
   transitively,
   in the same commit as a hand bump",
-  and
-  "Owner decision (2026-09-15):
+  and "Owner decision (2026-09-15):
   extend the engine so a policy pass can add paths
-  to the commit and write those fixes to the worktree when the worktree copy
-  still matches `HEAD`".
+  to the commit and write those fixes to the worktree when the worktree copy still matches `HEAD`".
 - `doc/decision/cli-git-policies-platform.md:744-756`:
-  "`dependent-version-bump` runs before commit ... adding their manifests to
-  the commit through tracked targets.
+  "`dependent-version-bump` runs before commit ... adding their manifests to the commit through tracked targets.
   It is the first policy that adds paths."
 - `package/git-policy/cli/SPEC.md:207-208` says the opposite:
   "A commit adds no paths of its own:
   only the paths it selected reach the landing."
-- `doc/handover/cli-git-native-dependent-version.md:1028-1037` records the state
-  at port time:
-  "`git commit` cannot reach the planner yet ... Commit planning changes both
-  together,
+- `doc/handover/cli-git-native-dependent-version.md:1028-1037` records the state at port time:
+  "`git commit` cannot reach the planner yet ... Commit planning changes both together,
   and belongs to the commit transaction port."
   The transaction landed
   (`doc/handover/cli-git-native-transactions.md`,
   slices 6 and 7);
   the pair did not.
-- `package/git-policy/cli/SPEC.md:110` lists the policy and says nothing else
-  about it anywhere,
-  so the contract file neither states the decided behavior nor records that it
-  was dropped.
+- `package/git-policy/cli/SPEC.md:110` lists the policy and says nothing else about it anywhere,
+  so the contract file neither states the decided behavior nor records that it was dropped.
 
 Reading from the code and from those records,
 which disagree with each other:
@@ -641,14 +603,12 @@ as a finding,
 so the silence ends even when the bump is left to the release task.
 
 Resolved (2026-11-10):
-the owner answered the question with
-"Build what the decision says (Recommended)",
+the owner answered the question with "Build what the decision says (Recommended)",
 whose option read
 "A commit adds the dependents' manifests and updates them in the worktree when that copy still matches `HEAD`".
 The commit path now plans and applies the ripple,
 `SPEC.md` states the exception and quotes that answer,
-and every dependent the commit may not touch is named in a note instead of being
-silently left behind.
+and every dependent the commit may not touch is named in a note instead of being silently left behind.
 Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
 (commits `947920acf0` and `f638a19a7e`).
 
@@ -666,8 +626,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
 - **A rules file that cannot be read fails closed and names it.**
   Reproduced:
   `policy-incomplete` naming the configured path and the system's reason,
-  and the same commit landing once
-  `--no-enforce-security/forbidden-strings` is passed.
+  and the same commit landing once `--no-enforce-security/forbidden-strings` is passed.
   The precedence is configuration first,
   then the variable,
   then the default file (`scanner_selection.rs:124-176`),
@@ -683,8 +642,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   new content is itself a complete JSONC object,
   and a JSON object is only complete at its own end,
   so a torn read cannot silently drop the policies that follow the tear.
-  What a concurrent rewrite does cost is a refused command for the length of
-  the write,
+  What a concurrent rewrite does cost is a refused command for the length of the write,
   with the syntax error's byte offset as the message.
   Read from the code,
   with the two tear states reproduced.
@@ -703,22 +661,16 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   the private index and the worktree agree
   (`policy_added_path.rs:106` and `:159`),
   and the installer repeats the worktree half of that check
-  (`direct_fix_install.rs:273-278`)
-  and refuses the whole fix when the real index moved (`:344-350`).
-  The binary controls in
-  `binary/binary_dependent_version_tests.rs:171-222`
-  cover the refusal and the admitted case.
-  The remaining loss window (a write between that check and the rename) is the
-  commit-checks audit's first finding,
+  (`direct_fix_install.rs:273-278`) and refuses the whole fix when the real index moved (`:344-350`).
+  The binary controls in `binary/binary_dependent_version_tests.rs:171-222` cover the refusal and the admitted case.
+  The remaining loss window (a write between that check and the rename) is the commit-checks audit's first finding,
   not a new one.
 - **A duplicated `version` key cannot be half edited.**
   Reproduced:
-  the second convergence pass sees the disagreement and the fix
-  refuses the file by name.
+  the second convergence pass sees the disagreement and the fix refuses the file by name.
 - **The planner reads candidates,
   never the live worktree.**
-  `dependent_version_lifecycle.rs:364-420` answers every read from the
-  candidate store,
+  `dependent_version_lifecycle.rs:364-420` answers every read from the candidate store,
   so an edit made while `fix` runs cannot change what it planned;
   an edit made before the install stops the install
   (`direct_fix_install.rs:273-278`).
@@ -735,13 +687,10 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
 ## What I could not determine
 
 - **A kill between two renames of one fix.**
-  `direct_fix_install.rs:332-341` renames each prepared file in a loop with no
-  journal and no phase marker,
+  `direct_fix_install.rs:332-341` renames each prepared file in a loop with no journal and no phase marker,
   and the throwaway harness has no seam there
-  (`transaction/transaction_phase.rs` arms phases only for an isolated merge and
-  a commit headed for the service).
-  The partial ripple in "What a process killed at each step leaves behind"
-  is therefore read from the code,
+  (`transaction/transaction_phase.rs` arms phases only for an isolated merge and a commit headed for the service).
+  The partial ripple in "What a process killed at each step leaves behind" is therefore read from the code,
   not observed.
   What the next `fix --all` does with a half-bumped workspace is also read only.
 - **Whether the settings file can block a command on a hung filesystem.**
@@ -765,29 +714,24 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   so the shipped release was not exercised.
 - **Whether the generator can emit a second `packages:` list today.**
   The generator package was not read;
-  finding 1 rests on the reader's rule (first matching line wins)
-  and on the shape of the file it reads now,
+  finding 1 rests on the reader's rule (first matching line wins) and on the shape of the file it reads now,
   and the reproduction shows what the reader does when such a list exists.
 - **The reserved-code rule of the local appendix.**
   `forbidden-strings.append.local.txt` is gitignored and was not read,
-  so whether a word in this page matches a local rule is unknown until a commit
-  is scanned.
+  so whether a word in this page matches a local rule is unknown until a commit is scanned.
 
 ## What to inspect and how to respond
 
 Inspect,
 in this order:
 
-1.  finding 2's four records against
-    `dependent_version/policy_dependent_version.rs:309-363`,
+1.  finding 2's four records against `dependent_version/policy_dependent_version.rs:309-363`,
     `policy/policy_trigger.rs:131-136`
     and `commit/commit_command.rs:207-212`,
     then decide which of the two decisions stands;
-2.  finding 1 against
-    `dependent_version/dependent_version_publishable.rs:107-132`,
+2.  finding 1 against `dependent_version/dependent_version_publishable.rs:107-132`,
     with `package/config/pnpr/config.yaml:29` and `:207` beside it;
-3.  the reproductions in
-    `${HOME}/temp/agent/pi-config-dependent-version-audit`
+3.  the reproductions in `${HOME}/temp/agent/pi-config-dependent-version-audit`
     (`repro-1` to `repro-6`).
 
 Respond with a decision on finding 2

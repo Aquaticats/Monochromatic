@@ -498,10 +498,8 @@ which is the removal's own act.
 Two decisions of 2026-11-22 settle this record's own questions:
 a record a later release cannot read is refused by name and waited on by a person,
 which is "A record that cannot be read";
-and a slot whose recorded clone is gone and cannot be proved gone is settled by an explicit command a person
-confirms,
-which is "The settling command"
-(`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
+and a slot whose recorded clone is gone and cannot be proved gone is settled by an explicit command a person confirms,
+which is "The settling command" (`doc/decision/cli-git-zfs-clone-worktree-records-seven-answers.md`,
 "A record that cannot be read" and "A slot whose recorded clone is gone and cannot be proved gone").
 
 ## The wrapper's own records this design reuses
@@ -590,8 +588,7 @@ The proposal fixes its home:
 "Claim the destination as the account with an exclusive per-add record in
 the Git common directory" ([proposal](cli-git-zfs-worktree-design-proposal.md):373).
 It must outlive a boot,
-because a boot drops every mount and the removal that resumes afterwards must know that no command is working
-the slot;
+because a boot drops every mount and the removal that resumes afterwards must know that no command is working the slot;
 root's claim must not,
 because it holds only a mount sweep's passage over a slot that this boot has already dropped.
 Both are flushed on every take,
@@ -755,8 +752,7 @@ this design reuses").
 
 F8.
 A fresh clone of a checkout snapshot carries the checkout's `.git` directory until the add moves it aside,
-as VM item 1 measured and the accepted design states ([proposal](cli-git-zfs-worktree-design-proposal.md):397
-to :400).
+as VM item 1 measured and the accepted design states ([proposal](cli-git-zfs-worktree-design-proposal.md):397 to :400).
 So a clone's copied `.git` holds a copy of the common directory as it was at the snapshot,
 and with it a copy of whatever folder this design places there.
 
@@ -770,8 +766,7 @@ digits,
 `.`,
 `:` and a space (`module/zcommon/zfs_namecheck.c`:57 to :65,
 OpenZFS `zfs-2.4.4`),
-and a whole dataset name including its `@snapshot` or `#bookmark` part is
-at most 255 bytes (`include/sys/fs/zfs.h`:88,
+and a whole dataset name including its `@snapshot` or `#bookmark` part is at most 255 bytes (`include/sys/fs/zfs.h`:88,
 `ZFS_MAX_DATASET_NAME_LEN` 256 including the terminating NUL).
 No name can hold a newline or `=`,
 so a `key=value` line whose value is a ZFS name cannot be forged by that name.
@@ -1237,8 +1232,7 @@ The claim is exclusive because of the kernel call that publishes it,
 not because of a lock:
 `take_claim` writes a private file and gives it the next generation's name with one `hard_link`,
 so exactly one command creates `<slot>.claim.<n + 1>`,
-and every other command's link answers `EEXIST` and sends it back to read the winner (`single_owner_claim.rs`:1
-to :40,
+and every other command's link answers `EEXIST` and sends it back to read the winner (`single_owner_claim.rs`:1 to :40,
 :245 to :285 and :362 to :404).
 A claim whose owner is alive stops the second command with the owner's process id;
 a claim whose owner is dead,
@@ -1293,8 +1287,7 @@ so after two operations on one slot the record's generation is older than the ne
 which is the ordinary settled case.
 A generation newer than every file present means the claim set was dismantled by something other than a take,
 and the reader reports it (`doctor` does,
-as "the record names a claim no generation file holds")
-and does not refuse on it,
+as "the record names a claim no generation file holds") and does not refuse on it,
 because authority over the slot is the live owner of the newest generation file,
 never a number inside a record.
 A record whose newest generation is held by a live owner refuses,
@@ -1386,8 +1379,7 @@ and the other two rounds are told to line up with this section or list the diffe
   The destruction plan removes one only when a plan with that GUID stands and its `owner` is gone,
   which its own entry for staging names states (cited by its subject,
   not its number,
-  because its entries were
-  renumbered),
+  because its entries were renumbered),
   and the origin cleanup record removes none and reports them (its V8,
   read at `ea271e9e1d`),
   which is one convention with each record's own evidence;
@@ -1915,8 +1907,7 @@ before any mutation.
 `slot=`,
 `pool=`,
 `poolGuid=`,
-`originSnapshot=` and
-`cloneDataset=`,
+`originSnapshot=` and `cloneDataset=`,
 the last two holding the proposed snapshot name and the proposed clone name.
 The build writes the pool and its GUID here too,
 which this list first left out:
@@ -2081,8 +2072,7 @@ The kernel refused `canmount=off` at creation in the build's guest,
 and this record's correction of 2026-11-25 leaves no creation property:
 the preflight refuses a container whose `mountpoint` is not `legacy` or whose `canmount`,
 `setuid` or `devices` is on before any write,
-and the add reports a clone that does not read `legacy` inherited from the container after
-the clone request,
+and the add reports a clone that does not read `legacy` inherited from the container after the clone request,
 with what it left.
 The build round's note first recorded both properties;
 the code decides.
@@ -2182,8 +2172,7 @@ as the restoring design's resume states do.
 A11.
 The exchange,
 then `phase=filled`.
-The saved pointer bytes are written inside the clone at a trash entry whose identity the trash's own manifest
-records,
+The saved pointer bytes are written inside the clone at a trash entry whose identity the trash's own manifest records,
 and that entry changes places with `<clone>/.git` in one `renameat2(RENAME_EXCHANGE)`:
 the pointer takes `.git`'s name and the copied administration lands at the trash entry's name in the same instant,
 so the slot's `.git` is the copy until that call and the pointer after it,
@@ -2306,8 +2295,7 @@ and the resume proves which before acting.
 Skipped when the entry phase is `registered`,
 or `snapshotted` with no clone at the proposed name,
 and run for a `snapshotted` clone that the fallback's read recovers at the proposed name,
-as the fallback's entry list in "The add's own fallback" states (U27 of the eighth and K12 of the eleventh
-reads).
+as the fallback's entry list in "The add's own fallback" states (U27 of the eighth and K12 of the eleventh reads).
 
 A23.
 The origin snapshot destroyed from the identities A8 recorded,
@@ -2325,8 +2313,7 @@ when no snapshot stands at that name it writes no origin record and skips A23.
 The origin cleanup record stands before A22,
 or before A23 when A22 is skipped because the add made no clone,
 written by the restoring design's call on the origin cleanup design's writer,
-and it carries the snapshot if this destroy is refused (W9 of the fourth and N5 of the fifth
-removal-side checks).
+and it carries the snapshot if this destroy is refused (W9 of the fourth and N5 of the fifth removal-side checks).
 Owner:
 the origin cleanup design for the record and its attempt;
 the restoring design for the add's call.
@@ -2483,8 +2470,7 @@ and says `owed`,
 the add goes on at A24 to A27,
 one line says the snapshot stays for now,
 and the next `git worktree` command destroys it once the hold is gone.
-That is also the origin cleanup design's rule for an add's own destroy ("The add that fails and destroys what it
-made",
+That is also the origin cleanup design's rule for an add's own destroy ("The add that fails and destroys what it made",
 read at `22be706b09`),
 and the accepted restoring design agrees:
 a marked or pinned snapshot is not a failed settle (its "What happens when the proof fails or the restore cannot
@@ -2631,8 +2617,7 @@ with the clone standing or gone:
   So the command that accepts a state with a plan standing is the removal's or the settling command's,
   as that heading places them,
   and a `settling` binding is no exception:
-  the settling command's refusal of a `settling` binding whose absence is proved applies only where no plan
-  stands,
+  the settling command's refusal of a `settling` binding whose absence is proved applies only where no plan stands,
   and with one standing it takes the binding,
   prints what the plan held and removes it with the records (K7).
   The plan design's finish pass acts only on a plan whose head is `gone`,
@@ -2778,8 +2763,7 @@ and the name compared with the ones Git could derive from this slot.
   resolved against the registration's directory,
   which is what Git writes under `worktree.useRelativePaths` or `--relative-paths`
   (`worktree.c`:1120 to :1134),
-  and what the wrapper's own reader does with a pointer (`recorded_destination` at
-  `worktree_add_binding.rs`:415,
+  and what the wrapper's own reader does with a pointer (`recorded_destination` at `worktree_add_binding.rs`:415,
   and `pointer_target` at :466).
 - A name is a candidate when Git could derive it from this slot:
   the slot's name through Git's own sanitiser (`check_refname_component` and `check_or_sanitize_refname`,
@@ -2854,8 +2838,7 @@ the slot's `.git` exists and its bytes will be `pointer=`,
 `commondir` exists,
 and `HEAD` exists.
 That is the wrapper's own three-fact proof (`same_file` over the pointer,
-the back-link and `commondir`) plus the
-`HEAD`,
+the back-link and `commondir`) plus the `HEAD`,
 which the five facts above name and which no lock list supplies.
 Complete:
 adopt it.
@@ -3194,8 +3177,7 @@ rows 1 to 10,
 each built from the source line that leaves it,
 and asserts the recipe's order name by name,
 that `locked` goes last,
-and that every kill between two steps leaves a
-row the table still recognises.
+and that every kill between two steps leaves a row the table still recognises.
 T20a plants rows 7 and 8 and the two failure-path kills and a relative `gitdir`,
 T20b a foreign lock and a short prefix on this slot,
 T20c another slot's entry and the names this slot does not own,
@@ -3612,8 +3594,7 @@ and remove it where the route's one removal order places it.
 That order is the origin cleanup design's list,
 and this design states none of its own:
 "The removal's one order of writes and removals" and "What a kill at each point leaves,
-and who finishes it"
-at `8cc31f59a4`,
+and who finishes it" at `8cc31f59a4`,
 its steps 1 to 14 under its own numbers:
 the snapshot requests and the second deferred-destroy check are its steps 7 to 9,
 the first check being its step 5,
@@ -3673,15 +3654,13 @@ in this record's terms:
    which this binding survives because it is not inside.
    A removal that finds the managed lock gone writes it again and says so,
    then releases it,
-   as the decision of 2026-11-22 requires of every command that holds the slot and has proved
-   the registration.
+   as the decision of 2026-11-22 requires of every command that holds the slot and has proved the registration.
 5. It removes the two inventories and then `<slot>.binding`,
    then releases its claim,
    which leaves the newest generation file as a released claim.
    It prints what it removed.
    This happens whether or not the origin's cleanup is still blocked,
-   because the origin's identity now lives in that record and nothing about the pending snapshot depends on the
-   slot:
+   because the origin's identity now lives in that record and nothing about the pending snapshot depends on the slot:
    the proposal decides that "settling does not wait for the origin" and that "settling frees the slot
    but requires recovery without its Git entry" ([proposal](cli-git-zfs-worktree-design-proposal.md):468 to :469
    and :1460 to :1463).
@@ -4448,8 +4427,7 @@ and they are gone with the released claim left;
 and an arm where a removal was killed after the settle and before step 5,
 which leaves the plan standing beside the binding,
 and the next removal resumes from the plan and finishes step 5,
-so no kill leaves the binding standing where "What a record whose clone is gone means" reads it as an outside
-change.
+so no kill leaves the binding standing where "What a record whose clone is gone means" reads it as an outside change.
 
 T17.
 `an_identity_without_a_device_matches_after_the_dataset_is_mounted_again`:
@@ -4459,8 +4437,7 @@ is otherwise equal:
 the record still matches,
 and the same line with another inode refuses.
 A third arm asserts the table's mounted side:
-a record whose `cloneGuid=` equals the mounted dataset's source is accepted while `slotIdentity=` names the
-underlay,
+a record whose `cloneGuid=` equals the mounted dataset's source is accepted while `slotIdentity=` names the underlay,
 and a record whose `cloneGuid=` differs refuses.
 This is a unit test because it asserts the comparison's table,
 not the kernel's number;
@@ -4494,12 +4471,10 @@ Row 1,
 an empty `worktrees/<name>` whose name is the slot's through Git's sanitiser;
 row 2,
 the same with `locked` holding the recomposed sentence and its newline,
-and a second arm with an empty
-`locked`;
+and a second arm with an empty `locked`;
 row 3,
 row 2 plus `gitdir` holding `<slot>/.git` and one newline (not `gitdir: <path>`,
-which is the slot's
-pointer file);
+which is the slot's pointer file);
 row 4,
 row 3 plus `<slot>/.git` holding `gitdir: <registration>` and one newline;
 row 5,
@@ -4806,8 +4781,7 @@ and asserts the rerun goes on to the plan and the inventories;
 an eleventh plants a binding at `filled` whose clone is gone with no plan,
 which asserts the command is the one printed for it (J1 and J3 of the eighth reads);
 a twelfth plants a `settling` binding whose clone is gone,
-whose registration stands and whose plan is at
-`head=present`,
+whose registration stands and whose plan is at `head=present`,
 and asserts that the command accepts it,
 prints what the plan held,
 and removes the plan with the records,
@@ -4939,8 +4913,7 @@ M9.
 Git's failure path under a SIGKILL and under a power cut.
 Measure,
 in the guest,
-whether a SIGKILL and a hard power cut inside `git worktree add` also remove the destination directory Git was
-given,
+whether a SIGKILL and a hard power cut inside `git worktree add` also remove the destination directory Git was given,
 which the second gate review measured only under SIGTERM (eight of twelve adds),
 and what shape the registration is left in at each of D1 to D2c.
 That number is what tells a reader whether this design's slot rule meets the common case or the rare one.
@@ -5029,8 +5002,7 @@ and "The route's record convention" is where this design answers it.
   written at `c54601afd8`.
   Its heading there no longer fits,
   since the section records a reader rather than a reader that does not exist,
-  and that design's round is to change it (N7 of the eleventh add-side read and K12 of the eleventh removal-side
-  read).
+  and that design's round is to change it (N7 of the eleventh add-side read and K12 of the eleventh removal-side read).
   The five readers of the folder are named in "Which command is true for a state".
 - The destruction plan keys its record by the clone's GUID and keeps no pointer inside a registration
   (its "What finds a plan",
@@ -6025,8 +5997,7 @@ Whether an add refuses while a destruction plan stands for its clone.
   it refuses (adopted):
   it reads the plan folder,
   stops while a plan names its clone,
-  names the plan and the command the plan design's "Which resume path a removal takes" gives for the plan's head
-  word,
+  names the plan and the command the plan design's "Which resume path a removal takes" gives for the plan's head word,
   and acts on nothing.
   Example:
   a person removes a pending worktree;
@@ -6124,8 +6095,7 @@ and every other choice this design once asked is a writer's choice with a rankin
   which is this design's addition to the plan design's "Which resume path a removal takes"
   (K9 of the tenth removal-side read).
 
-The lock design's two questions are answered by
-`doc/decision/cli-git-zfs-add-time-git-lock-put-back-when-lost.md`,
+The lock design's two questions are answered by `doc/decision/cli-git-zfs-add-time-git-lock-put-back-when-lost.md`,
 and this design's A6 and "The record's end" step 4 follow that answer.
 
 ### A record that cannot be read
@@ -6161,8 +6131,7 @@ an unreadable record refuses there too.
   and that refusal stands for a clone whose identity cannot be proven;
   where the clone's identity can be proven,
   the fallback at A20 settles and finishes instead,
-  which is the accepted restoring design's own requirement on this record (its "Dependencies on the sibling
-  designs");
+  which is the accepted restoring design's own requirement on this record (its "Dependencies on the sibling designs");
   the proof's own home is the dirty-main restore design's,
   and this record carries none.
 - The mount's own records:
@@ -6324,8 +6293,7 @@ read this round for "What finds a plan",
 the finish pass that takes the claim and finishes steps 12 and 13,
 its order and kill list,
 its fields' origin lines and its `slotName`,
-and its choices 5 and 10 to 12)
-and "The record that carries origin cleanup after a registration is settled"
+and its choices 5 and 10 to 12) and "The record that carries origin cleanup after a registration is settled"
 at `8cc31f59a4` (branch `docs/planning-cli-git-zfs-origin-cleanup-record-design`,
 read this round for "The removal's one order of writes and removals",
 "What a kill at each point leaves,
@@ -6349,8 +6317,7 @@ accepted 2026-11-22 and on `main`:
 `doc/planning/cli-git-zfs-dirty-main-restore-on-rung-1-design.md`,
 read for its fallback (its "What happens when the proof fails or the restore cannot finish"),
 its restore's exchange (its "The restore"),
-its allocation (its "Which build step builds which part")
-and its "Dependencies on the sibling designs";
+its allocation (its "Which build step builds which part") and its "Dependencies on the sibling designs";
 this design cites it for what its own A10a,
 A10b,
 A11 and A20 to A27 take from it.
@@ -6484,8 +6451,7 @@ and any test suite.
 - 2026-11-22T19:56:45-05:00:
   answered the two diff checks:
   R1 (the rows of "The states Git's source can leave",
-  walked from `builtin/worktree.c`:495 to :604 and
-  `worktree.c`:1105 to :1134,
+  walked from `builtin/worktree.c`:495 to :604 and `worktree.c`:1105 to :1134,
   the recipe that removes the files before the lock and the directory after it,
   the slot's pointer among the names it removes,
   the failure path's leftover as row 7,
@@ -6581,8 +6547,7 @@ and any test suite.
   W10 (the last old step numbers),
   W11 (the origin record's two writers),
   and W13 (the plan's current text and the bound's 43,027 against 34,797).
-  Each was proved by the searches kept in
-  `keep/fourth-removal-check-searches-2026-11-22.txt`.
+  Each was proved by the searches kept in `keep/fourth-removal-check-searches-2026-11-22.txt`.
 - 2026-11-23T03:54:59-05:00:
   answered the two fifth reads:
   N1 (V20 restored with its two options and ranking,
@@ -6646,8 +6611,7 @@ and any test suite.
   "When a checkout has begun",
   cited by the states list,
   read 4,
-  "What it removes" and
-  V23 A;
+  "What it removes" and V23 A;
   the `index` and lock clauses gone),
   H2 (the printing rule's second clause,
   and the no-plan state),
@@ -6659,8 +6623,7 @@ and any test suite.
   H4 to H8 (doctor's lines and T35's arms,
   the rerun rules,
   `cloneGuid=` carved out,
-  the removal's rule stated
-  once,
+  the removal's rule stated once,
   Q7 marked decided,
   the tips),
   U19 (no lost lock in the records-only mode),
@@ -6694,8 +6657,7 @@ and any test suite.
 - 2026-11-23T17:40:16-05:00 (`5be6220648`):
   pointed the one list's citers at the right headings,
   the definition of "cannot be proved" and the sentence in "The add's own fallback" that names the section.
-- 2026-11-23T18:06:31-05:00 (`246d302e24`)
-  and 2026-11-23T18:06:59-05:00 (`7969d55b6b`):
+- 2026-11-23T18:06:31-05:00 (`246d302e24`) and 2026-11-23T18:06:59-05:00 (`7969d55b6b`):
   answered the two ninth reads:
   K5 and U34 (the false premise that a `settling` binding never has a plan is gone;
   "Which command is true for a state" now has a plan row for a binding of any phase,
@@ -6740,12 +6702,10 @@ and any test suite.
   the plan row names which command accepts a plan beside a `settling` binding,
   which K7 of the tenth asked for by name.
 - 2026-11-23T19:20:03-05:00 (`57d1e966f6`),
-  2026-11-23T19:24:39-05:00 (`3d58569eb2`)
-  and 2026-11-23T19:26:46-05:00 (`196b940682`):
+  2026-11-23T19:24:39-05:00 (`3d58569eb2`) and 2026-11-23T19:26:46-05:00 (`196b940682`):
   answered the eleventh add-side read and the eleventh removal-side read:
   N2 (the `snapshotted` gloss says what a resume does,
-  cited to "What the writer confirms before each write" and
-  T23,
+  cited to "What the writer confirms before each write" and T23,
   and the fallback's entry from `snapshotted` is its own list's matter),
   N1 and K11 (`doctor` names one command per state as the plan row does:
   the removal for head `requested` or `unknown`,
@@ -6762,11 +6722,9 @@ and any test suite.
   the add's refusal for a plan beside a binding of any phase,
   and V24's cost),
   N7 (the plan design's heading,
-  its round's to change) and
-  N8 (the restore's steps cited to the accepted allocation,
+  its round's to change) and N8 (the restore's steps cited to the accepted allocation,
   with steps 6 and 7 running empty for a clean source).
-- 2026-11-23T19:28:02-05:00 (`91861e8fbf`)
-  and 2026-11-23T19:29:15-05:00 (`cddb3c87f5`):
+- 2026-11-23T19:28:02-05:00 (`91861e8fbf`) and 2026-11-23T19:29:15-05:00 (`cddb3c87f5`):
   the round's Revisions entry,
   and the plan design's section cited as it now reads beside the five readers.
 - 2026-11-24T01:39:36-05:00 (`072c92d463`):

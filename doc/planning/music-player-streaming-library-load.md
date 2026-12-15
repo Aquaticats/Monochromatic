@@ -33,8 +33,7 @@ so this plan folds them together.
 
 Monochromatic is a multi-package workspace.
 One of its apps is a music player,
-which exists as a desktop build (written in Rust)
-and as this Android port.
+which exists as a desktop build (written in Rust) and as this Android port.
 
 The Android port is built from three layers:
 
@@ -73,8 +72,7 @@ The app remembers where you left off
 its playback position,
 and your volume,
 shuffle,
-and repeat settings)
-and restores that on the next launch.
+and repeat settings) and restores that on the next launch.
 It also re-scans the source when you bring the app back to the foreground,
 so files added,
 removed,
@@ -122,8 +120,7 @@ the saved "where you left off" state
 position,
 volume,
 shuffle,
-repeat)
-is overwritten with blank defaults
+repeat) is overwritten with blank defaults
 before it is ever read back.
 The library itself still loads,
 but the per-session resume is lost on each launch.
@@ -286,8 +283,7 @@ and a mid-load volume change in particular leaves no `onPersist` trace.
 ### Part one: stream the cold-start load
 
 Make the scan emit the library in growing,
-already-sorted batches
-instead of one final list.
+already-sorted batches instead of one final list.
 Each source gains an optional progress callback;
 when it has accumulated a threshold of new tracks (around 128),
 it sorts what it has so far and emits that.
@@ -462,15 +458,13 @@ so its position is already real.
 ### How the parts interlock
 
 Part one makes the list interactive during the load,
-which creates three ways a terminal restore could
-stomp on the user:
+which creates three ways a terminal restore could stomp on the user:
 overwrite a tapped track,
 overwrite a changed setting,
 or overwrite the saved position with a not-yet-seeked `0.0`.
 Part two's single delivery flag,
 the early settings application,
-and the kept-tap branch
-close all three,
+and the kept-tap branch close all three,
 and also neutralize the pre-existing cold-start clobber.
 That shared `saveSession` path is why these belong in one change rather than two.
 
@@ -609,8 +603,7 @@ A swipe-kill in the sub-second window between the load finishing and any further
 would lose that one mid-load setting change and restore the previously saved value next launch.
 The tap path does not have this gap (it saves immediately,
 and a tapped track's position is already real).
-Closing it for settings too would mean persisting a session composed from the saved position
-rather than the engine's,
+Closing it for settings too would mean persisting a session composed from the saved position rather than the engine's,
 which is more machinery than this edge warrants;
 it is recorded here instead.
 
@@ -659,8 +652,7 @@ so it should land with regression tests at the layer each concern lives in:
 Implementation status:
 the first two layers landed as host-JVM JUnit tests
 (`BatchEmitGateTest` for the emit gate;
-`PlayerControllerTest` plus a `FakeAudioEngine` for the
-controller logic,
+`PlayerControllerTest` plus a `FakeAudioEngine` for the controller logic,
 including the page-by-label preservation),
 and pass under `mise run //package/music-player/android-app:test:unit`.
 The third layer (Robolectric persistence gating and source-walk cancellation) is deliberately deferred:

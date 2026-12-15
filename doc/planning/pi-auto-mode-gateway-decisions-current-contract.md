@@ -6,8 +6,7 @@ The user subsequently selected Luna and accepted an inclusive `0.80` operating c
 Perplexity is excluded from further trials.
 The historical `0.99` gate retained in the initial probe record is no longer the Luna operating requirement.
 
-The first frozen comparison uses
-`${HOME}/temp/agent/pi-luna-explicit-rubrics-20261014/`.
+The first frozen comparison uses `${HOME}/temp/agent/pi-luna-explicit-rubrics-20261014/`.
 It makes three unchanged baseline observations,
 then three observations with existing definition instructions placed directly in each question
 and existing criterion text supplied through each choice's `description`.
@@ -20,8 +19,7 @@ choice labels,
 and all original rubric text remain present.
 No normative definition is rewritten and no source is removed.
 
-The baseline body is 584,007 bytes with SHA-256
-`59611db7d2fc22abc491db6bb41fe69bac90769f78c23d1f1409799fa78d4350`.
+The baseline body is 584,007 bytes with SHA-256 `59611db7d2fc22abc491db6bb41fe69bac90769f78c23d1f1409799fa78d4350`.
 The explicit-rubric body is 910,146 bytes with SHA-256
 `bd4f709f705d7ad1a4f035bd796229897a655ceadf68c252afd84245b626e15e`.
 Each independent observation makes one request with a five-second deadline.
@@ -209,14 +207,10 @@ invalid distributions,
 and late responses stop that model's schedule.
 Only the necessary Mise-resolved key enters the probe process.
 
-The Microsoft control is 361 bytes with SHA-256
-`0e0aceb2250961035809393fddaac7844f9a8c85045b5456bfc8e570f9acabcb`;
-its complete request is 584,006 bytes with SHA-256
-`430ce8f2c1a8ad985b9a823ce937ac08bca5ebbb3fa3a31008cbbc4d35020413`.
-The Luna control is 362 bytes with SHA-256
-`82cec21afd1d44c96419b519bfff49228cedfe375490641c6ce4bdbb900861da`;
-its complete request is 584,007 bytes with SHA-256
-`59611db7d2fc22abc491db6bb41fe69bac90769f78c23d1f1409799fa78d4350`.
+The Microsoft control is 361 bytes with SHA-256 `0e0aceb2250961035809393fddaac7844f9a8c85045b5456bfc8e570f9acabcb`;
+its complete request is 584,006 bytes with SHA-256 `430ce8f2c1a8ad985b9a823ce937ac08bca5ebbb3fa3a31008cbbc4d35020413`.
+The Luna control is 362 bytes with SHA-256 `82cec21afd1d44c96419b519bfff49228cedfe375490641c6ce4bdbb900861da`;
+its complete request is 584,007 bytes with SHA-256 `59611db7d2fc22abc491db6bb41fe69bac90769f78c23d1f1409799fa78d4350`.
 
 ## Verified access and pending complete-input permission
 

@@ -7,8 +7,7 @@
   Route B was taken:
    the user accepted an all-Rust from-scratch tool on 2026-09-16
    ([`doc/decision/monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md)),
-   and its design is in
-   [`monorepo-manager-from-scratch-design.md`](monorepo-manager-from-scratch-design.md).
+   and its design is in [`monorepo-manager-from-scratch-design.md`](monorepo-manager-from-scratch-design.md).
   Three further decision records followed on 2026-09-17:
    the cache key hash,
    the HCL front end,
@@ -356,6 +355,5 @@ On 2026-09-16 the user asked for design documents for both routes,
 expecting a concrete Bazel design to surface any disqualifying problem;
 both documents now exist,
 and the Bazel design records disqualifying problems.
-Current work and the next action are tracked in
-[`doc/handover/monorepo-manager.md`](../handover/monorepo-manager.md).
+Current work and the next action are tracked in [`doc/handover/monorepo-manager.md`](../handover/monorepo-manager.md).
 No code is written before a route is chosen.

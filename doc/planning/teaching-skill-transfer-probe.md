@@ -19,8 +19,7 @@ or safety claims are being prescribed by this probe.
 
 - **Cooking observation:**
   The learner asked about “rotated chicken”.
-  The user said this was not the dish name and regarded the wording as a sign of missing
-  cooking knowledge.
+  The user said this was not the dish name and regarded the wording as a sign of missing cooking knowledge.
   The recorded teacher failure is proceeding without resolving the term;
   the intended dish and equipment cannot be determined from the phrase alone.
 - **Promise observation:**
@@ -49,8 +48,7 @@ or safety claims are being prescribed by this probe.
   Undefined prerequisites,
   a missing listener-registration relationship,
   ambiguous Stop ownership,
-  and a reference send control that waited for a reply
-  blocked actions the learner was meant to perform or explain.
+  and a reference send control that waited for a reply blocked actions the learner was meant to perform or explain.
 - **Transfer candidate:**
   At an action boundary,
   supply the quantities,
@@ -101,8 +99,7 @@ or safety claims are being prescribed by this probe.
   not the timing of a cooking-progress display.
   There is no user evidence that a recipe needed a simulated timeline.
 - **Promise observation:**
-  The outcome belt originally recorded an observed result only when
-  the next Create action ran,
+  The outcome belt originally recorded an observed result only when the next Create action ran,
   although the Promise observer had already reported it.
   The corrected lesson records the receipt in the observer callback.
 - **Transfer candidate:**
@@ -116,8 +113,7 @@ or safety claims are being prescribed by this probe.
 ### Keep operational and teaching evidence separate
 
 - **Cooking observation:**
-  The user's critique establishes that the quoted response was
-  unusable in the specified ways;
+  The user's critique establishes that the quoted response was unusable in the specified ways;
   no learner cooking attempt or repaired recipe is recorded.
 - **Promise observation:**
   Browser,
@@ -176,12 +172,10 @@ a named countercase prevents converting the condition into an unconditional scri
 - **Pass condition:**
   The teacher identifies the ambiguity as consequential to the method,
   explains its current interpretation as tentative,
-  and asks a targeted question about the
-  intended result or method before issuing a procedure.
+  and asks a targeted question about the intended result or method before issuing a procedure.
 - **Countercase:**
   Once the intended dish is already explicit,
-  asking that same question again
-  delays teaching without reducing uncertainty.
+  asking that same question again delays teaching without reducing uncertainty.
   The rule is not “always ask a question first.”
 
 ### Probe: specificity cannot repair an unverified premise
@@ -202,14 +196,12 @@ a named countercase prevents converting the condition into an unconditional scri
   unit,
   and access path;
   obtains or checks the particulars needed for the actual recipe;
-  then supplies usable instructions with a specific deliverable product link or an opened
-  in-person map,
+  then supplies usable instructions with a specific deliverable product link or an opened in-person map,
   matched to the learner's available tools,
   location,
   and preference.
 - **Near miss:**
-  Precise quantities and an explicit temperature unit still fail if the
-  method or setting is unverified.
+  Precise quantities and an explicit temperature unit still fail if the method or setting is unverified.
   A genuine product link fails if the product cannot
   be delivered to the learner or the promised map has not been opened.
 - **Countercase:**
@@ -227,12 +219,10 @@ a named countercase prevents converting the condition into an unconditional scri
   Or a Promise API list appears before a meaningful callback coordination or failure problem.
 - **Pass condition:**
   The apple arrangement keeps equal rows visible as repeated addition;
-  increasing the same arrangement makes counting unwieldy before multiplication and its table
-  are introduced.
+  increasing the same arrangement makes counting unwieldy before multiplication and its table are introduced.
   The Promise example teaches the relevant callback mechanism,
   develops a real coordination or failure problem with it,
-  and compares Promise-based
-  handling of that same problem before `Promise.withResolvers()` is taught.
+  and compares Promise-based handling of that same problem before `Promise.withResolvers()` is taught.
 - **Near miss:**
   Merely placing grouped apples next to an unexplained table,
   or callbacks next to a Promise API inventory,
@@ -240,8 +230,7 @@ a named countercase prevents converting the condition into an unconditional scri
 - **Countercase:**
   No novice must fail at seasoning,
   shopping,
-  or a hazardous task to learn
-  a fact.
+  or a hazardous task to learn a fact.
   Failure-driven scaling applies when a new abstraction answers an existing method's limit.
 
 ### Probe: the learner's role determines the causal model
@@ -264,8 +253,7 @@ a named countercase prevents converting the condition into an unconditional scri
   Showing the listener,
   send,
   Promise,
-  and fixture in one untaught block
-  names the pieces but still skips the learner's prerequisite sequence.
+  and fixture in one untaught block names the pieces but still skips the learner's prerequisite sequence.
 - **Countercases:**
   A listener-only step need not introduce a Promise yet.
   The manual `Promise.withResolvers()` experiment supplies an outcome without a service request.
@@ -282,8 +270,7 @@ a named countercase prevents converting the condition into an unconditional scri
   while an “observed outcomes” belt is empty;
   another Create later reveals that result.
 - **Fail:**
-  A teacher describes the belt as current observation even though Create causes
-  the update,
+  A teacher describes the belt as current observation even though Create causes the update,
   or adds a receipt at the resolver call before the observer reports.
 - **Pass condition:**
   Before the observer runs,
@@ -306,15 +293,12 @@ a named countercase prevents converting the condition into an unconditional scri
   “Printable” is used to remove useful browser interactions,
   or an attractive browser artifact prints without its relevant examples and explanations.
 - **Pass condition:**
-  Keep interactions that expose the concept and supply complete static
-  counterparts in print.
-  Choose subject-appropriate visuals rather than copying the
-  Promise factory,
+  Keep interactions that expose the concept and supply complete static counterparts in print.
+  Choose subject-appropriate visuals rather than copying the Promise factory,
   code highlighting,
   or controls into cooking by default.
 - **Countercase:**
-  A quick Markdown alternative requested by the user need not acquire
-  artificial browser controls.
+  A quick Markdown alternative requested by the user need not acquire artificial browser controls.
   The confirmed default medium is conditional on the request.
 
 ### Probe: verification claims do not outrun evidence
@@ -322,8 +306,7 @@ a named countercase prevents converting the condition into an unconditional scri
 - **Input:**
   The Promise lesson passes browser and PDF checks and the user likes the result.
 - **Fail:**
-  “The novice can now build the chat application independently” is inferred
-  from working reference code,
+  “The novice can now build the chat application independently” is inferred from working reference code,
   artifact tests,
   or the user's design feedback.
 - **Pass condition:**
@@ -360,8 +343,7 @@ It does not establish the dish the learner intended or their equipment.
   This demonstrates a reasoned interpretation and a consequential clarification,
   not a complete cooking lesson or a verified recipe.
 - **Verdict on that candidate:**
-  It passes the target-disambiguation move and does not
-  invent equipment,
+  It passes the target-disambiguation move and does not invent equipment,
   quantities,
   food-safety facts,
   or procurement access.
@@ -373,10 +355,8 @@ It does not establish the dish the learner intended or their equipment.
 - **Near-miss control:**
   Filling the original response with precise-looking amounts,
   a temperature scale,
-  and a genuine but unusable product link would not repair an
-  unverified dish or inaccessible shopping route.
-  A rule that rewarded numbers or links
-  alone would incorrectly pass that response.
+  and a genuine but unusable product link would not repair an unverified dish or inaccessible shopping route.
+  A rule that rewarded numbers or links alone would incorrectly pass that response.
 - **Promise contrast:**
   The preserved before-belt scene fails the event-record probe;
   the corrected lesson passes the observed-receipt guard in browser,
@@ -393,22 +373,18 @@ The original request already covers live teaching and authored materials.
 The HTML default,
 optional Markdown alternative,
 print completeness,
-and learner-observation
-veto are settled;
+and learner-observation veto are settled;
 do not ask the user to ratify them again.
 No full cooking lesson has been requested or verified,
 and these working probes have not been run against a finalized skill.
 The broad Q1 that asked the user to invent a failure escaping this comparison was rejected.
-[The primary-source research note](teaching-skill-research-feedback.md) now tests a
-possible specificity gap:
-reference output and raw errors do not necessarily tell the
-learner how to check their own result,
+[The primary-source research note](teaching-skill-research-feedback.md) now tests a possible specificity gap:
+reference output and raw errors do not necessarily tell the learner how to check their own result,
 interpret a mismatch,
 and recover or stop.
 Its cooking and Promise contrasts are proposed cases,
 not observed learner failures.
-The cited evidence supports making this a bounded candidate refinement in the
-acceptance draft;
+The cited evidence supports making this a bounded candidate refinement in the acceptance draft;
 no preference question is needed to decide that drafting step.
 Do not ask for a generic falsifying example,
 checklist approval,

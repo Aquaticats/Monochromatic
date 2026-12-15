@@ -6,8 +6,7 @@ not an independent review.
 Unapproved and non-final.
 Written at 2026-12-01T20:56:30-05:00 by a Sonnet gate reader of the second gate read;
 read only;
-no clock on this machine was
-read,
+no clock on this machine was read,
 set or stepped,
 and nothing was built or run.
 
@@ -40,8 +39,7 @@ QPC,
 QNB,
 TVC,
 NVS,
-LQM and OLR as the session carries them
-in `CLAUDE.md`.
+LQM and OLR as the session carries them in `CLAUDE.md`.
 
 The page does not name the commit its `path:line` citations resolve against;
 its head (lines 25 to 33) says only "the commit that last merged `origin/main` into this branch".
@@ -97,8 +95,7 @@ two of the page's questions are adopted and recorded instead.
 The three that matter most:
 
 - Question one's stem tells the owner this workstation's "flag read synchronized";
-  the one reading behind it was
-  `timedatectl`'s `NTPSynchronized`,
+  the one reading behind it was `timedatectl`'s `NTPSynchronized`,
   which the page itself says is built from the error bound and ignores the flag (D1).
 - The measured `chrony` ran with `rtcsync`,
   and chrony's own source clears the flag only with `rtcsync`;
@@ -107,8 +104,7 @@ The three that matter most:
   claims the bit is one "every time service maintains",
   and so understates the lockout the owner is asked to accept (D2).
 - Question four cites an entry in "What nobody measured" that does not exist,
-  rests on a premise that the default container profiles
-  refute,
+  rests on a premise that the default container profiles refute,
   and is settled by the project's own rule for an unreadable record,
   so it is not the owner's to decide (D9);
   question one also offers a withhold and a printed line as alternatives when they are complements (D10).
@@ -325,8 +321,7 @@ none not made.
 Changes a fact the owner is told.
 Page 2589 to 2590 (question one's stem):
 "This workstation runs `systemd-timesyncd`,
-and its flag read synchronized in one
-reading of `timedatectl show` on 2026-12-01T15:58:46-05:00."
+and its flag read synchronized in one reading of `timedatectl show` on 2026-12-01T15:58:46-05:00."
 The same at 2346 to 2347.
 The page contradicts itself:
 at 1644 to 1649 it says `timedatectl show`'s `NTPSynchronized` is built from `txc.maxerror < 16000000`,
@@ -339,8 +334,7 @@ Nobody has read the flag on this workstation.
 The stem should say:
 "its `NTPSynchronized` property,
 which reads the kernel's error bound and ignores the flag,
-read yes in
-one reading;
+read yes in one reading;
 the flag itself has not been read on this workstation."
 
 ### D2: a configured time service can leave the flag set while synchronized; the page claims the opposite
@@ -442,8 +436,7 @@ not run:
   takes the forward arm,
   counts `skew = moved`,
   weighs every age against the old behind clock,
-  and prints a line saying the wall clock "moved forward ... more than this
-  machine's own boot clock" (a false story).
+  and prints a line saying the wall clock "moved forward ... more than this machine's own boot clock" (a false story).
   The skew then stays in the record until the boot arm forgets it at the next boot (`:232-247`) or a person removes `lean-clock`.
   Repair 2 takes the first-pass arm and has no such skew.
   Today's rule has the same fault in that sequence,
@@ -820,8 +813,7 @@ I label each adjacent pair's reason as measured,
 read from source,
 inferred or unverified.
 The unverified points are the page's own list (kernel and systemd behaviour known only through the measurement page,
-`chronyc` and
-`timedatectl timesync-status` answers,
+`chronyc` and `timedatectl timesync-status` answers,
 `timedatectl set-time` and the RTC,
 first-sync time on this workstation,
 `ExecCondition=`,
@@ -1093,8 +1085,7 @@ and the sources of the constants they would sit beside.
 - The span of Way E and of question two's third option.
   The page types none as a proposal;
   "one hour" at 1106 and 2756 is an example,
-  and the page says the number has no measured
-  anchor and is the owner's (1122 to 1123).
+  and the page says the number has no measured anchor and is the owner's (1122 to 1123).
   The rule is met if a round takes the number from an owner decision and cites it beside the value.
   The page's question takes no number,
   so a yes leaves nothing to cite;
@@ -1104,8 +1095,7 @@ and the sources of the constants they would sit beside.
   Typed nowhere;
   the page calls it a threshold with no measurement.
   How often the stamp is touched is the time service's own limit (its poll interval),
-  so under the rule on limits someone else owns
-  the bound should be read from that service's configuration,
+  so under the rule on limits someone else owns the bound should be read from that service's configuration,
   not typed as a count of seconds.
   I did not open `timesyncd.conf(5)`;
   this is a pointer and not a finding.
@@ -1129,8 +1119,7 @@ and the sources of the constants they would sit beside.
   so reading the bit satisfies the rule where Way F at the ceiling would not.
   That is an argument for the bit over the error bound which the page does not make.
 - Everything else is an existing constant with its own citation (the 60 second tolerance and pause,
-  the five hour deadline plus
-  thirty minutes,
+  the five hour deadline plus thirty minutes,
   the seven,
   fourteen and twenty-one day bars) or arithmetic from the kernel's constants and labelled as arithmetic
   (500 microseconds a second,
@@ -1252,8 +1241,7 @@ Gives up:
 what your 2026-12-01 answer says it gives up:
 a clock set forward by days before the tool's first pass,
 before a reboot,
-or on a machine with no state folder
-can make a pass delete things that look old only because of the step,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
 and no line says so.
 Example:
 a machine whose clock came back five days ahead after a reboot runs its first pass;
@@ -1371,8 +1359,7 @@ a machine with no state folder),
 and there it trusts the clock the machine reports.
 On 2026-12-01 you accepted that "a clock set forward by days before the tool's first pass,
 before a reboot,
-or on a machine with no
-state folder can make a pass delete things that look old only because of the step,
+or on a machine with no state folder can make a pass delete things that look old only because of the step,
 and no line says so".
 Whether the pass should refuse to remove while the kernel marks the clock unsynchronized is a separate question;
 this one is only whether a pass that does remove in those states says that it trusted the clock.
@@ -1387,8 +1374,7 @@ in the first pass on an account,
 the first pass after a reboot and a pass with no state folder,
 the pass prints one line,
 before any removal,
-saying it had no earlier reading of the clock and weighed every age against the clock
-the machine reports.
+saying it had no earlier reading of the clock and weighed every age against the clock the machine reports.
 It reads no kernel mark and removes exactly as before.
 Stores or changes for good:
 nothing stored;
@@ -1450,8 +1436,7 @@ the two moves cancel inside the sixty second tolerance and the pass sees nothing
 while files written in between carry the earlier time and look days older than they are.
 The window is the time between two passes:
 a minute plus the pass's own run,
-which on this workstation is at least 27 minutes when it has
-work to do.
+which on this workstation is at least 27 minutes when it has work to do.
 This is not one of the three states you accepted on 2026-12-01,
 and it exists in the tool today whatever you answer to the other questions.
 Reading the kernel's mark on every pass would only defer the removal,

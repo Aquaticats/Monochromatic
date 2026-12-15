@@ -7,14 +7,12 @@ It is not a decision,
 and it is unapproved and non-final:
 only the project declares a design complete.
 
-It was written in the worktree
-`.claude/worktrees/zfs-clone-mountpoint-design-third-revision`,
+It was written in the worktree `.claude/worktrees/zfs-clone-mountpoint-design-third-revision`,
 on branch `docs/planning-zfs-clone-mountpoint-design-third-revision`,
 made from `main`.
 It is the third revision of 2026-11-25.
 It answers the second gate review of the second revision,
-which is
-`/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
+which is `/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -26,16 +24,14 @@ and this revision ran no guest.
 Every High,
 Medium and Low that second review raised is answered here;
 `## The second gate review's findings, and where each is answered` names each one.
-The first review's findings stay answered in
-`## The first gate review's findings, and where each is answered`.
+The first review's findings stay answered in `## The first gate review's findings, and where each is answered`.
 
 No code changed.
 Nothing under `doc/decision/` or `doc/handover/` was touched.
 The earlier revision's throwaway `mvm` guest ran the arms,
 and `mvm` destroyed it after its logs were saved.
 
-The question is
-[issue 6462](https://github.com/Aquaticats/Monochromatic/issues/6462):
+The question is [issue 6462](https://github.com/Aquaticats/Monochromatic/issues/6462):
 the ZFS add makes its clone with the property `mountpoint=legacy`,
 that property is one the design forbids the managed account,
 so the kernel refuses the account's clone request.
@@ -55,8 +51,7 @@ sent by the account holding the decided grants,
 and in the measured case the refusal left no clone.
 
 The accepted design says something else:
-clones "must inherit `mountpoint=legacy`"
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md:283`),
+clones "must inherit `mountpoint=legacy`" (`doc/planning/cli-git-zfs-worktree-design-proposal.md:283`),
 and root must not grant the account `mountpoint` (`:349` to `:350`),
 which `doc/decision/cli-git-zfs-worktree-design.md` accepts.
 
@@ -212,8 +207,7 @@ What it costs:
 root's handler gains a property write that the accepted design does not give it
 (`doc/decision/cli-git-zfs-worktree-design.md:40` gives it "own clone mount and unmount",
 not property writes),
-and a clone whose property is wrong becomes something the handler repairs
-rather than something the sweep refuses,
+and a clone whose property is wrong becomes something the handler repairs rather than something the sweep refuses,
 which changes what the sweep's check means.
 The repair also arrives after the clone exists:
 an interrupted add leaves a clone whose property nothing has fixed,
@@ -281,8 +275,7 @@ bought by letting the account aim root's own boot mount.
 ### Choice 2: where C's check runs, and only if the owner picks C
 
 C needs one check,
-because the container's property is setup state that no shipped code
-reads at add time today.
+because the container's property is setup state that no shipped code reads at add time today.
 The accepted design already puts this verification in the preflight:
 "Add and Git registration" item 1 says
 "Before a claim,
@@ -294,8 +287,7 @@ verify ..."
 "Add and Git registration",
 item 1),
 and A0 of the add's binding record has the add judge the grants with `doctor`'s own check
-and refuse "before any write"
-(`doc/planning/cli-git-zfs-add-binding-record-design.md`,
+and refuse "before any write" (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 A0).
 Neither list names the container's properties,
 but `doctor` checks them,
@@ -338,8 +330,7 @@ rather than found by the mount wait timing out.
 What the preflight checks:
 a container that is not `legacy`,
 has `canmount` on,
-or has `setuid` or `devices` on
-is refused before the add writes a claim,
+or has `setuid` or `devices` on is refused before the add writes a claim,
 a slot,
 a registration,
 a snapshot or a clone.
@@ -373,8 +364,7 @@ and the person learns it from the sweep rather than from the add.
 
 Why it ranks second:
 it covers the case that exists today (a hand-made container,
-no shipped setup)
-and refuses before any write,
+no shipped setup) and refuses before any write,
 but a container changed in the interval before the clone is left unanswered.
 
 #### Read the clone after creation only
@@ -420,8 +410,7 @@ every other placement tells the person what is wrong while the add runs.
 ### What each choice changes in the records
 
 C changes no decision record:
-it corrects the SPEC's "a clone inherits the origin's mountpoint"
-(`package/git-policy/cli/SPEC.md`,
+it corrects the SPEC's "a clone inherits the origin's mountpoint" (`package/git-policy/cli/SPEC.md`,
 "The add that registers a ZFS clone before it fills the slot"),
 the comment at `add_zfs.rs:103` to `:109`,
 and the add record design's A9 paragraph,
@@ -563,8 +552,7 @@ A descendant grant on the container does,
 because `dsl_deleg_access_impl` checks the dataset's own local grants
 and then every ancestor's descendant grants (`module/zfs/dsl_deleg.c:574` to `:589`).
 A creation-time grant does too,
-because `dsl_dataset_create_sync` copies the parent's creation-time permissions
-onto the new dataset,
+because `dsl_dataset_create_sync` copies the parent's creation-time permissions onto the new dataset,
 for its creator,
 as a local grant
 (`module/zfs/dsl_dataset.c:1340`,
@@ -625,16 +613,14 @@ citing `guest-exact-zfs.log:18` to `:25`):
 ```
 
 Three written copies of one sentence disagree with all of it.
-The SPEC says "a clone inherits the origin's mountpoint"
-(`package/git-policy/cli/SPEC.md`,
+The SPEC says "a clone inherits the origin's mountpoint" (`package/git-policy/cli/SPEC.md`,
 "The add that registers a ZFS clone before it fills the slot"),
 and the comment in `clone_the_origin` at `add_zfs.rs:103` to `:109` says the same.
 The add record design's A9 paragraph repeats it,
 which is a build note written after that design was accepted
 (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 A9),
-and the implementation plan's open item that says "Owned by issue 6462"
-points at that issue,
+and the implementation plan's open item that says "Owned by issue 6462" points at that issue,
 whose request this answer removes.
 Every answer here except A corrects the two shipped sentences;
 A keeps them,
@@ -656,8 +642,7 @@ The build's list has nine entries,
 and the ninth,
 `allow`,
 is the build's own addition:
-`FORBIDDEN_PERMISSIONS` in
-`package/git-policy/cli/src/native/health/doctor_zfs_route/delegation_checks.rs:90`,
+`FORBIDDEN_PERMISSIONS` in `package/git-policy/cli/src/native/health/doctor_zfs_route/delegation_checks.rs:90`,
 whose module doc gives the reason (`:76` to `:84`):
 they are "permissions whose presence would let the account change the lineage the removal proof rests on,
 or change what a mount exposes".
@@ -700,8 +685,7 @@ The design's sentences on the two that matter here follow.
   `receive:append`:
   "Without `promote`,
   `rename` or `receive` authority,
-  the delegated account cannot move foreign history into the removal set"
-  ("Clone removal identity protection").
+  the delegated account cannot move foreign history into the removal set" ("Clone removal identity protection").
   The design marks that reasoning as taken from VM items 11 and 12,
   and "to be checked in the product".
 - `allow`:
@@ -760,14 +744,12 @@ Where it fails:
 - the same grant lets the account aim its own clone's mountpoint anywhere,
   including inside the checkout,
   and a root-run `zfs mount -a` at boot then mounts it there.
-  The earlier round's first shape is measured at
-  `mountpoint-arm-2026-11-25.log:129` to `:147`:
+  The earlier round's first shape is measured at `mountpoint-arm-2026-11-25.log:129` to `:147`:
   the account set `/home/cloneprobe-checkout/.claude/worktrees/auto`,
   root's ordinary scan mounted the clone on the checkout's own mount (mount 70 on mount 52),
   and a second aim at an arbitrary path outside the checkout was mounted the same way.
   The second revision's guest measured the second shape,
-  and the same root mount with `overlay` on
-  over a directory root had already filled (see `## The guest probe`);
+  and the same root mount with `overlay` on over a directory root had already filled (see `## The guest probe`);
 - it cannot be narrowed.
   Delegation has no per-value or per-name scope,
   so a descendant grant on the container reaches every clone of that container,
@@ -816,8 +798,7 @@ Where it fails:
 - the handler's sweep already refuses a child whose `mountpoint` is not `legacy` before it attaches
   (`package/git-policy/cli/SPEC.md`,
   "The sweep's checks",
-  and the refusal at
-  `src/native/worktree_clone_mount_handler/sweep_clone_check.rs:253`).
+  and the refusal at `src/native/worktree_clone_mount_handler/sweep_clone_check.rs:253`).
   B therefore gives the sweep a write it does not have,
   before the check that exists to keep a clone out of the automatic mounts.
   That check's meaning becomes "the handler makes this true" instead of "the pool already proves this".
@@ -848,8 +829,7 @@ The design's setup creates the container with `mountpoint=legacy`
 That setup is plan step 19's and is not built
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md:1363`,
 "step 19's setup creates it";
-the shipped hint for a neighbouring dataset says of this release that it
-"carries no setup that creates it",
+the shipped hint for a neighbouring dataset says of this release that it "carries no setup that creates it",
 `src/native/start_probe/probe_mode_words.rs:93`).
 So today the container exists because an operator or a fixture made it,
 and `doctor` is the shipped check that reads it.
@@ -880,8 +860,7 @@ What it costs:
   but the add does not consult it,
   and a container changed after the last `doctor` run would give every clone an ordinary mountpoint
   until someone ran it again.
-  `### Choice 2: where C's check runs, and only if the owner picks C`
-  asks which placement to give it;
+  `### Choice 2: where C's check runs, and only if the owner picks C` asks which placement to give it;
 - a change of the container's `mountpoint` by root reaches every existing clone at once,
   because each holds an inherited value (read from source,
   `module/zfs/dsl_prop.c:115`).
@@ -918,8 +897,7 @@ What it costs:
 - without any check,
   the wrong container shows up as the mount wait timing out rather than as a refusal naming the container;
 - two shipped sentences and a design copy become false and must be corrected:
-  the SPEC's "a clone inherits the origin's mountpoint"
-  (`SPEC.md`,
+  the SPEC's "a clone inherits the origin's mountpoint" (`SPEC.md`,
   "The add that registers a ZFS clone before it fills the slot"),
   the comment beside the request in `clone_the_origin`
   (`add_zfs.rs:103` to `:109`),
@@ -953,8 +931,7 @@ The design's existing fallback sentence
 ("If the path refuses and inspection proves no clone exists,
 create it without `props`,
 then set the local property with `ZFS_IOC_SET_PROP`",
-"Add and Git registration" item 3)
-covers the local desired-state user property,
+"Add and Git registration" item 3) covers the local desired-state user property,
 whose permission `userprop` is granted,
 not `mountpoint`.
 
@@ -973,8 +950,7 @@ The design orders the reconcile unit after the checkout provider
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md:500` to `:510`),
 which is `zfs-mount.service` where it mounts the checkout or the generated mount unit,
 and the same passage says the existing host service runs `zfs mount -a`;
-it does not say in so many words that the unit orders after `zfs mount -a`
-on the generated-mount route.
+it does not say in so many words that the unit orders after `zfs mount -a` on the generated-mount route.
 
 - `zfs mount -a` skips a dataset whose mountpoint is `legacy` or `none`,
   silently,
@@ -1055,8 +1031,7 @@ both on the same release and the same recipe.
   `/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
   (scratch,
   deleted on 2026-11-27;
-  what this record uses from it is stated here)
-  as `probe-commands-2026-11-25.txt`,
+  what this record uses from it is stated here) as `probe-commands-2026-11-25.txt`,
   and its output in three logs in the same folder.
   They ran through `mvm exec <guest> -- <command>` inside the guest,
   with `runuser -u ubuntu --` for the account's arms,
@@ -1140,8 +1115,7 @@ org.monochromatic:desired-state	v1
 
 so the refusals are about `mountpoint`,
 not about the clone being unreadable or the account being wrong.
-This block and the four property rows it follows are each put together
-from two places in the log,
+This block and the four property rows it follows are each put together from two places in the log,
 a command's exit line and the read-back after it.
 Root's `zfs mount -a` then exited 0 and mounted nothing:
 the container and the clone each read `mounted no`,
@@ -1155,8 +1129,7 @@ The transcript is in that round folder's
 `/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-as `setup-and-negative-control-2026-11-25.log`.
+what this record uses from it is stated here) as `setup-and-negative-control-2026-11-25.log`.
 
 ### The separating control: a container with an ordinary mountpoint (log one)
 
@@ -1323,8 +1296,7 @@ The transcript is in that round folder's
 `/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
 (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-as `creation-time-grant-2026-11-25.log`.
+what this record uses from it is stated here) as `creation-time-grant-2026-11-25.log`.
 
 ### Between creation and attach (log two)
 
@@ -1447,8 +1419,7 @@ which already run C's path in a guest.
   `/home/user/temp/agent/sweep-guest-arms-find-a-clone-by-its-whole-name-2026-11-25/keep/guest-sweep-arm-first-run.log`
   (scratch,
   deleted on 2026-11-27;
-  what this record uses from it is stated here)
-  and `guest-sweep-arm-second-run-after-the-cleanup.log`,
+  what this record uses from it is stated here) and `guest-sweep-arm-second-run-after-the-cleanup.log`,
   with `STOPPAGE account-clone` at line 1383 of the driver log
   and `test result: ok. 1 passed` at line 1406,
   finished in 194.76s in the first run and 234.51s in the second,
@@ -1461,8 +1432,7 @@ which already run C's path in a guest.
   `/home/user/temp/agent/zfs-step-6-recheck-findings-fixed-2026-11-20/keep/guest/account-suite.log:107`
   (scratch,
   deleted on 2026-11-27;
-  what this record uses from it is stated here)
-  and `:140`,
+  what this record uses from it is stated here) and `:140`,
   dated 2026-11-20 20:41,
   after that file's last change (2026-11-20T01:18:41-05:00).
 - `live_write_tests.rs:149` to `:174`:
@@ -1538,8 +1508,7 @@ and each answer is in this document.
 - "The accepted design already says C,
   and the edit list misreads it":
   `## The answer in four lines` states it plainly,
-  and
-  `## What changes if the owner picks C` keeps only the SPEC sentence and the comment at
+  and `## What changes if the owner picks C` keeps only the SPEC sentence and the comment at
   `add_zfs.rs:103` to `:109`.
   The item 3 edit is dropped,
   with the reason the review gave.
@@ -1622,8 +1591,7 @@ and each answer is in this document.
 
 ## The second gate review's findings, and where each is answered
 
-The review is
-`/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
+The review is `/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1748,5 +1716,4 @@ four Mediums and the Lows this section lists.
   and the design's item 5 covers that.
 - Only OpenZFS 2.4.4 was read and measured.
   An older release's inheritance is not claimed here.
-- Whether `zpool import` skips legacy datasets through the same `zfs_is_mountable` path as `zfs mount -a`
-  was not read.
+- Whether `zpool import` skips legacy datasets through the same `zfs_is_mountable` path as `zfs mount -a` was not read.

@@ -92,8 +92,7 @@ and model ID
 
 ## Priority and delegation
 
-Both full-stream option types expose
-`serviceTier?: ResponseCreateParamsStreaming["service_tier"]`
+Both full-stream option types expose `serviceTier?: ResponseCreateParamsStreaming["service_tier"]`
 (`ai/dist/api/openai-codex-responses.d.ts:6`,
 `openai-responses.d.ts:6`).
 Both native `streamSimple` adapters rebuild options through `buildBaseOptions`,

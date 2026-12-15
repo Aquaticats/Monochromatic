@@ -16,8 +16,7 @@ with only runs in which the frame recorder dropped nothing counted.
   software,
   Vello,
   and the default (FemtoVG) showed the same frame cadence,
-  with a longest pause of 50 to
-  67 ms in every cell.
+  with a longest pause of 50 to 67 ms in every cell.
   (The "about half of the possible frames" figure first reported here was a harness artifact:
   the harness counts the 1.5 s idle tail after the last wheel step as possible frames,
   so even perfect painting of the 1.9 s input phase scores about 115 of 204.
@@ -30,8 +29,7 @@ with only runs in which the frame recorder dropped nothing counted.
   and every call was a full repaint:
   it reshaped all 30 viewport rows (no row cache),
   rasterized the whole tile on the CPU,
-  and built and set a new
-  `Image`.
+  and built and set a new `Image`.
   Per call:
   median 1.4 ms,
   p95 5.6 ms,
@@ -119,7 +117,6 @@ the `Flickable` moves the existing image on its own.
     (384 lines,
     24,000 units of work,
     32 MiB of raster,
-    `src/native/rewrap.rs`) so that no frame shows the old
-    wrapping,
+    `src/native/rewrap.rs`) so that no frame shows the old wrapping,
     and only a change over the allowance is a worker re-center;
     scroll re-centers stay on the worker.
