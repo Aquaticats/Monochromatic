@@ -23,6 +23,18 @@ The resolver lives in `package/test-harness/core-matrix`
 image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
 Without the `CACHYOS_IMAGE` argument the plain image builds,
 which runs on every x86-64 CPU.
+Noted 2026-12-15T17:35:00-05:00:
+not every tracked Containerfile takes its base through a build argument,
+so the "Where it applies" bullet about every Containerfile building a tool,
+test,
+or development environment does not hold for all of them.
+The exceptions named in "Exceptions" and the two `package/ide/app/` files chaining to the local terminal images aside,
+three Containerfiles outside `doc/` hardcode bases the decision never mentions:
+`package/forbidden-strings/core/mutants.Containerfile` starts `FROM docker.io/library/rust:1`,
+`package/forbidden-strings/core/test.Containerfile` starts `FROM localhost/forbidden-regex-mutants`,
+and `package/upstream-fork/deepmerge-ts.fuzz/container/mutation.Containerfile` starts `FROM docker.io/library/node:26-slim`.
+`package/git-policy/cli/e2e/concurrent-commits.Containerfile` and
+`package/linter/monochromatic-lint/test.Containerfile` now take `CACHYOS_IMAGE`.
 
 ## Owner directives (2026-10-29)
 
@@ -69,6 +81,12 @@ which runs on every x86-64 CPU.
    official Node.js Linux builds need glibc,
    so an Alpine container installs Node.js from `apk`
    (see the `node` handling in `package/test-harness/core-matrix/src/distro.ts`).
+  Corrected 2026-12-15T17:35:00-05:00:
+  the cited resolver does not install Node.js on Alpine.
+  `runtimeDependencyCommand` in `package/test-harness/core-matrix/src/distro.ts`
+  throws for the `node` runtime with the `apk` package manager,
+  saying official Node.js Linux builds require glibc
+  and to exclude node combinations on Alpine images or use a glibc distro.
 
 ## The Alpine fallback contract
 

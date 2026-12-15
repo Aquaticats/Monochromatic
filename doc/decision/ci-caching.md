@@ -5,7 +5,7 @@ measured on real GitHub runs on 2026-10-15.
 
 The owner deleted `.github/workflows/final-newline.yml` on 2026-10-15 because it recompiled the wrapper on every pull
 request.
-Every mention of that workflow below is a record of what was decided and measured;
+Every mention of that workflow in this document is a record of what was decided and measured;
 today the `cli-git-native` cache belongs to the version job of `npm-release.yml` alone,
 and the push to `main` that runs it is the only run that saves.
 
@@ -109,7 +109,7 @@ counted over the last 14 days of `main` (2026-11-22T19:03Z to 2026-12-06T21:19Z,
   and it changed in 69 of the 3,700 first-parent commits.
 
 The new family's entry is 253 MiB compressed,
-under the 650 MB one-entry limit below.
+under the 650 MB one-entry limit in "Rules for the music player workflows".
 One family keeping one entry per ref adds 0.25 GB to the steady state this document summed to about 9 GB,
 and the live listing at 2026-12-06T21:22Z held 18 entries of 3,293,376,882 bytes,
 so the cap has room and the prune keeps this family at one entry.
@@ -129,12 +129,12 @@ and saves nothing on an exact hit.
 tested against the live key list at 2026-12-06T21:26Z:
 it matched none of the 18 live keys,
 which is right because no entry exists yet,
-it matched two sample keys of the shape above and captured `cargo-v2-cli-git-fuzz-Linux` from each,
+it matched two sample keys of the key shape this section gives and captured `cargo-v2-cli-git-fuzz-Linux` from each,
 and it matched neither of the two live `cargo-v2-cli-git-release-` keys.
 
 What this section does not cover:
 no run of `.github/workflows/push-checks.yml` has restored or saved this entry yet,
-so its restore and save times on a runner are estimates from the steps named above
+so its restore and save times on a runner are estimates from the steps this section names
 and the shape test pins the steps' names,
 keys and guards rather than their effect.
 A Pi round wrote this section on 2026-12-06;
@@ -158,7 +158,7 @@ Record:
 "Round four,
 answered".
 
-So every rule below that lets a dispatch save now means a dispatch from `main` alone:
+So every rule in this document that lets a dispatch save now means a dispatch from `main` alone:
 a run saves only when its ref is `refs/heads/main`,
 whatever its event,
 and a dispatch from any other branch restores `main`'s entries and writes none.
@@ -177,8 +177,8 @@ The rest of this section records the amendment as it stood.
 [The Depot CI adoption decision](depot-ci-adoption.md) extended the cache write policy to every
 cache system this repository used.
 The replaced scope was the statement at "pnpm store (not cached)" that "The tested cache system is
-GitHub Actions `actions/cache` ... not Depot Cache or Cargo artifact caching" (lines 422 to 423):
-that remains true of the measurements below.
+GitHub Actions `actions/cache` ... not Depot Cache or Cargo artifact caching":
+that remains true of the measurements in this document.
 Under that decision,
 GitHub Actions cache,
 Depot Actions cache,
@@ -188,7 +188,7 @@ and cached no shipped,
 attested or published bytes.
 The measurements,
 key shapes,
-save authority and size rules below remain the 2026-10-15 record for the GitHub Actions cache they describe.
+save authority and size rules in this document remain the 2026-10-15 record for the GitHub Actions cache they describe.
 
 ## Starting point
 
@@ -209,6 +209,11 @@ but the caches that existed did little.
   and every run log says `mise cache not found` and never `Saving mise cache`.
   A working mise cache would also not hold the Rust toolchain,
   because mise links `installs/rust/<version>` to `~/.cargo/bin` and keeps the toolchain under `~/.rustup`.
+  Noted 2026-12-15T17:35:00-05:00:
+  no workflow contains a `jdx/mise-action` step since 2026-10-25 (`38cb13b4d1`);
+  the tool setup steps are the local composite actions under `.github/actions/`
+  (`task-cli-setup`,
+  `repo-tools-setup` and `rust-toolchain-setup`).
 - `final-newline.yml` (every pull request and merge group) and the version job of `npm-release.yml` compile
   `cli-git-native` in release mode with no cache.
   That compile takes 157 s cold.
@@ -236,7 +241,7 @@ but the caches that existed did little.
 - `cargo-publish.yml`,
   release binary matrices:
   nothing,
-  by decision (see the rules below).
+  by decision (see "Rules for the music player workflows").
 - `final-newline.yml` and `npm-release.yml` (version job):
   one shared `target/` for `cli-git-native`.
   Pull request and merge group runs only restore;
@@ -245,13 +250,17 @@ but the caches that existed did little.
   `toml-edit-fuzz.yml`,
   `readonly-semantic-bridge.yml`:
   nothing.
-  A pnpm store cache was measured and loses on every operating system (see the measurements).
+  A pnpm store cache was measured and loses on every operating system (see "pnpm store (not cached)").
 - `npm-release.yml`,
   `pnpr-publish.yml`,
   `kotlin-linter-publish.yml`:
   nothing.
-  Their mise cache is inert (see above) and stays as it is in this change;
+  Their mise cache is inert (see "mise-action cache") and stays as it is in this change;
   a working one would save about 4 s of Node and pnpm installation per job.
+  Noted 2026-12-15T17:35:00-05:00:
+  since 2026-10-25 (`38cb13b4d1`) none of these workflows has a `jdx/mise-action` step or a mise cache;
+  they use `.github/actions/task-cli-setup` for Node and pnpm,
+  and `npm-release.yml` also uses `.github/actions/rust-toolchain-setup` for the Rust toolchain.
 - `codeql.yml`:
   the CodeQL action's own `codeql-trap-*` entries (about 145 MB per main commit) and
   `codeql-overlay-base-database-*` entries (about 5 MB).
@@ -294,6 +303,9 @@ but the caches that existed did little.
    both `jdx/mise-action` steps:
    pinned to mise 2026.10.9 without `minimum_release_age`,
    so they make no GitHub API call to resolve the version (a 403 from that call failed two jobs of run 38688512043).
+   Noted 2026-12-15T17:35:00-05:00:
+   since 2026-10-25 (`38cb13b4d1`) this workflow has no `jdx/mise-action` step;
+   it uses `.github/actions/task-cli-setup` for Node and pnpm and `.github/actions/repo-tools-setup` for repository tools.
 
 ## Key shapes
 
@@ -369,7 +381,7 @@ The cap covers every workflow.
 At the limit GitHub evicts the least recently used entry,
 whatever workflow stored it,
 and also evicts an entry unread for 7 days.
-The steady state below keeps the newest entry of each family on `main`.
+The steady state in this section keeps the newest entry of each family on `main`.
 
 - `cargo-publish.yml`:
   101 MB (`fs`),
@@ -398,7 +410,7 @@ The steady state below keeps the newest entry of each family on `main`.
   `doc/decision/music-player-alpine.md` has the measurements.
 
 That sums to about 9 GB with no headroom,
-so the rules for large entries below are binding.
+so the rules for large entries in "Rules for the music player workflows" are binding.
 
 Superseded entries are removed daily by `.github/workflows/cache-prune.yml`,
 which the human approved on 2026-10-15 with the music player families (`music-player-desktop-v1`,
@@ -446,7 +458,7 @@ and to any later workflow that stores more than 100 MB.
   Measure `du` of each candidate and compare the cold step time with restore
   plus warm step time.
   Do not store the registry and `target/` twice across jobs of the same lock hash.
-- Each entry stays under 650 MB compressed and each workflow stays inside its share of the budget above.
+- Each entry stays under 650 MB compressed and each workflow stays inside its share of the "Size budget against the 10 GB cap".
   A new large family needs an edit to this document first.
 - Add the workflow's key families to the `FAMILIES` list of `cache-prune.yml`,
   or its superseded entries stay.
@@ -635,11 +647,15 @@ one sample each.
   no save ever.
   Rust toolchain installation takes 15.5 s and Node plus pnpm 3 to 4 s on Linux.
   The `cache: false` set in `cargo-publish.yml` removes the inert restore.
+  Noted 2026-12-15T17:35:00-05:00:
+  these are 2026-10-15 measurements.
+  No workflow has a `jdx/mise-action` step since 2026-10-25 (`38cb13b4d1`),
+  so no workflow sets `install: false` or `cache: false` and no `mise-v1-*` cache exists.
 - Resolving the mise version through `minimum_release_age` takes about 10 s per job (log lines `Selected mise` after the
   restore line).
    A fixed `version` skips that lookup.
    This is not a cache;
-   the two steps of `music-player-release.yml` use it since 2026-10-15 (see above),
+   the two steps of `music-player-release.yml` use it since 2026-10-15 (see the measurements in this section),
    and the other workflows are left as they were.
 
 ## Not verified
@@ -656,6 +672,11 @@ one sample each.
 - `cache-prune.yml` has not run on GitHub as of its merge,
   because a new workflow file cannot be dispatched before it exists on `main`;
   its first dry-run dispatch is recorded in the handover.
+  Noted 2026-12-15T17:35:00-05:00:
+  no tracked file under `doc/handover/` mentions `cache-prune`;
+  the handover this sentence named is gone.
+  The workflow's delete path ran for real in run `39109951532`,
+  as `doc/planning/music-player-production-implementation.md` records.
 
 [rehearsal-queue]: ../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md
 
@@ -664,6 +685,9 @@ one sample each.
 - `kotlin-linter-publish.yml` does not set `MISE_AUTO_INSTALL: 'false'`,
   so `mise run` installs the whole root toolset;
   the 2026-08-16 run spent 472 s in that step.
+  Noted 2026-12-15T17:35:00-05:00:
+  `8a203c8f39` set `MISE_AUTO_INSTALL: 'false'` on 2026-10-15,
+  and since 2026-10-25 (`38cb13b4d1`) the workflow uses `.github/actions/task-cli-setup` and no workflow contains a mise step.
 - `cargo-publish.yml` used one concurrency group and one pending slot for every ref.
   A dispatch from a branch could replace a pending publication on `main`.
   At 2026-12-13T12:25:50+00:00,
