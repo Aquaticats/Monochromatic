@@ -314,6 +314,9 @@ await describe({
             expect(service,).toContain(`CPUQuota=${SERVICE_LIMITS.CPU_QUOTA}`,);
             expect(service,).toContain(`TasksMax=${SERVICE_LIMITS.TASKS_MAX}`,);
             expect(service,).toContain(`TimeoutStartSec=${SERVICE_LIMITS.TIMEOUT_START}`,);
+            // Several moves of main within seconds start the service as often: systemd's default start limit failed both units on
+            // 2026-12-15, and nothing rebuilt a plugin after that.
+            expect(service,).toContain('StartLimitIntervalSec=0',);
             // Only the path unit starts the service: a service whose own section is named there would also start at a login.
             expect(service.split('\n',).some(function namesAnInstallSection(line,) {
               return line.trim() === '[Install]';

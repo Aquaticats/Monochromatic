@@ -502,6 +502,11 @@ and this package ships it as two systemd user units beside the code they run:
   so a stale build can never be what runs there,
   which is the shape the daily update's service has.
 
+  It has no start limit (`StartLimitIntervalSec=0`):
+  on 2026-12-15 at 11:15:24-05:00 several commits to `main` within ten seconds passed systemd's default of five starts,
+  which failed both units,
+  and no move of `main` started a rebuild for the next five hours.
+
 `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` writes both units into
 `<home>/.config/systemd/user`,
 checks them with `systemd-analyze --user verify`,

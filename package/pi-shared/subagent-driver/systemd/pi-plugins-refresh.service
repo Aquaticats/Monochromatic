@@ -6,6 +6,11 @@
 [Unit]
 Description=Rebuild the built files Pi loads, for the commit main of @REPOSITORY@ stands at
 Documentation=file://@REPOSITORY@/package/pi-shared/subagent-driver/README.md
+# `main` may move any number of times in a few seconds (several sessions commit to it), and each move starts this service. The
+# manager's default limit, five starts in ten seconds, was met on 2026-12-15 at 11:15: it failed this unit and the path unit with it,
+# and nothing rebuilt a plugin after that. A pass over files that are current takes well under a second, and the path unit keeps its
+# own trigger limit, so no limit stands here.
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
