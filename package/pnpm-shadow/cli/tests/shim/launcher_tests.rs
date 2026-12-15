@@ -112,9 +112,19 @@ fn a_launcher_with_no_real_pnpm_behind_it_ends_with_127_and_does_not_loop() {
         let output = run_limited(&world, &path, &arguments);
 
         assert_eq!(output.status.code(), Some(127), "{arguments:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("no real pnpm found on PATH"), "{stderr}");
+        let entry = world.shadow_directory.join("pnpm");
+        let own = stderr
+            .lines()
+            .find(|line| line.contains(&format!("{entry:?}")))
+            .expect("the PATH entry that starts this shadow");
+        assert!(own.contains("keep it"), "{arguments:?} {stderr}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).contains("no real pnpm found on PATH"),
-            "{arguments:?}"
+            own.contains("real pnpm on PATH behind it"),
+            "{arguments:?} {stderr}"
         );
+        assert!(!own.contains("remove it"), "{arguments:?} {stderr}");
+        assert!(output.stdout.is_empty(), "{arguments:?}");
     }
 }
