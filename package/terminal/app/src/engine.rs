@@ -32,11 +32,9 @@ use libghostty_vt::render::{
 };
 
 /// What:
-///      `use libghostty_vt::style::{RgbColor, Underline};` imports Ghostty
-///           style helpers.
+///      `use libghostty_vt::style::{RgbColor, Underline};` imports Ghostty style helpers.
 ///  `RgbColor` is the upstream color record;
-///  `Underline`
-///           is the style enum.
+///  `Underline` is the style enum.
 /// Why:
 ///       The engine resolves inverse video and underline flags while copying cells.
 ///
@@ -50,8 +48,7 @@ use libghostty_vt::style::{
 };
 
 /// What:
-///      `use libghostty_vt::terminal::ScrollViewport;` imports the row-scroll
-///           command enum.
+///      `use libghostty_vt::terminal::ScrollViewport;` imports the row-scroll command enum.
 ///  Siblings are `Top`,
 ///  `Bottom`,
 ///  and `Delta` variants.
@@ -105,8 +102,7 @@ use crate::{
 pub struct ViewportGeometry {
     /// What:
     ///      `pub cols: u16` stores terminal columns.
-    ///  Sibling integers include
-    ///           `usize` and `u32`;
+    ///  Sibling integers include `usize` and `u32`;
     ///  libghostty-vt's API requires `u16`.
     /// Why:
     ///       Avoid casts at every resize call.
@@ -139,8 +135,7 @@ pub struct ViewportGeometry {
 /// ```
 impl ViewportGeometry {
     /// What:
-    ///      `pub fn from_pixels(...) -> Self` builds cell counts from Slint
-    ///           viewport pixels and fixed cell metrics.
+    ///      `pub fn from_pixels(...) -> Self` builds cell counts from Slint viewport pixels and fixed cell metrics.
     /// Why:
     ///       Resize support lives in Rust,
     ///  not Slint integer math.
@@ -218,8 +213,7 @@ impl ViewportGeometry {
 /// What:
 ///      `pub struct TerminalEngine` declares the stateful terminal wrapper.
 ///           The libghostty-vt handles are `!Send + !Sync`,
-///  so this struct stays
-///           on the Slint UI thread in the prototype.
+///  so this struct stays on the Slint UI thread in the prototype.
 /// Why:
 ///       One object owns VT state,
 ///  render iterators,
@@ -231,26 +225,20 @@ impl ViewportGeometry {
 /// ```
 pub struct TerminalEngine {
     /// What:
-    ///      `terminal: Terminal<'static, 'static>` is the owned libghostty-vt
-    ///           VT-state object:
+    ///      `terminal: Terminal<'static, 'static>` is the owned libghostty-vt VT-state object:
     ///  the parser,
     ///  screen grid,
     ///  and scrollback store.
-    ///  The
-    ///           two `<'static, 'static>` are lifetime parameters;
-    ///  `'static` means
-    ///           "borrows nothing that lives shorter than the whole program",
-    ///  i.e. it
-    ///           owns or refers only to permanent data.
+    ///  The two `<'static, 'static>` are lifetime parameters;
+    ///  `'static` means "borrows nothing that lives shorter than the whole program",
+    ///  i.e. it owns or refers only to permanent data.
     ///  Siblings would be shorter,
     ///           named lifetimes like `<'a, 'b>` tied to some caller's stack frame.
     /// Why:
     ///       `'static` (not a shorter `<'a>`) lets this struct hold the terminal
     ///           for the whole UI session without a borrow expiring;
-    ///  combined with the
-    ///           type being `!Send + !Sync` (see the struct block above),
-    ///  the engine
-    ///           stays pinned to the Slint UI thread.
+    ///  combined with the type being `!Send + !Sync` (see the struct block above),
+    ///  the engine stays pinned to the Slint UI thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -260,11 +248,8 @@ pub struct TerminalEngine {
     /// What:
     ///      `render_state: RenderState<'static>` is the owned snapshot buffer that
     ///           libghostty-vt copies visible rows into each frame.
-    ///  The one `<'static>`
-    ///           is a lifetime parameter meaning "tied to nothing shorter-lived than the
-    ///           program".
-    ///  Sibling would be a shorter `<'a>` lifetime borrowing from a
-    ///           local.
+    ///  The one `<'static>` is a lifetime parameter meaning "tied to nothing shorter-lived than the program".
+    ///  Sibling would be a shorter `<'a>` lifetime borrowing from a local.
     /// Why:
     ///       `'static` (not a frame-bound `<'a>`) lets the engine keep and reuse one
     ///           render buffer across every frame instead of re-borrowing it per call.
@@ -276,17 +261,13 @@ pub struct TerminalEngine {
     render_state: RenderState<'static>,
     /// What:
     ///      `row_iterator: RowIterator<'static>` is an owned,
-    ///  reusable cursor that
-    ///           walks the rows of a render snapshot.
-    ///  The `<'static>` lifetime parameter
-    ///           means it is not bound to a shorter-lived borrow;
-    ///  sibling would be a
-    ///           frame-scoped `<'a>`.
+    ///  reusable cursor that walks the rows of a render snapshot.
+    ///  The `<'static>` lifetime parameter means it is not bound to a shorter-lived borrow;
+    ///  sibling would be a frame-scoped `<'a>`.
     /// Why:
     ///       `'static` (not `<'a>`) lets the engine keep one row cursor alive for the
     ///           whole session and re-aim it at each new snapshot,
-    ///  avoiding per-frame
-    ///           allocation.
+    ///  avoiding per-frame allocation.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -295,10 +276,8 @@ pub struct TerminalEngine {
     row_iterator: RowIterator<'static>,
     /// What:
     ///      `cell_iterator: CellIterator<'static>` is an owned,
-    ///  reusable cursor that
-    ///           walks the cells within one row of a render snapshot.
-    ///  The `<'static>`
-    ///           lifetime parameter means it is not bound to a shorter-lived borrow;
+    ///  reusable cursor that walks the cells within one row of a render snapshot.
+    ///  The `<'static>` lifetime parameter means it is not bound to a shorter-lived borrow;
     ///           sibling would be a frame-scoped `<'a>`.
     /// Why:
     ///       `'static` (not `<'a>`) lets the engine keep one cell cursor alive for the
@@ -311,12 +290,9 @@ pub struct TerminalEngine {
     /// ```
     cell_iterator: CellIterator<'static>,
     /// What:
-    ///      `viewport_top_row: usize` remembers Ghostty's current absolute top-row
-    ///           offset into the scrollback.
-    ///  `usize` is the unsigned integer wide enough
-    ///           to address any element in memory (32 bits on a 32-bit OS,
-    ///  64 on a
-    ///           64-bit OS).
+    ///      `viewport_top_row: usize` remembers Ghostty's current absolute top-row offset into the scrollback.
+    ///  `usize` is the unsigned integer wide enough to address any element in memory (32 bits on a 32-bit OS,
+    ///  64 on a 64-bit OS).
     ///  Siblings the reader might expect:
     ///  `u32`,
     ///  `u64`,
@@ -325,8 +301,7 @@ pub struct TerminalEngine {
     /// Why:
     ///       `usize` (not `u32`/`u64`/`i32`/`i64`) because this value is used as a
     ///           row index and is compared against `scrollback_rows()`,
-    ///  which returns
-    ///           `usize`;
+    ///  which returns `usize`;
     ///  matching widths avoids casts everywhere.
     ///
     /// In TS you'd write (pseudocode):
@@ -341,13 +316,11 @@ pub struct TerminalEngine {
     ///  declared earlier in this file.
     ///           It is a `Copy` value type,
     ///  not a reference;
-    ///  sibling `&ViewportGeometry`
-    ///           would only borrow one owned elsewhere.
+    ///  sibling `&ViewportGeometry` would only borrow one owned elsewhere.
     /// Why:
     ///       Owned (not `&ViewportGeometry`) because the engine outlives any caller
     ///           that produced the geometry,
-    ///  and resize logic compares the stored value
-    ///           against incoming ones to skip duplicate notifications.
+    ///  and resize logic compares the stored value against incoming ones to skip duplicate notifications.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -367,10 +340,8 @@ pub struct TerminalEngine {
 /// ```
 impl TerminalEngine {
     /// What:
-    ///      `pub fn new(...) -> Result<Self, TerminalError>` constructs a
-    ///           terminal and render iterator handles.
-    ///  `Result` is Rust's
-    ///           success-or-error wrapper;
+    ///      `pub fn new(...) -> Result<Self, TerminalError>` constructs a terminal and render iterator handles.
+    ///  `Result` is Rust's success-or-error wrapper;
     ///  sibling `Option` has no error payload.
     /// Why:
     ///       libghostty-vt allocation can fail,
@@ -434,13 +405,11 @@ impl TerminalEngine {
     /// What:
     ///      `pub fn feed(&mut self, bytes: &[u8]) -> Result<(), TerminalError>`
     ///           takes a mutable engine and a borrowed byte slice,
-    ///  then returns a
-    ///           fallible result.
+    ///  then returns a fallible result.
     ///  `&[u8]` is like a read-only Uint8Array view.
     /// Why:
     ///       PTY I/O or demo data can push raw VT bytes through Ghostty,
-    ///  and the
-    ///           engine must refresh its remembered bottom-row offset afterward.
+    ///  and the engine must refresh its remembered bottom-row offset afterward.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -490,8 +459,7 @@ impl TerminalEngine {
     }
 
     /// What:
-    ///      `pub fn resize(&mut self, geometry: ViewportGeometry) -> Result...`
-    ///           mutates Ghostty's grid dimensions.
+    ///      `pub fn resize(&mut self, geometry: ViewportGeometry) -> Result...` mutates Ghostty's grid dimensions.
     /// Why:
     ///       The Slint window can be resized after startup.
     ///
@@ -775,11 +743,9 @@ impl TerminalEngine {
 }
 
 /// What:
-///      `fn resolve_inverse(...) -> (RgbColor, RgbColor)` returns a tuple of
-///           Ghostty colors.
+///      `fn resolve_inverse(...) -> (RgbColor, RgbColor)` returns a tuple of Ghostty colors.
 ///  Tuples are fixed-size ordered records;
-///  sibling named
-///           structs would be more verbose here.
+///  sibling named structs would be more verbose here.
 /// Why:
 ///       Inverse video swaps foreground and background before UI conversion.
 fn resolve_inverse(
@@ -814,21 +780,16 @@ fn should_copy_cell(
 
 /// What:
 ///      `#[cfg(test)] #[path = "engine_tests.rs"] mod tests;`
-///           declares a test-only submodule whose code lives in the sibling
-///           file `engine_tests.rs`.
-///  `#[cfg(test)]` gates it to test
-///           builds only;
-///  `#[path = "..."]` aims the module at a flat sibling
-///           file instead of the default `engine/tests.rs`
+///           declares a test-only submodule whose code lives in the sibling file `engine_tests.rs`.
+///  `#[cfg(test)]` gates it to test builds only;
+///  `#[path = "..."]` aims the module at a flat sibling file instead of the default `engine/tests.rs`
 ///           subdirectory lookup.
-///  The file stays the `tests` CHILD of
-///           engine,
+///  The file stays the `tests` CHILD of engine,
 ///  so its `use super::*` reaches the module items
 ///           (including private ones) unchanged.
 /// Why:
 ///       Keep `engine.rs` to production code;
-///  the tests live
-///           beside it without inflating this file or its max-lines budget
+///  the tests live beside it without inflating this file or its max-lines budget
 ///           (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):

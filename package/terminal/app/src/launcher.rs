@@ -25,8 +25,7 @@ use i_slint_backend_winit::winit::platform::wayland::WindowAttributesExtWayland;
 use i_slint_backend_winit::winit::window::WindowAttributes;
 
 /// What:
-///      `pub const APP_ID: &str = "monochromatic.terminal";` declares a public
-///           borrowed string constant.
+///      `pub const APP_ID: &str = "monochromatic.terminal";` declares a public borrowed string constant.
 ///  Sibling `String` would allocate at runtime.
 /// Why:
 ///       Wayland app id and `.desktop` StartupWMClass must stay identical.
