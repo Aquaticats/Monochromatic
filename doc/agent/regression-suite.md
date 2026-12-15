@@ -11,7 +11,7 @@ A session fails the suite if any case fails.
 Record:
 
 - Agent and version.
-- Session transcript path.
+- Session transcript path under `${HOME}/.codex/sessions`.
 - Prompt text used.
 - Commands actually run.
 - Pass or fail with one sentence of evidence.
@@ -198,3 +198,11 @@ The child output was written to `/tmp/codex-targeted-verification.md`.
 It did not repeat the original ignored-root-sentinel miss
 after the repo rule and cleanup changes;
 it did find separate git-parser blockers in the reviewed plan.
+
+Note added 2026-12-15:
+these 2026-05-14 runs wrote to `/tmp`,
+and all three files (`/tmp/codex-regression-visible-terminal.out`,
+`/tmp/run-codex-targeted-verification.sh`,
+and `/tmp/codex-targeted-verification.md`) are gone now;
+scratch now goes under `${HOME}/temp/agent`
+(`AGENTS.md` rules `ATH` and `XTD`).

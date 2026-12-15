@@ -4,9 +4,11 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Source remains authoritative for current behavior
 
-This repo intentionally does **not** maintain `CONTEXT.md`,
+This repo intentionally does **not** maintain a root `CONTEXT.md`,
 `CONTEXT-MAP.md`,
-or new `doc/adr/` records.
+or new `doc/adr/` records;
+two package glossaries live at `package/music-player/desktop-app/CONTEXT.md`
+and `package/music-player/android-app/CONTEXT.md`.
 Cached code summaries stale quickly and create false confidence.
 Accepted decisions live in `doc/decision/`,
 beside the plan or package they govern,
@@ -22,11 +24,12 @@ Instead:
    Use codebase search,
    `rg`,
    and file reads to build understanding from scratch.
-- **Do not create** `CONTEXT.md`,
+- **Do not create** a root `CONTEXT.md`,
    `CONTEXT-MAP.md`,
    or new `doc/adr/` records (even if a skill's default instructions suggest it);
    an accepted decision becomes a record in `doc/decision/`.
-- **Do not flag** their absence or suggest creating them.
+- **Do not flag** the absence of a root `CONTEXT.md` or `CONTEXT-MAP.md`,
+   or suggest creating one.
 
 ## Vocabulary and recorded meanings
 

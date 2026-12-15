@@ -1,12 +1,12 @@
 # Triage Labels
 
-The skills speak in terms of five canonical triage roles.
+This repo uses five canonical triage roles in its issue tracker.
 This file maps those roles to the actual label strings used in this repo's issue tracker.
 
 <table>
 <thead>
 <tr>
-<th>Label in mattpocock/skills</th>
+<th>Role</th>
 <th>Label in our tracker</th>
 <th>Meaning</th>
 </tr>
@@ -40,7 +40,7 @@ This file maps those roles to the actual label strings used in this repo's issue
 </tbody>
 </table>
 
-When a skill mentions a role (e.g. "apply the AFK-ready triage label"),
+When a triage note mentions a role (e.g. `ready-for-agent`),
 use the corresponding label string from this table.
 
 Edit the right-hand column to match whatever vocabulary you actually use.

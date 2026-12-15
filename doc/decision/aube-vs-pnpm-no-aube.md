@@ -44,6 +44,12 @@ with no pain driving a change:
    or security) strong enough to justify trading a working setup for a young one.
   Anything we want from a newer tool can be approached inside pnpm without a migration.
 
+Note added 2026-12-15:
+the `js-yaml` stub is now a `throw` policy in `.pnpmfile.policies.json`,
+not a `workspace:` override,
+and the workspace does not consume `js-yaml` at all;
+the workspace now holds 252 package manifests under the `package/*/*` pattern.
+
 The honest summary:
 nothing is wrong,
 so nothing needs replacing.
@@ -68,13 +74,11 @@ not vibes:
   aube's first public beta was 2026-04-18,
    and it only moved to jdx's namespace on 2026-06-09.
   It is roughly two months old.
-   The 1.
-  x line is not a tooling artifact:
+   The 1.x line is not a tooling artifact:
   aube cut `v1.0.0` titled "First stable release" on 2026-04-23,
    five days after `v1.0.0-beta.1`,
   and reached 1.22.0 by 2026-06-17.
-   A 1.
-  x version conventionally signals a committed,
+   A 1.x version conventionally signals a committed,
    stable public API;
   the reality is a tool still shipping weekly "pnpm-lockfile parity sweep" releases two months in,
   one of which we tripped over.
@@ -100,8 +104,7 @@ not vibes:
    and bun support is dead surface:
   code we would inherit,
    that widens the audit and attack surface of a tool that runs lifecycle scripts,
-  and that is already a demonstrated bug source (scoped-package misresolution on bun.
-  lock import).
+  and that is already a demonstrated bug source (scoped-package misresolution on bun.lock import).
   This surface is permanent,
    not transitional:
    multi-format is the `aube-lockfile` crate's stated identity,
