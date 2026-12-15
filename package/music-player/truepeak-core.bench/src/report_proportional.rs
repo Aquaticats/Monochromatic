@@ -16,7 +16,7 @@ use crate::corpus::{
     Track,
     load_safe_paths,
 };
-/// Imports the decided proportional-coverage policy evaluation.
+/// Imports the superseded proportional-coverage policy evaluation.
 use crate::proportional::{
     evaluate_proportional,
     margin_clamp_table,

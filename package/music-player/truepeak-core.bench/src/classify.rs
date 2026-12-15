@@ -3,17 +3,15 @@
 //!
 //! The prior search treated violators as an opaque exception list.
 //!  This is the better model the plan asks for:
-//!  a two-feature decision rule over probe-only features.
-//!  A probe under-reads the true peak when a peak hides between the windows,
-//!  which happens on tracks whose loudest window is not very loud,
-//!  or whose windows disagree a lot.
-//!  So the rule routes a long track to a full scan when the loudest sampled window is at or below a cutoff,
-//!  OR the spread between the loudest and quietest window is at or above a cutoff.
-//!  The fit finds the cutoffs that catch every actual violator (full recall) while routing the fewest non-violators,
-//!  and it falls back to the one-feature rule when the spread escape buys nothing.
+//!  a one-feature decision rule over a probe-only feature.
+//!  Violators are hot masters whose probe already sees a loud peak,
+//!  so the rule routes a long track to a full scan when the loudest sampled window is at or above a cutoff.
+//!  The fit sets the cutoff to the quietest violator's loudest window,
+//!  which catches every actual violator (full recall);
+//!  the report then shows how far its over-routing pushes the decoded budget past the target.
 //!  The labels use the full true peak,
 //!  which is legal in the harness;
-//!  the shipped rule reads only probe features.
+//!  the fitted rule reads only the probe's loudest sampled window.
 
 /// Imports the corpus track record.
 use crate::corpus::Track;

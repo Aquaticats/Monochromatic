@@ -1,4 +1,4 @@
-//! The decided policy:
+//! The superseded stage-two policy:
 //!  a proportional-coverage probe with a fixed margin,
 //!  plus the margin-versus-clamp tradeoff.
 //!

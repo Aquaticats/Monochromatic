@@ -2,11 +2,12 @@
 //!  per-provenance coverage and margin,
 //!  with the FLAC bones-guided probe.
 //!
-//! Buckets come from embedded tags only (codec,
+//! Buckets come from embedded tags (codec,
 //!  store IDs,
 //!  iTunNORM,
-//!  youtube provenance;
-//! never path text).
+//!  youtube provenance);
+//!  a track missing from the tag sweep falls back to its file extension,
+//!  which can mark it FLAC or bare but never store- or youtube-tagged.
 //!  Their zoom tails diverge hard:
 //!  FLAC's frame sizes track signal level
 //! (lossless bits follow residual entropy),
@@ -141,8 +142,8 @@ fn bucket_probe(
 /// What:
 ///  joins tags-full.jsonl rows to buckets.
 ///  Why:
-///  bucket assignment must be reproducible from committed side files,
-///  never from path text heuristics.
+///  bucket assignment must be reproducible from the tag sweep side file;
+///  the extension fallback covers only the FLAC and bare buckets.
 pub fn load_buckets(path: &Path) -> Result<HashMap<String, Bucket>> {
     // Stream rows and reduce each to its bucket.
     let file = File::open(path)?;

@@ -120,7 +120,7 @@ fn probe_gain_db(
 ///  the bins are exact per-second meter peaks,
 ///  so this reproduces the window probe without decoding,
 ///  using the shared window placement;
-///  the classifier reads the spread across these windows,
+///  the feature dump stores the per-window peaks for offline spread statistics,
 ///  so the whole vector is returned,
 ///  not just its max.
 pub fn sampled_windows(

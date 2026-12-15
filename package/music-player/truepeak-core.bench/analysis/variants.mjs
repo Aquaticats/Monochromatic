@@ -1,6 +1,6 @@
 // Placement and estimator variants: (1) does the even pass-1 grid alias against musical
 // structure (test stratified golden-ratio jitter)? (2) do wider zoom expansions help?
-// (3) does heard-clipping density (fraction of heard bins at digital full scale) predict
+// (3) does heard-clipping density (fraction of heard bins at or above the near-full-scale CLIP_LINEAR threshold) predict
 // the residual under-read, enabling a margin split inside the lossy bucket?
 import {
   db,
