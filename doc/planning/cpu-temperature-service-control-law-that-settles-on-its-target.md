@@ -251,9 +251,18 @@ The defaults are provisional:
 the gains are the 20 MHz per degree the `cputemp` daemon uses at its one-second period,
 the period is 200 ms,
 and the headroom is one degree.
-A cut starts from the highest frequency the policies report,
-preferring the kernel's hardware average `cpuinfo_avg_freq` over the last requested P-state,
-and a reading at a policy's own floor never starts a cut.
+A cut starts from the highest frequency reported by a policy whose CPUs spent at least half of the interval between passes outside idle,
+read from `/proc/stat` over each policy's `affected_cpus`,
+preferring the kernel's hardware average `cpuinfo_avg_freq` over the last requested P-state;
+a policy resting at its own floor never starts a cut,
+and neither does an idle policy, whose hardware average is the sample of a recent brief burst.
+A gate review corrected the first build to take that base only from busy policies,
+to keep the previous reading across a release,
+to keep the ceiling held before a sensor gap,
+to keep a repeated write-failure message stable,
+to refuse `--poll-ms` outside 100 to 250 ms,
+to scale the error term by the measured elapsed time,
+and to surface survey failures from the release branch.
 
 Two measurements remain open.
 The first is the write rate this law produces:
