@@ -26,10 +26,15 @@ Read these files in order:
 
 ## Active design continuation
 
-The D46 folded-cover picker revisit is in [`questions/cover-picker-revisit.html`](questions/cover-picker-revisit.html):
+The D46 folded-cover picker revisit record is in
+[`questions/cover-picker-revisit.html`](questions/cover-picker-revisit.html):
 P4 beside the agent's P5,
 eight inspected native views,
 not a ballot.
+D104 (2026-10-10) approved P5 without its container,
+declined another round,
+and closed the before-1.x revisit;
+further improvement is deferred to another major version.
 
 The first-run/no-library study is in
 [`evidence/first-run-access-boundaries.md`](evidence/first-run-access-boundaries.md).
@@ -155,7 +160,7 @@ keyboard-closed filename-label study used the capped disposable AVD.
 `questions/evidence/search-filename-control-witnesses.json` link sanitized app-area crops with separate provenance.
 The bounded assessment warrants a consequential comparison,
 not incumbent-only advice;
-`doc/planning/music-player-search-filename-comparison.md` records its proposed scope.
+[the comparison plan](../../../doc/planning/music-player-search-filename-comparison.md) records its proposed scope.
 The inspected 32-view actual production-renderer baseline is now in
 `evidence/search-filename-actual-player-baseline.md` and
 `questions/evidence/search-filename-actual-player-witnesses.json`.
@@ -277,7 +282,7 @@ and other keyboard states are not verified by those exceptions.
 The original AVD's active Gboard was updated versionCode `175981944`,
 not the preloaded `175753756`;
 updating the disposable Gboard to that same build did not reproduce the floating layout.
-`package/music-player/design/evidence/gboard-geometry.md` indexes sanitized real-keyboard captures
+`evidence/gboard-geometry.md` indexes sanitized real-keyboard captures
 and bounded accepted overlays.
 The [selected Search A crease measurement](evidence/selected-search-crease-geometry.md)
 records the visible central band and app-node geometry;

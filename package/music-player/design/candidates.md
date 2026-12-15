@@ -24,8 +24,9 @@ the keyboard-map design is settled by D102.
 
 ## Historical inventory
 
-66 files in **candidates/**.
-Every one is a standalone Design Component (.dc.html) that opens in a browser at its declared preview size.
+**candidates/** holds the standalone Design Component (.dc.html) mockups plus the support scripts
+and copied `_ds` token sheets.
+Each mockup opens in a browser at its declared preview size.
 Each demonstrates exactly one question.
 Verdicts come from the user unless marked otherwise.
 
@@ -79,22 +80,21 @@ which were left as historical style comparisons.
 </thead>
 <tbody>
 <tr>
-<td>**mode-d**</td>
-<td>860×620</td>
-<td>The mode control question settled: connected button group (56px, 2px gaps, pill outer ends, 8px inner corners,
-selected inner corners 50%) in one row and wrapped to a grid, with the outlined segmented button (40px) shown beneath
-for comparison. All at real token values.</td>
+<td>**mode-c**</td>
+<td>1180×260</td>
+<td>**Chosen (D1, revised 2026-09-08):** the outlined segmented button shown at 430dp in one row, 340dp wrapped
+with flush outer edges, and 300dp with a long name truncated.</td>
 </tr>
 <tr>
 <td>**light-c**</td>
 <td>852×fill</td>
-<td>D34 light colors: tonal panes, `outlineVariant` rail line, white center surface and white 16dp picker/transport
-divider. Its depicted 24dp empty center gap is obsolete under clarified E2; only informative material must clear the
-user's 7.5mm physical dent.</td>
+<td>D34 light colors as rendered: `surface-container-lowest` panes on a `surface-dim` window, a white 1dp rail-seam
+divider only, and no white center spacer or horizontal picker/transport divider. Its depicted 24dp empty center gap
+is obsolete under clarified E2; only informative material must clear the user's 7.5mm physical dent.</td>
 </tr>
 <tr>
 <td>**dbtp-a**</td>
-<td>426×883</td>
+<td>434×fill</td>
 <td>D35 default supporting line: duration and true peak share `onSurfaceVariant`; custom display templating will own
 optional emphasis.</td>
 </tr>
@@ -108,7 +108,7 @@ content.</td>
 <td>**ctx-b**</td>
 <td>860×600</td>
 <td>Track context menu, eight items in three groups, headed by the track name, dB value inline, Re-analyse, Move to
-trash.</td>
+trash. D113 (2026-10-12) removes Re-analyse from the shipped menu.</td>
 </tr>
 <tr>
 <td>**err-b**</td>
@@ -313,7 +313,8 @@ and white horizontal section divider.
 The final native recapture must also apply D36:
 no invented track ordinals,
 no saturated current-row fill,
-and a leading play icon as the current-track cue.
+no leading play icon,
+and a soft neutral current-row container with bold title as the current-track cue.
 
 ## Round 9: theme work (all built on the bound MD3 bundle)
 
@@ -340,8 +341,8 @@ surface-container-high rail. No dividers.</td>
 <tr>
 <td>**light-c**</td>
 <td>852×fill</td>
-<td>**Chosen (D34), final:** surface-container panes, visible `outlineVariant` rail line, white vertical center spacer,
-and white horizontal picker/transport divider.</td>
+<td>**Chosen (D34), as rendered:** `surface-container-lowest` panes on a `surface-dim` window, a white 1dp
+rail-seam divider only, and no white center spacer or horizontal picker/transport divider.</td>
 </tr>
 <tr>
 <td>**light-abc**</td>
@@ -366,15 +367,19 @@ and white horizontal picker/transport divider.</td>
 </tr>
 <tr>
 <td>**dbtp-a/b/c**</td>
-<td>426×883</td>
+<td>434×fill</td>
 <td>**3a chosen (D35):** one on-surface-variant line, because planned display templating will provide user-selected
 emphasis. 3b strengthens true peak; 3c moves it to the trailing slot.</td>
 </tr>
 <tr>
+<td>**dbtp-abc**</td>
+<td>3-up</td>
+<td>All three dbtp treatments side by side for comparison.</td>
+</tr>
+<tr>
 <td>**light-a/b/c**</td>
 <td>852×fill</td>
-<td>**1c chosen (D34); final separator treatment is gray rail line plus white vertical and horizontal pane spacers.**</t
-d>
+<td>**1c chosen (D34); the `light-c` file renders a white rail-seam divider only on a `surface-dim` window.**</td>
 </tr>
 <tr>
 <td>**candidates/_ds/**</td>
@@ -454,8 +459,8 @@ longer names middle-ellipsize the name only and retain full semantics.
 Earlier 50% and 75% captures are developer-injected diagnostics rather
 than ordinary Android states.
 The user's settled baseline combines the `light-c` tonal structure with `dbtp-a`.
-D34 makes the vertical center spacer and horizontal picker/transport divider white while retaining
-the visible dynamic rail line.
+In the `light-c` artifact the rail-seam divider is white on a `surface-dim` window,
+with no white vertical center spacer or horizontal picker/transport divider.
 
 ## Round 8: verdicts in
 
@@ -604,7 +609,7 @@ reserved search (D25).</td>
 <td>**unf-h**</td>
 <td>852×883</td>
 <td>unf-g + desc-f&#39;s outlined segmented control + desc-g&#39;s rebalanced transport; bucket chips removed on
-request. **Current best unfolded screen.**</td>
+request. Superseded by unf-j.</td>
 </tr>
 <tr>
 <td>**desc-f**</td>
@@ -644,8 +649,8 @@ desc-g.</td>
 <tr>
 <td>**unf-f**</td>
 <td>852×883</td>
-<td>Picker that copes with 1,218 folders without listing them: letter rail → optional 2-letter bucket chips → wrapped
-content-width chips, ~one screen max. Interactive. Deck right.</td>
+<td>Picker that copes with 1,218 folders without listing them: one-column letter rail filters to wrapped
+content-width chips, with no sub-buckets (C = 72 names ≈ 2 screens). Interactive. Deck right.</td>
 </tr>
 </tbody>
 </table>
@@ -777,12 +782,12 @@ see open-questions.md #3).
 </tr>
 <tr>
 <td>**scan-b**</td>
-<td>860×~540</td>
+<td>900×480</td>
 <td>Scan indicator, reflow-free version: half of the intended behaviour.</td>
 </tr>
 <tr>
 <td>**scan-d**</td>
-<td>860×~540</td>
+<td>900×620</td>
 <td>Scan indicator, the other half (non-permanent). The settled version has never been built.</td>
 </tr>
 </tbody>
@@ -797,12 +802,19 @@ see open-questions.md #3).
   single-column folder sidebar;
    contradicted the wrapped-target decision.
 - **fold-b**:
-  early split with a tweakable ratio.
+  one column,
+   just bigger:
+   same code path as the phone,
+   with the deck given more room and the picker staying an overlay.
 - **fold-c**:
-  deck spanning the full width (put the play button on the crease).
-- **fold-d**,
-   **fold-e**:
-  interactive fold-state demos with props.
+  hinge-aligned halves:
+   the deck sits in the left half and the track list in the right half,
+   with a 24px seam strip between them.
+- **fold-d**:
+  static list-detail layout demo with a 400dp folder pane and the jump strip inside the pane.
+- **fold-e**:
+  static stacked layout demo with folders above tracks.
+  Both load folder names from `artists.js` and expose no fold-state control or prop beyond `$preview`.
 - **fold-f**:
   seam gutter introduced,
    controls left / tracks right,
@@ -837,12 +849,10 @@ see open-questions.md #3).
    wrapping.
 - **mode-b**:
   alternative detached treatment.
-- **mode-c**:
-  outlined segmented button built to match uploads/segmented buttons.png exactly (one container,
-   content-width segments,
-   wraps to a grid with flush rounded outer edges).
-   **Keep:
-   this is the fallback if the connected button group is dropped.**
+- **mode-d**:
+  connected button group in one row and wrapped to a grid,
+   with the outlined segmented button shown beneath for comparison.
+   **Superseded by D1 (revised 2026-09-08)**.
 
 ### Historical folder picker explorations, superseded by D17 and D31
 - **picker-a**:
@@ -941,9 +951,8 @@ see open-questions.md #3).
 
 1. **picker-f**:
    how ~1,000 folders and the jump strip actually behave.
-2. **mode-d**:
-   the component the whole UI hinges on,
-    at real token values.
+2. **mode-c**:
+   the adaptive outlined segmented button the whole UI hinges on.
 3. **sub-a**,
     **ctx-b**,
     **err-b**,
