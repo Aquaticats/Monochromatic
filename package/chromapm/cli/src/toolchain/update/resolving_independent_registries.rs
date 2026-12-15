@@ -166,11 +166,12 @@ pub(super) fn first_pass(
     ctx: &Context,
     plan: &[Declaration],
     only: Option<&BTreeSet<String>>,
+    share_failed_lists: bool,
 ) -> Vec<Resolved> {
     let selected = plan
         .iter()
         .filter(|tool| return !is_left_out(only, &tool.id));
-    let mut lists = ReleaseLists::for_tools(selected);
+    let mut lists = ReleaseLists::for_tools(selected, share_failed_lists);
     let mut slots: Vec<Option<Resolved>> = plan.iter().map(|_| return None).collect();
     let mut groups: BTreeMap<Registry, Vec<(String, Lookup)>> = BTreeMap::new();
     let mut ordinary: Vec<Lookup> = Vec::new();

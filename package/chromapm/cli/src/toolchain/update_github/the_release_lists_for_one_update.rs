@@ -50,21 +50,23 @@ use super::tag_names::version_after_prefix;
 use crate::version::compare_versions;
 
 /// What:
-/// The prefixes to look for and the results of completed searches by repository.
+/// The selected prefixes and the outcome of each repository search in this pass.
 /// Why:
 /// A fresh instance for each update keeps the next command sensitive to newly published releases.
 /// It never stores request headers or shares an answer across clients.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ReleaseLists = { selected: Map<string, Set<string>>; finished: Map<string, Matches> };
+/// type ReleaseLists = { selected: Map<string, Set<string>>; finished: Map<string, Matches | Error>; shareFailures: boolean };
 /// ```
 #[derive(Default)]
 pub(in crate::toolchain) struct ReleaseLists {
     /// Only the latest requests that will actually run participate in a walk.
     selected: BTreeMap<String, BTreeSet<String>>,
-    /// No in-progress or failed walks are visible here.
-    finished: BTreeMap<String, Matches>,
+    /// Keep complete results and the error from a failed walk when it prevents the entire write.
+    finished: BTreeMap<String, Result<Matches, ResolveError>>,
+    /// A check or a partial update can still use a later success.
+    share_failures: bool,
 }
 
 /// The best version and its release for each prefix a page matched.
@@ -82,9 +84,13 @@ impl ReleaseLists {
     /// Collects the prefixes before the first lookup.
     /// A range goes directly to its tag and an unprefixed latest request has its own endpoint.
     pub(in crate::toolchain) fn for_tools<'a>(
-        tools: impl Iterator<Item = &'a Declaration>
+        tools: impl Iterator<Item = &'a Declaration>,
+        share_failures: bool,
     ) -> Self {
-        let mut lists = Self::default();
+        let mut lists = Self {
+            share_failures,
+            ..Self::default()
+        };
         for tool in tools {
             if tool.request.range == "latest"
                 && let Some(prefix) = &tool.options.tag_prefix
@@ -101,7 +107,8 @@ impl ReleaseLists {
     }
 
     /// Walks a repository only when its first program reaches the resolver.
-    /// A failed read leaves every sibling free to try again.
+    /// A failed page ends the search for every prefix if the lock is already unwritable.
+    /// A missing tag in a complete list affects only its own prefix.
     /// A single lookup outside the first pass starts with an empty selection.
     pub(super) fn latest(
         &mut self,
@@ -109,14 +116,21 @@ impl ReleaseLists {
         repo: &str,
         prefix: &str,
     ) -> Result<Value, ResolveError> {
-        if let Some(matches) = self.finished.get(repo) {
-            return matches.answer(repo, prefix);
+        if let Some(previous) = self.finished.get(repo) {
+            return previous
+                .as_ref()
+                .map_err(Clone::clone)?
+                .answer(repo, prefix);
         }
         let prefixes = self.selected.entry(repo.to_string()).or_default();
         prefixes.insert(prefix.to_string());
-        let matches: Matches = read_pages(ctx, repo, prefixes)?;
+        let matches = read_pages(ctx, repo, prefixes).inspect_err(|reason| {
+            if self.share_failures {
+                self.finished.insert(repo.to_string(), Err(reason.clone()));
+            }
+        })?;
         let answer = matches.answer(repo, prefix);
-        self.finished.insert(repo.to_string(), matches);
+        self.finished.insert(repo.to_string(), Ok(matches));
         return answer;
     }
 }
