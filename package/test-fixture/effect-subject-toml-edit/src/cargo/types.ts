@@ -59,7 +59,9 @@ export type CargoEnforcement = {
  
  `absentPath` gates insertion: the block text is appended only when the path
  does not already resolve, so a crate that already carries the table keeps its
- bespoke comments untouched.
+ bespoke comments untouched. `text` must end with a newline: the append step
+ inserts one newline before each block, so the blank line between blocks comes
+ from the trailing newline of the previous block's `text`.
  
  @example
  ```ts

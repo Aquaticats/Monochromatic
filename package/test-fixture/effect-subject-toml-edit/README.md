@@ -10,4 +10,8 @@ removed at the Rust file-enforcer cutover).
 The test pins how the effect analysis resolves calls through live workspace source into `toml-edit-core`
 without catalog entries,
 so the subject must keep calling that package;
-nothing here runs and nothing builds.
+nothing here runs and nothing builds,
+but `tsconfig.json` is load-bearing for that test:
+it extends `@monochromatic-dev/config-typescript/dom`
+and must keep `src/cargo/apply-plan.ts` inside the project,
+so do not delete it or empty its include list.
