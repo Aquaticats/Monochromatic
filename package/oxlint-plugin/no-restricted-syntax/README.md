@@ -132,7 +132,7 @@ This rule keeps every upstream check and applies fixes only where the rewrite pr
   `Promise.all([...x])`,
   `Array.from([...x])`,
   and `Object.fromEntries([...x])` drop the spread;
-  `for…of` and `yield*` are reported without a fix,
+  `for...of` and `yield*` are reported without a fix,
   because a loop that changes its source may need the snapshot;
 - copies of values syntax proves fresh,
   such as `[...Array.from(x)]`,
