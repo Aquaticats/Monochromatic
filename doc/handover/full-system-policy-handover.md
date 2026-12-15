@@ -30,10 +30,7 @@ Unprofiled development processes remain a residual risk.
   The owner chose to keep them on 2026-12-15.
   New `local/tar`,
   `local/curl` and `local/ssh-keyscan` keep programs working that AppArmor 5 newly confines.
-  Open:
-  the first reboot on them,
-  where `dbus-system` must be loaded and the duration of `apparmor.service` is worth reading.
-  Keep the snapshot `zpcachyos/ROOT/cos/root@before-apparmor-5-system-update-2026-12-15` until that boot passes.
+  The first boot on them passed on 2026-12-15.
   See `doc/troubleshooting/cachyos-apparmor-5-upgrade-blocked-by-the-apparmor-d-git-version-cap.md`.
 - `/etc/apparmor/modes` contains `default enforce`,
   `include default`,

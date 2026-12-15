@@ -8,8 +8,8 @@ Claude Code rehearsed the repair in containers,
 then ran it on this machine.
 The owner was not asked before the change from the `-git` packages to the ones without `-git`,
 and chose "Keep release packages" when asked at 2026-12-15T06:56-05:00.
-Open:
-the machine has not been rebooted on the new packages.
+The owner rebooted at 2026-12-15T07:01-05:00,
+and the boot passed (see "The first boot on AppArmor 5").
 
 ## Symptom
 
@@ -192,6 +192,27 @@ A container cannot show policy loading or a boot.
   (see [the missing-profile boot failure](cachyos-apparmor-missing-dbus-profile-boot-failure.md)).
 - All 847 files of the early-boot cache `/etc/apparmor/earlypolicy/` equal those of a cache written afresh by the new parser.
 
+### The first boot on AppArmor 5
+
+Read at 2026-12-15T07:05:15-05:00,
+after the owner's reboot:
+
+- `dbus-broker` runs as `dbus-system (enforce)`,
+  the Plasma session started and no system or user unit is listed as failed.
+- `apparmor.service` took 228 ms.
+- The kernel holds 722 enforcing profiles,
+  the same number as after the upgrade.
+  `dig`,
+  `free` and `nslookup` are among them,
+  and so are the profiles with the new local rules.
+- `aa-install --status`:
+  710 profiles,
+  0 drifted,
+  0 missing.
+- `profile-sync-daemon` stopped at login because the `fusermount` profile refused its Vivaldi overlay.
+  It stopped the same way at both logins of 2026-12-09 under AppArmor 4.1.8,
+  so the upgrade did not cause it.
+
 ### The newly confined programs
 
 Each program ran beside a copy of itself at another path,
@@ -256,12 +277,16 @@ Tradeoffs:
   The two builds compared here differ in a handful of profiles,
   besides the three dropped ones.
 - An [upstream report][slow-start] describes `apparmor.service` taking about 12 seconds at each boot after the same upgrade.
-  This machine has not booted since,
-  so whether it is affected is unknown.
+  This machine is not affected:
+  its first boot took 228 ms there.
 
 To go back,
-install `apparmor` 4.1.8-2.1 and the three `-git` packages from `/var/cache/pacman/pkg` with `pacman -U`,
-or roll the root dataset back to the snapshot.
+roll the root dataset back to the snapshot,
+or install `apparmor` 4.1.8-2.1 from `/var/cache/pacman/pkg` with `pacman -U`
+together with the three `-git` packages from the `cachyos` repository.
+The second way lasts only while CachyOS still carries the build for AppArmor 4:
+the next `arch-update` run removed the `-git` packages from the cache,
+because they were no longer installed.
 `/boot` is a separate partition outside that snapshot,
 and the upgrade rebuilt both initramfs images there.
 Neither way back was run.
