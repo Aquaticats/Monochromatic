@@ -2,6 +2,10 @@
 
 Recorded 2026-11-07T09:30:00-05:00.
 
+Note 2026-12-15T18:54:01-05:00:
+`mise run toolchain:install` is today `mise run chromapm:install` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 Status:
 fixed in `monochromatic-mpm-shadow` 0.2.7-alpha.1 (release run `42384727529`,
 GitHub release published 2026-11-07T10:10:11-05:00),
@@ -210,7 +214,7 @@ so a copied record is replaced by the new worktree's own on the first install.
 
 Tradeoff:
 a repository scope no longer retires a link whose plan `linkDir` is an absolute path outside the checkout.
-The plan uses only relative `linkDir` values (`toolchain.plan.jsonc`).
+The plan uses only relative `linkDir` values (`chromapm.plan.jsonc`).
 A link of that kind is left where it is,
 so remove it by hand if the plan drops it.
 
@@ -220,11 +224,11 @@ The installed 0.2.6 still has the defect,
 and so does every `git worktree add` that runs its repair.
 
 - Create a worktree with `git worktree add --no-worktree-copy`,
-  then run `mise run toolchain:install` in it.
+  then run `mise run chromapm:install` in it.
   There is no copied record,
   so nothing foreign is retired.
   The tradeoff is that the ignored state (`node_modules` and the like) is not copied.
-- Restore a checkout whose folders are empty with `mise run toolchain:install` in that checkout.
+- Restore a checkout whose folders are empty with `mise run chromapm:install` in that checkout.
   This repairs the links but does not stop the next add from emptying them again.
 
 ## What does not work

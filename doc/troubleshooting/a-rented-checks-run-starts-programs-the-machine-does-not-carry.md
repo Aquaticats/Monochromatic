@@ -6,6 +6,10 @@ Written on 2026-12-10 by the round for the post-split rented checks run,
 over the `gr-check-1` machine this round made and destroyed,
 with `package/git-policy/cli` at `0.6.1-alpha.67` and the toolchain `toolchain.lock.json` pins.
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 ## Symptom
 
 Three groups of the package's TypeScript unit test files failed on a rented machine while they pass on this workstation.
@@ -80,7 +84,7 @@ and many of the round-reading suites run it without naming a path.
 Here the name resolves through the gitignored `.cache/toolchain-bin` directory that this repository's mise environment
 puts first on the search path (`.config/mise/conf.d/20-env.toml`,
 `_.path`),
-which `mise run toolchain:install` fills.
+which `mise run chromapm:install` fills.
 That directory is gitignored,
 so the worktree snapshot a rented machine receives does not carry it,
 and a stock Ubuntu image has no `monochromatic-lint` package:
@@ -161,7 +165,7 @@ The round's report records that log beside this doc's commit.
   A reading is a reader of the tree and writes nothing;
   an install inside one would run three times in one checks run,
   beside the gate's own containers.
-- **`mise run toolchain:install` on the machine.**
+- **`mise run chromapm:install` on the machine.**
   `mpm-shadow install` converges **every** locked tool the host applies to (its own help says so),
   which for this repository is hundreds of archives and several gigabytes.
   The gate's preparation needs one program,

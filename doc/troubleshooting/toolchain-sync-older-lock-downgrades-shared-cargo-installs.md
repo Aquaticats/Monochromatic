@@ -22,6 +22,14 @@ moved 2026-11-03 in `cb06dfab87`.
 its files were deleted over several commits,
 most of them on 2026-10-31 in `e7b5130459`.
 
+Note 2026-12-15T18:54:01-05:00:
+the toolchain files and tasks were renamed on 2026-12-14 in `f6f0e0ef8b`:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain:sync` did the work `chromapm:install` does today,
+`toolchain:status` did the work `chromapm:list` does today,
+and `toolchain:update` is today `chromapm:update`.
+Where this record reports a past moment it keeps the names of its time.
+
 ## Symptom
 
 On 2026-10-31 (EDT 2026-10-30 23:54),
@@ -148,7 +156,7 @@ Fails:
 
 ### Repair: sync from the main checkout
 
-`mise run toolchain:sync` in the main checkout,
+`mise run chromapm:install` in the main checkout,
 which needs the owner's approval because it writes the real toolchain installs.
 On 2026-10-31 it logged six `isAtLockedVersion` warnings and `toolchain sync: 6 installed, 57 unchanged, 0 failed`,
 restoring `cargo-dylint` and `dylint-link` 6.3.2,
@@ -163,7 +171,7 @@ whose old git configuration then runs under the newer wrapper.
 
 ### Prevention: refuse a sync whose lock differs from main's
 
-The translation session's setup script now refuses to sync unless the tree's `toolchain.lock.json` matches the main checkout's byte for byte.
+The translation session's setup script now refuses to sync unless the tree's `chromapm.lock.json` matches the main checkout's byte for byte.
 Tradeoff:
 a tree on an older commit runs without syncing,
 so it uses whatever the shared installs hold,

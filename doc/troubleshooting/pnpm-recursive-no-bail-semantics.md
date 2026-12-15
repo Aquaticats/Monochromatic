@@ -199,6 +199,10 @@ but left the old sentence in place.
 
 ## Verification
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 Versions under test:
 
 - pnpm 12.14.0,

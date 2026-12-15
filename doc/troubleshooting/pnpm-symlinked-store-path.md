@@ -660,6 +660,13 @@ Written by an agent (Codex, GPT-6).
 Recorded at 2026-11-07T10:55:00-05:00 by the `mpm-shadow` fix branch
 `fix/mpm-shadow-cli-global-list-sees-npm-installs`.
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain:install:global` is today `chromapm:install:global`,
+and `toolchain:list:global` is today `chromapm:list:global`
+(renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the names of its time.
+
 ### Symptom
 
 `mise run toolchain:list:global` printed `drift ... observed=(absent)` for eleven npm-routed tools

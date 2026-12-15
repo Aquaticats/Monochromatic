@@ -9,6 +9,14 @@ The OpenSnitch rule that blocks nightly `cargo` network access is a different ca
 (`cargo-nightly-1-101-cannot-reach-crates-io.md`);
 the prefetch advice in `dylint-library-tests-and-shared-build-dir.md` is the same mechanism seen from the other side.
 
+Note 2026-12-15T18:54:01-05:00:
+the toolchain files and tasks were renamed on 2026-12-14 in `f6f0e0ef8b`:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain:sync` did the work `chromapm:install` does today,
+`toolchain:status` did the work `chromapm:list` does today,
+and `toolchain:update` is today `chromapm:update`.
+This record keeps the names of its time.
+
 Note 2026-11-09T16:38:44-05:00:
 `package/file-enforcer/core/src/toolchain/plan.tools.data.ts` left the tree on 2026-10-31 in `e7b5130459`.
 
@@ -308,14 +316,14 @@ Tradeoffs:
 it writes the real `~/.cargo/registry` and `~/.dylint_drivers`,
 so it needs the owner's go-ahead here;
 it warms the version of the installed `cargo-dylint` (6.3.0 today),
-so after `mise run toolchain:sync` installs 6.3.1
+so after `mise run chromapm:install` installs 6.3.1
 the pin becomes `=6.3.1` and the failure returns until the same step runs again;
 and the registry part is shared by every toolchain directory while the driver part is per toolchain directory,
 so a changed rustup default needs only an offline rebuild once the registry is warm (arm E).
 
 ### Converge the host to the lock first, then warm (recommended order)
 
-`mise run toolchain:sync` installs `cargo-dylint` and `dylint-link` 6.3.1 (the drift in the root cause section),
+`mise run chromapm:install` installs `cargo-dylint` and `dylint-link` 6.3.1 (the drift in the root cause section),
 and the warm step then targets 6.3.1.
 Installing tools is the owner's decision;
 this investigation did not run any installer.

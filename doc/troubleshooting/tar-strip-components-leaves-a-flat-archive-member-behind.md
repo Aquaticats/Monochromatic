@@ -57,6 +57,10 @@ and wrong for a flat one.
 
 ## Verification
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 `tar --version` on this host prints `tar (GNU tar) 1.35`.
 The archives are the release assets the lock names:
 `cargo-nextest` 0.9.152 and `cargo-binstall` 1.29.0 from their rows in `toolchain.lock.json`,

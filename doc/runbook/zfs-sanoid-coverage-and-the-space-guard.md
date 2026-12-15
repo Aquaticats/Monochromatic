@@ -143,6 +143,10 @@ No change to either check follows from this observation.
 
 ### Restore the tracked tree and check the independent copy at 2026-12-12T20:08:54+00:00
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 Codex verified a disposable restore.
 The workstation move remains unapproved.
 This check changed no backup schedule or dataset policy.

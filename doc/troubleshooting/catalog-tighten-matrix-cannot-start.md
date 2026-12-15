@@ -188,7 +188,7 @@ A checkout whose `node_modules` keeps its own `.pnpm` tree does not need it.
 
 Read the first line of `pnpm --version` instead of the whole stdout,
 for example `stdout.split('\n',)[0]`,
-or take the pnpm version from `toolchain.lock.json`.
+or take the pnpm version from `chromapm.lock.json`.
 Tradeoff:
 it relies on the wrapper printing its notice after pnpm's version,
 which `pnpm-shadow` does;
