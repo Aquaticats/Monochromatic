@@ -71,12 +71,10 @@ fn overlay_lines(facts: &FilesystemFacts) -> Vec<String> {
 /// What:
 ///  The wording for ZFS.
 /// Why:
-///   One dataset shares blocks and another does not,
-/// so "no faster method applies" is false here and the
-///  person is told which slots get the reflink;
-/// the full ZFS report,
-/// with the clone route's mounts and removal,
-///  is the ZFS plan's doctor step.
+///  A configured checkout can supply a snapshot to the managed worktree route.
+///  Ordinary file cloning has a separate requirement.
+///  Both paths must belong to the same dataset.
+///  The ZFS checks report the evidence for this checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,10 +88,10 @@ fn zfs_lines(facts: &FilesystemFacts) -> Vec<String> {
             facts.root.display()
         ),
         String::from(
-            "  Cloning a file's data into another file inside one ZFS dataset works where the pool's block cloning is enabled, which the first clone proves: a refused `FICLONE` ends the clone rung in Git's own checkout and never becomes a copy of the bytes. The wrapper's copy of ignored files uses clones there, and `git worktree add` clones the tracked files of a clean worktree when the worktree it is run from and the slot of the new one are in the same dataset: a slot under `.claude/worktrees` in the checkout's own dataset is.",
+            "  For an eligible `git worktree add` at `.claude/worktrees/<name>` on the configured `monochromatic-git-checkout` dataset, the wrapper takes a ZFS snapshot of the checkout and mounts a clone of it as the new worktree. See the ZFS checks for this checkout.",
         ),
         String::from(
-            "  A slot on another dataset gets Git's own checkout instead, and so does a slot a mounted ZFS clone already occupies, because a mounted clone is a dataset of its own; a snapshot does not apply on ZFS at all.",
+            "  Ordinary file cloning needs both paths in the same dataset. The wrapper tries file clones there when block cloning is available. A mounted ZFS clone is a separate dataset. For tracked files across datasets, or if `FICLONE` fails, Git checks out the files.",
         ),
     ];
 }
