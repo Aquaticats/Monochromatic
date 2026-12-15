@@ -54,6 +54,7 @@ use super::boot_setup_facts::BootSetupFacts;
 use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
     Check,
+    CheckOutcome,
     CheckReport,
 };
 /// The checkout record the route's boot gate reads,
@@ -354,18 +355,26 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
         Check::HandlerConfiguration,
         check_handler_configuration(&facts.configuration),
     ));
+    // What:     this boot's readiness answer, read before the folders' check because that check explains an absent results folder on a ready boot.
+    // Why:      One answer feeds both lines, so no report can say a boot is ready and fault the folder a ready boot leaves unwritten.
+    let readiness_outcome: CheckOutcome =
+        check_readiness(&facts.readiness, facts.live_boot.as_str());
+    // What:     whether a clone may ask for a receipt, which decides whether an absent results folder is explained.
+    // Why:      A request that asks is what needs a receipt filed, and a listed managed clone may ask later, so either keeps the folder's absence a finding.
+    let a_clone_may_ask: bool = facts
+        .requests
+        .iter()
+        .any(|request| return request.intent.is_some())
+        || !facts.clones.is_empty();
     reports.push(CheckReport::new(
         Check::HandlerFolders,
-        check_handler_folders(&facts.folders),
+        check_handler_folders(&facts.folders, &readiness_outcome, a_clone_may_ask),
     ));
     reports.push(CheckReport::new(
         Check::ZedWiring,
         check_zed_wiring(&facts.wiring),
     ));
-    reports.push(CheckReport::new(
-        Check::Readiness,
-        check_readiness(&facts.readiness, facts.live_boot.as_str()),
-    ));
+    reports.push(CheckReport::new(Check::Readiness, readiness_outcome));
     reports.push(CheckReport::new(
         Check::UnresolvedRequests,
         check_unresolved_requests(&facts.requests, facts.live_boot.as_str()),

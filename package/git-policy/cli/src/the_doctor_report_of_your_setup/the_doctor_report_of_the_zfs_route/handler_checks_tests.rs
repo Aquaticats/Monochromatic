@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(check_handler_folders({ readiness: ownedBy(1000, 0o755), results })).toMatchObject({ kind: 'finding', field: 'owner' });
+//! expect(check_handler_folders({ readiness: ownedBy(1000, 0o755), results }, aReadyBoot(), false)).toMatchObject({ kind: 'finding', field: 'owner' });
 //! ```
 
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_configuration::{
@@ -65,6 +65,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     root_file,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    READINESS_DIRECTORY,
+    RESULTS_DIRECTORY,
     ReadyState,
     RequestNonce,
 };
@@ -322,13 +324,147 @@ fn a_configuration_that_does_not_parse_is_a_finding() {
 
 //region The folders
 
+/// What:
+///  The readiness check's own answer for this boot's healthy record,
+///  which is the answer an absent results folder is judged beside.
+/// Why:
+///  A control hands the check the same answer the report does,
+///  so no control states a boolean that could disagree with the readiness check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aReadyBoot = (): CheckOutcome => checkReadiness(healthyReadiness(), LIVE_BOOT);
+/// ```
+fn a_ready_boot() -> super::CheckOutcome {
+    return check_readiness(&healthy_readiness(), LIVE_BOOT);
+}
+
 /// Both folders at the design's modes pass.
 #[test]
 fn both_folders_at_the_designs_modes_pass() {
     assert!(matches!(
-        check_handler_folders(&healthy_folders()),
+        check_handler_folders(&healthy_folders(), &a_ready_boot(), false),
         super::CheckOutcome::Pass { .. }
     ));
+}
+
+/// An absent results folder on a ready boot with no clone that may ask for a
+/// receipt is the state the design's writer makes itself,
+/// so the check explains it and faults nothing.
+#[test]
+fn an_absent_results_folder_a_ready_boot_has_not_needed_passes() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    let outcome: super::CheckOutcome = check_handler_folders(&facts, &a_ready_boot(), false);
+    let super::CheckOutcome::Pass {
+        detail,
+    } = outcome
+    else {
+        panic!("a folder the writer makes on demand is no fault: {outcome:?}");
+    };
+    assert!(detail.contains(RESULTS_DIRECTORY), "{detail}");
+    assert!(
+        detail.contains("makes the writer create this root-owned folder"),
+        "{detail}"
+    );
+}
+
+/// A results folder absent while a clone may ask for work is a finding naming
+/// the folder.
+#[test]
+fn an_absent_results_folder_a_clone_may_ask_through_is_a_finding() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    let super::CheckOutcome::Finding {
+        field,
+        detail,
+    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    else {
+        panic!("a request with nowhere to file its receipt is a finding");
+    };
+    assert_eq!(field, "folder");
+    assert!(detail.contains(RESULTS_DIRECTORY), "{detail}");
+}
+
+/// A results folder absent on a boot whose readiness does not admit an attach
+/// is a finding:
+/// the facts do not support a ready route.
+#[test]
+fn an_absent_results_folder_on_a_boot_that_is_not_ready_is_a_finding() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    let no_record: ReadinessFacts = ReadinessFacts::Absent {
+        why: String::from("no readiness record is filed"),
+    };
+    let super::CheckOutcome::Finding {
+        field,
+        ..
+    } = check_handler_folders(&facts, &check_readiness(&no_record, LIVE_BOOT), false)
+    else {
+        panic!("an unready boot's missing folder is a finding");
+    };
+    assert_eq!(field, "folder");
+}
+
+/// An absent readiness folder is a finding even beside an absent results
+/// folder,
+/// because no readiness record can be read through it.
+#[test]
+fn an_absent_readiness_folder_is_a_finding_beside_an_absent_results_folder() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.readiness = path_facts(READINESS_DIRECTORY, PathState::Absent);
+    facts.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    let super::CheckOutcome::Finding {
+        field,
+        detail,
+    } = check_handler_folders(&facts, &a_ready_boot(), false)
+    else {
+        panic!("a missing readiness folder is a finding");
+    };
+    assert_eq!(field, "folder");
+    assert!(detail.contains(READINESS_DIRECTORY), "{detail}");
+}
+
+/// A results folder this account cannot look at leaves the answer unknown:
+/// no fact here establishes that it is absent.
+#[test]
+fn a_results_folder_this_account_cannot_read_is_unknown() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.results = path_facts(
+        RESULTS_DIRECTORY,
+        PathState::Unreadable {
+            why: String::from("permission denied"),
+        },
+    );
+    assert!(matches!(
+        check_handler_folders(&facts, &a_ready_boot(), false),
+        super::CheckOutcome::Unknown { .. }
+    ));
+}
+
+/// A results path that is a file is a finding rather than an absent folder.
+#[test]
+fn a_results_path_that_is_a_file_is_a_finding() {
+    let mut facts: FolderFacts = healthy_folders();
+    facts.results = path_facts(
+        RESULTS_DIRECTORY,
+        PathState::File {
+            owner: ROOT_OWNER,
+            mode: 0o644,
+        },
+    );
+    let super::CheckOutcome::Finding {
+        field,
+        detail,
+    } = check_handler_folders(&facts, &a_ready_boot(), false)
+    else {
+        panic!("a file where a folder belongs is a finding");
+    };
+    assert_eq!(field, "folder");
+    assert!(
+        detail.contains("is a file rather than a directory"),
+        "{detail}"
+    );
 }
 
 /// A readiness folder at another mode is a finding naming the mode.
@@ -336,7 +472,7 @@ fn both_folders_at_the_designs_modes_pass() {
 fn a_folder_at_another_mode_is_a_finding() {
     let mut facts: FolderFacts = healthy_folders();
     facts.readiness = path_facts(
-        "/run/git-worktree-clone-mount-readiness",
+        READINESS_DIRECTORY,
         PathState::Directory {
             owner: ROOT_OWNER,
             mode: 0o700,
@@ -345,7 +481,7 @@ fn a_folder_at_another_mode_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         detail,
-    } = check_handler_folders(&facts)
+    } = check_handler_folders(&facts, &a_ready_boot(), false)
     else {
         panic!("a closed folder is a finding");
     };
@@ -367,22 +503,22 @@ fn a_folder_the_account_owns_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         ..
-    } = check_handler_folders(&facts)
+    } = check_handler_folders(&facts, &a_ready_boot(), false)
     else {
         panic!("another owner is a finding");
     };
     assert_eq!(field, "owner");
 }
 
-/// A missing folder is a finding naming the folder.
+/// A missing readiness folder is a finding naming the folder.
 #[test]
 fn a_missing_folder_is_a_finding() {
     let mut facts: FolderFacts = healthy_folders();
-    facts.readiness = path_facts("/run/git-worktree-clone-mount-readiness", PathState::Absent);
+    facts.readiness = path_facts(READINESS_DIRECTORY, PathState::Absent);
     let super::CheckOutcome::Finding {
         field,
         ..
-    } = check_handler_folders(&facts)
+    } = check_handler_folders(&facts, &a_ready_boot(), false)
     else {
         panic!("a missing folder is a finding");
     };

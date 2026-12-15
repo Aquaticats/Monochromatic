@@ -19,8 +19,14 @@ use super::{
     RouteFacts,
     route_checks,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::CheckReport;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
+    Check,
+    CheckReport,
+};
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_paths::path_facts;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::RESULTS_DIRECTORY;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::{
@@ -469,4 +475,58 @@ fn the_step_nineteen_and_twenty_checks_follow_the_clone_groups() {
         ],
         "{names:?}"
     );
+}
+
+/// What:
+///  The handler folders' one line from a report of the given facts.
+/// Why:
+///  Each control below judges that line alone,
+///  so a finding elsewhere in the report cannot decide the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theHandlerFoldersLine = (reports: CheckReport[]): CheckReport | undefined => reports.find((report) => report.check === 'handler-folders');
+/// ```
+fn the_handler_folders_line(reports: &[CheckReport]) -> &CheckReport {
+    return reports
+        .iter()
+        .find(|report| return report.check == Check::HandlerFolders)
+        .expect("the report holds the handler folders' line");
+}
+
+/// An absent results folder on a ready route with no clone and no request is
+/// the state the design's writer makes itself,
+/// so the folder check passes.
+#[test]
+fn an_absent_results_folder_on_a_ready_route_with_no_clone_passes() {
+    let mut facts: RouteFacts = healthy_route_facts();
+    facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    facts.clones = Vec::new();
+    facts.requests = Vec::new();
+    let reports: Vec<CheckReport> = route_checks(&facts);
+    let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
+    assert!(!folder.found(), "{}", folder.line());
+    assert!(
+        folder
+            .line()
+            .contains("makes the writer create this root-owned folder"),
+        "{}",
+        folder.line()
+    );
+}
+
+/// A managed clone the store lists keeps the absent results folder a finding,
+/// even while no gathered request asks.
+#[test]
+fn an_absent_results_folder_beside_a_listed_managed_clone_is_a_finding() {
+    let mut facts: RouteFacts = healthy_route_facts();
+    facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
+    // What:     `&mut facts.requests` walks the list in place, so each request's intent is cleared where it stands.
+    // Why:      The one clone the healthy route lists still asks in that fixture, and this control is about the clone with no request.
+    for request in &mut facts.requests {
+        request.intent = None;
+    }
+    let reports: Vec<CheckReport> = route_checks(&facts);
+    let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
+    assert!(folder.found(), "{}", folder.line());
 }
