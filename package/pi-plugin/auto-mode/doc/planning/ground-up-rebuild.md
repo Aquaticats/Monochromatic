@@ -1679,6 +1679,41 @@ it has no horizontal overflow,
 and page error and console records are empty.
 The updated interface was reopened in Helium.
 
+Archived captures of the individual charts and earlier review panels,
+kept beside the current captures in `ground-up-rebuild-review/`:
+
+- Individual chart captures:
+  adaptive follow-ups [light](ground-up-rebuild-review/individual-chart-adaptive-flow-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-adaptive-flow-dark.png),
+  ask routes [light](ground-up-rebuild-review/individual-chart-ask-routes-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-ask-routes-dark.png),
+  autonomy baseline [light](ground-up-rebuild-review/individual-chart-autonomy-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-autonomy-dark.png),
+  matching approval [light](ground-up-rebuild-review/individual-chart-case-exception-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-exception-dark.png),
+  required human choice [light](ground-up-rebuild-review/individual-chart-case-missing-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-missing-dark.png),
+  shared-state test effects [light](ground-up-rebuild-review/individual-chart-case-scope-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-scope-dark.png),
+  cross-package tests [light](ground-up-rebuild-review/individual-chart-case-tests-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-case-tests-dark.png),
+  group review [light](ground-up-rebuild-review/individual-chart-group-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-group-dark.png),
+  human decision [light](ground-up-rebuild-review/individual-chart-human-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-human-dark.png),
+  rule composition [light](ground-up-rebuild-review/individual-chart-rules-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-rules-dark.png),
+  startup [light](ground-up-rebuild-review/individual-chart-startup-light.png)
+  and [dark](ground-up-rebuild-review/individual-chart-startup-dark.png).
+- [Adaptive panel dark](ground-up-rebuild-review/adaptive-dark.png):
+  the earlier adaptive batch-selection illustration.
+- [Dependencies panel light](ground-up-rebuild-review/complete-review-dependencies-light.png)
+  and [dark](ground-up-rebuild-review/complete-review-dependencies-dark.png):
+  the complete review's later-questions panel.
+- [Explicit-approval scenario dark](ground-up-rebuild-review/scenario-exception-dark.png)
+  and [missing-fact scenario dark](ground-up-rebuild-review/scenario-missing-dark.png):
+  worked-scenario captures.
+
 ## Inspected sources
 
 These are source-reading facts,

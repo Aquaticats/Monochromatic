@@ -1,7 +1,16 @@
 # Auto-mode architecture
 
-Auto-mode owns review of a complete prepared Pi tool group before any member executes.
-Its permission decision uses selected readable instructions and visible conversation,
+## Retired native implementation architecture and measurements, repaired 2026-12-15T17:40:19-05:00
+
+The architecture,
+measurements,
+and verification records below describe the retired native implementation removed on 2026-10-19.
+The package is now an export-free placeholder while the ground-up rebuild is reviewed
+([Rebuild status](../README.md#rebuild-status));
+the removed source is preserved in Git history at `ff55ced353^` and the pre-rebuild worktree named there.
+
+The retired native auto-mode owned review of a complete prepared Pi tool group before any member executed.
+Its permission decision used selected readable instructions and visible conversation,
 locally parsed operation structure,
 the existing Luna Decisions model,
 and scoped human confirmation when automatic review cannot resolve the operation.
@@ -97,7 +106,8 @@ excluding imports generated during the build.
 Those graph counts include type imports and are a source-maintenance inventory,
 not a claim about loaded runtime code or dead native code.
 
-The package occupies 7,354,649,993 apparent bytes at the initial measurement.
+At the initial measurement,
+the package occupied 7,354,649,993 apparent bytes.
 The diagnostic directory accounts for 7,089,712,671 bytes in 12,728 files;
 retained build output accounts for 258,159,664 bytes.
 Source and native trees account for 2,265,351 and 2,025,723 bytes respectively.
@@ -214,9 +224,9 @@ See [diagnostic storage](diagnostics.md) and [build lifecycle](build-lifecycle.m
 
 The disposable,
 two-CPU,
-2 GiB `test:unit` run passes,
+2 GiB `test:unit` run passed,
 including release publication and native lifecycle regressions.
-`lint:types` passes.
+`lint:types` passed.
 Both complete configured replays exercise 52 original calls and 62 actual Luna requests with zero selectors.
 Actual transmitted requests pass positive-controlled required and excluded payload checks.
 The logger dependency's completion and file ownership repair is published and registry-consumer-verified as `0.4.2`.

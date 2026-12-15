@@ -1,14 +1,23 @@
 # Compact prepared-group review
 
-## Implemented architecture
+## Retired native implementation review record and measurements, repaired 2026-12-15T17:40:19-05:00
 
-The 2026-10-17 refactor shares actual Pi preparation,
+The architecture,
+measurements,
+and verification records below describe the retired native implementation removed on 2026-10-19.
+The package is now an export-free placeholder while the ground-up rebuild is reviewed
+([Rebuild status](../README.md#rebuild-status));
+the removed source is preserved in Git history at `ff55ced353^` and the pre-rebuild worktree named there.
+
+## Retired implemented architecture
+
+The 2026-10-17 refactor shared actual Pi preparation,
 execution,
 and finalization phases across top-level and Codemode child groups.
-`prepared-dispatch.mjs` retains the actual prepared records,
-reviews the complete group,
-and releases those records into native execution.
-The qualified SDK supplies the phase bodies through `createOwnedToolPhases`.
+`prepared-dispatch.mjs` retained the actual prepared records,
+reviewed the complete group,
+and released those records into native execution.
+The qualified SDK supplied the phase bodies through `createOwnedToolPhases`.
 
 `integration/native-batch/prepared-group.mjs` owns membership,
 review disposition,
@@ -46,7 +55,7 @@ The final original request remains 1,632,936 bytes and every original execution 
 That experiment establishes this reproduction's retention path;
 it does not qualify its retirement timing for active/concurrent operations or prove the older worker OOM is resolved.
 
-`test:native:producer-retirement` exercises this actual session/runtime boundary with a 32-MiB retained-heap ceiling.
+The retired `test:native:producer-retirement` task exercised this actual session/runtime boundary with a 32-MiB retained-heap ceiling.
 Its original-request size,
 historical response count,
 completed executions and latest diagnostic assertions prevent a missing-work or cleared-history false pass.
@@ -146,7 +155,8 @@ and generation uses imports absent from the literal source graph.
 Retaining this development output preserves real consumers without another staging protocol.
 The emitted graph explicitly records computed imports;
 an unreached file is not automatically dead.
-The active artifact contains 1,030 regular files totaling 8,211,396 bytes.
+At this checkpoint,
+the active artifact contained 1,030 regular files totaling 8,211,396 bytes.
 Its conservatively reachable graph contains 794 files totaling 6,099,319 bytes.
 Shared external dependency targets are excluded.
 
