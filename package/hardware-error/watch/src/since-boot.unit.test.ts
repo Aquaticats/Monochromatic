@@ -10,11 +10,16 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { found, } from './found.ts';
+import {
+  found,
+  type Found,
+} from './found.ts';
 import { resolvePaths, } from './paths.ts';
 import {
   sinceBoot,
 } from './since-boot.ts';
+import type { JournalReader, } from './journal-reader.ts';
+import type { JournalRecord, } from './types.ts';
 import { recordedHost, } from './test-host.ts';
 
 /**
@@ -33,9 +38,9 @@ const HOST: Readonly<Record<string, string>> = {
 
 /**
  Builds the paths one test's disposable state folder takes.
- 
+
  @param stateDir - the folder this test owns
- 
+
  @returns every path, pointed at the recorded host and that folder
 
  @example
@@ -351,6 +356,212 @@ await describe({
             expect(answer,).toContain('sources whose command failed: kernel-buffer',);
             expect(answer,).toContain('kernel-buffer (failed): the command the unit named did not answer',);
             expect(answer,).toContain('read kernel buffer failed: Operation not permitted',);
+          },
+        },),
+        it({
+          name: 'stops counting a recorded reset line once the journal shows the previous boot\'s clean ending',
+          fn: async function dropsSupersededReset() {
+            /**
+             This test\'s own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'since-boot-clean-reset-',),);
+            /**
+             The paths that folder and the recorded host live at.
+             */
+            const paths = pathsIn(folder.path,);
+            await mkdir(paths.stateDir, { recursive: true, },);
+            await writeFile(
+              paths.matchesLog,
+              `${JSON.stringify({
+                verdict: 'attested',
+                kind: 'reset-without-clean-shutdown',
+                at: '2026-11-29T10:18:55.000Z',
+                message: 'ath12k_wifi7_pci 0000:09:00.0: time out while waiting for fw stats done',
+                reason: 'the previous boot ended without systemd\'s shutdown writer',
+                source: 'reset',
+                screen: 'critical',
+              },)}\n`,
+              'utf8',
+            );
+            await writeFile(
+              paths.stateFile,
+              JSON.stringify({
+                bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
+                bootTimeSeconds: 1_795_947_535,
+                startedAt: '2026-11-29T10:19:40.000Z',
+                bootCounters: {
+                  interrupts: { MCE: 0, MCP: 12, THR: 0, DFR: 0, },
+                  interruptRowsAbsent: [],
+                  blockCounters: {},
+                  aerCounters: {},
+                  aerUncorrectableCounters: {},
+                  machineCheck: {
+                    cpus: 1,
+                    checkIntervalSeconds: 0x3_00,
+                    banksFullyDisabled: [],
+                    ignoreCorrected: false,
+                    dontLogCorrected: false,
+                    printAll: false,
+                  },
+                },
+                lookalikes: {},
+                sources: [],
+                resetVerdict: 'previous-boot-unclean',
+                resetDetail: 'the previous boot ended without systemd\'s shutdown writer',
+              },),
+              'utf8',
+            );
+            /**
+             The previous boot\'s tail as the journal now returns it: a clean shutdown.
+             */
+            const cleanTail: readonly JournalRecord[] = [
+              {
+                message: 'systemd-shutdown[1]: Sending SIGTERM to remaining processes...',
+                transport: 'journal',
+                at: '2026-11-29T10:18:34.000Z',
+              },
+              {
+                message: 'Journal stopped',
+                transport: 'journal',
+                at: '2026-11-29T10:18:34.000Z',
+              },
+            ];
+            /**
+             A journal that returns the clean tail for the previous boot.
+
+             @param args - the flags asked for and where records go
+
+             @returns how many records it handed back
+
+             @example
+             ```ts
+             await journal({ flags: ['--boot=-1'], onRecord, signal, },);
+             ```
+             */
+            async function nowClean({
+              flags,
+              onRecord,
+            }: Parameters<JournalReader>[0],): Promise<Found<number>> {
+              if (flags.some((flag,) => flag.startsWith('--boot=',))) {
+                for (const record of cleanTail) onRecord(record,);
+                return found(cleanTail.length,);
+              }
+              return found(0,);
+            }
+            const journal: JournalReader = nowClean;
+            const report = await sinceBoot({
+              tree: recordedHost(HOST,).tree,
+              paths,
+              lookUp: async function noCommand() {
+                return { found: false, };
+              },
+              journal,
+            },);
+            const answer = report.lines.join('\n',);
+            expect(report.findings,).toEqual([],);
+            expect(answer,).toContain('findings since the boot began: 0',);
+            expect(answer,).toContain('no longer counted',);
+            expect(answer,).not.toContain('1 attested reset-without-clean-shutdown',);
+          },
+        },),
+        it({
+          name: 'keeps counting a recorded reset line when the previous boot\'s tail still lacks the shutdown writer',
+          fn: async function keepsUnconfirmedReset() {
+            /**
+             This test\'s own disposable state folder.
+             */
+            await using folder = await mkdtempDisposable(join(scratchRoot(), 'since-boot-short-reset-',),);
+            /**
+             The paths that folder and the recorded host live at.
+             */
+            const paths = pathsIn(folder.path,);
+            await mkdir(paths.stateDir, { recursive: true, },);
+            await writeFile(
+              paths.matchesLog,
+              `${JSON.stringify({
+                verdict: 'attested',
+                kind: 'reset-without-clean-shutdown',
+                at: '2026-11-29T10:18:55.000Z',
+                message: 'ath12k_wifi7_pci 0000:09:00.0: time out while waiting for fw stats done',
+                reason: 'the previous boot ended without systemd\'s shutdown writer',
+                source: 'reset',
+                screen: 'critical',
+              },)}\n`,
+              'utf8',
+            );
+            await writeFile(
+              paths.stateFile,
+              JSON.stringify({
+                bootId: '0b0b0b0b-1c1c-4d2d-8e3e-4f4f4f4f4f4f',
+                bootTimeSeconds: 1_795_947_535,
+                startedAt: '2026-11-29T10:19:40.000Z',
+                bootCounters: {
+                  interrupts: { MCE: 0, MCP: 12, THR: 0, DFR: 0, },
+                  interruptRowsAbsent: [],
+                  blockCounters: {},
+                  aerCounters: {},
+                  aerUncorrectableCounters: {},
+                  machineCheck: {
+                    cpus: 1,
+                    checkIntervalSeconds: 0x3_00,
+                    banksFullyDisabled: [],
+                    ignoreCorrected: false,
+                    dontLogCorrected: false,
+                    printAll: false,
+                  },
+                },
+                lookalikes: {},
+                sources: [],
+                resetVerdict: 'previous-boot-unclean',
+                resetDetail: 'the previous boot ended without systemd\'s shutdown writer',
+              },),
+              'utf8',
+            );
+            /**
+             The previous boot\'s tail as the journal returns it: still without a shutdown writer.
+             */
+            const shortTail: readonly JournalRecord[] = [
+              {
+                message: 'ath12k_wifi7_pci 0000:09:00.0: time out while waiting for fw stats done',
+                transport: 'journal',
+                at: '2026-11-29T10:18:34.000Z',
+              },
+            ];
+            /**
+             A journal that returns that short tail for the previous boot.
+
+             @param args - the flags asked for and where records go
+
+             @returns how many records it handed back
+
+             @example
+             ```ts
+             await journal({ flags: ['--boot=-1'], onRecord, signal, },);
+             ```
+             */
+            async function stillShort({
+              flags,
+              onRecord,
+            }: Parameters<JournalReader>[0],): Promise<Found<number>> {
+              if (flags.some((flag,) => flag.startsWith('--boot=',))) {
+                for (const record of shortTail) onRecord(record,);
+                return found(shortTail.length,);
+              }
+              return found(0,);
+            }
+            const journal: JournalReader = stillShort;
+            const report = await sinceBoot({
+              tree: recordedHost(HOST,).tree,
+              paths,
+              lookUp: async function noCommand() {
+                return { found: false, };
+              },
+              journal,
+            },);
+            const answer = report.lines.join('\n',);
+            expect(report.findings,).toHaveLength(1,);
+            expect(answer,).toContain('1 attested reset-without-clean-shutdown',);
+            expect(answer,).not.toContain('no longer counted',);
           },
         },),
       ],

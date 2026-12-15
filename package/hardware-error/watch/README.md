@@ -39,9 +39,7 @@ sent as a critical notification that the desktop keeps on screen until it is dis
   the `MCE`,
   `THR` and `DFR` rows of `/proc/interrupts`,
   any machine-check block counter including the memory controller's,
-  and any PCIe AER counter;
-- a boot that ended without systemd's shutdown writer,
-  reported at the next start.
+  and any PCIe AER counter.
 
 Symptoms,
 named `observed`,
@@ -58,7 +56,10 @@ and counted in the since-boot answer:
   an RCU stall,
   or the clocksource watchdog reporting a CPU that did not answer;
 - storage I/O errors from the block layer or a SATA link;
-- a compiler's internal error.
+- a compiler's internal error;
+- a previous boot whose journal tail holds no line of systemd's shutdown writer,
+  which is a symptom and never hard evidence because journald can return a short tail of a boot that ended in
+  order (see "Reset and freeze detection").
 
 A process's fatal signal is the one symptom that does not always take the screen:
 what the watcher shows and what it only counts is what "What is shown and what is only counted" says.
@@ -280,7 +281,8 @@ holding the boot id it runs in,
 the time,
 and the uptime at that moment.
 The next start reads it,
-reads the last 40 records of the previous boot from the journal,
+reads the last 40 records of the previous boot from the journal twice when the first read holds no shutdown
+marker,
 and says one of five things:
 
 - `first-run`:
@@ -291,16 +293,37 @@ and says one of five things:
   and the start time is the gap;
 - `previous-boot-clean`:
   the previous boot ended with `systemd-shutdown[1]:` and `Journal stopped`;
-- `previous-boot-unclean`:
+- `previous-boot-undetermined`:
   the previous boot's last records hold neither marker,
-  so the machine went down without a clean shutdown,
-  and the heartbeat dates the last moment it was watched;
+  so whether it ended cleanly could not be judged;
+  the watcher records an observed symptom named `previous-boot-tail-without-shutdown-writer`,
+  never an attested reset,
+  and the heartbeat still dates the last moment it was watched;
 - `previous-boot-unknown`:
   the journal no longer holds the previous boot,
   so only the heartbeat dates it.
 
+A tail without the shutdown marker is not proof of a reset.
+On 2026-12-15 this machine rebooted in order,
+and its previous boot's journal ended with `systemd-shutdown[1]:` and `Journal stopped`,
+but the watcher's read at 07:02 returned a short tail whose last line was a Wi-Fi driver's timeout;
+by 10:18 the journal returned the shutdown lines (issue 6967).
+A read that stops short cannot tell an orderly boot from an unclean one,
+so the watcher attests no reset from it.
+A real reset still leaves an observed symptom in `matches.jsonl` and dates the gap from the heartbeat.
+
+`mise run //package/hardware-error/watch:since-boot` checks the previous boot's journal again whenever a
+recorded reset line falls since this boot began.
+Once the journal returns `systemd-shutdown[1]:` or `Journal stopped` for that boot,
+the answer says the line is no longer counted,
+leaves it out of the count and of the exit status,
+and prints one sentence saying how many recorded reset lines were superseded.
+The line itself stays in `matches.jsonl` as the record of what the watcher saw at that start.
+When the journal no longer holds that boot, or its tail still lacks the shutdown marker,
+the line stays counted because nothing returned can confirm the clean ending.
+
 The window the heartbeat cannot explain is half a minute of work plus the write itself;
-a machine frozen for longer than that is reported as a reset at the next start.
+a machine frozen for longer than that leaves a gap the start reports with the verdict it reached.
 
 On this machine on 2026-11-29,
 boot -1 ended at 05:18:34 with `Sending SIGTERM to remaining processes...` followed by `Journal stopped`,
@@ -335,7 +358,8 @@ with the reason beside every one that was not read,
 and one closing sentence.
 
 It exits 1 when at least one finding was recorded and 0 when none was,
-so a script reads the answer without parsing the text.
+so a script reads the answer without parsing the text;
+a recorded reset line the previous boot's clean ending supersedes is not counted and does not set the status.
 Run without a state file it says so and prints the counters alone,
 which is what it did on this machine before the watcher was ever started.
 
@@ -605,6 +629,16 @@ and reads no notification at all and three counted records in the log;
 its `(counted, not shown)` marking,
 and the closing sentence that gives the number and the log's path.
 
+The reset verdict has controls red before issue 6967 was fixed:
+`src/watch.unit.test.ts` gives the watcher a previous boot whose journal returns a short tail first and the
+shutdown lines on a later read,
+and asserts the start reads them and records no attested reset;
+it also gives a tail that never holds the shutdown writer,
+and asserts the start says it could not judge and records an observed symptom and no attested reset;
+`src/since-boot.unit.test.ts` holds a recorded reset line and a journal that now returns the clean ending,
+and asserts the answer stops counting it,
+while a journal still holding a short tail keeps counting it.
+
 The records are either captured from this machine's journal on 2026-11-29 or written the way the kernel source named in `src/classify.ts` and the systemd source named in `src/fixtures/journal-lines.ts` writes them,
 and each stand-in says so where it is defined.
 
@@ -642,3 +676,17 @@ restarted no unit,
 read neither the installed unit's state folder nor its journal,
 and put no notification on this machine's screen:
 the notifier its controls pass is a collector.
+
+The round for issue 6967 stopped attesting a reset from a previous-boot tail that holds no shutdown writer.
+That tail is now a `previous-boot-undetermined` verdict and an observed symptom,
+the start reads the tail once more before judging it,
+and `since-boot` stops counting a recorded reset line once the journal shows the clean ending.
+It ran the package's unit tests and both linters,
+rendered this file,
+read the watcher's own state folder and journal without writing to either,
+installed nothing,
+started no unit,
+restarted no unit,
+and put no notification on this machine's screen:
+the notifier its controls pass is a collector.
+Unapproved and non-final.

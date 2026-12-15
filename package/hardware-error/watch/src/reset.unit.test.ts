@@ -31,9 +31,9 @@ const EARLIER_BOOT_HEARTBEAT = {
 
 /**
  Records as journald hands them back: the messages only, with the transport the entry arrived on.
- 
+
  @param messages - the messages, oldest first
- 
+
  @returns the records
 
  @example
@@ -114,14 +114,15 @@ await describe({
           },
         },),
         it({
-          name: 'says the machine went down without a clean shutdown, and between which two times',
-          fn: async function unclean() {
+          name: 'says it could not judge a tail without the shutdown writer, because the journal may return its last lines only later',
+          fn: async function undetermined() {
             const conclusion = judgeReset({
               heartbeat: EARLIER_BOOT_HEARTBEAT,
               boot: BOOT,
               bootTail: UNCLEAN_TAIL,
             },);
-            expect(conclusion.verdict,).toBe('previous-boot-unclean',);
+            expect(conclusion.verdict,).toBe('previous-boot-undetermined',);
+            expect(conclusion.detail,).toContain('could not be judged',);
             expect(conclusion.detail,).toContain('2026-11-29T10:18:00.000Z',);
             expect(conclusion.lastWords,).toBe('systemd[1]: Starting Daily apt download activities...',);
           },

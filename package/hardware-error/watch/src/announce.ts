@@ -73,9 +73,9 @@ const SOURCE_STATE_NOTES = {
 
 /**
  Names each source whose command failed with what the command said, so a reader is told why it read nothing.
- 
+
  @param reports - the start's inventory of sources
- 
+
  @returns one `id: reason` per failed source, joined
 
  @example
@@ -98,9 +98,9 @@ function failedNames(reports: readonly SourceReport[],): string {
 /**
  Builds one line per state that holds a source, naming what it read, what failed and why, what it was not
  given, and what this machine does not have.
- 
+
  @param reports - the start's inventory of sources
- 
+
  @returns the lines, in the order the states are named
 
  @example
@@ -151,17 +151,17 @@ function sourceLines(reports: readonly SourceReport[],): readonly AnnounceLine[]
 
 /**
  Builds every line a start logs.
- 
+
  @param clock - this boot's clock
- 
+
  @param counters - every counter at start
- 
+
  @param reports - the start's inventory of sources
- 
+
  @param reset - what the start could say about the boot before it
- 
+
  @param journalFrom - ISO 8601 time the start's journal lookback begins at
- 
+
  @returns the lines, in the order they are logged
 
  @example
@@ -248,7 +248,7 @@ export function startLines({
       text: `MEMORY-ECC ${eccLine}`,
     },
     {
-      level: reset.verdict === 'previous-boot-unclean' ? 'warn' : 'info',
+      level: reset.verdict === 'previous-boot-undetermined' ? 'warn' : 'info',
       text: `RESET ${reset.verdict}: ${reset.detail}`,
     },
   ];

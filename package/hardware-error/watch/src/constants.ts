@@ -385,3 +385,20 @@ export const CLEAN_SHUTDOWN_MARKERS = [
   'systemd-shutdown[1]:',
   'Journal stopped',
 ] as const;
+
+/**
+ Kind of a finding that says the previous boot's journal tail holds no shutdown marker, so whether it ended
+ cleanly could not be judged. It is a symptom and never hard evidence: journald can return a short tail of a
+ boot that ended in order.
+ */
+export const PREVIOUS_BOOT_TAIL_UNJUDGED_KIND = 'previous-boot-tail-without-shutdown-writer';
+
+/**
+ Kinds a reset record can carry: the unjudged one this watcher writes now, and the attested one an earlier
+ watcher wrote before a shortened tail was known to be possible. `since-boot` rechecks both against the
+ previous boot's journal once it shows the clean ending.
+ */
+export const RESET_TAIL_FINDING_KINDS: readonly string[] = [
+  PREVIOUS_BOOT_TAIL_UNJUDGED_KIND,
+  'reset-without-clean-shutdown',
+];
