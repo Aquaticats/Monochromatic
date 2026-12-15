@@ -1,13 +1,9 @@
 # Migrate classes to factory functions
 
 Tracks the migration to `no-restricted-syntax/no-class`.
-The rule is shipped
-at severity `'warn'` so the current footprint shows in lint output without
-blocking CI.
-After every file in this document has been migrated or
-justified,
-flip the severity to `'error'` in
-`package/config/oxlint/src/rule/restriction.ts`.
+The rule is shipped at severity `'warn'` so the current footprint shows in lint output without blocking CI.
+After every file in this document has been migrated or justified,
+flip the severity to `'error'` in `package/config/oxlint/src/rule/restriction.ts`.
 
 ## Rule summary
 
@@ -30,8 +26,7 @@ They cover:
    no runtime).
 
 Anything else is forbidden.
-Replace with a factory function returning a
-frozen object.
+Replace with a factory function returning a frozen object.
 
 ## Migration recipe: stateful coordinator
 
@@ -93,23 +88,19 @@ export function createHashCache(
 
 Notes:
 
-- The explicit `Readonly<{ ... }>` return type closes the leak path the
-  user's correction flagged:
-   `map` is captured but not referenced in the
-  return shape,
+- The explicit `Readonly<{ ... }>` return type closes the leak path the user's correction flagged:
+   `map` is captured but not referenced in the return shape,
    so no consumer can reach it.
 - `delete` (reserved word) becomes `function deleteFn() {}` aliased as
   `delete: deleteFn` in the returned literal when that name is needed.
-- Getters are written `get size() { return map.size }` directly inside
-  the returned object literal.
+- Getters are written `get size() { return map.size }` directly inside the returned object literal.
 - Method-to-method calls go through the closure binding,
    not `this`:
   `set(...)` instead of `this.set(...)`.
 
 ## Migration recipe: Disposable
 
-`Symbol.dispose` and `Symbol.asyncDispose` belong as keys on the returned
-literal.
+`Symbol.dispose` and `Symbol.asyncDispose` belong as keys on the returned literal.
 The `using` syntax does not require class membership.
 
 Before:
@@ -136,19 +127,15 @@ function disposableServer(server: net.Server,): Disposable {
 using server = disposableServer(makeServer(),);
 ```
 
-The same shape works for `AsyncDisposable` with
-`async [Symbol.asyncDispose]() { ... }`.
+The same shape works for `AsyncDisposable` with `async [Symbol.asyncDispose]() { ... }`.
 
 ## File inventory
 
-Each file below contains at least one class flagged by the rule under the
-default suffix list.
+Each file below contains at least one class flagged by the rule under the default suffix list.
 Migrate one file per commit,
-following the per-file
-recipe in the section above.
+following the per-file recipe in the section above.
 Group A is production code;
-group B is test
-fixtures.
+group B is test fixtures.
 
 ### Group A: stateful coordinators (production)
 
@@ -186,20 +173,16 @@ Migrated on 2026-05-20:
 ## Lint blind spot
 
 `package/figma/kiwi` does not declare a `lint:oxlint` mise task;
-its
-`mise.toml` only wires up `build`,
+its `mise.toml` only wires up `build`,
 `watch:build`,
 `lint`,
 and `lint:types`.
-The class in `src/index.ts` (`BinaryReader`) is therefore not caught by the
-no-class rule today.
+The class in `src/index.ts` (`BinaryReader`) is therefore not caught by the no-class rule today.
 Two options:
 
-- Migrate `BinaryReader` to a factory manually and verify by reading the
-  source,
+- Migrate `BinaryReader` to a factory manually and verify by reading the source,
    since lint won't flag it.
-- Add a `[tasks."lint:oxlint"] extends = "lint:oxlint"` entry to the
-  package's `mise.toml` and let lint catch it.
+- Add a `[tasks."lint:oxlint"] extends = "lint:oxlint"` entry to the package's `mise.toml` and let lint catch it.
 
 Choose during migration;
 either way the class needs to go.
@@ -211,10 +194,8 @@ For each file:
 1. Read the class top to bottom;
     note every field,
     every method,
-    every
-   place `this` is captured by a callback.
-1. Draft the factory shape (`type Foo = Readonly<{ ... }>` then
-   `function createFoo(): Foo`).
+    every place `this` is captured by a callback.
+1. Draft the factory shape (`type Foo = Readonly<{ ... }>` then `function createFoo(): Foo`).
 1. Move fields into closure-scoped `const`s.
 1. Rewrite each method as a named function inside the factory body.
 1. Replace `this.foo(...)` with `foo(...)` and `this.#bar` with `bar`.
@@ -229,10 +210,8 @@ For each file:
 
 ## Escape hatch
 
-When a class genuinely cannot be migrated (e.g. a third-party API mandates
-a class shape via decorator metadata),
-wrap the declaration with a scoped
-disable plus justification:
+When a class genuinely cannot be migrated (e.g. a third-party API mandates a class shape via decorator metadata),
+wrap the declaration with a scoped disable plus justification:
 
 ```ts
 /* oxlint-disable-next-line no-restricted-syntax/no-class -- <constraint>;
@@ -243,14 +222,12 @@ export class Surface extends ThirdPartyBase {
 ```
 
 The disable applies to the literal next physical line only;
-place it
-immediately above the `class` keyword,
+place it immediately above the `class` keyword,
 not above the TSDoc block.
 
 ## Verified scope
 
-Counts produced by running `mise run //<pkg>:lint:oxlint` against each
-package below,
+Counts produced by running `mise run //<pkg>:lint:oxlint` against each package below,
 sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
 
 - `package/watch-restart/cli`:
@@ -280,33 +257,24 @@ sum = 15 remaining caught warnings plus 1 unlinted class (BinaryReader):
 
 Existing `*Error` classes in `package/toml-edit/core/src/errors.ts` pass
 via the suffix allowlist and are not in scope.
-The 32 web-component
-classes across `editord` and `webapp-productivity` pass via `Element`
-on the superclass name.
+The 32 web-component classes across `editord` and `webapp-productivity` pass via `Element` on the superclass name.
 
 ## Cutover
 
-After every file in the inventory above is migrated or has a justified
-disable comment:
+After every file in the inventory above is migrated or has a justified disable comment:
 
-1. Run `mise run lint` from the repo root and confirm zero warnings from
-   `no-restricted-syntax/no-class`.
+1. Run `mise run lint` from the repo root and confirm zero warnings from `no-restricted-syntax/no-class`.
 1. Edit `package/config/oxlint/src/rule/restriction.ts`:
-    change
-   `'no-restricted-syntax/no-class': 'warn'` to `'error'`.
-    Remove the
-   `MIGRATION.no-class.md` reference in the comment.
+    change `'no-restricted-syntax/no-class': 'warn'` to `'error'`.
+    Remove the `MIGRATION.no-class.md` reference in the comment.
 1. Run `mise run lint; mise run buildAndTest` to confirm no regression.
 1. Delete this file in the same commit.
-1. Update `AGENTS.md` to encode the rule alongside the other syntax
-   bans in the "TypeScript" section.
+1. Update `AGENTS.md` to encode the rule alongside the other syntax bans in the "TypeScript" section.
 
 ## Suffix configuration
 
-If a future case needs an additional allowlist suffix (e.g. a project
-adopts `EventTarget` subclassing as a pattern),
-override the rule's
-options in `package/config/oxlint/src/rule/restriction.ts`:
+If a future case needs an additional allowlist suffix (e.g. a project adopts `EventTarget` subclassing as a pattern),
+override the rule's options in `package/config/oxlint/src/rule/restriction.ts`:
 
 ```ts
 'no-restricted-syntax/no-class': [
@@ -315,5 +283,4 @@ options in `package/config/oxlint/src/rule/restriction.ts`:
 ],
 ```
 
-Per-package overrides go in `package/config/oxlint/src/overrides.ts`
-using the same shape.
+Per-package overrides go in `package/config/oxlint/src/overrides.ts` using the same shape.

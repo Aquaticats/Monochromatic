@@ -21,16 +21,14 @@ drop zod from the catalog.
 Two findings combine into a single concern.
 
 **Maintainer focus shifted.
-**
-colinhacks' X bio reads "building @pullfrogai,
+** colinhacks' X bio reads "building @pullfrogai,
 the Zod guy";
 LinkedIn lists Pullfrog as employer.
 Zod is sponsorship-funded side work;
 67 sponsors at 64% of his stated "enough to live on" goal.
 
 **Bot owns the rejection lane.
-**
-`dosubot` autoclose is ~2% of all closures,
+** `dosubot` autoclose is ~2% of all closures,
 but **92% of `NOT_PLANNED` closures**
 (391 of 423 in the last 12 months).
 colinhacks only NOT_PLANNED-closes 5%.
@@ -107,8 +105,7 @@ We trade Zod's "huge but governance-rotting" risk for Valibot's "small but singl
 The primary reason this is acceptable is Standard Schema:
 if Valibot stalls,
 our consumers (h3 routes,
-frontmatter parsers) keep working
-against any other Standard-Schema-implementing library,
+frontmatter parsers) keep working against any other Standard-Schema-implementing library,
 and a second migration is mechanical.
 
 ## Alternatives considered and rejected
@@ -183,15 +180,13 @@ no commitment date.
 [#1343]: https://github.com/open-circle/valibot/issues/1343
 
 **Practical guidance for the 13 migration sites:
-**
-discriminate on `'issues' in result` (per Fabian's recommendation),
+** discriminate on `'issues' in result` (per Fabian's recommendation),
 not `'value' in result`,
 when consuming Standard Schema results from Valibot.
 Watch milestone v1.5 for the upstream fix and remove the workaround once shipped.
 
 **The "100 bytes is a big deal" framing is irrelevant for our migration calculus.
-**
-Measured locally on 2026-05-09 with Bun's bundler + `gzip -9` on identical `string() + parse()` source:
+** Measured locally on 2026-05-09 with Bun's bundler + `gzip -9` on identical `string() + parse()` source:
 
 - `zod` (classic):
    282,977 B minified,
@@ -222,8 +217,7 @@ Drill-down on four samples (#1180,
 #1232) shows the opposite dynamic:
 in every case Fabian engaged constructively first (asked for repro,
 accepted feature,
-explained tradeoff)
-and the bot only stale-closed months later when reporters did not respond.
+explained tradeoff) and the bot only stale-closed months later when reporters did not respond.
 The ratio is the same;
 the substance is not.
 Recorded so future health checks do not flag this as new.
@@ -246,10 +240,8 @@ intentional internal narrowing of the dataset discriminated union.
 
 ## Migration approach
 
-Big-bang executed on 2026-05-10 after the touch-based plan was overtaken by the
-decision to drop zod entirely.
-All 14 zod consumers were migrated in a single
-commit and zod was removed from the catalog.
+Big-bang executed on 2026-05-10 after the touch-based plan was overtaken by the decision to drop zod entirely.
+All 14 zod consumers were migrated in a single commit and zod was removed from the catalog.
 
 The zod-mini to valibot translation map below applied uniformly across the surface.
 
@@ -270,8 +262,7 @@ The zod-mini to valibot translation map below applied uniformly across the surfa
 - `z.uuid()` to `v.uuid()`
 - `z.infer<typeof S>` to `v.InferOutput<typeof S>`
 - `z.url().safeParse(x)` to `v.safeParse(v.pipe(v.string(), v.url()), x)`
-- `z.ZodMini*` annotations to `v.GenericSchema<TInput, TOutput>` (documented escape hatch
-  under `isolatedDeclarations`;
+- `z.ZodMini*` annotations to `v.GenericSchema<TInput, TOutput>` (documented escape hatch under `isolatedDeclarations`;
    loses inference detail but compiles)
 
 ### Non-mechanical idioms
@@ -309,8 +300,7 @@ const coerceDateSchema = v.pipe(
 
 **URL with constraints.
 ** `v.url()` only validates parseability.
-Add a
-`v.check()` callback for protocol/host constraints:
+Add a `v.check()` callback for protocol/host constraints:
 
 ```ts
 v.pipe(
@@ -328,8 +318,7 @@ v.pipe(
 
 **Async pipe.
 ** When a transform is async (e.g. prompts the user),
-use
-`v.parseAsync` with `v.pipeAsync` and `v.transformAsync`:
+use `v.parseAsync` with `v.pipeAsync` and `v.transformAsync`:
 
 ```ts
 await v.parseAsync(
@@ -347,8 +336,7 @@ await v.parseAsync(
 ```
 
 **Schema with coerced output type.
-** Annotate `v.GenericSchema<TInput, TOutput>`
-with explicit,
+** Annotate `v.GenericSchema<TInput, TOutput>` with explicit,
 distinct TInput and TOutput when the schema coerces (e.g. dates):
 
 ```ts
@@ -362,13 +350,10 @@ export const postFrontmatterSchema: v.GenericSchema<
 ** `v.safeParse` returns `{success, output, issues}`,
 not zod's `{success, data, error}`.
 Update result consumers accordingly.
-Per
-Standard Schema [#1343][#1343],
-both `output` and `issues` may be populated when
-validation partially succeeds;
+Per Standard Schema [#1343][#1343],
+both `output` and `issues` may be populated when validation partially succeeds;
 discriminate on `'issues' in result`,
-not
-`'output' in result`.
+not `'output' in result`.
 
 **No `coerce` namespace,
 no `regexes` namespace.
@@ -405,5 +390,4 @@ etc.
   `tool-choices.md` updated.
    The recount note:
    original 13 missed `auto-mode/src/config-schemas.ts`
-   because it imports zod with double-quoted `"zod/mini"`
-   whereas every other consumer uses single quotes.
+   because it imports zod with double-quoted `"zod/mini"` whereas every other consumer uses single quotes.
