@@ -6,20 +6,17 @@
 //!
 //! `run` is the whole-program entry the binary calls.
 //!  It stays deliberately thin:
-//!  each
-//! subsystem (backend,
+//!  each subsystem (backend,
 //!  state,
 //!  child,
 //!  rendering,
-//!  per-event handling) lives in its own
-//! module,
+//!  per-event handling) lives in its own module,
 //!  and this file only connects them and owns the event loop.
 
 /// What:
 ///      Grouped `use` of the shared-memory import trait,
 ///  the winit event enum,
-///  the
-///           event loop,
+///  the event loop,
 ///  and the display.
 /// Why:
 ///       `run` and `handle_winit_event` reference these.
@@ -106,8 +103,7 @@ use tracing::info;
 ///           returns the hosted client's exit code (or an error if setup failed).
 /// Why:
 ///       The single top-level function the binary invokes;
-///  returning the code lets
-///           `main` propagate it to the shell.
+///  returning the code lets `main` propagate it to the shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -387,8 +383,7 @@ fn flush_after_dispatch(current: &mut Compositor) {
 
 /// What:
 ///      `fn handle_winit_event(event: WinitEvent, state: &mut Compositor)`.
-///  Private
-///           per-event handler.
+///  Private per-event handler.
 /// Why:
 ///       Keep the event match out of `run` so `run` reads as pure orchestration.
 ///

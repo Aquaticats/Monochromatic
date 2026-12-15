@@ -87,16 +87,12 @@ fn private_portal_serves_dark_scheme_through_read_all() -> anyhow::Result<()> {
 /// Peels the variants off one read reply and counts them.
 ///
 /// Both read methods answer a variant holding the setting,
-///  so the reply body's own `v` is what
-/// the client's deserialization consumes in both cases;
-///  what this counts is therefore the
-/// variants *inside* that reply.
+///  so the reply body's own `v` is what the client's deserialization consumes in both cases;
+///  what this counts is therefore the variants *inside* that reply.
 ///  The deprecated `Read` holds one more than `ReadOne`,
-///  because
-/// `xdg-desktop-portal` 1.22.1 does (`busctl call` on the host portal answers `v v u 1`
+///  because `xdg-desktop-portal` 1.22.1 does (`busctl call` on the host portal answers `v v u 1`
 /// for `Read` and `v u 1` for `ReadOne`),
-///  and libadwaita 1.10 unwraps both layers of
-/// `Read`'s body before it reads the setting.
+///  and libadwaita 1.10 unwraps both layers of `Read`'s body before it reads the setting.
 fn variant_layers(value: &OwnedVariant) -> usize {
     // What:     `Borrow::borrow(value)` lends the borrowed `Variant` inside the owned
     //           `OwnedVariant`. `Borrow` is the standard-library trait for lending a reference
@@ -218,8 +214,7 @@ const PLANTED_SERVICE: &str = "org.example.MonochromaticPlantedService";
 ///  runs only inside the re-executed process.
 ///
 /// A client connected to the private bus is exactly what a hosted toolkit is,
-///  so these are the
-/// same requests that made the stock configuration try to execute `org.a11y.Bus`.
+///  so these are the same requests that made the stock configuration try to execute `org.a11y.Bus`.
 fn run_planted_role() -> anyhow::Result<()> {
     let portal = start_portal(ColorSchemePreference::Dark)?;
     let connection = crate::bus_test_client::connect(portal.bus_address())?;
@@ -247,11 +242,9 @@ fn run_planted_role() -> anyhow::Result<()> {
 ///
 /// The test re-executes itself with `XDG_DATA_HOME` and `XDG_DATA_DIRS` naming a disposable
 /// directory that holds one planted `.service` file.
-///  The stock session configuration searches
-/// exactly those directories,
+///  The stock session configuration searches exactly those directories,
 ///  so it would list and try to start the planted service;
-///  that is
-/// the positive control,
+///  that is the positive control,
 ///  independent of which services this machine has installed.
 #[test]
 fn private_bus_never_reads_service_files() -> anyhow::Result<()> {
@@ -297,8 +290,7 @@ const SWITCH_ROLE_VARIABLE: &str = "NESTED_WAYLAND_SESSION_TEST_SWITCH_ROLE";
 /// Opens a second client connection and Settings proxy the way a hosted toolkit does.
 ///
 /// The destination is the well-known portal name,
-///  so zbus applies the same sender filter
-/// Slint's `receive_signal("SettingChanged")` subscription relies on.
+///  so zbus applies the same sender filter Slint's `receive_signal("SettingChanged")` subscription relies on.
 fn settings_proxy(
     portal: &AppearancePortal
 ) -> anyhow::Result<crate::bus_test_client::Proxy<'static>> {
@@ -456,15 +448,11 @@ fn run_switch_role() -> anyhow::Result<()> {
 /// Confirms a runtime switch never connects to the session bus named by the environment.
 ///
 /// A disposable decoy bus stands in for the host session bus.
-///  This test re-executes itself
-/// with `DBUS_SESSION_BUS_ADDRESS` naming the decoy,
-///  so code that consults the environment
-/// would connect there,
+///  This test re-executes itself with `DBUS_SESSION_BUS_ADDRESS` naming the decoy,
+///  so code that consults the environment would connect there,
 ///  never to a real desktop.
-///  Every connection to a bus is announced by a
-/// `NameOwnerChanged` signal in order;
-///  the sentinel connection made afterwards is the
-/// positive control,
+///  Every connection to a bus is announced by a `NameOwnerChanged` signal in order;
+///  the sentinel connection made afterwards is the positive control,
 ///  and it must be the first connection the decoy reports.
 #[test]
 fn runtime_switch_never_contacts_environment_session_bus() -> anyhow::Result<()> {

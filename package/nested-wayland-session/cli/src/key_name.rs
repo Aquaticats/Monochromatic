@@ -62,8 +62,7 @@ pub const KEY_CODE_MAX: u32 = 0x2ff;
 ///  `win`,
 ///  `pgdn`,
 ///  and `menu`,
-///  and the kernel header says
-///           `LEFTCTRL`,
+///  and the kernel header says `LEFTCTRL`,
 ///  `LEFTMETA`,
 ///  `PAGEDOWN`,
 ///  and `COMPOSE`.

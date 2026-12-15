@@ -4,14 +4,11 @@
 //!  with graceful degradation.
 //!
 //! To keep a steady 60fps capture even when the hosted app is CPU-greedy,
-//!  the app can be
-//! launched inside a transient systemd user scope with a `CPUQuota` (a hard cap on total
-//! CPU time),
+//!  the app can be launched inside a transient systemd user scope with a `CPUQuota` (a hard cap on total CPU time),
 //!  a low `CPUWeight` (so it yields to the compositor under contention),
 //!  a `MemoryMax`,
 //!  a `TasksMax` and a low `IOWeight` (so a runaway app cannot exhaust the host).
-//!  That
-//! reserves headroom for the render thread and encoder pool.
+//!  That reserves headroom for the render thread and encoder pool.
 //!  When systemd is unavailable
 //! (no `systemd-run`,
 //!  or no running user manager) the app is launched directly instead,
@@ -40,12 +37,10 @@ use tracing::{
 /// Resource-isolation settings for the hosted app.
 ///
 /// What:
-///      `pub struct Isolation { pub enabled: bool, pub cpu_quota_percent: Option<u32>,
-///           pub cpu_weight: Option<u32> }`.
+///      `pub struct Isolation { pub enabled: bool, pub cpu_quota_percent: Option<u32>, pub cpu_weight: Option<u32> }`.
 ///  `cpu_quota_percent` is a percent of ONE core
 ///           (so `800` means eight cores' worth);
-///  `cpu_weight` is systemd's 1..=10000
-///           relative share.
+///  `cpu_weight` is systemd's 1..=10000 relative share.
 /// Why:
 ///       One value describing how the app should be constrained.
 ///
@@ -130,8 +125,7 @@ pub const APP_IO_WEIGHT: u32 = 10;
 ///
 /// What:
 ///      `const RESERVED_FRACTION: usize = 4;`.
-///  The default quota reserves `cores /
-///           RESERVED_FRACTION` cores (at least one) for the render thread and encoders.
+///  The default quota reserves `cores / RESERVED_FRACTION` cores (at least one) for the render thread and encoders.
 /// Why:
 ///       A quarter of the machine is a safe reservation for capture at 60fps.
 const RESERVED_FRACTION: usize = 4;
@@ -141,8 +135,7 @@ const RESERVED_FRACTION: usize = 4;
 /// What:
 ///      `const DEFAULT_APP_WEIGHT: u32 = 20;`.
 ///  Well below the default 100,
-///  so under
-///           contention the app yields CPU to the compositor.
+///  so under contention the app yields CPU to the compositor.
 /// Why:
 ///       Bias the scheduler toward the capture pipeline.
 const DEFAULT_APP_WEIGHT: u32 = 20;
@@ -160,8 +153,7 @@ const PERCENT_PER_CORE: usize = 100;
 ///
 /// What:
 ///      `pub fn default_quota_percent() -> u32`.
-///  Reserves `cores / RESERVED_FRACTION`
-///           cores for the compositor and returns the rest as a percentage.
+///  Reserves `cores / RESERVED_FRACTION` cores for the compositor and returns the rest as a percentage.
 /// Why:
 ///       A sensible cap that leaves capture headroom without an explicit flag.
 ///
@@ -198,8 +190,7 @@ pub fn default_quota_percent() -> u32 {
 /// What:
 ///      `pub fn available() -> bool`.
 ///  Runs `systemd-run --user --version`;
-///  success
-///           means both the binary and a reachable user manager exist.
+///  success means both the binary and a reachable user manager exist.
 /// Why:
 ///       Decide whether to isolate or degrade.
 ///
@@ -230,13 +221,10 @@ pub fn available() -> bool {
 ///  isolated when possible.
 ///
 /// What:
-///      `pub fn build_child_command(program: &str, args: &[String], isolation:
-///           &Isolation) -> Command`.
-///  Returns either a `systemd-run --user --scope ...`
-///           command wrapping the app,
+///      `pub fn build_child_command(program: &str, args: &[String], isolation: &Isolation) -> Command`.
+///  Returns either a `systemd-run --user --scope ...` command wrapping the app,
 ///  or the app command directly.
-///  The caller sets the
-///           Wayland environment on the returned command before spawning.
+///  The caller sets the Wayland environment on the returned command before spawning.
 /// Why:
 ///       One place that decides between isolated and direct launch,
 ///  degrading cleanly.
@@ -293,8 +281,7 @@ pub fn build_child_command(
 ///  and the manager's own reading of a dollar in an argument switched off.
 /// Why:
 ///       The scope is decided in one place,
-///  so a test reads the argument vector it would hand `systemd-run`
-///  on a machine with no user manager,
+///  so a test reads the argument vector it would hand `systemd-run` on a machine with no user manager,
 ///  and `--expand-environment=no` sits where that vector is decided,
 ///  so a `${NAME}`,
 ///  a whole `$NAME` or a `$$` in an app argument reaches the app as it was written
@@ -467,8 +454,7 @@ pub fn isolation_properties(isolation: &Isolation) -> Vec<String> {
 ///
 /// What:
 ///      `fn direct(program: &str, args: &[String]) -> Command`.
-///  The plain
-///           `Command::new(program).args(args)` path.
+///  The plain `Command::new(program).args(args)` path.
 /// Why:
 ///       Shared by the disabled and the degraded branches.
 fn direct(

@@ -2,22 +2,17 @@
 //!  render one frame and read the framebuffer back as pixels.
 //!
 //! This runs on the main (GL-context) thread.
-//!  It binds an offscreen texture the size of the
-//! output mode,
+//!  It binds an offscreen texture the size of the output mode,
 //!  composites the current frame into it,
-//!  and copies it to CPU memory with the
-//! renderer's `ExportMem` primitive.
-//!  Capturing off screen keeps every capture the size the
-//! screen has now:
+//!  and copies it to CPU memory with the renderer's `ExportMem` primitive.
+//!  Capturing off screen keeps every capture the size the screen has now:
 //!  the window's own back buffer only takes a new size after the next swap,
 //! and nothing swaps while recording or while the parent window is hidden.
 //!  `read_frame` fills a caller-owned buffer (so the 60fps recorder
 //! can reuse buffers instead of allocating each frame);
-//!  `capture` builds on it to write a
-//! single PNG.
+//!  `capture` builds on it to write a single PNG.
 //!  PNG encoding of the raw pixels lives in the `encoder` module,
-//!  off this
-//! thread,
+//!  off this thread,
 //!  so the recorder's per-tick cost stays minimal.
 
 /// Error text that is built only on failure.
@@ -43,11 +38,9 @@ use std::path::Path;
 /// Why:
 ///       Everything the readback references.
 ///  `Offscreen` adds `create_buffer`,
-///  `Bind`
-///           makes a texture the draw target,
+///  `Bind` makes a texture the draw target,
 ///  `Texture` adds `size`,
-///  and `ExportMem` adds
-///           `copy_framebuffer` / `map_texture` to the renderer.
+///  and `ExportMem` adds `copy_framebuffer` / `map_texture` to the renderer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +81,7 @@ use anyhow::{
 
 /// What:
 ///      `use crate::{encoder, render::CLEAR_COLOR, state::Compositor};`.
-///  Reuse the
-///           PNG encoder,
+///  Reuse the PNG encoder,
 ///  the shared clear colour,
 ///  and the state.
 /// Why:
@@ -112,8 +104,7 @@ use crate::{
 ///
 /// What:
 ///      `pub const BYTES_PER_PIXEL: usize = 4;`.
-///  `usize` because it multiplies a
-///           pixel count to a byte count.
+///  `usize` because it multiplies a pixel count to a byte count.
 /// Why:
 ///       Shared by the readback size check and the recorder's buffer sizing.
 pub const BYTES_PER_PIXEL: usize = 4;
@@ -121,10 +112,8 @@ pub const BYTES_PER_PIXEL: usize = 4;
 /// Render the current frame and copy the framebuffer into `buffer` as raw RGBA pixels.
 ///
 /// What:
-///      `pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) ->
-///           Result<(u32, u32)>`.
-///  Mutably borrows the state and a caller-owned byte buffer
-///           it fills;
+///      `pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, u32)>`.
+///  Mutably borrows the state and a caller-owned byte buffer it fills;
 ///  returns the frame's `(width, height)`.
 ///  The pixels are bottom-up
 ///           (as `glReadPixels` returns them) and are NOT flipped here;
@@ -280,8 +269,7 @@ pub fn read_frame(
 ///
 /// What:
 ///      `pub fn capture(state: &mut Compositor, path: &Path) -> Result<()>`.
-///  Reads one
-///           frame and encodes it synchronously (a single screenshot is not on a hot path).
+///  Reads one frame and encodes it synchronously (a single screenshot is not on a hot path).
 /// Why:
 ///       The `screenshot` control command's implementation.
 ///

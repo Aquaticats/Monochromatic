@@ -1,19 +1,15 @@
 //! Spawning and lifecycle of the single hosted client process.
 //!
 //! The fixture forks exactly one client,
-//!  pointed at the nested socket via
-//! `WAYLAND_DISPLAY`,
-//!  and stops the event loop (propagating the exit code) when that
-//! client exits.
-//!  Child exit is detected by a periodic calloop timer that polls
-//! `try_wait`,
+//!  pointed at the nested socket via `WAYLAND_DISPLAY`,
+//!  and stops the event loop (propagating the exit code) when that client exits.
+//!  Child exit is detected by a periodic calloop timer that polls `try_wait`,
 //!  which keeps everything on the event loop's single thread.
 
 /// What:
 ///      `use std::time::Duration;`.
 ///  `Duration` is the exit-poll interval.
-///  The child
-///           `Command` itself is built by the `systemd` module,
+///  The child `Command` itself is built by the `systemd` module,
 ///  so it is not named here.
 /// Why:
 ///       Needed to schedule the exit poll.
@@ -70,11 +66,9 @@ use tracing::{
 
 /// What:
 ///      `use crate::{state::Compositor, systemd::Isolation};`.
-///  Our state type and the
-///           CPU-isolation settings.
+///  Our state type and the CPU-isolation settings.
 /// Why:
-///       `spawn_child` reads/writes state and builds the child command per the isolation
-///           settings.
+///       `spawn_child` reads/writes state and builds the child command per the isolation settings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,12 +83,10 @@ use crate::{
 ///
 /// What:
 ///      `const POLL_INTERVAL: Duration = Duration::from_millis(200);`.
-///  A fixed
-///           200-millisecond interval.
+///  A fixed 200-millisecond interval.
 /// Why:
 ///       Frequent enough to shut down promptly after the app exits,
-///  rare enough to
-///           cost nothing measurable.
+///  rare enough to cost nothing measurable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -267,8 +259,7 @@ fn on_child_poll_timer(
 
 /// What:
 ///      `pub fn register_exit_poll(loop_handle: &LoopHandle<Compositor>)`.
-///  Borrows
-///           the loop handle to insert a repeating timer source.
+///  Borrows the loop handle to insert a repeating timer source.
 /// Why:
 ///       Turns "the child exited" into a loop-stopping event without a second thread.
 ///

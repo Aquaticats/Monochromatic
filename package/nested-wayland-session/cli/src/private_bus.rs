@@ -72,37 +72,29 @@ static PRIVATE_BUS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 ///      `const PRIVATE_BUS_CONFIG: &str = r#"..."#;`.
 ///  A string baked into the binary.
 ///           `r#"..."#` is a raw string literal:
-///  backslashes and quotes inside it are literal
-///           text,
+///  backslashes and quotes inside it are literal text,
 ///  so the XML needs no escaping.
-///  It keeps the stock `session.conf` elements that
-///           make this a session bus (`<type>`,
+///  It keeps the stock `session.conf` elements that make this a session bus (`<type>`,
 ///  `<keep_umask/>`,
 ///  `<auth>`,
-///  the allow-all
-///           policy) and omits `<standard_session_servicedirs/>`,
+///  the allow-all policy) and omits `<standard_session_servicedirs/>`,
 ///  every `<servicedir>`,
-///  and every
-///           `<include>`/`<includedir>`,
+///  and every `<include>`/`<includedir>`,
 ///  which could add service directories back.
 /// Why:
 ///       Without a service directory the daemon has no `.service` file to read,
-///  so a
-///           hosted client asking it to start a name (as `slint-viewer` did for `org.a11y.Bus`)
+///  so a hosted client asking it to start a name (as `slint-viewer` did for `org.a11y.Bus`)
 ///           gets `org.freedesktop.DBus.Error.ServiceUnknown` at once,
-///  and no host program is
-///           ever executed for it.
+///  and no host program is ever executed for it.
 ///  `dbus-daemon` refuses a configuration without `<listen>`,
 ///           so the element names a path that cannot be bound;
 ///  the `--address` option,
-///  which
-///           the daemon documents as overriding `<listen>`,
+///  which the daemon documents as overriding `<listen>`,
 ///  supplies the real socket.
 /// Gotcha:
 ///    No path is interpolated into this text,
 ///  so no XML escaping is needed.
-///  Adding one
-///           later would make the text a syntax boundary.
+///  Adding one later would make the text a syntax boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

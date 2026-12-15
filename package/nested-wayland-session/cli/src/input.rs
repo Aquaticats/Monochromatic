@@ -1,35 +1,28 @@
 //! Synthetic pointer and keyboard input injected through the compositor's own seat.
 //!
 //! Because the fixture owns the seat,
-//!  injecting input is a direct in-process call into
-//! the seat's pointer and keyboard handles:
+//!  injecting input is a direct in-process call into the seat's pointer and keyboard handles:
 //!  no `/dev/uinput`,
 //!  no global input,
-//!  and the
-//! events reach only the hosted client.
+//!  and the events reach only the hosted client.
 //!  Coordinates are logical;
 //!  keys are evdev codes
 //! (translated to the xkb keycode system by adding the 8-offset winit also applies).
 //!
 //! Every click writes one `info` line naming the surface the hit test found,
-//!  the number of windows on
-//! screen and the cursor the hosted client last asked for,
-//!  then a second one naming the surface the seat
-//! kept the pointer focus on.
-//!  A click that changes nothing in the client can then be read from this side of the
-//! boundary:
+//!  the number of windows on screen and the cursor the hosted client last asked for,
+//!  then a second one naming the surface the seat kept the pointer focus on.
+//!  A click that changes nothing in the client can then be read from this side of the boundary:
 //!  no surface under the point,
 //!  a point over a client-drawn popup that takes no input,
-//!  and a
-//! press the seat had a target for are three different stories.
+//!  and a press the seat had a target for are three different stories.
 //!  Which side dropped a press is decided with the client's own log,
 //! not from these lines alone.
 
 /// What:
 ///      Grouped `use` of the input state enums,
 ///  keyboard focus/keycode types,
-///  the
-///           pointer event structs,
+///  the pointer event structs,
 ///  and the coordinate/serial utilities.
 /// Why:
 ///       Everything the injection functions reference.
@@ -87,11 +80,9 @@ use crate::{
 /// What:
 ///      `fn event_time(state: &Compositor) -> u32`.
 ///  Read-only borrow;
-///  returns a
-///           32-bit millisecond count.
+///  returns a 32-bit millisecond count.
 ///  `.as_millis()` yields a 128-bit integer,
-///  cast to
-///           `u32` (Wayland event times are 32-bit and wrap,
+///  cast to `u32` (Wayland event times are 32-bit and wrap,
 ///  which clients tolerate).
 /// Why:
 ///       Every synthetic event needs a monotonic-ish timestamp.
@@ -108,11 +99,9 @@ fn event_time(state: &Compositor) -> u32 {
 ///  and release.
 ///
 /// What:
-///      `pub fn click(state: &mut Compositor, x: f64, y: f64, button:
-///           PointerButton)`.
+///      `pub fn click(state: &mut Compositor, x: f64, y: f64, button: PointerButton)`.
 ///  Mutably borrows the state;
-///  `x`/`y` are logical
-///           coordinates.
+///  `x`/`y` are logical coordinates.
 /// Why:
 ///       The `click` control command lands a full press+release at a spot.
 ///
@@ -251,8 +240,7 @@ pub fn click(
 ///  The protocol id of a hit surface with the point the hit test returned for it.
 /// Why:
 ///       A click line names its target by protocol id,
-///  the only name that matches the hosted client's own
-/// `WAYLAND_DEBUG` lines.
+///  the only name that matches the hosted client's own `WAYLAND_DEBUG` lines.
 fn hit_note((surface, point): &(WlSurface, Point<f64, Logical>)) -> (u32, f64, f64) {
     return (surface.id().protocol_id(), point.x, point.y);
 }

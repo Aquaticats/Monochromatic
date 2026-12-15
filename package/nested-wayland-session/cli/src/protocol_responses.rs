@@ -7,8 +7,7 @@
 ///
 /// What:
 ///      `pub enum Response { Ok, OkWith(String), Err(String) }`.
-///  Success with no
-///           data,
+///  Success with no data,
 ///  success with a payload,
 ///  or an error message.
 /// Why:
@@ -40,8 +39,7 @@ pub enum Response {
 ///
 /// What:
 ///      `pub fn format_response(response: &Response) -> String`.
-///  Borrows the
-///           response,
+///  Borrows the response,
 ///  returns an owned `String`.
 /// Why:
 ///       The control thread appends a newline and writes this to the socket.

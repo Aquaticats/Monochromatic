@@ -1,21 +1,17 @@
 //! The compositor's central state and its construction.
 //!
 //! `Compositor` is the single value the calloop event loop carries.
-//!  It owns every
-//! Wayland protocol sub-state (compositor,
+//!  It owns every Wayland protocol sub-state (compositor,
 //!  xdg-shell,
 //!  shm,
 //!  output,
 //!  seat,
 //! data-device),
 //!  the desktop `Space` the one window lives on,
-//!  the winit rendering
-//! backend,
+//!  the winit rendering backend,
 //!  and the dmabuf import state.
-//!  Smithay compositors are structured as one
-//! big owning struct like this;
-//!  the per-protocol behaviour is split into the
-//! `handler` module.
+//!  Smithay compositors are structured as one big owning struct like this;
+//!  the per-protocol behaviour is split into the `handler` module.
 //!
 //! The methods the state itself answers for live in `the_compositors_methods.rs`,
 //!  and each client's state with the two callbacks that keep it in `wayland_clients.rs`.
@@ -32,10 +28,8 @@
 ///             - `Child`:
 ///  a handle to a spawned OS process (from `std::process`).
 ///             - `Arc<T>`:
-///  an Atomically Reference-Counted shared owner of a heap
-///               value (thread-safe sibling of the single-threaded `Rc<T>`;
-///  both
-///               unlike `Box<T>`,
+///  an Atomically Reference-Counted shared owner of a heap value (thread-safe sibling of the single-threaded `Rc<T>`;
+///  both unlike `Box<T>`,
 ///  which is a single owner).
 /// Why:
 ///       The socket name is stored owned;
@@ -82,8 +76,7 @@ use crate::{
 /// What:
 ///      A grouped `use` of Smithay items.
 ///  Each path names a type used below;
-///  the
-///           braces just avoid repeating the common `smithay::...` prefix.
+///  the braces just avoid repeating the common `smithay::...` prefix.
 /// Why:
 ///       Bring the compositor building blocks into scope.
 ///
@@ -171,16 +164,12 @@ pub const DEFAULT_REPEAT_DELAY_MS: i32 = 200;
 ///
 /// What:
 ///      `pub struct Compositor { ... }`.
-///  A large record type owning every piece
-///           of compositor state.
+///  A large record type owning every piece of compositor state.
 ///  Fields prefixed `_` (like `_dmabuf_global`) are
-///           kept only so their `Drop` does not run early (dropping a global would
-///           tear down that Wayland global);
-///  the leading underscore silences the
-///           "unused field" lint.
+///           kept only so their `Drop` does not run early (dropping a global would tear down that Wayland global);
+///  the leading underscore silences the "unused field" lint.
 /// Why:
-///       Smithay dispatches protocol events by calling handler methods on one
-///           `&mut State`,
+///       Smithay dispatches protocol events by calling handler methods on one `&mut State`,
 ///  so all state a handler might touch lives here together.
 ///
 /// In TS you'd write (pseudocode):
@@ -193,8 +182,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub start_time: std::time::Instant`.
-    ///  `Instant` is an opaque
-    ///           monotonic timestamp (not a wall clock;
+    ///  `Instant` is an opaque monotonic timestamp (not a wall clock;
     ///  siblings:
     ///  `SystemTime`).
     /// Why:
@@ -215,8 +203,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub display_handle: DisplayHandle`.
-    ///  A cheap clone of the display's
-    ///           control handle.
+    ///  A cheap clone of the display's control handle.
     /// Why:
     ///       Handlers create globals and look up clients through it.
     pub display_handle: DisplayHandle,
@@ -225,11 +212,9 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub space: Space<Window>`.
-    ///  `Space` maps `Window`s and `Output`s onto
-    ///           a shared coordinate plane and drives rendering.
+    ///  `Space` maps `Window`s and `Output`s onto a shared coordinate plane and drives rendering.
     /// Why:
-    ///       Even a single-app fixture uses `Space` so it can reuse Smithay's
-    ///           `render_output` helper.
+    ///       Even a single-app fixture uses `Space` so it can reuse Smithay's `render_output` helper.
     pub space: Space<Window>,
 
     /// Signal used to stop the event loop from anywhere (e.g. child exit).
@@ -264,8 +249,7 @@ pub struct Compositor {
     /// Why:
     ///       Advertised for completeness;
     ///  the GPU app uses dmabuf,
-    ///  but clients
-    ///           expect wl_shm to exist,
+    ///  but clients expect wl_shm to exist,
     ///  and cursor themes may use it.
     pub shm_state: ShmState,
 
@@ -293,8 +277,7 @@ pub struct Compositor {
     ///      `pub data_device_state: DataDeviceState`.
     /// Why:
     ///       Needed so keyboard focus can carry a data-device offer;
-    ///  clients
-    ///           expect it to exist.
+    ///  clients expect it to exist.
     pub data_device_state: DataDeviceState,
 
     /// Nested clipboard manager globals for wlr and ext data-control clients.
@@ -334,8 +317,7 @@ pub struct Compositor {
     /// What:
     ///      `pub screen: ScreenState`.
     /// Why:
-    ///       The `scale` and `resize` commands and the toplevel configure read the logical
-    ///           size and scale from here;
+    ///       The `scale` and `resize` commands and the toplevel configure read the logical size and scale from here;
     ///  the output mode holds only the physical framebuffer.
     pub screen: ScreenState,
 
@@ -346,8 +328,7 @@ pub struct Compositor {
     ///      `pub backend: RenderBackend`.
     ///  The winit window with its renderer,
     ///           or the surfaceless renderer in `--headless` mode.
-    ///  Parameterised by
-    ///           the renderer type it drives.
+    ///  Parameterised by the renderer type it drives.
     /// Why:
     ///       Rendering,
     ///  dmabuf import,
@@ -362,8 +343,7 @@ pub struct Compositor {
     ///  `None` until the first capture.
     /// Why:
     ///       Captures must have the output's current size at once;
-    ///  the window's back buffer
-    ///           only takes a new size after the next swap.
+    ///  the window's back buffer only takes a new size after the next swap.
     pub capture_texture: Option<GlesTexture>,
 
     /// Damage tracker that decides which screen regions need redrawing.
@@ -380,8 +360,7 @@ pub struct Compositor {
     ///      `pub dmabuf_state: DmabufState`.
     /// Why:
     ///       The `DmabufHandler` imports client GPU buffers through it;
-    ///  this is
-    ///           the whole point of hosting the real GPU render path.
+    ///  this is the whole point of hosting the real GPU render path.
     pub dmabuf_state: DmabufState,
 
     /// The dmabuf global,
@@ -391,8 +370,7 @@ pub struct Compositor {
     ///      `pub _dmabuf_global: DmabufGlobal`.
     ///  Underscore-prefixed:
     ///  never read,
-    ///           only held so dropping it does not remove the `zwp_linux_dmabuf_v1`
-    ///           global from the display.
+    ///           only held so dropping it does not remove the `zwp_linux_dmabuf_v1` global from the display.
     /// Why:
     ///       Advertise dmabuf support to the client for as long as we run.
     pub _dmabuf_global: DmabufGlobal,
@@ -405,8 +383,7 @@ pub struct Compositor {
     ///  Held for its lifetime.
     /// Why:
     ///       Keeps the negotiated modifier feedback alive;
-    ///  `None` means v3 (no
-    ///           feedback) was used instead.
+    ///  `None` means v3 (no feedback) was used instead.
     pub _dmabuf_feedback: Option<DmabufFeedback>,
 
     /// The single hosted client process,
@@ -417,8 +394,7 @@ pub struct Compositor {
     ///  `Some(child)` once spawned,
     ///  `None` before.
     /// Why:
-    ///       The exit-poll timer calls `try_wait` on it and stops the loop when it
-    ///           exits,
+    ///       The exit-poll timer calls `try_wait` on it and stops the loop when it exits,
     ///  propagating the app's exit code.
     pub child: Option<Child>,
 
@@ -430,16 +406,12 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub appearance_portal: Option<AppearancePortal>`.
-    ///  `Some` owns the private
-    ///           session bus and its Settings service;
-    ///  `None` means the hosted client
-    ///           inherited its usual session bus.
+    ///  `Some` owns the private session bus and its Settings service;
+    ///  `None` means the hosted client inherited its usual session bus.
     /// Why:
     ///       The `color-scheme` control command has only `&mut Compositor`,
-    ///  so the
-    ///           handle it switches must be reachable from state.
-    ///  Dropping the state stops
-    ///           the private bus and removes its socket directory.
+    ///  so the handle it switches must be reachable from state.
+    ///  Dropping the state stops the private bus and removes its socket directory.
     pub appearance_portal: Option<AppearancePortal>,
 
     /// The fake notification and Plasma job services,
@@ -492,8 +464,7 @@ pub struct Compositor {
     ///  A small owned record.
     /// Why:
     ///       The live redraw path records each presentation here,
-    ///  and the fallback timer
-    ///           reads it to decide whether the hosted client is being starved.
+    ///  and the fallback timer reads it to decide whether the hosted client is being starved.
     pub frame_pacing: FramePacing,
 
     /// The hosted app's exit code once it has exited,
@@ -502,8 +473,7 @@ pub struct Compositor {
     /// What:
     ///      `pub child_exit_code: Option<i32>`.
     ///  Signed 32-bit,
-    ///  matching a process
-    ///           exit status code.
+    ///  matching a process exit status code.
     /// Why:
     ///       `main` propagates this as its own exit code.
     pub child_exit_code: Option<i32>,
@@ -532,8 +502,7 @@ pub struct Compositor {
     ///       Holds the capture timer registration,
     ///  encoder pool,
     ///  and counters;
-    ///  taken
-    ///           out during each tick so the readback can borrow the rest of the state.
+    ///  taken out during each tick so the readback can borrow the rest of the state.
     pub recorder: Option<crate::recorder::Recorder>,
 
     /// A cloneable handle to the event loop,
@@ -541,8 +510,7 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub loop_handle: LoopHandle<'static, Compositor>`.
-    ///  calloop's refcounted
-    ///           handle;
+    ///  calloop's refcounted handle;
     ///  storing it in the loop's own data is a supported calloop pattern.
     /// Why:
     ///       The `record` control command (which only has `&mut Compositor`) needs it to
@@ -553,17 +521,13 @@ pub struct Compositor {
     ///
     /// What:
     ///      `pub pending_dnd_uri_list: Option<Vec<u8>>`.
-    ///  `Some(bytes)` while a
-    ///           compositor-originated drag is being driven toward the hosted app;
-    ///  `None`
-    ///           otherwise.
+    ///  `Some(bytes)` while a compositor-originated drag is being driven toward the hosted app;
+    ///  `None` otherwise.
     ///  Sibling shapes:
     ///  a `String` would force UTF-8,
-    ///  but the wire
-    ///           format is raw bytes written to the client's receive fd.
+    ///  but the wire format is raw bytes written to the client's receive fd.
     /// Why:
-    ///       `ServerDndGrabHandler::send` (called when the app requests the drag data)
-    ///           has only `&mut Compositor`,
+    ///       `ServerDndGrabHandler::send` (called when the app requests the drag data) has only `&mut Compositor`,
     ///  so the payload must be reachable from state.
     pub pending_dnd_uri_list: Option<Vec<u8>>,
 
@@ -590,12 +554,10 @@ pub struct Compositor {
 ///
 /// What:
 ///      `pub struct BackendPieces { ... }`.
-///  A small carrier so `run` can build
-///           the backend,
+///  A small carrier so `run` can build the backend,
 ///  output,
 ///  and dmabuf state,
-///  then hand them to
-///           `Compositor::new` as one argument instead of six positional ones.
+///  then hand them to `Compositor::new` as one argument instead of six positional ones.
 /// Why:
 ///       Keeps `Compositor::new` to a single grouped parameter (clearer than a
 ///           long positional list) and matches the repo's named-parameter preference.

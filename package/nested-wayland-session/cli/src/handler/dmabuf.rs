@@ -3,21 +3,16 @@
 //!
 //! The hosted app (a Slint/femtovg GPU client) presents through `zwp_linux_dmabuf_v1`,
 //! handing the compositor GPU-memory buffers rather than shared-memory ones.
-//!  This
-//! handler imports each such buffer into the winit backend's GLES renderer so it can
-//! be composited,
+//!  This handler imports each such buffer into the winit backend's GLES renderer so it can be composited,
 //!  which is the entire reason the fixture runs a real GPU renderer.
 
 /// What:
 ///      Grouped `use` of the dmabuf types,
 ///  the `ImportDma` trait,
-///  and the delegate
-///           macro.
+///  and the delegate macro.
 ///  `Dmabuf` is the imported buffer;
-///  `DmabufGlobal`/`DmabufState`/
-///           `ImportNotifier` are the protocol plumbing;
-///  `ImportDma` is the trait that
-///           adds `import_dmabuf` to the renderer;
+///  `DmabufGlobal`/`DmabufState`/ `ImportNotifier` are the protocol plumbing;
+///  `ImportDma` is the trait that adds `import_dmabuf` to the renderer;
 ///  `delegate_dmabuf!` wires dispatch.
 /// Why:
 ///       Everything the handler impl references.
@@ -56,8 +51,7 @@ use crate::state::Compositor;
 ///
 /// What:
 ///      `impl DmabufHandler for Compositor`.
-///  Exposes the dmabuf state and reacts
-///           to each buffer the client offers.
+///  Exposes the dmabuf state and reacts to each buffer the client offers.
 /// Why:
 ///       Turns a client GPU buffer into a texture the renderer can composite.
 impl DmabufHandler for Compositor {
@@ -73,16 +67,13 @@ impl DmabufHandler for Compositor {
     }
 
     /// What:
-    ///      `fn dmabuf_imported(&mut self, _global: &DmabufGlobal, dmabuf: Dmabuf,
-    ///           notifier: ImportNotifier)`.
+    ///      `fn dmabuf_imported(&mut self, _global: &DmabufGlobal, dmabuf: Dmabuf, notifier: ImportNotifier)`.
     ///  Called when the client submits a dmabuf.
     ///           `_global` (which dmabuf global) is ignored;
     ///  `dmabuf` is the buffer;
-    ///           `notifier` is a one-shot channel to report success or failure back to
-    ///           the client.
+    ///           `notifier` is a one-shot channel to report success or failure back to the client.
     /// Why:
-    ///       Import the buffer into the renderer and tell the client whether it
-    ///           worked,
+    ///       Import the buffer into the renderer and tell the client whether it worked,
     ///  so it knows the buffer is usable.
     fn dmabuf_imported(
         &mut self,

@@ -3,13 +3,11 @@
 //!
 //! Each request is one line:
 //!  a verb plus arguments.
-//!  Each request yields exactly one
-//! response line:
+//!  Each request yields exactly one response line:
 //!  `ok`,
 //!  `ok <data>`,
 //!  or `err <message>`.
-//!  This module is pure text
-//! parsing and formatting with no Wayland types,
+//!  This module is pure text parsing and formatting with no Wayland types,
 //!  so it is unit-tested directly,
 //! including adversarial inputs (the tests live in `protocol_tests.rs`).
 
@@ -119,15 +117,12 @@ pub use command_line::parse_command;
 ///
 /// What:
 ///      `pub enum PointerButton { Left, Right, Middle }`.
-///  A closed set of three
-///           variants.
+///  A closed set of three variants.
 ///  In Rust an `enum` is a tagged union;
-///  here each variant carries
-///           no data.
+///  here each variant carries no data.
 /// Why:
 ///       Name the button symbolically at the protocol layer;
-///  the input layer maps
-///           each to its evdev button code.
+///  the input layer maps each to its evdev button code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +142,7 @@ pub enum PointerButton {
 ///
 /// What:
 ///      `impl PointerButton { ... }`.
-///  One method turning the enum into the raw
-///           `BTN_*` code.
+///  One method turning the enum into the raw `BTN_*` code.
 /// Why:
 ///       Keep the code mapping beside the button enum.
 impl PointerButton {
@@ -156,8 +150,7 @@ impl PointerButton {
     ///
     /// What:
     ///      `pub fn evdev_code(self) -> u32`.
-    ///  Takes `self` by value (the enum is
-    ///           `Copy`),
+    ///  Takes `self` by value (the enum is `Copy`),
     ///  returns the `BTN_*` code as an unsigned 32-bit integer.
     /// Why:
     ///       Smithay's `ButtonEvent.button` field is the raw evdev code.
@@ -273,8 +266,7 @@ fn no_arguments(
 /// Parse the arguments of a `resize` command.
 ///
 /// What:
-///      `fn parse_resize(tokens: &mut std::str::SplitWhitespace) -> Result<Command,
-///           String>`.
+///      `fn parse_resize(tokens: &mut std::str::SplitWhitespace) -> Result<Command, String>`.
 ///  Consumes a width and a height.
 /// Why:
 ///       Isolate resize parsing.
@@ -349,8 +341,7 @@ fn parse_i32(
 ///
 /// What:
 ///      `fn parse_button(name: &str) -> Result<PointerButton, String>`.
-///  Maps a name
-///           to a variant.
+///  Maps a name to a variant.
 /// Why:
 ///       Accept `left`/`right`/`middle` in click commands.
 fn parse_button(name: &str) -> Result<PointerButton, String> {
@@ -367,8 +358,7 @@ fn parse_button(name: &str) -> Result<PointerButton, String> {
 
 /// What:
 ///      `#[cfg(test)] #[path = "protocol_tests.rs"] mod tests;`.
-///  Declares the unit
-///           test module (compiled only for tests) from the sibling file.
+///  Declares the unit test module (compiled only for tests) from the sibling file.
 /// Why:
 ///       Keep the adversarial parser/response tests beside the grammar they guard.
 ///

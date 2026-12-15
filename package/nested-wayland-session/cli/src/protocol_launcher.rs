@@ -1,7 +1,6 @@
 //! Parse the `launcher-log` control request.
 //!
-//! The other taskbar verbs take no arguments and are routed through the protocol's
-//!  `no_arguments` helper,
+//! The other taskbar verbs take no arguments and are routed through the protocol's `no_arguments` helper,
 //! so only the optional record count needs a parser here.
 
 /// Reuse the command representation the executor matches on.

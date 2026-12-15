@@ -176,8 +176,7 @@ const _: () = {
         /// Grants a job view.
         ///
         /// `capabilities` is a signed 32-bit integer:
-        ///  a caller that sends an unsigned one calls
-        ///  `requestView(sua{sv})`,
+        ///  a caller that sends an unsigned one calls `requestView(sua{sv})`,
         ///  which does not exist here,
         ///  as on Plasma.
         #[zbus(name = "requestView")]

@@ -26,8 +26,7 @@ use super::{
 ///
 /// What:
 ///      `pub enum Command { ... }`.
-///  A tagged union where each variant carries its
-///           own arguments (`Screenshot` a path,
+///  A tagged union where each variant carries its own arguments (`Screenshot` a path,
 ///  `Click` coordinates,
 ///  and so on).
 /// Why:

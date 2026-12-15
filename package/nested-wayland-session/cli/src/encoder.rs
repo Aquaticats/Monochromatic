@@ -1,16 +1,12 @@
 //! Frame encoding:
 //!  flip the bottom-up readback and write it as PNG or BMP,
-//!  plus the
-//! parallel encoder worker pool the 60fps recorder feeds.
+//!  plus the parallel encoder worker pool the 60fps recorder feeds.
 //!
 //! Encoding is the expensive part of capture,
 //!  so it runs OFF the render thread:
-//!  the
-//! recorder reads a frame back into a pooled buffer and hands it to this pool,
-//!  whose
-//! worker threads flip and encode in parallel and return the buffer for reuse.
-//!  PNG uses
-//! the fastest deflate settings;
+//!  the recorder reads a frame back into a pooled buffer and hands it to this pool,
+//!  whose worker threads flip and encode in parallel and return the buffer for reuse.
+//!  PNG uses the fastest deflate settings;
 //!  BMP is a near-free raw path for when PNG cannot keep up.
 
 /// What:
@@ -86,10 +82,8 @@ use crate::lazy_error_text::with_message;
 
 /// What:
 ///      `use crossbeam_channel::Receiver as WorkReceiver;`.
-///  The multi-consumer receive
-///           half of the work queue.
-///  Aliased so it reads distinctly from the mpsc pool
-///           `Receiver`.
+///  The multi-consumer receive half of the work queue.
+///  Aliased so it reads distinctly from the mpsc pool `Receiver`.
 /// Why:
 ///       Several worker threads drain one frame queue;
 ///  std mpsc is single-consumer.
@@ -139,8 +133,7 @@ impl Format {
     ///
     /// What:
     ///      `pub fn parse(name: &str) -> Result<Format, String>`.
-    ///  Maps `"png"`/`"bmp"`
-    ///           to a variant,
+    ///  Maps `"png"`/`"bmp"` to a variant,
     ///  or returns an error string.
     /// Why:
     ///       The `record` control command accepts an optional format token.
@@ -179,11 +172,9 @@ impl Format {
 /// A captured frame handed to the encoder pool.
 ///
 /// What:
-///      `pub struct Frame { pub index: u64, pub width: u32, pub height: u32, pub
-///           pixels: Vec<u8> }`.
+///      `pub struct Frame { pub index: u64, pub width: u32, pub height: u32, pub pixels: Vec<u8> }`.
 ///  `pixels` is the bottom-up RGBA readback;
-///  the worker owns
-///           it,
+///  the worker owns it,
 ///  encodes it,
 ///  then returns it to the buffer pool.
 /// Why:
@@ -206,11 +197,9 @@ pub struct Frame {
 /// What:
 ///      `pub struct EncoderPool { ... }`.
 ///  Owns the send half of the work queue,
-///  the
-///           receive/return halves of the free-buffer pool,
+///  the receive/return halves of the free-buffer pool,
 ///  the failure counter,
-///  and the
-///           worker join handles.
+///  and the worker join handles.
 /// Why:
 ///       The recorder pushes frames in,
 ///  pulls free buffers out,
@@ -235,8 +224,7 @@ pub struct EncoderPool {
 ///      `impl EncoderPool { ... }`.
 ///  Construct,
 ///  hand out / return buffers,
-///  submit
-///           frames,
+///  submit frames,
 ///  and shut down.
 /// Why:
 ///       The recorder drives the pool entirely through these methods.
@@ -244,10 +232,8 @@ impl EncoderPool {
     /// Spawn `workers` encoder threads writing `format` frames into `dir`.
     ///
     /// What:
-    ///      `pub fn new(dir: PathBuf, format: Format, workers: usize, pool_buffers:
-    ///           usize) -> EncoderPool`.
-    ///  Creates the work queue and the pre-seeded free
-    ///           buffer pool,
+    ///      `pub fn new(dir: PathBuf, format: Format, workers: usize, pool_buffers: usize) -> EncoderPool`.
+    ///  Creates the work queue and the pre-seeded free buffer pool,
     ///  then spawns the worker threads.
     /// Why:
     ///       One call stands up the whole off-thread encode stage.
@@ -339,8 +325,7 @@ impl EncoderPool {
     ///
     /// What:
     ///      `pub fn take_buffer(&self) -> Option<Vec<u8>>`.
-    ///  `None` when every buffer is
-    ///           in flight (encoders are behind).
+    ///  `None` when every buffer is in flight (encoders are behind).
     /// Why:
     ///       The render thread uses this to decide whether to capture or drop a frame.
     pub fn take_buffer(&self) -> Option<Vec<u8>> {
@@ -354,14 +339,12 @@ impl EncoderPool {
     ///
     /// What:
     ///      `pub fn submit(&self, frame: Frame) -> Result<(), Frame>`.
-    ///  Non-blocking
-    ///           send;
+    ///  Non-blocking send;
     ///  on a full queue it hands the frame back so the caller can recycle it.
     /// Why:
     ///       Preserve cadence:
     ///  a full queue means encoders are behind,
-    ///  so drop this
-    ///           frame rather than block.
+    ///  so drop this frame rather than block.
     pub fn submit(
         &self,
         frame: Frame,
@@ -399,8 +382,7 @@ impl EncoderPool {
     /// What:
     ///      `pub fn shutdown(self) -> u64`.
     ///  Consumes the pool,
-    ///  returns how many frames
-    ///           failed to encode.
+    ///  returns how many frames failed to encode.
     /// Why:
     ///       Clean teardown when recording stops.
     pub fn shutdown(self) -> u64 {
@@ -430,8 +412,7 @@ impl EncoderPool {
 /// What:
 ///      `fn worker_loop(work_rx: WorkReceiver<Frame>, free_tx: Sender<Vec<u8>>, dir:
 ///           PathBuf, format: Format, failures: Arc<AtomicU64>)`.
-///  Loops until the work
-///           queue closes.
+///  Loops until the work queue closes.
 /// Why:
 ///       The body of every encoder thread.
 fn worker_loop(
@@ -481,8 +462,7 @@ fn worker_loop(
 ///
 /// What:
 ///      `fn flip_rows(src: &[u8], dst: &mut Vec<u8>, width: u32, height: u32)`.
-///  Reverses
-///           the row order with one linear pass over the rows.
+///  Reverses the row order with one linear pass over the rows.
 /// Why:
 ///       Turn the GPU-native bottom-up readback into a top-down image buffer.
 fn flip_rows(
@@ -518,16 +498,13 @@ fn flip_rows(
 ///  then encode it to `path` in `format`.
 ///
 /// What:
-///      `pub fn write_flipped(raw: &[u8], width: u32, height: u32, path: &Path, format:
-///           Format) -> Result<()>`.
+///      `pub fn write_flipped(raw: &[u8], width: u32, height: u32, path: &Path, format: Format) -> Result<()>`.
 ///  `raw` is the bottom-up `glReadPixels` output;
-///  this
-///           allocates a scratch buffer,
+///  this allocates a scratch buffer,
 ///  flips into it,
 ///  and encodes.
 /// Why:
-///       Single screenshots (not on a hot path) share the recorder's flip+encode logic
-///           through one call,
+///       Single screenshots (not on a hot path) share the recorder's flip+encode logic through one call,
 ///  so both produce upright images.
 ///
 /// @example
@@ -558,8 +535,7 @@ pub fn write_flipped(
 /// Encode top-down RGBA pixels to `path` in `format`.
 ///
 /// What:
-///      `fn write(pixels: &[u8], width: u32, height: u32, path: &Path, format: Format)
-///           -> Result<()>`.
+///      `fn write(pixels: &[u8], width: u32, height: u32, path: &Path, format: Format) -> Result<()>`.
 ///  Dispatches to the PNG or BMP encoder.
 /// Why:
 ///       One dispatch point shared by the pool and single screenshots.
@@ -582,13 +558,11 @@ fn write(
 /// Encode top-down RGBA pixels to a PNG file with the fastest deflate settings.
 ///
 /// What:
-///      `pub fn write_png(pixels: &[u8], width: u32, height: u32, path: &Path) ->
-///           Result<()>`.
+///      `pub fn write_png(pixels: &[u8], width: u32, height: u32, path: &Path) -> Result<()>`.
 ///  Uses `CompressionType::Fast` and `FilterType::NoFilter`.
 /// Why:
 ///       Minimise per-frame CPU while still producing a compressed file;
-///  also the
-///           single-screenshot path.
+///  also the single-screenshot path.
 ///
 /// @example
 /// ```ts
@@ -629,8 +603,7 @@ pub fn write_png(
 /// Encode top-down RGBA pixels to an uncompressed BMP file.
 ///
 /// What:
-///      `pub fn write_bmp(pixels: &[u8], width: u32, height: u32, path: &Path) ->
-///           Result<()>`.
+///      `pub fn write_bmp(pixels: &[u8], width: u32, height: u32, path: &Path) -> Result<()>`.
 ///  Raw pixels plus a header,
 ///  so encoding is near-free.
 /// Why:

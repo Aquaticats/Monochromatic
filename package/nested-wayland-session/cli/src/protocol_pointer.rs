@@ -42,8 +42,7 @@ pub(super) fn parse_move(tokens: &mut std::str::SplitWhitespace) -> Result<Comma
 /// Parse the arguments of a `button` request (`button down|up [left|right|middle]`).
 ///
 /// What:
-///      `pub(super) fn parse_button_command(tokens: &mut std::str::SplitWhitespace) ->
-///           Result<Command, String>`.
+///      `pub(super) fn parse_button_command(tokens: &mut std::str::SplitWhitespace) -> Result<Command, String>`.
 ///  The action comes first;
 /// the button is optional and defaults to `left`.
 /// Why:

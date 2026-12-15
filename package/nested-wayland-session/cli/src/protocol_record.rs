@@ -14,10 +14,8 @@ use super::Command;
 /// Parse the arguments of a `record` command (`<dir> [fps] [format]` or `stop`).
 ///
 /// What:
-///      `pub(super) fn parse(tokens: &mut std::str::SplitWhitespace) -> Result<Command,
-///           String>`.
-///  The first token is either `stop` (stop recording) or the output
-///           directory,
+///      `pub(super) fn parse(tokens: &mut std::str::SplitWhitespace) -> Result<Command, String>`.
+///  The first token is either `stop` (stop recording) or the output directory,
 ///  optionally followed by an fps and a format name.
 /// Why:
 ///       Isolate the recorder command grammar.

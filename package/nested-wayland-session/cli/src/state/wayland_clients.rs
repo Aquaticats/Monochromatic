@@ -1,6 +1,5 @@
 //! The state each connected Wayland client keeps in this compositor,
-//!  and the two event-loop callbacks that register clients and dispatch their
-//!  queued requests.
+//!  and the two event-loop callbacks that register clients and dispatch their queued requests.
 //!
 //! Split out of `state.rs` to keep that file under the code-line limit.
 
@@ -95,14 +94,11 @@ pub(super) fn dispatch_display_clients(
 /// Per-client compositor-side state stored behind an `Arc` for each Wayland client.
 ///
 /// What:
-///      `#[derive(Default)] pub struct ClientState { pub compositor_state:
-///           CompositorClientState }`.
-///  `#[derive(Default)]` auto-generates a
-///           `default()` constructor.
+///      `#[derive(Default)] pub struct ClientState { pub compositor_state: CompositorClientState }`.
+///  `#[derive(Default)]` auto-generates a `default()` constructor.
 ///  Holds the compositor's per-client bookkeeping.
 /// Why:
-///       wayland-server hands this back whenever it needs client-scoped data (for
-///           example,
+///       wayland-server hands this back whenever it needs client-scoped data (for example,
 ///  which `CompositorClientState` a surface belongs to).
 ///
 /// In TS you'd write (pseudocode):
@@ -119,13 +115,11 @@ pub struct ClientState {
 ///
 /// What:
 ///      `impl ClientData for ClientState { ... }`.
-///  `ClientData` is the trait
-///           wayland-server calls on connect/disconnect.
+///  `ClientData` is the trait wayland-server calls on connect/disconnect.
 ///  Both hooks are empty here.
 /// Why:
 ///       We do not need to react to client lifecycle beyond default behaviour,
-///  but
-///           the trait must be implemented for `insert_client` to accept the type.
+///  but the trait must be implemented for `insert_client` to accept the type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +128,7 @@ pub struct ClientState {
 impl ClientData for ClientState {
     /// What:
     ///      `fn initialized(&self, _client_id: ClientId) {}`.
-    ///  Called once the
-    ///           client is registered;
+    ///  Called once the client is registered;
     ///  the id is ignored (underscore prefix).
     /// Why:
     ///       Nothing to do on connect.
@@ -146,8 +139,7 @@ impl ClientData for ClientState {
     }
 
     /// What:
-    ///      `fn disconnected(&self, _client_id: ClientId, _reason:
-    ///           DisconnectReason) {}`.
+    ///      `fn disconnected(&self, _client_id: ClientId, _reason: DisconnectReason) {}`.
     ///  Called when the client goes away.
     /// Why:
     ///       Nothing to do on disconnect;

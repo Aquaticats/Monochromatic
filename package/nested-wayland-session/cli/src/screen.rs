@@ -3,30 +3,23 @@
 //!  and surfaces.
 //!
 //! The arithmetic lives in `screen_geometry`;
-//!  this module performs it against the live
-//! compositor.
+//!  this module performs it against the live compositor.
 //!  The physical framebuffer is the nested window itself,
-//!  so a new size or scale
-//! first asks the parent compositor for a window that covers `logical size x scale`,
-//!  then reads
-//! back the size the window actually has.
-//!  winit applies that request to a normal (not
-//! maximized,
+//!  so a new size or scale first asks the parent compositor for a window that covers `logical size x scale`,
+//!  then reads back the size the window actually has.
+//!  winit applies that request to a normal (not maximized,
 //!  tiled,
 //!  or fullscreen) window at once,
 //!  without waiting for the parent,
-//!  so this
-//! also works while the host session is locked.
+//!  so this also works while the host session is locked.
 
 /// What:
 ///      Grouped `use` of the Smithay pieces this module touches:
 ///  the output mode,
-///  the
-///           damage tracker,
+///  the damage tracker,
 ///  the display handle,
 ///  winit's logical size,
-///  Smithay's size type
-///           with its physical-pixel tag,
+///  Smithay's size type with its physical-pixel tag,
 ///  and the fractional-scale and viewporter states.
 /// Why:
 ///       Applying a geometry rewrites the output mode and scale and tells every surface.
@@ -58,11 +51,9 @@ use smithay::{
 /// What:
 ///      Grouped `use` of this crate's refresh constant,
 ///  the fullscreen reconfigure,
-///  the early
-///           frame-callback decision,
+///  the early frame-callback decision,
 ///  the frame-callback sender,
-///  the
-///           wire response,
+///  the wire response,
 ///  the geometry types,
 ///  and the compositor state.
 /// Why:
@@ -92,16 +83,13 @@ use crate::{
 ///
 /// What:
 ///      `pub struct ScreenState { ... }`.
-///  `geometry` is the logical size and scale the
-///           caller asked for.
+///  `geometry` is the logical size and scale the caller asked for.
 ///  The two underscore-prefixed fields are kept only so the
-///           `wp_fractional_scale_manager_v1` and `wp_viewporter` globals live as long as the
-///           compositor;
+///           `wp_fractional_scale_manager_v1` and `wp_viewporter` globals live as long as the compositor;
 ///  the underscore silences the "never read" lint.
 /// Why:
 ///       winit binds `wp_viewporter` only when `wp_fractional_scale_manager_v1` exists,
-///  and
-///           once it binds the fractional manager it ignores integer scales from `wl_output`.
+///  and once it binds the fractional manager it ignores integer scales from `wl_output`.
 ///           Advertising both lets a hosted winit client render at exactly 1.25 or 1.5 and
 ///           tell this compositor its logical size through the viewport.
 ///
@@ -131,8 +119,7 @@ impl ScreenState {
     /// What:
     ///      `pub fn new(display: &DisplayHandle, geometry: ScreenGeometry) -> Self`.
     ///           `&DisplayHandle` lends the display;
-    ///  `::<Compositor>` tells each global which
-    ///           state type answers its requests.
+    ///  `::<Compositor>` tells each global which state type answers its requests.
     /// Why:
     ///       Called once from `Compositor::new`,
     ///  beside the other protocol globals.
@@ -161,12 +148,10 @@ impl ScreenState {
 ///  and tell the client.
 ///
 /// What:
-///      `pub fn apply(state: &mut Compositor, target: ScreenGeometry) -> Result<(),
-///           String>`.
+///      `pub fn apply(state: &mut Compositor, target: ScreenGeometry) -> Result<(), String>`.
 ///  `Result<(), String>` is success with no value,
 ///  or a message.
-///  `()` is the
-///           empty tuple,
+///  `()` is the empty tuple,
 ///  Rust's "nothing".
 /// Why:
 ///       `resize`,
@@ -296,8 +281,7 @@ pub fn apply(
 /// Why:
 ///       Smithay sends `wl_output.mode`,
 ///  `wl_output.scale`,
-///  and `xdg_output.logical_size`
-///           from `change_current_state`;
+///  and `xdg_output.logical_size` from `change_current_state`;
 ///  the damage tracker is rebuilt for the new size.
 fn set_mode(
     state: &mut Compositor,
@@ -333,14 +317,11 @@ fn set_mode(
 ///      `fn tell_surfaces_scale(state: &Compositor)`.
 ///  Walks each window's surface tree,
 ///           popups included,
-///  and sets the preferred scale Smithay sends as
-///           `wp_fractional_scale_v1.preferred_scale` (in 120ths).
-///  Smithay sends nothing when a
-///           surface already has that value.
+///  and sets the preferred scale Smithay sends as `wp_fractional_scale_v1.preferred_scale` (in 120ths).
+///  Smithay sends nothing when a surface already has that value.
 /// Why:
 ///       Smithay's `Space` only sends output enter and leave;
-///  the fractional scale is the
-///           compositor's job,
+///  the fractional scale is the compositor's job,
 ///  and it is how winit learns the scale.
 fn tell_surfaces_scale(state: &Compositor) {
     let factor = state.screen.geometry.scale.factor();
@@ -378,8 +359,7 @@ fn tell_surfaces_scale(state: &Compositor) {
 ///           `ScreenGeometry { scale, ..current }` copies every other field from `current`.
 /// Why:
 ///       `ok unchanged` tells a test that no client was notified,
-///  so it must not wait for a
-///           repaint,
+///  so it must not wait for a repaint,
 ///  mirroring the `color-scheme` verb.
 ///
 /// In TS you'd write (pseudocode):
@@ -436,13 +416,10 @@ pub fn resize(
 ///      `pub fn parent_resized(state: &mut Compositor, size: Size<i32, Physical>)`.
 /// Why:
 ///       A size the screen already has needs nothing.
-///  Rounding by the parent keeps the
-///           logical size;
+///  Rounding by the parent keeps the logical size;
 ///  a real change (a dragged edge,
-///  a tiling layout) derives a new
-///           logical size at the current scale.
-///  The host's own scale is never adopted as the
-///           nested scale,
+///  a tiling layout) derives a new logical size at the current scale.
+///  The host's own scale is never adopted as the nested scale,
 ///  so captures do not depend on which host output shows the window.
 pub fn parent_resized(
     state: &mut Compositor,

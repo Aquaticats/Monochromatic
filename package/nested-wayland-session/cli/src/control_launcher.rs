@@ -1,8 +1,7 @@
 //! Answers the taskbar-progress control verbs from the launcher listener's history.
 //!
 //! Each verb is a plain function of the listener handle,
-//! so the no-bus refusal is testable
-//!  without a display.
+//! so the no-bus refusal is testable without a display.
 
 /// Imports the monotonic start time that every timestamp is measured from.
 use std::time::Instant;

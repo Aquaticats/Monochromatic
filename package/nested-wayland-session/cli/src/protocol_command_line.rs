@@ -34,11 +34,9 @@ use super::{
 ///
 /// What:
 ///      `pub fn parse_command(raw: &str) -> Result<Command, String>`.
-///  Borrows the
-///           raw line,
+///  Borrows the raw line,
 ///  returns the parsed command or a human-readable error string.
-///  The
-///           `Result` error type is `String` (not `anyhow`) so the error can be sent
+///  The `Result` error type is `String` (not `anyhow`) so the error can be sent
 ///           straight back as an `err <message>` line.
 /// Why:
 ///       Central grammar for the control protocol.

@@ -2,8 +2,7 @@
 //!
 //! This library owns everything except process startup:
 //!  argument parsing,
-//!  the
-//! compositor state and its protocol handlers,
+//!  the compositor state and its protocol handlers,
 //!  the winit backend and render loop,
 //! and the hosted-child lifecycle.
 //!  Keeping it all in the library (with the binary a
@@ -332,8 +331,7 @@ pub mod screenshot;
 ///  Declares the argument-parsing module.
 /// Why:
 ///       Turns raw arguments into a validated `Config`;
-///  display-independent and
-///           unit-tested.
+///  display-independent and unit-tested.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -420,8 +418,7 @@ pub mod lazy_error_text;
 ///      `pub use app::run;`.
 ///  Re-export `run` at the crate root.
 /// Why:
-///       The binary calls `nested_wayland_session::run` without knowing the module
-///           layout.
+///       The binary calls `nested_wayland_session::run` without knowing the module layout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

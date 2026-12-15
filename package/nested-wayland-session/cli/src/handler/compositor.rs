@@ -60,17 +60,14 @@ use crate::state::{
 ///
 /// What:
 ///      `impl CompositorHandler for Compositor`.
-///  Provides the compositor state
-///           accessors and the per-commit hook.
+///  Provides the compositor state accessors and the per-commit hook.
 /// Why:
 ///       Every buffer the client attaches arrives through `commit`;
-///  this is where
-///           the fixture reacts to the app drawing a frame.
+///  this is where the fixture reacts to the app drawing a frame.
 impl CompositorHandler for Compositor {
     /// What:
     ///      `fn compositor_state(&mut self) -> &mut CompositorState`.
-    ///  Mutable
-    ///           accessor for the compositor protocol state.
+    ///  Mutable accessor for the compositor protocol state.
     /// Why:
     ///       Smithay mutates surface bookkeeping through it.
     fn compositor_state(&mut self) -> &mut CompositorState {
@@ -80,12 +77,9 @@ impl CompositorHandler for Compositor {
     }
 
     /// What:
-    ///      `fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a
-    ///           CompositorClientState`.
+    ///      `fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState`.
     ///  The `<'a>` is a lifetime parameter:
-    ///  it says
-    ///           the returned borrow lives exactly as long as the `client` borrow
-    ///           passed in.
+    ///  it says the returned borrow lives exactly as long as the `client` borrow passed in.
     ///  Reaches into the client's per-connection data.
     /// Why:
     ///       Smithay needs the compositor sub-state scoped to a specific client.
@@ -108,13 +102,11 @@ impl CompositorHandler for Compositor {
 
     /// What:
     ///      `fn commit(&mut self, surface: &WlSurface)`.
-    ///  Called every time a
-    ///           client commits new surface content (a drawn frame or a state change).
+    ///  Called every time a client commits new surface content (a drawn frame or a state change).
     /// Why:
     ///       Drive buffer import,
     ///  send the initial configure,
-    ///  and keep the
-    ///           window's mapping fresh.
+    ///  and keep the window's mapping fresh.
     fn commit(
         &mut self,
         surface: &WlSurface,
@@ -176,8 +168,7 @@ impl CompositorHandler for Compositor {
 /// What:
 ///      `impl BufferHandler for Compositor`.
 ///  One hook,
-///  called when a `wl_buffer`
-///           is destroyed.
+///  called when a `wl_buffer` is destroyed.
 /// Why:
 ///       Required companion to shm/dmabuf;
 ///  we need no cleanup,
@@ -188,8 +179,7 @@ impl BufferHandler for Compositor {
     ///           Ignores the destroyed buffer.
     /// Why:
     ///       Smithay's renderer already drops the imported texture;
-    ///  nothing extra
-    ///           to do.
+    ///  nothing extra to do.
     fn buffer_destroyed(
         &mut self,
         _buffer: &wl_buffer::WlBuffer,

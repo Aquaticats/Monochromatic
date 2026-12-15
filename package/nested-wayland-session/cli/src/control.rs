@@ -1,13 +1,10 @@
 //! The Unix-socket control API.
 //!
 //! A dedicated thread owns the listening socket and does all blocking line I/O.
-//!  For each
-//! request line it parses a `Command`,
-//!  forwards it to the main (event-loop) thread over a
-//! calloop channel together with a one-shot reply channel,
+//!  For each request line it parses a `Command`,
+//!  forwards it to the main (event-loop) thread over a calloop channel together with a one-shot reply channel,
 //!  waits for the `Response`,
-//!  and
-//! writes it back.
+//!  and writes it back.
 //!  Executing on the main thread is required because screenshot readback
 //! and input injection must touch the GL context and seat,
 //!  which live there.
@@ -16,13 +13,11 @@
 ///      Grouped `use` of the blocking I/O traits,
 ///  the Unix socket types,
 ///  paths,
-///  the
-///           one-shot reply channel,
+///  the one-shot reply channel,
 ///  and threads.
 /// Why:
 ///       The control thread reads lines and writes responses;
-///  the reply channel bridges
-///           back from the main thread.
+///  the reply channel bridges back from the main thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,10 +106,8 @@ use crate::{
 ///  with a reply channel.
 ///
 /// What:
-///      `pub struct ControlRequest { pub command: Command, pub reply:
-///           SyncSender<Response> }`.
-///  `SyncSender<Response>` is the sending half of a
-///           bounded one-shot channel the main thread answers on.
+///      `pub struct ControlRequest { pub command: Command, pub reply: SyncSender<Response> }`.
+///  `SyncSender<Response>` is the sending half of a bounded one-shot channel the main thread answers on.
 /// Why:
 ///       Carries both the work and the way to return its result across threads.
 ///
@@ -165,10 +158,8 @@ fn on_control_event(
 ///  and spawn the control thread.
 ///
 /// What:
-///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path) ->
-///           Result<()>`.
-///  Borrows the loop handle (to insert the channel source) and the
-///           socket path.
+///      `pub fn start(loop_handle: &LoopHandle<Compositor>, socket_path: &Path) -> Result<()>`.
+///  Borrows the loop handle (to insert the channel source) and the socket path.
 ///  The loop-handle lifetime is elided,
 ///  matching `child.rs`.
 /// Why:
@@ -220,8 +211,7 @@ pub fn start(
 ///           Owns the listener and the channel sender.
 /// Why:
 ///       Serialises control clients (a test harness connects one at a time),
-///  keeping
-///           the protocol simple.
+///  keeping the protocol simple.
 fn control_thread(
     listener: UnixListener,
     sender: Sender<ControlRequest>,
@@ -256,8 +246,7 @@ fn control_thread(
 ///  read request lines and write response lines.
 ///
 /// What:
-///      `fn handle_connection(stream: UnixStream, sender: &Sender<ControlRequest>) ->
-///           Result<()>`.
+///      `fn handle_connection(stream: UnixStream, sender: &Sender<ControlRequest>) -> Result<()>`.
 ///  Reads until the client closes the connection.
 /// Why:
 ///       Implements the line-per-request,
@@ -370,8 +359,7 @@ fn dispatch_line(
 ///
 /// What:
 ///      `pub fn execute(state: &mut Compositor, command: Command) -> Response`.
-///           Dispatches each command variant to its subsystem and maps the outcome to a
-///           `Response`.
+///           Dispatches each command variant to its subsystem and maps the outcome to a `Response`.
 /// Why:
 ///       The single place command semantics live;
 ///  called from the channel source.

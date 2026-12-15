@@ -1,8 +1,7 @@
 //! Shared helpers for the tests that talk to the fake services over a real private bus.
 //!
 //! The host session bus is never opened:
-//!  every client here connects to the address of a
-//! disposable `dbus-daemon` that has no service directories.
+//!  every client here connects to the address of a disposable `dbus-daemon` that has no service directories.
 
 use std::{
     sync::{

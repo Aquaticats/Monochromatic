@@ -5,8 +5,7 @@ use std::collections::HashMap;
 
 /// What:
 ///      A grouped `use` of thread-safe primitives.
-///  `Arc<T>` is a shared owner of one heap
-///           value,
+///  `Arc<T>` is a shared owner of one heap value,
 ///  freed when its last owner goes away (siblings:
 ///  single-owner `Box<T>`,
 ///           single-thread `Rc<T>`).
@@ -16,8 +15,7 @@ use std::collections::HashMap;
 ///  which locks).
 ///           `Ordering` selects how strictly those accesses are sequenced.
 /// Why:
-///       The D-Bus service thread reads the served value while the compositor thread
-///           switches it,
+///       The D-Bus service thread reads the served value while the compositor thread switches it,
 ///  so both need the same cell.
 ///  The shared bus is owned through an `Arc` too,
 ///  because the portal and the compositor both hold it.
@@ -52,12 +50,10 @@ use anyhow::Result;
 /// What:
 ///      Import `Borrow`,
 ///      the standard-library trait that lends a reference to a value another
-///           type owns (its sibling `AsRef` lends a reference for reading through a
-///           conversion).
+///           type owns (its sibling `AsRef` lends a reference for reading through a conversion).
 /// Why:
 ///       A method reply must hand back an owned `OwnedVariant`,
-///  and the extra wrapper of the
-///           deprecated `Read` method has to copy the variant out of it.
+///  and the extra wrapper of the deprecated `Read` method has to copy the variant out of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,19 +63,15 @@ use std::borrow::Borrow;
 
 /// What:
 ///      Import the D-Bus connection and three variant types.
-///  `OwnedVariant` owns a
-///           dynamically typed D-Bus value for method replies;
-///  `Variant` is
-///           the enum of every D-Bus type,
+///  `OwnedVariant` owns a dynamically typed D-Bus value for method replies;
+///  `Variant` is the enum of every D-Bus type,
 ///  holding one value,
-///  and the wrapper a value
-///           serialized immediately takes here,
+///  and the wrapper a value serialized immediately takes here,
 ///  in the signal body.
 /// Why:
 ///       Portal settings travel as D-Bus variants,
 ///  so a typed integer must be wrapped,
-///  and the
-///           deprecated `Read` method wraps it twice.
+///  and the deprecated `Read` method wraps it twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,15 +153,13 @@ impl ColorSchemePreference {
 ///
 /// What:
 ///      `pub enum SwitchOutcome { Changed, Unchanged }`.
-///  A closed set of two data-less
-///           variants.
+///  A closed set of two data-less variants.
 ///  `#[derive(...)]` asks the compiler to generate copying,
 ///  debug printing,
 ///           and equality comparison for it.
 /// Why:
 ///       The portal contract emits `SettingChanged` only when a setting changes,
-///  so callers
-///           need to know whether hosted clients were notified or nothing happened.
+///  so callers need to know whether hosted clients were notified or nothing happened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,10 +216,8 @@ const _: () = {
         /// Why:
         ///      `xdg-desktop-portal` 1.22.1 answers `Read` with `v v u 1` for a color scheme
         ///           while `ReadOne` answers `v u 1`,
-        ///  and libadwaita 1.10 unwraps both layers of the
-        ///           first (`adw-settings-impl-portal.c`);
-        ///  a client that finds only one layer there fails
-        ///           on a value that is not a variant.
+        ///  and libadwaita 1.10 unwraps both layers of the first (`adw-settings-impl-portal.c`);
+        ///  a client that finds only one layer there fails on a value that is not a variant.
         #[zbus(name = "Read")]
         fn read(
             &self,
@@ -483,17 +471,14 @@ impl AppearancePortal {
     /// Serves `preference` from now on and notifies subscribed clients on the private bus.
     ///
     /// What:
-    ///      `pub fn set_color_scheme(&self, preference: ColorSchemePreference) ->
-    ///           Result<SwitchOutcome>`.
+    ///      `pub fn set_color_scheme(&self, preference: ColorSchemePreference) -> Result<SwitchOutcome>`.
     ///  `&self` lends this handle read-only;
-    ///  the shared cell
-    ///           is still writable because atomics change through a shared reference.
+    ///  the shared cell is still writable because atomics change through a shared reference.
     /// Why:
     ///       Toolkits such as Slint read the value once,
     ///  then follow `SettingChanged`.
     ///           The signal leaves on the connection that owns the portal name,
-    ///  because
-    ///           subscribers filter by that sender.
+    ///  because subscribers filter by that sender.
     ///  No other bus is ever opened here.
     ///
     /// In TS you'd write (pseudocode):

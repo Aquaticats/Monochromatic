@@ -4,16 +4,13 @@
 //! A real inbound drag needs a second client (a file manager) to be the drag source.
 //! Smithay 0.7 instead lets the compositor itself be the source via
 //! [`start_dnd`](smithay::wayland::selection::data_device::start_dnd):
-//!  it installs a
-//! server pointer grab that,
+//!  it installs a server pointer grab that,
 //!  as the pointer moves over the hosted app's surface,
-//!  sends
-//! the app a `wl_data_offer` + `enter`,
+//!  sends the app a `wl_data_offer` + `enter`,
 //!  then (on button release) a `drop`.
 //!  The app
 //! then requests the data,
-//!  which arrives in `ServerDndGrabHandler::send` (see
-//! `handler.rs`).
+//!  which arrives in `ServerDndGrabHandler::send` (see `handler.rs`).
 //!  This module drives that sequence from a `drop-file` control command,
 //! giving a deterministic,
 //!  single-app inbound-drop test with no file manager involved.
@@ -21,16 +18,13 @@
 //! Why the release is deferred:
 //!  Wayland DnD requires the target client to `accept` a
 //! mime type and choose an action (`set_actions`) BETWEEN the enter and the drop.
-//!  Those
-//! are client round-trips.
-//!  Releasing the button in the same synchronous call cancels the
-//! drop as unvalidated,
+//!  Those are client round-trips.
+//!  Releasing the button in the same synchronous call cancels the drop as unvalidated,
 //!  so the release is scheduled on a short dwell timer instead.
 
 /// What:
 ///      `use std::{path::{Path, PathBuf}, time::Duration};`.
-///  A borrowed filesystem path and a
-///           span of time.
+///  A borrowed filesystem path and a span of time.
 /// Why:
 ///       The drop source is named by path;
 ///  the dwell before release is a `Duration`.
@@ -56,14 +50,11 @@ use anyhow::Result;
 
 /// What:
 ///      Grouped `use` of the input state enum,
-///  the pointer event structs and the
-///           server-grab start data,
+///  the pointer event structs and the server-grab start data,
 ///  the coordinate/serial utilities,
-///  the calloop timer
-///           types,
+///  the calloop timer types,
 ///  the `DndAction` bitflags,
-///  and the `start_dnd` entry plus its
-///           `SourceMetadata`.
+///  and the `start_dnd` entry plus its `SourceMetadata`.
 /// Why:
 ///       Everything the synthetic drag sequence references.
 ///
@@ -128,8 +119,7 @@ use crate::{
 ///  The drag's advertised mime type.
 /// Why:
 ///       File drops are carried as an RFC 2483 uri-list;
-///  the app filters on this exact
-///           string.
+///  the app filters on this exact string.
 const URI_LIST: &str = "text/uri-list";
 
 /// What:
@@ -150,15 +140,12 @@ const DWELL_MS: u64 = 200;
 const NUDGE_PX: f64 = 1.0;
 
 /// Originate a compositor-side file drag toward the hosted app,
-///  then release it after a
-/// short dwell so the drop validates.
+///  then release it after a short dwell so the drop validates.
 ///
 /// What:
-///      `pub fn drop_file(state: &mut Compositor, path: &Path, x: Option<f64>, y:
-///           Option<f64>) -> Result<()>`.
+///      `pub fn drop_file(state: &mut Compositor, path: &Path, x: Option<f64>, y: Option<f64>) -> Result<()>`.
 ///  Mutably borrows the compositor state,
-///  takes the
-///           source file path,
+///  takes the source file path,
 ///  and an optional logical drop point (both or neither).
 /// Why:
 ///       Backs the `drop-file` control command:
@@ -451,8 +438,7 @@ fn schedule_release(
 ///
 /// What:
 ///      `fn release_drag(state: &mut Compositor, button: u32)`.
-///  Injects a button
-///           release through the seat's pointer.
+///  Injects a button release through the seat's pointer.
 /// Why:
 ///       The drop fires when the last button is released;
 ///  the app then requests the data.
@@ -501,16 +487,13 @@ fn release_drag(
 /// What:
 ///      `fn event_time(state: &Compositor) -> u32`.
 ///  Read-only borrow;
-///  returns a 32-bit
-///           millisecond count.
+///  returns a 32-bit millisecond count.
 ///  `.as_millis()` yields a 128-bit integer,
-///  narrowed with `as
-///           u32` (Wayland event times are 32-bit and wrap,
+///  narrowed with `as u32` (Wayland event times are 32-bit and wrap,
 ///  which clients tolerate).
 /// Why:
 ///       Mirrors `input::event_time`;
-///  kept local so this module does not reach into the
-///           input module's private helper.
+///  kept local so this module does not reach into the input module's private helper.
 fn event_time(state: &Compositor) -> u32 {
     // What:     `state.start_time.elapsed().as_millis() as u32`. Elapsed ms, narrowed. Tail
     //           expression.

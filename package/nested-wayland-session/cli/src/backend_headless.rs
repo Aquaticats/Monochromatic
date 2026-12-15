@@ -6,8 +6,7 @@
 //!
 //! Nothing here connects to a parent display,
 //!  so the session runs on a machine with no Wayland or X11 session (CI,
-//! SSH)
-//!  and never opens a window on a desktop.
+//! SSH) and never opens a window on a desktop.
 //! The nested window path inherits the parent compositor's EGL device;
 //!  this path has no parent to inherit from,
 //!  so `--gpu` decides (see `gpu_device.rs`):
@@ -54,8 +53,7 @@ use crate::{
 ///  and the dmabuf state.
 ///
 /// What:
-///      `pub fn init_headless_backend(display_handle: &DisplayHandle, config: &Config) ->
-///           Result<BackendPieces>`.
+///      `pub fn init_headless_backend(display_handle: &DisplayHandle, config: &Config) -> Result<BackendPieces>`.
 ///  Opens the device `config.gpu` names,
 ///  and builds the same output and dmabuf global the nested path builds.
 /// Why:

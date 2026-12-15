@@ -86,28 +86,24 @@ use super::wayland_clients::{
 ///      `impl Compositor { ... }`.
 ///  The inherent method block:
 ///  construction,
-///  the
-///           Wayland listener setup,
+///  the Wayland listener setup,
 ///  and surface hit-testing.
 /// Why:
 ///       Group the state's own (non-trait) behaviour.
 impl Compositor {
     /// Build the full compositor state from an event loop,
     ///  a display,
-    ///  and the
-    /// already-initialised winit/dmabuf backend pieces.
+    ///  and the already-initialised winit/dmabuf backend pieces.
     ///
     /// What:
     ///      `pub fn new(event_loop: &mut EventLoop<Compositor>, display:
     ///           Display<Compositor>, pieces: BackendPieces) -> Result<Self>`.
-    ///  Takes a mutable
-    ///           borrow of the loop (to register sources and read its stop signal),
+    ///  Takes a mutable borrow of the loop (to register sources and read its stop signal),
     ///           consumes the `display` by value (it is moved into an event source),
     ///           and consumes the backend pieces.
     ///  Returns a fully built `Self`.
     /// Why:
-    ///       One place that wires every protocol global and the client-listening
-    ///           socket,
+    ///       One place that wires every protocol global and the client-listening socket,
     ///  then packages it all into the state value the loop carries.
     ///
     /// Errors:
@@ -325,16 +321,14 @@ impl Compositor {
         self.loop_signal.stop();
     }
 
-    /// Create the client-listening socket and register both it and the display with
-    /// the event loop,
+    /// Create the client-listening socket and register both it and the display with the event loop,
     ///  returning the socket name.
     ///
     /// What:
     ///      `fn init_wayland_listener(display: Display<Compositor>, event_loop:
     ///           &mut EventLoop<Compositor>) -> Result<OsString>`.
     ///  Private helper;
-    ///  consumes the
-    ///           display (moves it into a loop source),
+    ///  consumes the display (moves it into a loop source),
     ///  returns the chosen socket name.
     /// Why:
     ///       Wayland needs two event sources:
@@ -416,12 +410,10 @@ impl Compositor {
     ///  if any.
     ///
     /// What:
-    ///      `pub fn surface_under(&self, pos: Point<f64, Logical>) ->
-    ///           Option<(WlSurface, Point<f64, Logical>)>`.
+    ///      `pub fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)>`.
     ///  Borrows self read-only,
     ///           takes a floating-point logical point,
-    ///  returns the topmost surface
-    ///           there plus its origin,
+    ///  returns the topmost surface there plus its origin,
     ///  or `None`.
     /// Why:
     ///       Pointer input needs to know which surface a click lands on so it can

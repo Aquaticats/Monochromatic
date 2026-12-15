@@ -157,8 +157,7 @@ pub fn move_pointer(
 /// Press or release a button at the pointer's current position.
 ///
 /// What:
-///      `pub fn button(state: &mut Compositor, action: ButtonAction, button: PointerButton) ->
-///           Result<()>`.
+///      `pub fn button(state: &mut Compositor, action: ButtonAction, button: PointerButton) -> Result<()>`.
 ///  Fails when the button is already down for `Down`,
 /// or already up for `Up`.
 /// Why:

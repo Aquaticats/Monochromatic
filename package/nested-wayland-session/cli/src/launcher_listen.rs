@@ -2,8 +2,7 @@
 //!
 //! An app sends `com.canonical.Unity.LauncherEntry.Update` with its URI and the properties
 //!  that changed.
-//!  The listener merges each change into what it last knew for that URI and appends the
-//!  result to the bounded history.
+//!  The listener merges each change into what it last knew for that URI and appends the result to the bounded history.
 //!  It listens only on the private bus,
 //!  never on the host session bus.
 
@@ -212,10 +211,8 @@ impl LauncherLog {
 ///  and reads signals until the bus closes.
 ///
 /// What:
-///      `fn run_listener(address: &str, history: &Arc<Mutex<LauncherHistory>>, start_time: Instant,
-///           ready:
-///  &mpsc::SyncSender<Result<(),
-///  String>>)`.
+///      `fn run_listener(address: &str, history: &Arc<Mutex<LauncherHistory>>, start_time: Instant, ready:
+///  &mpsc::SyncSender<Result<(), String>>)`.
 ///  One `zbus::block_on` call covers the connect,
 ///  the registration,
 ///  and the read loop,
@@ -315,11 +312,8 @@ async fn listen(
 ///  and appends the result to the history.
 ///
 /// What:
-///      `fn record_message(message: &Message, entries: &mut HashMap<String, LauncherProperties>,
-///           history:
-///  &Mutex<LauncherHistory>,
-///  start_time:
-///  Instant)`.
+///      `fn record_message(message: &Message, entries: &mut HashMap<String, LauncherProperties>, history:
+///  &Mutex<LauncherHistory>, start_time: Instant)`.
 ///  A body that does not match `(s, a{sv})` is logged and skipped.
 /// Why:
 ///       One malformed signal from one app must not end the listener for every app.
@@ -404,9 +398,7 @@ pub fn merge_properties(
 ///  keeping `previous` when it is absent or the wrong type.
 ///
 /// What:
-///      `fn read_property<'a, T>(changes: &'a HashMap<String, OwnedVariant>, key: &str,
-///           previous:
-///  T) -> T`.
+///      `fn read_property<'a, T>(changes: &'a HashMap<String, OwnedVariant>, key: &str, previous: T) -> T`.
 ///  `T` is the Rust type the D-Bus variant must convert to.
 /// Why:
 ///       One helper keeps the absent and wrong-type rules identical for every property.

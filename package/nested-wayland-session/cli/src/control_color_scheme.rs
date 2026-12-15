@@ -3,8 +3,7 @@
 /// What:
 ///      A grouped `use` of the private portal handle,
 ///  its value and outcome types,
-///  and
-///           the wire response.
+///  and the wire response.
 ///  The braces avoid repeating the common `crate::` prefix
 ///           (`crate` is this package's own root).
 /// Why:
@@ -28,21 +27,16 @@ use crate::{
 ///  or explain why no private portal exists.
 ///
 /// What:
-///      `pub fn switch(portal: Option<&AppearancePortal>, preference:
-///           ColorSchemePreference) -> Response`.
-///  `Option<&AppearancePortal>` is either a
-///           borrowed portal handle or nothing;
+///      `pub fn switch(portal: Option<&AppearancePortal>, preference: ColorSchemePreference) -> Response`.
+///  `Option<&AppearancePortal>` is either a borrowed portal handle or nothing;
 ///  Rust has no `null`.
-///  Taking the handle as a
-///           parameter,
+///  Taking the handle as a parameter,
 ///  instead of the whole compositor,
 ///  lets tests call this without a display.
 /// Why:
 ///       A session started without `--color-scheme` has no private bus.
-///  The only other
-///           bus this process could reach is the host session bus,
-///  so the request is refused
-///           rather than redirected there.
+///  The only other bus this process could reach is the host session bus,
+///  so the request is refused rather than redirected there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

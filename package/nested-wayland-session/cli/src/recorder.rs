@@ -4,16 +4,12 @@
 //!
 //! On each tick (on the render thread) it reads the current framebuffer back into a pooled
 //! buffer and hands it to the encoder pool,
-//!  then sends frame callbacks so an animating app
-//! keeps drawing.
+//!  then sends frame callbacks so an animating app keeps drawing.
 //!  It never calls `submit`,
-//!  so the parent compositor's vsync cannot throttle
-//! the capture cadence,
+//!  so the parent compositor's vsync cannot throttle the capture cadence,
 //!  and it composites whatever the app LAST committed,
-//!  so a laggy app
-//! merely yields repeated frames rather than stalling the sequence.
-//!  The schedule is
-//! absolute (start + n*period) with resync,
+//!  so a laggy app merely yields repeated frames rather than stalling the sequence.
+//!  The schedule is absolute (start + n*period) with resync,
 //!  so it does not drift.
 //!  The one other sender of frame callbacks while a recording runs is `screen::apply`,
 //!  which answers the pending requests right after a new size or scale,
@@ -76,13 +72,11 @@ use tracing::{
 };
 
 /// What:
-///      `use crate::{encoder::{EncoderPool, Format, Frame}, render, screenshot,
-///           state::Compositor};`.
+///      `use crate::{encoder::{EncoderPool, Format, Frame}, render, screenshot, state::Compositor};`.
 ///  The encode pool,
 ///  the format,
 ///  the frame carrier,
-///  the
-///           frame-callback helper,
+///  the frame-callback helper,
 ///  the readback,
 ///  and the state.
 /// Why:
@@ -141,8 +135,7 @@ const BUFFERS_PER_WORKER: usize = 3;
 /// What:
 ///      `pub struct RecordStats { ... }`.
 ///  Captured/dropped/failed frame counts,
-///  the
-///           elapsed seconds,
+///  the elapsed seconds,
 ///  and the achieved average fps.
 /// Why:
 ///       Make the 60fps claim measurable:
@@ -194,8 +187,7 @@ pub struct Recorder {
 /// Start recording to `dir` at `fps` frames per second in `format`.
 ///
 /// What:
-///      `pub fn start(state: &mut Compositor, dir: PathBuf, fps: f64, format: Format)
-///           -> Result<()>`.
+///      `pub fn start(state: &mut Compositor, dir: PathBuf, fps: f64, format: Format) -> Result<()>`.
 ///  Creates the directory,
 ///  sizes and spawns the encoder pool,
 ///           registers the capture timer,
@@ -293,8 +285,7 @@ pub fn start(
 ///
 /// What:
 ///      `pub fn stop(state: &mut Compositor) -> Option<RecordStats>`.
-///  `None` when not
-///           recording.
+///  `None` when not recording.
 /// Why:
 ///       The `record stop` command's implementation.
 pub fn stop(state: &mut Compositor) -> Option<RecordStats> {
@@ -363,8 +354,7 @@ fn on_capture_timer(
 ///      `fn tick(state: &mut Compositor) -> TimeoutAction`.
 ///  Runs on each timer fire.
 /// Why:
-///       Moves the recorder out of the state so the readback can borrow the rest of the
-///           state,
+///       Moves the recorder out of the state so the readback can borrow the rest of the state,
 ///  then puts it back and returns the next deadline.
 fn tick(state: &mut Compositor) -> TimeoutAction {
     // What:     `let Some(mut recorder) = state.recorder.take() else { return
@@ -392,8 +382,7 @@ fn tick(state: &mut Compositor) -> TimeoutAction {
 ///
 /// What:
 ///      `impl Recorder { ... }`.
-///  The capture-and-reschedule step and the single-frame
-///           readback+submit.
+///  The capture-and-reschedule step and the single-frame readback+submit.
 /// Why:
 ///       Group the tick behaviour on the recorder value moved out of the state.
 impl Recorder {
@@ -402,10 +391,8 @@ impl Recorder {
     ///  and reschedule.
     ///
     /// What:
-    ///      `fn capture_and_reschedule(&mut self, state: &mut Compositor) ->
-    ///           TimeoutAction`.
-    ///  `self` (the recorder) and `state` are now disjoint owned
-    ///           values,
+    ///      `fn capture_and_reschedule(&mut self, state: &mut Compositor) -> TimeoutAction`.
+    ///  `self` (the recorder) and `state` are now disjoint owned values,
     ///  so the readback can borrow `state` mutably.
     /// Why:
     ///       The body of a tick.
@@ -457,8 +444,7 @@ impl Recorder {
     /// What:
     ///      `fn capture_into(&mut self, state: &mut Compositor, buffer: &mut Vec<u8>)`.
     ///           On success builds a `Frame` and submits it;
-    ///  on any failure returns the
-    ///           buffer to the pool and counts a drop.
+    ///  on any failure returns the buffer to the pool and counts a drop.
     /// Why:
     ///       Keep the buffer accounting in one place.
     fn capture_into(

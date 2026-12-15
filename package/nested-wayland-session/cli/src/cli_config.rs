@@ -20,13 +20,11 @@ use std::path::PathBuf;
 ///           owned settings.
 ///  Every field is owned (`Vec<String>`,
 ///  `Option<PathBuf>`,
-///           `i32`) so the value can be moved into the event loop and outlive the
-///           argument vector.
+///           `i32`) so the value can be moved into the event loop and outlive the argument vector.
 /// Why:
 ///       One typed,
 ///  validated bundle passed to `run`,
-///  so the rest of the
-///           program never re-parses raw `&str` arguments.
+///  so the rest of the program never re-parses raw `&str` arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,11 +41,9 @@ pub struct Config {
     ///
     /// What:
     ///      `pub child_command: Vec<String>`.
-    ///  `Vec<String>` is a heap array of
-    ///           owned strings (sibling:
+    ///  `Vec<String>` is a heap array of owned strings (sibling:
     ///  `&[&str]`,
-    ///  a borrowed slice of borrowed
-    ///           strings).
+    ///  a borrowed slice of borrowed strings).
     /// Why:
     ///       The compositor forks exactly this command as its one client;
     ///  owned
@@ -58,15 +54,12 @@ pub struct Config {
     ///
     /// What:
     ///      `pub control_socket: Option<PathBuf>`.
-    ///  `Option<T>` is Rust's
-    ///           null-free "maybe" type:
+    ///  `Option<T>` is Rust's null-free "maybe" type:
     ///  either `Some(path)` or `None`.
-    ///  `PathBuf`
-    ///           is an owned path.
+    ///  `PathBuf` is an owned path.
     /// Why:
     ///       When absent (`None`),
-    ///  the control API is disabled and the fixture
-    ///           just hosts the app;
+    ///  the control API is disabled and the fixture just hosts the app;
     ///  when present,
     ///  it binds a socket there.
     pub control_socket: Option<PathBuf>,
@@ -78,8 +71,7 @@ pub struct Config {
     ///  Signed 32-bit integer to match Smithay geometry.
     /// Why:
     ///       The hosted app is configured with this width;
-    ///  the framebuffer and
-    ///           screenshots are this width times `scale`.
+    ///  the framebuffer and screenshots are this width times `scale`.
     pub width: i32,
 
     /// Initial nested-screen height in logical pixels (physical pixels at scale 1).
@@ -98,8 +90,7 @@ pub struct Config {
     ///  A validated whole number of 120ths.
     /// Why:
     ///       Lets a session start at a fractional or integer scale;
-    ///  the `scale` control
-    ///           command changes it later.
+    ///  the `scale` control command changes it later.
     pub scale: OutputScale,
 
     /// Optional isolated portal color scheme for hosted client.
@@ -135,8 +126,7 @@ pub struct Config {
     ///      `pub isolate: bool`.
     ///  Set by `--isolate`.
     /// Why:
-    ///       Reserve CPU headroom for the 60fps capture pipeline so a greedy app cannot
-    ///           starve it;
+    ///       Reserve CPU headroom for the 60fps capture pipeline so a greedy app cannot starve it;
     ///  degrades to a direct launch when systemd is unavailable.
     pub isolate: bool,
 

@@ -4,18 +4,14 @@
 //! A general compositor lets windows float,
 //!  move,
 //!  and resize.
-//!  This fixture hosts
-//! exactly one app and keeps it filling the whole nested screen,
-//!  so `new_toplevel`
-//! configures the window fullscreen and gives it keyboard focus,
-//!  and the
-//! move/resize/grab requests are deliberately ignored.
+//!  This fixture hosts exactly one app and keeps it filling the whole nested screen,
+//!  so `new_toplevel` configures the window fullscreen and gives it keyboard focus,
+//!  and the move/resize/grab requests are deliberately ignored.
 
 /// What:
 ///      Grouped `use` of the xdg-shell types,
 ///  popup helpers,
-///  the toplevel state
-///           enum,
+///  the toplevel state enum,
 ///  focus/serial utilities,
 ///  and the delegate macro.
 /// Why:
@@ -75,22 +71,18 @@ use crate::state::Compositor;
 use crate::screen_geometry::ScreenGeometry;
 
 /// Configure one toplevel to fill the screen:
-///  set fullscreen + activated + the
-/// logical screen size as its pending size.
+///  set fullscreen + activated + the logical screen size as its pending size.
 ///
 /// What:
 ///      `fn set_fullscreen(surface: &ToplevelSurface, geometry: ScreenGeometry)`.
 ///           Private helper borrowing the toplevel;
 ///  the geometry is a small copied value.
 /// Why:
-///       Both the initial map and every resize need the same "fill the screen"
-///           configuration,
+///       Both the initial map and every resize need the same "fill the screen" configuration,
 ///  so it lives in one place.
 ///  The size is the logical one:
-///  the
-///           output mode is physical,
-///  which at scale 2 would configure the client twice too
-///           large and put every logical click in the wrong place.
+///  the output mode is physical,
+///  which at scale 2 would configure the client twice too large and put every logical click in the wrong place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,14 +136,12 @@ fn set_fullscreen(
 ///
 /// What:
 ///      `pub fn reconfigure_fullscreen(state: &mut Compositor)`.
-///  Iterates the
-///           space's windows,
+///  Iterates the space's windows,
 ///  re-applies `set_fullscreen`,
 ///  and sends a fresh configure.
 /// Why:
 ///       When the nested screen is resized,
-///  the hosted app must be told the new
-///           size so it redraws to fill it.
+///  the hosted app must be told the new size so it redraws to fill it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,8 +203,7 @@ impl XdgShellHandler for Compositor {
 
     /// What:
     ///      `fn new_toplevel(&mut self, surface: ToplevelSurface)`.
-    ///  Called when the
-    ///           app creates its main window.
+    ///  Called when the app creates its main window.
     ///  Consumes the `surface` by value.
     /// Why:
     ///       Configure it fullscreen,
@@ -272,8 +261,7 @@ impl XdgShellHandler for Compositor {
     }
 
     /// What:
-    ///      `fn new_popup(&mut self, surface: PopupSurface, _positioner:
-    ///           PositionerState)`.
+    ///      `fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState)`.
     ///  Called when the app opens a popup (menu/tooltip).
     /// Why:
     ///       Track and position it so it renders correctly.
@@ -296,8 +284,7 @@ impl XdgShellHandler for Compositor {
     }
 
     /// What:
-    ///      `fn reposition_request(&mut self, surface: PopupSurface, positioner:
-    ///           PositionerState, token: u32)`.
+    ///      `fn reposition_request(&mut self, surface: PopupSurface, positioner: PositionerState, token: u32)`.
     ///  The app asks to move an existing popup.
     /// Why:
     ///       Recompute and acknowledge the new popup geometry.
@@ -334,8 +321,7 @@ impl XdgShellHandler for Compositor {
     }
 
     /// What:
-    ///      `fn move_request(&mut self, _surface: ToplevelSurface, _seat:
-    ///           wl_seat::WlSeat, _serial: Serial) {}`.
+    ///      `fn move_request(&mut self, _surface: ToplevelSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}`.
     ///  The app asks to be dragged.
     /// Why:
     ///       A single fullscreen fixture window never moves;
@@ -366,8 +352,7 @@ impl XdgShellHandler for Compositor {
     }
 
     /// What:
-    ///      `fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat,
-    ///           _serial: Serial) {}`.
+    ///      `fn grab(&mut self, _surface: PopupSurface, _seat: wl_seat::WlSeat, _serial: Serial) {}`.
     ///  The app requests a popup grab (keyboard capture).
     /// Why:
     ///       Not needed for scripted testing;
@@ -408,17 +393,13 @@ fn read_initial_configure_sent(states: &SurfaceData) -> bool {
 /// Send the initial configure for a toplevel or popup on its first commit.
 ///
 /// What:
-///      `pub fn handle_commit(popups: &mut PopupManager, space: &Space<Window>,
-///           surface: &WlSurface)`.
-///  Free function called from the compositor commit
-///           hook.
+///      `pub fn handle_commit(popups: &mut PopupManager, space: &Space<Window>, surface: &WlSurface)`.
+///  Free function called from the compositor commit hook.
 ///  Mutably borrows the popup manager,
-///  read-only borrows the space and
-///           surface.
+///  read-only borrows the space and surface.
 /// Why:
 ///       A client cannot draw until it receives its first configure;
-///  this sends it
-///           exactly once for whichever kind of surface committed.
+///  this sends it exactly once for whichever kind of surface committed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -496,8 +477,7 @@ pub fn handle_commit(
 impl Compositor {
     /// What:
     ///      `fn unconstrain_popup(&self, popup: &PopupSurface)`.
-    ///  Clamp the popup so
-    ///           it fits on the output relative to its parent window.
+    ///  Clamp the popup so it fits on the output relative to its parent window.
     /// Why:
     ///       Prevent popups from rendering off the edge of the nested screen.
     fn unconstrain_popup(

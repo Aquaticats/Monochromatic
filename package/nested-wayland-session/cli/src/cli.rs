@@ -54,8 +54,7 @@ fn is_size_character(character: char) -> bool {
 ///
 /// What:
 ///  The borrowed string slice stays owned by the caller.
-///  Clap errors are
-/// retained inside anyhow,
+///  Clap errors are retained inside anyhow,
 ///  so main can honor help's success exit status.
 /// Why:
 ///  Library tests can inspect help without terminating their own process.
