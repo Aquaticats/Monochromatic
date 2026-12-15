@@ -313,20 +313,24 @@ use crate::jni_call::{
 /// ```
 use jni::EnvUnowned;
 /// What:
-///      `use jni::objects::{JClass, JString};` imports two handle types from the `jni` crate.
+///      `use jni::objects::{JClass, JFloatArray, JString};` imports three handle types from the `jni` crate.
 ///  `JClass<'local>` is a borrowed handle to the Java/Kotlin class object that invoked us;
+///  `JFloatArray<'local>` is a borrowed handle to a Java float array passed across the boundary by the test-only
+///  synthetic true-peak entry point;
 ///  `JString<'local>` is a borrowed handle to a Java string passed across the boundary (NOT a Rust `String` yet,
 ///  it must be converted).
-///  The `{A, B}` braces import several names in one line.
+///  The `{A, B, C}` braces import several names in one line.
 /// Why:
 ///       Every JNI entry point receives the calling class,
-///  and the path/string functions also receive a `JString` argument;
+///  the path/string functions also receive a `JString` argument,
+///  and the test-only `nativeTruePeakSynthetic` receives a `JFloatArray`;
 ///  we need these types named.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type JClass = OpaqueHandle;  // the calling class object
-/// type JString = OpaqueHandle; // a Java string handle, convert before use
+/// type JClass = OpaqueHandle;      // the calling class object
+/// type JFloatArray = OpaqueHandle; // a Java float array handle, copy before use
+/// type JString = OpaqueHandle;     // a Java string handle, convert before use
 /// ```
 use jni::objects::{
     JClass,
