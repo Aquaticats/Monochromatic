@@ -723,13 +723,6 @@ private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
     }
 }
 
-// What:     `@Composable private fun sampleSearchPage(...)` draws Search for one query over the sample library.
-// Why:      The captures need each Search state drawn with the deck and folder browser that the inner layout keeps.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function SampleSearchPage(props: { query: string; model: Model; actions: Actions }): UIElement { /* ... */ }
-// ```
 // What:     `private fun sampleFirstRunActions(): FirstRunActions` gives the first-run scenes callbacks that do
 //           nothing.
 // Why:      The scenes draw the pane for a capture, and nothing in them should act on the sample library.
@@ -889,6 +882,13 @@ private fun sampleOverlayScene(
     }
 }
 
+// What:     `@Composable private fun sampleSearchPage(...)` draws Search for one query over the sample library.
+// Why:      The captures need each Search state drawn with the deck and folder browser that the inner layout keeps.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function SampleSearchPage(props: { query: string; model: Model; actions: Actions }): UIElement { /* ... */ }
+// ```
 /** Draws Search for one query over the sample library, with the deck and folder browser of the inner layout. */
 @Composable
 private fun sampleSearchPage(query: String, model: PlayerContentModel, actions: PlayerContentActions) {

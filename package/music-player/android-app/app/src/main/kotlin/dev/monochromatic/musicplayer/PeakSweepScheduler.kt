@@ -11,7 +11,7 @@
 //   - We deliberately do NOT add a "device must be idle" constraint: on some phones "idle"
 //     and "charging" are never both true at once, and idle would also block the sweep while
 //     you are simply using the phone. Instead the decode itself runs at the lowest thread
-//     priority (over in measureTrackPeak), so it quietly yields to playback and the UI. This
+//     priority (over in warmTrack), so it quietly yields to playback and the UI. This
 //     is the Android analog of the desktop player's idle-priority worker.
 //   - Periodic (repeating), not one-time-with-retry: one worker run is capped by the platform
 //     at about ten minutes, so a long first sweep is naturally broken across many short runs.

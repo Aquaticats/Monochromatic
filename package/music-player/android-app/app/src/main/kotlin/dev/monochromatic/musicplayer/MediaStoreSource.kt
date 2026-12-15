@@ -107,15 +107,15 @@ import dev.monochromatic.musicplayer.core.compareByCodePoint
 // ```
 import dev.monochromatic.musicplayer.core.isAppleDoubleSidecar
 
-// What:     Imports the `BatchEmitGate` class from this app's own `core` package: the pure
+// What:     Imports the `LibraryDeltaGate` class from this app's own `core` package: the pure
 //           rule that decides when a streaming scan has accumulated enough new tracks to
-//           emit another sorted-so-far batch.
+//           emit another batch.
 // Why:      This source creates one gate per call and asks it, after each appended track,
 //           whether to emit a batch to the screen.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { BatchEmitGate } from "./core/BatchEmitGate";
+// import { LibraryDeltaGate } from "./core/LibraryDeltaGate";
 // ```
 import dev.monochromatic.musicplayer.core.LibraryDeltaGate
 import dev.monochromatic.musicplayer.core.TrackSignatures
@@ -264,12 +264,10 @@ object MediaStoreSource {
         // ```
         onBatch: (suspend (List<Track>) -> Unit)? = null,
     ): List<Track> = withContext(Dispatchers.IO) {
-        // What:     `val gate: BatchEmitGate<Track> = BatchEmitGate(LIBRARY_BATCH_SIZE) { left, right ->
-        //           compareByCodePoint(left.displayPath, right.displayPath) }`
-        //           creates ONE gate for this scan. `BatchEmitGate(...)` is the constructor (no
-        //           `new`); the first argument is the threshold, and the trailing lambda is
-        //           SAM-converted to the `Comparator<Track>` it expects (a `(left, right) =>
-        //           number` compare by display path).
+        // What:     `val gate: LibraryDeltaGate<Track> = LibraryDeltaGate(LIBRARY_BATCH_SIZE)`
+        //           creates ONE gate for this scan. `LibraryDeltaGate(...)` is the constructor (no
+        //           `new`); its argument is the threshold, the number of new tracks after which it
+        //           hands over the tracks found since the last batch.
         // Why:      A FRESH gate per call keeps each scan's running-total private, which matters
         //           because two scans (foreground load and the background peak sweep) can run at
         //           once; a shared gate would corrupt across them.
@@ -278,10 +276,7 @@ object MediaStoreSource {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const gate = new BatchEmitGate<Track>(
-        //   LIBRARY_BATCH_SIZE,
-        //   (left, right) => compareByCodePoint(left.displayPath, right.displayPath),
-        // );
+        // const gate = new LibraryDeltaGate<Track>(LIBRARY_BATCH_SIZE);
         // ```
         /**
          * Defines gate value for this music-player component; the TypeScript-oriented notes above explain its
@@ -608,12 +603,11 @@ object MediaStoreSource {
                         modifiedMs = cursor.getLong(modifiedColumn) * MILLIS_PER_SECOND,
                     ),
                 )
-                // What:     `if (onBatch != null) { val batch = gate.nextBatch(tracks); if (batch != null) {
-                //           onBatch(batch) } }`
-                //           streams a batch when one is requested. `gate.nextBatch(tracks)` returns a
-                //           sorted-so-far `List<Track>?` (the batch to emit) or null (not yet). When
-                //           non-null, `onBatch(batch)` is CALLED, and because `onBatch`'s type is
-                //           `suspend`, this call AWAITS (it hops to the main thread to repaint).
+                // What:     `emitLibraryBatchIfReady(onBatch = onBatch, gate = gate, tracks = tracks)`
+                //           streams a batch when one is requested. The helper asks `gate.nextDelta(tracks)`
+                //           for the new `List<Track>?` found since the last batch (null until the threshold),
+                //           and when non-null calls `onBatch(batch)`, which because `onBatch`'s type is
+                //           `suspend`, awaits (it hops to the main thread to repaint).
                 // Why:      Show the partial library as it grows; the gate keeps this from firing on
                 //           every row (only once per `LIBRARY_BATCH_SIZE` new tracks). MediaStore reads
                 //           one flat cursor, so the gate inside this loop is what makes that single
@@ -625,7 +619,7 @@ object MediaStoreSource {
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // if (onBatch !== null) {
-                //   const batch = gate.nextBatch(tracks);
+                //   const batch = gate.nextDelta(tracks);
                 //   if (batch !== null) await onBatch(batch);
                 // }
                 // ```

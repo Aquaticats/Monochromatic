@@ -2,7 +2,8 @@
 //
 // Attenuate-only loudness-normalization gain, and the per-sample gain-then-clamp rule it pairs with.
 // This is the Kotlin side of normalization; the true-peak MEASUREMENT that feeds it lives only in the
-// native Rust crate (`rust/src/truepeak.rs`, reached through `NativeBridge.nativeMeasureTruePeak`). The
+// native Rust crate (`rust/src/truepeak.rs`, reached through `NativeBridge.nativeResolveGain` and
+// `nativeWarmTrack`). The
 // old Kotlin true-peak scanner that used to share this file was removed: production measured peaks in
 // Rust, so the Kotlin scanner was an unused second implementation. See
 // `kotlin-rust-boundary.md` for the boundary rationale.
