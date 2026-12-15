@@ -3,8 +3,7 @@
 //! Why:
 //!  Reply content is file content,
 //!  which is arbitrary and may imitate a reply,
-//!  so
-//!      framing is checked over truncated,
+//!  so framing is checked over truncated,
 //!  oversized,
 //!  malformed and missing-object streams.
 //!

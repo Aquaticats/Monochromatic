@@ -1,11 +1,9 @@
 //! What:
-//! Generated Git PID file text and `/proc/<pid>/stat` lines for the index-lock evidence
-//!       readers,
+//! Generated Git PID file text and `/proc/<pid>/stat` lines for the index-lock evidence readers,
 //! with the invariants of their parsers.
 //! Why:
 //! A PID file that names a live process makes a native wrapper wait without limit,
-//! and a
-//!      start tick read from a misparsed stat line decides whether that process owns the lock.
+//! and a start tick read from a misparsed stat line decides whether that process owns the lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -80,8 +78,7 @@ pub fn generated_pid_text(data: &[u8]) -> (String, Option<i64>) {
 ///  Valid,
 /// zero,
 /// a leading-zero spelling,
-/// a value past the safe range and non-digits are
-///       the cases the reader must split between accepting and refusing.
+/// a value past the safe range and non-digits are the cases the reader must split between accepting and refusing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +128,7 @@ pub fn check_pid_file_text(data: &[u8]) {
 
 /// What:
 /// One generated `/proc/<pid>/stat` line and the state and start ticks it must read as,
-/// or
-///       nothing.
+/// or nothing.
 /// Why:
 ///  The command name may hold spaces and parentheses;
 /// the last `)` ends it.
@@ -186,8 +182,7 @@ fn generated_ticks(cursor: &mut Cursor<'_>) -> (String, Option<i64>) {
 /// The stat reader on generated lines and on raw bytes read as text.
 /// Why:
 ///  A command name may hold any byte the process chose;
-/// the reader must still find the
-///       state and ticks after the last `)`,
+/// the reader must still find the state and ticks after the last `)`,
 /// and never return a state with a space in it.
 ///
 /// In TS you'd write (pseudocode):

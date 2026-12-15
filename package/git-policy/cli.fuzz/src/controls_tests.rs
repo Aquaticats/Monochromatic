@@ -4,8 +4,7 @@
 //!  and fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count what the
-//!      generators produce and run the invariants over all short inputs.
+//!  these controls count what the generators produce and run the invariants over all short inputs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -554,8 +553,7 @@ fn generated_arguments_reach_every_frontier_ending() {
 ///  and print what each one spells.
 /// Why:
 ///   A seed is a starting point for the fuzzer,
-///  so a seed whose bytes no longer spell its command wastes its input and hides the scenario
-///  its name claims,
+///  so a seed whose bytes no longer spell its command wastes its input and hides the scenario its name claims,
 ///  which is what happened to every seed when the mode widened from one to two bytes.
 ///   `src/seeds.rs` holds the answers and the arguments of each seed and the one encoding of them,
 ///  so a file here must hold exactly `Seed::bytes` of its entry,

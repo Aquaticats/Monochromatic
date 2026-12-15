@@ -1,7 +1,6 @@
 //! What:
 //! Controls proving the PID file and stat generators reach both outcomes,
-//! and that the
-//!       invariants hold on every generated input.
+//! and that the invariants hold on every generated input.
 //! Why:
 //! An invariant that no input reaches proves nothing.
 //!

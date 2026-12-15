@@ -1,10 +1,8 @@
 //! What:
-//!  Controls proving the content generators reach every outcome and the invariants
-//!       hold on fixed hard cases.
+//!  Controls proving the content generators reach every outcome and the invariants hold on fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count what the
-//!      generators produce and run the same checks the fuzz targets run.
+//!  these controls count what the generators produce and run the same checks the fuzz targets run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -72,8 +70,7 @@ fn inputs() -> Vec<Vec<u8>> {
 /// Generated listings reach equal,
 ///  changed,
 ///  removed and new paths,
-///  conflict stages and
-/// every mode,
+///  conflict stages and every mode,
 ///  and the delta invariant holds on all of them.
 #[test]
 fn generated_listings_reach_every_delta_kind() {

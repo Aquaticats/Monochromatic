@@ -2,11 +2,9 @@
 //!  Generated configuration documents and the invariants of the JSONC schema.
 //! Why:
 //!  Raw bytes mostly exercise rejection.
-//!  Generated documents reach every accepted
-//!      setting,
+//!  Generated documents reach every accepted setting,
 //!  and each one comes with the typed result it must produce,
-//!  so the
-//!      schema is checked against an expectation it did not compute itself.
+//!  so the schema is checked against an expectation it did not compute itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,8 +52,7 @@ const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 ///  debug printing and `==`.
 /// Why:
 ///   The expectation is built beside the document from the same bytes,
-///  not by
-///       running the parser,
+///  not by running the parser,
 ///  so agreement is evidence about the parser.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,8 +151,7 @@ fn byte_at(
 ///   Patterns are free text;
 ///  quotes,
 ///  backslashes,
-///  control characters and non-ASCII
-///       must survive emission and parsing unchanged.
+///  control characters and non-ASCII must survive emission and parsing unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -245,8 +241,7 @@ fn generated_rules_files(
 ///  Build a valid configuration document and its expected settings from fuzz bytes.
 /// Why:
 ///   Each policy is omitted or given a severity,
-///  option-bearing policies sometimes
-///       use the `[severity, options]` form,
+///  option-bearing policies sometimes use the `[severity, options]` form,
 ///  and each concurrency section is omitted,
 ///       empty or set,
 ///  so every accepted shape is reached.
@@ -387,8 +382,7 @@ pub fn generated_config(data: &[u8]) -> GeneratedConfig {
 ///  Rebuild a canonical document that states every setting of a parsed configuration.
 /// Why:
 ///   Parsing that document again must give the same settings;
-///  this checks that
-///       every accepted value has a spelling the schema accepts back.
+///  this checks that every accepted value has a spelling the schema accepts back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -539,8 +533,7 @@ fn check_accepted(config: &CliGitConfig) {
 /// Why:
 ///   Messages quote user-written keys and values.
 ///  Whatever they contain,
-///  the
-///       `config-invalid` event must stay one line and decode back to the same message.
+///  the `config-invalid` event must stay one line and decode back to the same message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -583,8 +576,7 @@ fn check_rejected(message: &str) {
 /// What:
 ///  Assert the schema's invariants for arbitrary source text.
 /// Why:
-///   Parsing must be repeatable and must end in a checked acceptance or a
-///       renderable rejection,
+///   Parsing must be repeatable and must end in a checked acceptance or a renderable rejection,
 ///  never a panic.
 ///
 /// In TS you'd write (pseudocode):

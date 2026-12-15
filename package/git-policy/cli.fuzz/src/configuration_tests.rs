@@ -3,8 +3,7 @@
 //! Why:
 //!  The differential check is only evidence if generated documents really parse
 //!      and really vary;
-//!  these controls count what the generator reaches and run the
-//!      invariants on fixed rejection cases.
+//!  these controls count what the generator reaches and run the invariants on fixed rejection cases.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -4,8 +4,7 @@
 //! Why:
 //!  Listing pathnames are chosen by whoever writes the repository and may hold tabs,
 //!      spaces and bytes that are not UTF-8;
-//!  the delta decides which files the content
-//!      policies read.
+//!  the delta decides which files the content policies read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

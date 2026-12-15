@@ -1,10 +1,8 @@
 //! What:
-//! Controls proving the Markdown generators reach every outcome and the invariants
-//!       hold on fixed hard cases.
+//! Controls proving the Markdown generators reach every outcome and the invariants hold on fixed hard cases.
 //! Why:
 //! An invariant that is never reached proves nothing;
-//! these controls count what the
-//!      generators produce and run the same checks the fuzz targets run.
+//! these controls count what the generators produce and run the same checks the fuzz targets run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -102,8 +100,7 @@ fn raw_runs_hold_the_invariants() {
 /// The hard cases hold:
 /// a run ending in each status,
 /// an empty source for a file and for an empty file,
-/// the
-/// largest position,
+/// the largest position,
 /// a second label that is not read,
 /// and a failure explanation past its bound.
 #[test]

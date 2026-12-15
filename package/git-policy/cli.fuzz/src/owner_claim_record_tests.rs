@@ -158,8 +158,7 @@ fn known_claim_spellings_hold_the_invariants() {
 /// The `-` namespace marker reads as no namespace,
 /// and no generated claim may expect one named `-`.
 /// The input is the artifact the campaign found after 6,938 executions (`campaign-Xw7gB3`),
-/// kept as
-/// `seed/owner_claim_record/marker-namespace`.
+/// kept as `seed/owner_claim_record/marker-namespace`.
 #[test]
 fn a_generated_namespace_of_the_marker_is_no_namespace() {
     let found: [u8; 55] = [

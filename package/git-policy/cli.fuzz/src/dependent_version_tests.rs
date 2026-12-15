@@ -1,9 +1,7 @@
 //! What:
 //! Controls proving the dependent-version invariants are reached:
-//! generated manifests
-//!       of every layout,
-//! raw texts reaching every rewrite outcome and the completeness
-//!       branch,
+//! generated manifests of every layout,
+//! raw texts reaching every rewrite outcome and the completeness branch,
 //! and specifier scans of every short token sequence.
 //! Why:
 //! An invariant that is never reached cannot fail;
@@ -156,8 +154,7 @@ fn short_token_sequences_hold_the_rewrite_invariants() {
 }
 
 /// Every sequence of up to four scan tokens agrees with the reference,
-/// with both results
-/// reached,
+/// with both results reached,
 /// for a scoped name,
 /// an empty name and a name with a quote.
 #[test]

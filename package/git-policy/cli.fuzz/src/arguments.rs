@@ -4,10 +4,8 @@
 //! Why:
 //!  Git arguments are arbitrary bytes.
 //!  Classification must never change them,
-//!  must
-//!      agree with itself,
-//!  and must never let a mutating `branch` or `tag` form skip
-//!      policy configuration.
+//!  must agree with itself,
+//!  and must never let a mutating `branch` or `tag` form skip policy configuration.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,8 +33,7 @@ use git_policy_cli::understanding_the_git_command_you_typed::what_each_git_comma
 /// so the generators feed the code under test the same way.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes as argument;
 /// What:
-///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
-///       must be UTF-8).
+///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
 ///   Fuzz input is turned into arguments without any decoding.
 ///
@@ -65,8 +62,7 @@ pub const MAX_ARGUMENTS: usize = 48;
 ///       `Vec<OsString>` is an owned list of owned arguments.
 /// Why:
 ///   NUL is the only byte an argument cannot contain,
-///  so every other byte
-///       sequence,
+///  so every other byte sequence,
 ///  UTF-8 or not,
 ///  becomes argument content exactly as written.
 ///
@@ -102,8 +98,7 @@ fn is_nul(byte: &u8) -> bool {
 /// Why:
 ///   This reaches value options,
 ///  queries,
-///  separators and `branch`/`tag` forms that
-///       raw bytes almost never spell.
+///  separators and `branch`/`tag` forms that raw bytes almost never spell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,12 +122,10 @@ pub fn generated_arguments(data: &[u8]) -> Vec<OsString> {
 ///       `&[OsString]` borrows the arguments.
 /// Why:
 ///   The layout decides where the subcommand is.
-///  It must leave the arguments
-///       untouched,
+///  It must leave the arguments untouched,
 ///  be repeatable,
 ///  point at a boundary of the right kind,
-///  and not be
-///       changed by anything after a decided boundary.
+///  and not be changed by anything after a decided boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -213,10 +206,8 @@ pub fn check_global_layout(arguments: &[OsString]) {
 /// Why:
 ///   Skipping configuration skips policy.
 ///  Only native queries,
-///  option errors and
-///       known inspection commands may skip;
-///  any `branch` or `tag` invocation gains a
-///       mutating flag in first position must require configuration.
+///  option errors and known inspection commands may skip;
+///  any `branch` or `tag` invocation gains a mutating flag in first position must require configuration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

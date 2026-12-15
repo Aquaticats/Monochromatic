@@ -1,13 +1,11 @@
 //! What:
 //! Raw bytes and generated owners through the copy owner token,
 //! the journal and temporary file name,
-//! transaction owner and
-//!       `/proc/<pid>/stat` readers.
+//! transaction owner and `/proc/<pid>/stat` readers.
 //! Why:
 //! A copy's owner is written into file names,
 //! owner records are files any process can write,
-//! and a stat line carries a command name
-//!      the process chose;
+//! and a stat line carries a command name the process chose;
 //! liveness decisions come from all of them.
 //!
 //! In TS you'd write (pseudocode):

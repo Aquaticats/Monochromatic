@@ -1,10 +1,8 @@
 //! What:
 //!  The Git token tables the argument generator and invariants draw from.
 //! Why:
-//!  Keeping the spellings apart from the logic lets each list be reviewed against
-//!      Git's documentation on its own;
-//!  the inspection and mutation lists restate the
-//!      subject's rules independently instead of importing them.
+//!  Keeping the spellings apart from the logic lets each list be reviewed against Git's documentation on its own;
+//!  the inspection and mutation lists restate the subject's rules independently instead of importing them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +15,7 @@
 /// Why:
 ///   Random bytes rarely spell a Git option;
 ///  drawing from real option,
-///  command and
-///       boundary spellings reaches the deep branches of both classifiers.
+///  command and boundary spellings reaches the deep branches of both classifiers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

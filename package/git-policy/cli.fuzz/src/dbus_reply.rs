@@ -37,8 +37,7 @@ const FIELD_SIGNATURE: u8 = 8;
 /// Why:
 ///  Totality is the whole property:
 /// any input gives a result,
-/// and a result that names a number or a text
-///       names one the bytes could hold.
+/// and a result that names a number or a text names one the bytes could hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

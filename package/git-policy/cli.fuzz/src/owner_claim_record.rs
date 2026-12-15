@@ -8,8 +8,7 @@
 //! or as another owner's,
 //! lets a second command work on the item another one holds;
 //! a claim read as nobody's lets recovery take a live command's item.
-//! The decoder lives in
-//!  `package/git-policy/cli/src/native/lock/single_owner_claim_record.rs`
+//! The decoder lives in `package/git-policy/cli/src/native/lock/single_owner_claim_record.rs`
 //! and is reached here through its own `decode` and `ClaimRecord`.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,8 +35,7 @@ const HEADER_SUFFIX: &str = " owner-claim v1";
 /// The line a released claim holds instead of an owner.
 const RELEASED_LINE: &str = "released";
 
-/// The line a claim whose owner is a forced removal's detached child carries after its three
-/// owner lines,
+/// The line a claim whose owner is a forced removal's detached child carries after its three owner lines,
 /// which no command's own claim writes.
 /// Restated here instead of read from the subject,
 /// so one spelling drifting from the other fails the controls instead of passing silently.
@@ -255,8 +253,7 @@ fn forced_owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
 /// Why:
 ///  The expectation is decided by the chosen shape,
 /// never by the decoder under test,
-/// and every shape is built so its outcome cannot depend on which byte
-///  happened to hold which choice.
+/// and every shape is built so its outcome cannot depend on which byte happened to hold which choice.
 /// The shapes are a released claim,
 /// the same followed by a line no reader acts on,
 /// a whole owned claim,
@@ -265,8 +262,7 @@ fn forced_owned_record(cursor: &mut Cursor<'_>) -> ClaimRecord {
 /// and a released line a trailing space makes a near miss.
 /// An owned claim of the third shape chooses whether its owner is a forced removal's child,
 /// and the fourth shape always writes such an owner:
-///  the decoder reads the line after the owner
-/// fields,
+///  the decoder reads the line after the owner fields,
 ///  so only a whole act pair leaves a trailing line unread.
 ///
 /// In TS you'd write (pseudocode):

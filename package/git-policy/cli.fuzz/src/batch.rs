@@ -4,14 +4,11 @@
 //! Why:
 //!  Reply content is file content,
 //!  so it can be any bytes,
-//!  including text shaped
-//!      like a reply.
+//!  including text shaped like a reply.
 //!  Reading must accept exactly Git's canonical reply,
-//!  attribute it
-//!      only to the object requested,
+//!  attribute it only to the object requested,
 //!  refuse every cut-short form,
-//!  and never be
-//!      steered by bytes after the reply.
+//!  and never be steered by bytes after the reply.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -43,8 +40,7 @@ use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit
 ///  debug printing and `==`.
 /// Why:
 ///   The generator knows what it built,
-///  so the reader's answer is compared with an
-///       expectation computed without the reader.
+///  so the reader's answer is compared with an expectation computed without the reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +87,7 @@ pub struct GeneratedReply {
 ///       The result is a tuple of two borrowed views into `data`.
 /// Why:
 ///   A request line can never contain a line feed,
-///  so the first one is a natural
-///       boundary and every other byte reaches the reader unchanged.
+///  so the first one is a natural boundary and every other byte reaches the reader unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,8 +124,7 @@ fn kind_word(kind: ObjectKind) -> &'static str {
 ///  closing line feed.
 /// Why:
 ///   Whatever the reader accepts must be exactly these bytes,
-///  so acceptance is
-///       checked by rendering the result and comparing,
+///  so acceptance is checked by rendering the result and comparing,
 ///  not by parsing a second time.
 ///
 /// In TS you'd write (pseudocode):
@@ -156,12 +150,10 @@ pub fn render_found(
 ///  `u64`,
 ///  `i32`,
 ///  `i64`);
-///  it is
-///       the type the subject's own ceiling and lengths take.
+///  it is the type the subject's own ceiling and lengths take.
 /// Why:
 ///   A generated reply cannot hold the 32 MiB the real ceiling needs,
-///  so the control shortens the
-///       ceiling itself,
+///  so the control shortens the ceiling itself,
 ///  which is the seam the subject exposes.
 ///
 /// In TS you'd write (pseudocode):
@@ -227,16 +219,13 @@ fn check_prefixes_refused(
 /// Why:
 ///   Whatever the bytes are:
 ///  reading is repeatable;
-///  an accepted reply is exactly
-///       Git's canonical bytes for the returned value and names the object requested;
+///  an accepted reply is exactly Git's canonical bytes for the returned value and names the object requested;
 ///       bytes after it change nothing;
 ///  no proper prefix of it is accepted;
-///  and a
-///       refusal is one of the four reply failures,
+///  and a refusal is one of the four reply failures,
 ///  "ended" only for an empty stream.
 ///  A reply above the ceiling keeps no content,
-///  so its framing is
-///       what is checked instead.
+///  so its framing is what is checked instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -357,8 +346,7 @@ pub fn check_batch_reply_within(
 ///  Assert the invariants of reading one reply at the ceiling a real check uses.
 /// Why:
 ///   The fuzz target reads raw bytes exactly as the wrapper does,
-///  so the ceiling must be the
-///       subject's own.
+///  so the ceiling must be the subject's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -433,8 +421,7 @@ fn object_of(name: &str) -> ObjectId {
 ///  repeating them when the input is shorter.
 /// Why:
 ///   A skipped reply must carry every byte its header declares,
-///  or the reader reports a
-///       truncated reply instead of skipping the object.
+///  or the reader reports a truncated reply instead of skipping the object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,12 +447,10 @@ fn filler_content(
 
 /// What:
 ///  Build a reply that declares `size` bytes and really holds `held` of them,
-///  with or without the
-///       line feed that ends it.
+///  with or without the line feed that ends it.
 /// Why:
 ///   A skipped reply is framed by its header and its declared size,
-///  so a control can build the
-///       exact number of bytes the header claims without holding a 32 MiB object.
+///  so a control can build the exact number of bytes the header claims without holding a 32 MiB object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -494,8 +479,7 @@ fn reply_declaring(
 ///  so its content is consumed and not kept.
 /// Why:
 ///   The shape alone says which ceiling the generated case must be read at,
-///  and the fuzz input
-///       cannot hold the 32 MiB the real ceiling needs.
+///  and the fuzz input cannot hold the 32 MiB the real ceiling needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -525,13 +509,11 @@ const MALFORMED_HEADERS: &[&str] = &[
 /// What:
 ///  Build one case from fuzz bytes:
 ///  the first byte picks the shape,
-///  the second
-///       the object kind and hash format,
+///  the second the object kind and hash format,
 ///  the rest is the content.
 /// Why:
 ///   Raw bytes almost never spell a valid header,
-///  so the generator builds valid
-///       replies and each specific corruption directly,
+///  so the generator builds valid replies and each specific corruption directly,
 ///  with the outcome it must have.
 ///
 /// In TS you'd write (pseudocode):
@@ -736,8 +718,7 @@ pub fn generated_reply(data: &[u8]) -> GeneratedReply {
 ///  require the reader to produce its expectation,
 ///  and run the general invariants on it.
 /// Why:
-///   The general invariants cannot tell a wrongly refused valid reply from a
-///       correctly refused one;
+///   The general invariants cannot tell a wrongly refused valid reply from a correctly refused one;
 ///  the generator's expectation can.
 ///
 /// In TS you'd write (pseudocode):

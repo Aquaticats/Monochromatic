@@ -7,8 +7,7 @@
 //!  generated tokens place controls,
 //!      hatches,
 //!  values and separators in every order;
-//!  the separated view pins what
-//!      survives after `--`;
+//!  the separated view pins what survives after `--`;
 //!  the frontier view drives the whole wrapped-command lifecycle.
 //!
 //! In TS you'd write (pseudocode):

@@ -430,8 +430,7 @@ pub fn generated_stat(data: &[u8]) -> (String, Result<Option<String>, ()>) {
 
 /// What:
 /// The stat reader gives exactly the generated outcome,
-/// and any text either fails or names
-///       a non-empty `linux:` start time.
+/// and any text either fails or names a non-empty `linux:` start time.
 /// Why:
 ///  The fuzz target and its controls run the same check.
 ///

@@ -1,23 +1,16 @@
 //! What:
-//!  Generators and invariants for the content-policy boundaries that read untrusted
-//!       text:
+//!  Generators and invariants for the content-policy boundaries that read untrusted text:
 //!  the index listing a `git add` prediction parses,
-//!  the staged delta computed
-//!       from two listings,
+//!  the staged delta computed from two listings,
 //!  the `rulesFile` option value,
-//!  and the final-newline rule over
-//!       file bytes.
+//!  and the final-newline rule over file bytes.
 //! Why:
 //!  Listing pathnames,
-//!  configuration values and file contents are chosen by whoever
-//!      writes the repository.
-//!  Each check states its property without calling the code
-//!      under test a second time:
+//!  configuration values and file contents are chosen by whoever writes the repository.
+//!  Each check states its property without calling the code under test a second time:
 //!  a listing is rendered back to bytes,
-//!  a delta is
-//!      recomputed from sorted maps,
-//!  a rules-file name is joined to a root and inspected
-//!      component by component,
+//!  a delta is recomputed from sorted maps,
+//!  a rules-file name is joined to a root and inspected component by component,
 //!  and normalized bytes are compared with the trimmed input.
 //!
 //! In TS you'd write (pseudocode):
@@ -72,8 +65,7 @@ fn mode_text(mode: CandidateMode) -> &'static str {
 ///  Git's `ls-files --stage -z` bytes for a list of records.
 /// Why:
 ///   Whatever the parser accepts must be exactly these bytes,
-///  so acceptance is
-///       checked by rendering the result and comparing.
+///  so acceptance is checked by rendering the result and comparing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -101,10 +93,8 @@ pub fn render_stage_records(records: &[StageRecord]) -> Vec<u8> {
 ///  Assert the invariants of parsing arbitrary bytes as an index listing.
 /// Why:
 ///   An accepted listing is exactly Git's rendering of what was returned,
-///  so no
-///       byte was skipped or invented;
-///  a refusal is a malformed listing or a mode the
-///       candidate layer does not read,
+///  so no byte was skipped or invented;
+///  a refusal is a malformed listing or a mode the candidate layer does not read,
 ///  never anything else.
 ///
 /// In TS you'd write (pseudocode):
@@ -442,8 +432,7 @@ fn expected_refusal(value: &str) -> Option<RulesFileRefusal> {
 /// What:
 ///  Assert the `rulesFile` check for one value:
 ///  its answer is the stated one,
-///  and an
-///       accepted value joined to a root names a path below that root.
+///  and an accepted value joined to a root names a path below that root.
 /// Why:
 ///   The option exists so configuration can name a file in the repository;
 ///  a value
@@ -524,11 +513,9 @@ pub fn generated_rules_file(data: &[u8]) -> String {
 ///   Left alone means empty,
 ///  holding NUL,
 ///  not UTF-8,
-///  or already ending with exactly
-///       one LF;
+///  or already ending with exactly one LF;
 ///  a replacement keeps every byte before the trailing LF run,
-///  ends with
-///       exactly one LF,
+///  ends with exactly one LF,
 ///  and is itself left alone.
 ///
 /// In TS you'd write (pseudocode):

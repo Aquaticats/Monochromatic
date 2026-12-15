@@ -3,8 +3,7 @@
 //! Why:
 //! The linter's failure status,
 //! fixed source and findings are untrusted values,
-//! and only a
-//!      run the contract accepts may reach a candidate.
+//! and only a run the contract accepts may reach a candidate.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

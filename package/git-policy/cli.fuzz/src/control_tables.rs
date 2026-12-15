@@ -3,8 +3,7 @@
 //! Why:
 //!  Keeping the spellings apart from the logic lets each list be reviewed on its own.
 //!      Control spellings are restated here instead of imported,
-//!  so a spelling dropped
-//!      from the subject's table shows up as a control that is no longer removed.
+//!  so a spelling dropped from the subject's table shows up as a control that is no longer removed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +16,7 @@
 ///       `#[cfg(test)]` compiles the list only for the generator controls.
 /// Why:
 ///   The generator controls compare this list with what the subject recognizes;
-///  the
-///       fuzz targets need only the generator table.
+///  the fuzz targets need only the generator table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -50,14 +48,12 @@ pub(crate) const WRAPPER_SPELLINGS: &[&[u8]] = &[
 ///  Git options,
 ///  separators,
 ///  values and every wrapper spelling,
-///  plus
-///       near-misses of the spellings and bytes that are not UTF-8,
+///  plus near-misses of the spellings and bytes that are not UTF-8,
 ///  the forms that end the operation a conflict stopped,
 ///  and the writes of the settings every worktree shares.
 /// Why:
 ///   One byte of fuzz input selects one token,
-///  so short inputs already place a
-///       control before a command,
+///  so short inputs already place a control before a command,
 ///  after a value option,
 ///  or behind a separator.
 ///

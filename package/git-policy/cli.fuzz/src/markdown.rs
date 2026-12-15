@@ -1,25 +1,18 @@
 //! What:
 //! Generators and invariants for the boundaries `markdown/autofix` added:
-//! the
-//!       in-process linter run (its failure status and explanation,
-//! its fixed source and its
-//!       findings) the policy reads,
+//! the in-process linter run (its failure status and explanation,
+//! its fixed source and its findings) the policy reads,
 //! the event form of a pathname that is not UTF-8,
-//! and the
-//!       one-rule linter configuration built from repository-chosen exclude patterns.
+//! and the one-rule linter configuration built from repository-chosen exclude patterns.
 //! Why:
 //!  The linter's run crosses into the policy as typed values,
-//! but the policy must not trust
-//!       them:
+//! but the policy must not trust them:
 //! a failure status,
 //! an empty fixed source for a non-empty file,
-//! or a finding that
-//!       is not a warning of the selected rule with a position must be refused,
-//! and pathnames and
-//!       exclude patterns are chosen by whoever writes the repository and cross into JSON.
+//! or a finding that is not a warning of the selected rule with a position must be refused,
+//! and pathnames and exclude patterns are chosen by whoever writes the repository and cross into JSON.
 //!       Each check states its property without calling the code under test a second time:
-//!       a run's verdict is restated from the contract in `markdown_linter_output.rs`'s module
-//!       comment,
+//!       a run's verdict is restated from the contract in `markdown_linter_output.rs`'s module comment,
 //! an event line is parsed back and its base64 decoded by a decoder written here,
 //!       and a configuration is parsed back and compared with the patterns that built it.
 //!
@@ -164,8 +157,7 @@ pub struct GeneratedFinding {
 ///       backslashes,
 /// control and astral characters,
 /// a chooser at or above 224 plants one corruption,
-/// and an odd
-///       line adds a second label,
+/// and an odd line adds a second label,
 /// which the policy must not read.
 ///
 /// In TS you'd write (pseudocode):
@@ -258,8 +250,7 @@ pub fn generated_findings(data: &[u8]) -> Vec<GeneratedFinding> {
 /// The finding a usable run may carry,
 /// restated from the contract:
 /// a warning of the selected rule,
-/// with a
-///       position taken from its first label.
+/// with a position taken from its first label.
 /// Why:
 ///  Restated from `markdown_linter_output.rs`'s module comment,
 /// not from its code.
@@ -338,12 +329,10 @@ fn quoted_explanation(explanation: &str) -> String {
 /// Assert the reader's verdict on one in-process run against the contract.
 /// Why:
 ///  Only a status-0 run with a source that is not empty for a non-empty input,
-/// and findings that are all warnings
-///       of the selected rule with a position,
+/// and findings that are all warnings of the selected rule with a position,
 /// is usable,
 /// and then exactly as stated;
-/// every other run is refused with
-///       a reason that names what is wrong.
+/// every other run is refused with a reason that names what is wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -410,8 +399,7 @@ pub fn check_run(
 /// What:
 /// Assert the reader's invariants over raw bytes:
 /// the first byte picks how the run ended,
-/// the second where the
-///       fixed source ends,
+/// the second where the fixed source ends,
 /// the rest is the explanation of a failure or the findings of a run.
 /// Why:
 ///  Any outcome must never panic the reader or be accepted against the contract.
@@ -501,8 +489,7 @@ pub fn check_generated_records(data: &[u8]) {
 /// Why:
 ///  The bounds are the former child's output caps;
 /// fuzz inputs are far too small to reach them,
-/// so a control
-///       builds the two oversized runs the bounds describe.
+/// so a control builds the two oversized runs the bounds describe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -607,11 +594,9 @@ fn event_members(line: &str) -> Vec<JsoncEntry> {
 /// Assert the event invariants of a pathname of any bytes.
 /// Why:
 ///  `path` is always the replaced text,
-/// `pathBytes` is present exactly when that text
-///       is not the name,
+/// `pathBytes` is present exactly when that text is not the name,
 /// and its base64 decodes back to the name;
-/// a fix summary's byte list
-///       lines up with its text list.
+/// a fix summary's byte list lines up with its text list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

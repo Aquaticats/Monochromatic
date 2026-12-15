@@ -1,7 +1,6 @@
 //! What:
 //!  Argument vectors built around wrapper controls,
-//!  and the invariants of removing
-//!       them and of the refusal frontier behind them.
+//!  and the invariants of removing them and of the refusal frontier behind them.
 //! Why:
 //!  A wrapper control must leave the arguments only where it is an option of its own,
 //!      never as a message,
@@ -10,8 +9,7 @@
 //!      Behind the removal,
 //!  a commit,
 //!  a publishing push,
-//!  an unchecked `git add` and a
-//!      worktree creation from a linked worktree must never be forwarded.
+//!  an unchecked `git add` and a worktree creation from a linked worktree must never be forwarded.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,8 +18,7 @@
 
 /// What:
 ///  `use` brings names from other files into this file;
-///  `crate::` is this package and
-///       `git_policy_cli::` is the wrapper under test.
+///  `crate::` is this package and `git_policy_cli::` is the wrapper under test.
 /// Why:
 ///   The checks call the subject's public functions and compare with tables restated here.
 ///
@@ -144,12 +141,10 @@ use std::path::{
 /// What:
 ///  The spelling of the `git commit` hatch,
 ///  restated here.
-///  `&[u8]` is a borrowed byte
-///       string baked into the program.
+///  `&[u8]` is a borrowed byte string baked into the program.
 /// Why:
 ///   It is the only wrapper token outside the general control table,
-///  and restating it
-///       keeps the check independent of the subject's constant.
+///  and restating it keeps the check independent of the subject's constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,12 +169,10 @@ pub const SEPARATOR_MARK: u8 = 0xff;
 
 /// What:
 ///  Map each fuzz byte to one token of the control table.
-///  `Vec<OsString>` is the
-///       owned argument list.
+///  `Vec<OsString>` is the owned argument list.
 /// Why:
 ///   Random bytes almost never spell a control;
-///  drawing whole tokens lets the fuzzer
-///       place controls,
+///  drawing whole tokens lets the fuzzer place controls,
 ///  hatches,
 ///  values and separators in every order.
 ///
@@ -204,15 +197,12 @@ pub fn control_arguments(data: &[u8]) -> Vec<OsString> {
 }
 
 /// What:
-///  Build `<command> <valueless options...> -- <any tokens...>` and say where the
-///       `--` sits.
-///  `Option<(Vec<OsString>, usize)>` is "the list and the separator's
-///       index,
+///  Build `<command> <valueless options...> -- <any tokens...>` and say where the `--` sits.
+///  `Option<(Vec<OsString>, usize)>` is "the list and the separator's index,
 ///  or nothing" for empty input.
 /// Why:
 ///   When no token before `--` takes a separate value,
-///  the `--` is certainly Git's
-///       separator,
+///  the `--` is certainly Git's separator,
 ///  so everything from it on is paths and must survive untouched.
 ///
 /// In TS you'd write (pseudocode):
@@ -265,11 +255,9 @@ pub fn separated_arguments(data: &[u8]) -> Option<(Vec<OsString>, usize)> {
 
 /// What:
 ///  The tokens of `before` that are missing from `after`,
-///  when `after` is `before`
-///       with some tokens taken out.
+///  when `after` is `before` with some tokens taken out.
 ///  `Option<Vec<OsString>>` is "the missing tokens,
-///  or
-///       nothing" when `after` is not such a list.
+///  or nothing" when `after` is not such a list.
 /// Why:
 ///   Removal may only delete whole tokens;
 ///  it may never reorder,
@@ -362,13 +350,11 @@ fn has_token(
 /// What:
 ///  Check every invariant of control removal for one argument list.
 ///  Panics,
-///  which is
-///       how a fuzz target reports a failure,
+///  which is how a fuzz target reports a failure,
 ///  when one does not hold.
 /// Why:
 ///   The properties are stated without Git's option tables,
-///  so a mistake in a table
-///       cannot hide behind the same mistake in the check.
+///  so a mistake in a table cannot hide behind the same mistake in the check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -476,8 +462,7 @@ pub fn check_separator(
 ///  A `struct` is a record with named fields.
 /// Why:
 ///   The frontier is a decision from arguments and location;
-///  fixed answers let the
-///       fuzzer drive it without Git or a repository.
+///  fixed answers let the fuzzer drive it without Git or a repository.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -832,8 +817,7 @@ impl RepositoryFacts for FixedFacts {
     ///  as Git that cannot start would.
     /// Why:
     ///   The fuzz lifecycle starts no Git,
-    ///  so a content policy can never read a
-    ///       candidate here,
+    ///  so a content policy can never read a candidate here,
     ///  and must then stop the command rather than pass it.
     ///
     /// In TS you'd write (pseudocode):
@@ -979,13 +963,11 @@ pub fn mode_is_linked(mode: Mode) -> bool {
 /// What:
 ///  Fixed facts chosen by two bytes:
 ///  a linked worktree or no repository,
-///  and the
-///       eleven other answers from the remaining bits,
+///  and the eleven other answers from the remaining bits,
 ///  one bit each (`LINKED_WORKTREE` through `STAGED_WORK`).
 /// Why:
 ///   Neither location exists on disk,
-///  so no configuration and no leftover state is
-///       found and the defaults apply:
+///  so no configuration and no leftover state is found and the defaults apply:
 ///  the built-in content policy is on.
 ///  One bit per answer lets the fuzzer choose every answer on its own,
 ///  so a rule that reads two of them is seen with each of their four combinations.
@@ -1054,17 +1036,14 @@ pub fn fixed_facts(mode: Mode) -> FixedFacts {
 
 /// What:
 ///  The starts of the `git commit` long options that make it a dry run,
-///  and the
-///       letter of the short one.
+///  and the letter of the short one.
 ///  `&[&[u8]]` is a borrowed list of byte strings.
 /// Why:
-///   Git 2.56.0 `builtin/commit.c` turns `--dry-run` on by itself for every status
-///       format option:
+///   Git 2.56.0 `builtin/commit.c` turns `--dry-run` on by itself for every status format option:
 ///  `--short`,
 ///  `--porcelain`,
 ///  `--long` and `-z`/`--null`.
-///  Each start is
-///       the shortest abbreviation Git accepts for that option (`--l` for `--long`),
+///  Each start is the shortest abbreviation Git accepts for that option (`--l` for `--long`),
 ///  except `--po`,
 ///       which Git itself refuses as ambiguous and which is kept as a looser start.
 ///
@@ -1103,8 +1082,7 @@ const GIT_FATAL_STATUS: i32 = 128;
 
 /// What:
 ///  Whether some token could make Git treat a command as a dry run:
-///  a long option
-///       with one of the given starts,
+///  a long option with one of the given starts,
 ///  or a short cluster containing the given letter.
 /// Why:
 ///   This is a deliberately loose restatement that does not use the subject's tables.
@@ -1136,14 +1114,12 @@ fn may_be_dry_run(
 
 /// What:
 ///  How the lifecycle ended for one checked argument list.
-///  An `enum` is a closed set
-///       of named alternatives.
+///  An `enum` is a closed set of named alternatives.
 ///  `#[derive(...)]` asks the compiler to generate copying,
 ///       debug printing and `==`.
 /// Why:
 ///   The generator controls count these,
-///  so a frontier rule that is never reached
-///       cannot pass unnoticed.
+///  so a frontier rule that is never reached cannot pass unnoticed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1161,14 +1137,12 @@ pub enum FrontierSeen {
 }
 
 /// What:
-///  Check the refusal frontier for one argument list at the location and with the repository answers `mode`
-///       selects,
+///  Check the refusal frontier for one argument list at the location and with the repository answers `mode` selects,
 ///  and say how the lifecycle ended.
 /// Why:
 ///   Whatever the arguments,
 ///  a forwarded command must not be a real commit,
-///  a
-///       publishing push with a policy on,
+///  a publishing push with a policy on,
 ///  or an unchecked `git add`.
 ///
 /// In TS you'd write (pseudocode):

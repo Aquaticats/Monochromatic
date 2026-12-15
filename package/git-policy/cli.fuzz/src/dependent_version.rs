@@ -3,15 +3,12 @@
 //!       the manifest version rewrite and the module-specifier scan.
 //! Why:
 //! Both read repository content byte by byte.
-//! Generated manifests come with the exact
-//!      text the rewrite must produce,
+//! Generated manifests come with the exact text the rewrite must produce,
 //! built beside the input rather than by the subject;
 //!      raw text checks the round trip and,
 //! where the manifest reader accepts the text,
-//! that
-//!      a plainly spelled version is always found.
-//! The specifier scan is compared with an
-//!      independent restatement of its rule that uses no iterator adaptors.
+//! that a plainly spelled version is always found.
+//! The specifier scan is compared with an independent restatement of its rule that uses no iterator adaptors.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -41,8 +38,7 @@ const PATH: &[u8] = b"package/module/a/package.json";
 /// and the versions.
 /// Why:
 ///  `after` is assembled from the same parts as `before`,
-/// so it is an expectation
-///       the rewrite did not compute.
+/// so it is an expectation the rewrite did not compute.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,13 +77,11 @@ const SPACES: &[&str] = &["", " ", "\n  ", "\r\n\t", "  "];
 /// What:
 /// Build a manifest from input bytes:
 /// decoys before and after a top-level version,
-/// in
-///       a byte-chosen layout.
+/// in a byte-chosen layout.
 /// `.get(i)` reads a byte or nothing past the end.
 /// Why:
 ///  Every layout has exactly one top-level `"version"` key,
-/// so the rewrite must
-///       succeed and must produce `after`.
+/// so the rewrite must succeed and must produce `after`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,8 +121,7 @@ pub fn generated_manifest(data: &[u8]) -> GeneratedManifest {
 
 /// What:
 /// The rewrite of a generated manifest is exactly its expectation,
-/// and the manifest
-///       reader then sees the new version.
+/// and the manifest reader then sees the new version.
 /// Why:
 ///  This is the differential check of the rewrite against an independent builder.
 ///
@@ -146,8 +139,7 @@ pub fn check_generated_manifest(generated: &GeneratedManifest) {
 /// What:
 /// Split raw input into `from`,
 /// `to` and the text at the first two NUL bytes,
-/// with
-///       default versions when there are fewer parts.
+/// with default versions when there are fewer parts.
 /// Text that is not UTF-8 is replaced.
 /// Why:
 ///  Raw input reaches every scanner state,
@@ -168,15 +160,12 @@ pub fn version_edit_view(data: &[u8]) -> (String, String, String) {
 
 /// What:
 /// The rewrite's invariants on any text:
-/// a success replaces exactly one occurrence of
-///       the quoted `from` and the reverse rewrite restores the text;
-/// a failure is a shape
-///       problem;
+/// a success replaces exactly one occurrence of the quoted `from` and the reverse rewrite restores the text;
+/// a failure is a shape problem;
 /// a parsable manifest with one plainly spelled top-level version is found.
 /// Why:
 ///  Together these say that only the version's literal changes,
-/// that it is the first
-///       top-level one,
+/// that it is the first top-level one,
 /// and that nothing parsable is refused for its layout.
 ///
 /// In TS you'd write (pseudocode):
@@ -257,8 +246,7 @@ pub fn check_version_edit(
 /// What:
 /// Whether the bytes before `end`,
 /// after trailing JSON whitespace,
-/// end with a whole
-///       keyword.
+/// end with a whole keyword.
 /// Written with index loops,
 /// independently of the subject.
 /// Why:

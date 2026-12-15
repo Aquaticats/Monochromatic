@@ -2,8 +2,7 @@
 //!  Controls proving the reply generator reaches every outcome and the invariants hold on fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count the
-//!      outcomes the generator produces and run the same checks the fuzz target runs.
+//!  these controls count the outcomes the generator produces and run the same checks the fuzz target runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

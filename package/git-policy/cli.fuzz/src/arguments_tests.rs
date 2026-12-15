@@ -2,8 +2,7 @@
 //!  Controls proving the argument generators reach every classification outcome.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count the
-//!      outcomes the generators produce and run the invariants on fixed hard cases.
+//!  these controls count the outcomes the generators produce and run the invariants on fixed hard cases.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
