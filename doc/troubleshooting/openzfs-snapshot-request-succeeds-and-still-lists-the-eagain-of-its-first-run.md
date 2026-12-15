@@ -85,18 +85,23 @@ The controls need no pool:
 `the_again_of_a_run_the_kernel_repeated_itself_is_no_refusal` and
 `a_snapshot_that_stands_is_this_adds_only_beside_an_older_capture`.
 
-## Verified workarounds
+## Workaround
 
-Start worktree adds one after another.
+Start worktree adds one after another:
+eight agents' worktrees were made so on 2026-12-15 with no refusal.
 Tradeoff:
 an add takes about a minute here,
 so many of them take as many minutes.
 
-The repair in the wrapper passes over an `EAGAIN` entry beside a successful call
+## The repair in the wrapper
+
+Proven by the two controls named under "Verification",
+and on no pool yet when this was written.
+It passes over an `EAGAIN` entry beside a successful call
 and reads the snapshot's identity back,
 which is what proves it.
 It takes a standing snapshot for its own when the name holds the add's own nonce
-and the frozen capture is older than the run.
+and a frozen capture stood before the run.
 
 ## What does not work
 

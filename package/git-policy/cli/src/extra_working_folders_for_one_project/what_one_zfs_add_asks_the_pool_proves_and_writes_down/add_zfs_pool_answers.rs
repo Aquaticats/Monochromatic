@@ -235,6 +235,10 @@ pub(super) fn nested_u64(
 ///  A clone is compared with that capture,
 ///  which proves something only when it was taken before the snapshot;
 ///  a capture this run just wrote is younger than a snapshot that already stands.
+///  The flag says before this run and not before the snapshot:
+///  a person who deletes the capture and runs the add twice gets a younger one accepted by the second run.
+///  The clone must still equal the source as that capture recorded it,
+///  so what is lost is the proof for the moment between the first capture and the snapshot.
 pub(super) fn an_earlier_run_of_this_add_took_it(
     errno: Option<i32>,
     the_capture_stood: bool,

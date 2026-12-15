@@ -5596,9 +5596,15 @@ and every step reads the state a kill at the step before it leaves:
   execute bit and link target,
   and the commit the new worktree checks out beside the source's own.
   The capture is flushed;
-  a snapshot that stands without it is refused.
-- The checkout is snapshotted as `<checkout>@git-worktree-clone-origin-<nonce>`,
-  its GUID and creation transaction group are read back,
+  a run that finds the snapshot standing and no capture is refused.
+- The checkout is snapshotted as `<checkout>@git-worktree-clone-origin-<nonce>`.
+  When a snapshot of that name already stands,
+  the record holds no GUID and a capture stood before this run,
+  an earlier run of the same add took it and it is used as it is:
+  the name holds the add's own nonce.
+  An `EAGAIN` in the reply of a request that succeeded is passed over,
+  because OpenZFS leaves the one of its own first run there.
+  The snapshot's GUID and creation transaction group are read back,
   the origin inventory of snapsets and bookmarks at or below that group is published,
   and the phase becomes `snapshotted`.
 - The origin snapshot is cloned as `<container>/<slot>` with no property at all:
