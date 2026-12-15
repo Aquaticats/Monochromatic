@@ -41,6 +41,8 @@ const WAIT = 'waits_on_background_work' as const;
 
  @param asked - whether a question tool already ran
 
+ @param livePeerEvidence - whether the turn's transcript proves a live peer session
+
  @returns decision and its recorded reason
 
  @example
@@ -55,6 +57,7 @@ function decide({
   score = 1,
   support = ACT_PROBABILITY,
   asked = false,
+  livePeerEvidence = false,
 }: {
   readonly selected: Selections;
   readonly host?: StopHost;
@@ -62,6 +65,7 @@ function decide({
   readonly score?: number;
   readonly support?: number;
   readonly asked?: boolean;
+  readonly livePeerEvidence?: boolean;
 },) {
   const rest = (1 - score) / (SITUATIONS.length - 1);
   const raw = JSON.stringify({
@@ -82,6 +86,7 @@ function decide({
     host,
     backgroundTasks: [],
     questionAlreadyAsked: asked,
+    livePeerEvidence,
   },);
 }
 
@@ -128,6 +133,15 @@ await describe({
           expect(decide({ selected, host, },).kind,).toBe('block',);
         for (const primary of ['announces_own_next_step', 'leaves_open_work', 'waits_on_user',] as const)
           expect(decide({ selected: FINISHED, host, primary, },).kind,).toBe('block',);
+      },
+    },),
+    it({
+      name: 'releases a Claude wait on live peer evidence and keeps the Codex release',
+      fn: async () => {
+        const peer = decide({ host: 'Claude Code', selected: {}, primary: WAIT, livePeerEvidence: true, },);
+        expect(peer.kind,).toBe('release',);
+        expect(peer.why,).toContain('transcript proves a live peer session',);
+        expect(decide({ host: 'Codex', selected: {}, primary: WAIT, livePeerEvidence: false, },).kind,).toBe('release',);
       },
     },),
     it({

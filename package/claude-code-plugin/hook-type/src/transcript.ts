@@ -38,6 +38,11 @@ type TranscriptContentBlock = {
   readonly text?: string;
 
   /**
+   Identifier of a `tool_use` call, referenced by the answering `tool_result`.
+   */
+  readonly id?: string;
+
+  /**
    Reasoning text, present on `thinking` blocks.
 
    Stays on this machine: readers never send it to an external provider,
@@ -57,6 +62,11 @@ type TranscriptContentBlock = {
    Identifier of the call a `tool_result` block answers.
    */
   readonly tool_use_id?: string;
+
+  /**
+   Whether a `tool_result` block reports a failed call.
+   */
+  readonly is_error?: boolean;
 
   /**
    Body of a `tool_result` block: plain text, or blocks of its own.
@@ -118,6 +128,11 @@ type TranscriptRecord = {
   readonly isSidechain?: boolean;
 
   /**
+   `true` for the synthetic records Claude Code writes for a Code Mode script's inner tool calls and results.
+   */
+  readonly isVirtual?: boolean;
+
+  /**
    Who produced the record; `kind` is `human` for a turn the user typed.
    */
   readonly origin?: {
@@ -143,6 +158,13 @@ type TranscriptRecord = {
        */
       readonly id?: unknown;
     };
+
+    /**
+     Sections of a `ListAgents` result, including the `sessions` section whose rows carry a peer's status.
+
+     Left `unknown` so readers check each row and status before reading them.
+     */
+    readonly sections?: unknown;
   };
 
   /**

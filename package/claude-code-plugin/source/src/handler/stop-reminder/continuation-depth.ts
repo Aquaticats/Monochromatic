@@ -538,6 +538,7 @@ async function readTranscriptTail(transcriptPath: string,): Promise<TranscriptTa
           || line.includes('"tool_use"',)
           || line.includes('"task"',)
           || line.includes('"AskUserQuestion"',)
+          || line.includes('"sections"',)
           || line.includes('repl-eval',)
           || line.includes('(dispatched #',))
           newestFirst.push(line,);
