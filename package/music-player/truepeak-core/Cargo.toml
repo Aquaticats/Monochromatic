@@ -69,9 +69,9 @@ tracing = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "macros"], optional = true }
 
 # The pure-Rust SQLite rewrite that stores decision rows (behind the `service` feature).
-# Pinned to the 0.8 line (0.8.2 at the last bump; the desktop cache reaches it through this
-# crate), `default-features = false` to drop the full-text and mimalloc defaults (turso 0.8.2
-# still defaults to `mimalloc` and `fts`). Optional so it is absent from the meter-only build.
+# The requirement is the catalog floor in the generated table below (the desktop cache reaches
+# turso through this crate), `default-features = false` to drop the `mimalloc` and `fts`
+# defaults. Optional so it is absent from the meter-only build.
 turso = { workspace = true, default-features = false, optional = true }
 
 # `turso_core` depends on `branches` ^0.4.3 without its `std` feature. Without `std`, `branches::abort` calls
@@ -88,8 +88,8 @@ branches = { workspace = true, default-features = false, features = ["std"], opt
 # drops `rand` and the other algorithms the defaults pull in; `xxhash3_64` is the only algorithm
 # compiled; `std` turns on the crate's run-time AVX2/SSE2/NEON selection, so no `-C target-feature`
 # build flag is needed. Deliberately NOT pinned to an exact release (owner's call): the requirement
-# is the plain caret `2.1.4` that the owner chose, Cargo.lock records the resolved release, and a
-# release that changed a digest would fail the known-answer tests in src/fingerprint_tests.rs.
+# is the catalog floor in the generated table below, Cargo.lock records the resolved release, and
+# a release that changed a digest would fail the known-answer tests in src/fingerprint_tests.rs.
 # turso_core also depends on twox-hash, so both share one lock entry.
 # See ../../../doc/decision/music-player-fingerprint-hash.md.
 twox-hash = { workspace = true, default-features = false, features = ["std", "xxhash3_64"], optional = true }
