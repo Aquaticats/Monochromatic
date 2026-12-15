@@ -4,8 +4,7 @@
 //!  output routing and exit status.
 //! Why:
 //!  Each piece has its own tests;
-//!  these prove the pieces are connected the way the command
-//! line promises,
+//!  these prove the pieces are connected the way the command line promises,
 //!  by running complete invocations over disposable directory trees.
 //!
 //! In TS you'd write (pseudocode):

@@ -37,8 +37,7 @@ use std::{
 ///  The list a loop needs is one line per use inside it,
 ///  and the dense shape of the alpha.15 release pass
 ///  (200 groups whose own files use one folder that uses a child of each of them,
-///  60,100 uses in one loop)
-///  needs 60,300 lines and 1,681,290 bytes,
+///  60,100 uses in one loop) needs 60,300 lines and 1,681,290 bytes,
 ///  measured on 2026-11-26 while that pass's findings were fixed:
 ///  one mebibyte refused the very list the rule asked the round to write.
 ///  Four mebibytes leave room for about 150,000 recorded uses

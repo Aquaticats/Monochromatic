@@ -5,8 +5,7 @@
 //!  standard streams and exit status.
 //! Why:
 //!  Everything above this module is testable with injected values;
-//!  this module only connects
-//! them to the operating system and makes sure no failure leaves the process without the
+//!  this module only connects them to the operating system and makes sure no failure leaves the process without the
 //! program's own explanation and one of the documented statuses.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,8 +56,7 @@ use std::{
 /// Why:
 ///  The executable passes `run_command`;
 ///  a test passes a runner that panics,
-///  to observe the
-/// process-wide panic hook from a separate process.
+///  to observe the process-wide panic hook from a separate process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,12 +68,10 @@ pub(crate) type Runner = fn(&CliOptions, &Path, &mut dyn Read) -> RunOutput;
 ///  A panic hook that prints nothing.
 /// Why:
 ///  The default hook writes a message to standard error for every panic,
-///  including ones this
-/// program catches and reports as findings.
+///  including ones this program catches and reports as findings.
 ///  In `--stdin --fix` mode standard error carries JSONL,
 /// so that extra text would corrupt the record stream.
-///  Every panic is caught and reported in the
-/// program's own format instead;
+///  Every panic is caught and reported in the program's own format instead;
 ///  `--debug` keeps the default hook for its location and backtrace.
 ///
 /// In TS you'd write (pseudocode):
@@ -89,8 +85,7 @@ fn silent_hook(_info: &PanicHookInfo<'_>) {}
 ///  every run except one with `--debug`.
 /// Why:
 ///  Naming the decision lets a unit test pin both answers;
-///  `run_process_with` installs the
-/// silent hook exactly when this returns true,
+///  `run_process_with` installs the silent hook exactly when this returns true,
 ///  which a test observes from a child process.
 ///
 /// In TS you'd write (pseudocode):
@@ -261,11 +256,9 @@ fn contained_run(
 ///  Run one invocation on a scoped thread with the lint stack and wait for its output.
 /// Why:
 ///  The main thread's stack is set by the platform,
-///  and deeply nested input recurses in the
-/// parser.
+///  and deeply nested input recurses in the parser.
 ///  If the operating system refuses the thread,
-///  the invocation runs on the calling thread
-/// instead of failing.
+///  the invocation runs on the calling thread instead of failing.
 ///  `'scope` is the lifetime of the thread scope and `'env` of the borrowed options.
 ///
 /// In TS you'd write (pseudocode):
@@ -303,16 +296,13 @@ fn run_in_scope<'scope, 'env>(
 /// What:
 ///  Install the panic hook for these options,
 ///  run the invocation on a lint thread,
-///  write both
-/// streams and return the exit status.
+///  write both streams and return the exit status.
 /// Why:
 ///  Every file,
 ///  including a single file,
 ///  a `--concurrency 1` run and standard input,
-///  is linted
-/// on a thread whose stack size is explicit.
-///  The runner is a parameter so a test can raise a panic
-/// inside a real invocation.
+///  is linted on a thread whose stack size is explicit.
+///  The runner is a parameter so a test can raise a panic inside a real invocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

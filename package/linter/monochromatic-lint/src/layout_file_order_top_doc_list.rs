@@ -7,8 +7,7 @@
 //! Why:
 //!  A reader follows the list top to bottom,
 //!  so a missing entry,
-//! a foreign name and a backwards order
-//!  are what break that reading.
+//! a foreign name and a backwards order are what break that reading.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

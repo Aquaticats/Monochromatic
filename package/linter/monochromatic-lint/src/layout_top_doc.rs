@@ -219,8 +219,7 @@ fn same_words(
 }
 
 /// What:
-///  Whether the longer word list is the shorter one
-///  with exactly one word taken out of it,
+///  Whether the longer word list is the shorter one with exactly one word taken out of it,
 ///  with the capital letters ignored.
 /// Why:
 ///  One word added and one word dropped are the two slips of the pen,
@@ -259,8 +258,7 @@ fn one_word_removed(
 }
 
 /// What:
-///  Whether a word list is the marker's words
-///  with at most one word added,
+///  Whether a word list is the marker's words with at most one word added,
 ///  dropped or written in another case.
 /// Why:
 ///  These are the slips a person makes when copying the sentence,
@@ -388,8 +386,7 @@ fn near_miss_at(
 ///  or nothing when the two halves are not the marker's words.
 /// Why:
 ///  A blank `//!` line,
-///  a plain comment or an inner attribute inside the marker
-///  ends the paragraph the marker reader joins,
+///  a plain comment or an inner attribute inside the marker ends the paragraph the marker reader joins,
 ///  so the doc spells the marker with a break in it.
 ///  Both halves are read exactly,
 ///  because a break is not a word,

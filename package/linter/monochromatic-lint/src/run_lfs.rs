@@ -2,8 +2,7 @@
 //!  Per-run sharing of LFS repository facts across files and worker threads.
 //! Why:
 //!  Every Markdown file under one `.lfsconfig` uses the same endpoint,
-//!  tracked patterns and
-//! resolved image targets;
+//!  tracked patterns and resolved image targets;
 //!  discovering them once per repository keeps a large run from re-reading
 //! the same configuration and re-hashing the same images.
 //!
@@ -60,8 +59,7 @@ type Discovered = Result<Option<Arc<LfsImageRepo>>, LfsConfigError>;
 ///  Discovered repositories by root directory.
 /// Why:
 ///  `Mutex` gives worker threads one shared map;
-///  the lock is held only while a root is looked
-/// up or discovered,
+///  the lock is held only while a root is looked up or discovered,
 ///  never while images are read.
 ///
 /// In TS you'd write (pseudocode):
@@ -95,8 +93,7 @@ impl LfsRepos {
     ///  discovering it on first use.
     /// Why:
     ///  Discovery reads `.lfsconfig` and `.gitattributes`;
-    ///  doing it under the lock means two
-    /// workers never discover the same root twice.
+    ///  doing it under the lock means two workers never discover the same root twice.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -128,10 +125,8 @@ impl LfsRepos {
     /// Why:
     ///  The rule is inert without a `.lfsconfig` ancestor,
     ///  without a declared endpoint,
-    ///  or when
-    /// the file matches the rule's `exclude` patterns.
-    ///  Exclusion is decided before the endpoint is
-    /// read.
+    ///  or when the file matches the rule's `exclude` patterns.
+    ///  Exclusion is decided before the endpoint is read.
     ///  `file_path` is absolute and lexically normal.
     ///
     /// In TS you'd write (pseudocode):

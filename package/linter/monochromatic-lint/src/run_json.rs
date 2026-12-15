@@ -3,10 +3,8 @@
 //!  indented JSON.
 //! Why:
 //!  `--print-config` output is read by people and by tools such as `jq`.
-//!  The repository's
-//! JSONC emitter writes trailing commas and comments,
-//!  which JSONC accepts and strict JSON parsers
-//! reject;
+//!  The repository's JSONC emitter writes trailing commas and comments,
+//!  which JSONC accepts and strict JSON parsers reject;
 //!  this writer keeps the same data and drops both.
 //!
 //! In TS you'd write (pseudocode):

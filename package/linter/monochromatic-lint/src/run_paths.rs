@@ -169,8 +169,7 @@ pub fn absolute_normal(
 ///  relative to the working directory when the file is inside it.
 /// Why:
 ///  Consumers match findings against the paths they passed;
-///  a file outside the working
-/// directory keeps its absolute path.
+///  a file outside the working directory keeps its absolute path.
 ///  Bytes that are not UTF-8 are replaced,
 ///  since JSON text cannot carry them.
 ///
@@ -195,8 +194,7 @@ pub fn display_name(
 ///  using `..` for each directory left behind.
 /// Why:
 ///  Configuration patterns match a path relative to the configuration's base,
-///  and `--config`
-/// may select a file outside that base.
+///  and `--config` may select a file outside that base.
 ///  Both inputs are absolute and lexically normal.
 ///
 /// In TS you'd write (pseudocode):
@@ -238,8 +236,7 @@ pub fn relative_from(
 ///  Append a virtual-file suffix such as `/42.md/0.rs` to a host's logical path.
 /// Why:
 ///  A virtual file is matched by configuration under its host's path;
-///  appending to the native
-/// string keeps host bytes that are not UTF-8.
+///  appending to the native string keeps host bytes that are not UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

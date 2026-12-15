@@ -3,8 +3,7 @@
 //! Why:
 //!  Rules know nothing about directives.
 //!  One filter runs after every rule,
-//! the semantic engine and the embedded-source processors
-//!  have produced host-position findings,
+//! the semantic engine and the embedded-source processors have produced host-position findings,
 //!  so a suppressed finding is gone before `--fix` ever sees its fix,
 //!  and the same semantics hold for every rule and language.
 //!

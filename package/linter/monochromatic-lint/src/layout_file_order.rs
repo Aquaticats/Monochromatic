@@ -10,10 +10,8 @@
 //!  and the order check skips the uses inside a loop.
 //!  Decisions:
 //!  the file that holds the top doc (`mod.rs`,
-//! or `lib.rs` or `main.rs` in the folder of a crate root)
-//!  is not listed and is not part of the loops,
-//! because it declares the folder's modules and every file may
-//!  name it with `super::`;
+//! or `lib.rs` or `main.rs` in the folder of a crate root) is not listed and is not part of the loops,
+//! because it declares the folder's modules and every file may name it with `super::`;
 //!  that is safe because an index file may hold only its top doc,
 //! `mod` lines and `pub use` re-exports,
 //!  and any other item in it is a finding that says to move it into a file of the folder

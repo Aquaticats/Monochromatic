@@ -62,8 +62,7 @@ use std::{
 ///  already typed for its language.
 /// Why:
 ///  A host with no matching block still has its embedded virtual files checked,
-///  so "no root
-/// rules" is a normal plan,
+///  so "no root rules" is a normal plan,
 ///  not a skipped file.
 ///
 /// In TS you'd write (pseudocode):
@@ -151,8 +150,7 @@ impl FilePlan {
 ///  The outcome of planning one input path.
 /// Why:
 ///  A skipped file is distinguished by reason,
-///  so the run can tell "nothing configured anywhere"
-/// (a setup error) from "this file is deliberately ignored".
+///  so the run can tell "nothing configured anywhere" (a setup error) from "this file is deliberately ignored".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,8 +252,7 @@ impl NearestSource for CachedNearest<'_> {
 ///  Build the store and answer per-file configuration questions.
 /// Why:
 ///  `--config` skips lookup and resolves patterns against the working directory,
-///  so a
-/// temporary file outside the repository still matches repository paths.
+///  so a temporary file outside the repository still matches repository paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

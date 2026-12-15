@@ -145,8 +145,7 @@ pub(crate) fn apply_segments(
 /// What:
 ///  The forward-slash path of `path` below `root`,
 ///  or `None` when it is the root itself,
-///  lies
-/// outside it,
+///  lies outside it,
 ///  or has a component that is not valid UTF-8.
 /// Why:
 ///  Object URLs and gitignore patterns both address files by this repository-relative spelling,
@@ -177,8 +176,7 @@ pub(crate) fn repo_relative(
 
 /// What:
 ///  The repository-relative path a relative destination names,
-///  or `None` when the destination
-/// is not a relative path or leaves the repository.
+///  or `None` when the destination is not a relative path or leaves the repository.
 /// Why:
 ///  This is the key the context builder resolves and the path an object URL embeds.
 /// Both `file_path` and `repo_root` must already be absolute and lexically normal.
@@ -221,8 +219,7 @@ pub(crate) struct ObjectUrlParts {
 
 /// What:
 ///  Parse `<objectBase>/<oid>/<path>`,
-///  or `None` when the destination is not under the base or
-/// lacks a well-formed id or a path.
+///  or `None` when the destination is not under the base or lacks a well-formed id or a path.
 /// Why:
 ///  The base match is an exact string prefix,
 ///  as in the incumbent;

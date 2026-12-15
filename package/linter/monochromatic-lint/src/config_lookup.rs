@@ -198,10 +198,8 @@ fn selected(
 ///  Wrap one rejected configuration document with its path and any measured staleness context.
 /// Why:
 ///  The reader must see which file failed,
-///  the inner message already ends with the running binary's
-/// identity,
-///  and a stale-binary hint belongs only to an unregistered rule name
-///  beside a repository pin
+///  the inner message already ends with the running binary's identity,
+///  and a stale-binary hint belongs only to an unregistered rule name beside a repository pin
 /// that measures a newer version.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,8 +3,7 @@
 //! Why:
 //!  `fixtures/lfs-url-parity.json` records what `lfsObjectBase` and `parseLfsConfig` returned
 //! under Node for 868 endpoints and 73 `.lfsconfig` texts,
-//!  plus the native rejection each
-//! out-of-contract input must get.
+//!  plus the native rejection each out-of-contract input must get.
 //!  Self-authored expectations alone would not establish parity.
 //!
 //! In TS you'd write (pseudocode):

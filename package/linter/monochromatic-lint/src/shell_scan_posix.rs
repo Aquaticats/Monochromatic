@@ -10,8 +10,7 @@
 //!  heredocs and arithmetic,
 //!  which a flag selects.
 //!  The cursor,
-//!  the open quotes and the here-documents a scan keeps are in
-//!  `shell_scan_posix_state`,
+//!  the open quotes and the here-documents a scan keeps are in `shell_scan_posix_state`,
 //!  together with the movement each step here uses.
 //!
 //! In TS you'd write (pseudocode):

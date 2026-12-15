@@ -2,14 +2,11 @@
 //!  Gitignore-syntax path matching for the LFS rule's two pattern lists.
 //! Why:
 //!  Root `.gitattributes` `filter=lfs` lines decide which files are LFS-tracked,
-//!  and the rule's
-//! `exclude` option names files the rule leaves alone.
-//!  The incumbent evaluates both with one
-//! gitignore matcher,
+//!  and the rule's `exclude` option names files the rule leaves alone.
+//!  The incumbent evaluates both with one gitignore matcher,
 //!  so both keep last-match-wins and excluded-parent semantics here.
 //!  Every pattern reaches that matcher through `crate::gitignore_pattern`,
-//!  because the glob compiler under it
-//!       reads a brace as an alternate group while Git reads one as text.
+//!  because the glob compiler under it reads a brace as an alternate group while Git reads one as text.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -760,8 +760,7 @@ fn a_newer_repository_pin_adds_the_stale_binary_hint() {
 }
 
 /// A repository pin older than the running binary measures no staleness,
-///  so the hint stays out
-/// even though the rule is still unknown.
+///  so the hint stays out even though the rule is still unknown.
 #[test]
 fn an_older_repository_pin_adds_no_stale_binary_hint() {
     assert_ne!(
@@ -1126,8 +1125,7 @@ fn a_large_lfs_image_is_refused_until_configuration_raises_the_bound() {
 ///  and the largest bound it does take reads the image and rewrites its link.
 /// Why the boundary is here:
 ///  the rule reads one byte past the bound,
-///  so a bound at the platform's maximum
-///  wraps to zero in a build without overflow checks,
+///  so a bound at the platform's maximum wraps to zero in a build without overflow checks,
 ///  reads no byte and hashes empty input.
 #[test]
 fn an_image_bound_the_probe_cannot_pass_is_refused_at_load() {
@@ -1345,8 +1343,7 @@ fn rules_init_print_config_and_debug_modes() {
 }
 
 /// `--debug` streams semantic-workspace progress to standard error while a workspace loads,
-///  and a run without
-/// it prints nothing there.
+///  and a run without it prints nothing there.
 ///  An unparsable `Cargo.toml` makes the load fail after its first progress message,
 /// so both runs end quickly with the same single processing finding and status 2.
 #[test]
@@ -1479,11 +1476,9 @@ fn run_with_main_stack(
 
 /// One file,
 ///  `--concurrency 1` and standard input are linted on a thread with the explicit lint stack,
-///  not on the
-/// main thread,
+///  not on the main thread,
 ///  whose stack the platform sets (the MSVC linker reserves 1 MB by default).
-///  With the main thread
-/// limited to 1 MiB,
+///  With the main thread limited to 1 MiB,
 ///  Rust nested 1,200 parentheses deep,
 ///  which needed between 3 and 4 MiB in the bounded container,
 /// still parses in every mode.
@@ -2866,8 +2861,7 @@ fn layout_the_own_file_loop_key_names_the_used_folder() {
     );
 }
 
-/// A glob that two module contexts resolve to two different folders is reported
-///  with one message,
+/// A glob that two module contexts resolve to two different folders is reported with one message,
 ///  naming the folder whose text sorts first,
 ///  so the report never depends on which `mod` line stands first.
 #[test]
@@ -3526,8 +3520,7 @@ fn layout_a_use_of_an_entry_outside_a_recorded_own_file_loop_is_not_reported() {
     );
 }
 
-/// A use that a loop of plain folders reports is not reported again by the check for a loop
-///  a group's own file closes.
+/// A use that a loop of plain folders reports is not reported again by the check for a loop a group's own file closes.
 #[cfg(unix)]
 #[test]
 fn layout_a_use_a_folder_loop_reports_is_not_reported_again() {

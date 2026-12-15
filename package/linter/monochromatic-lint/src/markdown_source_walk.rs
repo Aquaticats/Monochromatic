@@ -5,8 +5,7 @@
 //!  and the text either one holds.
 //! Why:
 //!  Every ancestor and descendant walk of every rule goes through these count-bounded loops,
-//!  so a cycle in the parser's parent or child index is one typed error
-//!  instead of a walk that runs until memory ends.
+//!  so a cycle in the parser's parent or child index is one typed error instead of a walk that runs until memory ends.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -57,15 +56,13 @@ impl MarkdownSource {
     ///  the root itself has none.
     /// Why:
     ///  Every ancestor walk goes through this one bounded loop.
-    ///  In a tree each node has at most
-    /// one ancestor per other node,
+    ///  In a tree each node has at most one ancestor per other node,
     ///  so a walk that has not reached the root within the document's node
     /// count has found a cycle in the parent index,
     ///  and it reports one typed error instead of looping forever.
     /// `traversal` derives that index from a validated,
     ///  cycle-free child graph,
-    ///  so the error marks a
-    /// defect in this crate,
+    ///  so the error marks a defect in this crate,
     ///  never a property of the Markdown input.
     /// `Result<Vec<u32>, MarkdownError>` is `Ok(list)` on success or `Err(error)` in place of a throw;
     /// `Vec<u32>` is an owned growable list,
@@ -136,10 +133,8 @@ impl MarkdownSource {
     ///  Every descendant walk goes through this one bounded loop,
     ///  the downward twin of `ancestors`.
     /// A tree holds each node once,
-    ///  so a walk that has visited more nodes than the document has
-    /// has found a cycle in the child index,
-    ///  and it reports one typed error instead of
-    /// looping until memory runs out.
+    ///  so a walk that has visited more nodes than the document has has found a cycle in the child index,
+    ///  and it reports one typed error instead of looping until memory runs out.
     ///  `traversal` rejects such an index when the document is built,
     /// so the error marks a defect in this crate,
     ///  never a property of the Markdown input.

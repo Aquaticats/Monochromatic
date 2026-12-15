@@ -9,8 +9,7 @@
 //!  and it is the only thing that tells its reader to re-space the line rather than delete it.
 //!  The sentence speaks of source folders rather than of folders,
 //!  because the set it is judged against is the module tree's:
-//!  a folder on disk that holds no module file (a `docs` folder holding a `README.md`)
-//!  is no source folder,
+//!  a folder on disk that holds no module file (a `docs` folder holding a `README.md`) is no source folder,
 //!  and telling its reader that the package holds no such folder would be false.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,8 +81,7 @@ use std::{
 ///  and it is the only thing that tells its reader to re-space the line rather than delete it.
 ///  The sentence speaks of source folders rather than of folders,
 ///  because the set it is judged against is the module tree's:
-///  a folder on disk that holds no module file (a `docs` folder holding a `README.md`)
-///  is no source folder,
+///  a folder on disk that holds no module file (a `docs` folder holding a `README.md`) is no source folder,
 ///  and telling its reader that the package holds no such folder would be false.
 ///  Every dead key line's edit is read once,
 ///  before any message is written,

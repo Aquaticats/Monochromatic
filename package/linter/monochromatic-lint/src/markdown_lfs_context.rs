@@ -208,8 +208,7 @@ impl LfsImageContext {
 /// What:
 ///  The nearest directory,
 ///  starting at `start` and walking toward the filesystem root,
-///  that
-/// holds a regular `.lfsconfig` file,
+///  that holds a regular `.lfsconfig` file,
 ///  never past the top of the checkout `start` belongs to.
 /// Why:
 ///  That directory is the repository root object paths are relative to.
@@ -256,8 +255,7 @@ pub(crate) fn find_lfs_repo_root(start: &Path) -> Result<Option<PathBuf>, LfsCon
 ///  a file or anything else that exists.
 /// Why:
 ///  One marker serves both shapes Git writes,
-///  and a marker that exists but cannot be examined is still the boundary of what this process
-///  may read above,
+///  and a marker that exists but cannot be examined is still the boundary of what this process may read above,
 ///  so discovery stops there rather than risking another checkout's endpoint.
 ///
 /// In TS you'd write (pseudocode):
@@ -319,8 +317,7 @@ pub fn discover_lfs_image_repo(start: &Path) -> Result<Option<LfsImageRepo>, Lfs
 ///  Whether the rule's `exclude` patterns name a file under lint.
 /// Why:
 ///  Patterns are relative to the repository root;
-///  a file outside the repository is never
-/// excluded by them.
+///  a file outside the repository is never excluded by them.
 ///  Only the root is needed,
 ///  so exclusion is decided before the repository's
 /// endpoint is read and an excluded file is unaffected by an unusable endpoint.
@@ -430,10 +427,8 @@ impl LfsImageRepo {
     ///  Resolve a forward-slash path as a destination names it.
     /// Why:
     ///  `.` and `..` segments are resolved lexically first;
-    ///  a path that leaves the repository
-    /// is missing from it and is never read,
-    ///  so a Markdown file cannot make the linter open files
-    /// outside the repository.
+    ///  a path that leaves the repository is missing from it and is never read,
+    ///  so a Markdown file cannot make the linter open files outside the repository.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -476,8 +471,7 @@ impl LfsImageRepo {
 ///  Prepare one file's context by resolving every path a written destination may name.
 /// Why:
 ///  The rule then decides fixes synchronously;
-///  a fix only swaps a destination between the
-/// relative and object forms of the same path,
+///  a fix only swaps a destination between the relative and object forms of the same path,
 ///  so the candidate set is stable across fix passes.
 ///  The destinations are the same list the rule walks,
 ///  so a form added there is resolved here too.

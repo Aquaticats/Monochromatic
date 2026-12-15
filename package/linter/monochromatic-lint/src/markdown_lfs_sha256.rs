@@ -119,8 +119,7 @@ const INITIAL: [u32; 8] = [
 /// Why:
 ///  FIPS spells it `(x & y) ^ (!x & z)`.
 ///  Those two halves never share a set bit,
-///  so in that
-/// spelling `^` and `|` give the same value and replacing one with the other changes no digest.
+///  so in that spelling `^` and `|` give the same value and replacing one with the other changes no digest.
 /// This spelling is the same function,
 ///  and each of its operators changes some result bit when replaced,
 /// so the fixed vectors notice any such change.
@@ -142,8 +141,7 @@ fn choose(
 ///  each result bit is the value at least two of the three input bits share.
 /// Why:
 ///  FIPS spells it `(x & y) ^ (x & z) ^ (y & z)`,
-///  where either `^` can become `|` without changing
-/// the value,
+///  where either `^` can become `|` without changing the value,
 ///  because at most one or all three of the terms are set.
 ///  Here `x` and `y` are the majority
 /// where they agree,

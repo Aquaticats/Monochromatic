@@ -127,8 +127,7 @@ pub(crate) fn paragraph_line_start(
 /// Why:
 ///  A quote marker is a token a later edit needs,
 /// and a line without `>` is only a lazy paragraph continuation;
-///  re-emitting the markers of the paragraph's own line keeps the broken line
-///  at the same depth in the raw text,
+///  re-emitting the markers of the paragraph's own line keeps the broken line at the same depth in the raw text,
 ///  where an added or removed line cannot move it out of the quotation.
 ///  A list marker becomes a space because writing it again would open a new item:
 ///  starting at the item's content column is what continues this one.

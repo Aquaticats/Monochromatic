@@ -402,8 +402,7 @@ fn the_usable_cases_cover_a_fix_a_kept_finding_and_no_change() {
 }
 
 /// A source that is not UTF-8,
-/// a name the linter cannot classify and a configuration it cannot parse
-///  fail the same way in both.
+/// a name the linter cannot classify and a configuration it cannot parse fail the same way in both.
 #[test]
 fn the_executable_and_the_in_process_entry_agree_on_every_refusal() {
     let fixture: Fixture = Fixture::new();

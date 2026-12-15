@@ -85,8 +85,7 @@ fn layout_a_file_over_the_span_bound_answers_the_file_start() {
 /// A file of exactly the bound is read whole,
 ///  so its last line,
 ///  which no line break ends,
-///  keeps its own span
-///  instead of the file start a cut line reports.
+///  keeps its own span instead of the file start a cut line reports.
 #[test]
 fn layout_a_file_of_exactly_the_span_bound_keeps_its_last_line() {
     let tail: &str = "fn late() {}";

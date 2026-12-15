@@ -4,8 +4,7 @@
 //! Why:
 //!  Which configuration governs a file,
 //!  and what its patterns resolve against,
-//!  decides every
-//! rule that runs;
+//!  decides every rule that runs;
 //!  these are checked on real disposable directory trees.
 //!
 //! In TS you'd write (pseudocode):

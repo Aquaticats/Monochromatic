@@ -3,8 +3,7 @@
 //!  `--init` and `--print-config`.
 //! Why:
 //!  These modes describe the tool and its configuration;
-//!  their output must agree with what
-//! configuration parsing and matching actually do.
+//!  their output must agree with what configuration parsing and matching actually do.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

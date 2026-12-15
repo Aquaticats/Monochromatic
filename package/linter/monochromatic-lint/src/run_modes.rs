@@ -94,8 +94,7 @@ pub use crate::run_modes_rule_table::{
 ///  Render the rule listing as JSON Lines.
 /// Why:
 ///  The registry order is kept,
-///  and an identifier the registry accepts but this table lacks is
-/// an error instead of a silently shorter listing.
+///  and an identifier the registry accepts but this table lacks is an error instead of a silently shorter listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,8 +127,7 @@ pub fn rules_listing() -> Result<String, SetupError> {
 ///  The configuration `--init` writes.
 /// Why:
 ///  It selects the syntax-only Rust rules and every Markdown rule for all files,
-///  as a
-/// starting point;
+///  as a starting point;
 ///  `rust/require-explicit-types` is left out because it needs a Cargo workspace.
 ///
 /// In TS you'd write (pseudocode):
@@ -231,12 +229,10 @@ fn member(
 ///  The answer distinguishes four states:
 ///  no configuration file,
 ///  ignored,
-///  matched by no
-/// block,
+///  matched by no block,
 ///  and configured with the merged rules shown.
 ///  The document is strict JSON,
-///  so tools that
-/// reject trailing commas and comments can read it.
+///  so tools that reject trailing commas and comments can read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

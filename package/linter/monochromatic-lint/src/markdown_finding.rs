@@ -105,8 +105,7 @@ pub(crate) fn finding_at(
 ///  Turn a failed ancestor or descendant walk into a processing-failure finding that names the rule which stopped.
 /// Why:
 ///  A rule that cannot read the document's structure has not checked the file.
-///  A processing failure
-/// makes the run exit with status 2 and stops the fixer,
+///  A processing failure makes the run exit with status 2 and stops the fixer,
 ///  where an empty or partial list would look clean.
 /// The zero-width position is the node whose walk failed,
 ///  in this document's own coordinates;

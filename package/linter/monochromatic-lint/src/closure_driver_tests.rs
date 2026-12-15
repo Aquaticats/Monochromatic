@@ -432,8 +432,7 @@ const TOOLCHAIN_NOT_INSTALLED: &str = "error: override toolchain 'nightly-2026-1
 /// A `rustup` that reports the directory's toolchain as not installed is a missing prerequisite,
 /// which the record gives a skip and the command that fills it.
 /// The stand-in records the variable that keeps it from installing,
-/// because a probe that let it install
-/// would answer as a machine where the toolchain is already there.
+/// because a probe that let it install would answer as a machine where the toolchain is already there.
 #[test]
 fn a_toolchain_rustup_reports_as_not_installed_is_a_missing_prerequisite() {
     let machine: Machine = Machine::new(&COLD);

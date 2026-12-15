@@ -2,8 +2,7 @@
 //!  Run the selected Markdown rules over one shared parse.
 //! Why:
 //!  Rule order is the incumbent registry's order,
-//!  which decides which fix wins when two
-//! findings' edits conflict;
+//!  which decides which fix wins when two findings' edits conflict;
 //!  absent and `off` rules are not executed at all.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,8 +42,7 @@ use crate::{
 ///  in fixed registry order.
 /// Why:
 ///  `rustdoc` switches the fence-language fix to `rust`,
-///  because an unlabeled fence inside
-/// rustdoc is a doc test.
+///  because an unlabeled fence inside rustdoc is a doc test.
 ///  `lfs` is `None` when the file has no LFS repository or is excluded,
 /// which leaves `markdown/lfs-image-url` inert.
 ///

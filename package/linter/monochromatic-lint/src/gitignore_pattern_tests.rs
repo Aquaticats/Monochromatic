@@ -4,8 +4,7 @@
 //!  an author's own escape is kept,
 //!  and a character class is copied whole.
 //! Why:
-//!  A brace read as an alternate group excludes a file Git checks and checks a file Git leaves
-//!  alone,
+//!  A brace read as an alternate group excludes a file Git checks and checks a file Git leaves alone,
 //!  which is a wrong exclusion with no error,
 //!  or a pattern that cannot compile.
 //!

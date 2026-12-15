@@ -248,8 +248,7 @@ pub(crate) enum Uninstalled {
 ///  because without it `rustup` 1.28.1 and later install the toolchain the directory's file names
 ///  (`src/config.rs`,
 /// `should_auto_install`,
-///  at 1.29.3)
-///  before answering,
+///  at 1.29.3) before answering,
 ///  which this linter must never do.
 ///  The first `error` line of a failed answer is quoted,
 ///  so a progress note before the error is not shown as what `rustup` said.

@@ -239,8 +239,7 @@ fn block_doc(
 /// Why:
 ///  A run is one virtual Markdown file,
 ///  so the same prefix,
-///  a whitespace-only gap and exactly one
-/// line ending must all hold;
+///  a whitespace-only gap and exactly one line ending must all hold;
 ///  block comments never join anything,
 ///  because each block is its own file.
 ///

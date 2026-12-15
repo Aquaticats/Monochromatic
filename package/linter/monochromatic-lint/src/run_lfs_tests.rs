@@ -2,8 +2,7 @@
 //!  Controls for per-run LFS repository sharing and the order of exclusion and discovery.
 //! Why:
 //!  An excluded file must be unaffected by an unusable endpoint,
-//!  and one repository must be
-//! discovered once however many files it holds.
+//!  and one repository must be discovered once however many files it holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

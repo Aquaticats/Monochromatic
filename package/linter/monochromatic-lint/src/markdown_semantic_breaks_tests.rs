@@ -405,8 +405,7 @@ fn two_breaks_sharing_a_line_ending_settle_in_one_pass() {
 ///  The passes one `--fix` run changes on inputs that hold both shapes of a join the rule declines late.
 /// Why:
 ///  A join the next pass would undo costs a second pass,
-///  and a paragraph of fifteen such lines
-///  spends the loop's whole budget and leaves a finding after the first run;
+///  and a paragraph of fifteen such lines spends the loop's whole budget and leaves a finding after the first run;
 ///  counting changed passes is what shows one pass settles.
 #[test]
 fn both_shapes_change_one_pass_and_no_more() {

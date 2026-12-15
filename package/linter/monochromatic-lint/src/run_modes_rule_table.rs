@@ -76,8 +76,7 @@ const fn shell_rule(id: &'static str) -> RuleInfo {
 /// Why:
 ///  The listing is data,
 ///  checked against the configuration registry by a test,
-///  so a rule
-/// cannot be accepted by configuration yet missing from `--rules`.
+///  so a rule cannot be accepted by configuration yet missing from `--rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

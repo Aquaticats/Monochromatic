@@ -2,8 +2,7 @@
 //!  Controls of the grouping of selected files by owning package.
 //! Why:
 //!  One package must be linted once however many of its files are selected,
-//! sidecar crates and unowned files must be
-//!  left out with a reason,
+//! sidecar crates and unowned files must be left out with a reason,
 //! and the library path must resolve against the configuration that named it.
 //!
 //! In TS you'd write (pseudocode):

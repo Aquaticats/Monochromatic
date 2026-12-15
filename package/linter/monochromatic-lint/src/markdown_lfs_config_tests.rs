@@ -3,8 +3,7 @@
 //! Why:
 //!  The declarations found,
 //!  and their order,
-//!  are frozen by
-//! `package/cli/markdown-lint/src/lfs-config.unit.test.ts`;
+//!  are frozen by `package/cli/markdown-lint/src/lfs-config.unit.test.ts`;
 //!  the added cases cover the trim set,
 //! case folding and read failures the incumbent handled implicitly.
 //!
@@ -52,8 +51,7 @@ fn endpoints_come_from_lfs_and_remote_sections_in_file_order() {
 
 /// A commented-out declaration declares nothing,
 ///  with either comment character,
-///  with or without a
-/// space after it,
+///  with or without a space after it,
 ///  and under both sections that could otherwise name an endpoint.
 #[test]
 fn commented_out_declarations_declare_nothing() {

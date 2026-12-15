@@ -40,8 +40,7 @@ use crate::run_plan::{
 /// Why:
 ///  Inability to check is carried as processing-failure findings,
 ///  never as an empty list,
-///  so
-/// lint mode reports it and fix mode refuses to publish edits.
+///  so lint mode reports it and fix mode refuses to publish edits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

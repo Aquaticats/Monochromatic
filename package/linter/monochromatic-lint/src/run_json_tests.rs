@@ -3,8 +3,7 @@
 //! Why:
 //!  The output must be accepted by a strict JSON parser,
 //!  keep every value exactly,
-//!  and drop
-//! the comments and trailing commas JSONC allows.
+//!  and drop the comments and trailing commas JSONC allows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,8 +72,7 @@ fn text_is_escaped_in_keys_and_values() {
 
 /// Empty and nested containers at the root are complete documents with one final newline.
 /// The JSONC parser accepts only an object or an array at the root,
-///  so scalars are checked as
-/// the single element of an array,
+///  so scalars are checked as the single element of an array,
 ///  where a number keeps its exact source token.
 #[test]
 fn root_containers_are_documents_and_numbers_keep_their_token() {

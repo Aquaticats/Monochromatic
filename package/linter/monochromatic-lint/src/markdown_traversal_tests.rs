@@ -167,8 +167,7 @@ fn ancestor_walks_reach_the_root_from_the_deepest_possible_node() {
 
 /// `traversal` rejects cyclic child graphs before any parent index exists
 /// (`child_graph_rejects_duplicate_invalid_and_cyclic_ids`),
-///  so a parent cycle can only appear in the derived
-/// index itself:
+///  so a parent cycle can only appear in the derived index itself:
 ///  through a later change to `traversal`,
 ///  or a mutated `parent` accessor.
 /// This plants one there,
@@ -266,8 +265,7 @@ fn descendant_walks_cover_the_whole_document_from_the_root() {
 /// through a later change to `traversal`,
 ///  or a mutated `children` accessor.
 /// This plants two in a built document,
-///  then requires the typed error and one processing failure
-/// from each rule that reads text below a node.
+///  then requires the typed error and one processing failure from each rule that reads text below a node.
 #[test]
 fn a_child_index_cycle_is_a_typed_error_and_a_processing_failure() {
     let mut document: MarkdownSource = parsed("# T\n\n*a*\n");

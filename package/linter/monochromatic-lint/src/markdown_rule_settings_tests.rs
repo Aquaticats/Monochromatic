@@ -3,8 +3,7 @@
 //! Why:
 //!  Omission,
 //!  explicit `off` and a selected severity have different meanings,
-//!  and each
-//! identifier must reach its own field.
+//!  and each identifier must reach its own field.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

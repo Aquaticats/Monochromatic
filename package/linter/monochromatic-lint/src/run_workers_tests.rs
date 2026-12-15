@@ -3,8 +3,7 @@
 //!  result ordering and panic containment.
 //! Why:
 //!  Output must not depend on scheduling,
-//!  every plan must be processed exactly once at every
-//! concurrency limit,
+//!  every plan must be processed exactly once at every concurrency limit,
 //!  and a panic must become that file's finding.
 //!
 //! In TS you'd write (pseudocode):
@@ -203,16 +202,13 @@ fn in_memory_processing_passes_ordinary_outcomes_through() {
 }
 
 /// Worker threads get the main thread's usual 8 MiB stack,
-///  so nesting that a default 2 MiB thread
-/// stack cannot hold still parses there.
+///  so nesting that a default 2 MiB thread stack cannot hold still parses there.
 ///  The Rust parser recurses once per parenthesis:
-///  in the bounded
-/// container the debug executable needed more than 3 MiB and at most 4 MiB of main-thread stack for
+///  in the bounded container the debug executable needed more than 3 MiB and at most 4 MiB of main-thread stack for
 /// this depth (`ulimit -s` 3072 KiB overflowed,
 ///  4096 KiB passed).
 ///  A smaller worker stack,
-///  or running
-/// these files on this 2 MiB test thread instead of on workers,
+///  or running these files on this 2 MiB test thread instead of on workers,
 ///  overflows and aborts the test binary.
 #[test]
 fn workers_parse_nesting_deeper_than_a_default_thread_stack_holds() {
@@ -241,8 +237,7 @@ fn workers_parse_nesting_deeper_than_a_default_thread_stack_holds() {
 }
 
 /// Stack bytes the probe must use below its thread's first frame:
-///  half a mebibyte under the lint
-/// stack,
+///  half a mebibyte under the lint stack,
 ///  which leaves room for the thread's own start-up frames and its thread-local storage.
 const PROBE_BYTES: usize = WORKER_STACK_BYTES - 512 * 1024;
 
@@ -271,12 +266,10 @@ fn probe_stack() -> usize {
 }
 
 /// A thread from `lint_thread` holds 7.5 MiB of frames,
-///  so its stack is not below 8 MiB by more than its own
-/// start-up needs,
+///  so its stack is not below 8 MiB by more than its own start-up needs,
 ///  and the constant is the documented 8 MiB.
 ///  The nesting control passes from about 4 MiB,
-///  and every
-/// stack smaller than the probe's span overflows here and aborts the test binary.
+///  and every stack smaller than the probe's span overflows here and aborts the test binary.
 #[test]
 fn lint_threads_hold_the_documented_eight_mebibyte_stack() {
     let reached: usize = lint_thread()

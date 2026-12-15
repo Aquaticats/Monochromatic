@@ -11,8 +11,7 @@
 //!  as the closure check does.
 //!  They are off unless configuration turns them on for some file of the package.
 //!  A package whose tree cannot be completed (a missing module file,
-//! an unreadable file)
-//!  fails the run with a processing failure and is not checked,
+//! an unreadable file) fails the run with a processing failure and is not checked,
 //!  because a partial tree would give wrong answers.
 //!  Where each part of the step lives:
 //!  `layout_step_packages` holds the packages the plans select and each rule's severity and allow list,

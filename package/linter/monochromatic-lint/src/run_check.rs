@@ -4,8 +4,7 @@
 //!  then every embedded virtual file.
 //! Why:
 //!  Processors are always on.
-//!  Each virtual file is matched against configuration by its own
-//! logical path,
+//!  Each virtual file is matched against configuration by its own logical path,
 //!  and every finding and fix is mapped back to the host before it leaves this module,
 //! so the fix loop and the output only ever see host coordinates.
 //!
@@ -68,8 +67,7 @@ use std::path::PathBuf;
 /// Why:
 ///  The plan is fixed for the file;
 ///  only the source text changes between fix passes,
-///  and
-/// virtual files are re-extracted from each new snapshot.
+///  and virtual files are re-extracted from each new snapshot.
 /// `'run` is a lifetime:
 ///  these borrowed values must outlive the checker,
 ///  which the caller guarantees.
@@ -95,8 +93,7 @@ pub struct HostChecker<'run> {
 ///  Construct the session and run each stage of a check.
 /// Why:
 ///  Every stage appends host-coordinate findings to one list;
-///  a stage that cannot run appends
-/// a processing failure instead of returning early with a clean-looking result.
+///  a stage that cannot run appends a processing failure instead of returning early with a clean-looking result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,8 +119,7 @@ impl<'run> HostChecker<'run> {
     /// Why:
     ///  Syntax rules need no workspace.
     ///  When the semantic rule is selected but cannot run,
-    ///  the
-    /// syntax rules still report and the unavailable coverage becomes a processing failure.
+    ///  the syntax rules still report and the unavailable coverage becomes a processing failure.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -175,8 +171,7 @@ impl<'run> HostChecker<'run> {
     ///  when that rule is selected.
     /// Why:
     ///  A repository whose facts cannot be read is a processing failure for this file;
-    ///  the
-    /// other Markdown rules still run.
+    ///  the other Markdown rules still run.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -350,8 +345,7 @@ impl<'run> HostChecker<'run> {
     /// What:
     ///  Check one virtual file under the rules its logical path resolves to.
     /// Why:
-    ///  `**/*.rs` reaches fenced Rust and `**/*.md` reaches rustdoc unless a block's `ignores`
-    /// says otherwise;
+    ///  `**/*.rs` reaches fenced Rust and `**/*.md` reaches rustdoc unless a block's `ignores` says otherwise;
     ///  an unconfigured or ignored virtual path is simply not checked.
     /// `Err` carries the reason the virtual file's rules could not be determined.
     ///

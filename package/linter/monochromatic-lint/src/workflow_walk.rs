@@ -5,8 +5,7 @@
 //!  so the walk tracks the key path by indentation and reads a `run:` only where a step's key sits.
 //!  Forms it cannot place are refused,
 //!  so the rules never pass a step they could not read.
-//!  The keys and sequence items that stay open between lines are kept in
-//!  `workflow_walk_frames`,
+//!  The keys and sequence items that stay open between lines are kept in `workflow_walk_frames`,
 //!  which this file asks instead of moving that stack itself.
 //!
 //! In TS you'd write (pseudocode):

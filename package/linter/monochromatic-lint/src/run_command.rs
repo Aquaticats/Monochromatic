@@ -6,8 +6,7 @@
 //!  per-file planning,
 //!  bounded workers,
 //! output routing and exit accounting.
-//!  It takes the working directory and standard input as
-//! arguments,
+//!  It takes the working directory and standard input as arguments,
 //!  so tests drive the exact production path without touching process state.
 //!
 //! In TS you'd write (pseudocode):
@@ -122,8 +121,7 @@ fn plan_files(
 /// Why:
 ///  Discovery,
 ///  planning,
-///  processing and routing run in that order so that setup errors never
-/// follow a rewritten file.
+///  processing and routing run in that order so that setup errors never follow a rewritten file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -214,8 +212,7 @@ fn run_paths(
 ///  Select and run the requested mode.
 /// Why:
 ///  The command grammar already rejects conflicting modes;
-///  each remaining mode returns its
-/// own complete output.
+///  each remaining mode returns its own complete output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

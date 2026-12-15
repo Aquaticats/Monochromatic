@@ -1,30 +1,22 @@
 //! What:
 //!  The line the `ignore` crate's matcher is given for a pattern written in gitignore syntax,
-//!  with the
-//!       characters gitignore reads as ordinary text escaped for the richer glob grammar underneath.
+//!  with the characters gitignore reads as ordinary text escaped for the richer glob grammar underneath.
 //! Why:
 //!  A gitignore pattern is documented as the language `.gitignore` holds,
-//!  and Git reads `{` and `}` as
-//!       ordinary characters there.
+//!  and Git reads `{` and `}` as ordinary characters there.
 //!  The `ignore` crate compiles patterns with `globset`,
-//!  which reads `{a,b}` as an
-//!       alternate group,
-//!  so a pattern naming a file like `notes{old,new}.md` would exclude the wrong
-//!       file and let the named one through,
+//!  which reads `{a,b}` as an alternate group,
+//!  so a pattern naming a file like `notes{old,new}.md` would exclude the wrong file and let the named one through,
 //!  and one like `a{b.md` would fail to compile at all.
 //!  Both callers of the matcher,
 //!  the wrapper's `exclude` option and the LFS rule's own reading of it,
-//!  pass their
-//!       patterns through here so they can never disagree.
+//!  pass their patterns through here so they can never disagree.
 //!  A brace inside a character class is left alone,
-//!  because the class parser reads a backslash there as a
-//!       literal backslash rather than as an escape.
+//!  because the class parser reads a backslash there as a literal backslash rather than as an escape.
 //!  A character range that runs backwards keeps only the character that opens it,
-//!  which is what Git matches
-//!       there;
+//!  which is what Git matches there;
 //!  the glob compiler refuses such a range,
-//!  and a pattern Git accepts would otherwise fail the
-//!       policy that read it.
+//!  and a pattern Git accepts would otherwise fail the policy that read it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -96,13 +88,10 @@ pub fn for_matcher(pattern: &str) -> String {
 /// as the glob compiler must read it for Git's meaning.
 /// Why:
 ///  Git tests every member character as itself before it can open a range,
-///  so a range that runs backwards
-///       names its first character and nothing else;
+///  so a range that runs backwards names its first character and nothing else;
 ///  the glob compiler refuses such a range outright,
-///  and a
-///       pattern Git accepts would fail the policy that reads it.
-///  Every other member is copied exactly as it
-///       was written.
+///  and a pattern Git accepts would fail the policy that reads it.
+///  Every other member is copied exactly as it was written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

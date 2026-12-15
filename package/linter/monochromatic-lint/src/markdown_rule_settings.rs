@@ -2,8 +2,7 @@
 //!  Typed execution settings for the shipped Markdown rules.
 //! Why:
 //!  File matching yields validated JSONC;
-//!  rule dispatch should read a typed selection once
-//! instead of reinterpreting option objects for every rule.
+//!  rule dispatch should read a typed selection once instead of reinterpreting option objects for every rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,8 +63,7 @@ pub const DEFAULT_MAX_IMAGE_BYTES: u64 = 16 * 1024 * 1024;
 ///  The selected `markdown/lfs-image-url` rule with its compiled `exclude` option.
 /// Why:
 ///  Patterns are compiled once per resolved configuration,
-///  and an invalid pattern is a setup
-/// error before any file is linted.
+///  and an invalid pattern is a setup error before any file is linted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,8 +181,7 @@ fn options(
 /// Why:
 ///  Rules of other languages are skipped,
 ///  unselected rules stay disabled,
-///  and a Markdown rule
-/// without an execution adapter is an error instead of a silently unchecked rule.
+///  and a Markdown rule without an execution adapter is an error instead of a silently unchecked rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

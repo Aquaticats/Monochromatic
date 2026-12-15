@@ -42,8 +42,7 @@ use unicode_properties::UnicodeGeneralCategory;
 ///  The property is derived:
 ///  it holds every format character,
 ///  and beside those a set of combining marks,
-///  Hangul fillers and
-///  code points no Unicode release has assigned yet,
+///  Hangul fillers and code points no Unicode release has assigned yet,
 ///  and none of those is a category the general-category query answers as invisible.
 ///  Without them a variation selector,
 ///  a Hangul filler or a language tag would print raw in a message,

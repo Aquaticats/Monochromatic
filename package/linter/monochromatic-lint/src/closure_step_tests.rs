@@ -3,8 +3,7 @@
 //! Why:
 //!  The step is where skip,
 //! failure and findings are decided,
-//! so each outcome is driven end to end with canned cargo
-//!  answers:
+//! so each outcome is driven end to end with canned cargo answers:
 //! no compiler,
 //! nightly or network is involved.
 //!

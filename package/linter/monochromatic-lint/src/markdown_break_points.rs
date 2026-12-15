@@ -159,8 +159,7 @@ fn is_break_point(character: char) -> bool {
 ///  as its byte offset in the document.
 /// Why:
 ///  The rule breaks after the last break point of a line,
-///  so that one character decides whether a fragment the join would move
-///  lands where the rule wants a line to end;
+///  so that one character decides whether a fragment the join would move lands where the rule wants a line to end;
 ///  a break point inside a footnote label,
 ///  a tag's attribute,
 ///  a comment or a link's destination is no break point a reader reads,

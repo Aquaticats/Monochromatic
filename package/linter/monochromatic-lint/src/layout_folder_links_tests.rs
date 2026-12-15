@@ -902,8 +902,7 @@ fn an_equal_length_tie_spells_the_smallest_route() {
     );
 }
 
-/// A `uses` line that climbs out of the package with `..` and comes back in
-///  names the folder its key names,
+/// A `uses` line that climbs out of the package with `..` and comes back in names the folder its key names,
 ///  so it tolerates the use it spells rather than staying alive and tolerating nothing.
 #[cfg(unix)]
 #[test]
@@ -971,8 +970,7 @@ fn write_two_route_min(fixture: &crate::test_fs::Fixture) {
     );
 }
 
-/// A use that joins a loop a group's own file closes says how a list written before the change
-///  is migrated:
+/// A use that joins a loop a group's own file closes says how a list written before the change is migrated:
 ///  delete that loop's `own-file-loop` lines and write the lines the next run prints.
 ///  Only this help says so,
 ///  so a run that lost the sentence would send a reader to edit a list
@@ -1074,8 +1072,7 @@ fn package_of_a_chain_behind_one_direct_use(plain: usize) -> crate::test_fs::Fix
     return package_with(listed.as_slice());
 }
 
-/// A group whose own file uses an entry that reaches the group directly
-///  walks that entry and no other,
+/// A group whose own file uses an entry that reaches the group directly walks that entry and no other,
 ///  however many entries reach the one it uses:
 ///  the walk stops once every use of the group has its route.
 #[test]

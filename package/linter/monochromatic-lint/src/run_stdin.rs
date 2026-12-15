@@ -33,8 +33,7 @@ use std::{
 /// Why:
 ///  The caller owns the bytes it commits:
 ///  no file is read for content or written.
-///  With
-/// `--fix` the (possibly unchanged) source goes to standard output and findings to standard error.
+///  With `--fix` the (possibly unchanged) source goes to standard output and findings to standard error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

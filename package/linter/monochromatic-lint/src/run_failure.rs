@@ -5,8 +5,7 @@
 //! Why:
 //!  A file that could not be read,
 //!  parsed,
-//!  mapped or safely fixed must appear in the JSONL
-//! output and fail the run with status 2;
+//!  mapped or safely fixed must appear in the JSONL output and fail the run with status 2;
 //!  it must never look like a clean file.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,8 +31,7 @@ use crate::{
 ///  Parse failures,
 ///  MDX errors,
 ///  caught panics,
-///  unreadable inputs and unavailable semantic
-/// coverage share one code;
+///  unreadable inputs and unavailable semantic coverage share one code;
 ///  the message names the operation that failed.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,8 +74,7 @@ pub fn file_start() -> Span {
 /// Why:
 ///  Rust findings use LF-delimited lines with byte columns;
 ///  Markdown findings use CR,
-///  LF or
-/// CRLF lines with UTF-16 columns.
+///  LF or CRLF lines with UTF-16 columns.
 ///  No parser runs here,
 ///  so a failure caused by a parser can still be placed.
 ///

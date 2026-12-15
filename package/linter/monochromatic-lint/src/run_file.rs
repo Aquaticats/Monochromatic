@@ -3,8 +3,7 @@
 //! Why:
 //!  Reading,
 //!  the bounded fix loop,
-//!  the refusal rules and the atomic write are one unit of
-//! work per file;
+//!  the refusal rules and the atomic write are one unit of work per file;
 //!  nothing here knows about other files,
 //!  so workers can run it concurrently.
 //!
@@ -86,8 +85,7 @@ pub struct FileOutcome {
 /// Why:
 ///  Rules run in registry order,
 ///  but a report reads top to bottom;
-///  the code breaks ties so
-/// the output is deterministic.
+///  the code breaks ties so the output is deterministic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,8 +124,7 @@ fn first_offset(finding: &Diagnostic) -> usize {
 ///  one source under a plan.
 /// Why:
 ///  In fix mode a refused fix leaves the source unchanged:
-///  the findings are those of the
-/// original source plus one `core/fix-refused` finding carrying the reason.
+///  the findings are those of the original source plus one `core/fix-refused` finding carrying the reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,8 +196,7 @@ fn unreadable(
 /// Why:
 ///  Production passes `write_atomically`;
 ///  a test passes a writer that refuses,
-///  to exercise
-/// the failed-write outcome without depending on filesystem permissions.
+///  to exercise the failed-write outcome without depending on filesystem permissions.
 /// `fn(...)` is a plain function pointer,
 ///  not a closure.
 ///
@@ -238,10 +234,8 @@ pub fn process_file(
 ///  and in fix mode rewrite one file through the given writer.
 /// Why:
 ///  The file is rewritten only when the accepted fixed source differs from what was read.
-///  A
-/// failed write leaves the original bytes in place,
-///  so the findings reported are then those of
-/// the original source plus one processing finding for the write.
+///  A failed write leaves the original bytes in place,
+///  so the findings reported are then those of the original source plus one processing finding for the write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

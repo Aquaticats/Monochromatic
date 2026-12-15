@@ -2,8 +2,7 @@
 //!  The HTML start tags written in one fragment of Markdown source,
 //!  with each attribute's value and the byte range that value occupies.
 //! Why:
-//!  `markdown/lfs-image-url` rewrites an image destination written as
-//!  `<img src="...">`,
+//!  `markdown/lfs-image-url` rewrites an image destination written as `<img src="...">`,
 //!  `<img srcset="...">`
 //!  or `<source srcset="...">`,
 //!  and the only bytes it may replace are the destination's own.

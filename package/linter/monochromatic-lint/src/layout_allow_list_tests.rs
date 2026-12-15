@@ -1217,8 +1217,7 @@ fn one_dead_line(
 /// A six-word `file-uses` line whose words name a real folder is refused by naming that folder,
 ///  whatever whitespace stands in its gaps and whether the name holds an arrow word.
 ///  The line cannot be satisfied by re-spacing it,
-///  because a folder whose name holds whitespace
-///  is refused even when every gap is one character,
+///  because a folder whose name holds whitespace is refused even when every gap is one character,
 ///  so renaming the folder is the only sentence its reader can act on;
 ///  and the folder named is one that is there,
 ///  never another spelling of the words.
@@ -1423,8 +1422,7 @@ fn the_place_a_character_a_reader_cannot_see_stands_at_is_a_column_of_the_line()
     );
 }
 
-/// A dead line that would read as a `file-uses` line once its character a reader cannot see is out
-///  names that word,
+/// A dead line that would read as a `file-uses` line once its character a reader cannot see is out names that word,
 ///  which is the line's own,
 ///  because telling the reader of a `file-uses` line that its first word is not `uses` names a word the line never had.
 #[test]
@@ -1604,8 +1602,7 @@ fn a_six_word_file_use_line_names_a_folder_whose_name_begins_with_whitespace_for
 }
 
 /// The same text can be the line for two folders:
-/// a doubled gap after the word is one separator and one
-/// character of a name that may begin with whitespace.
+/// a doubled gap after the word is one separator and one character of a name that may begin with whitespace.
 ///  The raw reading comes first,
 /// so the text names the folder whose own name begins with that character.
 #[test]
@@ -2341,8 +2338,7 @@ fn a_braille_blank_cell_is_left_as_written_and_a_format_character_beside_it_is_s
 }
 
 /// The second reading takes the leading run off the name one character at a time,
-/// from the fewest characters
-/// removed to the most,
+/// from the fewest characters removed to the most,
 /// so the name that keeps the most of the run is the first a tree can hold:
 ///  the other order offers the shortest name first and names a folder the line's reader meant less.
 #[test]

@@ -3,8 +3,7 @@
 //! Why:
 //!  A missing prerequisite must skip with an explanation,
 //! a present one must pass,
-//! and no check may run anything the
-//!  manifest chose.
+//! and no check may run anything the manifest chose.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

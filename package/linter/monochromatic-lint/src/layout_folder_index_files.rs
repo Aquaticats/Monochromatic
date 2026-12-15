@@ -266,8 +266,7 @@ pub(crate) fn files_by_folder(
 ///  (a `#[path]` declaration in another folder named them),
 ///  so the folder does hold an index and saying that it cannot be read,
 ///  with one missing entry per file it holds,
-///  is the honest answer
-///  rather than a folder with no top doc at all.
+///  is the honest answer rather than a folder with no top doc at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

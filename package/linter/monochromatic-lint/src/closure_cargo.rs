@@ -254,8 +254,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
 ///  Explain a missing `rustc-dev` component in the compiler installed at a sysroot.
 /// Why:
 ///  A Dylint library links the compiler's own crates,
-/// which the component installs as `librustc_middle-*` files
-///  in each target's library directory;
+/// which the component installs as `librustc_middle-*` files in each target's library directory;
 ///  without them the library cannot build,
 ///  which is a gap of the machine and not a failure of any package.
 ///

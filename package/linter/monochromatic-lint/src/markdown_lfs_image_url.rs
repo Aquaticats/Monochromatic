@@ -10,12 +10,10 @@
 //! It reads every form a reader sees as an image in a Markdown file:
 //!  a Markdown image,
 //!  a definition an image reference resolves to,
-//!  and the `src` of an `img` element or
-//!  the `srcset` URLs of an `img` or `source` element written as HTML.
+//!  and the `src` of an `img` element or the `srcset` URLs of an `img` or `source` element written as HTML.
 //! Edits replace only the written destination;
 //!  byte offsets are used directly,
-//!  with no
-//! UTF-16 or astral-character correction.
+//!  with no UTF-16 or astral-character correction.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -124,8 +122,7 @@ fn image_finding(
 /// Why:
 ///  The embedded oid must match the file's current oid,
 ///  the path must still exist,
-///  and a
-/// target that stopped being LFS-tracked returns to a relative link.
+///  and a target that stopped being LFS-tracked returns to a relative link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -5,8 +5,7 @@
 //!  A directive looks like text,
 //! but text inside a string,
 //! a code fence,
-//! an inline code span or a doc comment
-//!  is not a comment the tool reads.
+//! an inline code span or a doc comment is not a comment the tool reads.
 //!  Rust comments are the parser's non-doc comment tokens;
 //!  Markdown comments are the parser's HTML nodes.
 //!  Neither language is scanned as text.

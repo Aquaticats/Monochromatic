@@ -242,8 +242,7 @@ fn a_reexport_from_a_child_folder_goes_on_to_the_childs_own_file() {
 
 /// A glob re-export,
 /// a private `use`
-/// and a re-export of something outside the package
-/// leave the use on the index.
+/// and a re-export of something outside the package leave the use on the index.
 #[test]
 fn only_a_named_reexport_of_the_package_is_followed() {
     let fixture = package_with(&[

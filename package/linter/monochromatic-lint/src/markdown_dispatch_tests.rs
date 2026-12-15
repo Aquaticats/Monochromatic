@@ -3,8 +3,7 @@
 //! Why:
 //!  A rule must run exactly when selected,
 //!  in registry order,
-//!  with rustdoc and LFS context
-//! reaching the rules that use them.
+//!  with rustdoc and LFS context reaching the rules that use them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

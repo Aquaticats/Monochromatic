@@ -4,8 +4,7 @@
 //! and a selected semantic rule is an explicit failure.
 //! Why:
 //!  The semantic rule needs the rust-analyzer backend,
-//! whose code and start-up work a caller such as the Git
-//!  policy wrapper does not want in its executable.
+//! whose code and start-up work a caller such as the Git policy wrapper does not want in its executable.
 //!  A rule that cannot run must fail loudly instead of passing the file unchecked.
 //!
 //! In TS you'd write (pseudocode):

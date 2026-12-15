@@ -3,8 +3,7 @@
 //! Why:
 //!  The hint is only honest when a lockfile pin is measured,
 //!  ordered,
-//!  and newer than the running
-//! binary;
+//!  and newer than the running binary;
 //!  every other case must stay silent.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,8 +23,7 @@ use std::path::{
 };
 
 /// The lockfile table header as it appears in a real mise lockfile,
-///  written out here so the
-/// extraction controls pin the format rather than this module's constant.
+///  written out here so the extraction controls pin the format rather than this module's constant.
 const REAL_HEADER: &str = "[[tools.\"cargo:monochromatic-lint\"]]";
 
 /// The running version every control compares against.
@@ -147,8 +145,7 @@ fn a_pre_release_orders_by_semantic_versioning() {
 }
 
 /// The hint appears only for a measured newer pin in the nearest lockfile,
-///  and names the
-/// measurement it stands on.
+///  and names the measurement it stands on.
 #[test]
 fn the_hint_names_a_measured_newer_pin_and_nothing_else() {
     let root: &Path = Path::new("/repo");
@@ -181,8 +178,7 @@ fn the_hint_names_a_measured_newer_pin_and_nothing_else() {
 }
 
 /// A pin that is not newer than the running binary measures no staleness,
-///  and a nearest lockfile
-/// this tool is absent from stays silent rather than borrowing a farther pin.
+///  and a nearest lockfile this tool is absent from stays silent rather than borrowing a farther pin.
 #[test]
 fn unmeasured_pins_and_farther_lockfiles_produce_no_hint() {
     assert_ne!(

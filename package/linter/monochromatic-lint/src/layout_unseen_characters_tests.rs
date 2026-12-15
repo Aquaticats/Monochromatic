@@ -5,8 +5,7 @@
 //!  too narrow and a line a person cannot see the fault in prints raw,
 //!  too wide and a name a person reads normally arrives as escapes.
 //!  The set is three properties,
-//!  and each control below names the property it holds rather than a code point
-//!  chosen by hand,
+//!  and each control below names the property it holds rather than a code point chosen by hand,
 //!  so a Unicode release that moves a character between them changes a range and no control.
 
 use super::{
@@ -18,8 +17,7 @@ use super::{
 /// The release of the Unicode data file the ranges were read from,
 ///  which `DEFAULT_IGNORABLE_CODE_POINTS` names in its own doc:
 ///  `DerivedCoreProperties-17.0.0.txt`,
-///  `DerivedGeneralCategory-17.0.0.txt` and `PropList-17.0.0.txt`
-///  from <https://www.unicode.org/Public/17.0.0/ucd/>.
+///  `DerivedGeneralCategory-17.0.0.txt` and `PropList-17.0.0.txt` from <https://www.unicode.org/Public/17.0.0/ucd/>.
 /// Why:
 ///  The ranges are spelled out for one release of that file,
 ///  while the categories beside them come from the tables `unicode-properties` links.

@@ -2,10 +2,8 @@
 //!  Repository discovery and per-file target resolution in disposable repositories.
 //! Why:
 //!  Root discovery,
-//!  exclusion and target kinds are frozen by
-//! `package/cli/markdown-lint/src/lfs-image-context.unit.test.ts`;
-//!  the added cases cover traversal
-//! out of the repository,
+//!  exclusion and target kinds are frozen by `package/cli/markdown-lint/src/lfs-image-context.unit.test.ts`;
+//!  the added cases cover traversal out of the repository,
 //!  pointers,
 //!  caching and unreadable inputs.
 //!

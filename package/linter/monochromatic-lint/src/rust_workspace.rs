@@ -56,16 +56,12 @@ use std::path::Path;
 ///  The backend's Cargo settings for one validated toolchain.
 /// Why:
 ///  Each field is a policy the backend would otherwise decide by itself.
-///  `sysroot_src` names the
-/// standard-library source `discover_toolchain` checked;
-///  without it the backend reads `RUST_SRC_PATH`
-/// first.
+///  `sysroot_src` names the standard-library source `discover_toolchain` checked;
+///  without it the backend reads `RUST_SRC_PATH` first.
 ///  `--offline --locked` goes to `cargo metadata` and to the build-script `cargo check`:
-///  Cargo
-/// fetches nothing,
+///  Cargo fetches nothing,
 ///  and a stale or missing lockfile is reported instead of resolved again.
-///  The
-/// backend's own build output stays in a subdirectory of the target directory.
+///  The backend's own build output stays in a subdirectory of the target directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

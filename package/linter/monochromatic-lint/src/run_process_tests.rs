@@ -297,10 +297,8 @@ fn panic_hook_child_run(mode: &str) -> Output {
 }
 
 /// An invocation installs the silent hook unless `--debug` is given:
-///  a panic inside a plain run leaves only the
-/// program's own internal-error line on standard error,
-///  while a `--debug` run keeps the default hook's message and
-/// location before that line.
+///  a panic inside a plain run leaves only the program's own internal-error line on standard error,
+///  while a `--debug` run keeps the default hook's message and location before that line.
 ///  Both runs end with status 2.
 ///  Deleting the `set_hook` call,
 ///  or inverting the decision,
