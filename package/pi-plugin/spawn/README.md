@@ -1,7 +1,7 @@
 # Pi Spawn
 
 Pi Spawn provides `spawn-pi`,
-a visible child Pi session launcher with first-result forwarding back into the parent Pi session.
+a visible child Pi session launcher with result forwarding back into the parent Pi session.
 
 ## Pi dependency trust
 
@@ -55,10 +55,10 @@ The command prints:
 ```
 
 A new terminal window opens with `pi` running the given prompt.
-After the child Pi agent loop finishes its first response,
+After the child Pi agent loop finishes a response,
 the parent extension uses Pi's `sendMessage` API to inject a visible custom message containing the child session id,
 session file,
-and last assistant message.
+and the last assistant message the spawn state held when the monitor consumed it.
 
 If no parent Pi session mapping exists,
 `spawn-pi` prints a warning,
@@ -118,7 +118,8 @@ it:
 - starts a lightweight monitor that consumes completed child state and calls `pi.sendMessage`.
 
 On child `agent_end`,
-it writes the first assistant result into the spawn state.
+it writes the last assistant result into the spawn state,
+overwriting any earlier result before the parent consumes the state.
 
 The completed-child monitor consumes results by renaming `{spawnId}.json` to `{spawnId}.reported`,
 then delivers the formatted result as a `spawn-pi` custom message with `triggerTurn: true`.
@@ -129,8 +130,10 @@ then delivers the formatted result as a `spawn-pi` custom message with `triggerT
    `spawn-pi` falls back to an unlinked child Pi session.
   The child terminal still opens,
    but no spawn state is written and no result is injected back into the parent session.
-- Result forwarding is first-result forwarding.
-   After the parent consumes a child result,
+- Result forwarding delivers the result at first consumption,
+   not necessarily the first result.
+   A later child `agent_end` before the parent consumes replaces the earlier result,
+   and after the parent consumes a child result,
   later manual conversation inside that child terminal is not reported through the same spawn id.
 - The process-tree lookup uses Linux `/proc`.
    If that fails,

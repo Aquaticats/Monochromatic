@@ -75,7 +75,7 @@ const monitorTimers = new WeakMap<ExtensionAPI, ReturnType<typeof setInterval>>(
  
  @example
  ```json
- { "packages": ["./packages/pi-plugin/spawn"] }
+ { "packages": ["./package/pi-plugin/spawn"] }
  ```
  */
 export default function spawnPi(pi: ForeignBorrowed<ExtensionAPI>,): void {
@@ -213,7 +213,7 @@ async function registerSession(
 //region Child reporting
 
 /**
- Reports first completed child Pi agent loop into spawn state via {@link completeSpawn}, extracting
+ Reports a completed child Pi agent loop into spawn state via {@link completeSpawn}, extracting
  the final assistant message with {@link extractLastAssistantText}.
  
  @param spawnId - Child spawn identifier from host environment.
