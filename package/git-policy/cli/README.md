@@ -1232,6 +1232,17 @@ run the real Git unchanged.
      so one repository's service empties one worktree's trashes one at a time and different worktrees' side by side;
      the claim the drain takes is the lease every other kind of work already uses,
      so no lock is added.
+   A ZFS clone's trash is marked kept in its manifest,
+     because its set-aside directories share blocks with the source snapshot and removing them frees no space.
+     The service removes only the copied Git administration the clone's exchange moved there,
+     which is small and names the main repository's refs, remotes and hooks,
+     and leaves the trash directory,
+     its manifest and the directories the add set aside until the worktree is removed.
+     The manifest records that copy apart from the set-aside entries,
+     and counts apart any leading entries moved out of an earlier add's trash the source carried,
+     which the service still empties so the next add does not inherit them.
+     A trash made by a btrfs snapshot or by copying is emptied as before,
+     and removing a worktree takes a kept trash with it even when the service is not running.
      Each removal runs at I/O priority class `idle`,
      the lowest Linux offers,
      on the thread that removes,
@@ -1265,6 +1276,7 @@ run the real Git unchanged.
      then names each directory in `.claude/cli-git-trash` that no pending or claimed record accounts for,
      with its path,
      and deletes nothing.
+   A kept trash whose copied Git administration and inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
    It does decline when a registered nested worktree holds a file the main checkout tracks.
      A copy of the ignored state leaves the trash parent out of its source as well,
      so no copied worktree carries another command's trash.
