@@ -10,24 +10,24 @@
  showing all output and errors to the user.
  
  Usage:
-   task-command --allowFailure; oxlint  # Always exits with 0
-   task-command; oxlint                 # Exits with command's exit code
+   task-command --allowFailure -- oxlint  # Always exits with 0
+   task-command -- oxlint                 # Exits with command's exit code
  
  The `--` separator is required to distinguish script args from command args.
  
  @example
  ```bash
  # Always exit with 0
- task-command --allowFailure; oxlint
+ task-command --allowFailure -- oxlint
  
  # Exit with command's exit code
- task-command; oxlint
+ task-command -- oxlint
  
  # Execute through shell
- task-command --shell; "echo hello && echo world"
+ task-command --shell -- "echo hello && echo world"
  
  # Execute with timeout of 5 seconds
- task-command --timeout 5000; npm test
+ task-command --timeout 5000 -- npm test
  ```
  */
 
