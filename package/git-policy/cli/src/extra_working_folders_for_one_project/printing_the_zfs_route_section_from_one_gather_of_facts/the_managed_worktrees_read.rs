@@ -46,6 +46,9 @@ pub(super) struct WorktreesRead {
     /// A missing binding,
     /// a read failure or an ordinary registration.
     pub(super) notes: Vec<String>,
+    /// Whether a read this listing needed was refused,
+    /// so the clones it holds are not the whole set.
+    pub(super) incomplete: bool,
 }
 
 /// Do not canonicalize a destination taken from a registration and follow it out of the checkout.
@@ -186,6 +189,7 @@ pub(super) fn the_worktrees_read(
             notes: vec![format!(
                 "clone records: unknown: the mount table did not prove a single visible checkout dataset at {checkout:?}. Check its mount and encryption key before reading bindings."
             )],
+            incomplete: true,
         };
     }
     let common = checkout.join(".git");
@@ -217,5 +221,6 @@ pub(super) fn the_worktrees_read(
     return WorktreesRead {
         clones,
         notes: slots.notes,
+        incomplete: slots.incomplete,
     };
 }

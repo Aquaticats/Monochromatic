@@ -40,7 +40,7 @@ use std::collections::BTreeMap;
 /// and the only unknown is the backup coverage no arm reads yet.
 #[test]
 fn the_healthy_route_has_no_finding() {
-    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts());
+    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts(), false);
     for report in &reports {
         assert!(
             !report.found(),
@@ -59,7 +59,7 @@ fn the_healthy_route_has_no_finding() {
 /// Every check the step names appears exactly once.
 #[test]
 fn every_check_appears_exactly_once() {
-    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts());
+    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts(), false);
     let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
     for report in &reports {
         *counts.entry(report.check.name()).or_default() += 1;
@@ -139,7 +139,7 @@ fn one_broken_fact_moves_one_answer() {
             return dataset;
         })
         .collect();
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let findings: Vec<&CheckReport> = reports
         .iter()
         .filter(|report| return report.found())
@@ -161,7 +161,7 @@ fn a_gone_pool_is_a_finding_in_the_whole_report() {
             errno: Some(2),
         })),
     };
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let pool: &CheckReport = reports
         .iter()
         .find(|report| return report.check.name() == "pool")
@@ -173,7 +173,7 @@ fn a_gone_pool_is_a_finding_in_the_whole_report() {
 /// so a person reads one dataset and the property this step adds about it.
 #[test]
 fn each_snapdir_line_follows_its_dataset() {
-    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts());
+    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts(), false);
     let names: Vec<&'static str> = reports
         .iter()
         .map(|report| return report.check.name())
@@ -212,7 +212,7 @@ fn a_container_that_can_show_its_snapshots_moves_one_answer() {
             return dataset;
         })
         .collect();
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let findings: Vec<&CheckReport> = reports
         .iter()
         .filter(|report| return report.found())
@@ -229,7 +229,7 @@ fn a_container_that_can_show_its_snapshots_moves_one_answer() {
 /// and each clone's removal-side lines.
 #[test]
 fn the_three_groups_of_the_step_all_appear() {
-    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts());
+    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts(), false);
     let names: Vec<&'static str> = reports
         .iter()
         .map(|report| return report.check.name())
@@ -279,7 +279,7 @@ fn the_three_groups_of_the_step_all_appear() {
 #[test]
 fn each_clone_adds_its_own_group() {
     let mut facts: RouteFacts = healthy_route_facts();
-    let before: usize = route_checks(&facts)
+    let before: usize = route_checks(&facts, false)
         .iter()
         .filter(|report| return report.check.name() == "clone-state")
         .count();
@@ -288,7 +288,7 @@ fn each_clone_adds_its_own_group() {
     second.holders.clone =
         String::from("zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/two");
     facts.clones.push(second);
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     for check in [
         "clone-state",
         "registration",
@@ -315,7 +315,7 @@ fn each_clone_adds_its_own_group() {
 fn a_slot_adds_one_slot_identity_line() {
     let mut facts: RouteFacts = healthy_route_facts();
     assert!(
-        !route_checks(&facts)
+        !route_checks(&facts, false)
             .iter()
             .any(|report| return report.check.name() == "slot-identity")
     );
@@ -325,7 +325,7 @@ fn a_slot_adds_one_slot_identity_line() {
             refusal: None,
         },
     );
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let slots: Vec<&CheckReport> = reports
         .iter()
         .filter(|report| return report.check.name() == "slot-identity")
@@ -356,7 +356,7 @@ fn the_report_is_built_from_facts_alone() {
             },
         },
     );
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let checkout: &CheckReport = reports
         .iter()
         .find(|report| return report.check.name() == "checkout-dataset")
@@ -379,7 +379,7 @@ fn the_sanoid_line_is_the_coverage_answer() {
         ),
         vec![correction.clone()],
     );
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let sanoid: &CheckReport = reports
         .iter()
         .find(|report| return report.check.name() == "sanoid")
@@ -399,7 +399,7 @@ fn a_dataset_under_the_checkout_moves_one_answer() {
         crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::PropertyValue::Number(
             crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_limits::CANMOUNT_ON,
         );
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let findings: Vec<&CheckReport> = reports
         .iter()
         .filter(|report| return report.found())
@@ -416,7 +416,7 @@ fn an_unprotected_entry_moves_one_answer() {
     if let Ok(entry) = &mut facts.boot_protection.entry {
         entry.immutable = false;
     }
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let findings: Vec<&CheckReport> = reports
         .iter()
         .filter(|report| return report.found())
@@ -436,7 +436,7 @@ fn an_unprotected_entry_moves_one_answer() {
 fn the_cancel_command_line_passes_on_every_route() {
     let mut facts: RouteFacts = healthy_route_facts();
     facts.boot_setup.nested.clear();
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let command: &CheckReport = reports
         .iter()
         .find(|report| return report.check.name() == "cancel-command")
@@ -454,7 +454,7 @@ fn the_cancel_command_line_passes_on_every_route() {
 /// so a person reads one machine's checks in one order.
 #[test]
 fn the_step_nineteen_and_twenty_checks_follow_the_clone_groups() {
-    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts());
+    let reports: Vec<CheckReport> = route_checks(&healthy_route_facts(), false);
     let names: Vec<&'static str> = reports
         .iter()
         .map(|report| return report.check.name())
@@ -503,30 +503,27 @@ fn an_absent_results_folder_on_a_ready_route_with_no_clone_passes() {
     facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
     facts.clones = Vec::new();
     facts.requests = Vec::new();
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    let reports: Vec<CheckReport> = route_checks(&facts, true);
     let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
     assert!(!folder.found(), "{}", folder.line());
     assert!(
         folder
             .line()
-            .contains("makes the writer create this root-owned folder"),
+            .contains("the handler creates this root-owned folder"),
         "{}",
         folder.line()
     );
 }
 
-/// A managed clone the store lists keeps the absent results folder a finding,
-/// even while no gathered request asks.
+/// Empty lists a read refused prove nothing,
+/// so the absent results folder keeps its finding even when nothing was listed.
 #[test]
-fn an_absent_results_folder_beside_a_listed_managed_clone_is_a_finding() {
+fn an_absent_results_folder_a_refused_clone_read_left_empty_is_a_finding() {
     let mut facts: RouteFacts = healthy_route_facts();
     facts.folders.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
-    // What:     `&mut facts.requests` walks the list in place, so each request's intent is cleared where it stands.
-    // Why:      The one clone the healthy route lists still asks in that fixture, and this control is about the clone with no request.
-    for request in &mut facts.requests {
-        request.intent = None;
-    }
-    let reports: Vec<CheckReport> = route_checks(&facts);
+    facts.clones = Vec::new();
+    facts.requests = Vec::new();
+    let reports: Vec<CheckReport> = route_checks(&facts, false);
     let folder: &CheckReport = the_handler_folders_line(reports.as_slice());
     assert!(folder.found(), "{}", folder.line());
 }

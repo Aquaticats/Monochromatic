@@ -41,6 +41,7 @@ use super::{
     MachineFactsRefusal,
     MachineRouteFacts,
     TheMachinesReads,
+    no_clone_may_ask,
     the_machines_route_facts,
 };
 /// The gate's install path,
@@ -50,8 +51,23 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_
 /// and its report line.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
+    CheckOutcome,
     CheckReport,
 };
+/// One dataset's role, its name and what its read answered.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
+};
+/// What one dataset's read answered.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_reading::Reading;
+/// The healthy route's one managed clone,
+/// and its one request that asks.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts::healthy_route_facts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_clone::healthy_clone;
+/// A clone listing and what the reads behind it answered,
+/// which a control states rather than reads.
+use super::super::the_managed_worktrees_read::WorktreesRead;
 /// The checks over the facts this gather reads.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::route_checks;
 /// The names the design's layout fixes.
@@ -193,7 +209,7 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
     assert_eq!(facts.route.requests[0].intent, None);
     assert_eq!(facts.route.delegation.checkout_dataset, CHECKOUT_DATASET);
     assert_eq!(facts.route.delegation.container_dataset, CONTAINER_DATASET);
-    let reports: Vec<CheckReport> = route_checks(&facts.route);
+    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     let unknown: Vec<Check> = reports
         .iter()
         .filter(|report| return report.unknown())
@@ -641,7 +657,7 @@ fn the_sanoid_report_names_the_configuration_that_could_not_be_read() {
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let facts: MachineRouteFacts =
         gathered(&fixture, &pool, &mounts).expect("the missing Sanoid file leaves a report");
-    let reports: Vec<CheckReport> = route_checks(&facts.route);
+    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     let coverage: &CheckReport = reports
         .iter()
         .find(|report| return report.check == Check::Sanoid)
@@ -745,7 +761,7 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let facts: MachineRouteFacts = gathered(&fixture, &pool, &mounts)
         .expect("the claims leave the rest of the machine readable");
-    let reports: Vec<CheckReport> = route_checks(&facts.route);
+    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     let claims: &CheckReport = reports
         .iter()
         .find(|report| return report.check == Check::StagingClaims)
@@ -823,7 +839,7 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         .expect("the corresponding handler record");
     let refreshed = gathered(&fixture, &pool, &mounts)
         .expect("the same checkout after the mount number changes");
-    let answer = route_checks(&refreshed.route)
+    let answer = route_checks(&refreshed.route, refreshed.no_clone_may_ask)
         .into_iter()
         .find(|report| return report.check == Check::StagingClaims)
         .expect("the report still names the staging claim");
@@ -845,4 +861,111 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         std::fs::read(&claim_path).expect("the claim remains"),
         previous_claim.encode().as_bytes()
     );
+}
+
+/// What:
+///  One clone dataset row the pool lists and no read of which answered,
+///  which is what a clone without a binding leaves.
+/// Why:
+///  The row is the fact a control needs,
+///  and a read that found no dataset needs no object facts at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aCloneRow = (): DatasetFacts => ({ role: { kind: 'clone' }, name: CLONE_DATASET, reading: { kind: 'missing', why: 'the pool lists no such dataset' } });
+/// ```
+fn a_clone_row() -> DatasetFacts {
+    return DatasetFacts {
+        role: DatasetRole::Clone,
+        name: String::from(CLONE_DATASET),
+        reading: Reading::Missing {
+            why: String::from("the pool lists no such dataset"),
+        },
+    };
+}
+
+/// What:
+///  A clone listing the account read whole and found empty.
+/// Why:
+///  Every control below states this listing,
+///  so the two that refuse it name only that change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aCompleteEmptyListing = (): WorktreesRead => ({ clones: [], notes: [], incomplete: false });
+/// ```
+fn a_complete_empty_listing() -> WorktreesRead {
+    return WorktreesRead {
+        clones: Vec::new(),
+        notes: Vec::new(),
+        incomplete: false,
+    };
+}
+
+/// A route with no clone in any list proves nothing may ask for a receipt.
+#[test]
+fn a_route_with_no_clone_proves_nothing_may_ask() {
+    assert!(no_clone_may_ask(&[], &a_complete_empty_listing(), &[], &[]));
+}
+
+/// A clone dataset whose binding is missing is still a clone that may ask.
+#[test]
+fn a_clone_dataset_without_a_binding_is_a_clone() {
+    assert!(!no_clone_may_ask(
+        &[a_clone_row()],
+        &a_complete_empty_listing(),
+        &[],
+        &[]
+    ));
+}
+
+/// A managed clone is a clone that may ask later.
+#[test]
+fn a_managed_clone_is_a_clone() {
+    let listing: WorktreesRead = WorktreesRead {
+        clones: vec![healthy_clone()],
+        ..a_complete_empty_listing()
+    };
+    assert!(!no_clone_may_ask(&[], &listing, &[], &[]));
+}
+
+/// A refused binding read leaves a listing that proves nothing,
+/// so the empty clone set it left keeps the explanation out.
+#[test]
+fn a_refused_binding_read_keeps_the_explanation_out() {
+    let listing: WorktreesRead = WorktreesRead {
+        incomplete: true,
+        ..a_complete_empty_listing()
+    };
+    assert!(!no_clone_may_ask(&[], &listing, &[], &[]));
+}
+
+/// A gathered request that asks is what the handler files a receipt for.
+#[test]
+fn a_request_that_asks_is_a_clone_that_may_ask() {
+    let requests = healthy_route_facts().requests;
+    assert!(!no_clone_may_ask(
+        &[],
+        &a_complete_empty_listing(),
+        &requests,
+        &[]
+    ));
+}
+
+/// A clone or request read the machine refused proves nothing,
+/// so the empty list it left keeps the explanation out.
+#[test]
+fn a_refused_clone_read_keeps_the_explanation_out() {
+    for check in [Check::CloneProperties, Check::UnresolvedRequests] {
+        let refused: CheckReport = CheckReport::new(
+            check,
+            CheckOutcome::Unknown {
+                reason: String::from("the container's children could not be listed"),
+            },
+        );
+        assert!(
+            !no_clone_may_ask(&[], &a_complete_empty_listing(), &[], &[refused]),
+            "{check:?}"
+        );
+    }
 }

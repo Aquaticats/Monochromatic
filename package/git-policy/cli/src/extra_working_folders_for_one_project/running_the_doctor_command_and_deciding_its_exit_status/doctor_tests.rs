@@ -1572,6 +1572,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let gathered = crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::MachineRouteFacts {
         route,
         unread: Vec::new(),
+        no_clone_may_ask: false,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
     };

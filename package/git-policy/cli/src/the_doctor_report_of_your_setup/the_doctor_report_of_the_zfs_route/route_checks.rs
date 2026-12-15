@@ -201,7 +201,7 @@ pub struct CloneFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RouteFacts = { device; abi; pool; datasets; mounts; parent; slots; store; delegation; installation; configuration; folders; wiring; readiness; liveBoot; requests; staging; stagingBinds; clones };
+/// type RouteFacts = { device; abi; pool; datasets; mounts; parent; slots; store; delegation; installation; configuration; folders; wiring; readiness; liveBoot; requests; noCloneMayAsk; staging; stagingBinds; clones };
 /// ```
 pub struct RouteFacts {
     /// `/dev/zfs` and this account's open of it.
@@ -275,9 +275,12 @@ pub struct RouteFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reports = route_checks(facts); // [{ check, outcome }, ...]
+/// const reports = route_checks(facts, noCloneMayAsk); // [{ check, outcome }, ...]
 /// ```
-pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
+pub fn route_checks(
+    facts: &RouteFacts,
+    no_clone_may_ask: bool,
+) -> Vec<CheckReport> {
     let mut reports: Vec<CheckReport> = Vec::new();
     reports.push(CheckReport::new(Check::Device, check_device(&facts.device)));
     reports.push(CheckReport::new(Check::Abi, check_abi(&facts.abi)));
@@ -359,16 +362,9 @@ pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
     // Why:      One answer feeds both lines, so no report can say a boot is ready and fault the folder a ready boot leaves unwritten.
     let readiness_outcome: CheckOutcome =
         check_readiness(&facts.readiness, facts.live_boot.as_str());
-    // What:     whether a clone may ask for a receipt, which decides whether an absent results folder is explained.
-    // Why:      A request that asks is what needs a receipt filed, and a listed managed clone may ask later, so either keeps the folder's absence a finding.
-    let a_clone_may_ask: bool = facts
-        .requests
-        .iter()
-        .any(|request| return request.intent.is_some())
-        || !facts.clones.is_empty();
     reports.push(CheckReport::new(
         Check::HandlerFolders,
-        check_handler_folders(&facts.folders, &readiness_outcome, a_clone_may_ask),
+        check_handler_folders(&facts.folders, &readiness_outcome, no_clone_may_ask),
     ));
     reports.push(CheckReport::new(
         Check::ZedWiring,

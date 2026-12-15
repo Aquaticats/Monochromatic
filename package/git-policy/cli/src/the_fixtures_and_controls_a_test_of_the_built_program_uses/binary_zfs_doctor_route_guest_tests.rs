@@ -1295,7 +1295,7 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
         "the doctor fixture may change pools only in the named guest"
     );
     install_layout();
-    let reports: Vec<CheckReport> = route_checks(&route_facts());
+    let reports: Vec<CheckReport> = route_checks(&route_facts(), false);
     assert_pass(&reports, "device");
     assert_pass(&reports, "abi");
     assert_pass(&reports, "pool");
@@ -1398,8 +1398,8 @@ fn zfs_doctor_route_guest_three_groups_and_each_finding() {
 /// ```
 fn the_releases_gatherer_answers_the_same_report() {
     let boot: String = live_boot();
-    let released: Vec<CheckReport> = route_checks(&route_facts());
-    let helped: Vec<CheckReport> = route_checks(&the_helpers_route_facts(boot.as_str()));
+    let released: Vec<CheckReport> = route_checks(&route_facts(), false);
+    let helped: Vec<CheckReport> = route_checks(&the_helpers_route_facts(boot.as_str()), false);
     assert_eq!(released.len(), helped.len());
     for (one, other) in released.iter().zip(helped.iter()) {
         assert_eq!(

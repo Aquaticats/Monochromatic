@@ -326,7 +326,7 @@ pub(crate) fn the_staging_forms_line(
 fn the_lines_the_section_prints(facts: &MachineRouteFacts) -> Vec<CheckReport> {
     // What:     `route_checks` answers every check from the gathered facts, in the design's order.
     // Why:      The section prints that list and decides no order of its own.
-    let mut lines: Vec<CheckReport> = route_checks(&facts.route);
+    let mut lines: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     for unread in &facts.unread {
         // What:     `position` finds the first line of the check the failed read fed.
         // Why:      The unknown takes that line's place, so the two never stand for one check.

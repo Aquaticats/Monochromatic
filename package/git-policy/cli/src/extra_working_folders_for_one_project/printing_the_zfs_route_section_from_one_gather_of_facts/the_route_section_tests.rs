@@ -88,6 +88,7 @@ fn the_gathers_own_shape() -> MachineRouteFacts {
     return MachineRouteFacts {
         route,
         unread: Vec::new(),
+        no_clone_may_ask: true,
         sweep_progress: Vec::new(),
         clone_listing: Vec::new(),
     };
@@ -115,7 +116,7 @@ fn a_machine_at_the_design_s_state_prints_one_line_per_check_under_one_marker() 
     // What:     `lines` splits the section into its rows, which is what a person reads on standard error.
     // Why:      A control compares rows with the checks' own lines one at a time.
     let lines: Vec<&str> = section.lines().collect();
-    let checks: Vec<CheckReport> = route_checks(&facts.route);
+    let checks: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     assert!(lines[0].starts_with(ROUTE_SECTION_MARKER), "{}", lines[0]);
     // The marker opens the section, every check's own line follows in the checks' order, and the clone group's sentence ends it.
     assert_eq!(lines.len(), checks.len() + 2, "{section}");
@@ -229,7 +230,7 @@ fn a_command_a_check_holds_prints_as_that_check_worded_it() {
         dataset(DatasetRole::Container, DatasetBuilder::container().build()),
         dataset(DatasetRole::Clone, DatasetBuilder::clone().build()),
     ];
-    let checks: Vec<CheckReport> = route_checks(&facts.route);
+    let checks: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
     // What:     `find` takes the one check whose answer holds the command.
     // Why:      The section's row is compared with the check's own row, never with a spelling this control writes.
     let snapdir: &CheckReport = checks

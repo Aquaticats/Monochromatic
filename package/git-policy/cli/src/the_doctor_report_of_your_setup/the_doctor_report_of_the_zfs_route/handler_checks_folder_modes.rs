@@ -9,8 +9,8 @@
 //!  and a missing readiness folder sends a waiting caller nowhere.
 //!  The results folder is the one the design's writer makes itself when a
 //!  fresh boot has none,
-//!  so its absence on a ready boot with no clone that may ask for a receipt is
-//!  explained rather than faulted
+//!  so its absence on a ready boot no clone may ask through is explained
+//!  rather than faulted
 //!  (`SPEC.md`,
 //!  "The receipts"),
 //!  while an absence beside a request that asks,
@@ -121,20 +121,20 @@ fn folder_outcome(
 ///  so the results folder is one a waiting caller needs.
 /// Why:
 ///  A route whose readiness check did not pass,
-///  and a clone that may ask for work,
+///  and a route a clone may ask through,
 ///  are the two states where the folder's absence leaves work unanswered,
 ///  and one readiness answer feeds both that check's line and this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const awaited = (readiness: CheckOutcome, aCloneAsksForWork: boolean): boolean => readiness.kind !== 'pass' || aCloneAsksForWork;
+/// const awaited = (readiness: CheckOutcome, noCloneMayAsk: boolean): boolean => readiness.kind !== 'pass' || !noCloneMayAsk;
 /// ```
 fn a_receipt_may_be_awaited(
     readiness: &CheckOutcome,
-    a_clone_may_ask: bool,
+    no_clone_may_ask: bool,
 ) -> bool {
     let route_is_ready: bool = matches!(readiness, CheckOutcome::Pass { .. });
-    return !route_is_ready || a_clone_may_ask;
+    return !route_is_ready || !no_clone_may_ask;
 }
 
 /// What:
@@ -143,28 +143,28 @@ fn a_receipt_may_be_awaited(
 /// Why:
 ///  The design's writer makes this root-owned folder itself when a fresh boot
 ///  has none,
-///  so its absence on a ready boot no gathered request asks through has no
-///  fault in it,
+///  so its absence on a ready boot that no clone may ask through has no fault
+///  in it,
 ///  while its absence beside a clone that may ask,
 ///  a path of another kind and one this account cannot read stay as they were.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = resultsFolderOutcome(facts, readiness, aCloneAsksForWork); // detail | finding('folder') | unknown
+/// const outcome = resultsFolderOutcome(facts, readiness, noCloneMayAsk); // detail | finding('folder') | unknown
 /// ```
 fn results_folder_outcome(
     facts: &PathFacts,
     readiness: &CheckOutcome,
-    a_clone_may_ask: bool,
+    no_clone_may_ask: bool,
 ) -> Result<String, CheckOutcome> {
     if !matches!(facts.state, PathState::Absent)
-        || a_receipt_may_be_awaited(readiness, a_clone_may_ask)
+        || a_receipt_may_be_awaited(readiness, no_clone_may_ask)
     {
         return folder_outcome(facts, RESULTS_DIRECTORY_MODE);
     }
     let path: String = facts.path.display().to_string();
     return Ok(format!(
-        "{path} is not there at this gather, so no receipt is readable through it: the design makes the writer create this root-owned folder of mode {RESULTS_DIRECTORY_MODE:04o} itself when a fresh boot has none"
+        "{path} is not there, so no receipt is readable through it; the handler creates this root-owned folder of mode {RESULTS_DIRECTORY_MODE:04o} itself when it writes the first receipt"
     ));
 }
 
@@ -173,24 +173,25 @@ fn results_folder_outcome(
 /// Why:
 ///  A folder this account cannot traverse silently starves every waiter,
 ///  and one another account can write lets that account answer for root,
-///  while a results folder absent at this gather on a boot no clone may ask
-///  through is the state the design's writer makes itself.
+///  while a results folder absent on a boot no clone may ask through is the
+///  state the handler makes itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = check_handler_folders(facts, readiness, aCloneAsksForWork); // pass | finding('owner'|'mode'|'folder') | unknown
+/// const outcome = check_handler_folders(facts, readiness, noCloneMayAsk); // pass | finding('owner'|'mode'|'folder') | unknown
 /// ```
 pub fn check_handler_folders(
     facts: &FolderFacts,
     readiness: &CheckOutcome,
-    a_clone_may_ask: bool,
+    no_clone_may_ask: bool,
 ) -> CheckOutcome {
     let readiness_detail: String = match folder_outcome(&facts.readiness, READINESS_DIRECTORY_MODE)
     {
         Ok(detail) => detail,
         Err(outcome) => return outcome,
     };
-    let results: String = match results_folder_outcome(&facts.results, readiness, a_clone_may_ask) {
+    let results: String = match results_folder_outcome(&facts.results, readiness, no_clone_may_ask)
+    {
         Ok(detail) => detail,
         Err(outcome) => return outcome,
     };
