@@ -38,7 +38,7 @@ A parent that stops presenting the nested window therefore stopped the hosted cl
 It does not send frame callbacks:
 
 ```rust
-// package/nested-wayland-session/cli/src/screenshot.rs:174
+// package/nested-wayland-session/cli/src/screenshot.rs:285
 pub fn capture(state: &mut Compositor, path: &Path) -> Result<()> {
     let mut pixels = Vec::new();
 
@@ -104,7 +104,7 @@ whatever `request_redraw()` asked for:
 So `redraw` ran again only when the parent answered:
 
 ```rust
-// package/nested-wayland-session/cli/src/app.rs:245
+// package/nested-wayland-session/cli/src/app.rs:415
         WinitEvent::Redraw => {
             redraw(state);
         }

@@ -38,12 +38,10 @@ The daemon listened on `127.0.0.1`,
 the client connected to `127.0.0.1`,
 and the accepted socket reported the Wi-Fi address as its peer.
 
-Three properties distinguish this from an ordinary Gradle or JVM fault:
+Two properties distinguish this from an ordinary Gradle or JVM fault:
 
 - The client's own `getsockname()` still reports `127.0.0.1`;
   only the peer the server reads is rewritten.
-- IPv6 loopback is unaffected:
-  the same probe over `::1` reports `::1`.
 - An unmarked socket is untouched:
   the same probe run without `SO_MARK` reports `127.0.0.1`,
   which is why a shell outside a watched cgroup cannot reproduce the failure and
@@ -63,7 +61,7 @@ the program calls `bpf_setsockopt(SOL_SOCKET, SO_MARK, mark)` on every socket,
 with no destination test.
 
 ```rust
-// package/wg/cli-quicker-exempt/src/bpf.rs:110-116 (instruction builder)
+// package/wg/cli-quicker-exempt/src/bpf_mark_program.rs:95-101 (instruction builder)
 BpfInsn::new(BPF_JEQ_IMM, 0, 0, 9, 0),
 BpfInsn::new(BPF_MOV64_REG, 1, 6, 0, 0),
 BpfInsn::new(BPF_MOV32_IMM, 2, 0, 0, SOL_SOCKET),
