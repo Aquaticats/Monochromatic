@@ -38,19 +38,26 @@ for a deferred that rejects before the `async` function returns:
     because repository lint's `require-await` rejects an `async` function with no `await`.
     That lint-driven rewrite changed the observable settle tick.
 
-The fix keeps upstream's adoption shape and suppresses the lint rule at the declaration with the reason recorded:
+The fix keeps upstream's adoption shape and suppresses the lint rule at the `mapConcurrently`
+declaration with the reason recorded:
 
 ```ts
 // package/upstream-fork/p-map/src/p-map.ts
-/* oxlint-disable eslint/require-await -- `pMap` stays `async` so a destructuring failure rejects the caller's promise like upstream `p-map`'s `async` signature, and returning the deferred promise without awaiting it preserves upstream's promise-adoption tick (measured: an `await` here settles the caller one microtask early) */
-export async function pMap<Element, NewElement>(
-  ...
-): Promise<(Exclude<NewElement, typeof pMapSkip>)[]> {
+/* oxlint-disable eslint/require-await -- `mapConcurrently` stays `async` so a destructuring failure rejects the caller's promise like upstream `p-map`'s `async` signature, and returning the deferred promise without awaiting it preserves upstream's promise-adoption tick (measured: an `await` here settles the caller one microtask early) */
+export async function mapConcurrently<Element, NewElement, Result>(
+  {
+    run,
+    isSettled,
+  }: ConcurrentRun<Element, NewElement>,
+): Promise<Result[]> {
   ...
   return settlement.promise;
 }
 /* oxlint-enable eslint/require-await */
 ```
+
+The `async` engine is `mapConcurrently`;
+`pMap` is a non-`async` wrapper that calls it.
 
 ## Verification
 

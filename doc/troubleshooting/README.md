@@ -1,6 +1,8 @@
 # Troubleshooting Guide
 
-This troubleshooting guide has been organized into focused categories for easier navigation and maintenance.
+This page links troubleshooting documents by category;
+it does not list every document in this folder,
+so search this folder for an issue that is not linked here.
 
 ## Categories
 
@@ -11,7 +13,7 @@ dprint,
 and other development tools:
 
 - TypeScript path warnings with dprint
-- [Learning Rust canonical HTML conflicts with dprint and Stylelint](dprint.md#bug-4-learning-rusts-canonical-compact-html-conflicts-with-repository-formatting-policy)
+- [Learning Rust canonical HTML conflicts with dprint and Stylelint](dprint.md#bug-4-learning-rust-html-conflicts-with-repository-formatting-policy)
 - Type predicate assignment errors with complex conditional types
 
 ### [Testing](testing.md)
@@ -436,27 +438,27 @@ For common issues:
 - **Slow builds?
   ** → [Build performance](performance.build.md)
 - **Test failures not showing?
-  ** → [Duplicate describe blocks](testing.md#duplicate-describe-blocks-causing-missing-or-misattributed-test-output)
+  ** → [Duplicate describe blocks](testing.md#bug-1-duplicate-describe-names-at-the-same-scope-produce-ambiguous-error-chains)
 - **A failing comparison prints `[ …(N) ]` instead of the values?
   ** → [chai `truncateThreshold` cut](chai-failure-value-truncation.md)
 - **TypeScript path warnings?
   ** → [dprint configuration](typescript.md#typescript-path-warnings-with-dprint)
 - **Learning Rust HTML fails dprint and Stylelint?
-  ** → [Canonical HTML source-policy conflict](dprint.md#bug-4-learning-rusts-canonical-compact-html-conflicts-with-repository-formatting-policy)
+  ** → [Canonical HTML source-policy conflict](dprint.md#bug-4-learning-rust-html-conflicts-with-repository-formatting-policy)
 - **`Cannot find name` for DOM types in a non-browser package?
   ** → [All packages must extend config-typescript/dom](typescript.md#all-packages-must-extend-config-typescriptdom)
 - **Type errors from `node_modules` JSR packages?
   ** → [JSR `.ts` files and `skipLibCheck`](typescript.md#jsr-packages-ship-ts-source-files-that-skiplibcheck-cannot-skip)
 - **Configuration not working as expected?
-  ** → [TOML issues and alternatives](toml.md#silent-overwrites-the-configuration-killer)
+  ** → [TOML issues and alternatives](toml.md)
 - **Figma automation not working?
   ** → [The WebGL wall](figma-browser-automation.md)
 - **CORS errors for `node:` imports in browser?
-  ** → [node: protocol in bundles](bundling.md#node-protocol-imports-cause-cors-errors-in-browser-bundles)
+  ** → [node: protocol in bundles](bundling.md#tsdown-client-bundles-preserve-node-dynamic-imports-inside-try-catch-leaking-cors-errors-to-the-browser-console)
 - **CLI hangs with ImageMagick errors?
-  ** → [Missing shebang](cli-bin.md#cli-command-hangs-on-unix-with-imagemagick-errors)
+  ** → [Missing shebang](cli-bin.md#node_modulesbin-cli-tools-without-shebang-hang-on-unix-with-imagemagick-import-errors)
 - **pi-safeguard blocks every file?
-  ** → [pathSignals false positive on /var/home](pi-safeguard.md#pi-safeguard-flags-every-file-under-varhome-as-a-system-path)
+  ** → [pathSignals false positive on /var/home](pi-safeguard.md#bug-1-pathsignals-flags-every-file-under-varhome-as-a-system-path)
 - **Unrelated Pi tools blocked after `/goal` interruption?
   ** → [Retired goal package blocker](pi-goal-stale-global-blocker.md)
 - **Aquascope pointer lines missing in Firefox?
@@ -464,13 +466,13 @@ For common issues:
 - **Touch gestures broken on iPhone?
   ** → [iOS Safari touch-action betrayal](ios-safari-touch.md)
 - **dprint exec plugin not running?
-  ** → [Plugin silently does nothing](dprint-exec.md#exec-plugin-silently-does-nothing)
+  ** → [Plugin silently does nothing](dprint-exec.md#bug-1-exec-plugin-silently-does-nothing-because-extension-fallback-returns-the-first-registered-plugin-only)
 - **Dev server restarts on every save?
   ** → [mise watch flag dropping + content-hash filter](mise-watch.md)
 - **Output order looks wrong with `2>&1 > file`?
-  ** → [Redirect ordering splits streams](bash.md#2>&1--file-splits-stderr-and-stdout-producing-interleaved-output)
+  ** → [Redirect ordering splits streams](bash.md#bash-redirection-ordering-21--file-splits-streams-instead-of-merging-them)
 - **rg missing files with spaces in paths?
-  ** → [Content-vs-filename search confusion](bash.md#rg---glob-finds-files-but--l-with-a-content-pattern-does-not)
+  ** → [Content-vs-filename search confusion](rg.md#ripgrep---glob---l-confusion-file-name-filtering-and-content-matching-are-independent-passes)
 - **GitHub issue commands fail in the repository's Git wrapper?
   ** → [Pass explicit repository context](gh-implicit-repository-git-wrapper.md)
 - **Need to route OpenCodeReview findings into GitHub Issues?

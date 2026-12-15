@@ -52,11 +52,12 @@ then send everything to file") inverts the actual order of operations.
 Reproduce the split:
 
 ```bash
+mkdir -p "$HOME/temp/agent"
 {
   echo 'on stdout';
   echo 'on stderr' >&2;
-} 2>&1 > /tmp/out
-cat /tmp/out
+} 2>&1 > "$HOME/temp/agent/out"
+cat "$HOME/temp/agent/out"
 # Prints: "on stdout"
 # Terminal also shows: "on stderr"  (printed before the cat, in real time)
 ```
@@ -64,11 +65,12 @@ cat /tmp/out
 Now with the correct ordering:
 
 ```bash
+mkdir -p "$HOME/temp/agent"
 {
   echo 'on stdout';
   echo 'on stderr' >&2;
-} > /tmp/out 2>&1
-cat /tmp/out
+} > "$HOME/temp/agent/out" 2>&1
+cat "$HOME/temp/agent/out"
 # Prints: "on stdout" and "on stderr" in source order.
 ```
 
@@ -123,6 +125,12 @@ This is what worked for verifying the `buildAndTest` task's execution order in t
 The behaviour is a documented feature of bash,
 not a defect.
 
+**Correction,
+2026-12-15T17:35:00-05:00**:
+the canonical troubleshooting-doc check has six constraints;
+the contribution-welcome constraint was omitted from the original walk and is supplied as step 4 here.
+The decision does not change.
+
 1.  **Is it really upstream's fault?
     ** No. `man bash` documents the left-to-right redirection order explicitly.
 2.  **Can upstream fix it?
@@ -131,9 +139,12 @@ not a defect.
 3.  **Are they supporting this use case?
     ** Both forms (`2>&1 > file` and `> file 2>&1`) are supported and produce well-defined behaviour;
     they just differ.
-4.  **Will they likely fix it?
+4.  **Would the repo welcome our contribution?
+    ** No contribution is proposed;
+     the behaviour is documented and intentional.
+5.  **Will they likely fix it?
     ** N/A.
-5.  **Have we prototyped a minimal fix?
+6.  **Have we prototyped a minimal fix?
     ** N/A.
 
 Decision:
