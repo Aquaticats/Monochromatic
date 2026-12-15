@@ -1,7 +1,8 @@
 # A control law for the CPU temperature service that settles on its target
 
-Unapproved proposal recorded 2026-12-15T07:48:00-05:00 by a Claude Code session (Fable 5.2).
-No other model vendor and no person has reviewed it.
+Unapproved proposal recorded 2026-12-15T07:48:00-05:00 and revised 2026-12-15T07:58:00-05:00 by a Claude Code session (Fable 5.2).
+A Claude Sonnet subagent began a second pass at the first recording and had not reported by the revision;
+no other model vendor and no person has reviewed it.
 It cites no owner acceptance.
 The one owner statement it relies on is the interface constraint of 2026-12-15:
 "We are not gonna use unofficial undocumented interfaces."
@@ -12,45 +13,88 @@ The measurements and the prior art are in the sections
 ## What the measurements say
 
 With the target at 85 °C and the machine under load,
-`Tctl` sat at a median of 79.3 °C and was within one degree of the target in 0.1% of samples,
-while chiplet readings passed the target in 6.0% of them and reached 93.5 °C.
-The ceiling moves in a sawtooth,
-its first cuts constrain nothing,
-and a reboot leaves the service with no target until one is set again.
+`Tctl` sat at a median of 79.3 °C and was within one degree of the target in 0.1% of samples.
+Chiplet readings passed the target in 6.0% of those samples and reached 93.5 °C,
+against 95.4 °C with the service off,
+so the service lowers `Tctl` by nine degrees and the chiplet peaks by about two.
+The ceiling moves in a sawtooth and its first cuts constrain nothing.
 The kernel does honour the ceiling,
 so the actuator is sound and the law that drives it is what needs to change.
 
 ## Decisions for the owner
 
-### Which reading the target applies to
+### What the number in the command means
 
-#### Tctl alone
+The owner's report does not say which error was seen:
+`Tctl` resting far under the number,
+or a chiplet reading passing it.
+Each meaning is described by what a temperature monitor shows after `setMaxCpuTemp 85` under sustained load.
 
-The service compares only `k10temp`'s `Tctl` with the target.
-This is a configuration change:
-`CPU_TEMPERATURE_SENSORS=k10temp:Tctl` in `/etc/set-max-cpu-temp.conf`.
-With `setMaxCpuTemp 85` the service holds `Tctl` at 85 °C
-and does not react when a chiplet reading passes 85 for an instant.
-The kernel documents `Tctl` as the value the platform uses to control cooling,
-and it moved at most 3.25 °C in 100 ms,
-slow enough for a userspace loop to follow.
-It gives up any reaction to chiplet readings.
+#### Tctl stays at or just under the number
+
+The service aims `Tctl` a little under 85,
+by the size of its own swing,
+so the monitor shows `Tctl` resting between about 83 and 85 and rarely over 85.
+The size of that swing has to be measured.
+Chiplet readings still pass 85 for instants.
+It keeps the word "Max" true for the reading the kernel documents as the control value.
+It gives up the last degree or two of clock.
 [Linux k10temp][k10temp]
 
-#### The highest of Tctl and the chiplet readings
+#### Tctl rests on the number
 
-This is the installed configuration.
-With `setMaxCpuTemp 85` any single sample in which a chiplet reads 85 °C or more triggers a cut,
-so `Tctl` ends under the target by an amount that follows the spikes.
-It does not bound the spikes either:
+The service aims `Tctl` at 85 itself,
+as the processor does with its own limit of 95,
+so the monitor shows `Tctl` about as often over 85 as under it,
+by the size of the same swing.
+Chiplet readings pass 85 for instants.
+It gives the most clock.
+It gives up "Max" as a bound on any reading.
+
+#### No selected reading passes the number
+
+This is the installed meaning,
+with both chiplet readings selected beside `Tctl`.
+No loop the service can run delivers it:
 `Tccd1` moved up to 31.9 °C in 100 ms,
-faster than any period the service can run at.
+the highest reading reached 93.5 °C at a target of 85,
+and reacting to those instants is part of what holds `Tctl` under the target.
+A lower number is the only way to lower the chiplet peaks.
 
 #### Ranking
 
-Tctl alone > the highest reading,
-because a loop can hold only a reading it can follow,
-and the chiplet readings change faster than the loop samples.
+Tctl at or just under the number > Tctl resting on the number > no reading passing the number.
+The first ranks over the second because it keeps the command's word true at the cost of a degree or two;
+both are the same law with one headroom value apart,
+so moving between them later is a configuration change.
+The second ranks over the third because the third cannot be delivered.
+
+### Whether to change the running service's configuration now
+
+#### Tctl alone with a margin of one degree
+
+Two settings change and no code:
+`CPU_TEMPERATURE_SENSORS=k10temp:Tctl` in `/etc/set-max-cpu-temp.conf`,
+and `--margin 1` on the unit's watch command through a drop-in,
+followed by a restart of the unit.
+By `adjust_ceiling` the service then cuts from one degree under the target and restores from two under,
+so `Tctl` is predicted to rest one to two degrees under the number,
+with the sawtooth still present.
+It doubles as the control for the cause this record gives:
+if `Tctl` does not move up,
+the hold band is not what sets the resting place.
+It is undone by removing the drop-in and restoring the one configuration line.
+It gives up the reaction to chiplet readings.
+
+#### Leave the running service as it is
+
+The service keeps resting `Tctl` three to six degrees under the number until a new law is built.
+
+#### Ranking
+
+Change the configuration now > leave it.
+The change removes most of the measured error today and tests the stated cause;
+leaving it keeps both the error and the untested cause.
 
 ### Which law moves the ceiling
 
@@ -58,8 +102,8 @@ and the chiplet readings change faster than the loop samples.
 
 Each period the service adds to the ceiling,
 kept in kilohertz,
-a term proportional to `target - temperature`
-and subtracts a term proportional to `temperature - previous temperature`,
+a term proportional to the aimed temperature less the reading,
+and subtracts a term proportional to the reading less the previous reading,
 then clamps it between the floor and the hardware maximum.
 This is the equation the ACPI specification gives for passive cooling
 and the law the `cputemp` daemon runs on the same sensor and actuator.
@@ -69,13 +113,13 @@ as `thermald` can start a cut from the measured state.
 The period drops from 500 ms to a value between 100 and 250 ms.
 The service also logs each target change and each change between regulating and released.
 
-With `setMaxCpuTemp 85` under sustained load the ceiling keeps rising while `Tctl` is under 85
-and settles where `Tctl` rests on 85,
-instead of holding wherever `Tctl` falls between 79 and 82.
+With `setMaxCpuTemp 85` under sustained load the ceiling keeps rising while `Tctl` is under the aimed temperature
+and settles at the frequency that holds it,
+with no sawtooth.
 It keeps nothing new on disk;
-in memory it keeps the previous temperature and the ceiling.
-It gives up the `--margin` option,
-whose thresholds no longer exist.
+in memory it keeps the previous reading and the ceiling.
+The `--margin` option changes meaning,
+from a threshold to the headroom under the number.
 The two gains and the period have to be found from recorded responses to real work.
 
 #### The same law with an inner loop on measured package power
@@ -85,8 +129,7 @@ Each period the service reads the package energy counter from powercap,
 converts it to watts,
 and moves the ceiling to bring the measured power onto the budget.
 This is the split the kernel power allocator and `thermald` use.
-Power follows the ceiling within one period,
-while temperature lags,
+Power follows the ceiling within one period while temperature lags,
 so this reacts to arriving work before `Tctl` has moved.
 It needs the powercap package counter,
 which this host has for root;
@@ -101,70 +144,55 @@ is not yet measured as a problem:
 `Tctl` passed 85 °C in 0.02% of samples under load,
 though with six degrees of slack that the plain law removes.
 
-#### The installed steps with thresholds moved onto the target
+#### The installed steps with Tctl alone and a margin of one degree
 
-The service keeps its fixed steps but cuts at the target,
-restores one degree under it,
-and uses the smallest step in both directions.
-With `setMaxCpuTemp 85` the average moves up to about 85 °C,
-and the ceiling keeps stepping by 0.14 GHz either side of the frequency that would hold it,
-starting each episode from the hardware maximum.
-It gives up nothing and is the smallest change.
+Nothing is built,
+and the configuration of the previous decision becomes the packaged default.
+The ceiling keeps stepping by 0.14 GHz to 0.57 GHz around the frequency that would hold the target,
+and each episode still starts from the hardware maximum.
+
+#### thermald with its documented k10temp configuration
+
+`thermald` replaces the service,
+configured as its manual's AMD Ryzen example:
+a custom sensor at the hwmon path of `Tctl`,
+a passive trip point at the target,
+and the `cpufreq` cooling device.
+Its loop samples in whole seconds,
+while `Tctl` moved up to 10.5 °C in half a second.
+The target becomes a value in an XML file,
+keyed to a hwmon path whose number can change between boots,
+so `setMaxCpuTemp` would rewrite that file and ask `thermald` to reload.
+Nothing about it has been measured on this host.
+[thermald configuration manual][thermald-conf]
 
 #### Ranking
 
-The ACPI law > the ACPI law with a power loop > moved thresholds.
+The ACPI law > the ACPI law with a power loop > the installed steps with a margin of one > thermald.
 The ACPI law ranks over the power loop because it removes every error measured so far,
 while the power loop adds a second set of gains to tune against an error nobody has measured;
 the power loop wraps the ACPI law,
 so it stays reachable after the plain law has been measured.
-The power loop ranks over moved thresholds because fixed steps keep the sawtooth and the cuts that constrain nothing.
-
-### Whether the target outlives a reboot
-
-#### Keep the last target across reboots
-
-The target file moves from `/run/set-max-cpu-temp` to a state directory under `/var/lib`,
-and the release records stay under `/run`.
-`setMaxCpuTemp 85` then holds after any number of reboots until the next `setMaxCpuTemp` call,
-and `off` persists the same way.
-It keeps one small file for good.
-It gives up the reboot as a way back to an unrestricted machine.
-
-#### A default target in the configuration file
-
-`/etc/set-max-cpu-temp.conf` gains a default the service applies at start.
-A live `setMaxCpuTemp` call still lasts only until the next boot.
-It keeps one configuration line for good.
-It gives up remembering the last live value,
-and leaves two places that say what the target is.
-
-#### A reboot clears the target
-
-This is the installed behaviour,
-stated in the package README.
-After the boot of 2026-12-09 the machine ran 35 hours 42 minutes with no target.
-
-#### Ranking
-
-Keep the last target > a default in the configuration file > a reboot clears it.
-Keeping the last target removes the measured gap with one place to look;
-the configuration default removes it with two;
-the installed behaviour keeps it.
+The power loop ranks over the installed steps because fixed steps keep the sawtooth and the idle first cuts.
+The installed steps rank over `thermald` because they already sample twice as often as its fastest period
+and change target with one command.
 
 ## Not offered
 
 - The kernel thermal governors:
   this host has no thermal zone to bind them to,
   and creating one needs a kernel driver.
-- `thermald`:
-  it discovers sensors from thermal zones,
-  and its loop is slower than the installed one by design.
+- The ACPI `Processor` cooling devices:
+  four states of 20% each,
+  coarser than the ceiling the service already writes.
 - A firmware thermal limit as the only control:
   each change needs a reboot.
   It could sit over the service as a fixed backstop if the owner sets one in the firmware menu.
 - Tools that send undocumented firmware commands and writes to model-specific registers:
   excluded by the owner's constraint.
+- Keeping the target across reboots:
+  no recorded run lost a target to a reboot,
+  because the last call before each recorded reboot was `off`.
 
 ## How a change is checked
 
@@ -179,7 +207,8 @@ and the average clock beside it.
 ## Steps left
 
 - The owner picks an option in each decision.
-- Nothing is built until then.
+- Nothing is built and the running service is not touched until then.
 
 [research]: ../research/linux-cpu-temperature-target.md
 [k10temp]: https://docs.kernel.org/hwmon/k10temp.html#:~:text=Tctl%20is%20the%20processor%20temperature%20control%20value
+[thermald-conf]: https://github.com/intel/thermal_daemon/blob/710b9a2c4b08f332325d128c0ef7853a70738191/man/thermal-conf.xml.5
