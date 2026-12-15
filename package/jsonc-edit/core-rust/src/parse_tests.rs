@@ -3,8 +3,7 @@
 //! Why:
 //!  Compilation alone does not show that comments,
 //!  depth limits,
-//!  UTF-16 escapes and exact
-//!           numbers survive a parse,
+//!  UTF-16 escapes and exact numbers survive a parse,
 //!  emit and reparse cycle.
 //!
 //! In TS you'd write (pseudocode):
@@ -629,11 +628,9 @@ fn comment_text_cannot_break_jsonc_syntax() {
 
 /// A block comment body may contain a bare CR,
 ///  and a `//` comment ends at CR,
-///  so a body with one
-/// must never be emitted in trailing form.
+///  so a body with one must never be emitted in trailing form.
 ///  Fuzzing found this:
-///  the emitted document no longer
-/// parsed,
+///  the emitted document no longer parsed,
 ///  because the comment terminated early and the rest of the body became code.
 #[test]
 fn block_comment_body_with_cr_survives_round_trip() {
@@ -680,8 +677,7 @@ fn merged_comment_body_with_cr_survives_round_trip() {
 }
 
 /// A block comment at offset zero exercises the scan loop's first iteration,
-///  where an arithmetic
-/// mistake on the offset underflows rather than merely miscounting.
+///  where an arithmetic mistake on the offset underflows rather than merely miscounting.
 #[test]
 fn leading_block_comment_at_offset_zero_parses() {
     let document = parse_jsonc("/* lead */\n{\"a\":1}").expect("a leading block comment parses");
@@ -784,8 +780,7 @@ fn canonical_layout_indents_each_nesting_level() {
 }
 
 /// A single-line value comment is emitted after the value on the same line,
-///  which is what
-/// distinguishes trailing placement from leading placement.
+///  which is what distinguishes trailing placement from leading placement.
 #[test]
 fn single_line_value_comment_emits_trailing() {
     let document = parse_jsonc("{\"a\": 1 /* note */}").expect("document parses");
@@ -800,8 +795,7 @@ fn single_line_value_comment_emits_trailing() {
 ///      Report the indentation of the first emitted line carrying a needle.
 /// Why:
 ///       A substring search cannot pin indentation,
-///  because a deeper pad contains every shallower
-///           one;
+///  because a deeper pad contains every shallower one;
 ///  the indent has to be measured on its own line.
 fn indent_of_line_containing(
     emitted: &str,

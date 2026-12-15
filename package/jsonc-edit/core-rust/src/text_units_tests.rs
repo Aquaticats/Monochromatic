@@ -4,8 +4,7 @@
 //!  and re-encoding.
 //! Why:
 //!       Escaped unpaired surrogates must survive as code units,
-//!  and any replacement value must be
-//!           written back as a legal JSON string literal that decodes to the same units.
+//!  and any replacement value must be written back as a legal JSON string literal that decodes to the same units.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

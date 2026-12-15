@@ -1,11 +1,9 @@
 //! What:
 //!      The shared supported-behavior fixtures,
-//!  read from the same JSON file the TypeScript
-//!           conformance suite uses.
+//!  read from the same JSON file the TypeScript conformance suite uses.
 //! Why:
 //!       One corpus keeps both maintained implementations honest:
-//!  a case added on either side is a
-//!           case both must satisfy,
+//!  a case added on either side is a case both must satisfy,
 //!  and the file is compared byte-for-byte by a task in each package.
 //!
 //! In TS you'd write (pseudocode):
@@ -101,8 +99,7 @@ use crate::{
 ///      Parse the embedded fixture document once per test.
 /// Why:
 ///       The fixture is ordinary JSON,
-///  so this crate's own parser reads it without a second JSON
-///           dependency.
+///  so this crate's own parser reads it without a second JSON dependency.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -141,10 +138,8 @@ fn member<'a>(
 ///      Read one top-level fixture section the conformance tests consume.
 /// Why:
 ///       Refusing undeclared names keeps the consumed list,
-/// the section guard and
-///  the fixture from drifting:
-/// a test that reads a new section fails until the
-///           section is declared,
+/// the section guard and the fixture from drifting:
+/// a test that reads a new section fails until the section is declared,
 /// and the guard then requires it in the fixture.
 ///
 /// In TS you'd write (pseudocode):
@@ -504,8 +499,7 @@ fn comment_bodies(value: &JsoncValue) -> Vec<String> {
 ///      Build one replacement value for a fixture `valueKind` name.
 /// Why:
 ///       The root-shape contract is about the replacement's shape,
-///  so the fixture names a kind
-///           rather than spelling a literal both suites would have to agree on.
+///  so the fixture names a kind rather than spelling a literal both suites would have to agree on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

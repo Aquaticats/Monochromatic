@@ -2,14 +2,11 @@
 //!      The parser's container stack:
 //!  the nesting bound,
 //!  the grammar phase one open frame expects next,
-//!  one `Frame`
-//!           per open array or record,
-//!  and the three steps that hang trivia on a frame's last child or
-//!           turn a finished frame into one node.
+//!  one `Frame` per open array or record,
+//!  and the three steps that hang trivia on a frame's last child or turn a finished frame into one node.
 //! Why:
 //!       A growable work stack replaces recursive calls while keeping source order,
-//!  so a valid
-//!           512-container document parses without touching the call stack.
+//!  so a valid 512-container document parses without touching the call stack.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -93,8 +90,7 @@ pub(crate) enum Frame {
     /// What:
     ///      holds the elements parsed so far,
     ///  the comments seen before the opener,
-    ///  and the
-    ///           grammar phase.
+    ///  and the grammar phase.
     /// Why:
     ///       an array frame must know whether a value,
     ///  a comma or the closer may come next.
@@ -144,13 +140,11 @@ pub(crate) enum Frame {
     /// What:
     ///      holds the members parsed so far,
     ///  the comments before the opener,
-    ///  a key awaiting its
-    ///           value,
+    ///  a key awaiting its value,
     ///  and the grammar phase.
     /// Why:
     ///       a member's key and value carry separate comments,
-    ///  so the frame keeps them apart until
-    ///           the value is complete.
+    ///  so the frame keeps them apart until the value is complete.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -161,8 +155,7 @@ pub(crate) enum Frame {
         ///     Members completed so far,
         ///  in source order.
         /// Why:
-        ///      `entries` stores finished pairs so duplicate keys stay visible rather than
-        ///          collapsing into a map.
+        ///      `entries` stores finished pairs so duplicate keys stay visible rather than collapsing into a map.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -209,8 +202,7 @@ pub(crate) enum Frame {
 ///      Read and update one frame's grammar phase and closer.
 /// Why:
 ///       Both frame variants carry a phase,
-///  so the driver asks the frame instead of matching on its
-///           shape at every step.
+///  so the driver asks the frame instead of matching on its shape at every step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

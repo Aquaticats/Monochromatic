@@ -1,15 +1,12 @@
 //! What:
 //!      Address resolution inside a parsed JSONC document.
 //!           A path is a slice of segments,
-//!  and resolution walks one segment at a time through record
-//!           members and array elements,
-//!  reporting a missing address and a wrong-shaped target
-//!           separately.
+//!  and resolution walks one segment at a time through record members and array elements,
+//!  reporting a missing address and a wrong-shaped target separately.
 //! Why:
 //!       Reads,
 //!  edits and comment queries all need the same walk,
-//!  and duplicate object keys must
-//!           resolve the same way the maintained TypeScript package resolves them:
+//!  and duplicate object keys must resolve the same way the maintained TypeScript package resolves them:
 //!  the last member with
 //!           that key wins.
 //!
@@ -85,8 +82,7 @@ pub(crate) fn key_units(key: &str) -> Vec<u16> {
 ///      Find the last member whose decoded key equals the requested text.
 /// Why:
 ///       Duplicate keys are unsupported input,
-///  and the maintained TypeScript package reads the last
-///           one,
+///  and the maintained TypeScript package reads the last one,
 ///  so this crate resolves identically instead of picking an arbitrary match.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,8 +114,7 @@ pub(crate) fn find_entry_index(
 ///      Resolve one address step against one value.
 /// Why:
 ///       Every read and edit walks the same steps,
-///  and a wrong-shaped step must be reported as a
-///           shape failure rather than silently treated as absent.
+///  and a wrong-shaped step must be reported as a shape failure rather than silently treated as absent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,8 +186,7 @@ pub(crate) fn child_at<'a>(
 /// Why:
 ///       An empty address names the document root,
 ///  and every other address names one descendant,
-///  so
-///           callers never handle those two cases separately.
+///  so callers never handle those two cases separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,8 +226,7 @@ pub(crate) fn resolve<'a>(
 ///      Read the value one address names.
 /// Why:
 ///       This is the crate's read surface:
-///  a caller asks for a member or element and receives the
-///           stored value,
+///  a caller asks for a member or element and receives the stored value,
 ///  comments included.
 ///
 /// In TS you'd write (pseudocode):

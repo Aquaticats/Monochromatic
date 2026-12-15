@@ -1,18 +1,15 @@
 //! What:
 //!      `monochromatic-jsonc-edit` parses JSONC into a comment-bearing document model,
-//!  edits it
-//!           immutably,
+//!  edits it immutably,
 //!  and emits canonical JSONC.
 //!           A Rust crate is closest to a TypeScript package module:
-//!  it holds private implementation
-//!           files and one public API surface,
+//!  it holds private implementation files and one public API surface,
 //!  and the public items are re-exported here so callers
 //!           write `monochromatic_jsonc_edit::parse_jsonc` instead of reaching into modules.
 //! Why:
 //!       The maintained TypeScript package `@monochromatic-dev/jsonc-edit-core-ts` treats comments
 //!           as queryable data rather than discarded trivia,
-//!  compares numbers by exact mathematical
-//!           value while retaining unedited spelling,
+//!  compares numbers by exact mathematical value while retaining unedited spelling,
 //!  and keeps escaped unpaired UTF-16 surrogates.
 //!           This crate carries the same supported behavior into native Rust with no dependencies and
 //!           no `unsafe` block,
@@ -29,8 +26,7 @@
 ///       Parse,
 ///  number,
 ///  address and shape failures answer different caller questions,
-///  so each has
-///           its own type.
+///  so each has its own type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,8 +38,7 @@ pub mod error;
 ///      Decimal digit-string arithmetic for unbounded number exponents.
 /// Why:
 ///       A JSON exponent may carry more digits than any machine integer holds,
-///  and this crate
-///           refuses to bound or materialize it.
+///  and this crate refuses to bound or materialize it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,8 +78,7 @@ pub mod path;
 ///  numbers and attached comments.
 /// Why:
 ///       Every key and every value carries its own optional comment,
-///  which is what makes the
-///           comment surface queryable instead of merely preserved.
+///  which is what makes the comment surface queryable instead of merely preserved.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,8 +93,7 @@ pub mod value;
 /// Why:
 ///       Scanning is linear over borrowed source,
 ///  with no regular expression and no recursion,
-///  so
-///           malformed input produces a positioned error instead of a stack or backtracking cost.
+///  so malformed input produces a positioned error instead of a stack or backtracking cost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -112,8 +105,7 @@ mod scan;
 ///      Quoted-string conversion between JSON tokens and UTF-16 code units.
 /// Why:
 ///       Escaped unpaired surrogates must survive parsing,
-///  and replacement values must be written
-///           back as legal JSON text.
+///  and replacement values must be written back as legal JSON text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,8 +118,7 @@ pub mod text_units;
 ///  merging and canonical rendering helpers.
 /// Why:
 ///       Stacked comments merge into one normalized comment per key or value,
-///  and emission needs
-///           the same style rules the parser recorded.
+///  and emission needs the same style rules the parser recorded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,11 +130,9 @@ mod comment_merge;
 ///  The container stack one parse keeps:
 ///  its nesting bound,
 ///  one frame per open array or record,
-///  and the
-///           steps that attach trivia to a frame and finish it.
+///  and the steps that attach trivia to a frame and finish it.
 /// Why:
-///  The bound and the frame list are what let a 512-container document parse without a call frame per
-///           container.
+///  The bound and the frame list are what let a 512-container document parse without a call frame per container.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -156,8 +145,7 @@ mod parse_frames;
 ///  depth-bounded JSONC parser.
 /// Why:
 ///       Valid 512-container documents must parse without exhausting the call stack,
-///  and a 513th
-///           opener must be rejected before deeper state exists.
+///  and a 513th opener must be rejected before deeper state exists.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -169,8 +157,7 @@ mod parse;
 ///      The canonical JSONC emitter.
 /// Why:
 ///       Output is normalized rather than byte-preserving,
-///  so comments stay attached to the same
-///           key or value across an emit-and-reparse cycle.
+///  so comments stay attached to the same key or value across an emit-and-reparse cycle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,8 +168,7 @@ mod emit;
 /// What:
 ///      Re-export the failure types at the crate root.
 /// Why:
-///       Callers name `monochromatic_jsonc_edit::JsoncParseError` in signatures without importing
-///           a module path.
+///       Callers name `monochromatic_jsonc_edit::JsoncParseError` in signatures without importing a module path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -242,8 +228,7 @@ pub use value::{
 /// What:
 ///      Re-export comment merging and the parse and emit entry points.
 /// Why:
-///       These three functions are the whole document lifecycle a caller needs before the edit
-///           surface is added.
+///       These three functions are the whole document lifecycle a caller needs before the edit surface is added.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,8 +338,7 @@ mod span_tests;
 ///      Exact-number identity tests,
 ///  including an independent rational oracle.
 /// Why:
-///       Equality across spellings and rejection of malformed tokens are the crate's numeric
-///           contract,
+///       Equality across spellings and rejection of malformed tokens are the crate's numeric contract,
 ///  and an oracle cross-checks the normalizer rather than itself.
 ///
 /// In TS you'd write (pseudocode):
@@ -369,8 +353,7 @@ mod number_tests;
 /// Why:
 ///       Lone surrogates,
 ///  control characters and escape spellings must survive decode,
-///  convert and
-///           re-encode without changing the code units.
+///  convert and re-encode without changing the code units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -423,12 +406,10 @@ mod edit_spine_walk;
 ///      The immutable edits that act on one address:
 ///  replacing the addressed value,
 ///  deleting it,
-///  and setting either
-///           its comment or its key's comment.
+///  and setting either its comment or its key's comment.
 /// Why:
 ///       These four operations change one node and return a new document,
-///  and they share the walk in
-///           `edit_spine_walk`.
+///  and they share the walk in `edit_spine_walk`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,13 +3,11 @@
 //!  equal spellings,
 //!  distinct values,
 //!  invalid tokens,
-//!  huge
-//!           exponents,
+//!  huge exponents,
 //!  hashing and an independently computed rational oracle.
 //! Why:
 //!       The identity is what makes `1`,
-//!  `1.0` and `1e0` compare equal while
-//!           `9007199254740993` stays distinct,
+//!  `1.0` and `1e0` compare equal while `9007199254740993` stays distinct,
 //!  so its edges need explicit coverage.
 //!
 //! In TS you'd write (pseudocode):

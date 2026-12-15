@@ -1,11 +1,9 @@
 //! What:
 //!      The comment-as-data surface:
-//!  reading and replacing the comment attached to a value or to an
-//!           object key.
+//!  reading and replacing the comment attached to a value or to an object key.
 //! Why:
 //!       Comments are queryable and editable in this crate rather than merely preserved,
-//!  and a key's
-//!           comment is separate from the comment on the value it introduces.
+//!  and a key's comment is separate from the comment on the value it introduces.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -83,8 +81,7 @@ use crate::value::{
 ///      Split one address into its parent address and its final key name.
 /// Why:
 ///       Key-comment operations address a member of the parent record,
-///  so both parts are needed and an
-///           empty or index-final address must be rejected before any walk happens.
+///  so both parts are needed and an empty or index-final address must be rejected before any walk happens.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -164,8 +161,7 @@ pub fn jsonc_set_comment(
 ///      Read the comment attached to one addressed object key.
 /// Why:
 ///       A key's comment documents the member name,
-///  and the maintained package keeps it separate from
-///           the value's comment.
+///  and the maintained package keeps it separate from the value's comment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,8 +170,7 @@ pub fn jsonc_set_comment(
 ///
 /// # Errors
 /// Returns a shape failure for an empty or index-final address,
-///  and the missing address when the parent is
-/// not a record or the member does not exist.
+///  and the missing address when the parent is not a record or the member does not exist.
 pub fn jsonc_key_comment<'a>(
     root: &'a JsoncValue,
     path: &[JsoncPathSegment],
@@ -221,8 +216,7 @@ pub fn jsonc_key_comment<'a>(
 ///
 /// # Errors
 /// Returns a shape failure for an empty or index-final address,
-///  and the missing address when the parent is
-/// not a record or the member does not exist.
+///  and the missing address when the parent is not a record or the member does not exist.
 pub fn jsonc_set_key_comment(
     root: &JsoncValue,
     path: &[JsoncPathSegment],

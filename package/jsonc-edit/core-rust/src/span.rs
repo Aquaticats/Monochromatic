@@ -2,10 +2,8 @@
 //!  Source positions for parsed JSONC values and object keys.
 //! Why:
 //!  A caller that decodes a document into its own types (a config file,
-//! say) must be able to tell the user
-//!  `file:line:col` for a value that is wrong,
-//! and the parsed tree itself carries no positions because its
-//!  structs are compared,
+//! say) must be able to tell the user `file:line:col` for a value that is wrong,
+//! and the parsed tree itself carries no positions because its structs are compared,
 //! hashed and built by hand elsewhere.
 //!  Positions therefore travel beside the tree in a parallel list.
 //!
@@ -490,8 +488,7 @@ pub fn parse_jsonc_with_spans(source: &str) -> Result<JsoncSpanned, JsoncParseEr
 ///  Offsets past the end report the end of the text.
 /// Why:
 ///  A caller that holds only a byte offset (a parse error's `offset`,
-/// for example)
-///  gets the same line and column rule the spans use,
+/// for example) gets the same line and column rule the spans use,
 /// so every position in a message agrees.
 ///  This is one pass over the text before the offset;
 /// call it for a handful of offsets,

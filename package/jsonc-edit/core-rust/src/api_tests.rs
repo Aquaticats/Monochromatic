@@ -6,8 +6,7 @@
 //!           and every error rendering.
 //! Why:
 //!       A published crate is not complete until each exported item has been exercised,
-//!  including the
-//!           diagnostics a consumer prints.
+//!  including the diagnostics a consumer prints.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,15 +1,12 @@
 //! What:
 //!      Conversion between quoted JSON string tokens and UTF-16 code units.
 //!           A JSON string may escape an unpaired UTF-16 surrogate such as `\uD800`,
-//!  which Rust
-//!           `String` cannot hold,
+//!  which Rust `String` cannot hold,
 //!  so this crate stores decoded text as `Vec<u16>` (an owned sequence
-//!           of 16-bit code units) and converts to `String` only when the caller asks and the units
-//!           allow it.
+//!           of 16-bit code units) and converts to `String` only when the caller asks and the units allow it.
 //! Why:
 //!       The port must retain escaped lone surrogates instead of rejecting or replacing them,
-//!  and
-//!           must be able to write a replacement value back as a legal JSON string literal.
+//!  and must be able to write a replacement value back as a legal JSON string literal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -40,8 +37,7 @@ use crate::scan::Scanner;
 /// What:
 ///      Decode one complete quoted JSON string token into UTF-16 code units.
 /// Why:
-///       Callers that hold a raw token (from an edit or a fixture) need the same decoding the
-///           parser performs,
+///       Callers that hold a raw token (from an edit or a fixture) need the same decoding the parser performs,
 ///  including escaped lone surrogates.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,8 +48,7 @@ use crate::scan::Scanner;
 /// # Errors
 /// Returns the scanner's failure when the token is unterminated,
 ///  holds an invalid escape,
-///  or is
-/// followed by extra bytes.
+///  or is followed by extra bytes.
 pub fn decode_quoted(raw: &str) -> Result<Vec<u16>, JsoncParseError> {
     // What:     `Scanner::new` borrows the token text without copying it.
     // Why:      Decoding reads the token once and returns owned code units.
@@ -75,8 +70,7 @@ pub fn decode_quoted(raw: &str) -> Result<Vec<u16>, JsoncParseError> {
 /// Why:
 ///       Most documents contain no lone surrogate,
 ///  and callers want ordinary Rust text;
-///  the
-///           conversion must fail rather than substitute a replacement character.
+///  the conversion must fail rather than substitute a replacement character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,8 +78,7 @@ pub fn decode_quoted(raw: &str) -> Result<Vec<u16>, JsoncParseError> {
 /// ```
 ///
 /// # Errors
-/// Returns the standard library's `FromUtf16Error` when a code unit sequence holds an unpaired
-/// surrogate.
+/// Returns the standard library's `FromUtf16Error` when a code unit sequence holds an unpaired surrogate.
 pub fn units_to_string(units: &[u16]) -> Result<String, std::string::FromUtf16Error> {
     // What:     `String::from_utf16` validates every code unit pair.
     // Why:      Validation is the whole point: an unpaired surrogate has no UTF-8 encoding.

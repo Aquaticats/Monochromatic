@@ -1,16 +1,13 @@
 //! What:
 //!      The immutable edits that act on one address:
 //!  replacing the addressed value,
-//!  setting that value's
-//!           comment,
+//!  setting that value's comment,
 //!  deleting the addressed member or element,
-//!  and setting the comment of the key that
-//!           names it.
+//!  and setting the comment of the key that names it.
 //! Why:
 //!       Each of them changes one node and returns a new document,
 //!  leaving the input state usable,
-//!  and
-//!           each reports a missing address or a wrong-shaped target instead of panicking.
+//!  and each reports a missing address or a wrong-shaped target instead of panicking.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +18,7 @@
 ///      Import the shared walk the edits in this file are built on.
 /// Why:
 ///       Descent and rebuild are the same for every edit,
-///  so this file holds only what each edit does
-///           to the node it reached.
+///  so this file holds only what each edit does to the node it reached.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +44,7 @@ use crate::error::JsoncEditError;
 ///      Import the member lookup and key-comparison helpers.
 /// Why:
 ///       A key edit finds its member by the last-duplicate rule,
-///  and a key delete compares the key's
-///           UTF-16 units.
+///  and a key delete compares the key's UTF-16 units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +86,7 @@ use crate::value::{
 ///  creating only a missing final segment.
 /// Why:
 ///       Replacement keeps the addressed node's own comment,
-///  because that comment describes the
-///           address rather than the incoming value.
+///  because that comment describes the address rather than the incoming value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,8 +170,7 @@ pub(crate) fn set_comment_at(
 ///      Return a new document without the addressed member or element.
 /// Why:
 ///       Deleting a key removes every member with that name,
-///  matching the maintained TypeScript
-///           behavior for unsupported duplicate keys.
+///  matching the maintained TypeScript behavior for unsupported duplicate keys.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +179,7 @@ pub(crate) fn set_comment_at(
 ///
 /// # Errors
 /// Returns a shape failure for an empty address or a mismatched step,
-///  and the missing address when a step
-/// names nothing.
+///  and the missing address when a step names nothing.
 pub(crate) fn delete_value(
     root: &JsoncValue,
     path: &[JsoncPathSegment],
@@ -286,8 +278,7 @@ pub(crate) fn delete_value(
 ///      Return a new document whose addressed member key carries the given comment.
 /// Why:
 ///       A key comment lives on the parent record's member,
-///  so the walk stops one segment early and
-///           rewrites that member's key.
+///  so the walk stops one segment early and rewrites that member's key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -296,8 +287,7 @@ pub(crate) fn delete_value(
 ///
 /// # Errors
 /// Returns a shape failure for an empty or index-final address,
-///  and the missing address when the parent is
-/// not a record or the member does not exist.
+///  and the missing address when the parent is not a record or the member does not exist.
 pub(crate) fn set_key_comment(
     root: &JsoncValue,
     path: &[JsoncPathSegment],

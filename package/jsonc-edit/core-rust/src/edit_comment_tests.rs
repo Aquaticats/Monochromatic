@@ -307,8 +307,7 @@ fn replaced_comments_survive_round_trip() {
 }
 
 /// A caller may attach a line-style comment whose body carries a bare CR.
-///  Emission must not render
-/// it as a `//` line,
+///  Emission must not render it as a `//` line,
 ///  because that comment would end at the CR and leave the rest as code.
 #[test]
 fn line_kind_body_with_cr_round_trips() {

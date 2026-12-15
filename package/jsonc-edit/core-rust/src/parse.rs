@@ -6,8 +6,7 @@
 //!  that delivers a finished child to the parent that asked for it.
 //! Why:
 //!  Native Rust test threads overflowed their stacks before 512 nested containers returned,
-//!  so the driver
-//!  keeps its open containers in `parse_frames` instead of on the call stack.
+//!  so the driver keeps its open containers in `parse_frames` instead of on the call stack.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

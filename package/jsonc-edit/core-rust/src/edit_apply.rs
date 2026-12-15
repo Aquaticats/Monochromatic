@@ -1,12 +1,10 @@
 //! What:
 //!      The public structural edit surface:
 //!  replacing or inserting a value at an address,
-//!  and
-//!           deleting a member or element.
+//!  and deleting a member or element.
 //! Why:
 //!       Each operation returns a new document and leaves the input untouched,
-//!  which is the immutable
-//!           edit contract the maintained TypeScript package documents.
+//!  which is the immutable edit contract the maintained TypeScript package documents.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -69,8 +67,7 @@ use crate::value::{
 ///       Setting is the common edit;
 ///  it replaces an existing value,
 ///  keeps that address's comment,
-///  and
-///           appends only when the missing segment is the final one.
+///  and appends only when the missing segment is the final one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,8 +76,7 @@ use crate::value::{
 ///
 /// # Errors
 /// Returns the missing address when an intermediate step does not exist,
-///  or a shape failure when a step
-/// does not fit its target.
+///  or a shape failure when a step does not fit its target.
 pub fn jsonc_set(
     root: &JsoncValue,
     path: &[JsoncPathSegment],
@@ -120,8 +116,7 @@ pub fn jsonc_set(
 ///
 /// # Errors
 /// Returns a shape failure for an empty address or a mismatched step,
-///  and the missing address when a step
-/// names nothing.
+///  and the missing address when a step names nothing.
 pub fn jsonc_delete(
     root: &JsoncValue,
     path: &[JsoncPathSegment],

@@ -1,17 +1,13 @@
 //! What:
 //!      The level stack behind every immutable edit:
 //!  the `SpineLevel` type,
-//!  the `descend` walk that records one level per
-//!           container on the way down,
+//!  the `descend` walk that records one level per container on the way down,
 //!  the `rebuild` fold that writes one new value back up through those levels,
-//!  and the
-//!           two failure builders a bad address is reported with.
+//!  and the two failure builders a bad address is reported with.
 //! Why:
-//!       A recursive rebuild overflows a debug test thread's stack at the 512-container depth this
-//!           crate accepts,
+//!       A recursive rebuild overflows a debug test thread's stack at the 512-container depth this crate accepts,
 //!  so the walk keeps its own explicit stack of levels instead of call frames,
-//!  and every
-//!           edit that changes one node shares this one walk.
+//!  and every edit that changes one node shares this one walk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,12 +72,10 @@ use crate::value::{
 ///      One descended level:
 ///  a container's cloned children,
 ///  the slot addressed there,
-///  and the
-///           container's own comment.
+///  and the container's own comment.
 /// Why:
 ///       Rebuilding needs the untouched siblings and the parent comment,
-///  and an absent slot index
-///           means "insert here" rather than "replace here".
+///  and an absent slot index means "insert here" rather than "replace here".
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -211,12 +205,10 @@ pub(crate) fn type_error(message: String) -> JsoncEditError {
 /// What:
 ///      Walk an address,
 ///  cloning each container level,
-///  and return the levels with the addressed
-///           value when the whole path resolved.
+///  and return the levels with the addressed value when the whole path resolved.
 /// Why:
 ///       Descent and rebuild are separate phases so neither needs a call frame per container,
-///  which
-///           is what keeps the accepted 512-depth document editable.
+///  which is what keeps the accepted 512-depth document editable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,8 +217,7 @@ pub(crate) fn type_error(message: String) -> JsoncEditError {
 ///
 /// # Errors
 /// Returns the missing address when a step names nothing,
-///  or a shape failure when a step does not fit its
-/// target.
+///  or a shape failure when a step does not fit its target.
 ///  With `allow_final_insert`,
 ///  a missing final segment records an insertion instead of failing.
 pub(crate) fn descend<'a>(

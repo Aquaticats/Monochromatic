@@ -3,8 +3,7 @@
 //! Why:
 //!       An edit must return a new document,
 //!  leave the input usable,
-//!  create only a missing final
-//!           segment,
+//!  create only a missing final segment,
 //!  and report a missing address separately from a wrong-shaped one.
 //!
 //! In TS you'd write (pseudocode):
@@ -364,8 +363,7 @@ fn constructors_build_consistent_values() {
 }
 
 /// The document root must stay a container.
-///  A root set to a scalar emits text the parser then
-/// rejects,
+///  A root set to a scalar emits text the parser then rejects,
 ///  which fuzzing found as an emission of `null`.
 #[test]
 fn root_set_to_a_scalar_is_refused() {
@@ -394,8 +392,7 @@ fn root_set_to_a_scalar_is_refused() {
 }
 
 /// A shape mismatch must name both the operation and the mismatch.
-///  The generic scalar complaint is
-/// a different arm,
+///  The generic scalar complaint is a different arm,
 ///  so asserting the exact message is what distinguishes them.
 #[test]
 fn mismatched_segments_name_operation_and_shape() {
