@@ -438,8 +438,8 @@ jobs:
         fi
 
     # Package download cache of the preinstalled MSYS2 (C:\msys64): the .pkg.tar.zst files pacman downloads. The key
-    # is the one music-player-windows.yml uses, so both workflows share one entry per month; it rotates monthly
-    # because MSYS2 publishes new package versions all the time and a cache entry is never updated.
+    # is the same one the workflow's test-windows GNU leg uses, so both jobs share one entry per month; it rotates
+    # monthly because MSYS2 publishes new package versions all the time and a cache entry is never updated.
     - name: Name the month for the MSYS2 cache key
       id: month
       if: ${{ matrix.target == 'x86_64-pc-windows-gnu' }}
@@ -815,7 +815,7 @@ jobs:
         key: ${{ steps.cache.outputs.cache-primary-key }}
 
     # The pacman downloads are tools of the build, not shipped bytes; the entry is small (about 70 MB) and shared with
-    # music-player-windows.yml, which saves under the same key.
+    # the test-windows GNU leg, which saves under the same key.
     - name: Save the MSYS2 package cache
       if: ${{ matrix.target == 'x86_64-pc-windows-gnu' && needs.detect.outputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -1122,7 +1122,7 @@ jobs:
         install-dependencies: 'false'
     - name: Install the JDK
       # chromapm.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/chromapm-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
+      # (doc/decision/chromapm-adoption.md): `tools.java` pins the Temurin JDK release and records
       # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
       # the setup-java action, which would need an allow-list entry.
       shell: bash

@@ -260,7 +260,7 @@ the pattern is established but rare.
 
 ### Already on
 
-- `eslint/prefer-const: 'warn'` (in `package/config/oxlint/src/rule/restriction.ts:112`).
+- `eslint/prefer-const: 'warn'` (in `package/config/oxlint/src/rule/restriction.ts`).
   Catches `let` declarations that are never reassigned;
   any surviving `let` in the codebase is one that does reassign.
 - `eslint/init-declarations: 'off'` (in overrides);

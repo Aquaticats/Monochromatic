@@ -21,8 +21,9 @@
 // ~10-minute foreground-service-less limit), so `doWork` cooperates: it delegates
 // to the shared `sweepTracksInParallel` coordinator with ONE worker (serial
 // upkeep on the single low-priority decode thread). The coordinator stops
-// promptly when this worker's coroutine is cancelled on stop, flushes in batches,
-// and runs one final flush, so a stop loses at most a batch. On natural
+// promptly when this worker's coroutine is cancelled on stop and calls `onFlush`
+// in batches and once at the end; the native decision cache commits each write
+// itself, so a stop loses at most the tracks being decoded. On natural
 // completion `doWork` returns `Result.success()` (never `Result.retry()`):
 // WorkManager's exponential backoff (capped at five hours, reset only on a
 // terminal result) would otherwise pin a long sweep to one attempt per five hours
@@ -356,10 +357,9 @@ class PeakSweepWorker(
 
         // What:     `private const val FLUSH_BATCH: Int = 16` declares a private
         //           compile-time `Int` constant (32-bit; siblings `Long`/`Short`).
-        // Why:      Fresh measurements between disk flushes: small enough to bound the
-        //           at-most-this-many measurements an abrupt stop can lose (re-measured
-        //           next pass, idempotently), large enough to keep writes infrequent
-        //           (each flush rewrites the whole `peaks.json`).
+        // Why:      Fresh measurements between `onFlush` callbacks: the native decision
+        //           cache commits each write itself, so this only paces the callback and
+        //           an abrupt stop re-measures at most the tracks being decoded.
         //
         // In TS you'd write (pseudocode):
         // ```ts

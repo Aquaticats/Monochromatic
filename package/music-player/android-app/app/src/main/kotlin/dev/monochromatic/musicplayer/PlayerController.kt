@@ -896,8 +896,9 @@ class PlayerController(private val engine: AudioEngine) {
         restoreSelectedTrack(built, session, feedSearch)
         // What:     `return FinishLoadResult.RestoredSavedSession` returns the no-tap tag (a named
         //           enum constant).
-        // Why:      Tell the service this path ran so it does NOT save immediately (the engine has
-        //           not applied the async seek yet, so saving now would write position 0).
+        // Why:      Tell the service this path ran so it does NOT save immediately; the saved
+        //           position was just restored, and a pending seek is held in the pending load and
+        //           read back by `positionSec`, so the next ordinary save records that position.
         //
         // In TS you'd write (pseudocode):
         // ```ts

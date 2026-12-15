@@ -1,11 +1,11 @@
-# Copilot review workaround — remote stub-branch flow
+# Copilot review workaround: remote stub-branch flow
 
 This document describes a simple,
 low-friction workflow to get AI review (for example,
 GitHub Copilot’s PR review or a Copilot CLI run) over commits without changing how developers push or merge.
 Use this when you want manual control over when changes are sent for automated review.
 
-Summary
+## Summary
 
 - Create a remote-only branch called `stub-copilot-review`.
 - Continue pushing to `main` as usual.
@@ -14,7 +14,7 @@ Summary
    the PR updates automatically.
    Merge (with bypass) the PR when done.
 
-Why this works
+## Why this works
 
 - Pull requests are the natural integration point for Copilot’s automatic reviews and other CI/Checks.
 - A PR from your active branch (head) into a dedicated “stub” base branch gives a visible,
@@ -23,30 +23,35 @@ Why this works
    avoiding changes to branch protection or developer habits
    while still enabling automated or manual review tools on the PR.
 
-Benefits
+## Benefits
 
 - No change to developer push/merge workflow.
 - Controlled,
    on-demand AI review windows.
 - Easy to batch commits for a single AI review session.
 
-Limitations
+## Limitations
 
 - Manual step to open a PR.
 - Not a substitute for enforced branch protection or mandatory automated reviews.
 - Requires repository-level configuration (optional) to get the best automated review UX.
 
-Examples
+## Examples
 
 - Create stub branch from `main`:
-  - git push origin main:
-    stub-copilot-review
-- Create PR with `gh`:
-  - gh pr create --base stub-copilot-review --head main --title "AI review:
-     weekly batch" --body "Run Copilot review for latest commits"
 
-Appendix:
-Common troubleshooting
+  ```sh
+  git push origin main:stub-copilot-review
+  ```
+
+- Create PR with `gh`:
+
+  ```sh
+  gh pr create --base stub-copilot-review --head main \
+    --title "AI review: weekly batch" --body "Run Copilot review for latest commits"
+  ```
+
+## Appendix: common troubleshooting
 
 - PR not updating:
    ensure the PR’s head is `main` and not a fork;

@@ -106,7 +106,7 @@ jobs:
         install-dependencies: 'false'
     - name: Install the JDK
       # chromapm.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/chromapm-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
+      # (doc/decision/chromapm-adoption.md): `tools.java` pins the Temurin JDK release and records
       # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
       # the setup-java action, which would need an allow-list entry.
       shell: bash
