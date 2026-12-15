@@ -8,10 +8,8 @@ Cosign key pair for signing OCI container images built by vm-builder.
    public key (committed,
    used for verification)
 - `cosign.key`:
-   private key (gitignored,
+   private key (ignored by the root `.gitignore` rule `cosign.key`,
    empty passphrase)
-- `.gitignore`:
-   prevents private key from being committed
 
 ## Regenerating the key pair
 
