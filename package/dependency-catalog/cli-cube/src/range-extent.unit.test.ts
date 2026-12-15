@@ -148,7 +148,7 @@ function checkSyncDomFromState(): void {
   }
   controls.set('#name-labels', new ControlElement(),);
   for (const [key, value,] of Object.entries(state.toggles,)) {
-    controls.set(`input[name="toggle-${key}"][value="${String(value,)}"]`, new ControlElement(),);
+    controls.set(`input[name="toggle-${key}"][value="${value}"]`, new ControlElement(),);
   }
   /** Original descriptors let the test restore both absent and present globals. */
   const original = new Map(['document', 'HTMLInputElement', 'HTMLSelectElement',].map(
