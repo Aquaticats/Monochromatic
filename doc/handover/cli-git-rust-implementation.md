@@ -1,10 +1,12 @@
 # Git wrapper and shadows
 
-## Current workstation at 2026-12-14T23:00:48+00:00
+## Current workstation at 2026-12-15T05:10:44+00:00
 
 The checkout is on ZFS.
 The signed native package manager is live in the main checkout and all 28 linked worktrees.
 Keep the original checkout and its separate snapshot for rollback.
+Codex verified seven automatic worktree removals and the return of the mount history to its original contents.
+The [next release changes](#what-is-installed-and-what-is-waiting-for-release) are on `main`.
 The [earlier work log](../audit/cli-git-work-log-2026-11-27.md) preserves the previous rounds and their open questions.
 
 ### Local resources and overflow
@@ -38,14 +40,40 @@ The public operations include `add`,
 `cache delete` and `prune`.
 Only an adjacent launch record selects a tool to start.
 
-The signed `chromapm` `0.3.0-alpha.3` starts in all 29 checkouts and in the account.
-The main lock in `c372d12a2f` changes only the manager,
-Cargo and search releases.
-The other 65 entries and the account lock stayed unchanged.
-Each checkout reports all 68 tools in sync with its own lock.
-The account reports 59.
-The daily timer runs `chromapm:update:daily` on its original schedule.
+The installed versions and the pins in an older checkout answer different questions.
+The shared binaries ran in all 29 checkouts.
+Codex checked their versions and compared each plan,
+lock and launcher with the rollout inventory.
+All 203 hashes matched.
+Each checkout reported 68 tools in sync with its own lock.
+The account reported 59.
+
+At the rollout the main lock selected the following releases.
+
+- [Git wrapper][git-live] `0.6.1-alpha.104`.
+  Older checkouts pin `0.6.1-alpha.103`.
+- [Chromapm][manager-live] `0.3.0-alpha.4`.
+  Older checkouts pin `0.3.0-alpha.2`.
+- [Cargo shadow][cargo-live] `0.1.5-alpha.53`.
+  Older checkouts pin `0.1.5-alpha.51`.
+- [pnpm shadow][pnpm-live] `0.1.3-alpha.11` in all 29 checkouts.
+- [Search shadow][search-live] `0.2.3-alpha.14`.
+  Older checkouts pin `0.2.3-alpha.13`.
+
+The generated project lock in `6cec9e6eec` advanced Git,
+chromapm and Cargo.
+The other 65 entries stayed put.
+Only Git advanced in the account lock.
+The existing timer calls `chromapm:update:daily`.
+Its scheduled run started at 05:05 UTC on December 15.
+The two locks still matched the rollout at 05:10 UTC.
 Use the [workstation record][deployed-git] and its private evidence before undoing any change.
+
+[git-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-git-policy-cli-v0.6.1-alpha.104
+[manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.4
+[cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.53
+[pnpm-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-pnpm-shadow-v0.1.3-alpha.11
+[search-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.14
 
 Ten peers first fast-forwarded to `fc8cb2282c`.
 Their archive checks now follow the renamed `chromapm-build-binary` job.
@@ -63,10 +91,7 @@ All existing `AGENTS.md` files carry `LXO`,
 `LCR` and `RQB`.
 The one partial checkout with `AGENTS.md` already deleted still has that deletion.
 Keep the 28 linked worktrees on their own pins.
-Codex verified 232 launcher binaries across all 29 checkouts after the frozen installs.
-All 116 version probes returned the expected versions.
-Each older checkout warns about the newer manager,
-Cargo and search releases.
+The older checkouts can warn about a shared executable that is newer than their own pin.
 Some older locks also predate the lint update in `41687cf9dd`.
 Keep the prior locks and their managed copies available for rollback.
 
@@ -104,13 +129,12 @@ Three partial checkouts lack the test sources.
 The new project and account cleanup path units are enabled.
 Both services consumed the first install marker and exited successfully.
 The [Cargo cleanup record][cargo-mount-history] explains the retired clone paths.
-The last clone removal left the same 29 registrations and no unresolved requests or staging claims.
-The Cargo service is running and its last dry run read all pins and kept all eight nightlies.
-Check for [two independent holds][cargo-holds] after a later removal.
+The latest removal left no unresolved requests or staging claims.
+Check the [two independent holds][cargo-holds] when a pin stays unreadable after a mount record retires.
 The Git container tests now leave their logs and disposable folders under the same package directory.
 The private inventory and undo instructions are under
 `~/.local/state/monochromatic-dev/shadow-migration-20261214T1244Z/`.
-The private `before-verified-shadow-releases/` directory holds the old launchers,
+The earlier `before-verified-shadow-releases/` directory holds the old launchers,
 the prior binaries and the saved account copy of llama.cpp ROCm `b1405`.
 Scheduled pruning kept `b1407` and retired `b1405`.
 
@@ -151,84 +175,75 @@ An unreadable declaration keeps the affected installation.
 
 [distro-selection]: ../decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500
 
-### Wrapper checks on the merged sources
+### What is installed and what is waiting for release
 
-Codex fixed the [sidecar dependency comparison][sidecar-check] in `d98335d21b`
-and the Rustup test's source path in `80fb134e25`.
-The placement readers and mover agreed on all 4,611 Rust files after `8a1d4c3183`.
-The 11 migration steps and their markers produced the same 30,250 bytes before and after the TypeScript refactor.
-The [fixture directory correction][helper-setup] remains in place.
+Codex verified all ten new GitHub release archives against their tags,
+digests and signed build attestations.
+All ten release jobs ran the binaries on native GitHub runners.
+All four musl builds passed static link checks.
+Codex also ran the five x86-64 binaries locally and checked ARM64 executable format and provenance.
+The frozen project and account installs used prebuilt binaries.
+The signed manager checked a cached archive before using the network.
+The offline rehearsal installed all three tools,
+left a second install unchanged and refused a corrupted archive.
 
-Codex ran the local container suite on `b6271d9ccb`.
-All 14,019 selected tests and Clippy passed.
-Nextest reported five slow tests and 65 skips.
-The build reused 14 image layers.
-Both worktree notice tests passed,
-including the merge with a missing creation marker.
-The TypeScript suite on `4e064ef8a6` reported 392 passing suites in 168 files.
-Type checking and Oxlint passed.
-The two runs used the same Git package tree.
-Neither the temporary test folder nor any container from the run remained active.
+Keep the following merged changes together for the next milestone under [the release timing rule](../../AGENTS.md#when-to-release).
 
+- Git `2c5b11865d` corrects the wrapper's dependency layout.
+  The [sidecar checks][sidecar-check] and the [fixture directory rule][helper-setup] still apply.
+  The doctor changes in `933a04f113` distinguish a managed snapshot from ordinary file cloning,
+  keep each missing folder's finding and give the recovery instructions once.
+  When the kernel refuses many namespace links the report groups the IDs and gives the actual count and omissions.
+  The final live test kept all 69 ZFS outcomes and listed 1,024 of 1,031 unreadable links.
+  It named seven omissions.
+  The holder line used 9,156 bytes for evidence that took 53,334 bytes in the old format.
+- Chromapm `dc5606f6af` requests gzip on [GitHub release lists][release-network].
+  The same page used 69,502 bytes compressed and 993,690 bytes uncompressed.
+  Both the received and decompressed data have a 32 MiB limit.
+  An interrupted read of a successful response can retry once within the existing deadline.
+  With `8f95856a62` a named update or install stops repeating a failed release list request
+  when the failure already prevents the command from writing the lock.
+  A fresh command can try again.
+- Cargo `73843f65ca` adds a dry-run preview of a verified retirement.
+  The installed alpha.53 already retires a proven mount and shows [grouped pin diagnostics][pin-report].
+  Use the [mount history procedure][cargo-mount-history] to distinguish those versions.
+- All three shadows in `cf6b3006ce` reuse the resolved executable when checking launcher records.
+  Installed pnpm alpha.11 can still advise removing its own chromapm launcher if the real `pnpm` is absent.
+  Keep the active launcher first and put the real `pnpm` behind it on `PATH`.
+  The candidate says to keep a launcher only when it leads to the running program.
+  A separate copy with the same version stays distinct.
+
+### Current checks
+
+On the merged Git tree `933a04f113`,
+the [combined local check][batch-control] passed 14,029 native tests and Clippy.
+Nextest skipped 65 tests.
+The TypeScript run passed 392 suites in 168 files,
+type checking and Oxlint.
+The four latest package runs passed 1,526 chromapm tests,
+1,645 Cargo tests,
+224 pnpm tests and 354 search tests.
+They skipped 8,
+30,
+1 and 1 respectively.
+Cargo,
+pnpm and search share byte-for-byte identical code for the shadow identity check.
+Change them together.
+
+Codex integrated the changes and checked the local builds,
+guest,
+workstation and GitHub results.
+Pi supplied narrowly scoped drafts.
+Sonnet reviewed the three releases separately.
+The owner approved the [removal rules][retirement-decision].
+This report cites no owner review of the implementation.
+
+[batch-control]: ../../package/git-policy/cli/mise.toml
 [sidecar-check]: ../troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md
 [helper-setup]: ../troubleshooting/git-wrapper-helpers-on-the-wrong-test-filesystem.md
-
-### Release and verification checkpoint
-
-Codex checked the [manager][manager-live],
-[Cargo][cargo-live] and [search][search-live] release archives against their signed source attestations,
-tags and SHA-256 digests.
-All 12 passed.
-The GNU and musl binaries for x86-64 also ran locally.
-The ARM64 checks here covered file format and provenance.
-The installed Git and pnpm releases are unchanged.
-
-The latest full suites for the manager and the three shadows passed 3,732 selected tests with 40 skipped.
-The manager passed 1,515,
-Cargo 1,642,
-search 352 and pnpm 223.
-Release Clippy and formatting passed.
-Each Pi writer had one assignment covering a test or a note on mount evidence.
-Sonnet reviewed each release separately.
-Codex integrated the changes,
-ran the tests and verified the installs.
-This report cites no owner review of these revisions.
-
-Keep `988f152dac` for the next planned manager release under `RQB`.
-It checks a cached download against the locked digest before contacting the network.
-A production build from the merged source installed all three releases in a container with networking disabled.
-The binaries matched the signed copies on this workstation.
-A second frozen install left them unchanged.
-With one byte changed in the cached search archive and the length unchanged,
-the manager installed the two valid packages and left search inactive.
-The frozen install exited 1 and kept the previous archive.
-The installed `0.3.0-alpha.3` predates this fix.
-
-The next planned Cargo release should include [grouped pin diagnostics][pin-report].
-The installed `0.1.5-alpha.52` can hide a second blocker behind the first.
-The new report prints up to eight folder and cause pairs beside the existing detailed error.
-Codex verified that both binaries kept the same eight nightlies in the private comparison.
-The full Cargo suite passed 1,642 tests including all 27 cleanup integration tests.
-The default exclusions skipped 30.
-Pi supplied the nine-folder test draft.
-Codex adapted it,
-checked all nine causes and ran the suites.
-No mount history expires automatically.
-
-[pin-report]:
-  ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#reading-both-holds-in-one-pass
-
-[manager-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-chromapm-v0.3.0-alpha.3
-[cargo-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-cargo-shadow-v0.1.5-alpha.52
-[search-live]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-search-shadow-v0.2.3-alpha.14
-
-The Cargo shadow now batches absent lock lookups,
-checks file identity before accepting a stamp
-and respects the offline and frozen switches.
-It hashes the workspace contents before reusing a pass on ZFS.
-A recent directory sweep opened one of 201 fixture directories.
-Keep launch records tied to each worktree’s own lock.
-Use the matching Git event handler for the installed Git release.
+[release-network]: ../troubleshooting/opensnitch-1-8-auto-reject-blocks-toolchain-updates.md#chromapm-release-checks-at-2026-12-15t0323320000
+[pin-report]: ../troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#reading-both-holds-in-one-pass
+[retirement-decision]: ../decision/managed-zfs-removal-after-merge-and-cargo-mount-retirement.md
 
 [zed-operator]: ../decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md
 [snapshot-read]: ../troubleshooting/apparmor-git-cannot-read-the-commit-in-an-hourly-checkout-snapshot.md
@@ -256,65 +271,64 @@ The Git service answered.
 The [guest switch and rollback][kept-tree] remain the recovery reference.
 For rollback [withdraw the verified drop-in first][cancel-stop] while the mount is active.
 
-### Installed Git release and parallel worktree checks
+### Installed Git release and automatic cleanup
 
-After a merge,
-a managed ZFS clone can remain because the ordinary creation marker is absent.
-Read the [automatic removal conditions][automatic-removal] before using the command in the notice.
-Keep both the registration check and the ignored-file check.
-The installed Git `0.6.1-alpha.103` can say that nothing recorded the add.
-The source at `b6b52fa8cc` identifies the registration check that failed.
-Keep it for the next planned Git release.
+The [published client and handler][deployed-git] are at `0.6.1-alpha.104`.
+The clients in both scopes,
+the main checkout's commit service and the root handler match the signed x86-64 GNU build.
+The executable is 35,400,456 bytes.
+The preceding root handler is beside it at `.provider-before-0.6.1-alpha.104`.
+All 15 packaged ZED scripts were checked and ZED kept its process and enforcing profile.
+The release inventory and reversal files are in `reviewed-milestone-20261215/` under the private record above.
+The `verification/` subdirectory holds the reports for this batch.
 
-Codex reproduced that message on two real ZFS clones.
-The correction passed 69 threaded library tests on Btrfs and 312 source checks.
-The 14 executable tests passed,
-including the real merge in `319740d88b`.
-The command kept the linked worktree and the merged edit arrived in the main checkout.
-Codex verified both temporary clones were removed separately without force.
-All 29 original registrations and all 69 prior Cargo mount records remained in place.
-The latest dry run read all pins and kept eight nightlies.
-This report cites no owner review of these revisions.
+After a merge the [automatic removal checks][automatic-removal] apply only to newly proven clones.
+Require a matching creation record,
+the exact managed lock,
+the live dataset and all ordinary checks,
+including ignored files and running processes.
+An eligible removal can destroy the clone and its own snapshots.
+An ignored directory goes with the worktree,
+including a repository nested inside that directory.
+Keep older or ambiguous clones for manual handling.
 
-[automatic-removal]:
-  ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
-
-The [published client and handler][deployed-git] are at `0.6.1-alpha.103`.
-The client in both scopes,
-the main commit service and the root handler match the signed x86-64 GNU archive.
-The previous root handler is beside it at `.provider-before-0.6.1-alpha.103`.
-Its digest and the reversal instructions are in the private migration record above.
-Keep the original ZFS cutover record separately.
+The installed service removed seven new eligible worktrees after merges.
+All seven branch tips survived on GitHub.
+The original 29 registrations remain.
+Three of the seven clones had snapshots of their own.
+Each Git completion receipt matched the exact live mount observation.
+After the last scheduled retirement the mount history matched all 67 original rows and both comments byte for byte.
+The following dry run read all pins across the 29 checkouts and kept all eight installed nightlies.
+For pin checks Cargo uses the history it read at the start of the pass.
+Check the following pass before treating a blocked pin as unresolved.
+Missing or stale evidence,
+a reused path or an offline filesystem must keep protection.
 
 Use [background status](../../package/git-policy/cli/README.md#checking-status-in-the-background) for callers that poll.
 Keep optional locks enabled in interactive shells.
-See the [published measurements][startup-cost] for the status results and the unchanged compiler profile.
+The [startup measurements][startup-cost] and [earlier ZFS add trials][zfs-add-cost] predate this installed build.
 
-The installed release passed an add and removal of a managed ZFS clone.
-The relink and prewarm finished before the wrapper cleared the trash.
-The [earlier measurements][zfs-add-cost] use a different load.
-The parent had no children after the trial.
-No request or staging claim was outstanding.
-
-[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha103-and-the-native-package-manager
+[automatic-removal]:
+  ../../package/git-policy/cli/README.md#what-a-worktree-snapshot-holds-and-when-the-wrapper-removes-one
+[deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha104-and-cargo-mount-retirement-at-2026-12-15t0208100000
 [startup-cost]: ../../package/git-policy/cli/doc/what-the-git-wrapper-and-launcher-spend-on-a-background-command-2026-12-14.md#the-zfs-release-at-2026-12-14t0214260000
 [zfs-add-cost]: ../../package/git-policy/cli/doc/where-a-zfs-worktree-add-spends-its-time-2026-12-14.md#the-installed-release-at-2026-12-14t0217410000
 
 ### Remaining build checks
 
-The [push check for the lock update][merge-ci] failed only the full-tree Markdown check.
-It found 17,855 semantic line break errors in 1,283 files.
-All were outside the four CLI packages.
-The [scan of the example path correction][example-check] reported the same count.
-A source check of 1,105 Rust and Markdown files across those four packages
-and 12 changed wrapper or handover files found no errors.
-It excluded manifests to keep the Dylint driver build separate.
+The [GitHub run on the merged doctor changes][merge-ci] passed the quick and heavy Linux jobs.
+The aggregate failed the full-tree lint step.
+Codex counted 17,748 Markdown line break errors in 1,265 files.
+The list and counts match the [earlier release-list run][example-check] exactly.
+None was in the five CLI packages.
+The log contained no Rust errors.
+Keep unrelated Markdown repairs separate.
 
-[merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49394249446
-[example-check]: https://github.com/Aquaticats/Monochromatic/actions/runs/49412762406
+[merge-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/49465885748
+[example-check]: https://github.com/Aquaticats/Monochromatic/actions/runs/49458929214
 
 The [Dylint build failure][dylint-blocker] still prevents the separate closure check on the pinned nightly.
-At 22:37 UTC on December 14 crates.io still listed `dylint_linting` 6.6.0 as its latest release.
+At 04:51 UTC on December 15 crates.io still listed `dylint_linting` 6.6.0 as its latest release.
 The ordinary invocation also reproduced the [missing toolchain environment][dylint-driver] in the driver build.
 The separate library build reached the rejected macro.
 Keep the exemption narrow and check the upstream release before retrying.
@@ -331,8 +345,10 @@ Keep the exemption narrow and check the upstream release before retrying.
   probe,
   gate and ZED.
   A mounted checkout hides the immutable directory underneath.
-  A missing slot after a successful removal can have a valid root record.
-  Keep the record and use a fresh name for the next clone.
+  The installed doctor lists 26 missing recorded folders after the seventh merge.
+  A completed removal can leave a valid root record.
+  Keep the records and use fresh names.
+  The updated doctor shortens repeated instructions without treating an absent folder as proof of destruction.
 - The `0.6.1-alpha.98` client refused two clean Git LFS images during removal.
   The change in `ae3f65f693` passed on the second clone with the very same index and mount.
   It keeps the refusal when the original index cannot separate the timestamps or a field differs.
@@ -369,7 +385,6 @@ Keep the exemption narrow and check the upstream release before retrying.
   No timer wakes an idle machine for this.
 - [Sanoid](../runbook/zfs-sanoid-coverage-and-the-space-guard.md#workstation-coverage-on-2026-12-13)
   covered both new datasets.
-  Five snapshots of the checkout remained after the alpha.101 trial.
   The [Kopia policy][checkout-policy] still excludes this checkout.
   The [permanent snapshot reads][snapshot-read] concern the older home snapshots.
   No off-machine backup of current changes is confirmed.
@@ -382,10 +397,8 @@ Keep the exemption narrow and check the upstream release before retrying.
 
 ### Check the installed shadows
 
-- The main `chromapm.lock.json` pins `chromapm` `0.3.0-alpha.3`,
-  Cargo `0.1.5-alpha.52`,
-  pnpm `0.1.3-alpha.11` and search `0.2.3-alpha.14`.
-  The [archive checks][shadow-archives] cover both Linux architectures and both C libraries.
+- The [static archive decision][shadow-archives] covers both Linux architectures for chromapm and the three shadows.
+  The Git wrapper still publishes GNU builds.
 - Cargo includes the [grouped base reads][grouped-reader],
   [compiler cache check][compiler-cache] and
   [packed commit check](../troubleshooting/cargo-shadow-packed-delta-commit.md).
@@ -394,14 +407,10 @@ Keep the exemption narrow and check the upstream release before retrying.
   The test used a stand-in for Cargo and measured no compilation.
   Keep the configured compiler and the [failed-check diagnostic][frozen-error].
   The [performance decision][judgment] allows an unused private directory after a killed install.
-- An older search writer follows an upgrade of its own managed executable.
-  A vanished binary fails before any link changes.
-  The new pnpm refusal test covers both launch paths on Linux.
-- No release is running.
-  Keep planned changes together under [the release timing rule](../../AGENTS.md#when-to-release).
-  The manager,
-  Cargo and search registry jobs each explained the alpha policy and skipped all seven publication steps.
-  Check the pnpm registry job at its next release.
+- The search shadow bounds each redirected stream at 8 MiB and keeps a terminal attached.
+  Preserve the direct terminal when only one stream is redirected.
+- The three new alpha releases skipped registry publication.
+  Verify that the next pnpm release uses the same rule.
 - The [OVH worker][compute] was retired.
   The provider reported no pools or nodes.
   [OpenSnitch denied kubectl at a new path][kubectl-allow].
@@ -505,7 +514,9 @@ and each stays in force until the owner changes it.
   Ask before other releases.
 - This session covers the wrapper,
   the Pi driver,
-  `chromapm` and Cargo.
+  `chromapm`,
+  Cargo,
+  pnpm and search.
 
 - Every run is kept moving:
   when one ends,

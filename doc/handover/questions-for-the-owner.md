@@ -221,16 +221,10 @@ the hold lifts on its exit 0 or the owner's word,
 and the owner is told that turn."
 
 
-## Wait until the wrapper's split is finished: three questions the rounds of the night of 2026-12-07 made ready (recorded 2026-12-07T22:52:37-05:00)
+## Remaining Git cost question from 2026-12-07
 
-None of them is on the split's path,
-and no round waits for any of them.
+This question can wait for the owner's review of the split.
 
-- Whether the four shadow tools ship `musl` builds.
-  The December 7 choice still refuses an absent archive.
-  Codex built all four static binaries on both architectures and checked dispatch.
-  A release rehearsal and an installation using the generated lock still need a platform decision.
-  The release comparison is in the December 7 findings in `package/mpm-shadow/cli/doc/`.
 - Whether the cost rule's bound of three times real Git stands for a commit that corrects 20,000 files.
   The shape measured 2.9155,
   2.9507 and 2.8689 times real Git after the merge `1b06cb8a24`,
