@@ -6448,3 +6448,64 @@ batch-4 filing complete):
 - The review coverage is complete (translation-repair excluded by user instruction).
   The batch-4 filing is complete,
   and watchdog fb43cc40 is deleted.
+
+## Where the review's open issues stood, read at 2026-12-15T10:50:47-05:00
+
+Read by the Claude Code session the owner asked on 2026-12-15 to cut the backlog
+("Cut the backlog (Recommended)",
+chosen in that session's question tool).
+Unapproved and non-final.
+This report cites no owner review.
+
+An export of every open issue,
+taken on 2026-12-15,
+held 5,098 issues.
+Of those,
+3,964 were filed on 2026-10-31,
+2026-11-01 and 2026-11-02,
+by this review.
+A script checked each repository path those issues cite in backticks against `git ls-tree -r origin/main`:
+
+- for 3,615 every cited path stands;
+- for 144 some stand and some are gone;
+- for 144 none stands,
+  and 109 of those cite `package/file-enforcer/core`;
+- 61 cite no path.
+
+Of the 3,615,
+1,976 carry the label `documentation`,
+970 `bug` and 669 `enhancement`.
+
+Three Pi rounds on the project's writer each read twenty of the 3,615 against the tree of that day,
+drawn at random with one fixed seed:
+
+- [documentation](../audit/the-open-review-issues-of-2026-10-31-a-sample-of-twenty-labelled-documentation-read-against-the-tree-2026-12-15.md):
+  15 still hold and 5 no longer hold;
+- [bug](../audit/the-open-review-issues-of-2026-10-31-a-sample-of-twenty-labelled-bug-read-against-the-tree-2026-12-15.md):
+  all 20 still hold;
+- [enhancement](../audit/the-open-review-issues-of-2026-10-31-a-sample-of-twenty-labelled-enhancement-read-against-the-tree-2026-12-15.md):
+  19 still hold and 1 no longer holds.
+
+Of the sixty,
+one issue's own evidence records a real run meeting the state it describes.
+The other fifty-nine are a reader's observations.
+A round took between 36 and 62 turns for its twenty issues.
+The session checked three of the documentation round's verdicts against the tree and found each right,
+and scanned all three files for private shapes.
+It did not check the other verdicts one by one.
+
+Not done:
+
+- The 144 issues whose cited paths are all gone are not sorted.
+  Their round did not start,
+  because the Git wrapper's worktree add failed (issue 6969).
+- The 1,134 open issues this review did not file are not sorted.
+- No issue was closed,
+  commented on or relabelled.
+
+A pass over all 3,615 at the samples' rate is about 180 rounds of twenty.
+Whether to run it,
+and what becomes of the issues that still hold,
+is the owner's to choose:
+the owner's bar for this review was "Everything",
+and the project's later sizing rules (`SZ1` to `SZ3` in `AGENTS.md`) give a state no run has met one sentence and no round.
