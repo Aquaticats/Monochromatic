@@ -108,11 +108,12 @@ pub struct Pass {
 
 /// What
 /// A method on a struct groups the arithmetic with the values it needs.
-/// `i128` holds a signed 128-bit integer, wider than the `i64` that would
-/// wrap a large tuning value times a large error.
+/// `i128` holds a signed 128-bit integer, wider than the `i64` that would wrap
+/// a large tuning value times a large error.
 /// Why
-/// A ceiling in kilohertz times a gain times a temperature fits `i128` even
-/// when an operator passes a nonsensical gain, so the result stays a number.
+/// A ceiling in kilohertz times a gain times a temperature stays a number even
+/// when an operator passes a nonsensical gain, because every product saturates
+/// at `i128`'s ends instead of wrapping.
 ///
 /// TypeScript pseudocode
 /// ```ts
@@ -120,7 +121,8 @@ pub struct Pass {
 ///   nextCeiling(pass: Pass): number {
 ///     const change = this.errorGain * this.periodMs / 1000 * (pass.aim - pass.sample) / 1000
 ///       - this.rateGain * (pass.sample - (pass.previousSample ?? pass.sample)) / 1000;
-///     const base = change < 0 && pass.running !== undefined && pass.running < pass.previousCeiling
+///     const base = change < 0 && pass.running !== undefined
+///       && pass.running > pass.range.floor && pass.running < pass.previousCeiling
 ///       ? pass.running : pass.previousCeiling;
 ///     return Math.min(Math.max(base + change, pass.range.floor), pass.range.maximum);
 ///   }

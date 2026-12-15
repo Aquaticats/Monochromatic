@@ -282,7 +282,7 @@ impl Watcher {
         let aim = i32::from(degrees) * MILLIDEGREES - self.headroom;
         // What
         // The first pass of an episode starts from the released ceiling, which is
-        // the highest any policy reports.
+        // the highest hardware maximum any policy reports.
         // Why
         // `--margin` now says how far under the number to aim, so the law needs
         // only this pass and the previous one to settle there.
