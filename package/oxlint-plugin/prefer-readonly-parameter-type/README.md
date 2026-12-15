@@ -513,7 +513,7 @@ Self-application could pass only by restoring handwritten host authorities or by
 
 `package/config/oxlint/src/overrides.ts` disables only
 `prefer-readonly-parameter-type/prefer-readonly-parameter-types` for
-`package/oxlint-plugin/prefer-readonly-parameter-type/**`.
+`**/oxlint-plugin/prefer-readonly-parameter-type/**`.
 Every other configured Oxlint rule remains active there.
 The package's unit corpus and external consumer tests exercise all four rules directly.
 The dedicated fixture asserts one diagnostic owned by each rule,
