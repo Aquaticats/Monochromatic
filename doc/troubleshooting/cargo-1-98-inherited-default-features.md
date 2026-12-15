@@ -150,7 +150,7 @@ podman run --rm --memory=2g --cpus=2 --security-opt label=disable \
 
 ### Why this repository had cargo 1.98 at all
 
-The repository builds everything with the nightly `toolchain.lock.json` pins (owner,
+The repository builds everything with the nightly `chromapm.lock.json` pins (owner,
 2026-10-29).
 `package/terminal/app/Containerfile` installed floating `--default-toolchain stable` instead,
 and `package/ide/app/Containerfile` starts `FROM localhost/monochromatic/terminal`,
@@ -166,7 +166,7 @@ and music-player Linux Containerfiles,
 following `package/music-player/desktop-app/Containerfile.windows-gnu`.
 Tradeoff:
 the build context is the package directory,
-so each default is synced with `toolchain.lock.json` by hand
+so each default is synced with `chromapm.lock.json` by hand
 (the windows-gnu default had stayed at `nightly-2026-10-21` while the lock moved to `nightly-2026-10-29`);
 `--build-arg RUST_TOOLCHAIN=` overrides it.
 

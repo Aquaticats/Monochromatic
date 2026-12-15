@@ -6,6 +6,10 @@ Written on 2026-12-02 by the round for the gate's four PID-namespace controls,
 over machines that round's own gate and action calls made and destroyed,
 with `package/git-policy/cli` 0.6.1-alpha.59 and the toolchain `toolchain.lock.json` pins.
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 ## Symptom
 
 On a machine the gate's own call had just made from the catalogue's `Ubuntu 26.04`,

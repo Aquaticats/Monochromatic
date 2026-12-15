@@ -12,6 +12,15 @@ most of them on 2026-10-31 in `e7b5130459`.
 its files were deleted over several commits,
 most of them on 2026-10-31 in `e7b5130459`.
 
+Note 2026-12-15T18:54:01-05:00:
+the toolchain files and tasks were renamed on 2026-12-14 in `f6f0e0ef8b`:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain.plan.jsonc` is today `chromapm.plan.jsonc`,
+`toolchain:sync` did the work `chromapm:install` does today,
+`toolchain:status` did the work `chromapm:list` does today,
+and `toolchain:install` is today `chromapm:install`.
+Where this record reports a past moment it keeps the names of its time.
+
 ## Scope
 
 This file collects migration workarounds observed while toolchain management moved from Mise `[tools]`,
@@ -149,7 +158,7 @@ mise use -g cargo:monochromatic-lint@0.1.0
 ```
 
 Workaround:
-run `mise run toolchain:sync` first,
+run `mise run chromapm:install` first,
 which links every declared binary into `.cache/toolchain-bin`;
 that directory precedes the shim directories in the generated `_.path`.
 Alternatively drop the retired shim directory from `PATH`.
@@ -323,10 +332,10 @@ State now:
 `rg '^\[tools\]' --glob '**/mise*.toml'` finds no declaration in the repository,
 and neither tool comes from Mise:
 
-- `cmake` is `github:Kitware/CMake@latest` with the `archive` route in `toolchain.plan.jsonc`.
-- `pipx:slopo` is `pipx:slopo@latest` with the `mpm-uvx` route in `toolchain.plan.jsonc`.
+- `cmake` is `github:Kitware/CMake@latest` with the `archive` route in `chromapm.plan.jsonc`.
+- `pipx:slopo` is `pipx:slopo@latest` with the `mpm-uvx` route in `chromapm.plan.jsonc`.
 
-`mise run toolchain:install` installs both from `toolchain.lock.json` through `mpm-shadow`,
+`mise run chromapm:install` installs both from `chromapm.lock.json` through `mpm-shadow`,
 so no Mise lockfile,
 no dependency sidecar and no vfox plugin takes part.
 Both warnings therefore describe a configuration this repository no longer has;
@@ -409,7 +418,7 @@ The migration's verification gates
 (`doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Verification`) are:
 
-1.  `mise run toolchain:status` clean on a machine after a sync.
+1.  `mise run chromapm:list` clean on a machine after a sync.
 2.  A disposable home (`mktemp -d`,
     `HOME=` and `XDG_DATA_HOME=` overrides,
     container with 2 GiB and 2 CPUs) syncs the Linux x64 slice,
@@ -480,7 +489,7 @@ and `mise exec -- sh -c 'command -v file-enforcer'` printed nothing.
 Workaround used that day:
 run that binary by its full path (`file-enforcer check` worked and listed the drift).
 Root cause not investigated;
-`mise run toolchain:install` is the repository's repair route and was not tried.
+`mise run chromapm:install` is the repository's repair route and was not tried.
 
 ## Related records
 

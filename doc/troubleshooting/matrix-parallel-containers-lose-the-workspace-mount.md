@@ -2,6 +2,10 @@
 
 ## Symptom
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 On 2026-11-01,
 `mise run //package/env-local-json/core:test:container` (podman 5.8.9,
 Fedora host,

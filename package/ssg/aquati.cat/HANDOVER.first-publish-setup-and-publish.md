@@ -316,7 +316,7 @@ What to have in place before step 1:
   in a checkout of `Aquaticats/Monochromatic` at the commit you will publish.
 - `mise` installed,
   and the repository's toolchain installed once:
-  `mise run toolchain:install` from the repository root.
+  `mise run chromapm:install` from the repository root.
   Expected:
   it ends with no error and prints the tools it installed or found.
 - The programs the steps call,

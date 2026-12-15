@@ -6,7 +6,7 @@ a deprecated bad build) after the npm dist-tag rolls back
 >  `doc/decision/chromapm-adoption.md` (2026-10-26) moved tool provisioning off
 >  Mise `[tools]` and `mise.lock`,
 >  so this record is historical for the Mise-era toolchain it investigated.
->  Live provisioning runs `mise run toolchain:install` against `toolchain.lock.json`
+>  Live provisioning runs `mise run chromapm:install` against `chromapm.lock.json`
 >  (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 mise 2026.6.9,
@@ -189,8 +189,8 @@ Current pin source:
 the recipe below edits `mise.lock`,
 which the toolchain migration retires.
 A stale repository tool version now fixes at the typed tool plan in `package/file-enforcer/core/src/toolchain/`,
-which regenerates `toolchain.lock.json`;
-rerun `mise run toolchain:install` to converge
+which regenerates `chromapm.lock.json`;
+rerun `mise run chromapm:install` to converge
 (`doc/troubleshooting/previous-tool-manager-toolchain-migration.md`).
 
 `package/file-enforcer/core/src/toolchain` is not in the working tree;

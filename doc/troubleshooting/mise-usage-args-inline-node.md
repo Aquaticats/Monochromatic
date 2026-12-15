@@ -105,6 +105,10 @@ Do not attribute package-wide coverage to a selected-file check.
 
 ### Verification
 
+Note 2026-12-15T18:54:01-05:00:
+`mise run toolchain:install` is today `mise run chromapm:install` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
+
 The same failure occurred on 2026-11-17:
 `mise run toolchain:install -- --help` failed with the same Node diagnostic.
 Mise appended `--help` to the inline source after `runMpmShadow(['install'])`.

@@ -28,6 +28,10 @@
 > `package/cli/mvm` is now `package/mvm/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This page keeps the name of its time.
+
 ## Status
 
 Planning and user grilling are in progress.
