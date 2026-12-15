@@ -66,7 +66,10 @@ private const val THREE_SECONDS_MS: Long = 3_000L
 // ```ts
 // const FOUR_SECONDS_MS = 4000;
 // ```
-/** Expected default visible time in milliseconds, matching the study's Short duration. */
+/**
+ * Expected default visible time in milliseconds, matching the D83 feedback-overlay study's
+ * Short duration (`package/music-player/design/questions/feedback-overlay.template.html`).
+ */
 private const val FOUR_SECONDS_MS: Long = 4_000L
 
 // What:     `private const val TWO_MINUTE_TIMEOUT_MS: Long = 120_000L` is the longest visible time Android's
@@ -397,26 +400,34 @@ class FeedbackQueueTest {
     }
 
     // What:     `errorDefaultDurationIsFourSeconds` checks the default error duration.
-    // Why:      The accepted study used the Short duration, which is 4000 ms in the shipped material3 version.
+    // Why:      The D83 feedback-overlay study (`package/music-player/design/questions/feedback-overlay.template.html`)
+    //           used the Short duration, which is 4000 ms in the shipped material3 version.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("error default is 4000 ms", () => { ... });
     // ```
-    /** Confirms the default error visible time equals the study's Short duration. */
+    /**
+     * Confirms the default error visible time equals the D83 feedback-overlay study's Short duration
+     * (`package/music-player/design/questions/feedback-overlay.template.html`).
+     */
     @Test
     fun errorDefaultDurationIsFourSeconds() {
         assertEquals(FOUR_SECONDS_MS, FeedbackKind.ERROR.defaultDurationMs)
     }
 
     // What:     `undoDefaultDurationIsFourSeconds` checks the default Undo duration.
-    // Why:      The study showed the Undo message with the same Short duration as the error message.
+    // Why:      The D83 feedback-overlay study (`package/music-player/design/questions/feedback-overlay.template.html`)
+    //           showed the Undo message with the same Short duration as the error message.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // test("undo default is 4000 ms", () => { ... });
     // ```
-    /** Confirms the default Undo visible time equals the study's Short duration. */
+    /**
+     * Confirms the default Undo visible time equals the D83 feedback-overlay study's Short duration
+     * (`package/music-player/design/questions/feedback-overlay.template.html`).
+     */
     @Test
     fun undoDefaultDurationIsFourSeconds() {
         assertEquals(FOUR_SECONDS_MS, FeedbackKind.UNDO.defaultDurationMs)

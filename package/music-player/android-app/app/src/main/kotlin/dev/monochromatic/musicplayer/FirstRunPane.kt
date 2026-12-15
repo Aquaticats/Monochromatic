@@ -87,7 +87,8 @@ import androidx.compose.ui.unit.dp
 private val MIN_TARGET: Dp = 48.dp
 
 // What:     `private val EDGE_PADDING: Dp = 24.dp` names the outer inset of the scrolling column.
-// Why:      The study keeps 24dp to the top, bottom, and right edges.
+// Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
+//           keeps 24dp to the top, bottom, and right edges.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -97,7 +98,8 @@ private val MIN_TARGET: Dp = 48.dp
 private val EDGE_PADDING: Dp = 24.dp
 
 // What:     `private val SECTION_SPACING: Dp = 24.dp` names the gap between headline, body, actions, and analysis.
-// Why:      The study spaces every section by 24dp so the copy reads as separate groups.
+// Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
+//           spaces every section by 24dp so the copy reads as separate groups.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -107,7 +109,8 @@ private val EDGE_PADDING: Dp = 24.dp
 private val SECTION_SPACING: Dp = 24.dp
 
 // What:     `private val WIDE_LAYOUT_MIN_WIDTH: Dp = 600.dp` names the width at which the blank left half appears.
-// Why:      The study leaves the left half of the inner panel blank only on layouts at least this wide.
+// Why:      The first-run study (`package/music-player/design/questions/first-run-access.template.html`)
+//           leaves the left half of the inner panel blank only on layouts at least this wide.
 //
 // In TS you'd write (pseudocode):
 // ```ts
