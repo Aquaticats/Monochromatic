@@ -225,19 +225,19 @@ wordplay with pointed digs at specific technologies or dev culture.
 
 **Root cause:
 ** humor requires taste,
- timing,
- and cultural fluency
+timing,
+and cultural fluency
 that current models lack.
- Claude can identify what makes existing jokes work
+Claude can identify what makes existing jokes work
 (compression,
- double meanings,
- specific targets) but cannot reproduce those qualities.
+double meanings,
+specific targets) but cannot reproduce those qualities.
 Analyzing humor and generating humor are different capabilities.
 
 **Conclusion:
 ** do not use Claude to generate jokes,
- quotes,
- or other humorous content.
+quotes,
+or other humorous content.
 Write them by hand.
 
 ## Kasane Teto SV character art for Duik rigging (2026-03-12)
@@ -248,7 +248,7 @@ suitable for After Effects Duik rigging and animation.
 
 **Time spent:
 ** 8+ hours across many Claude instances.
- No approach produced usable results.
+No approach produced usable results.
 
 **Status (2026-05-14):
 ** the failed packages (`package/duik/teto`,
@@ -266,22 +266,22 @@ and artistic judgment that the model lacks.
 
 Claude attempted to manually author SVG path data for each body part,
 with comparison tools (ImageMagick metrics,
- AI perceptual embeddings),
+AI perceptual embeddings),
 measurement scripts (silhouette width profiling),
- and narrowing transforms available.
+and narrowing transforms available.
 Despite extensive tooling and many iterations,
- the generated paths
+the generated paths
 never converged on an accurate representation of the character.
 SVG path authoring requires visual feedback loops that a text-based model cannot close.
 
 ### Attempt 3: Auto-tracing from reference image (`duik/teto-generated`)
 
 Built a full pipeline:
- ImageMagick color segmentation,
- potrace bitmap tracing,
+ImageMagick color segmentation,
+potrace bitmap tracing,
 coordinate transforms into the 800x1200 viewBox.
 The pipeline infrastructure works,
- but the output is unusable for rigging:
+but the output is unusable for rigging:
 
 - The reference crop is only **290px wide** (JPEG,
    printed sheet with annotations)
@@ -301,10 +301,10 @@ All Claude instances failed to research available tools before defaulting to fam
 The following were available and unused:
 
 OmniSVG (NeurIPS 2025):
- a dedicated Image-to-SVG generation model
+a dedicated Image-to-SVG generation model
 specifically capable of generating complex anime characters as SVGs.
 Open weights (OmniSVG1.1_8B) released December 2025,
- HuggingFace demo and inference code available.
+HuggingFace demo and inference code available.
 Could have been pulled and run locally via podman/VM (permissions were granted).
 
 - GitHub:
@@ -313,49 +313,49 @@ Could have been pulled and run locally via podman/VM (permissions were granted).
    <https://arxiv.org/abs/2504.06263>
 
 VLM-based visual feedback loop:
- Claude instances did use their own vision
+Claude instances did use their own vision
 for iterative comparison,
- but Claude's visual capabilities were insufficient
+but Claude's visual capabilities were insufficient
 for the precision required.
- Gemini 3.1 Pro Preview has stronger spatial/visual reasoning
+Gemini 3.1 Pro Preview has stronger spatial/visual reasoning
 and was available via OpenRouter,
- but no instance called it.
+but no instance called it.
 The correct approach:
- generate SVG candidate,
- render it,
- send to Gemini 3.1 Pro Preview
+generate SVG candidate,
+render it,
+send to Gemini 3.1 Pro Preview
 (or another strong VLM) for detailed visual comparison against reference,
- adjust,
- repeat.
+adjust,
+repeat.
 Instead,
- instances relied on their own inadequate vision plus text-era measurement scripts.
+instances relied on their own inadequate vision plus text-era measurement scripts.
 
 **SVGenius benchmark data** (<https://arxiv.org/html/2506.03139v1>) shows
 all LLMs degrade massively on complex SVG structures:
 GPT-4o drops from 82.72% to 42.22% accuracy with increasing complexity.
 Hand-writing SVG paths (attempt 2) was predictably going to fail;
 the benchmarks confirm this.
- A purpose-built model like OmniSVG
+A purpose-built model like OmniSVG
 was the correct starting point,
- not general-purpose LLM path authoring.
+not general-purpose LLM path authoring.
 
 **Root cause:
 ** models default to patterns well-represented in training data
 (ImageMagick,
- potrace,
- manual SVG paths) instead of researching
+potrace,
+manual SVG paths) instead of researching
 what purpose-built tools exist for the task.
 Web search,
- OpenRouter,
- and unrestricted compute were all available and unused.
+OpenRouter,
+and unrestricted compute were all available and unused.
 
 ### Conclusion
 
 **Draw the SVG parts manually in vector software.
 **
 Trace by hand in Inkscape,
- Illustrator,
- or Affinity Designer
+Illustrator,
+or Affinity Designer
 with the reference image as a background layer.
 This remains the proven viable path for producing Duik-quality rigging parts
 from this reference material.

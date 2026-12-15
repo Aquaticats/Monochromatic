@@ -12,7 +12,7 @@ which proposes replacing the installed `npm:@narumitw/pi-goal` extension with a
 repository-owned Pi extension package at `package/pi-plugin/goal`.
 The replacement should preserve useful `/goal` persistence and explicit
 `goal_complete` behavior,
- but remove the upstream global stale-tool-call latch
+but remove the upstream global stale-tool-call latch
 that can deadlock an agent after an interruption.
 
 Files and resources involved:
@@ -43,12 +43,12 @@ conventions.
 `README.md`.
 
 Despite that preparation,
- the first three questions all failed.
+the first three questions all failed.
 
 ### User instructions for the session
 
 After the first question,
- the user set these constraints for the rest of the
+the user set these constraints for the rest of the
 grilling session:
 
 > Do not ask internal implementation questions.
@@ -68,24 +68,24 @@ What was asked:
 > module-level variables?
 
 The question was accompanied by a recommendation,
- but it ended with
+but it ended with
 "What do you think?"
- and offered no selectable options.
+and offered no selectable options.
 
 Why it failed:
 
 This is an internal implementation question,
- not a design question.
+not a design question.
 Whether state lives in a class instance,
- a closure,
- or module-level variables is
+a closure,
+or module-level variables is
 a code-structure decision,
- not a user-facing design choice.
+not a user-facing design choice.
 The user had explicitly asked for design questions with options.
 
 Correct behavior:
 Open with a design-level question about user-facing behavior,
- not about
+not about
 internal state layout.
 
 ### Question 2: command surface compatibility
@@ -108,11 +108,11 @@ Why it failed:
 
 Option C was nonsensical for `/goal`.
 `/goal` is a single active goal with start,
- edit,
- pause,
- resume,
- clear,
- and a
+edit,
+pause,
+resume,
+clear,
+and a
 `goal_complete` tool.
 It is intentionally not a multi-goal backlog or list manager.
 The user responded:
@@ -125,13 +125,13 @@ The user responded:
 
 Kimi then re-read the upstream `README.md` and confirmed the single-active-goal
 usage model,
- but the option should never have been offered.
+but the option should never have been offered.
 
 Correct behavior:
 Research the upstream README and source before offering design alternatives.
 Ground every option in the actual usage model.
 If no meaningful redesign axis exists,
- do not invent one.
+do not invent one.
 
 ### Question 3: pause semantics
 
@@ -166,7 +166,7 @@ The user corrected this:
 > enforced.
 
 A Pi extension controls its own continuation policy,
- not the Pi runtime's turn
+not the Pi runtime's turn
 lifecycle.
 The only meaningful design choice for pause is whether and how the extension
 stops enqueuing its own follow-up messages.
@@ -174,13 +174,13 @@ stops enqueuing its own follow-up messages.
 Correct behavior:
 Confirm what an extension can and cannot do before posing options.
 When the question is constrained by the Pi extension API,
- state that constraint
+state that constraint
 up front and ask the design question within it.
 
 ### Termination of the session
 
 After the third failure,
- the user ended the grilling session:
+the user ended the grilling session:
 
 > So far,
 >  three questions,
@@ -203,5 +203,5 @@ verifying that the model understands:
    no "What do you think").
 
 If any of those are unclear,
- research the upstream source and the Pi extension
+research the upstream source and the Pi extension
 lifecycle docs before asking the first question.

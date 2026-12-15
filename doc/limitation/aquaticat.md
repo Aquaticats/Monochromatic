@@ -43,7 +43,7 @@ weeks before the client's pack arrived.
 Every other mistake in this entry is a downstream shape of this one.
 
 Correct behavior:
- trust but sample.
+trust but sample.
 For any delegated fidelity claim,
 independently re-run at least one probe per page
 family,
@@ -70,7 +70,7 @@ and that survived
 until client evidence arrived.
 
 Correct behavior:
- for every delegated fidelity claim,
+for every delegated fidelity claim,
 audit the coverage before
 accepting the conclusion:
 pages,
@@ -92,7 +92,7 @@ The minimum-code priority traded away per-page comparison artifacts without nami
 them as a risk.
 
 Correct behavior:
- waive review of content as often as needed,
+waive review of content as often as needed,
 but never waive the
 existence of the comparison artifact;
 a page without one is not verifiable later.
@@ -109,7 +109,7 @@ class,
 and it was nobody's decision because it was never asked.
 
 Correct behavior:
- any approval of fluid behavior past a reference frame includes a
+any approval of fluid behavior past a reference frame includes a
 declared above-reference behavior and one capture at the widest window the audience
 actually uses.
 
@@ -126,7 +126,7 @@ including the
 client's 1920-pixel window and 393-point phone.
 
 Correct behavior:
- every match claim carries its width and page set in the same
+every match claim carries its width and page set in the same
 sentence,
 and at least one review round per release happens at the audience's real
 viewport,
@@ -144,7 +144,7 @@ which let roughly fifty visible instances
 accumulate before anyone grouped them into eight causes.
 
 Correct behavior:
- agree review widths,
+agree review widths,
 pack format,
 and bilingual captions with the
 client before the first review round,
@@ -167,7 +167,7 @@ which explains why it stayed unused
 on the audit night but not why the gap went unnoticed for weeks before that.
 
 Correct behavior:
- device coverage belongs in the coverage matrix;
+device coverage belongs in the coverage matrix;
 when a target device
 is reachable,
 a release is not verified until one round has run on it,

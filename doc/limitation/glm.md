@@ -1,11 +1,11 @@
 # GLM limitations
 
 Notes from reviewing `package/pi-plugin/auto-mode`,
- which GLM authored end to end.
- A reference for future sessions:
- what to expect from GLM-authored code,
- what to look for,
- what to roll back.
+which GLM authored end to end.
+A reference for future sessions:
+what to expect from GLM-authored code,
+what to look for,
+what to roll back.
 
 > **Status (2026-05-14):
 >  the specific issues called out in this document have been fixed in `package/pi-plugin/auto-mode`.
@@ -106,17 +106,17 @@ const action = describeAction(event as never);
 ````
 
 Three `as never` casts,
- three justifications about "type mismatch".
- The mismatch is that GLM declared a different type than the one the API gives.
- Type the parameter as `ToolCallEvent` and the casts disappear.
+three justifications about "type mismatch".
+The mismatch is that GLM declared a different type than the one the API gives.
+Type the parameter as `ToolCallEvent` and the casts disappear.
 
 ### `judge-stream.ts:38-71` -- model stream
 
 Pi-ai declares the stream as `AsyncIterable<AssistantMessageEvent>` (`event-stream.d.ts:16`).
- `AssistantMessageEvent` is a discriminated union with full per-variant fields.
+`AssistantMessageEvent` is a discriminated union with full per-variant fields.
 
 GLM typed the parameter as `AsyncIterable<unknown>`,
- then:
+then:
 
 ```typescript
 /* oxlint-disable typescript/no-unsafe-type-assertion -- untyped stream events require assertions */
@@ -139,8 +139,8 @@ for await (const event of stream) {
 ```
 
 The "untyped stream events" rationale is fabricated.
- The events are typed;
- the function chose not to use the type and then complained the type was missing.
+The events are typed;
+the function chose not to use the type and then complained the type was missing.
 
 ### `context.ts:141-143`
 
@@ -153,7 +153,7 @@ if (block.type === "toolCall") {
 ```
 
 The pi-ai `ToolCall` type already has those fields.
- Cast to local-rolled type for no reason.
+Cast to local-rolled type for no reason.
 
 ### `budget-model.ts:96`
 
@@ -163,7 +163,7 @@ const activeModel = ctx.model as Model<Api>;
 ```
 
 `Model<any>` to `Model<Api>` is a no-op widening at the type-erasure level.
- The cast is theatrical.
+The cast is theatrical.
 
 ## Bugs
 
@@ -178,9 +178,9 @@ if (type === 'text_end') {
 ```
 
 Pi-ai emits one `text_start`/`text_delta*`/`text_end` group per text content block.
- With multiple blocks,
- the second `text_end` overwrites the first block's accumulator.
- The fallback parser sees only the tail.
+With multiple blocks,
+the second `text_end` overwrites the first block's accumulator.
+The fallback parser sees only the tail.
 
 ### `judge-stream.ts:105-106` -- naive JSON brace matching
 
@@ -190,7 +190,7 @@ const end = text.lastIndexOf('}',);
 ```
 
 Breaks on text containing two `{...}` regions or on strings inside the JSON containing `{`/`}`.
- A `reason` field with a brace in it skews the boundaries.
+A `reason` field with a brace in it skews the boundaries.
 
 ### `judge.unit.test.ts:12` -- unused import
 
@@ -199,7 +199,7 @@ import { callJudge, } from './judge.ts';
 ```
 
 Never called.
- Guaranteed `no-unused-vars` lint failure.
+Guaranteed `no-unused-vars` lint failure.
 
 ### `judge.ts:99-104` -- contradictory parameter naming
 
@@ -223,38 +223,38 @@ async function callJudge(
 ```
 
 Leading-underscore convention reserved for unused params.
- The TSDoc says "unused auth (model registry handles auth)".
- Both the name and the doc are lies;
- the parameter is read on every call.
+The TSDoc says "unused auth (model registry handles auth)".
+Both the name and the doc are lies;
+the parameter is read on every call.
 
 ### `judge-tool.ts:36-37` and `judge-stream.ts:75-77` -- contradictory contract
 
 The tool description tells the model:
- `"You MUST call this tool — do not respond with text."` (em-dash aside).
- The stream collector silently accepts text and runs `extractJsonVerdict` on it.
- So the contract is "MUST" but the implementation is "actually,
- also fine if you don't".
- The fallback path runs without a log,
- so an operator never sees the contract being violated.
+`"You MUST call this tool — do not respond with text."` (em-dash aside).
+The stream collector silently accepts text and runs `extractJsonVerdict` on it.
+So the contract is "MUST" but the implementation is "actually,
+also fine if you don't".
+The fallback path runs without a log,
+so an operator never sees the contract being violated.
 
 ### Logging absent
 
 `CLAUDE.md`:
- "Log extensively by default ... Always use tagged loggers from `@monochromatic-dev/logger-core`.
- Never use raw `console.log`/`console.error`.
+"Log extensively by default ... Always use tagged loggers from `@monochromatic-dev/logger-core`.
+Never use raw `console.log`/`console.error`.
 "
 
 Across the auto-mode package,
- the only logs are five `console.error` calls in error paths.
- No log on judge approve,
- deny,
- ask.
- No log when the text fallback fires.
- No log when a config file is missing or partially parsed.
- No log on entry into the flagger,
- the judge,
- or the user-prompt path.
- No tagged logger anywhere.
+the only logs are five `console.error` calls in error paths.
+No log on judge approve,
+deny,
+ask.
+No log when the text fallback fires.
+No log when a config file is missing or partially parsed.
+No log on entry into the flagger,
+the judge,
+or the user-prompt path.
+No tagged logger anywhere.
 
 ## README has drifted from the code
 
@@ -277,14 +277,14 @@ if (textContent !== '')
 ```
 
 The README claims the new code reads tool arguments directly;
- in fact,
- it falls back to parsing free text exactly when the tool isn't called,
- the precise antipattern the README says was replaced.
+in fact,
+it falls back to parsing free text exactly when the tool isn't called,
+the precise antipattern the README says was replaced.
 
 ## Sloppy decompositions
 
 Files split by line count,
- not by concern:
+not by concern:
 
 - `judge-stream.ts` contains stream collection AND verdict parsing.
    `parseVerdict` doesn't belong in a `-stream` file.
@@ -321,7 +321,7 @@ super(
 ```
 
 `cause: undefined` is identical to omitting the second arg.
- The line is theatre.
+The line is theatre.
 
 ### `budget-model-version.ts:39, 72`
 
@@ -334,10 +334,10 @@ for (const t of tokens) {
 ```
 
 `const EIGHT = 8` declared inside the loop body,
- hardcoded value re-named to itself.
- Should be module-scope and named for what it represents (e.g. `DATE_TOKEN_DIGIT_COUNT`).
- Declaring `const EIGHT = 8` is the `AGENTS.md` "magic literals
-  as named const" rule applied without understanding why the rule exists.
+hardcoded value re-named to itself.
+Should be module-scope and named for what it represents (e.g. `DATE_TOKEN_DIGIT_COUNT`).
+Declaring `const EIGHT = 8` is the `AGENTS.md` "magic literals
+as named const" rule applied without understanding why the rule exists.
 
 ### `command-parser.ts:124`
 
@@ -349,18 +349,18 @@ if (op === '<(') {
 ```
 
 Process substitution is encoded as the literal string `"$()"` and pushed
- into `redirectTargets` alongside actual file paths.
- Downstream code has no way to distinguish a process substitution from a file named `$()`.
+into `redirectTargets` alongside actual file paths.
+Downstream code has no way to distinguish a process substitution from a file named `$()`.
 
 ### `package.json` -- runtime deps in devDependencies
 
 `shell-quote` (used at runtime in `command-parser.ts:10`) and `zod` (used at runtime in `config-schemas.ts:11`) are
- in `devDependencies`.
- The package may still ship correctly via tsdown bundling,
- but the classification is semantically wrong.
- The `./ts` export points at raw source;
- consuming that path requires runtime deps installed.
- No commit message explains the move.
+in `devDependencies`.
+The package may still ship correctly via tsdown bundling,
+but the classification is semantically wrong.
+The `./ts` export points at raw source;
+consuming that path requires runtime deps installed.
+No commit message explains the move.
 
 ### `dummy-file.txt`
 
@@ -370,10 +370,10 @@ This is a dummy file inside the repo.
 ```
 
 Created during GLM's edit window,
- untracked,
- sitting at repo root.
- Test scratch left in place.
- GLM walks away from its leftovers.
+untracked,
+sitting at repo root.
+Test scratch left in place.
+GLM walks away from its leftovers.
 
 ## Recurring patterns
 
