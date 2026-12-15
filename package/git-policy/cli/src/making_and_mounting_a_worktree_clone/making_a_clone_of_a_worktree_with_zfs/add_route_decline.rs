@@ -89,11 +89,11 @@ impl Decline {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// return { check: 'the slot identity', found };
+    /// return { check: 'the worktree folder', found };
     /// ```
     pub(crate) fn a_new_folder_the_handler_cannot_record(found: String) -> Decline {
         return Decline {
-            check: "the slot identity prevents a new clone:",
+            check: "the worktree folder cannot take a ZFS clone:",
             found,
         };
     }

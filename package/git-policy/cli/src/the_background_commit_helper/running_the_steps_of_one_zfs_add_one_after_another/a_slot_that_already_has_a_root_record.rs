@@ -1,5 +1,5 @@
 //! What:
-//!  The check a fresh add makes before writing an intent under a reused name.
+//!  The name and identity checks before a ZFS add can request a mount.
 //! Why:
 //!  Removing a managed worktree can remove the folder and leave its root-owned identity.
 //!  A new folder cannot claim that identity.
@@ -19,6 +19,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_plan_stop::refuse_while_a_plan_stands;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::DatasetReader;
+/// The handler's own parser checks both the component and the complete dataset name.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_check::slot_of;
+/// A name refusal explains the rejected character without suggesting a key change.
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_clone_refusals::CloneRefusal;
 use std::path::Path;
 
 /// What:
@@ -68,20 +72,52 @@ fn why_a_new_folder_cannot_be_recorded(
 }
 
 /// What:
-///  Decline before creating an intent when the root records rule out an attach.
+///  Check the name the mount handler will derive before making or resuming a clone.
 /// Why:
-///  A missing binding alone cannot justify going around a standing removal,
-///  an occupied folder or a clone.
-///  Refuse uncertain answers while the caller still holds the claim.
+///  OpenZFS accepts names the handler cannot mount. Only a fresh add at an
+///  unused destination can switch to ordinary Git. A binding still owns its slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reason = whyBlocked(slot); if (reason) { proveUnused(slot); return decline(reason); }
+/// const reason = checkMountName(dataset) ?? (bound ? undefined : checkNewFolder());
+/// if (reason && bound) throw keepRegistration(reason);
+/// if (reason) return fallbackOnlyIfVacant(reason);
 /// ```
-pub(super) fn decline_a_fresh_add_the_handler_cannot_attach(
+pub(super) fn check_the_slot_before_add(
     route: &RouteFacts,
     device: &dyn DatasetReader,
+    bound: bool,
 ) -> Result<Option<Decline>, StepRefusal> {
+    // Use the same parent and dataset that will be sent to the pool.
+    let dataset = route.clone_dataset();
+    // The sweep's full error includes advice about an existing dataset. Only its name rule applies here.
+    if let Err(refusal) = slot_of(&dataset, &route.container_dataset) {
+        // Keep unexpected layout failures out of the ordinary fallback.
+        let CloneRefusal::SlotName {
+            reason,
+            ..
+        } = refusal
+        else {
+            return Err(StepRefusal::refused(refusal.message()));
+        };
+        // Give the caller the actual name and the restriction that prevented the mount.
+        let message = format!(
+            "the ZFS mount handler cannot use `{}` because {reason}. Choose a fresh, shorter lowercase name such as `topic-2` for a ZFS clone",
+            route.slot
+        );
+        if bound {
+            // The earlier add may have created a locked registration and a clone that never mounted.
+            return Err(StepRefusal::refused(format!(
+                "{message}. This path already has a binding. Leave it in place and inspect `git worktree list` and `git monochromatic-git-policy-cli doctor` from the main checkout before recovery"
+            )));
+        }
+        // Preserve the ordinary path's plan, folder and dataset checks under the claim.
+        return the_fallback_for_an_unused_slot(route, device, message);
+    }
+    if bound {
+        // An existing managed add resumes through its own identity checks.
+        return Ok(None);
+    }
     let store = SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH));
     let Some(reason) =
         why_a_new_folder_cannot_be_recorded(route.source_root.as_path(), &route.slot, store)

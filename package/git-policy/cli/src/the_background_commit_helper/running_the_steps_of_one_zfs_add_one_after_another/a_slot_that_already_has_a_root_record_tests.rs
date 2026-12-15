@@ -17,7 +17,7 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::c
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 
 /// The add must ask for the exact dataset before letting ordinary Git use a name.
-use super::{decline_a_fresh_add_the_handler_cannot_attach, RouteFacts};
+use super::{check_the_slot_before_add, RouteFacts};
 /// The same pool interface the live add checks, with no device opened by the test.
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{DatasetReader, ListedChild, ReadFailure};
 /// A lookup returns the dataset's identity or a specific kernel error.
@@ -97,7 +97,7 @@ fn an_unmountable_name_needs_a_proven_vacant_slot_before_ordinary_git_can_use_it
         errno: libc::ENOENT,
     };
     // Borrow the test inputs so the checks can inspect them again.
-    let decline = decline_a_fresh_add_the_handler_cannot_attach(&route, &pool)
+    let decline = check_the_slot_before_add(&route, &pool, false)
         .expect("the name is available for ordinary Git")
         .expect("a name the mount handler refuses must never create a clone");
     // The reason must name the rejected component and explain the accepted spelling.

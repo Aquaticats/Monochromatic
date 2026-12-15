@@ -243,23 +243,26 @@ fn run_the_route(
     let mut claim = take_the_claim(home_path.as_path(), route.slot.as_str())?;
     let existing = match read_binding(home_path.as_path(), route.slot.as_str()) {
         Ok(found) => Some(found),
-        Err(RecordRefusalAtTheFile::Missing) => {
-            if let Some(decline) =
-                super::a_slot_that_already_has_a_root_record::decline_a_fresh_add_the_handler_cannot_attach(route, &preflight.device)?
-            {
-                claim.release().map_err(|error| return StepRefusal::refused(format!(
-                    "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
-                )))?;
-                return Ok(Answered::Declined(decline));
-            }
-            None
-        }
+        Err(RecordRefusalAtTheFile::Missing) => None,
         Err(refusal) => {
             return Err(StepRefusal::refused(
                 refusal.message(&home_path.join(format!("{}.binding", route.slot))),
             ));
         }
     };
+
+    // The slot claim covers the name check and all evidence for an ordinary fallback.
+    if let Some(decline) = super::a_slot_that_already_has_a_root_record::check_the_slot_before_add(
+        route,
+        &preflight.device,
+        existing.is_some(),
+    )? {
+        // Return to Git only after the claim is released.
+        claim.release().map_err(|error| return StepRefusal::refused(format!(
+            "the add could not release its claim on {} ({error:?}). Inspect the worktree before another add. No new clone was requested", route.slot
+        )))?;
+        return Ok(Answered::Declined(decline));
+    }
 
     // Both a new clone and a resume need the wrapper's lock. All ordinary
     // Git fallbacks have already returned with the user's options intact.
