@@ -56,8 +56,7 @@ pub struct OwnSource {
 ///  Resolve `.` and `..` components of a path without reading the file system.
 /// Why:
 ///  A module reached through `#[path = "../x.rs"]` keeps its `..` in the span's file name,
-/// and a prefix test on the raw
-///  components would count `inside/../outside` as inside.
+/// and a prefix test on the raw components would count `inside/../outside` as inside.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
