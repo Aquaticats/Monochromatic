@@ -79,6 +79,12 @@ Scratch scripts:
 `tab.cjs`,
 `signals.ts`.
 
+Note added 2026-12-15T18:25:01-05:00:
+the three hook-block counts under `Method` total 121 while the record states 122 records;
+the scratch scripts named under `Method` are no longer present,
+and no surviving record in the repository decides which count is wrong,
+so both figures stand as recorded.
+
 Stops by label at probability 0.60 or higher:
 1,454 `waits_on_background_work`,
 151 `work_closed`,

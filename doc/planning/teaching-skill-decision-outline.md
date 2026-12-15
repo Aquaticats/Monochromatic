@@ -243,3 +243,10 @@ If a branch cannot distinguish those cases,
 revise the sketch rather than adding an all-purpose prohibition.
 Confirm shared understanding before creating a real skill.
 The user's instruction to leave `AGENTS.md` unchanged remains in force.
+
+Note added 2026-12-15T18:25:01-05:00:
+the static replay ledger has no section for a working Promise reference with an unhandled learner error;
+its sections include `Complete reference with no independent learner task`,
+a working reference whose learner task is a cosmetic edit,
+which this gate list does not name.
+No record says whether the unhandled-learner-error case was dropped or meant that section.

@@ -21,6 +21,21 @@ The fuzz sidecar scripts `package/forbidden-strings/cli.fuzz/bin/smoke-container
 what changed on purpose,
 and what has not been run.
 
+Note added 2026-12-15T18:25:01-05:00:
+steps 1 to 6 landed on `main` on 2026-10-29 in these commits:
+`5f326f319c`,
+`91f4f08828`,
+`0185172b4c`,
+`0f69dc4851`,
+`7b7e4ea96e`,
+`77c51dff0b`,
+`6682fc5d82`,
+and `999752b420`.
+The decisions and execution record stand in commit `8d54a7ad6a`;
+no branch awaits landing.
+Step 7 remains not started,
+as recorded under `Migration plan`.
+
 ## Purpose
 
 Several Rust products run `cargo-mutants` campaigns through scripts that were written one product at a time.

@@ -75,6 +75,14 @@ each open for veto:
   the shared schema must stay an open object so `collectIgnoredKeys`
   keeps warning on ignored `web_fetch` knobs instead of the host rejecting them.
 
+Note added 2026-12-15T18:25:01-05:00:
+the `Q9` entry that follows repeats the `Q9` entry under `Settled decisions` word for word,
+and `Q11`,
+`Q12`,
+and `Q13` are interview-settled decisions,
+not unilateral picks open to veto.
+The bullets between the `Recorded without asking` heading and that `Q9` entry are the items recorded without asking.
+
 - Q9:
   README snippets cover generic stdio and open-codereview.ai only;
   live verification runs against OpenCodeReview (`ocr` on PATH),
@@ -97,6 +105,18 @@ each open for veto:
 Empty.
 The design tree is fully visited;
 implementation waits for the user's confirmation of the shared understanding.
+
+Note added 2026-12-15T18:25:01-05:00:
+the implementation followed in commits `0569363baa`,
+`5dd57d5489`,
+`9275005b86`,
+`d09c24fec1`,
+and `3ff702ed39` on 2026-10-04,
+recorded under `Implementation` and `Verification record` in this document;
+the packages `package/agent-harness-shared/truncate`,
+`package/search-fetch/core`,
+and `package/search-fetch/mcp` are in the tree.
+The frontier paragraph is the pre-implementation state.
 
 ## Evidence
 

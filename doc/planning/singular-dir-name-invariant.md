@@ -115,6 +115,14 @@ not one:
   auto-push is on,
    so every batch must be green.
 
+Note added 2026-12-15T18:25:01-05:00:
+the enforcement that landed is the one merged rule `SGD`
+(commit `0c43ba6fa5`,
+2026-07-15),
+with the planned `PNP` folded into it as recorded under `New AGENTS.md rule`;
+`AGENTS.md` holds `SGD` and no separate `PNP` rule,
+and the two-rule wording in the enforcement decision above and in batch 1 is the earlier plan.
+
 ## Rename inventory
 
 Counts are from the decision-time measurement;
@@ -248,6 +256,13 @@ established terms of art (`dotfiles`,
      `DEFAULT_ALLOWED_WORKTREE_DIRS` in the git guard,
      forbidden-strings config,
      `slopo.conf.yaml`.
+
+Note added 2026-12-15T18:25:01-05:00:
+batch 1's reference to two `AGENTS.md` rules is the earlier plan;
+one merged rule,
+`SGD`,
+landed in commit `0c43ba6fa5` on 2026-07-15,
+as recorded under `New AGENTS.md rule`.
 
 ## Per-batch procedure
 
