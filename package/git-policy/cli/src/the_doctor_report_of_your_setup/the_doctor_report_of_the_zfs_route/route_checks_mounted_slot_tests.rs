@@ -95,7 +95,7 @@ fn covered_slot() -> RouteFacts {
 /// Inspect the same report doctor prints,
 /// so the mount and binding must reach the identity check.
 fn slot_outcome(facts: &RouteFacts) -> CheckOutcome {
-    return route_checks(facts, false)
+    return route_checks(facts)
         .into_iter()
         .find(|report| return report.check == Check::SlotIdentity)
         .expect("the slot has its identity line")
@@ -154,7 +154,7 @@ fn doctor_explains_missing_recorded_folders_once_per_report_and_keeps_each_findi
         });
     }
     for _report in 0..2 {
-        let lines = route_checks(&facts, false);
+        let lines = route_checks(&facts);
         let mut slots = lines
             .iter()
             .filter(|line| return line.check == Check::SlotIdentity);

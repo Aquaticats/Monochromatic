@@ -6,20 +6,11 @@
 //!  directories,
 //!  so a folder this account cannot traverse silently starves every waiter,
 //!  one another account can write lets that account answer for root,
-//!  and a missing readiness folder sends a waiting caller nowhere.
-//!  The results folder is the one the design's writer makes itself when a
-//!  fresh boot has none,
-//!  so its absence on a ready boot no clone may ask through is explained
-//!  rather than faulted
-//!  (`SPEC.md`,
-//!  "The receipts"),
-//!  while an absence beside a request that asks,
-//!  or a path this account cannot read or that is not a folder,
-//!  stays the finding or the unknown it was.
+//!  and the first receipt creates its folder on demand.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const outcome = checkHandlerFolders(facts, readiness, requests); // pass | finding('owner'|'mode'|'folder') | unknown
+//! const outcome = checkHandlerFolders(facts); // pass | finding('owner'|'mode'|'folder') | unknown
 //! ```
 
 /// One check's answer,
@@ -49,7 +40,7 @@ use super::handler_checks_paths_and_modes::{
 ///  directories,
 ///  so the directories must be traversable by the account and writable by
 ///  root alone,
-///  and a missing one sends a waiting caller nowhere.
+///  and only the first receipt can create a missing results folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -117,85 +108,58 @@ fn folder_outcome(
 }
 
 /// What:
-///  Whether a receipt may already be awaited on this boot,
-///  so the results folder is one a waiting caller needs.
-/// Why:
-///  A route whose readiness check did not pass,
-///  and a route a clone may ask through,
-///  are the two states where the folder's absence leaves work unanswered,
-///  and one readiness answer feeds both that check's line and this one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const awaited = (readiness: CheckOutcome, noCloneMayAsk: boolean): boolean => readiness.kind !== 'pass' || !noCloneMayAsk;
-/// ```
-fn a_receipt_may_be_awaited(
-    readiness: &CheckOutcome,
-    no_clone_may_ask: bool,
-) -> bool {
-    let route_is_ready: bool = matches!(readiness, CheckOutcome::Pass { .. });
-    return !route_is_ready || !no_clone_may_ask;
-}
-
-/// What:
-///  Whether the results folder is there,
-///  and whether an absent one is the state a fresh boot has.
-/// Why:
-///  The design's writer makes this root-owned folder itself when a fresh boot
-///  has none,
-///  so its absence on a ready boot that no clone may ask through has no fault
-///  in it,
-///  while its absence beside a clone that may ask,
-///  a path of another kind and one this account cannot read stay as they were.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const outcome = resultsFolderOutcome(facts, readiness, noCloneMayAsk); // detail | finding('folder') | unknown
-/// ```
-fn results_folder_outcome(
-    facts: &PathFacts,
-    readiness: &CheckOutcome,
-    no_clone_may_ask: bool,
-) -> Result<String, CheckOutcome> {
-    if !matches!(facts.state, PathState::Absent)
-        || a_receipt_may_be_awaited(readiness, no_clone_may_ask)
-    {
-        return folder_outcome(facts, RESULTS_DIRECTORY_MODE);
-    }
-    let path: String = facts.path.display().to_string();
-    return Ok(format!(
-        "{path} is not there, so no receipt is readable through it; the handler creates this root-owned folder of mode {RESULTS_DIRECTORY_MODE:04o} itself when it writes the first receipt"
-    ));
-}
-
-/// What:
 ///  Whether both root-owned folders are there with the design's modes.
 /// Why:
 ///  A folder this account cannot traverse silently starves every waiter,
-///  and one another account can write lets that account answer for root,
-///  while a results folder absent on a boot no clone may ask through is the
-///  state the handler makes itself.
+///  and one another account can write lets that account answer for root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const outcome = check_handler_folders(facts, readiness, noCloneMayAsk); // pass | finding('owner'|'mode'|'folder') | unknown
+/// const outcome = check_handler_folders(facts); // pass | finding('owner'|'mode'|'folder') | unknown
 /// ```
-pub fn check_handler_folders(
+pub fn check_handler_folders(facts: &FolderFacts) -> CheckOutcome {
+    let readiness: String = match folder_outcome(&facts.readiness, READINESS_DIRECTORY_MODE) {
+        Ok(detail) => detail,
+        Err(outcome) => return outcome,
+    };
+    let results: String = match folder_outcome(&facts.results, RESULTS_DIRECTORY_MODE) {
+        Ok(detail) => detail,
+        Err(outcome) => return outcome,
+    };
+    return pass(format!("{readiness}; {results}"));
+}
+
+/// What:
+///  Explain an absent results directory only after proving that the current boot needs no receipts.
+/// Why:
+///  The handler creates that directory on its first write.
+///  Readiness still needs its own trusted directory on every boot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (!ready || !empty || results.present) return checkHandlerFolders(facts);
+/// return checkReadinessDirectory(facts.readiness);
+/// ```
+pub(super) fn check_folders_for_boot(
     facts: &FolderFacts,
     readiness: &CheckOutcome,
-    no_clone_may_ask: bool,
+    empty_inventory: bool,
 ) -> CheckOutcome {
-    let readiness_detail: String = match folder_outcome(&facts.readiness, READINESS_DIRECTORY_MODE)
+    // Keep every existing path check when a response might be needed.
+    if !empty_inventory
+        || !matches!(readiness, CheckOutcome::Pass { .. })
+        || !matches!(facts.results.state, PathState::Absent)
     {
-        Ok(detail) => detail,
-        Err(outcome) => return outcome,
+        return check_handler_folders(facts);
+    }
+    // A missing or unsafe readiness directory must still be reported.
+    return match folder_outcome(&facts.readiness, READINESS_DIRECTORY_MODE) {
+        Ok(detail) => pass(format!(
+            "{detail}. No clone needs a receipt. The handler creates {} when it writes the first receipt.",
+            facts.results.path.display()
+        )),
+        Err(outcome) => outcome,
     };
-    let results: String = match results_folder_outcome(&facts.results, readiness, no_clone_may_ask)
-    {
-        Ok(detail) => detail,
-        Err(outcome) => return outcome,
-    };
-    return pass(format!("{readiness_detail}; {results}"));
 }
 
 //endregion

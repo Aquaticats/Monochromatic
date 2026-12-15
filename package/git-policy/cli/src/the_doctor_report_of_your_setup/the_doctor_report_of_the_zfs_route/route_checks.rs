@@ -115,7 +115,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_folder_modes::{
     FolderFacts,
-    check_handler_folders,
+    check_folders_for_boot,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_installation::{
     HandlerInstallationFacts,
@@ -275,11 +275,17 @@ pub struct RouteFacts {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const reports = route_checks(facts, noCloneMayAsk); // [{ check, outcome }, ...]
+/// const reports = route_checks(facts); // [{ check, outcome }, ...]
 /// ```
-pub fn route_checks(
+pub fn route_checks(facts: &RouteFacts) -> Vec<CheckReport> {
+    // Raw facts do not say whether the machine could list every clone.
+    return route_checks_with_inventory(facts, false);
+}
+
+/// Only the live reader has evidence that the complete clone inventory is empty.
+pub(crate) fn route_checks_with_inventory(
     facts: &RouteFacts,
-    no_clone_may_ask: bool,
+    empty_inventory: bool,
 ) -> Vec<CheckReport> {
     let mut reports: Vec<CheckReport> = Vec::new();
     reports.push(CheckReport::new(Check::Device, check_device(&facts.device)));
@@ -358,13 +364,12 @@ pub fn route_checks(
         Check::HandlerConfiguration,
         check_handler_configuration(&facts.configuration),
     ));
-    // What:     this boot's readiness answer, read before the folders' check because that check explains an absent results folder on a ready boot.
-    // Why:      One answer feeds both lines, so no report can say a boot is ready and fault the folder a ready boot leaves unwritten.
+    // Both checks use the same readiness decision for this boot.
     let readiness_outcome: CheckOutcome =
         check_readiness(&facts.readiness, facts.live_boot.as_str());
     reports.push(CheckReport::new(
         Check::HandlerFolders,
-        check_handler_folders(&facts.folders, &readiness_outcome, no_clone_may_ask),
+        check_folders_for_boot(&facts.folders, &readiness_outcome, empty_inventory),
     ));
     reports.push(CheckReport::new(
         Check::ZedWiring,

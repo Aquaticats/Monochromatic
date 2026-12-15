@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(check_handler_folders({ readiness: ownedBy(1000, 0o755), results }, aReadyBoot(), true)).toMatchObject({ kind: 'finding', field: 'owner' });
+//! expect(check_folders_for_boot({ readiness: ownedBy(1000, 0o755), results }, aReadyBoot(), true)).toMatchObject({ kind: 'finding', field: 'owner' });
 //! ```
 
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_configuration::{
@@ -21,7 +21,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_folder_modes::{
     FolderFacts,
-    check_handler_folders,
+    check_folders_for_boot,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_installation::{
     HandlerInstallationFacts,
@@ -343,7 +343,7 @@ fn a_ready_boot() -> super::CheckOutcome {
 #[test]
 fn both_folders_at_the_designs_modes_pass() {
     assert!(matches!(
-        check_handler_folders(&healthy_folders(), &a_ready_boot(), true),
+        check_folders_for_boot(&healthy_folders(), &a_ready_boot(), true),
         super::CheckOutcome::Pass { .. }
     ));
 }
@@ -355,7 +355,7 @@ fn both_folders_at_the_designs_modes_pass() {
 fn an_absent_results_folder_a_ready_boot_has_not_needed_passes() {
     let mut facts: FolderFacts = healthy_folders();
     facts.results = path_facts(RESULTS_DIRECTORY, PathState::Absent);
-    let outcome: super::CheckOutcome = check_handler_folders(&facts, &a_ready_boot(), true);
+    let outcome: super::CheckOutcome = check_folders_for_boot(&facts, &a_ready_boot(), true);
     let super::CheckOutcome::Pass {
         detail,
     } = outcome
@@ -364,7 +364,7 @@ fn an_absent_results_folder_a_ready_boot_has_not_needed_passes() {
     };
     assert!(detail.contains(RESULTS_DIRECTORY), "{detail}");
     assert!(
-        detail.contains("the handler creates this root-owned folder"),
+        detail.contains("when it writes the first receipt"),
         "{detail}"
     );
 }
@@ -378,7 +378,7 @@ fn an_absent_results_folder_a_clone_may_ask_through_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         detail,
-    } = check_handler_folders(&facts, &a_ready_boot(), false)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), false)
     else {
         panic!("a clone that may ask with nowhere to file its receipt is a finding");
     };
@@ -399,7 +399,7 @@ fn an_absent_results_folder_on_a_boot_that_is_not_ready_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         ..
-    } = check_handler_folders(&facts, &check_readiness(&no_record, LIVE_BOOT), true)
+    } = check_folders_for_boot(&facts, &check_readiness(&no_record, LIVE_BOOT), true)
     else {
         panic!("an unready boot's missing folder is a finding");
     };
@@ -417,7 +417,7 @@ fn an_absent_readiness_folder_is_a_finding_beside_an_absent_results_folder() {
     let super::CheckOutcome::Finding {
         field,
         detail,
-    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), true)
     else {
         panic!("a missing readiness folder is a finding");
     };
@@ -437,7 +437,7 @@ fn a_results_folder_this_account_cannot_read_is_unknown() {
         },
     );
     assert!(matches!(
-        check_handler_folders(&facts, &a_ready_boot(), true),
+        check_folders_for_boot(&facts, &a_ready_boot(), true),
         super::CheckOutcome::Unknown { .. }
     ));
 }
@@ -456,7 +456,7 @@ fn a_results_path_that_is_a_file_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         detail,
-    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), true)
     else {
         panic!("a file where a folder belongs is a finding");
     };
@@ -481,7 +481,7 @@ fn a_folder_at_another_mode_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         detail,
-    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), true)
     else {
         panic!("a closed folder is a finding");
     };
@@ -503,7 +503,7 @@ fn a_folder_the_account_owns_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         ..
-    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), true)
     else {
         panic!("another owner is a finding");
     };
@@ -518,7 +518,7 @@ fn a_missing_folder_is_a_finding() {
     let super::CheckOutcome::Finding {
         field,
         ..
-    } = check_handler_folders(&facts, &a_ready_boot(), true)
+    } = check_folders_for_boot(&facts, &a_ready_boot(), true)
     else {
         panic!("a missing folder is a finding");
     };

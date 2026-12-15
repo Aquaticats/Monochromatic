@@ -41,7 +41,7 @@ use super::{
     MachineFactsRefusal,
     MachineRouteFacts,
     TheMachinesReads,
-    no_clone_may_ask,
+    empty_clone_inventory,
     the_machines_route_facts,
 };
 /// The gate's install path,
@@ -209,7 +209,7 @@ fn a_machine_at_the_design_s_state_answers_every_fact_and_no_unknown() {
     assert_eq!(facts.route.requests[0].intent, None);
     assert_eq!(facts.route.delegation.checkout_dataset, CHECKOUT_DATASET);
     assert_eq!(facts.route.delegation.container_dataset, CONTAINER_DATASET);
-    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
+    let reports: Vec<CheckReport> = route_checks(&facts.route);
     let unknown: Vec<Check> = reports
         .iter()
         .filter(|report| return report.unknown())
@@ -657,7 +657,7 @@ fn the_sanoid_report_names_the_configuration_that_could_not_be_read() {
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let facts: MachineRouteFacts =
         gathered(&fixture, &pool, &mounts).expect("the missing Sanoid file leaves a report");
-    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
+    let reports: Vec<CheckReport> = route_checks(&facts.route);
     let coverage: &CheckReport = reports
         .iter()
         .find(|report| return report.check == Check::Sanoid)
@@ -761,7 +761,7 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
     let mounts: ScriptedMountTable = fixture.the_table_it_wrote();
     let facts: MachineRouteFacts = gathered(&fixture, &pool, &mounts)
         .expect("the claims leave the rest of the machine readable");
-    let reports: Vec<CheckReport> = route_checks(&facts.route, facts.no_clone_may_ask);
+    let reports: Vec<CheckReport> = route_checks(&facts.route);
     let claims: &CheckReport = reports
         .iter()
         .find(|report| return report.check == Check::StagingClaims)
@@ -839,7 +839,7 @@ fn the_staging_claims_row_reads_the_repository_s_claim_and_changes_nothing() {
         .expect("the corresponding handler record");
     let refreshed = gathered(&fixture, &pool, &mounts)
         .expect("the same checkout after the mount number changes");
-    let answer = route_checks(&refreshed.route, refreshed.no_clone_may_ask)
+    let answer = route_checks(&refreshed.route)
         .into_iter()
         .find(|report| return report.check == Check::StagingClaims)
         .expect("the report still names the staging claim");
@@ -905,13 +905,18 @@ fn a_complete_empty_listing() -> WorktreesRead {
 /// A route with no clone in any list proves nothing may ask for a receipt.
 #[test]
 fn a_route_with_no_clone_proves_nothing_may_ask() {
-    assert!(no_clone_may_ask(&[], &a_complete_empty_listing(), &[], &[]));
+    assert!(empty_clone_inventory(
+        &[],
+        &a_complete_empty_listing(),
+        &[],
+        &[]
+    ));
 }
 
 /// A clone dataset whose binding is missing is still a clone that may ask.
 #[test]
 fn a_clone_dataset_without_a_binding_is_a_clone() {
-    assert!(!no_clone_may_ask(
+    assert!(!empty_clone_inventory(
         &[a_clone_row()],
         &a_complete_empty_listing(),
         &[],
@@ -926,7 +931,7 @@ fn a_managed_clone_is_a_clone() {
         clones: vec![healthy_clone()],
         ..a_complete_empty_listing()
     };
-    assert!(!no_clone_may_ask(&[], &listing, &[], &[]));
+    assert!(!empty_clone_inventory(&[], &listing, &[], &[]));
 }
 
 /// A refused binding read leaves a listing that proves nothing,
@@ -937,14 +942,14 @@ fn a_refused_binding_read_keeps_the_explanation_out() {
         incomplete: true,
         ..a_complete_empty_listing()
     };
-    assert!(!no_clone_may_ask(&[], &listing, &[], &[]));
+    assert!(!empty_clone_inventory(&[], &listing, &[], &[]));
 }
 
 /// A gathered request that asks is what the handler files a receipt for.
 #[test]
 fn a_request_that_asks_is_a_clone_that_may_ask() {
     let requests = healthy_route_facts().requests;
-    assert!(!no_clone_may_ask(
+    assert!(!empty_clone_inventory(
         &[],
         &a_complete_empty_listing(),
         &requests,
@@ -964,7 +969,7 @@ fn a_refused_clone_read_keeps_the_explanation_out() {
             },
         );
         assert!(
-            !no_clone_may_ask(&[], &a_complete_empty_listing(), &[], &[refused]),
+            !empty_clone_inventory(&[], &a_complete_empty_listing(), &[], &[refused]),
             "{check:?}"
         );
     }

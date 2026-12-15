@@ -195,50 +195,33 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 use std::path::Path;
 
 /// What:
-///  Whether every read that could find a clone that asks answered,
-///  and none found a clone.
+///  Distinguish a complete empty inventory from lists that stayed empty after a failed read.
 /// Why:
-///  The results folder is explained as the handler's own to create only when
-///  nothing may ask through it,
-///  and an empty list of clones or requests proves that only when the read
-///  that would fill it answered.
+///  A clone can lack a binding and an unfinished add can lack a readable request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const noCloneMayAsk = (datasets: DatasetFacts[], worktrees: WorktreesRead, requests: RequestFacts[], unread: CheckReport[]): boolean => !datasets.some((dataset) => dataset.check() === 'clone-properties') && worktrees.clones.length === 0 && !worktrees.incomplete && !requests.some((request) => request.intent !== undefined) && !unread.some((report) => report.check === 'clone-properties' || report.check === 'unresolved-requests');
+/// return complete && !bindings.length && !requests.length && !datasets.some(isClone);
 /// ```
-fn no_clone_may_ask(
+fn empty_clone_inventory(
     datasets: &[DatasetFacts],
     worktrees: &WorktreesRead,
     requests: &[RequestFacts],
     unread: &[CheckReport],
 ) -> bool {
-    // What:     `datasets.iter().any(...)` answers whether the pool listed a clone dataset, which `DatasetFacts::check` names by the check it feeds.
-    // Why:      A clone dataset whose binding is missing is still a clone, so its row rules the explanation out.
-    let a_clone_is_listed: bool = datasets
-        .iter()
-        .any(|dataset| return dataset.check() == Check::CloneProperties);
-    // What:     `!worktrees.clones.is_empty()` is true while the checkout lists a managed clone.
-    // Why:      A managed clone may ask for work later, so its presence rules the explanation out too.
-    let a_managed_clone_is_listed: bool = !worktrees.clones.is_empty();
-    // What:     `worktrees.incomplete` is true when a read the clone listing needed was refused.
-    // Why:      An empty list of bindings proves nothing when the read that would fill it failed.
-    let the_managed_clone_read_was_refused: bool = worktrees.incomplete;
-    // What:     `requests.iter().any(...)` answers whether a gathered clone asks for a mount or an unmount (`.is_some()`).
-    // Why:      A request that asks is what the handler files a receipt for.
-    let a_clone_asks_for_work: bool = requests
-        .iter()
-        .any(|request| return request.intent.is_some());
-    // What:     `unread.iter().any(...)` answers whether a clone's or a request's read answered unknown.
-    // Why:      A listing or a property the machine refused leaves an empty list that proves nothing.
-    let a_clone_read_was_refused: bool = unread.iter().any(|report| {
-        return report.check == Check::CloneProperties || report.check == Check::UnresolvedRequests;
-    });
-    return !a_clone_is_listed
-        && !a_managed_clone_is_listed
-        && !the_managed_clone_read_was_refused
-        && !a_clone_asks_for_work
-        && !a_clone_read_was_refused;
+    // Stop on the first reason a receipt could be needed.
+    return !worktrees.incomplete
+        && worktrees.clones.is_empty()
+        && requests.is_empty()
+        && !datasets
+            .iter()
+            .any(|dataset| return dataset.check() == Check::CloneProperties)
+        && !unread.iter().any(|report| {
+            return matches!(
+                report.check,
+                Check::CloneProperties | Check::UnresolvedRequests
+            );
+        });
 }
 
 /// What:
@@ -267,7 +250,7 @@ pub struct MachineRouteFacts {
     /// Whether every read that could find a clone that asks answered,
     /// and none found one,
     /// which is the state an absent results folder is explained in.
-    pub(crate) no_clone_may_ask: bool,
+    pub(crate) empty_inventory: bool,
     /// Sweep observations never change a check's verdict.
     pub(crate) sweep_progress: Vec<String>,
     /// Observations about the listing,
@@ -425,9 +408,8 @@ pub(crate) fn the_machines_route_facts(
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
     let checkout_record: CheckoutRecordFacts =
         the_checkout_record(places, layout.checkout.as_path());
-    // What:     whether nothing on this boot may ask for a receipt, which is the state an absent results folder is explained in.
-    // Why:      The folder is the handler's to create, and this is the one fact that says no receipt is awaited through it.
-    let no_clone_may_ask: bool = no_clone_may_ask(
+    // Take this decision while the individual read errors are still available.
+    let empty_inventory = empty_clone_inventory(
         datasets.as_slice(),
         &worktrees,
         requests.as_slice(),
@@ -437,7 +419,7 @@ pub(crate) fn the_machines_route_facts(
     unread.dedup_by_key(|report| return report.check);
     let sweeps = SweepsFolder::at(places.sweeps.clone(), places.route_file_owner);
     return Ok(MachineRouteFacts {
-        no_clone_may_ask,
+        empty_inventory,
         sweep_progress: sweep_progress(&sweeps, ACTIVE_LIMIT),
         clone_listing: worktrees.notes,
         route: RouteFacts {
