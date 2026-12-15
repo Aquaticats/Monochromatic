@@ -95,6 +95,11 @@ by tier (adjudication rules in `method-and-oracles.md`):
   Surfaced as the single libFuzzer artifact (a compile slow-unit,
    not a crash).
   See `compile-cost-recheck.md`.
+  Note (2026-12-15T18:12:53-05:00):
+  `method-and-oracles.md` in its Lane 1 section counts three slow-units
+  (one `compile` and two `match_invariants`),
+  while this bullet and `compile-cost-recheck.md` count one `compile` slow-unit;
+  the two accounts disagree and no artifact log in this repository decides.
 - `stream-experimental` (KNOWN,
    by design):
    the off-by-default `stream` feature reports phantom zero-width matches;
@@ -121,6 +126,10 @@ The sixth (anchor-extended denotational oracle) was added after the "have we exh
    Result:
    0 crashes;
    the only artifact is one `compile` slow-unit (the `\w` compile-cost family).
+   Note (2026-12-15T18:12:53-05:00):
+   `method-and-oracles.md` records three slow-units across both arches
+   (one `compile` and two `match_invariants`),
+   which disagrees with the single `compile` slow-unit recorded here and in `compile-cost-recheck.md`.
    The `simd_diff` target ran clean on both arches.
 - Independent denotational oracle (the headline external check).
    An AST-first differential where membership of `s[i..j]` is computed by structural recursion
@@ -145,7 +154,11 @@ The sixth (anchor-extended denotational oracle) was added after the "have we exh
   complement,
    zero-width).
    See `method-and-oracles.md`.
-- Anchor-extended denotational oracle (`tools/anchor_denot.rs`),
+- Anchor-extended denotational oracle (`tools/anchor_denot.rs`;
+   note (2026-12-15T18:12:53-05:00):
+   the tracked path is `tool/anchor_denot.rs`,
+   moved when `docs/` became `doc/` and the tools directory was singularized on 2026-07-15,
+   commit `refactor(*): rename docs/ to doc/ and singularize doc families per SGD`),
    added to close the above oracle's anchor blind spot (it had no anchor nodes and alphabet `abc`).
   Adds `\A \z ^ $` (multiline default) to the membership model over alphabet `ab\n`,
    validated against the `regex` crate `(?m)` on the plain-anchor subset,

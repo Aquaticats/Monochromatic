@@ -45,6 +45,10 @@ in order of weight:
      ~600x).
      The collapse is lazy-DFA cache thrash,
      fixable with a non-default `dfa_size_limit` (256 MiB restores 25 ms passes) but real out of the box.
+     Note (2026-12-15T18:12:22-05:00):
+     the table's own ratio column gives 38x as the minimum for `\w{100}` (38x to 152x),
+     and 584x to 1 396x for `\w{500}`;
+     the 14x summary lower bound matches no table row.
 2.  "RE# pays compile time only" is **false on non-ASCII input**:
      resharp Full `\w{26}`..`\w{500}`
     each spend **27 s to 50 s of lazy-DFA construction on the first `find_all` over an 8 MiB
@@ -493,6 +497,17 @@ but the cleanest mitigation when the consumer does not need Unicode word charact
 `\w{24}` compiles in 160 µs (vs 1.51 s),
 and the whole 268-rule secret corpus compiles
 in **24.5 ms** (regex-ascii) / **77.6 ms** (resharp-ascii) vs 1.96 s / 5.85 s in Unicode mode.
+
+Note (2026-12-15T18:12:22-05:00):
+the x86-64 corpus table in this document gives regex-ascii 24.5 ms,
+resharp-ascii 77.6 ms,
+regex default Unicode 1.67 s,
+resharp Default 2.93 s and resharp Full 6.69 s;
+the M1 table gives betterleaks corpus compile,
+resharp Full 5.85 s.
+No table in this document gives 1.96 s,
+and the sentence mixes x86-64 and M1 figures.
+
 The trade is semantics (ASCII `\w` does not match non-Latin word characters).
 
 ### Option P5: ahead-of-time compile and cache (`Regex::dump` / `load`)
@@ -666,6 +681,13 @@ Ruleset compile parallelizes near-linearly (the same 259 rules under resharp Def
 2.49 s on 16),
 so the table's cold starts are parallel numbers and a serial consumer pays the 1-thread row.
 There is no global-intern serialization across concurrent compiles.
+
+Note (2026-12-15T18:12:22-05:00):
+the quoted figures give 1.71x on 2 threads (85% efficiency),
+5.25x on 8 (66%) and 6.83x on 16 (43%);
+scaling is near-linear only at 2 threads.
+The table's cold starts are still parallel numbers,
+and a serial consumer still pays the 1-thread row.
 
 **The headline gap is mostly Unicode mode,
 not engine.

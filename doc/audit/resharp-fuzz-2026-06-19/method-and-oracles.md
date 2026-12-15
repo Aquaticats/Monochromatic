@@ -13,6 +13,16 @@ All tooling is under `/tmp/agent/resharp-denot-oracle` (the oracles),
 (the upstream clone + in-tree fuzz),
 and on the M1 under `~/resharp-fuzz-2026-06-19`.
 
+Note (2026-12-15T18:13:07-05:00):
+the campaign ran six lanes;
+the sixth,
+the anchor-extended denotational oracle (`doc/audit/resharp-fuzz-2026-06-19/tool/anchor_denot.rs`),
+was added after the "have we exhausted findings?"
+review,
+and found the third finding (README under "What was run").
+This file has no Lane 6 section;
+the README and `bug-find-all-false-negative-inter-end-anchor-alternation.md` record its method.
+
 ## Adjudication tiers
 
 With the dotnet RE# reference being retired (see README),
@@ -48,6 +58,13 @@ soundness issues exactly there".
 Both findings this campaign reports are in the accepted superset,
 consistent with that warning.
 
+Note (2026-12-15T18:13:07-05:00):
+the campaign reports three findings,
+not two;
+the third,
+a `find_all` false negative on intersection-with-end-anchor,
+is also in the accepted superset (README's update note).
+
 ## Lane 1: in-tree libFuzzer
 
 The four upstream targets (`compile`,
@@ -73,6 +90,11 @@ one `match_invariants` on M1),
 all of the `\w`/`\b` bounded-repeat compile-cost family (`compile-cost-recheck.md`),
 none of them crashes.
 `simd_diff` (the SIMD fast-vs-slow differential) is clean on both arches.
+
+Note (2026-12-15T18:13:07-05:00):
+`compile-cost-recheck.md` and the README record a single `compile` slow-unit artifact across both arches,
+which disagrees with the three slow-units counted here;
+no artifact log in this repository decides between the two accounts.
 
 ## Lane 2: independent denotational oracle (headline external check)
 
@@ -127,6 +149,10 @@ This is the strong clean signal for `find_all` correctness on the fragment plus 
 
 ## Lane 3: engine-internal self-consistency (the lane that found both bugs)
 
+Note (2026-12-15T18:13:07-05:00):
+this lane found the first two findings;
+the third (`find_all` false negative) was found by the anchor-extended oracle in the sixth lane.
+
 `src/bin/selfconsist.rs`.
 Covers the anchor/lookaround superset the denotational oracle cannot reach,
 needing no external oracle by checking resharp's own asserted
@@ -176,3 +202,7 @@ the Lean lane reached 0 disagreements over thousands of comparable cases,
 and the in-tree fuzzers produced only compile-cost slow-units across millions of executions.
 A mostly-clean result at this depth is reported as raised confidence in 0.6.13,
 not as under-fuzzing.
+
+Note (2026-12-15T18:13:07-05:00):
+the third finding was found by the anchor-extended oracle after this stopping condition was written,
+so the count of two findings here is historical (README's update note).

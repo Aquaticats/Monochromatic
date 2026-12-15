@@ -102,6 +102,12 @@ and they are the reason the gap can be measured at all.
    #22
   (unify the find_all / find_anchored / stream drivers) and #19 (split source files under 300 lines).
    The round-two correctness issue (#21) is closed.
+   Note (2026-12-15T18:13:07-05:00):
+   `gh issue view 22` on 2026-12-15 shows #22 closed on 2026-07-03 (the driver-unification request),
+   and `gh issue view 19` shows #19 closed on 2026-07-03,
+   so neither remains open;
+   #22 was an improvement request,
+   not a defect report.
 
 So the apparatus this project built is precisely what keeps demonstrating resharp is not yet bulletproof.
 That is a more useful answer than either "yes" or a vague "no."
@@ -138,6 +144,12 @@ Summary:
    a compile-time cost (1.5s at N=24 optimized) that scales toward a DoS within the `{0,500}` cap.
    It is a resource cost,
    not a crash or wrong answer.
+   Note (2026-12-15T18:13:07-05:00):
+   the 06-19 `compile-cost-recheck.md` measures `\w{N}` full as a bounded curve peaking at ~4.7s near N=24,
+   and ~0.4s at N>=32,
+   with `\w{0,N}` flat near ~0.1s,
+   so the scaling toward a 10s+ DoS at the `{0,500}` cap recorded here does not hold;
+   the wording stays as written.
 
 This was a re-run of known reproducers.
 It establishes "no known bug fires on v0.6.13,
@@ -231,3 +243,10 @@ no internal panic boundary,
 and an unmeasured unknown-bug frontier.
 Robust and improving fast;
 not bulletproof.
+
+Note (2026-12-15T18:13:07-05:00):
+issue #22 named in the Bottom line section is the driver-unification request,
+also named in "What \"we contributed a lot\" actually means",
+not a filed defect report for the `find_all` false negative;
+`gh issue view 22` on 2026-12-15 shows it closed on 2026-07-03,
+and no record here says the false negative was fixed.

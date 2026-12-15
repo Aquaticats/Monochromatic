@@ -7,6 +7,14 @@ library built from `~/Downloads/resharp-dotnet/src/Resharp`) reveals that the do
 explicitly REJECTS several construct classes at compile time that the rust crate ACCEPTS and then mishandles.
 This splits the findings into two tiers.
 
+Note (2026-12-15T18:12:22-05:00):
+two rows in the Raw results table are not the filed minimals:
+the bug-08 row uses `[0-9]{2}~(\z..|^..)+`,
+while the 06-11 README minimal is `[0-9]{2}~(\z{1,3}|^{2}\W{0})+`;
+the bug-09 row labels `.n....n.n` as the bug-09 unit,
+while this file's Tier 1 bullet names `.n.................  n.  n` and the 06-11 README gives
+`.n.................  n.` as the 23-character trigger.
+
 ## Raw results
 
 ```txt
@@ -64,6 +72,10 @@ rust diverges from it (and from the verified Lean ground truth):
    bug-09 -- compile-time cost the reference does NOT share.
    dotnet compiles `\w{24}` in 6ms and the bug-09 unit `.n.................  n.  n` in 21ms;
    rust takes ~3.3s and ~40-71s respectively (1000x+).
+   Note (2026-12-15T18:12:22-05:00):
+   the figures give about 550x for `\w{24}` (3.3 s against 6 ms),
+   and about 1 900x to 3 400x for the bug-09 unit (40-71 s against 21 ms);
+   only the second clears 1000x.
    The bug-09 dot-and- literal case is the cleanest comparison (no unicode-mode dependency).
 - arm-bug-01 -- a rust-internal SIMD on/off differential;
    the reference accepts `^$`.

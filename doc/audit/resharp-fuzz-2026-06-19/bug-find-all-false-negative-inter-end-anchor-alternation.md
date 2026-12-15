@@ -191,6 +191,12 @@ not pursued further.
 
 ## Reproduce
 
+Note (2026-12-15T18:12:53-05:00):
+the comment on the `anchor_denot` line names the `RESHARP-INCONSISTENT` tier,
+but for the documented symptom `.&a(?:$|b)` on `"a\n"` `find_all=[]` and `is_match=false` agree,
+so `tool/anchor_denot.rs` prints the `model-suspect (resharp find_all==is_match)` tier;
+`RESHARP-INCONSISTENT` is printed only when `find_all` and `is_match` disagree.
+
 ```bash
 # /tmp/agent/resharp-denot-oracle, resharp = "=0.6.13"
 cargo run --release --bin anchor_denot          # the lane that found it (RESHARP-INCONSISTENT line)

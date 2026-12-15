@@ -122,6 +122,13 @@ and vice versa:
 ((?!a)|b)&(~((c))) -> panic at ldfa.rs:906          bug-11 (forward refuses proposed start)
 ```
 
+Note (2026-12-15T18:12:22-05:00):
+`ldfa.rs:837` is where the forward scan rejects offset 0,
+not a panic site;
+the `debug_assert_ne!` panic sites are `ldfa.rs:833`,
+`ldfa.rs:887` and `ldfa.rs:906`,
+as the root-cause section records.
+
 They are counted as distinct because the `nulls` evidence above shows two faults in two different passes,
 not one fault seen twice,
 and the observable failure and severity differ:
