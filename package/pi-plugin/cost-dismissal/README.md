@@ -25,7 +25,8 @@ Everything runs on this machine.
 The record carries a block hash,
 a sentence index,
 a pattern id,
-and on the tool events the tool name and call id;
+and on `tool_call` the tool name and call id,
+and on `tool_result` the call id;
 never reasoning text.
 
 ## Where records land

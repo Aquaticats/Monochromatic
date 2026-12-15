@@ -7,7 +7,9 @@ trust,
 and approval-reuse implementation were removed on that date.
 The current native responsibilities are described in [architecture](architecture.md).
 Legacy source identifiers in this snapshot name removed implementations.
-The historical native document link now resolves from this archive directory.
+The historical native documents were removed on 2026-10-19;
+they are retained in Git history at `ff55ced353^` and the pre-rebuild worktree named in
+[Rebuild status](../README.md#rebuild-status).
 The former README used `../../../doc/` for repository documentation links.
 Their current prefix in this archive is `../../../../doc/` (moved 2026-10-17).
 
@@ -24,7 +26,9 @@ code resolves the decision and preserves the original operation through confirma
 
 ## Current native behavior
 
-The installed `pi` command uses the maintained native host described in [the native README](../native/README.md).
+The installed `pi` command uses the maintained native host described in `native/README.md`
+(removed 2026-10-19;
+retained in the pre-rebuild worktree and Git history named in [Rebuild status](../README.md#rebuild-status)).
 It uses `openai/gpt-6-luna-decisions` through the Gateway Decisions endpoint,
 with the adopted `0.60` selected-option probability cutoff and a unique leading meaning.
 This threshold is an operating rule,
@@ -61,8 +65,9 @@ Complete Bash source stays local for execution and human confirmation.
 Literal arguments and quoted here-document bodies remain data,
 including text resembling shell syntax.
 Incomplete or unsupported parsed structure routes the original operation to human confirmation.
-The [review input verification record](../native/review-input-verification.md)
-documents request-capture coverage and complete-session replay requirements.
+The review input verification record `native/review-input-verification.md`
+(removed 2026-10-19;
+retained in the same pre-rebuild worktree) documents request-capture coverage and complete-session replay requirements.
 Complete copies of the root policy in visible messages are replaced by a reference to selected excerpts.
 Older conversation receipts stay local for provenance.
 Each clause question includes the complete proposed operation beside the selected clause.
@@ -118,7 +123,7 @@ source references,
 errors,
 fallback choices,
 and the final verdict.
-`test:native:decision-fallback` exercises these paths and verifies reconstructable diagnostic records.
+The retired `test:native:decision-fallback` task (removed 2026-10-19) exercised these paths and verified reconstructable diagnostic records.
 Provider request metadata supplies context and is not independently subject to tool-call approval.
 
 Provider switching,

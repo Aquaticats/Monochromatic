@@ -196,7 +196,7 @@ The task lands with the replacement implementation the rebuild status describes.
 
 ## Architecture and maintenance
 
-The package has one installed native execution path.
+The package has no installed execution path while the rebuild is stopped.
 The superseded extension pipeline and its package extension registration were removed on 2026-10-17.
 [Architecture](doc/architecture.md) maps every major retained responsibility to its package-local justification,
 callers,
@@ -213,7 +213,6 @@ so the build and the `./ts` subpath stay resolvable;
 the replacement implementation supplies the real exports from that entry.
 
 Use package tasks through `mise run //package/pi-plugin/auto-mode:<task>`.
-The `build` task builds maintained exports and the native host.
-The `lint:types`,
-`lint:oxlint`,
-and native verification tasks cover the maintained package.
+The `build` task builds the placeholder entry.
+The `lint:types` and `lint:oxlint` tasks cover the package;
+no native verification task exists.

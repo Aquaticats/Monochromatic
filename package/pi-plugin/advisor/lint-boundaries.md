@@ -13,7 +13,8 @@ so the operation uses a statement-scoped suppression instead.
 
 ## Operation scheduler
 
-`src/operation.ts` waits for the next provider outcome,
+`package/agent-harness-shared/advisor/src/operation.ts`
+(moved on 2026-10-20 from `src/operation.ts` in this package) waits for the next provider outcome,
 cancellation,
 launch boundary,
 or collection deadline.
@@ -30,7 +31,8 @@ Only scheduling decisions remain sequential.
 
 ## Deterministic fixture drain
 
-`src/operation-test-fixture.ts` advances a fixture-local clock through queued events.
+`package/agent-harness-shared/advisor/src/operation-test-fixture.ts`
+(moved on 2026-10-20 from `src/operation-test-fixture.ts` in this package) advances a fixture-local clock through queued events.
 After delivering an event,
 its promise continuations must settle before the clock advances again.
 Otherwise a response that completed before the cutoff could be observed only after the fixture moved past it.

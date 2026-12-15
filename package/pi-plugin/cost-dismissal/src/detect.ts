@@ -58,7 +58,7 @@ function whitespaceAt(
 
  @param prose - Text to split
 
- @returns Sentences in order, without their trailing separators
+ @returns Sentences in order, with closing punctuation preserved
 
  @example
  ```ts

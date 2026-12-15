@@ -244,4 +244,6 @@ and verification boundary.
 These responsibilities do not justify duplicating the retired permission pipeline or public export lists.
 
 The root `TCV` rule remains unchanged by the user's explicit decision.
-Request-payload verification belongs in [review input verification](../native/review-input-verification.md).
+Request-payload verification belongs in `native/review-input-verification.md`
+(removed 2026-10-19;
+retained in the pre-rebuild worktree named in [Rebuild status](../README.md#rebuild-status)).

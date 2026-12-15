@@ -173,6 +173,6 @@ see [the startup investigation](../../../doc/troubleshooting/pi-ask-user-questio
 
 End-to-end verification must also call the installed tool from a fresh interactive Pi session,
 inspect the transcript while the editor remains open,
-then exercise `:wq`,
+then exercise the configured editor's save-and-exit keys,
 empty cancellation,
 and an overflowing question.
