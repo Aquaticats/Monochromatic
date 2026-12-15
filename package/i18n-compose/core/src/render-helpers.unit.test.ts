@@ -44,6 +44,17 @@ await describe({
         },),
 
         it({
+          name: 'uppercases an astral first character when mode is firstLetter',
+          fn: async () => {
+            expect(
+              applyCapitalization({ text: '\u{10428}tail', mode: 'firstLetter',
+                caseInvariants: new Set(), },),
+            )
+              .toBe('\u{10400}tail',);
+          },
+        },),
+
+        it({
           name: 'leaves invariant first token untouched',
           fn: async () => {
             expect(
