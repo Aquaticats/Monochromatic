@@ -3,8 +3,7 @@
 ## Symptom
 
 A MelonLoader-modded Unity game (PlantsVsZombiesRH.exe,
-the PvZ Fusion 4.0.5 Multi-lang pack)
-launches and renders normally,
+the PvZ Fusion 4.0.5 Multi-lang pack) launches and renders normally,
 but no mod ever loads:
 no fresh `MelonLoader/Logs/<date>.log` appears,
 the MelonLoader console never opens,
@@ -23,8 +22,7 @@ With the same install and an explicit override the line becomes `native`
 and MelonLoader writes its log within seconds.
 
 Surface trigger:
-any game or app whose loader hook is an app-dir DLL named after a DLL
-Wine also ships as a builtin.
+any game or app whose loader hook is an app-dir DLL named after a DLL Wine also ships as a builtin.
 Doorstop-style proxies (MelonLoader,
 BepInEx,
 ASI loaders) default to `version.dll`,
@@ -40,28 +38,24 @@ the MelonLoader install was first blamed
 corrupt proxy DLL).
 That reading is wrong:
 the proxy file loads fine as `native` under an explicit override,
-and the `builtin` tag on the failing trace line means the mapped image
-is Wine's,
+and the `builtin` tag on the failing trace line means the mapped image is Wine's,
 not the proxy's.
 
 Step by step,
 against wine-mirror/wine tag `wine-11.0` (commit `db11d0fe6a1`):
 
-1.  The exe's implicit import of `VERSION.dll` reaches
-    `load_dll`,
+1.  The exe's implicit import of `VERSION.dll` reaches `load_dll`,
     which searches and finds the app-dir file first
     (`dlls/ntdll/loader.c:3323`,
     search logged as `looking for %s in %s`).
-2.  The load order comes from
-    `dlls/ntdll/unix/loadorder.c`:
+2.  The load order comes from `dlls/ntdll/unix/loadorder.c`:
     `WINEDLLOVERRIDES` (line 225),
     then per-app `AppDefaults\app.exe\DllOverrides`,
     then `HKCU\Software\Wine\DllOverrides` (lines 227 to 228).
     With none set,
     the answer is `LO_DEFAULT` (`loadorder.c:437`).
 3.  `load_builtin`
-    (`dlls/ntdll/unix/loader.c:1370`)
-    is consulted even though a native file was found;
+    (`dlls/ntdll/unix/loader.c:1370`) is consulted even though a native file was found;
     under `LO_DEFAULT` it asks for the builtin first
     and keeps the found native file only if no builtin exists:
 
@@ -84,8 +78,7 @@ against wine-mirror/wine tag `wine-11.0` (commit `db11d0fe6a1`):
 ```
 
 4.  `version.dll` has a builtin
-    (`dlls/version/Makefile.in` builds `MODULE = version.dll` with no
-    `-Wb,--prefer-native`),
+    (`dlls/version/Makefile.in` builds `MODULE = version.dll` with no `-Wb,--prefer-native`),
     so `find_builtin_dll` succeeds and the native proxy is never mapped.
 5.  The mapped image carries Wine's builtin signature,
     which is exactly what the trace tag reports
@@ -134,15 +127,13 @@ env -u DISPLAY WINE_VIDEO_DRIVER=wayland WINEDEBUG=+loaddll WINEDLLOVERRIDES="ve
 
 Watch two outputs:
 the `build_module ... VERSION.dll` lines,
-and whether a new file appears in
-`Game Files/MelonLoader/Logs/`.
+and whether a new file appears in `Game Files/MelonLoader/Logs/`.
 
 ### Catalog that works cleanly
 
 - `WINEDLLOVERRIDES="version=n,b"`:
   trace shows `VERSION.dll ... : native` for the app-dir file plus
-  `C:\windows\system32\VERSION.dll ... : builtin` for the real
-  implementation,
+  `C:\windows\system32\VERSION.dll ... : builtin` for the real implementation,
   MelonLoader logs `3 Mods loaded.`,
   full game session verified repeatedly.
 - `WINEDLLOVERRIDES="version=n"` (25 s probe):
@@ -168,18 +159,15 @@ Verified across full game sessions
 (mods load,
 translated UI appears).
 Tradeoffs:
-the native-first order applies to every `version.dll` load in that
-process,
+the native-first order applies to every `version.dll` load in that process,
 so a genuinely broken app-shipped `version.dll` would now win;
-keeping `,b` retains Wine's builtin as the fallback that serves the
-proxy's forwarded calls.
+keeping `,b` retains Wine's builtin as the fallback that serves the proxy's forwarded calls.
 
 ### Upgrade to Wine 11.6 or newer
 
 Wine 11.6 added `prefer_native_heuristics`
 (`dlls/ntdll/unix/loadorder.c:423` in tag `wine-11.6`),
-which prefers the app-dir dll when its `CompanyName` version resource is
-present and does not start with `Microsoft`:
+which prefers the app-dir dll when its `CompanyName` version resource is present and does not start with `Microsoft`:
 
 ```c
     if (!version_find_key( &entry, companyW, &entry )) return FALSE;
@@ -190,9 +178,7 @@ present and does not start with `Microsoft`:
     return TRUE;
 ```
 
-The `wine-11.6` announcement lists
-"DLL load order heuristics to better support game mods"
-as the headline change.
+The `wine-11.6` announcement lists "DLL load order heuristics to better support game mods" as the headline change.
 Tradeoffs:
 heuristic,
 so a proxy without a version resource,
@@ -204,8 +190,7 @@ not exercised here because the Flathub build under test is 11.0.
 
 - Restarting or reinstalling MelonLoader:
   the failure is deterministic
-  (three launches reproduced it)
-  and the proxy itself is intact
+  (three launches reproduced it) and the proxy itself is intact
   (it loads and runs under `version=n,b`).
 - Suspecting the .NET runtime first:
   retried reading,
@@ -213,12 +198,10 @@ not exercised here because the Flathub build under test is 11.0.
   the runtime and MelonLoader files were fine while the proxy never ran.
 - `version=n` alone as the clean fix:
   it does load the proxy,
-  but for the Wine-installed fake dll in `system32`
-  `load_builtin` refuses `LO_NATIVE`
+  but for the Wine-installed fake dll in `system32` `load_builtin` refuses `LO_NATIVE`
   (`dlls/ntdll/unix/loader.c:1392`,
   `if (loadorder == LO_NATIVE) return STATUS_DLL_NOT_FOUND;`),
-  so the proxy's forwarded `GetFileVersionInfo*` calls have no real
-  implementation to fall back to.
+  so the proxy's forwarded `GetFileVersionInfo*` calls have no real implementation to fall back to.
   The 25 s probe did not exercise a version API call,
   so this failure mode is source-derived,
   not observed.
@@ -236,18 +219,14 @@ the wine-bugs archive mirrors,
 and gitlab.winehq.org.
 `bugs.winehq.org` direct fetch is behind the Anubis anti-bot wall,
 so thread bodies were read through search-engine excerpts only.
-No open or closed report describes an app-dir doorstop proxy being
-shadowed by a builtin.
+No open or closed report describes an app-dir doorstop proxy being shadowed by a builtin.
 
 Nearest historical traffic:
-the 2011 wine-users thread
-"Windows has a behavior where if a DLL is located in the same directory
+the 2011 wine-users thread "Windows has a behavior where if a DLL is located in the same directory
 as an application,
-windows preferentially chooses the DLL's in that
-directory",
+windows preferentially chooses the DLL's in that directory",
 answered by moderator `vitamin` with
-"If Wine's dll isn't compiled to prefer native Wine will always try
-it's own first.
+"If Wine's dll isn't compiled to prefer native Wine will always try it's own first.
 This is intentional."
 That statement,
 plus the 11.6 heuristic,
@@ -269,8 +248,7 @@ frames the Upstream filing decision.
     explicitly:
     the 11.6 announcement names game-mod DLL loading.
 4.  Would the repo welcome our contribution?
-    Wine development happens on gitlab.winehq.org and the wine-devel
-    mailing list
+    Wine development happens on gitlab.winehq.org and the wine-devel mailing list
     (`README.md` in the wine tree points to both);
     no `CONTRIBUTING.md` exists in the `wine-11.0` tree and no
     AI-assisted-filing restriction was found in the tree files checked.
@@ -287,8 +265,7 @@ frames the Upstream filing decision.
 
 Outcome:
 nothing to file.
-The fix exists upstream and the workaround covers current
-installations.
+The fix exists upstream and the workaround covers current installations.
 Re-test on Wine 11.6 plus when the Flathub build moves past 11.0.
 No `.out-of-scope/` exemption applies
 (checked 2026-10-26:

@@ -48,8 +48,7 @@ so the explanation of each probe below is the observed behavior only.
 - Trust:
   a configuration with `[env]`,
   `[hooks]` or `[settings]` is refused until trusted:
-  exit status 1 and
-  ``mise ERROR Config files in /path/mise.toml are not trusted.``
+  exit status 1 and ``mise ERROR Config files in /path/mise.toml are not trusted.``
   followed by ``Trust them with `mise trust`. See https://mise.jdx.dev/cli/trust.html for more information.``
   A configuration with only `[tools]`,
   in a folder that is not trusted
@@ -65,12 +64,10 @@ so the explanation of each probe below is the observed behavior only.
   `lockfile` and `offline`.
 - Installing:
   in a disposable `MISE_DATA_DIR`,
-  `mise exec -- true` with auto install on
-  exited 1 (it tried to fetch);
+  `mise exec -- true` with auto install on exited 1 (it tried to fetch);
   with `MISE_AUTO_INSTALL=false` it exited 0.
   With `MISE_AUTO_INSTALL=false`,
-  a listed tool that is not installed gives exit 0 and the warning
-  `mise WARN  missing: taplo@0.9.0` on standard error.
+  a listed tool that is not installed gives exit 0 and the warning `mise WARN  missing: taplo@0.9.0` on standard error.
 - A sandboxed mise cannot record the configuration:
   it prints
   `mise WARN  tracking config: failed to ln -sf ...` because the sandbox keeps `~/.local/state/mise` read-only.
@@ -113,8 +110,7 @@ host load average about 60 to 80:
 - The IDE's resolution (three commands,
   sandboxed,
   on the language thread):
-  179 to 639 ms over four runs of
-  `inspect:language-mise` (179,
+  179 to 639 ms over four runs of `inspect:language-mise` (179,
   479,
   545,
   639),
@@ -122,9 +118,7 @@ host load average about 60 to 80:
 
 `inspect:language-mise` (`package/ide/app/bin/inspect-language-mise.mjs`,
 now `inspect-language-mise.ts`,
-renamed 2026-10-22)
-passed 43 of 43 checks
-with the launcher's `PATH`:
+renamed 2026-10-22) passed 43 of 43 checks with the launcher's `PATH`:
 `bash-language-server` answered a hover (`Function: **greet**`),
 `taplo` and `marksman` started,
 and `marksman` answered a hover on a wiki link;

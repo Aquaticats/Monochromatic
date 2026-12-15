@@ -25,8 +25,7 @@ Measured on 2026-11-09 with the branch's debug build
 
 - Wrapped `git checkout other` with a FIFO at `forbidden-strings.local.txt`:
   `rc=124` at the 30 s limit,
-  branch
-  unchanged (`main`),
+  branch unchanged (`main`),
   the process in `S` with `/proc/<pid>/wchan` = `wait_for_partner`.
 - Wrapped `git checkout other` with no FIFO:
   `rc=0` in 0.1 s.
@@ -39,14 +38,11 @@ Measured on 2026-11-09 with the branch's debug build
   still running after 130 s (the landing lock ceiling is 60 s),
   `wchan` = `wait_for_partner`.
   A wrapped `git commit` started beside it also outlived 130 s,
-  its main thread in
-  `unix_stream_read_generic` waiting on the service's answer.
+  its main thread in `unix_stream_read_generic` waiting on the service's answer.
   Native Git with the same FIFO:
-  `rc=128` in 0.0 s with
-  `fatal: Unable to create '<git dir>/index.lock': File exists.`
+  `rc=128` in 0.0 s with `fatal: Unable to create '<git dir>/index.lock': File exists.`
 - The same FIFO at `.git/index.lock` also stops the commit service's own worker:
-  its thread waits in
-  `wait_for_partner`,
+  its thread waits in `wait_for_partner`,
   so every later commit of that worktree queues behind it.
 
 `wait_for_partner` is the kernel function `open` of a FIFO waits in (`fs/pipe.c`);
@@ -91,13 +87,11 @@ The two plain opens were the only ones left.
 ### Which of the two the service thread was in
 
 The audit that found this could not say which site the service's thread waited in,
-because both open the same
-path with the same flags.
+because both open the same path with the same flags.
 It was isolated on 2026-11-09 with a stack of every thread while a FIFO stood at `.git/index.lock`
 (`${HOME}/temp/agent/pi-fifo-fixes/repro/isolate-index-lock.sh`,
 `eu-stack -p <pid>`,
-taken 8 s after the FIFO
-appeared).
+taken 8 s after the FIFO appeared).
 `ptrace_scope` is `0` here,
 so the stacks were readable.
 
@@ -151,10 +145,8 @@ match std::fs::read(entry.path.as_path()) {
 ```
 
 The path is `worktree_root.join(...)` of the `rulesFile` the configuration names,
-or the default
-`forbidden-strings.local.txt` when no source names one,
-so a person or any process that may write the worktree
-controls the name.
+or the default `forbidden-strings.local.txt` when no source names one,
+so a person or any process that may write the worktree controls the name.
 
 ### The rules files the scanner loads (forbidden-strings)
 
@@ -168,35 +160,27 @@ match std::fs::read(&entry.path) {
 ```
 
 This is the site a commit or `check --all` reaches,
-and the one whose silent failure would let a commit pass a
-check it could not run.
+and the one whose silent failure would let a commit pass a check it could not run.
 
 ## The fix
 
 Every site now reads through an open that cannot wait,
 and takes the file's type from the open handle,
-which is
-what `package/git-policy/cli/src/native/foundation/plain_file.rs` already owned.
+which is what `package/git-policy/cli/src/native/foundation/plain_file.rs` already owned.
 
 - `holder_after_pauses` and `marker_of` open the lock with `crate::plain_file::open_plain_file`,
-  which opens with
-  `O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC` and refuses anything that is not a plain file.
+  which opens with `O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC` and refuses anything that is not a plain file.
   A lock that is a pipe,
-  a
-  link or a directory is `Holder::Foreign` at once,
+  a link or a directory is `Holder::Foreign` at once,
   and names no marker.
 - `digest_of_rules_text` reads each rules file with
   `crate::plain_file::read_plain_file_through_links(path, SMALL_FILE_LIMIT)`.
   That variant was added to the same module beside `read_plain_file`,
-  because a rules file is named in a
-  configuration by a person who may keep it behind a link of their own,
-  and following the link is the path that
-  configuration means.
+  because a rules file is named in a configuration by a person who may keep it behind a link of their own,
+  and following the link is the path that configuration means.
   `SMALL_FILE_LIMIT` (1 MiB) is past the largest rules text here:
-  the scanner's builtin baseline is 80,820
-  bytes and this repository's two appendixes are 10,238 and 5,417.
-- `read_rules_file` in `package/forbidden-strings/cli/src/rules_snapshot.rs` opens with
-  `O_NONBLOCK | O_CLOEXEC`,
+  the scanner's builtin baseline is 80,820 bytes and this repository's two appendixes are 10,238 and 5,417.
+- `read_rules_file` in `package/forbidden-strings/cli/src/rules_snapshot.rs` opens with `O_NONBLOCK | O_CLOEXEC`,
   follows a link,
   and refuses a descriptor that is not a regular file with
   `it is not a plain file (a named pipe, a device or a directory)`.
@@ -208,11 +192,9 @@ and why:
 
 - The index lock:
   a shape the service can never have written is a foreign program's.
-  The command runs on into
-  Git's own refusal,
+  The command runs on into Git's own refusal,
   which names the lock,
-  and the service's landing stops waiting with the message it already
-  had for a lock nothing proves alive.
+  and the service's landing stops waiting with the message it already had for a lock nothing proves alive.
   Nothing is dropped:
   the lock is still there and still blocks the index.
 - The warm mark:
@@ -222,30 +204,25 @@ and why:
   Only a cache warm is lost.
 - The scanner's own read:
   the read fails naming the path,
-  so the policy decides nothing and the command exits 2
-  with `policy-incomplete`.
+  so the policy decides nothing and the command exits 2 with `policy-incomplete`.
   A commit is refused before Git runs,
   its staged change untouched.
-  This is the one
-  place where refusing loudly is the requirement:
+  This is the one place where refusing loudly is the requirement:
   a commit must not pass a check it could not run.
 
 ## Verification
 
 Wrapper under test:
 `monochromatic-git-policy-cli 0.6.1-alpha.5`,
-debug build of branch
-`fix/git-policy-cli-fifo-where-a-file-is-expected-ends-no-command`,
+debug build of branch `fix/git-policy-cli-fifo-where-a-file-is-expected-ends-no-command`,
 native Git `2.56.0` as `/usr/bin/git`.
 Reproductions and helpers:
 `${HOME}/temp/agent/pi-fifo-fixes/repro/`,
-copied from the audit's
-`${HOME}/temp/agent/sonnet-audits/never-stuck/reproductions/`,
+copied from the audit's `${HOME}/temp/agent/sonnet-audits/never-stuck/reproductions/`,
 which ran against `a56d51b311`.
 Every run below was made on 2026-11-09 in a fixture of its own (`fx_new`),
 under its own cgroup,
-with a
-`timeout`.
+with a `timeout`.
 
 Before the fix,
 on this branch (so the audit's findings still reproduced):
@@ -263,8 +240,7 @@ on this branch (so the audit's findings still reproduced):
   as the audit said.
 - `repro-05-fifo-at-index-lock-holds-add-and-commit.sh`:
   `add` and `commit` still running at 130 s;
-  the service
-  with a thread in `wait_for_partner`.
+  the service with a thread in `wait_for_partner`.
 
 After the fix,
 same scripts:
@@ -280,8 +256,7 @@ same scripts:
   variant `configured`:
   `add` `rc=2` in 0.2 s,
   `commit` `rc=2` in 0.0 s,
-  `check --all` `rc=2` in
-  0.0 s,
+  `check --all` `rc=2` in 0.0 s,
   each with
   `{"type":"engine-failure","code":"policy-incomplete","message":"monochromatic-git-policy-cli could not load the
   forbidden-strings rules, so no file was scanned: read rules <path>: it is not a plain file (a named pipe, a
@@ -291,8 +266,7 @@ same scripts:
   `commit` 0.1 s,
   `check` 0.0 s.
 - `repro-05`:
-  wrapped `add` `rc=128` in 0.3 s with native Git's own
-  `fatal: Unable to create '<git dir>/index.lock': File exists.`,
+  wrapped `add` `rc=128` in 0.3 s with native Git's own `fatal: Unable to create '<git dir>/index.lock': File exists.`,
   and no service thread in `wait_for_partner`.
 - `fifo-index-lock-timing.sh`:
   with the FIFO still in place,
@@ -300,8 +274,7 @@ same scripts:
   naming the lock,
   saying the commit was not made,
   and keeping it at `refs/cli-git/kept/<batch>`;
-  the next
-  wrapped command ended in 1.7 s,
+  the next wrapped command ended in 1.7 s,
   so nothing queued behind it.
   With the FIFO removed,
   the next commit landed
@@ -320,41 +293,34 @@ and `repro-05` with the wrapped `add` ended and the wrapped `commit` ended befor
 the service with no thread in `wait_for_partner`.
 
 The bound is in the harness as well as the code:
-each control runs the read inside `finished_within` (five seconds) so a regression fails instead of hanging the
-suite.
+each control runs the read inside `finished_within` (five seconds) so a regression fails instead of hanging the suite.
 With the old reads put back,
 all four controls failed at their own bound:
 
 - `git-policy-cli`:
   `4 tests run: 0 passed, 4 failed` in 6.26 s,
-  among them
-  `reading a marker out of a named pipe did not finish within five seconds` and
+  among them `reading a marker out of a named pipe did not finish within five seconds` and
   `marking a rules text whose file is a named pipe did not finish within five seconds`.
 - `forbidden-strings`:
   `3 tests run: 0 passed, 3 failed` in 5.02 s,
-  among them
-  `reading a rules list that names a named pipe did not finish within five seconds` and
+  among them `reading a rules list that names a named pipe did not finish within five seconds` and
   `comparing against a named pipe did not finish within five seconds`.
 
 ## What does not work
 
 - Checking the name with `metadata` before a plain read.
   The standard library has no non-blocking open,
-  so the
-  check is a separate look at a name another process may change,
+  so the check is a separate look at a name another process may change,
   and the read that follows still blocks.
   `plain_file`'s own doc says the type is taken from the open handle for that reason.
 - Refusing links everywhere,
   by adding `O_NOFOLLOW` to the rules file's open.
-  A dotfile manager keeps a
-  configuration's file behind a link;
+  A dotfile manager keeps a configuration's file behind a link;
   that would turn a working setup into a failed commit,
-  against the owner's
-  "Commits should never fail".
+  against the owner's "Commits should never fail".
 - A timer or a thread around the read.
   It leaves the descriptor and the thread waiting,
-  and the command still
-  has to decide what the unread file means.
+  and the command still has to decide what the unread file means.
 
 ## The class, and what was checked beside these four sites
 
@@ -379,8 +345,7 @@ They fall into these groups:
 - `/proc` and `/sys` reads (process tables,
   `statm`,
   cgroup limits):
-  a procfs entry cannot be a named pipe a
-  person plants.
+  a procfs entry cannot be a named pipe a person plants.
   Left as they are.
 - Opens of a directory for `fsync` (`service_land_copy.rs`,
   `worktree_subvolume.rs`,
@@ -388,12 +353,10 @@ They fall into these groups:
   `open` of a directory returns at once.
   Left as they are.
 - The wrapper's own state and journal records under `XDG_RUNTIME_DIR` and the journal:
-  a FIFO planted there
-  would still hold the wrapper.
+  a FIFO planted there would still hold the wrapper.
   Not changed here;
   it is the next group to convert,
-  and the audit's full and
-  read-only journal runs ended within seconds because those fail on the first write.
+  and the audit's full and read-only journal runs ended within seconds because those fail on the first write.
 - Reads of Git's own files (`.git/config`,
   `commondir`,
   `HEAD`,
@@ -403,8 +366,7 @@ They fall into these groups:
   the index itself,
   pack files):
   a FIFO at one of these holds native Git too,
-  since it reads
-  the same files.
+  since it reads the same files.
   Not changed here,
   so the wrapper is not slower to refuse than the Git it forwards to.
   The `commondir`,
@@ -422,16 +384,13 @@ They fall into these groups:
   `worktree_snapshot_source.rs`,
   `worktree_ladder_target.rs`):
   some already use `read_plain_file`,
-  the rest are
-  the next group for the class work.
+  the rest are the next group for the class work.
 
 ## The Git-directory group, moved on 2026-11-25
 
-Seventeen reads in eleven release files of `package/git-policy/cli` now go through
-`crate::plain_file`,
+Seventeen reads in eleven release files of `package/git-policy/cli` now go through `crate::plain_file`,
 which opens with `O_NONBLOCK | O_NOFOLLOW`,
-takes the type from the open handle and reads to
-the caller's bound.
+takes the type from the open handle and reads to the caller's bound.
 `foundation/common_directory_of_a_git_directory.rs` is the one reader of a Git directory's `commondir` file
 (`bytes_named`),
 and its two answers are built on it (`common_directory_of`,
@@ -455,8 +414,7 @@ and its two answers are built on it (`common_directory_of`,
   `merge/merge_second_pass_finish.rs`.
 - A configuration file:
   `repo_read/repo_read_config_scan.rs` (through links,
-  at `CONFIG_TEXT_LIMIT`) and
-  `landing/service_work_common_directory.rs` (`config` and `config.worktree`).
+  at `CONFIG_TEXT_LIMIT`) and `landing/service_work_common_directory.rs` (`config` and `config.worktree`).
 
 The bounds are `SMALL_FILE_LIMIT` (1 MiB) unless a file has one of its own.
 Measured on this repository on 2026-11-25:
@@ -470,8 +428,7 @@ and why:
 
 - The common directory:
   a Git directory whose `commondir` is no plain file is its own common directory,
-  which is
-  what it already answered for a directory with no such file,
+  which is what it already answered for a directory with no such file,
   so a record lands beside that Git directory rather
   than nowhere.
 - `HEAD`:
@@ -480,24 +437,20 @@ and why:
   which is what an unreadable `HEAD` already meant.
 - The `.git` pointer:
   an add reports that its fill is not the worktree the record names,
-  and a lock sweep finds no
-  repository at that working directory.
+  and a lock sweep finds no repository at that working directory.
 - `FETCH_HEAD`:
   the pull or the merge goes to native Git,
-  which words its own refusal for a fetched head it cannot
-  read.
+  which words its own refusal for a fetched head it cannot read.
 - A todo list:
   no later step asks for an editor.
 - A configuration file:
   `read_following` answers "ask Git",
   and the bare check answers not bare,
-  which keeps the
-  records for the main worktree's instance,
+  which keeps the records for the main worktree's instance,
   the safe side of a wrong answer.
 
 A control per class puts a FIFO at the name the code reads,
-runs the read inside `finished_within` (five
-seconds),
+runs the read inside `finished_within` (five seconds),
 and,
 where the old body would have waited,
 reads the same fixture the old way inside the same bound so
@@ -506,20 +459,16 @@ The two reads a type check stands in front of (`repo_read/git_directory_roots.rs
 `symlink_metadata` first,
 and `repo_read_config_scan.rs` looked at a configuration's metadata first) could not be
 made to wait by a fixture that stands still:
-the window they leave is a name swapped between the look and the
-read,
+the window they leave is a name swapped between the look and the read,
 which a plain read of the fixed name does not show.
 Their controls prove the outcome at the bound instead,
-and the positive control at the same fixture shows what a
-plain read of that name does.
+and the positive control at the same fixture shows what a plain read of that name does.
 
 ## Upstream filing decision
 Nothing to file upstream.
 Every site is code this repository owns,
 so the six-constraint check has no upstream to address,
-and there is
-no `.out-of-scope/` entry to consult.
+and there is no `.out-of-scope/` entry to consult.
 The reproductions are in `${HOME}/temp/agent/pi-fifo-fixes/repro/`,
 outside the repository,
-and are not a
-filing artifact.
+and are not a filing artifact.

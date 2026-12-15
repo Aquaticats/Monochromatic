@@ -5,8 +5,7 @@ pending owner review.
 
 ## Symptom
 
-Codex says `Run pnpm add -g @openai/codex to update.`
-During the incident,
+Codex says `Run pnpm add -g @openai/codex to update.` During the incident,
 `pnpm i -g @openai/codex` printed `+ @openai/codex 0.169.0` and exited successfully.
 The global manifest recorded `^0.169.0`.
 `pnpm update -g` updated `@deepseek-ai/dsh` while Codex stayed at `0.169.0`.
@@ -98,8 +97,7 @@ RangeSpecStyle::Major | RangeSpecStyle::None => "^",
 ### Reproduce the selection
 
 Use `pnpm 12.21.0` and a disposable global directory.
-These results were observed before `0.170.0`
-reached the default cutoff.
+These results were observed before `0.170.0` reached the default cutoff.
 The registry confirms publication timestamps for the wrapper and each platform build.
 
 ```bash

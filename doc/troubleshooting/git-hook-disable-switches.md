@@ -192,8 +192,7 @@ The review suggestion that led to it
  2026-03-16,
  "Re:
  [PATCH v3 7/9] hook:
- add per-event jobs config")
-asked for "a master switch to prevents all hooks from firing for a particular event".
+ add per-event jobs config") asked for "a master switch to prevents all hooks from firing for a particular event".
 Neither message nor the adjacent review replies mention the hookdir hook.
 
 The tests only use configured hooks,
@@ -233,8 +232,7 @@ const char *find_hook(struct repository *r, const char *name)
 so `list_hooks_add_default()` adds nothing,
 but `list_hooks_add_configured()` reads `hook.*` config
 (`hook.c:368`,
-`repo_config(r, hook_config_lookup_all, &cb_data)`)
-without consulting the hooks directory at all.
+`repo_config(r, hook_config_lookup_all, &cb_data)`) without consulting the hooks directory at all.
 The documentation predates config-based hooks,
 `Documentation/config/core.adoc:529-532`:
 
@@ -265,8 +263,7 @@ so `core.hooksPath=/dev/null` never made an untrusted `.git/config` safe.
 ## Verification
 
 Verified 2026-09-25 against Fedora `git-core-2.55.0-1.fc44.x86_64` (`/usr/bin/git`,
-`git version 2.55.0`)
-and against Git built from tag `v2.55.0` (`e9019fca`) in a container
+`git version 2.55.0`) and against Git built from tag `v2.55.0` (`e9019fca`) in a container
 (`make NO_RUST=1 NO_CURL=1 NO_EXPAT=1 NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 all`);
 both builds gave identical results.
 The `git` on this repo's `PATH` is a wrapper,
@@ -373,8 +370,7 @@ when Git gains an event-level fix the extra `core.hooksPath` becomes redundant b
 
 The earlier probe
 (its phase 3 cases named `D1` and `D2`,
-unrelated to this document's D1 and D2)
-verified a `core.hooksPath` shim directory
+unrelated to this document's D1 and D2) verified a `core.hooksPath` shim directory
 combined with `hook.<event>.enabled=false` for every commit event:
 Git runs only the shim's hookdir scripts (Behavior A lets them through),
 and each shim re-enables its own event and calls
@@ -382,8 +378,7 @@ and each shim re-enables its own event and calls
 For each event the shim directory provides,
 configured hooks and the original hookdir hook then run exactly once,
 and a failing hook still fails the commit;
-an event the shim directory omits (the probe left out `post-commit` on purpose)
-runs no hooks from either source.
+an event the shim directory omits (the probe left out `post-commit` on purpose) runs no hooks from either source.
 Tradeoffs:
 it depends on Behavior A staying unfixed
 (after an upstream fix the shim itself would be event-disabled and nothing would run),
@@ -538,8 +533,7 @@ Built in a disposable clone
 origin `https://github.com/git/git.git`,
 `HEAD` `e9019fcafe0040228b8631c30f97ae1adb61bcdc` = `v2.55.0`,
 push URL set to `DISABLED`).
-The diff is [`git-hook-disable-switches.patch`](git-hook-disable-switches.patch)
-(apply with `git apply` on `v2.55.0`):
+The diff is [`git-hook-disable-switches.patch`](git-hook-disable-switches.patch) (apply with `git apply` on `v2.55.0`):
 
 - `hook.h`:
   move `event_disabled` out of the configured-only union member into `struct hook`,

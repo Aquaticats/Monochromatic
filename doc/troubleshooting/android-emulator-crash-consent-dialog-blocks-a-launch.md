@@ -3,11 +3,9 @@
 ## Symptom
 
 On 2026-12-03 an emulator launch of the private AVD copy `Pixel9ProFold_GalleryCaptures` never came up.
-The unit was
-active,
+The unit was active,
 `qemu-system-x86_64` was running,
-the display environment was set and the guest's unit logged its requirements
-check,
+the display environment was set and the guest's unit logged its requirements check,
 and then:
 
 ```text
@@ -19,8 +17,7 @@ After that line nothing:
 no console port,
 no adb port,
 and `adb devices` on the run's own server listed no device.
-The
-run's server had been started correctly and its `devices` answer stayed empty for the whole bound.
+The run's server had been started correctly and its `devices` answer stayed empty for the whole bound.
 
 The same copy had booted and captured 15 minutes earlier from the same command,
 so the launch form was not what changed.
@@ -44,14 +41,12 @@ systemd-run --user --unit=readme-gallery-fold-emulator-964890 --collect --slice=
 the incident of 2026-10-18 recorded the same thing
 (`doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`,
 "Separate incident:
-crash consent dialog blocks
-the next headful launch").
+crash consent dialog blocks the next headful launch").
 
 ## What was found
 
 - The emulator keeps its crash reports in `/tmp/android-user/emu-crash-<version>.db`,
-  not under the run's private
-  `HOME`:
+  not under the run's private `HOME`:
   the copy's `HOME` held no `.db` file,
   and `/tmp/android-user/emu-crash-37.2.13.db` existed with a `completed`
   report from 05:00 the same day and empty `new` and `pending` folders.
@@ -59,11 +54,9 @@ the next headful launch").
   An agent cannot answer it,
   and the launch never reaches the point
   where its console port answers `adb emu kill`:
-  the kill exits 1 with
-  `error: could not connect to TCP port 35071: Connection refused`.
+  the kill exits 1 with `error: could not connect to TCP port 35071: Connection refused`.
 - Stopping the run's own unit is the only way out (`systemctl --user --no-ask-password stop <unit>`),
-  and it leaves the
-  unit's state as `inactive`.
+  and it leaves the unit's state as `inactive`.
 - A second launch of the same copy,
   minutes later,
   printed the same line:
@@ -72,13 +65,11 @@ the next headful launch").
 ## What is not established
 
 - Whether removing that database or answering the dialog once stops the prompt.
-  The database is not the run's to
-  delete:
+  The database is not the run's to delete:
   it holds the machine's crash evidence,
   and the 2026-10-18 record left the same two questions open.
 - Which earlier event created the report the dialog asks about.
-  The copy was shut down with `adb emu kill` twice that
-  evening,
+  The copy was shut down with `adb emu kill` twice that evening,
   and the emulator then recorded the shutdown as a crash;
   that is a guess,
   not a measurement.

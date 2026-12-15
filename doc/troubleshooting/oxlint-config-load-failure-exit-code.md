@@ -8,8 +8,7 @@ Nothing in the exit status,
 the stream,
 or `--format json` output tells a caller that no file was linted.
 
-Found while investigating
-[issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Found while investigating [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
 (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md`),
 where a stale `config-oxlint` sidecar kept a bare import of an uninstalled package
 and every lint run failed this way while looking like an ordinary failing lint.
@@ -46,8 +45,7 @@ all exit 1 on stdout
 Consequence in this repository:
 the lint wrapper
 (`package/monorepo-task/core-exec/src/oxlint-wrapper.ts`,
-`finalizeResult`)
-keeps oxlint's exit code,
+`finalizeResult`) keeps oxlint's exit code,
 so a caller that greps the output for rule diagnostics sees none
 and can read the run as clean.
 
@@ -113,8 +111,7 @@ const success = await lint(
 if (!success) process.exitCode = 1;
 ```
 
-So even a richer `Termination` mapping would not reach npm users
-without widening this return type.
+So even a richer `Termination` mapping would not reach npm users without widening this return type.
 
 ### Config failures bypass the output formatter and go to stdout
 
@@ -146,8 +143,7 @@ let (mut root_config, nested_configs, nested_ignore_patterns) = match config_res
         return CliRunResult::InvalidOptionConfig;
 ```
 
-The `Failed to load JS plugin:` line itself comes from
-`crates/oxc_linter/src/config/config_builder.rs:812-815`
+The `Failed to load JS plugin:` line itself comes from `crates/oxc_linter/src/config/config_builder.rs:812-815`
 (`ConfigBuilderError::PluginLoadFailed`).
 
 ### Upstream pins the current behaviour in a snapshot
@@ -159,16 +155,14 @@ That is a regression snapshot of current output,
 not a documented contract:
 the oxc website linter docs
 (`oxc-project/website` at `d72b239`,
-`src/docs/guide/usage/linter/`)
-mention exit codes only for `--deny-warnings`,
+`src/docs/guide/usage/linter/`) mention exit codes only for `--deny-warnings`,
 `--max-warnings`,
 and `--no-error-on-unmatched-pattern`.
 
 ### Comparison: ESLint documents a separate status
 
 ESLint's CLI reference
-(`eslint/eslint` `docs/src/use/command-line-interface.md:1037-1043`)
-reserves status `2` for this case:
+(`eslint/eslint` `docs/src/use/command-line-interface.md:1037-1043`) reserves status `2` for this case:
 
 ```md
 - `1`: Linting was successful and there is at least one linting error, ...
@@ -297,8 +291,7 @@ which already consumes default-format text.
 ### Match the failure headers
 
 Treat stdout that starts with one of the headers under "Symptom" as "could not lint",
-and for `Failed to load JS plugin` with `ERR_MODULE_NOT_FOUND`
-print repository guidance (install,
+and for `Failed to load JS plugin` with `ERR_MODULE_NOT_FOUND` print repository guidance (install,
 then rebuild the named package).
 
 Tradeoffs:
@@ -328,8 +321,7 @@ not as the only classifier.
 
 ### Duplicate search
 
-`gh search issues --repo oxc-project/oxc` for
-`exit code`,
+`gh search issues --repo oxc-project/oxc` for `exit code`,
 `exit codes`,
 `exit code config`,
 `exit code 2 configuration`,
@@ -372,8 +364,7 @@ closed).
     No oxc doc promises status semantics either way.
 4.  Contributions welcome:
     yes with disclosure.
-    `CONTRIBUTING.md:12-21` and `AGENTS.md:7-15` in oxc-project/oxc
-    ask for AI-usage disclosure and human review,
+    `CONTRIBUTING.md:12-21` and `AGENTS.md:7-15` in oxc-project/oxc ask for AI-usage disclosure and human review,
     and close unreviewed AI content;
     no ban.
 5.  Likely to fix:
@@ -403,8 +394,7 @@ makes `Termination::report` use it,
 returns that number from the N-API `lint`,
 and sets `process.exitCode` from it in `cli.ts`.
 Upstream snapshots that record `# Exit code\n1` for config failures
-(for example `apps/oxlint/test/fixtures/import_error/output.snap.md`)
-would need regenerating;
+(for example `apps/oxlint/test/fixtures/import_error/output.snap.md`) would need regenerating;
 the prototype does not touch them.
 
 Build,
@@ -424,8 +414,7 @@ podman run --rm --memory=2g --cpus=2 --volume "${PWD}:/work:Z" --workdir /work/o
 Harness:
 a copy of the installed `oxlint` 1.85.0 npm package
 with `target/debug/liboxlint.so` placed at `dist/oxlint.linux-x64-gnu.node`
-(the first path `dist/bindings.js` tries)
-and the `cli.ts` change applied to the built `dist/cli.js` line 83,
+(the first path `dist/bindings.js` tries) and the `cli.ts` change applied to the built `dist/cli.js` line 83,
 run against the three harness directories in every format.
 
 - Pre-patch (installed 1.85.0):

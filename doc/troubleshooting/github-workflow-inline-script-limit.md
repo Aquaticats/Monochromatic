@@ -27,8 +27,7 @@ Application assertions remain frozen.
 ## Separate evidence-handoff failures
 
 Passing this script-size and bootstrap check did not qualify task logging or artifact discovery.
-Public run `39141147245` exposed a separate
-[log-filename boundary](node-task-log-filenames.md)
+Public run `39141147245` exposed a separate [log-filename boundary](node-task-log-filenames.md)
 and a separately verified [hidden-root upload boundary](github-artifact-hidden-sdk-resources.md).
 Correcting one does not prove the others.
 The public recovery is `39144499822`;

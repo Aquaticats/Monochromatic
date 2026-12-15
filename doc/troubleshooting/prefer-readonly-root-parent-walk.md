@@ -2,8 +2,7 @@
 
 Scope:
 `package/oxlint-plugin/prefer-readonly-parameter-type`.
-Found while investigating why a callable storing a member result into a module binding
-drew no diagnostic at all,
+Found while investigating why a callable storing a member result into a module binding drew no diagnostic at all,
 neither an offer nor a report.
 
 ## Symptom
@@ -33,8 +32,7 @@ because only a verified member call has receiver opacity to discharge.
 
 ## Cause
 
-`Node.parent` is declared present by the TypeScript unstable AST and is absent at a source
-file.
+`Node.parent` is declared present by the TypeScript unstable AST and is absent at a source file.
 Measured rather than assumed,
 by ascending from a declaration name and printing each step:
 
@@ -47,8 +45,7 @@ then function declaration,
 then source file,
 then nothing.
 
-`targetIsCallableLocal` asks whether an assignment target's declaration sits inside the
-callable body,
+`targetIsCallableLocal` asks whether an assignment target's declaration sits inside the callable body,
 and for a module binding the answer requires walking past the source file.
 The walk guarded only against a self-referential root:
 
@@ -85,17 +82,14 @@ the code that would have classified it threw before answering.
 
 ## Fix
 
-Both root walks in the package now stop on an absent parent as well as a self-referential
-one,
+Both root walks in the package now stop on an absent parent as well as a self-referential one,
 through a shared `isPresentNode` in `effect-value-consumer.ts`.
 That predicate uses `Object.is` rather than a comparison against `undefined`,
-because writing the comparison needs a nullish union to compare through and the
-`no-nullish-union` rule forbids one.
+because writing the comparison needs a nullish union to compare through and the `no-nullish-union` rule forbids one.
 The question it asks is whether the runtime handed a value back,
 not whether the declared type admits absence.
 
-`enclosedByNestedCallable` in `effect-result-escape.ts` carried the same assumption and was
-corrected with it.
+`enclosedByNestedCallable` in `effect-result-escape.ts` carried the same assumption and was corrected with it.
 Every caller passes a node inside the body,
 so that walk should meet its boundary first and the guard should be unreachable there,
 which is a reason to write it rather than a reason to omit it.
@@ -115,8 +109,7 @@ and omission means something threw.
 
 ## What else the crash was doing: a boundary reported by the wrong name
 
-The same walk was corrupting a diagnostic in a package that stores nothing into a module
-binding,
+The same walk was corrupting a diagnostic in a package that stores nothing into a module binding,
 which is how a crash in one predicate reached code with no relation to it.
 
 `package/done/app/src/server.ts:224` calls `serveStatic` from `h3`.
@@ -159,8 +152,7 @@ and restoring the guard flips it forward again.
 Both readings take seconds,
 so this needs no sweep.
 
-That retires an earlier hypothesis worth naming because it was wrong in an instructive
-direction.
+That retires an earlier hypothesis worth naming because it was wrong in an instructive direction.
 The flip had been attributed to `DEFAULT_ANALYSIS_BUDGET_MILLISECONDS` being wall-clock,
 making diagnostic text depend on machine load.
 It is deterministic and depends on one predicate.

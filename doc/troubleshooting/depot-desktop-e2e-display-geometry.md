@@ -39,8 +39,7 @@ export const WIDE_WINDOW = {
 ```
 
 The parent is a fixture compositor that deliberately fills its screen with the hosted toplevel.
-Its `new_toplevel` implementation at
-`package/nested-wayland-session/cli/src/handler/xdg_shell.rs:208` calls:
+Its `new_toplevel` implementation at `package/nested-wayland-session/cli/src/handler/xdg_shell.rs:208` calls:
 
 ```rust
 // package/nested-wayland-session/cli/src/handler/xdg_shell.rs
@@ -70,15 +69,13 @@ The current evidence does not assign every text-input failure to this geometry m
 
 ## Verification
 
-The immutable source revisions were
-`cb95cf6d785c3073c192b95f0632cdae7b910894`
+The immutable source revisions were `cb95cf6d785c3073c192b95f0632cdae7b910894`
 and `3434eaa455d569c18b52cf15100f77f9db251d21`.
 The locked published compositor reports version `0.6.0` and has ELF SHA256
 `3ced1113988238dc40b9826265aed4c7f620db3f610971b6e47d9e24953ba6e3`.
 
 The evidence field `desktopRuntimePublishedCompositorControl` in
-`../audit/depot-final-recovery-2026-10-17.evidence.json`
-retains PNG header dimensions and hashes,
+`../audit/depot-final-recovery-2026-10-17.evidence.json` retains PNG header dimensions and hashes,
 all assertion identities,
 actual compositor selection lines,
 resource counters,
@@ -103,8 +100,7 @@ an application argument named `--version`,
 nonzero child exit propagation,
 and missing-binary failure.
 A disposable wrapper with the headless arguments removed fails the argument control.
-The actual source consumers then exercised this route at harness commit
-`107b968b957dc8cb47540df94edda02e26445749`:
+The actual source consumers then exercised this route at harness commit `107b968b957dc8cb47540df94edda02e26445749`:
 
 - Native run `rfq31sq4g9`,
   attempt `qrrjtgscj9`.
@@ -150,8 +146,7 @@ which is too late for logs from a completed run.
 This differs from the aborted-session coverage issue `#1006`,
 the receipt inventory issue `#1120`,
 and active TOML mutation evidence loss `#1113`.
-The completed-log boundary is filed as
-[issue #1133](https://github.com/Aquaticats/Monochromatic/issues/1133).
+The completed-log boundary is filed as [issue #1133](https://github.com/Aquaticats/Monochromatic/issues/1133).
 
 Trial commit `b6b44d679853c29e39a3c801b64ca66a32d30a97`
 extends the source-hash-checked in-memory loader hook to archive regular top-level session logs

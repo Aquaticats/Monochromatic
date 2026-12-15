@@ -28,8 +28,7 @@ which is the shape of a wall window rather than a load threshold.
 The control wrote a 7-byte source,
 copied it straight away,
 and asserted the copy carried no stamp,
-taking "straight away" to mean within `RECENT_CHANGE_NANOS` (20 ms)
-of the file's change time.
+taking "straight away" to mean within `RECENT_CHANGE_NANOS` (20 ms) of the file's change time.
 `copy_file_exclusive_with` decides that with `stamp_is_settled`:
 
 ```rust
@@ -44,15 +43,13 @@ against a 20 ms constant.
 Nothing bounded that step,
 and the control read the clock one time only,
 at the end,
-so a host that took 30 ms for it turned the assertion into
-`left: Some(FileStamp { .. })`,
+so a host that took 30 ms for it turned the assertion into `left: Some(FileStamp { .. })`,
 `right: None`.
 
 ## Verification
 
 Version under test:
-the package's own test binary at
-`target/debug/build/monochromatic-git-policy-cli/<hash>/out/git_policy_cli-<hash>`,
+the package's own test binary at `target/debug/build/monochromatic-git-policy-cli/<hash>/out/git_policy_cli-<hash>`,
 built from this worktree on 2026-11-08.
 
 Before the change,

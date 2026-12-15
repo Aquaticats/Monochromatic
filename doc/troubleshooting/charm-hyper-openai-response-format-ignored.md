@@ -111,8 +111,7 @@ do not replay spent prompt and model pairs.
 
 Hyper Anthropic Messages with forced tool choice is repository's supported structured-output route.
 `package/translation-repair/shared-contract/src/hyper-catalog.ts:138-148` records twenty schema-conformant forced-tool
-attempts for each
-then-current allowlisted model.
+attempts for each then-current allowlisted model.
 Caller validation remains mandatory.
 
 A Kimi K3 Anthropic probe with one image,

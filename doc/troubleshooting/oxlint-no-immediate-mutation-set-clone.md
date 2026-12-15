@@ -329,8 +329,7 @@ mapFromArray.set("b", 2);
 
 ### Replace the upstream rule with a project rule
 
-Repo commit `079cef1aa` disables `unicorn/no-immediate-mutation` and adds
-`no-restricted-syntax/no-immediate-mutation`.
+Repo commit `079cef1aa` disables `unicorn/no-immediate-mutation` and adds `no-restricted-syntax/no-immediate-mutation`.
 The replacement still reports array,
 object,
 `Object.assign`,
@@ -559,30 +558,25 @@ but no issue about Set or Map clone-plus-mutate exceptions.
 ### Constraint check
 
 **Is it really upstream's fault?
-**
-Yes.
+** Yes.
 The diagnostic is emitted by oxlint's built-in rule,
 and the source classifies Set and Map constructors without considering constructor argument shape.
 
 **Can upstream fix it?
-**
-Yes.
+** Yes.
 The Rust prototype records whether folding would require a spread temp and keeps existing array-literal reports.
 
 **Are they supporting this use case?
-**
-Soft yes.
+** Soft yes.
 The rule explicitly supports Set and Map mutation shapes,
 and the requested exception stays within that same rule surface.
 The docs do not state that avoiding an intermediate iterable allocation is a non-goal.
 
 **Would the repo welcome our contribution?
-**
-Yes with care.
+** Yes with care.
 `CONTRIBUTING.md` says,
 "We welcome and appreciate any form of contributions.
-"
-It also requires AI usage disclosure,
+" It also requires AI usage disclosure,
 contributor responsibility for AI-generated issues or PRs,
 and reviewed,
 tested content.
@@ -592,16 +586,14 @@ config,
 and reproduction.
 
 **Will they likely fix it?
-**
-Soft yes.
+** Soft yes.
 No duplicate or maintainer rejection was found.
 The rule is already implemented upstream and listed in the linter area.
 The docs say an auto-fix is planned but not implemented,
 which shows continued rule maintenance.
 
 **Have we prototyped a minimal fix compatible with their architecture?
-**
-Yes.
+** Yes.
 The prototype patch changes one Rust rule file,
 adds pass cases to the existing test vector,
 and passes the targeted upstream test command.

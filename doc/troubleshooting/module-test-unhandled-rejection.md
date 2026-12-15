@@ -59,8 +59,7 @@ if (key === 'default' || conditions.has(key)) {
 The probe's `import.meta.resolve('@monochromatic-dev/test-harness-core')`
 confirmed the actual target before importing it in a disposable child process.
 However,
-`package/test-harness/core/src/rejection-fixture-scenario.ts:18`
-bypasses that selection:
+`package/test-harness/core/src/rejection-fixture-scenario.ts:18` bypasses that selection:
 
 ```ts
 } = await import('../dist/final/neutral/index.mjs');
@@ -545,8 +544,7 @@ if call_expr.arguments.is_empty() && allow_empty_reject {
 ```
 
 Neither fixture call omits its argument.
-The type-aware companion's options at
-`crates/oxc_linter/src/rules/typescript/prefer_promise_reject_errors.rs:15`
+The type-aware companion's options at `crates/oxc_linter/src/rules/typescript/prefer_promise_reject_errors.rs:15`
 also include named-type allowances and any/unknown allowances;
 they do not remove the syntactic rule's rejection of these literal cases.
 Both calls therefore carry line-scoped exceptions instead of hiding the literal behind a different syntax.

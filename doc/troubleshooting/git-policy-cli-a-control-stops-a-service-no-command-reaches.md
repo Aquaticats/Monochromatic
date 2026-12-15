@@ -116,8 +116,7 @@ and `stop_the_service` and `serve_the_service` are the only places the control e
 - Red on demand on 2026-11-24:
   `push_without_its_transport::gone` answered `None` for a record whose service holds nothing,
   which is the guard the control stands on,
-  saved as `keep/plant-the-gone-guard-removed.patch` in
-  `~/temp/agent/push-control-restarted-service-scene-2026-11-24`
+  saved as `keep/plant-the-gone-guard-removed.patch` in `~/temp/agent/push-control-restarted-service-scene-2026-11-24`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -142,8 +141,7 @@ and `stop_the_service` and `serve_the_service` are the only places the control e
 
 ## The same defect in the end-to-end carry controls
 
-`package/git-policy/cli/src/native/binary/binary_push_programs_end_to_end_tests.rs`
-built its own world the same way:
+`package/git-policy/cli/src/native/binary/binary_push_programs_end_to_end_tests.rs` built its own world the same way:
 it started a `FixtureService`,
 served the repository in it,
 and its restart control stopped and served that one,
@@ -154,8 +152,7 @@ and every control of that file declined then;
 the decline was itself a defect,
 recorded in `doc/troubleshooting/git-policy-cli-gate-skips-the-real-git-lfs-controls.md`.
 The round of 2026-11-24 that made those controls run everywhere fixed both:
-its restart control and the second arm of its `a7` control
-stop `Fixture.service`,
+its restart control and the second arm of its `a7` control stop `Fixture.service`,
 form the scene with the record held at `AFTER_THE_VERDICT`,
 promote the record while no service runs,
 and then serve the next instance,

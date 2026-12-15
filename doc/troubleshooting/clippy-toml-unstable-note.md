@@ -21,8 +21,7 @@ The actual split is narrower:
    `warn`,
    `deny`,
    and `forbid`.
-- Clippy's `clippy.toml` or `.clippy.toml` file still supplies lint-specific parameters such as
-  `disallowed-methods`,
+- Clippy's `clippy.toml` or `.clippy.toml` file still supplies lint-specific parameters such as `disallowed-methods`,
    `allow-unwrap-in-tests`,
    and `allow-unwrap-types`.
 - Cargo currently does not forward arbitrary Clippy lint parameters from `[lints.clippy]`.
@@ -33,8 +32,7 @@ The surface error variants in a runnable harness are:
   `Result::unwrap_err`,
    or `Option::unwrap`.
 - `clippy::disallowed_methods` errors when `clippy.toml` configures `std::result::Result::unwrap`.
-- Cargo warns `unused manifest key` when `disallowed-methods` is put under
-  `[lints.clippy.disallowed_methods]`,
+- Cargo warns `unused manifest key` when `disallowed-methods` is put under `[lints.clippy.disallowed_methods]`,
    and then no method ban is enforced.
 
 ## Root cause
@@ -46,8 +44,7 @@ The page titled "Configuring Clippy" starts with an unstable-file warning before
 
 From rust-clippy source,
 commit `64c7431d6cd823d1a7663165c7e59d78e6dc726a`,
-cloned from
-`https://github.com/rust-lang/rust-clippy.git`:
+cloned from `https://github.com/rust-lang/rust-clippy.git`:
 
 `rust-clippy/book/src/configuration.md:1`
 
@@ -90,8 +87,7 @@ They do not describe it as a general Clippy parameter file.
 
 From Cargo source,
 commit `a335d47ff8036918d3d548dabd513dc0444096a9`,
-cloned from
-`https://github.com/rust-lang/cargo.git`:
+cloned from `https://github.com/rust-lang/cargo.git`:
 
 `cargo/src/doc/src/reference/manifest.md:526`
 
@@ -671,8 +667,7 @@ and Clippy says nothing about the missing file:
   podman leaves an empty `clippy.toml` in the host package directory,
   as a bind mount of a file into a bind-mounted directory that lacks it does.
 - A `COPY clippy.toml /work/clippy.toml` in the image,
-  for the mount-free snapshots of
-  `package/linter/monochromatic-lint` and the git-policy native test images.
+  for the mount-free snapshots of `package/linter/monochromatic-lint` and the git-policy native test images.
 
 A bind mount whose source is missing fails loudly instead of linting without the file:
 
@@ -732,8 +727,7 @@ Constraint check:
   Searches of `README.md`,
    `CONTRIBUTING.md`,
    `.github`,
-   and `book/src/development` found no ban on
-  AI-assisted reports or patches.
+   and `book/src/development` found no ban on AI-assisted reports or patches.
 - Will they likely fix it?
   Plausibly yes.
   It is a small docs clarification,

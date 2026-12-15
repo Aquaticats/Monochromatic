@@ -17,15 +17,13 @@ and every undeclared transitive those packages reach.
 
 Status 2026-11-09:
 the package this record reproduces in is gone.
-`package/cli/markdown-lint` and the four other linter packages were deleted on 2026-10-06
-in `5bc05682ec` (chore(*):
+`package/cli/markdown-lint` and the four other linter packages were deleted on 2026-10-06 in `5bc05682ec` (chore(*):
 delete the five linter packages monochromatic-lint replaces),
 `package/cli/` does not exist,
 and the repository-owned Rust linter `package/linter/monochromatic-lint` replaces them with no
 Node package and no napi loader.
 So the Root cause below,
-its verification harness and all three workarounds describe the deleted
-package and cannot be run against this tree;
+its verification harness and all three workarounds describe the deleted package and cannot be run against this tree;
 they are kept for a reader who still builds the old linter.
 The engine's crates do appear in `rust-catalog.toml` (`satteri-arena`,
 `satteri-ast`,
@@ -69,8 +67,7 @@ Three properties make this hard to place:
 
 The trigger is importing the package at all.
 It does not matter which export the consumer uses:
-`@monochromatic-dev/module-translation-repair` reaches only for
-`fixSource`,
+`@monochromatic-dev/module-translation-repair` reaches only for `fixSource`,
 `Rule`,
 and `rulesById`,
 none of which parse anything,
@@ -96,16 +93,12 @@ markdown-lint externals: /^node:/u /^ignore(\/|$)/u /^satteri(\/|$)/u /^type-fes
 satteri external? true
 ```
 
-The paths this record names under `package/cli/markdown-lint/` were removed on 2026-10-06 in
-`5bc05682ec` (chore(*):
+The paths this record names under `package/cli/markdown-lint/` were removed on 2026-10-06 in `5bc05682ec` (chore(*):
 delete the five linter packages monochromatic-lint replaces);
-no file in
-the working tree carries them now.
+no file in the working tree carries them now.
 `package/git-policy/markdown-lint` is not in the working tree;
-the newest commit touching it is
-`a2b56c548c` (refactor(*):
-delete the dependent-version and configuration differentials and the
-four git-policy authoring packages) on 2026-10-13.
+the newest commit touching it is `a2b56c548c` (refactor(*):
+delete the dependent-version and configuration differentials and the four git-policy authoring packages) on 2026-10-13.
 
 That covers both of the linter's artifacts,
 the `bin` and the library entry,
@@ -120,8 +113,7 @@ and copies Sätteri in as well.
 The declaration and the code that needs it have been separated.
 
 Two consequences worth stating,
-because both were misread during this
-investigation.
+because both were misread during this investigation.
 
 The linter being a CLI does not matter.
 General guidance splits bundling by artifact kind,
@@ -150,8 +142,7 @@ const require = createRequire(import.meta.url)
 ```
 
 Every binding lookup goes through that `require`,
-so every lookup is anchored at
-whatever file the loader currently sits in.
+so every lookup is anchored at whatever file the loader currently sits in.
 The Linux x64 gnu branch,
 `index.js:292`:
 
@@ -188,8 +179,7 @@ export const NODE_ALWAYS_BUNDLE: readonly string[] = [
 ];
 ```
 
-`package/config/rolldown/src/package-externals.ts` then keeps external only what the
-consuming manifest declares,
+`package/config/rolldown/src/package-externals.ts` then keeps external only what the consuming manifest declares,
 and states the consequence in its own TSDoc:
 
 ```text
@@ -212,8 +202,7 @@ const externalNames = Object.keys({
 });
 ```
 
-`satteri` is a transitive of inlined workspace source and is not in the consumer's
-manifest,
+`satteri` is a transitive of inlined workspace source and is not in the consumer's manifest,
 so it is not in `externalNames`,
 so it bundles by omission.
 Bundling by omission is the deliberate design,
@@ -222,8 +211,7 @@ it is what makes built artifacts self-contained outside the monorepo.
 
 ### The reach from the consumer to the loader
 
-`package/cli/markdown-lint/src/parse.ts:5` is the only file in the linter that
-imports `satteri`.
+`package/cli/markdown-lint/src/parse.ts:5` is the only file in the linter that imports `satteri`.
 The consumer still reaches it through the barrel,
 `package/cli/markdown-lint/src/index.ts:15`:
 
@@ -232,34 +220,29 @@ export { parse, } from './parse.ts';
 ```
 
 Tree-shaking does not remove it,
-because
-`package/cli/markdown-lint/package.json` declares `"sideEffects": true`.
+because `package/cli/markdown-lint/package.json` declares `"sideEffects": true`.
 
 So the loader's bytes are written into the consumer's `dist/final/node/`.
 `import.meta.url` in the copy names that directory.
 Resolution walks up from there and finds no `@bruits/*`,
-because `hoist: false` and `nodeLinker: isolated` link those under Sätteri's own
-location and nowhere else.
+because `hoist: false` and `nodeLinker: isolated` link those under Sätteri's own location and nowhere else.
 
 ### Readings that were wrong
 
 "npm and optional dependencies."
 The message says so and it is wrong twice over.
 The bindings are installed:
-`node_modules/.pnpm` carries
-`@bruits+satteri-linux-x64-gnu` and its siblings for every architecture in
+`node_modules/.pnpm` carries `@bruits+satteri-linux-x64-gnu` and its siblings for every architecture in
 `supportedArchitectures`.
 The text is a fixed string in the generated loader,
 not a diagnosis of the actual failure.
 
 "`packageExtensions` will fix it."
-`packageExtensions` adds dependencies to another package's manifest so pnpm links them
-under that package.
+`packageExtensions` adds dependencies to another package's manifest so pnpm links them under that package.
 It cures a package importing something it never declared,
 which under isolated linking is unresolvable from that package's own location.
 `pnpm-workspace.yaml` carries exactly one such entry,
-`mitata` reaching for
-`@mitata/counters`.
+`mitata` reaching for `@mitata/counters`.
 This failure has the opposite shape.
 Nothing is missing from Sätteri's location.
 The code was copied out of that location,
@@ -269,8 +252,7 @@ and the copy never consults Sätteri's manifest.
 
 Version under test:
 `satteri@0.10.5`,
-at
-`node_modules/.pnpm/satteri@0.10.5/node_modules/satteri/`.
+at `node_modules/.pnpm/satteri@0.10.5/node_modules/satteri/`.
 The failure was first seen on `0.9.5`.
 It was re-verified on `0.10.5` because the mechanism is version independent:
 it depends on `createRequire(import.meta.url)`,
@@ -315,14 +297,12 @@ both package-lock.json and node_modules directory.
 What works:
 
 - Importing `satteri` from any package that declares it,
-   so pnpm links it and its
-  `@bruits/*` bindings under that package.
+   so pnpm links it and its `@bruits/*` bindings under that package.
 - Running the linter's own binary,
    `package/cli/markdown-lint/dist/final/node/cli.mjs`,
   which sits inside the package whose manifest declares `satteri`.
 - Spawning that binary from another package,
-   which is what
-  `package/git-policy/markdown-lint` does,
+   which is what `package/git-policy/markdown-lint` does,
    and why it has never hit this.
 
 What fails:
@@ -344,11 +324,9 @@ ahead of the `@bruits/*` require at `index.js:292`:
 return require('./satteri_napi.linux-x64-gnu.node')
 ```
 
-So a bundle that inlines the loader works as long as the matching `.node` sits next to
-the emitted file.
+So a bundle that inlines the loader works as long as the matching `.node` sits next to the emitted file.
 Verified in the same probe directory that produced the failure:
-dropping `satteri_napi.linux-x64-gnu.node` beside `copied-loader.mjs` turns the throw
-into working exports.
+dropping `satteri_napi.linux-x64-gnu.node` beside `copied-loader.mjs` turns the throw into working exports.
 
 ```bash
 cp node_modules/.pnpm/@bruits+satteri-linux-x64-gnu@0.10.5/node_modules/@bruits/satteri-linux-x64-gnu/satteri_napi.linux-x64-gnu.node "${probe}/"
@@ -385,8 +363,7 @@ but `process.dlopen` accepts only a filesystem path,
 so an inlined binding still has to be written to a real file before it loads.
 That adds an import-time write,
 a cache directory to manage,
-and a failure mode on
-`noexec` mounts,
+and a failure mode on `noexec` mounts,
 to arrive where the sibling file already is.
 
 Declare the transitive in the consuming manifest.
@@ -403,8 +380,7 @@ Tradeoff:
 the consumer's manifest names a native package its own source never mentions,
 and the requirement is discoverable only by hitting the crash.
 For a package that is published,
-such as
-`@monochromatic-dev/module-translation-repair` (`"private": false`),
+such as `@monochromatic-dev/module-translation-repair` (`"private": false`),
 the declaration is also simply accurate,
 because that package really does need Sätteri present at runtime.
 For a private consumer it is pure noise.
@@ -436,10 +412,8 @@ for the reason walked in "Readings that were wrong".
 
 Relying on tree-shaking.
 The consumer touches no parsing export,
-but
-`package/cli/markdown-lint/package.json` sets `"sideEffects": true`,
-so rolldown keeps the `parse` re-export at
-`package/cli/markdown-lint/src/index.ts:15` and everything it reaches.
+but `package/cli/markdown-lint/package.json` sets `"sideEffects": true`,
+so rolldown keeps the `parse` re-export at `package/cli/markdown-lint/src/index.ts:15` and everything it reaches.
 
 **Carving `@monochromatic-dev/cli-markdown-lint` out of `NODE_ALWAYS_BUNDLE`,
 while the linter stays private.**
@@ -461,21 +435,18 @@ and into a caller-supplied argument does remove the import edge,
 and therefore does remove the failure.
 It was rejected on API grounds:
 it puts the choice of parser into every consumer's call site,
-so each consumer must know which parsers the linter supports
-in order to use a linter rule.
+so each consumer must know which parsers the linter supports in order to use a linter rule.
 Recorded here so it is not re-proposed as the obvious fix.
 
 ## Prior art on bundling a native dependency
 
-Both the vendor of the native package and the general library guidance say the same
-thing,
+Both the vendor of the native package and the general library guidance say the same thing,
 and they say the opposite of what this repository's Node config currently does
 for library builds.
 
 napi-rs,
 the toolchain that generates this loader,
-states it directly in its
-troubleshooting guide (<https://napi.rs/docs/more/troubleshooting>):
+states it directly in its troubleshooting guide (<https://napi.rs/docs/more/troubleshooting>):
 
 > Keep native packages external to server bundles.
 
@@ -497,16 +468,14 @@ The e18e writeup on bundling dependencies
 
 It names three costs a bundled library imposes on its consumers:
 npm de-duplication stops working because the installer cannot see the bundled copies,
-the bundled dependencies freeze at their bundling-time versions so shipping their
-security updates becomes our burden,
+the bundled dependencies freeze at their bundling-time versions so shipping their security updates becomes our burden,
 and the dependency tree is hidden rather than reduced.
 
 Measured against this repository:
 eight packages emit to `bundle/node`,
 all of them under `package/claude-code-plugin/`,
 and those are the developer-tool case where bundling is correct.
-The other seventy-eight `rolldown.node.config.ts` files build libraries to
-`dist/final/node`,
+The other seventy-eight `rolldown.node.config.ts` files build libraries to `dist/final/node`,
 where the guidance says workspace and native dependencies should stay external.
 `NODE_ALWAYS_BUNDLE` currently applies the tool rule to all of them.
 
@@ -535,8 +504,7 @@ No exemption matched
 `typescript-project-references.md`).
 
 Duplicate search:
-`gh search issues --repo napi-rs/napi-rs "Cannot find native binding"`
-returns napi-rs#2934,
+`gh search issues --repo napi-rs/napi-rs "Cannot find native binding"` returns napi-rs#2934,
 closed,
 on the same message text.
 
@@ -560,8 +528,7 @@ on the same message text.
      Not assessed,
     because constraint 1 already fails.
 5.  **Will they likely fix it?**
-     napi-rs#2934 is closed on this message text
-    without a wording change,
+     napi-rs#2934 is closed on this message text without a wording change,
      which is mild evidence against.
 6.  **Have we prototyped a minimal fix?**
      No,

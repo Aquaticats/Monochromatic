@@ -26,8 +26,7 @@ The first frame that shows text shows the right lines for the new offset,
 laid out without the hint rows of that place,
 and the text reflows about half a second later when the hints arrive.
 A jump of 40 notches is almost never blank (2 jumps of 30 in each of three builds,
-0 of 30 in the current one)
-but often leaves a few lines at the bottom or the top of the code area empty for a frame
+0 of 30 in the current one) but often leaves a few lines at the bottom or the top of the code area empty for a frame
 (72 logical px in the sample read).
 
 The earlier verification (`doc/handover/slint-ide-0x.md`,
@@ -47,8 +46,7 @@ Only the wheel goes through the toolkit's ease and the worker.
 A wheel step is not a placement.
 The IDE's `Flickable` (`ui/app.slint`,
 "Retain native Flickable physics,
-including easing for notched wheels")
-lets Slint animate it,
+including easing for notched wheels") lets Slint animate it,
 and Slint animates the whole delta in a fixed 180 ms,
 however long the delta is (`i-slint-core-1.18.1/items/flickable.rs`):
 
@@ -68,8 +66,7 @@ let simulation = ConstantDecelerationParameters::new_with_distance(
 );
 ```
 
-`new_with_distance` (`animations/simulations/constant_deceleration.rs:33-58`) derives
-`v0 = d / (0.5 * t)`:
+`new_with_distance` (`animations/simulations/constant_deceleration.rs:33-58`) derives `v0 = d / (0.5 * t)`:
 the initial speed is twice the mean speed and falls to zero linearly.
 The winit backend turns a wheel notch into 60 logical px (`i-slint-backend-winit-1.18.1/winitwindowadapter.rs:1472`:
 `LineDelta(lx, ly) => (lx * 60., ly * 60.)`).
@@ -128,8 +125,7 @@ poll,
 and frame).
 
 The README sentence "so a scroll never shows a blank frame" (`README.md`,
-"Overscan tile")
-holds for a scroll whose speed per build latency stays inside the tile's reach:
+"Overscan tile") holds for a scroll whose speed per build latency stays inside the tile's reach:
 roughly H per 100 ms,
 which is 18 px/ms,
 which the first part of any ease above about 30 notches exceeds.
@@ -307,8 +303,7 @@ the four values are `oct22`/`reaim`/`skip`/`main`.
   66/60/92/54 ms at N=150,
   113/108/108/102 ms at N=300,
   158/154/146/165 ms at N=600.
-- At N=40 the gap frames (a few lines at the top or bottom of the code area empty) occurred in
-  12/16/14/11 of 30 jumps.
+- At N=40 the gap frames (a few lines at the top or bottom of the code area empty) occurred in 12/16/14/11 of 30 jumps.
 
 ### Events after the command
 
@@ -328,8 +323,7 @@ the four builds agree within 40 ms):
   237 to 252 at N=300,
   251 to 266 at N=600.
 - First synchronous build on the window thread (`window thread measured and built a tile`,
-  after the hints of the
-  new place arrive and the row map is rebuilt with the view kept still):
+  after the hints of the new place arrive and the row map is rebuilt with the view kept still):
   486 to 563 ms,
   10.8 and 14.4 ms of window-thread time in the two samples read (146 and 154 lines).
 
@@ -602,8 +596,7 @@ A pointer that had already rested 350 ms and been asked about sends nothing afte
 
 Measured on 2026-10-25,
 11 trials in every cell (the turn is 300 to 310 notches,
-one of each remainder of the 11-line cycle
-of the generated file),
+one of each remainder of the 11-line cycle of the generated file),
 the four sessions alternating inside every repetition,
 whatever load the host had.
 `main` is `83af48b117` (`e96cdd88596d32e9`),
@@ -727,8 +720,7 @@ alternating with `main` and before the hold and with a second copy of the fixed 
 ### A pointer that rests over no character
 
 A verifier on the installed build (`dd16d49c0d586fb1`,
-code of `495bf2f39e`)
-saw 9 hover trials with no request and no log line
+code of `495bf2f39e`) saw 9 hover trials with no request and no log line
 after a 300-notch jump,
 and 2 settled hovers at one row that sent nothing.
 The code explains them (read on 2026-10-25),
@@ -878,8 +870,7 @@ Every cell had an identifier under the pointer at the end in all 10 trials of ev
   fix 10 of 10 right,
   fix2 10 of 10 (0.545 to 0.573 s in all three).
 - The pointer rested 1.2 s on an identifier (asked,
-  popup shown)
-  and then the wheel turned at the same point:
+  popup shown) and then the wheel turned at the same point:
   0 requests after the wheel in all three arms
   (a rest that was asked stays asked),
   as in editord.
@@ -919,8 +910,7 @@ stands below the wrapped row of line 96 and its right edge overlaps the left 10 
   so the height alone was not shown necessary there.
 - The two items that this section left open at the time
   (a fresh session with no character under the pointer after a first far scroll,
-  and rows that are drawn late under a rest over no character)
-  are answered in the two subsections that follow.
+  and rows that are drawn late under a rest over no character) are answered in the two subsections that follow.
 
 #### The first far scroll of a fresh session with no character under the pointer
 
@@ -944,16 +934,14 @@ It was in 27 to 30 of 30 trials of every normal cell,
 so it says nothing about a stranded tile.
 
 The harness (scripts in the session scratch,
-removed afterwards) started a new IDE process for every trial
-in a headless nested compositor 0.6.1 on the hardware GPU
+removed afterwards) started a new IDE process for every trial in a headless nested compositor 0.6.1 on the hardware GPU
 (`--gpu /dev/dri/renderD128`,
 the window drawn on `AMD Radeon RX 7600 (RADV NAVI33)` as the log of every session says),
 1080 by 1880 logical px at scale 2.
 The project was a disposable copy with the generated 1,500-line `long.ts` in the five-line period
 (three `export const alphaK/betaK/gammaK` lines,
 `// note K`,
-a blank line)
-and the project's own TypeScript 7.1.0-beta server (`tsc --lsp --stdio`).
+a blank line) and the project's own TypeScript 7.1.0-beta server (`tsc --lsp --stdio`).
 Three sessions ran at the same time,
 and the host's load was as it was
 (1-minute load average 3 to 36,
@@ -986,8 +974,7 @@ The wheel was sent 0.5,
 or 4 s after the first drawn frame
 (the first frame is drawn 0.5 to 0.7 s after the start,
 and up to 3.6 s on the loaded host),
-with the server ready (`ready`)
-or not ready for the first 3 s (`late`:
+with the server ready (`ready`) or not ready for the first 3 s (`late`:
 a wrapper of `bin/tsc` that waits 3 s before it starts the server).
 The cells and their counts:
 
@@ -1153,8 +1140,7 @@ no pointer move,
 - Screenshots of the frame after `language popup shown`
   (`const delta1: 1` below line 4 and `const eps5: 5` below line 5,
   at the pointer's column,
-  on screen)
-  were looked at for both cases.
+  on screen) were looked at for both cases.
 
 The fix:
 `View` and `Spot` in `src/native/language/pointer.rs` carry the stamp of the displayed text
@@ -1501,8 +1487,7 @@ Thirty-six sessions had the app's Wayland protocol log (`WAYLAND_DEBUG=1`).
 Where it is fixed:
 the compositor's `windows` answer listed a toplevel from the moment its client created it,
 so a driver that waited for `windows` and then sent `wheel` was still refused
-(in the `inspect:headless` check a wheel sent at the first listing was refused
-against 0.6.1 and is delivered now).
+(in the `inspect:headless` check a wheel sent at the first listing was refused against 0.6.1 and is delivered now).
 With the IDE as the client and the wheel sent at once when `windows` first listed a window (60 sessions,
 three at a time,
 30 with the one-core limit and 30 without),
@@ -1611,8 +1596,7 @@ that remove them):
    the path drags,
    presses,
    and page steps already use (`render.rs:207`,
-   "Any other change builds the requested tile
-   here").
+   "Any other change builds the requested tile here").
    Pro:
    one build of 11 to 14 ms in one frame instead of ten builds that arrive late,
    and no black frame,
@@ -1639,8 +1623,7 @@ that remove them):
    The cost of a view-sized tile was not measured (a third of the lines of the 11 to 14 ms sample is an inference).
 3.
    Prefetch from the ease curve:
-   from two steps solve `v0` (with the constant 180 ms) and queue the tile of the end
-   at the first step.
+   from two steps solve `v0` (with the constant 180 ms) and queue the tile of the end at the first step.
    Pro:
    the last tile would land about 100 to 150 ms earlier,
    so the black time falls from about 200 ms to about 100.
@@ -1660,8 +1643,7 @@ that remove them):
    it moves the speed the tile can follow in proportion to its height,
    so two view heights each side would move
    the threshold from about 30 to about 60 notches (the same arithmetic as above,
-   not measured)
-   while 150 and above stay blank,
+   not measured) while 150 and above stay blank,
    and every re-center shapes and renders more lines.
 5.
    Keep the previous tile drawn at its stale position until the new one lands.
@@ -1674,8 +1656,7 @@ that remove them):
 
 Ranking:
 1 > 2 because the first builds once and removes the sweep,
-the second builds ten times and adds window-thread
-work in the frames that already miss their budget;
+the second builds ten times and adds window-thread work in the frames that already miss their budget;
 2 > 3 because the third leaves the black sweep and rests on a Slint constant;
 3 > 4 because the fourth only moves the threshold;
 4 > 5 because the fifth cannot help a jump larger than the tile.
@@ -1683,12 +1664,10 @@ work in the frames that already miss their budget;
 ## What does not work
 
 - Reading the earlier blank frames as a regression of the hand-over fix:
-  the build of 2026-10-22 blanks 29 of 30 jumps
-  at N=150 and 30 of 30 at N=300,
+  the build of 2026-10-22 blanks 29 of 30 jumps at N=150 and 30 of 30 at N=300,
   as `main` does.
 - Counting only blank frames:
-  at N=40 a few lines at an edge are empty in a third to a half of the jumps and the
-  code mean stays above 0.5005,
+  at N=40 a few lines at an edge are empty in a third to a half of the jumps and the code mean stays above 0.5005,
   so the gap and partial counts above are needed.
 - Comparing frame times by file modification time:
   it is the encode time;

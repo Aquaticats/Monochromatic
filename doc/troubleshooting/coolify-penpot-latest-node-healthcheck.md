@@ -55,8 +55,7 @@ The command exits with status `127`.
 On 2026-09-02,
 `skopeo inspect docker://docker.io/penpotapp/backend:latest` resolved to manifest
 `sha256:770b55f6e51bfcee49152b30858ca6a47143256de8d43953a50b952b5c60bb55`.
-Its OCI labels identify bundle version `2.17.2` and source revision
-`1d2c37e52c733f74017d90b0fd1ae2d074a5c33d`.
+Its OCI labels identify bundle version `2.17.2` and source revision `1d2c37e52c733f74017d90b0fd1ae2d074a5c33d`.
 Frontend and exporter `latest` also identified themselves as `2.17.2`.
 
 This registry lookup does not prove which digest an existing Coolify container runs.
@@ -67,8 +66,7 @@ and recommends upgrading in small increments.
 
 ### Penpot 2.17.2 installs curl but not Node.js in the backend runtime image
 
-The release source for
-[`docker/images/Dockerfile.backend:50-100`][penpot-backend-dockerfile]
+The release source for [`docker/images/Dockerfile.backend:50-100`][penpot-backend-dockerfile]
 installs the runtime packages.
 The list includes `curl` and `python3`,
 but not Node.js:
@@ -146,8 +144,7 @@ healthcheck:
   retries: 15
 ```
 
-The current Coolify template avoids the incompatibility by pinning all Penpot images to
-`2.11.1` at
+The current Coolify template avoids the incompatibility by pinning all Penpot images to `2.11.1` at
 [`templates/compose/penpot.yaml:10,28,65`][coolify-template-tags].
 The affected service instead combines the Node.js healthcheck with floating `latest` tags.
 
@@ -228,14 +225,12 @@ node-exit=127
   returns `OK` and status `0` against the disposable backend.
 - Docker reports `healthy` with that curl command configured as the healthcheck.
 - `command -v node` in backend `2.11.1` returns `/opt/node/bin/node`.
-- The backend source registers `/readyz` at
-  [`backend/src/app/http/debug.clj:971`][penpot-ready-route].
+- The backend source registers `/readyz` at [`backend/src/app/http/debug.clj:971`][penpot-ready-route].
 
 ### Commands that fail
 
 - `command -v node` in backend `2.17.2` prints no path.
-- The affected `node -e` healthcheck in backend `2.17.2` prints
-  `node: command not found` and exits with status `127`.
+- The affected `node -e` healthcheck in backend `2.17.2` prints `node: command not found` and exits with status `127`.
 - Repeating the affected healthcheck cannot make the container healthy,
   regardless of whether the Java server is ready.
 
@@ -302,8 +297,7 @@ Separately timed database and asset backups are not guaranteed to represent one 
 ### Replace deprecated storage variable names after recovery
 
 Penpot still translates the old `PENPOT_ASSETS_STORAGE_BACKEND=assets-fs` value.
-The compatibility path is explicit at
-[`backend/src/app/storage.clj:28-36`][penpot-legacy-storage]:
+The compatibility path is explicit at [`backend/src/app/storage.clj:28-36`][penpot-legacy-storage]:
 
 ```clojure
 (when-let [name (cf/get :assets-storage-backend)]
@@ -349,8 +343,7 @@ This is configuration cleanup rather than the cause of the unhealthy state.
   The restarted backend may already have applied `2.17.2` database migrations.
   A downgrade is safe only with data restored from a matching pre-upgrade backup.
 - **Treating the deprecated storage variables as this incident's cause.**
-  Penpot `2.17.2` still contains the compatibility translation quoted in
-  "Replace deprecated storage variable names".
+  Penpot `2.17.2` still contains the compatibility translation quoted in "Replace deprecated storage variable names".
 
 ## Upstream filing artifact
 
@@ -361,16 +354,12 @@ Penpot,
 Docker healthcheck,
 or service-template exemption.
 
-Tracker searches covered open and closed Coolify issues and pull requests for
-`penpot healthcheck`,
+Tracker searches covered open and closed Coolify issues and pull requests for `penpot healthcheck`,
 `penpot node curl`,
 and `penpot command not found`.
-Related pull request
-[coollabsio/coolify#6272][coolify-pr-6272]
+Related pull request [coollabsio/coolify#6272][coolify-pr-6272]
 changed the template from `curl` to `node` when Penpot `2.8.0` temporarily lacked curl.
-Penpot issue
-[penpot/penpot#6900][penpot-issue-6900]
-records that curl was later reintroduced.
+Penpot issue [penpot/penpot#6900][penpot-issue-6900] records that curl was later reintroduced.
 No report for the current inverse mismatch was found.
 
 The filing constraints resolve as follows:

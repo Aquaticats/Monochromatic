@@ -95,8 +95,7 @@ export const MinimumGitVersion = new GitVersion('2.18')
 
 Thus the fallback log alone does not distinguish absent Git,
 version/initialization failure or a later download problem.
-The independent
-[original-image control](../audit/depot-original-service-git-2026-10-18.evidence.json)
+The independent [original-image control](../audit/depot-original-service-git-2026-10-18.evidence.json)
 proves Git `ENOENT` and absent default-PATH candidates in that exact AMD64 image,
 with working-Node and deliberately absent-command controls.
 It does not directly observe the historical job's PATH or establish Arm64 absence.
@@ -110,8 +109,7 @@ This explains the context-placement correction without inventing the missing par
 The Node runtime correction belongs to the repository-owned derived image,
 not checkout's Git initialization.
 At producer `7590bcde15e5ceef4dc36f4e2c3d975e1c1b833f`,
-`.depot/probe/platform-buildkit/ci-node26-context/Dockerfile:4`
-contains this decoded `RUN` body:
+`.depot/probe/platform-buildkit/ci-node26-context/Dockerfile:4` contains this decoded `RUN` body:
 
 ```js
 // .depot/probe/platform-buildkit/ci-node26-context/Dockerfile:4, decoded excerpt.
@@ -136,8 +134,7 @@ The receipt retains those actual runtime measurements.
 
 ## Verification catalog
 
-The complete owning harness is `.depot/research/service/mise.toml`
-at `5485cc0d12805f330d568b358e5ff0bb988d4d37`.
+The complete owning harness is `.depot/research/service/mise.toml` at `5485cc0d12805f330d568b358e5ff0bb988d4d37`.
 Its actual consumer command is:
 
 ```sh
@@ -180,17 +177,14 @@ Failing catalog:
 - Earlier derived image:
   successful checkout followed by the distinct Node loader failure.
 
-The [independent review](../audit/depot-independent-policy-process-mvm-review-2026-10-18.md)
-checks the original ZIPs,
+The [independent review](../audit/depot-independent-policy-process-mvm-review-2026-10-18.md) checks the original ZIPs,
 source/runtime joins and response/proof digests.
 These functional fixtures do not execute the repository's application suites.
 
 ## Verified workarounds
 
-The exact
-[immutable workflow patch](depot-service-job-container-prerequisites.patch)
-from `6b3c75517e798161e79ddb7e496b78cf1ffc4240`
-to `1438ecde4b643a606e0a75f85067e3d0153e9bb5`
+The exact [immutable workflow patch](depot-service-job-container-prerequisites.patch)
+from `6b3c75517e798161e79ddb7e496b78cf1ffc4240` to `1438ecde4b643a606e0a75f85067e3d0153e9bb5`
 moves the dynamic endpoint to the consuming step.
 It also binds the job-container endpoint at the consuming step.
 
@@ -199,8 +193,7 @@ other steps needing that value must bind it in their own supported context.
 This correction does not repair the separate image prerequisites.
 
 The verified derived image installs checkout tools and the Node runtime dependency,
-then the workflow selects immutable digest
-`sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
+then the workflow selects immutable digest `sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`.
 The dependency correction's source recipe is retained at the producer path named in the source trace.
 The tradeoff is ownership of this additional image,
 its package inputs,

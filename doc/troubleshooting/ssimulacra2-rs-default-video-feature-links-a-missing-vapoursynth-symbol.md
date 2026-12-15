@@ -52,8 +52,7 @@ video = ["av-metrics-decoders", "plotters", "statrs", "num-traits"]
 
 Second,
 the `vapoursynth` crate binds the C API through unprefixed symbols,
-so its `vsscript` module's `Environment::new` calls `vsscript_createScript`
-directly,
+so its `vsscript` module's `Environment::new` calls `vsscript_createScript` directly,
 and the linker needs a program that exports that name.
 
 Third,
@@ -158,8 +157,7 @@ Tradeoffs:
   `options.cargoFeatures` and drop `video`,
   which does not exist as a partial form here.
 - The switch reaches the compiler only through the compile fallback.
-  A future release that publishes prebuilt archives would install one built with the
-  publisher's own features,
+  A future release that publishes prebuilt archives would install one built with the publisher's own features,
   and the row's option would silently stop mattering.
   Nothing in the lock records which way an installed copy was built.
 

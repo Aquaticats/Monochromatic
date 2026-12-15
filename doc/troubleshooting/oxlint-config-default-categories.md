@@ -1,8 +1,7 @@
 # Oxlint 1.89 rules-only configs still apply default correctness fixes, so focused sweeps need `categories` off
 
 A config that sets only `rules` does not limit a run to those rules.
-`oxlint --fix` under such a
-config also applies every fixable default-category rule,
+`oxlint --fix` under such a config also applies every fixable default-category rule,
 mixing unrelated rewrites into what should be a single-rule normalization.
 
 Note 2026-11-09T16:56:27-05:00:
@@ -25,17 +24,13 @@ Run `oxlint --fix` with a config whose only rule is one JS plugin rule
 ```
 
 The sweep rewrites lines the configured rule does not govern.
-During the
-2026-10-22 indentation sweep of this repository,
+During the 2026-10-22 indentation sweep of this repository,
 ten lines in eight files changed content rather than leading whitespace,
-for example `unicorn(no-useless-spread)` rewriting
-`return [...text.slice(0, index)].length + within;` to
-`return text.slice(0, index).length + within;` in
-`package/ide/app/bin/inspect-language-confinement.mjs:39`
+for example `unicorn(no-useless-spread)` rewriting `return [...text.slice(0, index)].length + within;` to
+`return text.slice(0, index).length + within;` in `package/ide/app/bin/inspect-language-confinement.mjs:39`
 (now `package/ide/app/bin/inspect-language-confinement.ts`,
 renamed 2026-10-22),
-and `unicorn(prefer-string-starts-ends-with)` rewriting a regex `.test`
-call to `String.prototype.startsWith` in
+and `unicorn(prefer-string-starts-ends-with)` rewriting a regex `.test` call to `String.prototype.startsWith` in
 `package/music-player/design/template-editor-scenes-test.mjs:70`.
 `--print-config` for the same config prints `categories: {}`
 while listing 111 active built-in rules.
@@ -74,18 +69,15 @@ while listing 111 active built-in rules.
 3.  The `rules` map overrides categories per rule,
     not wholesale.
     The same schema describes `OxlintCategories`:
-    "Rules enabled or disabled this way will be overwritten by individual
-    rules in the `rules` field."
+    "Rules enabled or disabled this way will be overwritten by individual rules in the `rules` field."
     Entries in `rules` therefore win for the rules they name,
     while every unlisted rule keeps its category severity.
 
-4.  A rules-only config consequently runs
-    the listed rules plus every default correctness rule,
+4.  A rules-only config consequently runs the listed rules plus every default correctness rule,
     and `--fix` applies all fixable ones.
 
 An earlier reading of this behavior was wrong:
-"the empty `categories: {}` in `--print-config` means no category rules are
-enabled."
+"the empty `categories: {}` in `--print-config` means no category rules are enabled."
 The mirror sweep disproved it
 (10 content edits appear next to 21,441 whitespace edits),
 and `--print-config` itself lists the 111 default rules beside that map.
@@ -94,11 +86,9 @@ and `--print-config` itself lists the 111 default rules beside that map.
 
 Version under test:
 `oxlint` 1.89.0,
-npm package `oxlint@1.89.0` under
-`node_modules/.pnpm/oxlint@1.89.0_oxlint-tsgolint@7.0.2004`;
+npm package `oxlint@1.89.0` under `node_modules/.pnpm/oxlint@1.89.0_oxlint-tsgolint@7.0.2004`;
 `oxlint --version` prints `Version: 1.89.0`.
-Config semantics were read from the installed
-`configuration_schema.json` cited in "Root cause"
+Config semantics were read from the installed `configuration_schema.json` cited in "Root cause"
 and the configuration guide fetched 2026-10-22.
 
 Harness:
@@ -137,8 +127,7 @@ node_modules/.pnpm/oxlint@1.89.0_oxlint-tsgolint@7.0.2004/node_modules/oxlint/bi
   package/music-player/truepeak-core.bench/analysis/tags-sweep.mjs
 ```
 
-The `package/ide/app` files in that command were renamed on 2026-10-22
-to TypeScript files of the same base names
+The `package/ide/app` files in that command were renamed on 2026-10-22 to TypeScript files of the same base names
 (`bin/inspect-language-confinement.ts`,
 `bin/inspect-language-lifecycle.ts`,
 `bin/inspect-language-mise.ts`,
@@ -153,8 +142,7 @@ Works cleanly with `probe-categories-off.json`:
 `--print-config` prints `"categories": {"correctness":"allow"}`
 (`"allow"` is the schema's disabled severity,
 equal to `"off"`) and zero built-in rules;
-the indentation-only sweep over 7,333 candidates then changes
-21,441 leading-whitespace lines,
+the indentation-only sweep over 7,333 candidates then changes 21,441 leading-whitespace lines,
 zero content lines,
 and zero line counts,
 converging in one fix pass.
@@ -196,8 +184,7 @@ the two `eslint(no-control-regex)` diagnostics and three more are report-only.
 ## What does not work
 
 - Treating `rules` as an allow-list.
-  The mirror sweep and `--print-config` both show the default rules running
-  beside the listed one.
+  The mirror sweep and `--print-config` both show the default rules running beside the listed one.
 - Reading `--print-config`'s `categories: {}` as "no categories enabled".
   The empty map is the user-set field;
   the resolved rule list beside it is the truth.
@@ -213,8 +200,7 @@ The decision walk records why.
 
 ### Upstream filing decision
 
-`doc/troubleshooting/` sibling `oxlint-config-load-failure-exit-code.md`
-covers config loading,
+`doc/troubleshooting/` sibling `oxlint-config-load-failure-exit-code.md` covers config loading,
 and `.out-of-scope/` was checked before this decision:
 no exemption covers config-default semantics.
 The nearest entry,
@@ -225,8 +211,7 @@ not category resolution,
 so it does not match.
 
 Duplicate search on 2026-10-22:
-`gh search issues --repo oxc-project/oxc 'default correctness category rules config'`
-returned nothing open or closed.
+`gh search issues --repo oxc-project/oxc 'default correctness category rules config'` returned nothing open or closed.
 The probe works:
 `gh search issues --repo oxc-project/oxc 'oxlint'` returns current issues.
 
@@ -267,8 +252,7 @@ No change is requested.
 #### Have we prototyped a minimal fix compatible with their architecture?
 
 Not applicable upstream.
-The consumer-side minimal change is the `categories` entry in
-`probe-categories-off.json`,
+The consumer-side minimal change is the `categories` entry in `probe-categories-off.json`,
 verified in "Verification".
 
 Outcome:

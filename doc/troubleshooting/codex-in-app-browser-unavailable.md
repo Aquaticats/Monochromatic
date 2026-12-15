@@ -3,8 +3,7 @@
 ## Disabled by user request at 2026-11-03T09:41:51+00:00
 
 During the Chromium upstream contribution task,
-`agent.browsers.getForUrl('https://issues.chromium.org/')` returned
-`No browser is available`,
+`agent.browsers.getForUrl('https://issues.chromium.org/')` returned `No browser is available`,
 and the documented discovery check returned `[]`.
 This was a failure of the bundled Browser plugin's discovery path,
 not evidence that browser automation was unavailable.
@@ -33,8 +32,7 @@ Other entries in both sections were retained.
 `codex plugin list --marketplace openai-bundled --json` returned empty installed and available arrays;
 that CLI result does not verify the current desktop session's already-loaded skill catalog.
 No desktop restart or fresh model session was performed during this change.
-A fresh local app-server inspection at `2026-11-03T10:07:18.877Z`
-resolved both disable settings through `config/read`.
+A fresh local app-server inspection at `2026-11-03T10:07:18.877Z` resolved both disable settings through `config/read`.
 Its uncached `skills/list` returned `40` skills,
 no Browser plugin skills,
 and zero catalog errors.

@@ -7,8 +7,7 @@ the toolchain in the `localhost/monochromatic/ide` image.
 It blocked the IDE 0.1.3 release until commit `d1477a13ba`.
 
 Note 2026-11-09T16:38:44-05:00:
-`package/file-enforcer/core/src/cargo/catalog/default-features.ts` left the tree on 2026-10-31 in
-`e7b5130459`.
+`package/file-enforcer/core/src/cargo/catalog/default-features.ts` left the tree on 2026-10-31 in `e7b5130459`.
 
 ## Symptom
 
@@ -31,8 +30,7 @@ futures-util = ">=0.3.31"
 ```
 
 where the workspace entry is a bare version string (default features unspecified,
-so on)
-or sets `default-features = true`.
+so on) or sets `default-features = true`.
 The same manifest loads cleanly on cargo 1.99 and later,
 including nightly 1.101,
 so a host-only check misses it.
@@ -93,8 +91,7 @@ This is the documented Edition 2024 rule
 allow overriding inherited default-features in 2024",
 merged 2026-08-07,
 after the 1.98 branch point) implements RFC 3945.
-At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in
-`src/workspace/parser/mod.rs:1240` to `:1265`:
+At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in `src/workspace/parser/mod.rs:1240` to `:1265`:
 
 ```rust
     // RFC 3945: Allow workspace members to override the workspace dependency's
@@ -163,8 +160,7 @@ so the IDE image carried whatever stable was current when it was built (1.98.0).
 
 ### Install the pinned nightly in the image (adopted, primary fix)
 
-Commit `8652ba7d7f` replaces `--default-toolchain stable` with `ARG RUST_TOOLCHAIN=nightly-2026-10-29`
-in the terminal,
+Commit `8652ba7d7f` replaces `--default-toolchain stable` with `ARG RUST_TOOLCHAIN=nightly-2026-10-29` in the terminal,
 `nested-wayland-session`,
 and music-player Linux Containerfiles,
 following `package/music-player/desktop-app/Containerfile.windows-gnu`.
@@ -182,17 +178,14 @@ in the crate writes `default-features = false`;
 sites keep their `features` lists.
 Tradeoffs:
 
-`package/file-enforcer/core/src/cargo/catalog/default-features.ts` was removed on 2026-10-31 in
-`e7b5130459` (feat(*):
+`package/file-enforcer/core/src/cargo/catalog/default-features.ts` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names
-its own generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 - The choice is per crate,
   not per site.
-  When one site of a dependency disables defaults and another (for example in `[dev-dependencies]`)
-  does not,
+  When one site of a dependency disables defaults and another (for example in `[dev-dependencies]`) does not,
   the sync fails with a named issue instead of guessing,
   because a workspace entry with defaults off would silently turn them off for the other site.
   The remedy is to make the sites agree.
@@ -202,8 +195,7 @@ no file in the working tree carries it now.
 ## What does not work
 
 - Removing `default-features = false` from the member sites:
-  cargo then enables the dependency's
-  default features,
+  cargo then enables the dependency's default features,
   which changes what each crate compiles and links.
 - Verifying only on host nightly:
   nightly 1.101 includes rust-lang/cargo#17126,

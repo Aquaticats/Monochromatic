@@ -149,8 +149,7 @@ auto result = config_->set(body, [this](const json& applied) {
 });
 ```
 
-A changed backend binary setting reaches [synchronous installation][bin-install]
-in `src/cpp/server/server.cpp:7415`:
+A changed backend binary setting reaches [synchronous installation][bin-install] in `src/cpp/server/server.cpp:7415`:
 
 ```cpp
 // src/cpp/server/server.cpp:7415
@@ -197,8 +196,7 @@ It reached the backend and was cancelled cleanly when the client deadline expire
 The backend slot subsequently reported `is_processing=false`.
 
 The installed model's chat template defaults `enable_thinking` to true.
-The same request with `chat_template_kwargs.enable_thinking=false`
-returned HTTP 200 and `Liquid text runtime ready.`.
+The same request with `chat_template_kwargs.enable_thinking=false` returned HTTP 200 and `Liquid text runtime ready.`.
 This is a functional check,
 not a latency benchmark or general reasoning-performance result.
 
@@ -303,8 +301,7 @@ the exact-diagnostic GitHub search for `repo:ggml-org/llama.cpp "no ROCm-capable
 returned issue `20142`.
 Its body describes build `8204` on Debian with `gfx1151`,
 so it does not establish the cause of this build `11997` container case.
-The search `repo:lemonade-sdk/lemonade config timeout in:title,body`
-returned 45 results,
+The search `repo:lemonade-sdk/lemonade config timeout in:title,body` returned 45 results,
 including pull request `2222`.
 The request type in that pull request was checked against the installed source.
 No tracker result was treated as proof that a different failure was fixed here.

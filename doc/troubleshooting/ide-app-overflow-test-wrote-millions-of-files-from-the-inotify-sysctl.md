@@ -28,8 +28,7 @@ the value the test was written for.
 
 The limit cannot be lowered for a test's own inotify instance:
 `fs/notify/inotify/inotify_user.c` keeps one `static int inotify_max_queued_events` (the `max_queued_events` sysctl entry,
-default 16384)
-and every new group takes it (`inotify_new_group(inotify_max_queued_events)`;
+default 16384) and every new group takes it (`inotify_new_group(inotify_max_queued_events)`;
 Linux v6.12 source,
 line numbers 50,
 81-82,

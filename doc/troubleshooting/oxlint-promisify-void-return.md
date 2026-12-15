@@ -10,8 +10,7 @@ Oxlint emitted:
 const executeFile = promisify(execFile,);
 ```
 
-Replacing it with a callback wrapper removed that diagnostic but introduced
-`promise(prefer-await-to-callbacks)`.
+Replacing it with a callback wrapper removed that diagnostic but introduced `promise(prefer-await-to-callbacks)`.
 No suppression or rule relaxation was retained.
 
 ## Source trace
@@ -34,8 +33,7 @@ function execFile(
 ): ChildProcess;
 ```
 
-The same declaration's `execFile.__promisify__` namespace at line 1081
-contains Node's async adapter signatures,
+The same declaration's `execFile.__promisify__` namespace at line 1081 contains Node's async adapter signatures,
 including stdout and stderr result fields.
 
 `node_modules/@types/node/util.d.ts:1143-1154`
@@ -50,8 +48,7 @@ export function promisify<TResult>(
 ```
 
 The lint source considers function signatures across overloads.
-`internal/rules/strict_void_return/strict_void_return.go:152-180`
-collects expected callback return types,
+`internal/rules/strict_void_return/strict_void_return.go:152-180` collects expected callback return types,
 then lines 187-189 can report the passed function:
 
 ```go
@@ -61,8 +58,7 @@ if utils.Some(argExpectedReturnTypes, isVoid) && utils.Every(argExpectedReturnTy
 }
 ```
 
-`internal/rules/strict_void_return/options.go:7-10`
-provides only the `allowReturnAny` option:
+`internal/rules/strict_void_return/options.go:7-10` provides only the `allowReturnAny` option:
 
 ```go
 // internal/rules/strict_void_return/options.go

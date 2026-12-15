@@ -105,10 +105,8 @@ Primary selection remains unadvertised because its provider is not implemented.
   `zwlr_data_control_manager_v1` version 2 and `ext_data_control_manager_v1` version 1.
   This installed `wl-paste` selects ext-data-control for the actual readback.
 
-The native consumer probe is
-`/tmp/monochromatic-ide-native-8rNGro/clipboard-probe.mjs`;
-its inspected screenshot is
-`/tmp/monochromatic-ide-native-8rNGro/minimal-dark.png`.
+The native consumer probe is `/tmp/monochromatic-ide-native-8rNGro/clipboard-probe.mjs`;
+its inspected screenshot is `/tmp/monochromatic-ide-native-8rNGro/minimal-dark.png`.
 These are disposable local evidence,
 not tracked assets.
 The durable `inspect:clipboard` task adds standalone text/binary transfer,
@@ -123,19 +121,15 @@ A primary-selection probe also confirms the deliberately unsupported boundary.
 A separate disposable nested session retained its selected `é` throughout these tests.
 
 Version evidence from the generated Cargo lock:
-Slint 1.18.1 checksum
-`15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`;
-Arboard 3.6.1 checksum
-`0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf`.
+Slint 1.18.1 checksum `15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`;
+Arboard 3.6.1 checksum `0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf`.
 
-Run the native lifecycle check with
-`mise run //package/nested-wayland-session/cli:inspect:clipboard`.
+Run the native lifecycle check with `mise run //package/nested-wayland-session/cli:inspect:clipboard`.
 It launches its own compositor and asserts that the child has a different Wayland display
 and no inherited X11 environment before invoking clipboard clients.
 It requires `wl-copy` and `wl-paste` on the host.
 
-The regression command is
-`mise run //package/nested-wayland-session/cli:test:container`.
+The regression command is `mise run //package/nested-wayland-session/cli:test:container`.
 Its pre-fix run failed specifically at the new X11 isolation assertion.
 
 ## Workaround and tradeoffs

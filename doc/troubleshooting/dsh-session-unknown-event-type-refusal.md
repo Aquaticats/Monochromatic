@@ -3,8 +3,7 @@
 ## Symptom
 
 Opening a session in the DSH Web GUI shows a banner instead of history
-(locale key `chat.loadError`
-in `@deepseek-ai/dsh-client-ui-chat@0.2.1-rc.4/lib/client.js:5991`):
+(locale key `chat.loadError` in `@deepseek-ai/dsh-client-ui-chat@0.2.1-rc.4/lib/client.js:5991`):
 
 ```text
 Failed to load history: failed to observe session "session-61a73d26-2266-44fa-bf73-a7a6edd855ac":
@@ -47,8 +46,7 @@ session
 
 A type-level augmentation of `SessionEventMap` in the same file made that call compile.
 That augmentation is compile-time only;
-the runtime vocabulary is generated inside the
-harness repository and cannot be extended from outside it
+the runtime vocabulary is generated inside the harness repository and cannot be extended from outside it
 (`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/types/known-event-types.js:6`):
 
 ```js
@@ -84,8 +82,7 @@ so every `Session.append` event is a REQUIRED event.
 
 `validateStoredEvents` runs before any backend interprets a stored log
 (`@deepseek-ai/dsh-session-persistence@0.2.1-rc.4/lib/index.js:184`,
-with an identical bundled copy in
-`@deepseek-ai/dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:7337`):
+with an identical bundled copy in `@deepseek-ai/dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:7337`):
 
 ```js
 // node_modules/@deepseek-ai/dsh-session-persistence/lib/index.js:184
@@ -94,8 +91,7 @@ if (!KNOWN_SESSION_EVENT_TYPES.has(event.type) && event.ignorable !== true) thro
   location);
 ```
 
-`@deepseek-ai/dsh-session-query@0.2.1-rc.4/lib/index.js:523` wraps that message as
-`failed to observe session "..."`,
+`@deepseek-ai/dsh-session-query@0.2.1-rc.4/lib/index.js:523` wraps that message as `failed to observe session "..."`,
 and the gateway reports it to the GUI as `chat.loadError`.
 The same write also broke every session tool that observes the log
 (`session_event_search`,
@@ -131,11 +127,9 @@ and readers recover them with `pluginRecordOf`.
 The refusal text says the log was "likely written by a newer harness".
 It was not.
 The same 0.2.1-rc.4 harness wrote the event through this repo's plugin,
-which used the compile-time `SessionEventMap` augmentation instead of the runtime
-`PluginRecordMap` seam.
+which used the compile-time `SessionEventMap` augmentation instead of the runtime `PluginRecordMap` seam.
 Writer identity is not observable at read time,
-so the message cannot
-distinguish "newer harness" from "plugin wrote outside its contract";
+so the message cannot distinguish "newer harness" from "plugin wrote outside its contract";
 treat the wording as a hint,
 not a diagnosis.
 
@@ -146,8 +140,7 @@ Versions under test:
 `@deepseek-ai/dsh-session@0.2.1-rc.4`,
 `@deepseek-ai/dsh-session-persistence@0.2.1-rc.4`,
 and this repo's `@monochromatic-dev/dsh-plugin-advisor` at commit `b45b149b5b`.
-Harness packages install under
-`~/.local/share/pnpm/global/v11/<hash>/node_modules/.pnpm/`.
+Harness packages install under `~/.local/share/pnpm/global/v11/<hash>/node_modules/.pnpm/`.
 
 Runnable harness (the durable one,
 in this repo):
@@ -166,8 +159,7 @@ At commit `8134d32186` (before the fix) it goes red with the exact user-visible 
 after `b45b149b5b` it is green.
 
 Raw-log catalog,
-measured on 2026-10-29 with
-`zstd -dc <log> | node <validator harness>` against `validateStoredEvents`:
+measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against `validateStoredEvents`:
 
 1.  Failing pattern (before repair):
     `~/.dsh/sessions/--var-home-user-Monochromatic--/session-61a73d26-2266-44fa-bf73-a7a6edd855ac/
@@ -226,17 +218,14 @@ measured on 2026-10-29 with
     ```
 
     Rebuild the artifact FRAME-FAITHFULLY:
-    the persistence reader requires the independent first Zstandard frame to
-    contain exactly one header line
+    the persistence reader requires the independent first Zstandard frame to contain exactly one header line
     (`assertZstdHeaderFrame`,
     `dsh-session-persistence-jsonl@0.2.1-rc.4/lib/index.js:2298`),
-    so a whole-file recompression makes every read and every session listing
-    fail before the first record parses.
+    so a whole-file recompression makes every read and every session listing fail before the first record parses.
     Copy every untouched frame byte-identical,
     recompress only the frame carrying the rewritten line,
     keep the original file mode (`0600`),
-    and validate the candidate (frame contract plus `validateStoredEvents`)
-    BEFORE it replaces the original.
+    and validate the candidate (frame contract plus `validateStoredEvents`) BEFORE it replaces the original.
     Keep a backup of the original.
     This mirrors the harness's own v3-to-v4 normalization for unknown ignorable events
     (`@deepseek-ai/dsh-session-format-v3-to-v4@0.2.1-rc.4/lib/index.js:1302`:
@@ -266,8 +255,7 @@ measured on 2026-10-29 with
     so the owner loses its own record.
 4.  **GUI-level verification from an agent.**
     The web launch token is random per process
-    (`processLaunchToken` at
-    `@deepseek-ai/dsh-client-connection@0.2.1-rc.4/lib/index.js:294`),
+    (`processLaunchToken` at `@deepseek-ai/dsh-client-connection@0.2.1-rc.4/lib/index.js:294`),
     printed only to the launching terminal,
     and the API operator cookie requires that token in `/connect`
     (`BrowserAuth.authorizeConnect`).
@@ -279,13 +267,10 @@ measured on 2026-10-29 with
     The first repair attempt of this incident rewrote the JSONL and compressed it
     as ONE Zstandard frame.
     Content validation passed,
-    but `assertZstdHeaderFrame` requires the first frame to be exactly one header
-    line,
-    so the backend failed before parsing any record and the session disappeared
-    from the GUI session list entirely
+    but `assertZstdHeaderFrame` requires the first frame to be exactly one header line,
+    so the backend failed before parsing any record and the session disappeared from the GUI session list entirely
     (a worse symptom than the original banner).
-    "Session missing from the list" is not an obvious consequence of a framing
-    change,
+    "Session missing from the list" is not an obvious consequence of a framing change,
     so the chain is recorded here;
     the frame-faithful rebuild in the workaround above restores it.
 
@@ -302,12 +287,10 @@ it is recorded so the next investigator does not re-derive it.
 "exclusively owned decoded events").
 JSONL storage range-encodes `sourceEventSeqs` on write
 (`encodeSourceEventRanges`,
-`dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:10179`)
-and expands it on read
+`dsh-session-persistence-jsonl@0.2.1-rc.4/lib/worker.cjs:10179`) and expands it on read
 (`decodeSeqRanges(record["sourceEventSeqs"], seq)`,
 `worker.cjs:10159`;
-the in-memory decoder is `decodeSeqRanges` at
-`@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1003`).
+the in-memory decoder is `decodeSeqRanges` at `@deepseek-ai/dsh-session@0.2.1-rc.4/lib/index.js:1003`).
 Feeding raw storage records to the validator misreads the pair
 `[[10,14]]` as a nested value and reports the density message.
 
@@ -344,8 +327,7 @@ Out-of-scope check:
 `typescript-project-references.md`).
 
 Duplicate search on 2026-10-29:
-`gh search issues --repo deepseek-ai/deepseek-harness "ignorable"` and
-`"refusing to interpret"` returned nothing,
+`gh search issues --repo deepseek-ai/deepseek-harness "ignorable"` and `"refusing to interpret"` returned nothing,
 and the repository has `has_issues: false`,
 so no tracker thread can exist.
 
@@ -365,12 +347,10 @@ and does not point plugin authors at the `ignorable`/`PluginRecordMap` contract.
     a message-text change in `validateStoredEvents`.
 3.  **Are they supporting this use case?**
     Yes.
-    `PluginRecordMap` and the `ignorable` mechanism exist specifically for
-    downstream plugin records.
+    `PluginRecordMap` and the `ignorable` mechanism exist specifically for downstream plugin records.
 4.  **Would the repo welcome our contribution?**
     No for patches.
-    `CONTRIBUTING.md` states
-    `We are sorry that we cannot accept external pull requests at the moment`
+    `CONTRIBUTING.md` states `We are sorry that we cannot accept external pull requests at the moment`
     and routes bug reports to GitHub Discussions.
 5.  **Will they likely fix it?**
     Unknown.

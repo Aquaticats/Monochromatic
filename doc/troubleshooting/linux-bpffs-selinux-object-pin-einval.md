@@ -45,8 +45,7 @@ keeper state absent
 
 ## Root cause
 
-The source trace uses upstream Linux commit
-`8ba098e6b6ff0db8edf28528d1552be261af30d4` from 2026-07-30.
+The source trace uses upstream Linux commit `8ba098e6b6ff0db8edf28528d1552be261af30d4` from 2026-07-30.
 The running kernel is `7.1.3-ogc5.1.fc44.x86_64`.
 
 `kernel/bpf/inode.c:491-523` routes `BPF_OBJ_PIN` through security initialization and object creation:
@@ -72,8 +71,7 @@ static int bpf_obj_do_pin(int path_fd, const char __user *pathname, void *raw,
                 break;
 ```
 
-Each object creation reaches `security_inode_init_security()` at
-`kernel/bpf/inode.c:363-380`:
+Each object creation reaches `security_inode_init_security()` at `kernel/bpf/inode.c:363-380`:
 
 ```c
 ret = security_inode_init_security(inode, dir, &dentry->d_name,
@@ -318,8 +316,7 @@ The loader must compute them from the canonical cgroup path rather than expectin
   `target/debug/build/.../out`.
 - A local VM could not be used for a fixed-kernel comparison because this host lacks `qemu-img`,
    `qemu-system-x86_64`,
-   and
-  `virsh`.
+   and `virsh`.
    The failure occurred before VM startup and does not provide kernel comparison evidence.
 
 Disabling SELinux was not attempted and is not an acceptable production workaround.
@@ -332,8 +329,7 @@ BPF,
 or SELinux.
 
 GitHub searches across open and closed issues and pull requests in `torvalds/linux` found no tracker item,
-but the Linux
-kernel uses mailing-list review and an exact upstream thread already exists:
+but the Linux kernel uses mailing-list review and an exact upstream thread already exists:
 
 - [Regression report and source diagnosis](https://lore.kernel.org/all/akWdcp6P0FkNDzBk@google.com/)
 - [Proposed fix](https://lists.openwall.net/linux-kernel/2026/07/30/2199)
@@ -357,8 +353,7 @@ The filing constraints resolve as follows:
     AI-assistance ban was found in the checked process and code-of-conduct documents.
 5.  **Likely resolution:**
      yes.
-     The patch was merged into `selinux/stable-7.2` and mainline as commit
-     `28254722a459938d97150d3b0712b81e06d0645e`.
+     The patch was merged into `selinux/stable-7.2` and mainline as commit `28254722a459938d97150d3b0712b81e06d0645e`.
 6.  **Compatible minimal fix:**
      yes.
      The upstream patch moves one existing guard before inode security initialization and

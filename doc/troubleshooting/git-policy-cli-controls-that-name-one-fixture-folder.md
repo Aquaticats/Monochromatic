@@ -26,8 +26,7 @@ which took `fixture("forward-killed")`.
 `testing/test_support.rs`'s `fixture_with_prefix` named the folder
 `native-unit-<process id>-<the name the test wrote>` and removed a folder of that name before making it,
 so inside one process both controls got one folder,
-and each one's removal of a "stale" fixture deleted the other's
-live one:
+and each one's removal of a "stale" fixture deleted the other's live one:
 one control lost its repository (`DirectoryNotEmpty`,
 `NotCoordinated`) while the other rebuilt it.
 
@@ -35,8 +34,7 @@ one control lost its repository (`DirectoryNotEmpty`,
 
 `strace -f -e trace=mkdir,mkdirat,rmdir` of the two together,
 with the test binary started directly,
-shows two threads
-calling `mkdir` on one path:
+shows two threads calling `mkdir` on one path:
 
 ```text
 3966920 mkdir(".../test-fixtures/process-3966913/native-unit-3966913-forward-killed", 0777 <unfinished ...>

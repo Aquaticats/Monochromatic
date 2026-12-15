@@ -131,8 +131,7 @@ and JSON validity are separate predicates.
 The affected calibration used:
 
 - prototype commit `399d0d686524818cd78e91bdb9417496901f9880`;
-- built Candidate K artifact SHA-256
-  `bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`;
+- built Candidate K artifact SHA-256 `bc64696ca4d7e1066e099718f5c83624eafc1be388d635191214f1c6f4678a83`;
 - harness SHA-256 `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`;
 - manifest digest `5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`;
 - live model-catalog digest `d68a71501ffa7c67825467ef935c177ad0abb01560f81f17c3fe65fe88742ab7`.
@@ -202,8 +201,7 @@ These successful patterns show that neither the tool schema nor `end_turn` alone
   and unparseable accumulated tool input.
 - Candidate K GLM and MiniMax authors:
   terminal HTTP 200 with `max_tokens` and no admissible candidate.
-  Those truncations are covered by
-  [Charm Hyper Anthropic Messages `max_tokens`](charm-hyper-max-tokens-tool-json.md).
+  Those truncations are covered by [Charm Hyper Anthropic Messages `max_tokens`](charm-hyper-max-tokens-tool-json.md).
 
 ## Verified workarounds
 
@@ -252,8 +250,7 @@ A future public synthetic reproduction would be needed for provider-level attrib
 - Treating HTTP 200 and `message_stop` as candidate completeness:
   both transport predicates passed.
 - Reusing the same output schema as proof of repeatability:
-  Candidate I succeeded with response-format digest
-  `62c24c97df4f769830b8a62703db52aaf861ec068b8eda455c349c83badecd7c`,
+  Candidate I succeeded with response-format digest `62c24c97df4f769830b8a62703db52aaf861ec068b8eda455c349c83badecd7c`,
   while Candidate K failed with the same digest.
 - Extending only the deadline:
   the Qwen exchange completed before 900,000 milliseconds and still failed JSON admission.

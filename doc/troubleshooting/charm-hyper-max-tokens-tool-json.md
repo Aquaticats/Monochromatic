@@ -152,10 +152,8 @@ Transport boundedness and completion validity are separate facts.
 
 Accessed on 2026-08-31:
 
-- Hyper Anthropic Messages documentation at
-  `https://hyper.charm.land/docs/api/anthropic-messages.html`;
-- Anthropic Streaming Messages documentation at
-  `https://platform.claude.com/docs/en/build-with-claude/streaming`;
+- Hyper Anthropic Messages documentation at `https://hyper.charm.land/docs/api/anthropic-messages.html`;
+- Anthropic Streaming Messages documentation at `https://platform.claude.com/docs/en/build-with-claude/streaming`;
 - Anthropic Stop reasons documentation at
   `https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons`.
 
@@ -194,10 +192,8 @@ node --experimental-strip-types --input-type=module -e '
 
 The zero-retry pinned-Carena Candidate K calibration used harness SHA-256
 `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`
-and manifest digest
-`5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`.
-Its metadata-only evidence is retained under
-`/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
+and manifest digest `5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`.
+Its metadata-only evidence is retained under `/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
 
 Two author exchanges independently confirmed truncating completion behavior:
 
@@ -219,8 +215,7 @@ It does not prove that either route always truncates.
 
 The one zero-retry Candidate L calibration used harness SHA-256
 `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`
-and manifest digest
-`14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`.
+and manifest digest `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`.
 Its GLM 5.3 Flash verifier returned HTTP 200 after 564,987 milliseconds,
 reported 32,000 output tokens and `stop_reason: "max_tokens"`,
 and emitted one thinking block without a tool-use block.

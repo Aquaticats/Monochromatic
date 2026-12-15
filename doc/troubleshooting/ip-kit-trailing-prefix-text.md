@@ -26,8 +26,7 @@ The failure is non-decimal text that `parseInt` partially consumes.
 ## Root cause
 
 The source is tag `v1.1.0`,
-commit
-[`cf077b0316ba484c5e357403e2aeb650b7b2695b`][release-commit].
+commit [`cf077b0316ba484c5e357403e2aeb650b7b2695b`][release-commit].
 The inspection clone was `~/temp/agent/ip-kit-2026-07-28`.
 
 `src/domain/cidr.ts:23-27` checks only that splitting on `/` yields two parts.
@@ -57,8 +56,7 @@ so the parser constructs a CIDR and loses the suffix text.
 An earlier possibility was that only alphabetic suffixes passed.
 The measured hexadecimal-looking,
 exponent-looking,
-and whitespace cases show that partial numeric parsing is
-the general cause.
+and whitespace cases show that partial numeric parsing is the general cause.
 
 ## Verification
 
@@ -67,8 +65,7 @@ the general cause.
 Verified on 2026-07-28 against:
 
 - npm `@h3mantd/ip-kit` 1.1.0;
-- integrity
-  `sha512-oD9D9uHVkz/na6uYFcoQru/46WXlWMjkP8Pqy4xkb8wn8If0DNKEzVxRHvPmg6wSAufw40JF2lsz7Isl75zyWw==`;
+- integrity `sha512-oD9D9uHVkz/na6uYFcoQru/46WXlWMjkP8Pqy4xkb8wn8If0DNKEzVxRHvPmg6wSAufw40JF2lsz7Isl75zyWw==`;
 - tag and commit `cf077b0316ba484c5e357403e2aeb650b7b2695b`;
 - Node 24.18.0 on Linux x86-64 in a network-disabled container.
 
@@ -104,16 +101,14 @@ It rejects an IPv4 prefix above 32,
 an IPv6 prefix above 128,
 an empty prefix,
 stacked slash suffixes,
-and malformed
-addresses.
+and malformed addresses.
 
 ### Patterns accepted incorrectly
 
 Published 1.1.0 accepts trailing alphabetic text,
 hexadecimal-looking text,
 exponent-looking text,
-and leading or
-trailing whitespace.
+and leading or trailing whitespace.
 It converts them to the numeric fragments shown in the symptom catalog.
 
 ### Prototype result
@@ -211,8 +206,7 @@ No matching issue or pull request was found in open and closed searches for:
 
 `CONTRIBUTING.md` explicitly invites bug reports with a minimal reproduction,
 expected and actual behavior,
-and
-environment details.
+and environment details.
 The repository has no issue template,
 pull request template,
 or AI-assistance policy.
@@ -233,8 +227,7 @@ so it does not prove external-contributor turnaround.
     ** Yes.
     `CIDR.parse()` is public,
      `ParseError` represents invalid input,
-     and the contribution guide requires edge-case
-    tests.
+     and the contribution guide requires edge-case tests.
 4.  **Would the repo welcome our contribution?
     ** Yes.
     `CONTRIBUTING.md` invites issues and pull requests,

@@ -3,8 +3,7 @@
 ## Symptom
 
 Listing test files with rg returns far fewer results than expected,
-and
-the missing files appear correlated with spaces in directory paths:
+and the missing files appear correlated with spaces in directory paths:
 
 ```bash
 # Returns 3 files -- all in paths without spaces
@@ -16,8 +15,7 @@ rg --files --glob '*.test.ts' package/
 
 The spaces are a red herring;
 rg handles spaces in paths correctly.
-The real reason the first command returns three results is documented
-below.
+The real reason the first command returns three results is documented below.
 
 ## Root cause
 
@@ -37,15 +35,11 @@ describe titles) but never the dotted form `.test.`.
 
 The confusion arises because,
 when debugging,
-the natural instinct is
-to suspect path handling (spaces,
+the natural instinct is to suspect path handling (spaces,
 special characters,
-symlinks) since
-the visible diff between matched and unmatched files is "path
-characters.
+symlinks) since the visible diff between matched and unmatched files is "path characters.
 " The actual cause (a content pattern that does not match)
-is invisible until you stop searching contents and start enumerating
-files.
+is invisible until you stop searching contents and start enumerating files.
 
 ## Verification
 
@@ -62,8 +56,7 @@ rg -l '\.test\.' package/
 rg --glob '*.test.ts' -l '\.test\.' package/
 ```
 
-The first and second commands return supersets of the third by
-construction.
+The first and second commands return supersets of the third by construction.
 
 `rg --debug` produces a per-file trace of which path was considered
 and why it was skipped,
@@ -87,47 +80,35 @@ none.
 The two commands serve different needs;
 pick the one
 that asks the question you actually have.
-The pitfall is reaching for
-`-l <regex>` when the goal is "list files by name",
-which `--files`
-already provides without invoking the content engine.
+The pitfall is reaching for `-l <regex>` when the goal is "list files by name",
+which `--files` already provides without invoking the content engine.
 
 ## What does not work
 
 - Removing spaces from directory names:
-   the spaces were never the
-  problem;
-   the content regex never matched in the missing files
-  regardless of path shape.
+   the spaces were never the problem;
+   the content regex never matched in the missing files regardless of path shape.
 - Switching `\.test\.` to `test`:
-   changes the result set but does not
-  fix the underlying confusion;
-   the new pattern matches a different
-  subset of files.
-   If the goal is "files whose name ends in
-  `.test.ts`",
+   changes the result set but does not fix the underlying confusion;
+   the new pattern matches a different subset of files.
+   If the goal is "files whose name ends in `.test.ts`",
    use `--files --glob '*.test.ts'`.
 
 ## Why we do not file this upstream
 
-ripgrep's behaviour is documented and consistent with the rest of the
-content-search family (grep,
+ripgrep's behaviour is documented and consistent with the rest of the content-search family (grep,
 ag).
-This entry exists for our own future
-sessions,
+This entry exists for our own future sessions,
 not because ripgrep is at fault.
 
 1.  **Is it really upstream's fault?
-    ** No. `--glob` filters file
-    inclusion;
+    ** No. `--glob` filters file inclusion;
      `-l` filters by content match.
-     Each option does what its
-    `--help` text says.
+     Each option does what its `--help` text says.
 2.  **Can upstream fix it?
     ** Nothing to fix.
 3.  **Are they supporting this use case?
-    ** Both operations are
-    supported;
+    ** Both operations are supported;
      the user's question was misframed.
 4.  **Will they likely fix it?
     ** N/A.
@@ -136,5 +117,4 @@ not because ripgrep is at fault.
 
 Decision:
 keep this doc as an internal reminder;
-do not file anything
-upstream.
+do not file anything upstream.

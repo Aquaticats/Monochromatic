@@ -42,8 +42,7 @@ oxlint@1.72.0:
 The installed config schema exposes the rule as `RuleNoConfig`,
 so there is no local option
 that can say "allow wrapper call expressions".
-`node_modules/oxlint/configuration_schema.json:8692` to
-`node_modules/oxlint/configuration_schema.json:8694` says:
+`node_modules/oxlint/configuration_schema.json:8692` to `node_modules/oxlint/configuration_schema.json:8694` says:
 
 ```json
 // node_modules/oxlint/configuration_schema.json
@@ -61,8 +60,7 @@ shows the same generated TypeScript type.
 "unicorn/no-array-callback-reference"?: RuleNoConfig;
 ```
 
-The Rust rule only visits method calls whose names are array iterator names and whose
-argument count is one or two.
+The Rust rule only visits method calls whose names are array iterator names and whose argument count is one or two.
 `crates/oxc_linter/src/rules/unicorn/no_array_callback_reference.rs:66` to
 `crates/oxc_linter/src/rules/unicorn/no_array_callback_reference.rs:89` says:
 
@@ -126,8 +124,7 @@ and `should_wrap_callback` returns `true`.
 
 ## Verification
 
-The replacement rule is covered by fixtures in
-`package/test-fixture/oxlint-no-restricted-syntax/src/`:
+The replacement rule is covered by fixtures in `package/test-fixture/oxlint-no-restricted-syntax/src/`:
 
 - `invalid/no-array-callback-reference.ts` keeps the unsafe cases:
   multi-parameter `findIndex(hasIndexFootgun,)`,
@@ -180,8 +177,7 @@ The landed workaround disables the built-in rule and enables a project-owned JS 
 Tradeoff:
 this preserves the repo's direct-reference guard but means future upstream changes to
 `unicorn/no-array-callback-reference` will not automatically apply.
-The project rule copies only
-the shapes this workspace needs:
+The project rule copies only the shapes this workspace needs:
 direct identifiers and local object-literal member references with statically-known unary arity,
 conditional and sequence expressions containing direct references,
 `unary(...)` and `binary(...)` callback-position calls as explicit arity wrappers,
@@ -213,20 +209,16 @@ items.map(binary(render,),);
 ```
 
 Tradeoff:
-this relies on `@monochromatic-dev/function-arity-core` being available to the
-consumer package,
-and it intentionally hides later extra iterator arguments from the wrapped
-function.
+this relies on `@monochromatic-dev/function-arity-core` being available to the consumer package,
+and it intentionally hides later extra iterator arguments from the wrapped function.
 
 ## What does not work
 
 ### Configuring the built-in rule
 
-`RuleNoConfig` in the installed schema and upstream generated config type means there is no
-`allowCallExpression`,
+`RuleNoConfig` in the installed schema and upstream generated config type means there is no `allowCallExpression`,
 `allowWrapper`,
-or equivalent setting for
-`unicorn/no-array-callback-reference` in oxlint 1.72.0.
+or equivalent setting for `unicorn/no-array-callback-reference` in oxlint 1.72.0.
 
 ### Keeping `unary(isBig,)` while the built-in rule stays enabled
 
@@ -236,8 +228,7 @@ so an arity wrapper remains reportable when the built-in rule runs.
 ### Following the built-in arrow-function help text
 
 The help text asks for an arrow callback,
-but `no-restricted-syntax/no-arrow-function` bans arrows
-in this workspace.
+but `no-restricted-syntax/no-arrow-function` bans arrows in this workspace.
 The local fix is an inline named function expression or the project-owned rule
 plus `unary`/`binary`.
 
@@ -256,8 +247,7 @@ gh search prs --repo oxc-project/oxc 'no-array-callback-reference' --limit 20
 ```
 
 The narrow search returned no matches.
-The broad search found related false-positive work for
-Effect array-like methods,
+The broad search found related false-positive work for Effect array-like methods,
 especially `oxc-project/oxc#18876` and `oxc-project/oxc#19633`,
 but not the arity-wrapper policy question.
 
@@ -267,8 +257,7 @@ but not the arity-wrapper policy question.
     No.
     The rule's documented help and source intentionally classify non-`.bind(...)` call expressions
     as callbacks that should be wrapped.
-    This repo wants a different policy because arrows are banned and `unary`/`binary` are explicit
-    arity wrappers.
+    This repo wants a different policy because arrows are banned and `unary`/`binary` are explicit arity wrappers.
 2.  Can upstream fix it?
     Yes in principle,
     by adding an option or changing the classifier,
@@ -279,8 +268,7 @@ but not the arity-wrapper policy question.
     and the help text points to arrow callbacks,
     not named-function or arity-helper workflows.
 4.  Would the repo welcome our contribution?
-    The cloned `CONTRIBUTING.md` says contributions are welcome and permits AI assistance with
-    disclosure,
+    The cloned `CONTRIBUTING.md` says contributions are welcome and permits AI assistance with disclosure,
     review,
     and testing.
     The linter bug template exists at `.github/ISSUE_TEMPLATE/linter_bug_report.yaml`.
@@ -301,8 +289,7 @@ Do not file as-is.
 This is a project policy replacement,
 not an upstream bug report.
 If future evidence shows upstream wants configurable callback-wrapper policy,
-file a feature request
-rather than a bug.
+file a feature request rather than a bug.
 
 ~~~md
 Title: linter: make unicorn/no-array-callback-reference configurable for wrapper call expressions

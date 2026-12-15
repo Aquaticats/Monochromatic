@@ -28,10 +28,8 @@ Git objects were materialized into the owned evidence directory for reading.
 
 ## Root cause boundary
 
-PyTorch `torch/onnx/_internal/_lazy_import.py` names the
-`onnxscript._framework_apis.torch_2_9` facade.
-Its `check_model` import delegates through the `torch_2_8` and `torch_2_6` facades
-into `torch_2_5`.
+PyTorch `torch/onnx/_internal/_lazy_import.py` names the `onnxscript._framework_apis.torch_2_9` facade.
+Its `check_model` import delegates through the `torch_2_8` and `torch_2_6` facades into `torch_2_5`.
 The selected function in `onnxscript/_framework_apis/torch_2_5.py:61-68` explicitly does no validation:
 
 ```python

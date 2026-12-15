@@ -24,8 +24,7 @@ It appeared while creating a compressed copy of a retained qcow2 validation disk
 
 ## Root cause
 
-The source trace uses QEMU tag `v11.0.1` at commit
-`6e9a825c1d4e7b62d072e99a89ecd1a74c7f0d55`.
+The source trace uses QEMU tag `v11.0.1` at commit `6e9a825c1d4e7b62d072e99a89ecd1a74c7f0d55`.
 The inspected clone has origin `https://github.com/qemu/qemu.git`,
 which mirrors the upstream GitLab repository.
 
@@ -95,9 +94,7 @@ The help and parser table disagree inside the same function.
 
 Commit [`c02276223ff3`][introducing-commit],
 `qemu-img: convert: refresh options/--help (short option change)`,
-added many missing long-option registrations and introduced the explicit
-`-c, --compress`
-help text.
+added many missing long-option registrations and introduced the explicit `-c, --compress` help text.
 Its parser-table hunk did not add `compress`.
 The July 2025 [mailing-list patch][introducing-patch] describes its purpose as:
 
@@ -105,8 +102,7 @@ The July 2025 [mailing-list patch][introducing-patch] describes its purpose as:
 Add missing long options and --help output.
 ```
 
-Source inspection found the omission in upstream master commit
-`d2e570cc0f97b936902a5b1b86b73c0f5998b475`.
+Source inspection found the omission in upstream master commit `d2e570cc0f97b936902a5b1b86b73c0f5998b475`.
 No master binary was built or run.
 That revision still has the help text at `qemu-img.c:2349-2350`,
 the `case 'c'` branch at `qemu-img.c:2458-2459`,
@@ -326,8 +322,7 @@ The recovery work therefore used `-c` instead of replacing the Flatpak binary.
   the failure is deterministic in the parser table,
   not an image-content or timing failure.
 - Treating the first prototype-build failure as a patch failure:
-  the first container lacked `diff` and Meson stopped with
-  `Program 'diff' not found or not executable`.
+  the first container lacked `diff` and Meson stopped with `Program 'diff' not found or not executable`.
   Adding `diffutils` let configuration,
   compilation,
   and the behavioral test complete.

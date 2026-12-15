@@ -105,8 +105,7 @@ the service read the withdrawal line at `+5005.2ms`,
 and at `+5006.5ms` the withdrawing client had already ended it
 (`client/decided-by-the-wait`),
 because the signal had interrupted *its* read of the connection
-and `service_client_withdraw_a_request.rs` answers it with
-"not known whether the commit was made".
+and `service_client_withdraw_a_request.rs` answers it with "not known whether the commit was made".
 
 ## The other message that was late, and why
 
@@ -141,18 +140,15 @@ and the client's own two-second ceiling came first (5145.2 ms).
 Why the read waited a second for a place:
 `package/git-policy/cli/src/native/foundation/blocking_jobs_within_the_budget.rs`,
 `decide_the_budget`,
-bounds every blocking job of the process by
-`workers_for_this_process(host, limits)`,
-and `HostResources::read` takes the CPUs from
-`std::thread::available_parallelism()`,
+bounds every blocking job of the process by `workers_for_this_process(host, limits)`,
+and `HostResources::read` takes the CPUs from `std::thread::available_parallelism()`,
 which follows the CPU affinity mask.
 The capped run pins the whole module to one processor (`taskset --cpu-list 0`),
 so the process has one worker and one place for blocking jobs,
 and the eight services of the threaded run share it.
 
 That is measured here and **not mended**:
-the owner's ruling is a runtime "sized to budget" with
-one job limit for the process,
+the owner's ruling is a runtime "sized to budget" with one job limit for the process,
 and the beat's one-second wait for its note is the writer's stated
 rule ("the beat is written first because it is the proof of life").
 The mend that follows from this

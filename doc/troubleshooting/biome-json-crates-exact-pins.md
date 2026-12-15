@@ -63,8 +63,7 @@ Pinning `biome_unicode_table` to 0.5.7 as well makes the build succeed.
 
 The structured-edit research for `meow`
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
-sections "Probe results by candidate" and "J3")
-hit the same failures and pinned seven crates.
+sections "Probe results by candidate" and "J3") hit the same failures and pinned seven crates.
 Three of those pins are required;
 see "Readings this investigation corrected".
 
@@ -117,8 +116,7 @@ version = "0.5.7"
 
 Cargo's SemVer guide treats a `0.y.z` patch bump as compatible:
 "Initial development releases starting with '0.y.z' can treat changes in 'y' as a major release,
-and 'z' as a minor release"
-([Cargo SemVer compatibility][cargo-semver]).
+and 'z' as a minor release" ([Cargo SemVer compatibility][cargo-semver]).
 So `^0.5.7` selects 0.5.8 and 0.5.9.
 
 ### `biome_rowan` 0.5.8 adds a required trait method
@@ -135,8 +133,7 @@ inside `pub trait SyntaxKind` (`:25`):
 The method has no default body.
 `biome_json_syntax` 0.5.7 implements the trait without it (`src/lib.rs:46`),
 which is the `E0046` error.
-The Cargo SemVer guide lists this as
-"Major:
+The Cargo SemVer guide lists this as "Major:
 adding a non-defaulted trait item".
 
 ### `biome_rowan` 0.5.8 removes variant fields from `FileSourceError`
@@ -219,8 +216,7 @@ abridged):
 ```
 
 which is the `E0004` error.
-The Cargo SemVer guide lists this as
-"Major:
+The Cargo SemVer guide lists this as "Major:
 adding new enum variants (without `non_exhaustive`)".
 
 ### The 0.5.8 crates under-declare their own minimums
@@ -326,8 +322,7 @@ unsupported snapshot.
 Versions under test:
 
 - `biome_json_parser` 0.5.7
-  (checksum `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`)
-  and `biome_json_syntax` 0.5.7
+  (checksum `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`) and `biome_json_syntax` 0.5.7
   (checksum `f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
   both published 2024-03-12.
 - `biome_rowan` 0.5.8,

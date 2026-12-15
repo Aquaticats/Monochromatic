@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Passing an environment variable to `flatpak run` has no effect when the
-app's metadata sets the same name.
+Passing an environment variable to `flatpak run` has no effect when the app's metadata sets the same name.
 Verbatim:
 
 ```bash
@@ -16,19 +15,16 @@ The caller's value is discarded without a warning,
 a debug line,
 or a non-zero exit.
 
-In the incident this silently routed four consecutive Wine launches
-into the wrong prefix
+In the incident this silently routed four consecutive Wine launches into the wrong prefix
 (`/var/data/wine`,
 the Flathub Wine app's default),
 including a registry write intended for another prefix.
 The wrong prefix looks healthy
 (a fresh Wine prefix gets created there),
-so the misdirection is invisible until a missing file or setting is
-traced back.
+so the misdirection is invisible until a missing file or setting is traced back.
 
 Surface trigger:
-any `flatpak run` invocation that configures an app per run via the
-caller environment
+any `flatpak run` invocation that configures an app per run via the caller environment
 for a variable the app's metadata `[Environment]` group also defines
 (`WINEPREFIX` for `org.winehq.Wine`,
 display or GPU hints for other apps).
@@ -37,8 +33,7 @@ Flatpak 1.18.4 on Bazzite 44.
 
 ## Root cause
 
-The sandbox environment is assembled in layers that each overwrite the
-previous one,
+The sandbox environment is assembled in layers that each overwrite the previous one,
 and the caller's environment is only the first layer.
 Source trace against flatpak tag `1.18.4`
 (commit `a02d0ba48abe9aacc377de15699e5d8c024b5669`):
@@ -54,8 +49,7 @@ Source trace against flatpak tag `1.18.4`
     bwrap->envp = g_get_environ ();
 ```
 
-2.  The app metadata's `[Environment]` group is parsed into the app
-    context
+2.  The app metadata's `[Environment]` group is parsed into the app context
     (`common/flatpak-context.c:2908`):
 
 ```c
@@ -102,10 +96,8 @@ labelled `"Command-line overrides"` in its own debug dump
     }
 ```
 
-5.  The merged context is written over the caller copy with overwrite
-    enabled
-    (`common/flatpak-run.c:871` calls
-    `flatpak_bwrap_set_env (bwrap, var, val, TRUE)`,
+5.  The merged context is written over the caller copy with overwrite enabled
+    (`common/flatpak-run.c:871` calls `flatpak_bwrap_set_env (bwrap, var, val, TRUE)`,
     landing in `common/flatpak-bwrap.c:92`,
     `g_environ_setenv (..., overwrite)`).
 
@@ -126,8 +118,7 @@ Flatpak's forced variables
 `XDG_*_HOME`,
 `VK_ICD_FILENAMES`,
 and similar,
-applied by `flatpak_run_apply_env_default`)
-take precedence over even `run --env` for those names.
+applied by `flatpak_run_apply_env_default`) take precedence over even `run --env` for those names.
 
 Documentation state:
 `flatpak-run(1)` states the intent
@@ -143,8 +134,7 @@ One misreading worth recording:
 `flatpak info --show-permissions` prints the merged context
 (metadata plus every override layer),
 not the app's shipped metadata
-(`app/flatpak-builtins-info.c:408` loads the merged context via
-`flatpak_context_load_for_deploy`).
+(`app/flatpak-builtins-info.c:408` loads the merged context via `flatpak_context_load_for_deploy`).
 For the shipped value,
 read the deployed `metadata` file or `flatpak info --show-metadata`.
 
@@ -170,8 +160,7 @@ env XDG_DATA_HOME=~/temp/agent/xdgdata WINEPREFIX=/some/other/path \
 - `flatpak run --env=WINEPREFIX=/run/env/path ...`:
   prints `/run/env/path`
   (beats both metadata and a user override).
-- `flatpak override --user --env=WINEPREFIX=<path> org.winehq.Wine`
-  followed by a bare `flatpak run`:
+- `flatpak override --user --env=WINEPREFIX=<path> org.winehq.Wine` followed by a bare `flatpak run`:
   prints `<path>`
   (verified live while pinning the game's prefix).
 
@@ -215,8 +204,7 @@ including `Exec=` lines of desktop entries.
 - Setting the variable in the caller environment.
   This is the core surprise,
   repeated here because every instinct says it should work.
-- Reading `flatpak info --show-permissions` to learn an app's own
-  metadata values:
+- Reading `flatpak info --show-permissions` to learn an app's own metadata values:
   it shows the merged context,
   which silently includes override layers
   (a misreading in this incident).
@@ -241,8 +229,7 @@ also `flatpak/flatpak-docs`):
 `docs document environment variables precedence`,
 and related phrasings.
 
-No issue or PR reports app metadata `[Environment]` overriding a
-caller-set variable,
+No issue or PR reports app metadata `[Environment]` overriding a caller-set variable,
 and none requests documenting this precedence.
 Nearest neighbors:
 issue 4280
@@ -269,16 +256,14 @@ and PR 6867
     no warning on silent replacement).
 2.  Can upstream fix the docs gap?
     Yes;
-    a paragraph in `doc/flatpak-run.xml` and
-    `doc/flatpak-metadata.xml` would do it.
+    a paragraph in `doc/flatpak-run.xml` and `doc/flatpak-metadata.xml` would do it.
 3.  Are they supporting this use case?
     Environment handling is core to `flatpak run`,
     and `--env` documentation is actively maintained
     (PR 6066).
 4.  Would the repo welcome our contribution?
     Yes;
-    `README.md` says "Flatpak welcomes contributions from anyone" and
-    asks for detailed reports,
+    `README.md` says "Flatpak welcomes contributions from anyone" and asks for detailed reports,
     and `CONTRIBUTING.md`,
     `SECURITY.md`,
     `CODE_OF_CONDUCT.md`,
@@ -289,8 +274,7 @@ and PR 6867
     no signal against.
 6.  Have we prototyped a minimal fix?
     Not applicable to a docs clarification,
-    and the Verified workarounds already solve the
-    user-facing problem.
+    and the Verified workarounds already solve the user-facing problem.
 
 Outcome:
 do not file as-is.

@@ -22,8 +22,7 @@ debug build,
 one host under other sessions' builds,
 which is why every figure below carries the load average it was taken at.
 
-The control is
-`service_landing_state::awkward_change_lists_land_as_native_git_commits_them`
+The control is `service_landing_state::awkward_change_lists_land_as_native_git_commits_them`
 (`src/native/binary/binary_service_landing_state_tests.rs`).
 Its fixture holds 4,196 paths,
 of which one change list of 4,097 is landed twice through the service and committed once by native Git per case,
@@ -133,8 +132,7 @@ Its child,
 which runs the whole body because the fixture root refuses a name that is not UTF-8 on this host,
 was killed at `CHILD_TEST_DEADLINE`,
 120 s.
-That record is in
-`doc/troubleshooting/git-policy-cli-controls-that-wait-on-a-guessed-bound-or-a-flush.md`,
+That record is in `doc/troubleshooting/git-policy-cli-controls-that-wait-on-a-guessed-bound-or-a-flush.md`,
 "What the awkward change list control's child deadline measured".
 
 A commit that changes thousands of paths is the case a person meets this in too:

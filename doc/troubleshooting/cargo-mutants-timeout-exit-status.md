@@ -14,8 +14,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Note 2026-11-09T16:36:36-05:00:
@@ -335,13 +334,11 @@ They pass arguments rather than an `exclude_re` config key because they also pas
 `package/linter/monochromatic-lint/bin/mutate-container.mjs` moved on 2026-10-29 to
 `package/linter/monochromatic-lint/bin/mutate-container.ts` in `6682fc5d82`
 (refactor(mutation-test-cli-cargo-mutants):
-reduce the linter and scanner campaign scripts to
-TypeScript adapters).
+reduce the linter and scanner campaign scripts to TypeScript adapters).
 `package/forbidden-strings/cli/bin/mutate-container.mjs` moved on 2026-10-29 to
 `package/forbidden-strings/cli/bin/mutate-container.ts` in `6682fc5d82`
 (refactor(mutation-test-cli-cargo-mutants):
-reduce the linter and scanner campaign scripts to
-TypeScript adapters).
+reduce the linter and scanner campaign scripts to TypeScript adapters).
 `package/git-policy/cli/bin/mutate-native-container.mjs` moved on 2026-10-29 to
 `package/git-policy/cli/bin/mutate-native-container.ts` in `418c4dcc54` (refactor(git-policy-cli):
 rename the .mjs runners to .ts (names only;
@@ -417,8 +414,7 @@ Tradeoffs:
   but the campaign still exits 3,
   so the gate cannot pass.
 
-The maintainer's own suggestions in discussion [#490][discussion-490] are
-excluding the mutant or its function,
+The maintainer's own suggestions in discussion [#490][discussion-490] are excluding the mutant or its function,
 accepting the timeout,
 and adding progress assertions (`debug_assert`) inside the loop.
 Only exclusion was tried here,

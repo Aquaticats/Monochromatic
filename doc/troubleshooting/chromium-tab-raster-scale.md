@@ -104,8 +104,7 @@ path.arcTo(SkVector(top_left_corner_radius, top_left_corner_radius), 0,
 
 ## Verification
 
-The source trace used the official Chromium GitHub mirror at
-`77586a34f65c0d6393e8034e28c75477da86beae`.
+The source trace used the official Chromium GitHub mirror at `77586a34f65c0d6393e8034e28c75477da86beae`.
 Its verified origin was `https://github.com/chromium/chromium.git`.
 
 A minimal source checkout is:

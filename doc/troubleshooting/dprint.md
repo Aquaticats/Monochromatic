@@ -1,9 +1,7 @@
 # dprint workspace integration and formatting conflicts
 
-This file documents four independent dprint operational issues that
-share the same package surface.
-Each is treated as its own bug section
-with symptom,
+This file documents four independent dprint operational issues that share the same package surface.
+Each is treated as its own bug section with symptom,
 root cause,
 verification,
 workarounds with tradeoffs,
@@ -28,21 +26,16 @@ The same `dprint` binary invoked directly
 
 The npm distribution of dprint is a Node wrapper that re-execs the
 real native dprint binary located inside the package.
-Each invocation
-pays the full Node startup cost (interpreter init,
+Each invocation pays the full Node startup cost (interpreter init,
 module resolution,
 `package.json` discovery) before the native binary even starts.
-In a
-pnpm-isolated workspace the resolution walk traverses additional
-symlink layers,
+In a pnpm-isolated workspace the resolution walk traverses additional symlink layers,
 compounding the cost.
 
 This is a packaging choice (Node wrapper around a native binary),
-not
-a dprint-internal bug.
+not a dprint-internal bug.
 The native binary itself is fast;
-the wrapper
-is the slow part.
+the wrapper is the slow part.
 
 ### Verification
 
@@ -57,46 +50,33 @@ time "$(mise which dprint)" --version
 ```
 
 On this workspace's hardware,
-the first form measures around 2.5s
-cold-cache and 1.0s warm;
-the second measures sub-100ms regardless of
-cache state.
+the first form measures around 2.5s cold-cache and 1.0s warm;
+the second measures sub-100ms regardless of cache state.
 
 ### Verified workaround
 
 Remove dprint from the root `package.json` `devDependencies` and let
 mise (via `.prototools` / `mise.toml`) manage the version instead.
 Workspace tasks invoke the mise-managed binary directly.
-The npm
-package is no longer installed;
-the Node wrapper is no longer in the
-critical path.
+The npm package is no longer installed;
+the Node wrapper is no longer in the critical path.
 
 Tradeoff:
-every developer must have mise installed (already a
-workspace requirement).
-The pnpm dependency tree no longer pins
-dprint's version explicitly;
-mise pins it via `.tool-versions` /
-`mise.toml`.
-Drift between developers is bounded by mise's lockfile
-behaviour.
+every developer must have mise installed (already a workspace requirement).
+The pnpm dependency tree no longer pins dprint's version explicitly;
+mise pins it via `.tool-versions` / `mise.toml`.
+Drift between developers is bounded by mise's lockfile behaviour.
 
-The `config-dprint` workspace package therefore does **not** declare
-`dprint` as a peer dependency:
-doing so would re-introduce the npm
-install path consumers would have to depend on.
+The `config-dprint` workspace package therefore does **not** declare `dprint` as a peer dependency:
+doing so would re-introduce the npm install path consumers would have to depend on.
 
 ### What does not work
 
 - `corepack`-style auto-resolution:
-   dprint is not a Node package
-  manager and is not in corepack's supported list.
-   The native binary
-  cannot be invoked through corepack.
+   dprint is not a Node package manager and is not in corepack's supported list.
+   The native binary cannot be invoked through corepack.
 - Configuring pnpm to skip postinstall scripts for dprint:
-   the slow
-  part is the Node wrapper at **invocation** time,
+   the slow part is the Node wrapper at **invocation** time,
    not at install time.
   Postinstall behaviour is irrelevant.
 
@@ -107,26 +87,21 @@ install path consumers would have to depend on.
      The Node wrapper exists
     so dprint can be installed via npm;
      it is by design.
-     The slowness
-    is a consequence of the design,
+     The slowness is a consequence of the design,
      not a defect.
 2.  **Can upstream fix it?
     ** Not without removing npm installation,
     which is a major distribution change.
 3.  **Are they supporting this use case?
     ** Yes;
-     the wrapper is
-    documented and works correctly,
+     the wrapper is documented and works correctly,
      just slowly.
 4.  **Will they likely fix it?
-    ** No movement in that direction in
-    recent dprint releases.
+    ** No movement in that direction in recent dprint releases.
      The shape is stable.
 5.  **Have we prototyped a minimal fix?
-    ** Our fix is to bypass the
-    wrapper entirely (use the native binary through mise).
-     That is a
-    downstream choice,
+    ** Our fix is to bypass the wrapper entirely (use the native binary through mise).
+     That is a downstream choice,
      not a fix dprint can ship.
 
 Decision:
@@ -141,8 +116,7 @@ The native binary path solves it locally.
 
 The dprint VS Code extension,
 connected to a WSL workspace,
-fails on
-startup with:
+fails on startup with:
 
 ```text
 [Error] dprint client: couldn't create connection to server.
@@ -150,18 +124,14 @@ Launching server using command dprint failed. Error: spawn dprint ENOENT
 ```
 
 Format-on-save through the extension stops working;
-CLI invocations
-still succeed.
+CLI invocations still succeed.
 
 ### Root cause
 
-The dprint VS Code extension spawns `dprint` from the user's PATH at
-extension activation.
+The dprint VS Code extension spawns `dprint` from the user's PATH at extension activation.
 In a pnpm-isolated workspace,
-dprint is installed
-under `node_modules/.bin/`,
-not in any directory that ends up on PATH
-under WSL's typical shell rc files (the extension launches the server
+dprint is installed under `node_modules/.bin/`,
+not in any directory that ends up on PATH under WSL's typical shell rc files (the extension launches the server
 before any login shell runs `.profile`).
 
 The extension exposes a `dprint.path` setting precisely for this case.
@@ -206,8 +176,7 @@ it does not leak into other projects.
 
 Tradeoff:
 the path is hard-coded as relative.
-If the workspace root
-moves (rare),
+If the workspace root moves (rare),
 the setting needs to follow.
 The setting is committed,
 so every team member benefits without further configuration.
@@ -222,43 +191,30 @@ npm install -g dprint
 
 Tradeoff:
 maintains a separate global install per developer;
-version
-drift between the global copy and the project-pinned copy can cause
-formatting discrepancies.
-Prefer the workspace-relative setting unless
-multiple projects on the same machine need different setups.
+version drift between the global copy and the project-pinned copy can cause formatting discrepancies.
+Prefer the workspace-relative setting unless multiple projects on the same machine need different setups.
 
 ### What does not work
 
 - Adding `node_modules/.bin` to PATH via `.bashrc` / `.zshrc`:
-   the
-  extension launches its server before login-shell rc files run,
-   so
-  the PATH it sees is the system default,
-   not the user's interactive
-  PATH.
+   the extension launches its server before login-shell rc files run,
+   so the PATH it sees is the system default,
+   not the user's interactive PATH.
 - Symlinking `node_modules/.bin/dprint` to `/usr/local/bin/dprint`:
-  works for that one project but breaks every other workspace that
-  pins a different version.
+  works for that one project but breaks every other workspace that pins a different version.
 
 ### Why we do not file this upstream
 
 1.  **Is it really upstream's fault?
     ** Borderline.
-     The extension has a
-    `dprint.path` setting precisely because PATH-resolution can fail in
-    workspace-managed setups;
-     that is upstream acknowledgement that the
-    failure mode is expected.
+     The extension has a `dprint.path` setting precisely because PATH-resolution can fail in workspace-managed setups;
+     that is upstream acknowledgement that the failure mode is expected.
 2.  **Can upstream fix it?
-    ** They could auto-detect
-    `node_modules/.bin/dprint` when present.
-     Probably worth a feature
-    request,
+    ** They could auto-detect `node_modules/.bin/dprint` when present.
+     Probably worth a feature request,
      not a bug report.
 3.  **Are they supporting this use case?
-    ** Documented escape hatch
-    exists;
+    ** Documented escape hatch exists;
      the use case is supported.
 4.  **Will they likely fix it?
     ** Unknown;
@@ -269,8 +225,7 @@ multiple projects on the same machine need different setups.
 Decision:
 no upstream report.
 The setting works;
-documenting it here
-is sufficient.
+documenting it here is sufficient.
 
 ---
 
@@ -290,52 +245,37 @@ and obscure real diagnostics.
 
 ### Root cause
 
-dprint's TypeScript plugin loads the workspace `tsconfig.json` to
-resolve module paths.
+dprint's TypeScript plugin loads the workspace `tsconfig.json` to resolve module paths.
 When `baseUrl` is unset,
-non-relative module
-specifiers (paths that do not start with `.` or `..`) cannot be
-resolved against a known root,
-and the plugin emits a warning per
-file.
+non-relative module specifiers (paths that do not start with `.` or `..`) cannot be resolved against a known root,
+and the plugin emits a warning per file.
 
 The cross-reference doc
-([`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint))
-covers the canonical fix:
-set `baseUrl: "./"` in the root
-`tsconfig.json`.
+([`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint)) covers the canonical fix:
+set `baseUrl: "./"` in the root `tsconfig.json`.
 
 ### Verified workaround
 
-See
-[`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint).
+See [`TROUBLESHOOTING.typescript.md`](typescript.md#typescript-path-warnings-with-dprint).
 
 Tradeoff:
-setting `baseUrl` changes how TypeScript resolves modules in
-the rest of the workspace.
+setting `baseUrl` changes how TypeScript resolves modules in the rest of the workspace.
 The setting is opt-in for that reason;
-the
-workspace has accepted it because every package's `tsconfig.json`
-inherits the same base and behaves consistently.
+the workspace has accepted it because every package's `tsconfig.json` inherits the same base and behaves consistently.
 
 ### What does not work
 
 - Adding `"./"` prefix to every import in the codebase:
-   relative
-  prefixes cure the warning but lose the monorepo's package-name
-  imports that consumers rely on.
+   relative prefixes cure the warning but lose the monorepo's package-name imports that consumers rely on.
 - Ignoring the warnings via dprint config:
-   there is no per-rule
-  suppression for this diagnostic;
-   it surfaces as an unconditional
-  log entry.
+   there is no per-rule suppression for this diagnostic;
+   it surfaces as an unconditional log entry.
 
 ### Why we do not file this upstream
 
 The warning correctly identifies a TypeScript configuration ambiguity.
 Suppressing it would silently mask real misconfigurations;
-dprint's
-diagnostic is appropriate.
+dprint's diagnostic is appropriate.
 
 1.  **Is it really upstream's fault?
     ** No.
@@ -343,8 +283,7 @@ diagnostic is appropriate.
     ** Nothing to fix.
 3.  **Are they supporting this use case?
     ** Yes;
-     the warning explicitly
-    names the missing setting.
+     the warning explicitly names the missing setting.
 4.  **Will they likely fix it?
     ** N/A.
 5.  **Have we prototyped a minimal fix?
@@ -352,8 +291,7 @@ diagnostic is appropriate.
 
 Decision:
 no upstream report.
-Fix is on our side via the tsconfig
-`baseUrl` setting.
+Fix is on our side via the tsconfig `baseUrl` setting.
 
 ---
 
@@ -392,13 +330,11 @@ package/learning/rust/reference/reading-loop.html
 package/learning/rust/reference/aquascope-decoder.html
 ```
 
-The incumbent configuration reports all 5 files as differently formatted and produces 40 Stylelint diagnostics
-on them.
+The incumbent configuration reports all 5 files as differently formatted and produces 40 Stylelint diagnostics on them.
 
 ### Source-level root cause
 
-`markup_fmt` 0.23.1 sends every nonempty `<style>` element to `format_style` in
-`markup_fmt/src/printer.rs:701-737` at
+`markup_fmt` 0.23.1 sends every nonempty `<style>` element to `format_style` in `markup_fmt/src/printer.rs:701-737` at
 [commit `2d902a5a1`](https://github.com/g-plane/markup_fmt/commit/2d902a5a1af8d7f07e06f189ae1e3132ea344e74).
 
 Its dprint adapter synthesizes an embedded path such as `index.html#.css` in
@@ -512,8 +448,7 @@ or surrounding-host change.
 
 A dprint JSON-RPC probe formatted unsaved standalone CSS and unsaved HTML with embedded CSS through `dprint lsp`.
 It returned edits for both and emitted no stderr.
-Open
-[`dprint-plugin-exec#34`](https://github.com/dprint/dprint-plugin-exec/issues/34)
+Open [`dprint-plugin-exec#34`](https://github.com/dprint/dprint-plugin-exec/issues/34)
 does not reproduce under dprint 0.55.2,
 exec 0.7.3,
 and the tested associations.
@@ -635,8 +570,7 @@ After owner acceptance:
 
 The full option analysis,
 82-rule ledger,
-and ranking are in
-`doc/planning/learning-rust-formatting-boundary.md`.
+and ranking are in `doc/planning/learning-rust-formatting-boundary.md`.
 
 ### Scoped-formatting constraint
 
@@ -669,9 +603,7 @@ A completed implementation must verify:
 ### Upstream filing decision
 
 Tracker searches found related `markup_fmt` layout requests,
-including issues
-[g-plane/markup_fmt#16](https://github.com/g-plane/markup_fmt/issues/16)
-and
+including issues [g-plane/markup_fmt#16](https://github.com/g-plane/markup_fmt/issues/16) and
 [g-plane/markup_fmt#242](https://github.com/g-plane/markup_fmt/issues/242),
 but no existing preserve-authored-text-lines request.
 
@@ -722,10 +654,8 @@ sets `continue-on-error: true`.
 Note 2026-12-06T15:30:00-05:00:
 that workflow was deleted when `.github/workflows/push-checks.yml` replaced it,
 and the lint job is the `lint` check of that workflow's quick job,
-`package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts` over the
-static files of its range.
-It still sets `continue-on-error: true` and the run's status comes from a
-separate last job,
+`package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts` over the static files of its range.
+It still sets `continue-on-error: true` and the run's status comes from a separate last job,
 so the conclusion below stands.
 A file written without `dprint fmt` and never touched again therefore stays unformatted until an agent happens to run the gate.
 
@@ -892,8 +822,7 @@ which on this tree is the whole formatting wave above.
 
 Measured in a throwaway directory
 (`lineWidth` 40,
-the pinned `toml-0.7.0` plugin)
-with two identical copies of one file whose array exceeds that width:
+the pinned `toml-0.7.0` plugin) with two identical copies of one file whose array exceeds that width:
 
 ```sh
 dprint check --list-different long1.toml   # lists it, exit 20, hash unchanged

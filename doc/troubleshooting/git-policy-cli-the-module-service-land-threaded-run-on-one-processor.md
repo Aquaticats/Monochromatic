@@ -23,8 +23,7 @@ on a rented machine of `c3-16-flex`,
 through the package's own tasks:
 
 - `native:rented:test` with the filter `landing::service_land`,
-  which is nextest and one process
-  per test:
+  which is nextest and one process per test:
   `320 tests run: 320 passed, 12221 skipped`,
   exit 0.
   The named control is a PASS line of 7.160 s.
@@ -37,8 +36,7 @@ through the package's own tasks:
   The named control passed here too,
   and the one failure is
   `landing::service_land::hung_write_tests::a_commit_queued_behind_a_branch_write_that_does_not_return_is_withdrawn_at_its_ceiling_naming_the_write`,
-  panicking at `src/native/landing/service_land_hung_write_tests.rs:513:5` with
-  `Err(MayNotHaveLanded)`.
+  panicking at `src/native/landing/service_land_hung_write_tests.rs:513:5` with `Err(MayNotHaveLanded)`.
 - the same cap with only that one control:
   `ok. 1 passed; 0 failed; 12540 filtered out; finished in 4.62s`.
 - the whole library through `native:rented:test` with no filter:

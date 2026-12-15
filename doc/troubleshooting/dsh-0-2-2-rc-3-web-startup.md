@@ -10,8 +10,7 @@ and Qwen Token Plan Individual.
 It then prints the web URL and `dsh: warning: 5 entries did not activate`.
 The warning includes `ERR_MODULE_NOT_FOUND: Cannot find package 'zod'` under `typert-loader` and
 `workspace domain is inconsistent` under `workspace`.
-The session and workspace controllers wait for
-`workspaceRegistry`.
+The session and workspace controllers wait for `workspaceRegistry`.
 The deliverables UI waits for `sessionController`.
 
 The `[mcp-stdio] <-` and `[mcp-stdio] ->` lines show a successful `tools/list` exchange with Search and Fetch.
@@ -34,11 +33,9 @@ return satisfies(runtimeVersion, range) ? {} : { 'engines.dsh': range }
 ### The published web Typert artifact has an undeclared dependency
 
 `@deepseek-ai/dsh-web` exports `./typert` as `lib/typert.host.js`.
-Its generated host artifact contains a bare
-runtime import of `zod`,
+Its generated host artifact contains a bare runtime import of `zod`,
 which the package's published dependency fields omit.
-Node resolves the import from
-the `dsh-web` package and fails.
+Node resolves the import from the `dsh-web` package and fails.
 The Typert loader catches the import failure and reports the contribution
 that failed.
 [Generator][generator] · [Web manifest][manifest] · [Typert loader][loader]
@@ -51,15 +48,11 @@ import { z } from 'zod'
 ### Two workspace IDs claim one path
 
 During initialization `WorkspaceRegistry` reads the durable workspace domain and validates it.
-For the JSON
-storage used here,
+For the JSON storage used here,
 that domain is `~/.dsh/storages/workspace.json`.
-Its `tables.workspaces` had two distinct IDs
-with the same `path` and separate session memberships.
-The validator throws and the registry service stays
-unavailable.
-The activation summary counts both failed entries and all three entries waiting on their
-dependencies.
+Its `tables.workspaces` had two distinct IDs with the same `path` and separate session memberships.
+The validator throws and the registry service stays unavailable.
+The activation summary counts both failed entries and all three entries waiting on their dependencies.
 [Registry initialization][workspace-init] · [Path check][workspace] · [Activation summary][activation]
 
 ```ts
@@ -78,8 +71,7 @@ for (const [id, record] of table.entries()) {
 ```
 
 Both records' stored creation timestamps predate the rc.3 release.
-The same duplicate-path check exists in
-rc.1.
+The same duplicate-path check exists in rc.1.
 The writer that produced the duplicate remains unknown.
 [rc.1 path check][old-workspace]
 
@@ -87,8 +79,7 @@ The writer that produced the duplicate remains unknown.
 
 `package/search-fetch/dsh-plugin/cordis.patch.yml:31` launches the built MCP server from
 `package/search-fetch/mcp/dist/final/node/index.mjs`.
-The local build still contains the older unconditional
-`console.error` frame echoes.
+The local build still contains the older unconditional `console.error` frame echoes.
 The checked-in transport source uses debug logging at
 `package/mcp/stdio/src/transport.ts:360` and `package/mcp/stdio/src/transport.ts:466`.
 
@@ -100,8 +91,7 @@ The checked-in transport source uses debug logging at
 ## Verification
 
 `dsh --version` returned `0.2.2-rc.3`.
-The tagged source commit is
-`38a6a5c965aa99ab525161efb7cc5cf1fe62fced`.
+The tagged source commit is `38a6a5c965aa99ab525161efb7cc5cf1fe62fced`.
 On Node `26.13.1`,
 the installed compatibility evaluator accepted
 each manifest for runtime `0.2.2-rc.1` and returned `{"engines.dsh":"0.2.2-rc.1"}` for rc.3.
@@ -131,8 +121,7 @@ NODE
 
 ## Verified package repair
 
-A process-local Node resolver hook supplied the `zod` already installed for `dsh-workspace` to the `dsh-web`
-artifact.
+A process-local Node resolver hook supplied the `zod` already installed for `dsh-workspace` to the `dsh-web` artifact.
 The same artifact then imported successfully and exported `TYPERT`.
 A later disposable install of
 `@deepseek-ai/dsh@0.2.2-rc.3` on this Linux x64 glibc host verified these pnpm extensions:
@@ -149,10 +138,8 @@ packageExtensions:
 ```
 
 The first entry supplies the runtime import.
-The second applies the
-[recorded native loader workaround](dsh-rc5-profile-startup.md#verified-repair),
-which the disposable
-global virtual store install needed to start.
+The second applies the [recorded native loader workaround](dsh-rc5-profile-startup.md#verified-repair),
+which the disposable global virtual store install needed to start.
 Each entry is scoped by package version.
 
 ```sh
@@ -167,8 +154,7 @@ and the installed CLI served authenticated `workspace/create` and `session/list`
 The duplicate-path control still returned `gateway/service-unavailable` for `workspace/create` with the
 corrected packages installed.
 The native extension targets this host's prebuilt binary.
-The Typert extension
-is needed until a published version declares its dependency.
+The Typert extension is needed until a published version declares its dependency.
 
 ## Workspace verification
 
@@ -184,22 +170,18 @@ The [recovery record](../planning/dsh-web-rc3-recovery.md) gives the installatio
 ## What does not work
 
 `dsh plugin allow-version` addresses the bundle version check only.
-The Typert dependency and workspace registry
-failures occur separately.
-`@deepseek-ai/dsh-web@0.2.2-rc.4` still ships the bare `zod` import and omits `zod`
-from its manifest,
+The Typert dependency and workspace registry failures occur separately.
+`@deepseek-ai/dsh-web@0.2.2-rc.4` still ships the bare `zod` import and omits `zod` from its manifest,
 verified against the published tarball and registry metadata.
 
 ## Upstream filing decision
 
 - Responsibility.
   The missing runtime dependency is in the published DSH web package.
-  The bundle pins and
-  stale Search and Fetch build belong to this integration.
+  The bundle pins and stale Search and Fetch build belong to this integration.
   The duplicate workspace writer is unknown.
 - Fixability.
-  Adding a runtime dependency to the package that owns the generated import is the candidate
-  correction.
+  Adding a runtime dependency to the package that owns the generated import is the candidate correction.
   The process-local import probe confirms the dependency required by that artifact.
 - Supported use.
   The web package explicitly publishes the generated `./typert` export consumed by the loader.

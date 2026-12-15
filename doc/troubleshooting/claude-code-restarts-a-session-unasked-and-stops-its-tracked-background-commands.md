@@ -166,15 +166,13 @@ the second the stopped command's output file was last written.
 What made that happen on 2026-11-27 is not known.
 The journal this account can read
 (`journalctl --user` and `journalctl`,
-from 14:02:00 to 14:03:30)
-holds no line about an out-of-memory kill and none about Claude Code.
+from 14:02:00 to 14:03:30) holds no line about an out-of-memory kill and none about Claude Code.
 
 ## Verification
 
 Version under test:
 `claude --version` printed `2.1.332 (Claude Code)`,
-and `sha256sum` of the executable printed
-`a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026`.
+and `sha256sum` of the executable printed `a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026`.
 
 No harness makes a restart happen,
 so nothing here was reproduced:

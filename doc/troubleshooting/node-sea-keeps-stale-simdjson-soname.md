@@ -131,8 +131,7 @@ Piping it through `cat` reproduced the masked status `0`.
 ## Upstream filing decision
 
 Node's v26.13.1 implementation embeds the app into a supplied executable,
-and the CachyOS upgrade refreshed the
-packaged executable and library together.
+and the CachyOS upgrade refreshed the packaged executable and library together.
 The stale executable was generated and installed locally.
 The Node issue searches for `"build-sea" "shared libraries"` and `"build-sea" "simdjson"` returned no matches.
 No `.out-of-scope/` entry matched this incident.

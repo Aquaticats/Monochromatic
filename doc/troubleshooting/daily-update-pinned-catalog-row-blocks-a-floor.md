@@ -73,11 +73,9 @@ The options,
 none of them decided:
 
 - Express the tie in the catalog as a field (the floor a pin must equal),
-  then let `catalog:tighten` raise the floor and
-  the pin together.
+  then let `catalog:tighten` raise the floor and the pin together.
 - Have `catalog:tighten` refuse to raise a default floor that a selected exact pin cannot resolve with,
-  naming both
-  rows,
+  naming both rows,
   so the notification carries the whole story and the other floors still land.
   This leaves the floor where it is,
   which the owner rejected for the Slint case,
@@ -85,16 +83,14 @@ none of them decided:
 - Keep today's behaviour,
   land nothing and notify,
   and move the pin by hand,
-  which is what the Consequences section of
-  `doc/decision/rust-dependency-catalog.md` already describes.
+  which is what the Consequences section of `doc/decision/rust-dependency-catalog.md` already describes.
 
 ## What was verified, and what was not
 
 - Read from the tool's source:
   the `SKIP` of named catalogs and the missing lockfile write in `catalog:tighten`,
   the failing and restoring `install` in `package/cargo-shadow/cli/src/install.rs`,
-  and the group restore in
-  `daily-update-run.ts`.
+  and the group restore in `daily-update-run.ts`.
 - Read from the registry source:
   `i-slint-backend-testing 1.19.1` requires `i-slint-core "=1.19.1"`.
 - Recorded by GitHub issue 6398:
@@ -112,5 +108,4 @@ Written by the round for issue 6398 on 2026-11-27.
 Unapproved and non-final:
 the mechanism is read from the sources named above,
 no real update was run,
-and the three options in "Why the update cannot raise the pin itself" are the owner's to
-choose.
+and the three options in "Why the update cannot raise the pin itself" are the owner's to choose.

@@ -25,8 +25,7 @@ The behavior is documented in the installed public type definition.
 automatically stripped from `result.stdout`.
 The same contract applies to `result.stderr`.
 
-The implementation is
-`node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:72-75`:
+The implementation is `node_modules/.pnpm/nano-spawn@2.1.0/node_modules/nano-spawn/source/result.js:72-75`:
 
 ```javascript
 const getOutput = output => output.at(-1) === '\n'

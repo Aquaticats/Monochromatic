@@ -9,8 +9,7 @@ A runner admits one job and answers every other caller `Contained::Busy`,
 and `cargo test --lib` runs a crate's tests as threads of one process,
 so two of those controls reviewing at one moment refused each other.
 This is debt ledger item 3
-(`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`)
-and issue 6500,
+(`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`) and issue 6500,
 beside issue 6499's round,
 which gave the `service::service_review` controls runners of their own.
 
@@ -19,10 +18,8 @@ which gave the `service::service_review` controls runners of their own.
 A threaded run of the module
 (`landing::service_work::`,
 guest and arm tests skipped,
-default threads)
-did not show it:
-it answered
-`test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 10567 filtered out; finished in 20.92s`
+default threads) did not show it:
+it answered `test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 10567 filtered out; finished in 20.92s`
 on 2026-11-26,
 and it did after the change too,
 because only two of those controls review and their reviews rarely meet in one moment.
@@ -101,8 +98,7 @@ the release hands no runner and therefore takes `RUNNER`,
 and what `package/git-policy/cli/SPEC.md` states is what it does
 (`:10218`,
 "The whole review of a commit is waited for `REVIEW_CEILING` (2 minutes) by the service (`run_contained`);
-a review it stopped waiting for is counted as outstanding until its thread ends and no other review starts
-meanwhile").
+a review it stopped waiting for is counted as outstanding until its thread ends and no other review starts meanwhile").
 
 The same two controls in one process after the change:
 
@@ -123,8 +119,7 @@ and the module answered
 
 `source_guard/no_control_takes_the_production_runner_tests.rs` now sees this route:
 a test-only source that points the real handlers' review at a gateway
-(`with_review_endpoint(`)
-must also hand them a runner
+(`with_review_endpoint(`) must also hand them a runner
 (`with_review_runner(`),
 and its fixture plants one file of each shape,
 so a scan that stopped reading the route fails on the planted file.

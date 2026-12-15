@@ -73,8 +73,7 @@ That is the kernel's own refusal:
 `proc_setgroups_open` answers `-EACCES` for a write open whose caller lacks
 `CAP_SYS_ADMIN` in the file's user namespace
 (`kernel/user_namespace.c:3140` to `:3144` of the guest's 6.8 series),
-so the capability the profile denies is asked for at the open and not at the
-write.
+so the capability the profile denies is asked for at the open and not at the write.
 A probe that makes the companion's three calls in the companion's order,
 as the account,
 answers:
@@ -200,8 +199,7 @@ what this record uses from it is stated here).
 ### The companion's test switch, for an arm
 
 `CLI_GIT_TEST_ONLY_ACCOUNT_COMPANION=disabled` makes `run_under` answer `CompanionVerdict::NotRun`,
-in `package/git-policy/cli/src/native/account_companion/companion_parent.rs` and
-`companion_test_switch.rs`,
+in `package/git-policy/cli/src/native/account_companion/companion_parent.rs` and `companion_test_switch.rs`,
 so the add goes ahead and the rest of the route can be measured as the account.
 Tradeoff:
 the companion's check does not run at all,

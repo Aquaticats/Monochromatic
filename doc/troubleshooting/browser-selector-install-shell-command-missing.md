@@ -18,8 +18,7 @@ and `bash: command not found: kio-open` for those command names.
 
 ## Root cause
 
-The installer reads the current executable path and writes a desktop entry under
-`~/.local/share/applications/`.
+The installer reads the current executable path and writes a desktop entry under `~/.local/share/applications/`.
 [`src/install.rs:62`][write-launcher]
 
 ```rust
@@ -60,8 +59,7 @@ On 2026-11-17,
 the v0.2.0 binary built from commit
 `164028b43c664b4aa72015ae0432c9205be1c692` reproduced the error after `--install` in a disposable
 home with `PATH=/usr/bin`.
-A fresh Bash exited with status `127` and printed
-`bash: line 1: browser-selector: command not found`.
+A fresh Bash exited with status `127` and printed `bash: line 1: browser-selector: command not found`.
 The same install set both URL associations to `de.bmevers.BrowserSelector.desktop`.
 
 From the checkout,
@@ -82,8 +80,7 @@ the other queried names were absent,
 and both defaults matched the desktop ID.
 The entry pointed at the release binary in the checkout.
 In the disposable KDE profile,
-`xdg-open` 1.2.1 delivered the exact HTTPS URL to a recording
-executable in the registered desktop entry.
+`xdg-open` 1.2.1 delivered the exact HTTPS URL to a recording executable in the registered desktop entry.
 The recorder ran asynchronously.
 The commit-pinned selections were checked against the local clone and GitHub source API.
 `agent-browser` was unavailable in the session.
@@ -91,8 +88,7 @@ The commit-pinned selections were checked against the local clone and GitHub sou
 ## Verified workarounds
 
 - Run `xdg-open 'https://example.com'` to exercise the desktop URL association.
-- Run `./target/release/browser-selector 'https://example.com'` from the checkout to invoke the
-  binary directly.
+- Run `./target/release/browser-selector 'https://example.com'` from the checkout to invoke the binary directly.
   The `--help` invocation verified this executable path from Bash.
 - For a command available across directories,
   copy the binary into a directory on `PATH`
@@ -106,8 +102,7 @@ install -D --mode=755 ./target/release/browser-selector "$HOME/.local/bin/browse
 ```
 
 Keep the registered binary at that path.
-Copying it alone leaves the existing desktop entry pointing
-at the checkout,
+Copying it alone leaves the existing desktop entry pointing at the checkout,
 where removing build output can break URL dispatch.
 
 ## Uninstall when the previous handler was never recorded
@@ -131,19 +126,16 @@ if !config.previous_handlers.is_empty() {
 Removing the Browser Selector entries for HTTP and HTTPS from the `[Default Applications]` section
 of `~/.config/mimeapps.list` dropped the explicit overrides.
 A second uninstall attempt hit the same guard.
-`XDG_UTILS_DEBUG_LEVEL=2 xdg-mime query default x-scheme-handler/https` reached the user
-`applications/mimeinfo.cache`,
+`XDG_UTILS_DEBUG_LEVEL=2 xdg-mime query default x-scheme-handler/https` reached the user `applications/mimeinfo.cache`,
 where Browser Selector was the first registered handler for both schemes.
 
 Codex removed the installed binary,
 desktop entry,
 and matching icons.
-The desktop and icon caches
-were refreshed with `update-desktop-database`,
+The desktop and icon caches were refreshed with `update-desktop-database`,
 `kbuildsycoca6`,
 and `gtk4-update-icon-cache`.
-Both `xdg-mime query default` checks and `xdg-settings get default-web-browser` then returned
-`firefox-esr.desktop`.
+Both `xdg-mime query default` checks and `xdg-settings get default-web-browser` then returned `firefox-esr.desktop`.
 Firefox ESR was the resulting fallback on that machine.
 The historical handler before Browser Selector was unknown.
 
@@ -155,8 +147,7 @@ The installer performed the documented registration.
 Upstream could clarify the usage example by showing a `PATH` installation or an explicit path.
 The README covers desktop registration and assumes a shell-visible binary for the usage example.
 The verified remedy is at the caller boundary.
-Contribution policy and maintainer acceptance were
-outside this diagnosis,
+Contribution policy and maintainer acceptance were outside this diagnosis,
 and no upstream patch was prototyped.
 There is no upstream filing artifact.
 

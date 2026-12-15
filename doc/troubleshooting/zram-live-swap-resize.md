@@ -37,8 +37,7 @@ and reset is refused while the device has openers
 (`zramctl: /dev/zram0: failed to reset: Device or resource busy`).
 The `zramctl` message names the reset step,
 not the size step,
-which sends the reader toward "the device is busy"
-rather than "the size is immutable."
+which sends the reader toward "the device is busy" rather than "the size is immutable."
 Both messages are separate failure modes and need separate enumeration.
 
 Two surface patterns exist,
@@ -343,8 +342,7 @@ This matters for the configuration route:
 changing `compression-algorithm` in the generator config and restarting the unit fails the same way,
 which is the failure reported as `systemd/zram-generator#119`
 (`Failed to configure compression algorithm into /sys/block/zram0/comp_algorithm ... Device or resource busy`).
-The four attributes gated by `init_done()` are
-`disksize`,
+The four attributes gated by `init_done()` are `disksize`,
 `comp_algorithm`,
 `backing_dev`,
 and `compressed_writeback`;
@@ -366,15 +364,13 @@ of these,
 ### Patterns that fail
 
 - `disksize` write on an active device:
-   `Device or resource busy` plus
-  `zram: Cannot change disksize for initialized device`.
+   `Device or resource busy` plus `zram: Cannot change disksize for initialized device`.
 - `disksize` write on an initialized but inactive device:
    the same message.
 - `zramctl -s` on an active device:
    `failed to reset: Device or resource busy`.
 - `comp_algorithm` write on an initialized device:
-   `Device or resource busy` plus
-  `zram: Can't change algorithm for initialized device`.
+   `Device or resource busy` plus `zram: Can't change algorithm for initialized device`.
 
 ## Verified workarounds
 
@@ -413,8 +409,7 @@ so a 64 GiB device can consume several GiB of RAM under pressure.
 Setting the size does not allocate the pool.
 
 Persist it so it survives reboot.
-The generator reads the first file present from
-`/run/systemd/zram-generator.conf`,
+The generator reads the first file present from `/run/systemd/zram-generator.conf`,
 `/etc/systemd/zram-generator.conf`,
 `/usr/local/lib/systemd/zram-generator.conf`,
 `/usr/lib/systemd/zram-generator.conf`,
@@ -427,8 +422,7 @@ compression-algorithm=zstd
 zram-size = min(ram / 2, 65536)
 ```
 
-The generator's own documented apply procedure is `systemctl daemon-reload` then
-`systemctl start /dev/zram0`,
+The generator's own documented apply procedure is `systemctl daemon-reload` then `systemctl start /dev/zram0`,
 which is the boot-time path and therefore also a full replace,
 not a live resize.
 
@@ -484,8 +478,7 @@ all measured on this machine:
   The file must be preallocated ("swapfile - must be preallocated (i.e. no holes)"),
   so a 64 GiB swapfile costs 64 GiB of the filesystem's free space.
   Measured on `/var`:
-   writing a 64 GiB swapfile before activation moved
-  `Data,single` from `Size: 912688939008, Used: 858452963328` to
+   writing a 64 GiB swapfile before activation moved `Data,single` from `Size: 912688939008, Used: 858452963328` to
   `Size: 981408415744, Used: 858452963328`,
   a new chunk allocation of about 64 GiB,
   and `df` went from `863G used / 1.1T avail` to `927G used / 973G avail`.
@@ -561,8 +554,7 @@ and activation produced no `avc` denials.
 Swap devices are cheap to list and expensive to trust,
 so the file was exercised rather than merely activated.
 A bounded container (512 MiB RAM cap,
-4 GiB memory-plus-swap cap)
-wrote a 2 GiB byte pattern,
+4 GiB memory-plus-swap cap) wrote a 2 GiB byte pattern,
 held it resident,
 and read it back.
 The caps force roughly 1.5 GiB of that pattern out of RAM,
@@ -682,8 +674,7 @@ so an active swapfile freezes the block groups holding its extents.
 - **`swapoff` on a full zram device as a free operation.**
   It faults the device's uncompressed contents back into RAM.
   On the machine studied,
-   zram held 16 GiB of uncompressed data in about 8 GiB of compressed
-  storage,
+   zram held 16 GiB of uncompressed data in about 8 GiB of compressed storage,
    and `MemAvailable` was about 15 GiB,
   so the swapoff needed more RAM than was available and could not be run as a casual step.
 - **A swapfile on the multi-device root pool as an unambiguous fix.**
@@ -766,8 +757,7 @@ That means the two possible responses are not equivalent:
   so it suppresses this specific `systemd-oomd` trigger.
   It does **not** add real memory,
   so if the pressure that filled swap continues,
-   the system now has 64 GiB of slow
-  zram-backed thrash before the same threshold is reached,
+   the system now has 64 GiB of slow zram-backed thrash before the same threshold is reached,
   which converts fast OOM kills into long stalls.
 - It does nothing for the `CONSTRAINT_MEMCG` container kills,
   which are the larger group.
@@ -808,8 +798,7 @@ and the documentation gap is a wording issue that upstream has addressed in cont
 3.  Supported use:
      not asserted by upstream.
     The documented flow is reset-then-size,
-     and zram-generator's documented apply procedure is
-    a service restart,
+     and zram-generator's documented apply procedure is a service restart,
      which is a full replace.
     No upstream statement supports live growth of an active device.
 4.  Contribution policy:
@@ -826,22 +815,19 @@ and the documentation gap is a wording issue that upstream has addressed in cont
      leans no.
     No upstream request for live resize of an active device was found.
     Two nearby threads exist and neither asks for it:
-    `systemd/zram-generator#7`
-    is a systemd double-start race,
+    `systemd/zram-generator#7` is a systemd double-start race,
     not a resize request,
     and it was closed by adding `RemainAfterExit=yes` to the generated unit
     (commit `b2a7c8db000`);
     the `Cannot change disksize` line was a symptom of the second start,
     not the subject.
-    `systemd/zram-generator#78`
-    asks how to apply config changes and is answered with
+    `systemd/zram-generator#78` asks how to apply config changes and is answered with
     `systemctl restart systemd-zram-setup@zramN`,
     which is a replace,
      not a live resize.
     The 2014 commit `be2d1d56c82d`
     ("zram:
-     drop `init_done' struct zram member")
-    shows the guard is long-standing,
+     drop `init_done' struct zram member") shows the guard is long-standing,
     though the helper keyed on different state then than it does now,
     so the current `disksize`-based form has its own later history that this investigation did not trace.
 6.  Prototype:
@@ -862,8 +848,7 @@ or `systemd-oomd`.
 
 Nothing is filed,
 and no comment is drafted.
-The candidate additive content was the observation that
-`comp_algorithm` is gated by the same check as `disksize`,
+The candidate additive content was the observation that `comp_algorithm` is gated by the same check as `disksize`,
 so a config-only algorithm change also needs a reset;
 that does advance `systemd/zram-generator#119`'s 2026 report slightly,
 but the mechanism is visible in the kernel source the maintainers already reason from,

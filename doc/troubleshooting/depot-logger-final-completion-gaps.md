@@ -53,16 +53,14 @@ writeFileSync(join(directory,`logger-cohort-${phase}-results.json`),
  JSON.stringify(receipt,null,2)+'\n',{flag:'wx',mode:0o600});
 ```
 
-The frozen workflow supplies the Actions token at
-`.depot/workflows/depot-complete-logger-combined.yml:1280`:
+The frozen workflow supplies the Actions token at `.depot/workflows/depot-complete-logger-combined.yml:1280`:
 
 ```yaml
 # .depot/workflows/depot-complete-logger-combined.yml:1280, frozen harness 3d976fe06d22
 GH_TOKEN: ${{ github.token }}
 ```
 
-The TOML-case final guard in
-[issue #1179](https://github.com/Aquaticats/Monochromatic/issues/1179)
+The TOML-case final guard in [issue #1179](https://github.com/Aquaticats/Monochromatic/issues/1179)
 has no retained diagnostic.
 It is not evidence of the same authentication failure.
 

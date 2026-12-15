@@ -35,8 +35,7 @@ Each Home project picture was a `<picture>` whose wide `<source srcset>` pointed
 In Safari the artwork was drawn small inside its box,
 with the export's blank margins.
 The commit message records a natural size of 277 by 150 (Chromium:
-the view's 190 by 150)
-and boxes 221 px tall at 1920 px wide against 323 px after the fix.
+the view's 190 by 150) and boxes 221 px tall at 1920 px wide against 323 px after the fix.
 The session notes record the symptom in Safari Technology Preview and Safari 17.5 (macOS 14.5);
 the commit message names Safari 27 and Technology Preview.
 Neither Safari 17.5 nor a release Safari 27 was available for this write-up,
@@ -61,8 +60,7 @@ both halves are wrong:
   For the lazy case this was checked on the synthetic fixture in "Verification":
   box 400 by 200,
   and a full-page capture (taken after the box was read,
-  box unchanged afterwards) showed one red
-  square 200 by 200 CSS pixels centered in the box and no blue frame,
+  box unchanged afterwards) showed one red square 200 by 200 CSS pixels centered in the box and no blue frame,
   so the fragment was applied.
   With the real Tales artwork the two readings differ by under 10 px,
   so it cannot settle this by eye.
@@ -70,11 +68,9 @@ both halves are wrong:
   The variable that flips the result is `loading="lazy"` on the `<img>`.
   The Home pictures had it;
   the case-study heroes (`menume.html:140-146`) did not,
-  and also set an explicit
-  `aspect-ratio` (`styles.css:1313-1315`,
+  and also set an explicit `aspect-ratio` (`styles.css:1313-1315`,
   rule `.project-preview>button>img`,
-  with
-  `--case-study-preview-aspect-ratio: 258 / 204` at `styles.css:1098`),
+  with `--case-study-preview-aspect-ratio: 258 / 204` at `styles.css:1098`),
   which makes the box independent of the image's own ratio.
 
 ## Root cause
@@ -89,8 +85,7 @@ Not established:
 why Safari's layout ratio differs between eager and lazy images.
 The WebKit source read (checkout `d1eca9768abe8426bde2a0c6be2ad10008972fdb`,
 2026-10-20,
-`Source/WebCore`) shows
-the following,
+`Source/WebCore`) shows the following,
 and none of it separates eager from lazy.
 Whether Technology Preview 252 was built from this tree is unknown.
 
@@ -164,8 +159,7 @@ It does not explain the eager result,
 where the box follows the view.
 One unverified reading is that an eager image is drawn,
 and so has the fragment applied,
-before layout reads its
-ratio,
+before layout reads its ratio,
 while a lazy image is laid out first;
 a second is that the shared state described under "The fragment is applied at draw time" decides it.
 
@@ -214,8 +208,7 @@ The view is 100 by 100 (a 400 by 400 box),
 the whole canvas is 400 by 200.
 
 Measured with that fixture (saved copies:
-`art-noattr.svg` and `single-synth.html` in
-`${HOME}/temp/agent/svg-view-fixture-2026-10-20/`;
+`art-noattr.svg` and `single-synth.html` in `${HOME}/temp/agent/svg-view-fixture-2026-10-20/`;
 `${HOME}/temp/agent` is scratch and not durable):
 
 - Technology Preview 252,
@@ -262,8 +255,7 @@ Technology Preview 252 (natural size 277 by 150 in every row):
 - Lazy,
   plus `style="aspect-ratio: 258 / 204"` on the image:
   316,
-  and a full-page screenshot showed the artwork
-  filling the box with no side margins.
+  and a full-page screenshot showed the artwork filling the box with no side margins.
 - The box stayed 216 for 3 s after load and after scrolling the image into view again.
 
 Measured with several images of the same file on one page,
@@ -287,23 +279,17 @@ opened with `showPopover()`,
 sized by its natural ratio,
 WebDriver at a 1440 px layout viewport,
 the WebDriver helper printing the answering browser:
-Safari 27.0 and
-Safari 17.5):
+Safari 27.0 and Safari 17.5):
 Technology Preview,
 Safari 27 and Safari 17.5 all opened them at 2.179,
-1.789 and 1.848 wide per
-unit of height against the views' 1.5,
+1.789 and 1.848 wide per unit of height against the views' 1.5,
 1.541 and 1.265,
 which Chromium matched.
-A viewport capture of the open
-MenuMe viewer in Safari 27 and 17.5 shows the artwork at about two thirds of the viewer,
-blank to its right and
-below.
-With the trimmed copies (portfolio `6e97123`) all three gave the views' ratios and the artwork fills the
-viewer.
+A viewport capture of the open MenuMe viewer in Safari 27 and 17.5 shows the artwork at about two thirds of the viewer,
+blank to its right and below.
+With the trimmed copies (portfolio `6e97123`) all three gave the views' ratios and the artwork fills the viewer.
 A first run of this measurement went to Technology Preview for every rig,
-because the helper ignored its
-driver setting;
+because the helper ignored its driver setting;
 the numbers here are from the re-run.
 
 Not measured:
@@ -423,8 +409,7 @@ The six constraints:
 Decision:
 do not file.
 The draft is kept as an auditable record;
-it needs the cause of the eager and lazy split and a run on the latest
-build before it is fileable.
+it needs the cause of the eager and lazy split and a run on the latest build before it is fileable.
 
 ~~~md
 <!-- DRAFT for bugs.webkit.org, product WebKit, component SVG. Do not file as-is: cause of the lazy/eager split unknown. -->

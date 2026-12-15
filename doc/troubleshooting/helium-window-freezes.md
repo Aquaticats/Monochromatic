@@ -8,8 +8,7 @@ Helium is `0.21.3.1` (Chromium `157.0.8103.78`) from the Arch `helium-browser-bi
 and the home directory is on ZFS (`zpcachyos/ROOT/cos/home`),
 not Btrfs.
 Before the change,
-the user's running Helium (PID `27925`) mapped
-`BrowserMetrics/BrowserMetrics-6AFCB14B-6D15.pma (deleted)`,
+the user's running Helium (PID `27925`) mapped `BrowserMetrics/BrowserMetrics-6AFCB14B-6D15.pma (deleted)`,
 so the same mapped-metrics path is live on this version.
 That browser was not restarted,
 because the last automated restart lost the user's session
@@ -45,13 +44,11 @@ so this removes the same mapping without a measured freeze reduction here.
   web-app shortcuts (their `Exec=` calls `/opt/helium-browser-bin/helium-wrapper` directly),
   and `helium-browser` typed in a terminal.
 - `${HOME}/.local/share/applications/helium.desktop` is a copy of the package's
-  `/usr/share/applications/helium.desktop`
-  with only its three `Exec=` lines changed to
+  `/usr/share/applications/helium.desktop` with only its three `Exec=` lines changed to
   `/usr/bin/node /home/user/.local/lib/helium/launcher.ts`,
   keeping `%U` and `--incognito`.
   `/usr/bin/node` comes from the Arch `nodejs` package (`26.13.1`);
-  the old exposure path `${HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/node`
-  does not exist here.
+  the old exposure path `${HOME}/.local/share/monochromatic-dev/toolchain-global/exposure/node` does not exist here.
   `desktop-file-validate` passed,
   and `kbuildsycoca6 --menutest` lists `helium.desktop` under `Internet/`.
 - The user's real profile folder `${HOME}/.config/net.imput.helium/BrowserMetrics`
@@ -102,8 +99,7 @@ the GitHub contents API refused that request with HTTP `429`.
 The positive control in "Verification on Chromium 157" shows the mapping is still created at startup.
 
 The spare file `BrowserMetrics-spare.pma` in the profile root is still written:
-[`persistent_histograms.cc:274-285`][spare-file-157]
-schedules its creation as a delayed,
+[`persistent_histograms.cc:274-285`][spare-file-157] schedules its creation as a delayed,
 lowest-priority worker task.
 With `BrowserMetrics` read-only,
 `InitWithMappedFile` cannot move it into the folder,
@@ -232,8 +228,7 @@ the normal browser main thread appeared in `wait_current_trans` across repeated 
 At `2026-11-03T02:05:04-05:00`,
 the original main thread faulted while writing address `0x7f453a1b61cc`.
 The event's instruction pointer `0x55a645c36a65` matched the blocked thread's current instruction pointer.
-The address fell inside its mapped
-`BrowserMetrics/BrowserMetrics-6AE8D6B5-2176.pma` file.
+The address fell inside its mapped `BrowserMetrics/BrowserMetrics-6AE8D6B5-2176.pma` file.
 The kernel stack showed:
 
 ```text
@@ -250,14 +245,12 @@ exc_page_fault
 asm_exc_page_fault
 ```
 
-Later matching faults in the same mapping showed
-`wait_current_trans`,
+Later matching faults in the same mapping showed `wait_current_trans`,
 `start_transaction`,
 `btrfs_dirty_inode`,
 `file_update_time_flags`,
 and `btrfs_page_mkwrite`.
-A captured metrics-write wait occupied `6,622 ms` of observed blocked time
-from `02:13:58` to `02:14:04` local time.
+A captured metrics-write wait occupied `6,622 ms` of observed blocked time from `02:13:58` to `02:14:04` local time.
 These intervals were sampled at `100 ms`,
 not measured as exact fault latency.
 
@@ -266,8 +259,7 @@ A later read fault can retain a stale preceding write event.
 Attribute a mapping only when the instruction pointer matches
 and the kernel stack shows the corresponding write-fault path.
 The unmatched `filemap_fault` samples are not attributed to metrics.
-Raw evidence is in
-`${HOME}/temp/agent/helium-fsync-capture-20261103/pagefaults.jsonl`.
+Raw evidence is in `${HOME}/temp/agent/helium-fsync-capture-20261103/pagefaults.jsonl`.
 
 ### Scope beyond Helium checked at 2026-11-03T02:42:31-05:00
 
@@ -281,8 +273,7 @@ in `folio_wait_writeback` through `btrfs_page_mkwrite`,
 including a sample at `2026-11-03T02:08:41.068-05:00`.
 Its process name was `chromium-browse`,
 and the observer selected browser main processes while excluding `--type=` subprocesses.
-Evidence is in
-`${HOME}/temp/agent/helium-fsync-capture-20261103/main-thread.jsonl`.
+Evidence is in `${HOME}/temp/agent/helium-fsync-capture-20261103/main-thread.jsonl`.
 
 This establishes the same class of main-thread filesystem wait in ordinary Chromium.
 It does not establish a matching user-visible freeze or identify Chromium's faulting file:
@@ -338,8 +329,7 @@ Their presence does not establish a stall or identify a faulting file.
 The installed Goofcord Electron version was not established;
 the live mapping observation is separate from the current-release source check.
 
-Electron's [performance guidance][electron-blocking]
-states that blocking its main UI thread freezes the app
+Electron's [performance guidance][electron-blocking] states that blocking its main UI thread freezes the app
 and recommends asynchronous I/O in the main process.
 Therefore,
 other storage-related freezes remain possible,
@@ -349,8 +339,7 @@ Do not apply the metrics-directory workaround to an Electron app solely because 
 ### Firefox comparison qualified at 2026-11-03T02:58:32-05:00
 
 The checked Glean counter path separates metric recording from the worker's storage work.
-The corresponding Firefox ESR `153.6.0` release source is
-`FIREFOX_153_6_0esr_RELEASE`,
+The corresponding Firefox ESR `153.6.0` release source is `FIREFOX_153_6_0esr_RELEASE`,
 Git commit `a34c4160e3f75ab9918fbe4669ff7ae56f1977c8`.
 Installed `platform.ini` reports version `153.6.0`,
 build `20261022211647`,
@@ -358,8 +347,7 @@ and Mercurial source stamp `d63de7b9609253a860fbb0050f678700f4cdc492`.
 The source check uses the matching release tag,
 not an asserted equivalence between the Git and Mercurial hashes.
 
-The vendored Glean counter's
-[`third_party/rust/glean-core/src/metrics/counter.rs:113-116`][firefox-counter]
+The vendored Glean counter's [`third_party/rust/glean-core/src/metrics/counter.rs:113-116`][firefox-counter]
 queues the update:
 
 ```rust
@@ -370,8 +358,7 @@ pub fn add(&self, amount: i32) {
 }
 ```
 
-[`third_party/rust/glean-core/src/lib.rs:180-183`][firefox-dispatch]
-forwards that work to the dispatcher:
+[`third_party/rust/glean-core/src/lib.rs:180-183`][firefox-dispatch] forwards that work to the dispatcher:
 
 ```rust
 // firefox/third_party/rust/glean-core/src/lib.rs
@@ -415,8 +402,7 @@ did include `firefox-bin`,
 and captured its main and worker threads.
 Its slower process sampler also recorded Firefox main-thread storage wait channels.
 
-The retrospective audit is retained at
-`${HOME}/temp/agent/helium-freeze-source-files/firefox-audit.json`.
+The retrospective audit is retained at `${HOME}/temp/agent/helium-freeze-source-files/firefox-audit.json`.
 Phase attribution uses each syscall's monotonic start time and the recorded page markers.
 The user reported better Firefox responsiveness in normal use;
 the experiments do not establish an overall responsiveness ranking.
@@ -438,8 +424,7 @@ InstantiatePersistentHistograms(
 The source comment explicitly says the `kPersistentHistogramsFeature`
 and `kPersistentHistogramsStorage` values will not be used at this point.
 
-[`components/metrics/persistent_histograms.cc:124-164`][mapped-init]
-constructs an active file inside `BrowserMetrics`,
+[`components/metrics/persistent_histograms.cc:124-164`][mapped-init] constructs an active file inside `BrowserMetrics`,
 moves the spare file into place,
 and attempts a mapped allocator:
 
@@ -448,8 +433,7 @@ and attempts a mapped allocator:
 base::ReplaceFile(spare_file, active_file, nullptr);
 ```
 
-The verified fallback is in
-[`components/metrics/persistent_histograms.cc:212-222`][memory-fallback]:
+The verified fallback is in [`components/metrics/persistent_histograms.cc:212-222`][memory-fallback]:
 
 ```cpp
 // chromium/components/metrics/persistent_histograms.cc
@@ -531,10 +515,8 @@ resolves file descriptors where they remain available,
 and records procfs state and host I/O pressure.
 It does not attach with `ptrace`.
 
-The diagnostic source is retained at
-`${HOME}/.local/state/helium-freeze-workaround/diagnostics/fsync-trace.ts`.
-The capture directory is
-`${HOME}/temp/agent/helium-fsync-capture-20261103`.
+The diagnostic source is retained at `${HOME}/.local/state/helium-freeze-workaround/diagnostics/fsync-trace.ts`.
+The capture directory is `${HOME}/temp/agent/helium-fsync-capture-20261103`.
 The system service is `helium-fsync-trace.service`,
 bounded to a day,
 one CPU,
@@ -563,8 +545,7 @@ allowed it to start.
 
 ### Confirmed incident capture at 2026-11-03T01:59:00-05:00
 
-Preserved evidence is in
-`${HOME}/temp/agent/helium-fsync-capture-20261103/incident-20261103T065900Z`.
+Preserved evidence is in `${HOME}/temp/agent/helium-fsync-capture-20261103/incident-20261103T065900Z`.
 It includes syscall events,
 blocked-worker stacks,
 process state,
@@ -582,8 +563,7 @@ The current browser and the requested bounded recorder remain active.
 
 Firefox ESR is the user's comparison browser;
 its installed version is `153.6.0esr`.
-The matched browser profiles live in
-`${HOME}/.config/helium-browser-comparison-20261103`,
+The matched browser profiles live in `${HOME}/.config/helium-browser-comparison-20261103`,
 on the same Btrfs filesystem as the normal Helium profile.
 The first disposable probe under `${HOME}/temp/agent` used a different encrypted SATA filesystem
 and is excluded from the matched comparison.
@@ -628,8 +608,7 @@ no synthetic host load was generated.
 A Firefox attempt exceeded the original `120 s` harness deadline during settling.
 It is excluded from completed-run counts.
 The replacement used a `300 s` deadline and completed.
-The phase markers and computed results are `phases.jsonl` and `analysis.json`
-inside the comparison directory.
+The phase markers and computed results are `phases.jsonl` and `analysis.json` inside the comparison directory.
 The comparison capture's final kernel statistics reported no overruns or dropped events.
 
 ### Workaround checks
@@ -756,8 +735,7 @@ No upstream report or generated issue draft was sent.
 
 The user restarted Helium with `helium://restart`.
 The new default-profile browser main process (PID `320152`,
-started `2026-11-17T17:57:06-05:00` with `--restart`)
-has no metrics mapping,
+started `2026-11-17T17:57:06-05:00` with `--restart`) has no metrics mapping,
 and `BrowserMetrics` still holds its file,
 so the workaround is in effect on the real profile.
 Helium `0.21.3.1`'s menu has no Exit item;

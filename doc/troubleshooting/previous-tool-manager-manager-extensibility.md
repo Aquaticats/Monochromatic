@@ -180,8 +180,7 @@ rg --line-number \
 
 A broader registration search found `ManagerPool.add_manager()` callers only in bundled and local configuration paths.
 `meta_package_manager/pool.py:170-185` builds the initial pool from shipped classes and bundled TOML definitions,
-and
-`meta_package_manager/config.py:739-779` adds trusted config-defined managers.
+and `meta_package_manager/config.py:739-779` adds trusted config-defined managers.
 
 Historical issue [kdeldycke/meta-package-manager#276][issue-276]
 asked for extension documentation and mentioned plugins.

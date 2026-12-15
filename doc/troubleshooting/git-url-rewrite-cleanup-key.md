@@ -10,8 +10,7 @@ and `git ls-remote --get-url` still selects the credential-bearing URL.
 No real credential was used.
 
 Application source is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
-The tested generator is
-`package/file-enforcer/core/generator/Containerfile`,
+The tested generator is `package/file-enforcer/core/generator/Containerfile`,
 SHA-256 `16c174c71e32066baa7e8cd9de77c774fe89f32ec8b450533ad00ca94e43f7ef`.
 The compressed receipt (`../planning/depot-complete-coverage-file-enforcer-git-config.json.gz`) retains the full input,
 exact task body,
@@ -25,8 +24,7 @@ and exact-version Git source.
 `package/file-enforcer/core/generator/Containerfile` was removed on 2026-10-31 in `e7b5130459`
 (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names its own
-generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 ## Root cause

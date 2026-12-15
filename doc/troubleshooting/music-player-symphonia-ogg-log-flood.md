@@ -42,8 +42,7 @@ The background sweep also opens a reader for tracks without an exact peak measur
 ```
 
 Symphonia initializes its Ogg reader on both opens.
-The stream and mapper messages are `info!` calls in
-`symphonia-format-ogg/src/demuxer.rs:316` and `:336`.
+The stream and mapper messages are `info!` calls in `symphonia-format-ogg/src/demuxer.rs:316` and `:336`.
 The same reader also calls `probe_stream_end`
 for seekable input with a known length at `:403`.
 [Symphonia 0.6.1 source][demuxer]
@@ -120,8 +119,7 @@ Timing gains remain unmeasured.
 
 Launch with `RUST_LOG=info,symphonia_format_ogg::demuxer=warn music-player`.
 This hides Ogg demuxer messages below `WARN` and keeps other `INFO` output.
-The two-track run logged zero Ogg
-messages and still reported sweep completion.
+The two-track run logged zero Ogg messages and still reported sweep completion.
 Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
 
 ## What remains open
@@ -129,8 +127,7 @@ Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
 The log filter changes output only.
 The duplicate reader initialization is a candidate for reuse on cold scans.
 The duration result would still need to reach the queue before the corresponding peak scan completes.
-An experiment can pass initialized readers to the peak workers in bounded batches and compare
-first visible durations,
+An experiment can pass initialized readers to the peak workers in bounded batches and compare first visible durations,
 sweep completion,
 file descriptors,
 and memory against the current scan.

@@ -16,13 +16,10 @@ The initial admission kept them unpriced rather than inventing a conversion.
 
 ## Source trace
 
-The [model documentation][models]
-states:
+The [model documentation][models] states:
 “Hypercredits are computed based on total token cost with 1 hypercredit equating to $0.05.”
-The [FAQ][faq]
-independently states that one hypercredit is currently five cents.
-The [model-list API documentation][list]
-defines the `pricing` object as per-million-token pricing.
+The [FAQ][faq] independently states that one hypercredit is currently five cents.
+The [model-list API documentation][list] defines the `pricing` object as per-million-token pricing.
 
 An actual public `GET /v1/models` read on 2026-09-11 supplied:
 
@@ -45,8 +42,7 @@ This is a quoted-rate conversion,
 not a measurement of an individual account debit.
 
 The consumer's lookup intentionally distinguishes missing pricing from zero.
-`package/translation-repair/run/src/corpus-run/hyper-price.ts:322`
-returns named absence:
+`package/translation-repair/run/src/corpus-run/hyper-price.ts:322` returns named absence:
 
 ```ts
 // package/translation-repair/run/src/corpus-run/hyper-price.ts
@@ -139,8 +135,7 @@ The actual V4.1 Flash calls through DeepInfra reported 0.0000824 USD and 0.00008
 Those are retained as wire-reported amounts;
 no cause of the difference from the aggregate catalog price is inferred.
 
-`package/translation-repair/provider/src/openrouter-client.ts:448`
-reads the wire cost,
+`package/translation-repair/provider/src/openrouter-client.ts:448` reads the wire cost,
 and lines 475 to 477 keep it absent when unreported:
 
 ```ts

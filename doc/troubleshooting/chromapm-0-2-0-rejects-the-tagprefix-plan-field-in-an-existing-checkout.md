@@ -5,8 +5,7 @@
 Observed 2026-10-31 in a disposable repository root that reproduces an existing checkout:
 `toolchain.plan.jsonc` has the `mpm-shadow` entry with `options.tagPrefix`,
 and both `mpm-shadow` on `PATH`
-and `.cache/toolchain-bin/mpm-shadow` (a link to `~/.cargo/bin/mpm-shadow`)
-are the released 0.2.0.
+and `.cache/toolchain-bin/mpm-shadow` (a link to `~/.cargo/bin/mpm-shadow`) are the released 0.2.0.
 Any command that reads the plan prints this and exits 2,
 even after `toolchain.lock.json` names a newer `mpm-shadow`:
 
@@ -137,15 +136,12 @@ The order that works:
 
 1. Land the decoder change and publish `monochromatic-mpm-shadow` (`mise run //package/mpm-shadow/cli:release`).
 2. Let the daily lock move pick the new version into `tools.mpm-shadow`,
-   or move it with
-   `mise run toolchain:update -- mpm-shadow`.
+   or move it with `mise run toolchain:update -- mpm-shadow`.
 3. Only then land a plan row that sets the new field.
 
 A single commit that holds both,
-as the row for `ssimulacra2_rs` did on branch
-`feat/toolchain-cargo-rows-install-without-default-features`,
-leaves every machine that runs the
-older `mpm-shadow` unable to read the plan until step 1 finishes.
+as the row for `ssimulacra2_rs` did on branch `feat/toolchain-cargo-rows-install-without-default-features`,
+leaves every machine that runs the older `mpm-shadow` unable to read the plan until step 1 finishes.
 
 How the row landed,
 recorded 2026-12-04T08:21:00-05:00:

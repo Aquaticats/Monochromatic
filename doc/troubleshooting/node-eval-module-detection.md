@@ -194,8 +194,7 @@ Alternatives considered and viable but not shipped:
 
 This is a separate command path from `--eval` execution.
 While checking an inline Depot task on 2026-10-16,
-Node `v26.12.0` rejected a JavaScript body containing top-level `await`
-under `--check --input-type=module-typescript`:
+Node `v26.12.0` rejected a JavaScript body containing top-level `await` under `--check --input-type=module-typescript`:
 
 ```text
 SyntaxError: await is only valid in async functions and the top level bodies of modules
@@ -221,8 +220,7 @@ Lines 82 to 88 choose module parsing only for the `module` format,
 otherwise calling `wrapSafe`.
 This source trace explains the observed check failure;
 it does not establish an eval regression or a result for annotated TypeScript input.
-No upstream issue was filed because the supported syntax-check contract and duplicate reports
-have not been assessed.
+No upstream issue was filed because the supported syntax-check contract and duplicate reports have not been assessed.
 
 On 2026-10-18,
 a Depot fixture preflight reproduced this check-path failure with a typed binding under Node `v26.12.0`.

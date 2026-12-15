@@ -193,8 +193,7 @@ The 0.2.1 to 0.2.2 source diff is:
 ```
 
 The fix is published as `cfg_aliases` 0.2.2,
-with crates.io checksum
-`f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527`.
+with crates.io checksum `f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527`.
 The seven affected packages request either `cfg_aliases = "0.2.0"` or `"0.2.1"`.
 Cargo's default caret requirements admit 0.2.2,
 so no top-level package upgrade or manifest override is needed for that semver family.
@@ -250,11 +249,9 @@ generated with `cfg_aliases` 0.2.1:
 - build scripts with nested `all(...)` clauses warn;
 - build scripts with nested `any(...)` clauses warn;
 - build scripts combining `not(...)` with a nested clause warn;
-- 488 warning instances resolve to the seven invocation sites listed in
-  [Symptom](#symptom).
+- 488 warning instances resolve to the seven invocation sites listed in [Symptom](#symptom).
 
-A detached worktree at repository commit
-`9db2715d84eaf3290d00f1f28e5b17b361c45ec9`
+A detached worktree at repository commit `9db2715d84eaf3290d00f1f28e5b17b361c45ec9`
 was used so verification did not change the main worktree.
 Cargo performed the targeted update:
 
@@ -355,13 +352,11 @@ The list named `package/linter/rust/Cargo.lock` when this record was written,
 and carried neither the git-policy pair nor the linter replacement nor `package/ide/app`.
 
 `package/linter/rust/Cargo.lock` was removed on 2026-10-06 in `5bc05682ec` (chore(*):
-delete the
-five linter packages monochromatic-lint replaces);
+delete the five linter packages monochromatic-lint replaces);
 no file in the working tree carries it now.
 
 For the terminal's incompatible 0.1 family,
-pin `portable-pty` to WezTerm revision
-`f78f72f2f18bf459561e3681f016365273d3e281`.
+pin `portable-pty` to WezTerm revision `f78f72f2f18bf459561e3681f016365273d3e281`.
 That revision keeps the public package version and default-feature implementation at 0.9.0,
 but upgrades `nix` to 0.29,
 which accepts the corrected 0.2 macro family.
@@ -406,8 +401,7 @@ Its Cargo entry covers repository workspace structure,
 not dependency future incompatibilities,
 so no exemption matches.
 
-Duplicate searches found
-[cfg_aliases issue #16][cfg-aliases-16],
+Duplicate searches found [cfg_aliases issue #16][cfg-aliases-16],
 which reports the same nightly diagnostic,
 and [cfg_aliases PR #15][cfg-aliases-15],
 which fixed it and was released as 0.2.2.

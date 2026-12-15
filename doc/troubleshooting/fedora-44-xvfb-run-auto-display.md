@@ -2,10 +2,8 @@
 
 ## Symptom
 
-The `xorg-x11-server-Xvfb` package `21.1.24-1.fc44` prints
-`--auto-display` in `xvfb-run --help`,
-but running
-`xvfb-run --auto-display /usr/bin/true` emits:
+The `xorg-x11-server-Xvfb` package `21.1.24-1.fc44` prints `--auto-display` in `xvfb-run --help`,
+but running `xvfb-run --auto-display /usr/bin/true` emits:
 
 ```text
 xvfb-run: unrecognized option '--auto-display'
@@ -16,14 +14,12 @@ It is separate from the emulator's later container memory exhaustion.
 
 ## First-run study recurrence
 
-The first-run design study accidentally used the same unsupported long
-spelling again.
+The first-run design study accidentally used the same unsupported long spelling again.
 The owned wrapper exited 1 before an emulator or settings snapshot existed,
 with the exact `xvfb-run: unrecognized option '--auto-display'` diagnostic.
 This repeated the documented parser rejection,
 not a new AVD or renderer failure.
-The corrected launch uses the supported `-d` spelling and sends wrapper
-errors to `/dev/stderr`.
+The corrected launch uses the supported `-d` spelling and sends wrapper errors to `/dev/stderr`.
 Boot,
 frame and lifecycle outcomes require their separate checks.
 
@@ -42,8 +38,7 @@ Its lines 66 to 69 advertise `--auto-display`:
 ```
 
 Lines 103 to 104 give `getopt` a short `d`,
-but omit `auto-display`
-from its accepted long-option list:
+but omit `auto-display` from its accepted long-option list:
 
 ```sh
 ARGS=$(getopt --options +ade:f:hn:lp:s:w: \
@@ -51,15 +46,13 @@ ARGS=$(getopt --options +ade:f:hn:lp:s:w: \
        --name "$PROGNAME" -- "$@")
 ```
 
-The later case arm on line 118 accepts both spellings only **after**
-`getopt` succeeds:
+The later case arm on line 118 accepts both spellings only **after** `getopt` succeeds:
 
 ```sh
 -d|--auto-display) AUTO_DISPLAY=1 ;;
 ```
 
-A shallow source clone of `RussianFedora/xorg-x11-server` at
-`97d81e6799d589e3efa0eff37041718316bda286` was inspected.
+A shallow source clone of `RussianFedora/xorg-x11-server` at `97d81e6799d589e3efa0eff37041718316bda286` was inspected.
 Its `xvfb-run.sh` lacks the newer auto-display feature altogether,
 so it is **not** the source revision of the installed Fedora 44 script.
 The installed script,
@@ -87,8 +80,7 @@ The test used no host package installation and no active Android AVD.
 
 Use `-d` to request the advertised auto-display behavior on this packaged script.
 It passed the direct `/usr/bin/true` control,
-but the short spelling is
-required despite the normal long-flag convention.
+but the short spelling is required despite the normal long-flag convention.
 Alternatively,
 `--auto-servernum` passed with a screen-size argument;
 its own help marks that mode deprecated.
@@ -97,16 +89,13 @@ Neither option increases Android emulator memory or proves Gboard behavior.
 ## What does not work
 
 - `--auto-display` is rejected before its matching case arm can run.
-- Treating the `--help` text as proof that `getopt` accepts the long form
-  misses the earlier parser gate.
+- Treating the `--help` text as proof that `getopt` accepts the long form misses the earlier parser gate.
 
 ## A later display control found a false positive
 
-A later filename-label study mounted the host's `/usr` read-only into a
-Fedora 44 container.
+A later filename-label study mounted the host's `/usr` read-only into a Fedora 44 container.
 That host directory did not contain `/usr/bin/Xvfb`.
-The private wrapper retained SHA-256
-`aac25303a72f3c45ab01fcc37c2fda19abe24f5e3d17a6602a6f79cbc2b7f172`.
+The private wrapper retained SHA-256 `aac25303a72f3c45ab01fcc37c2fda19abe24f5e3d17a6602a6f79cbc2b7f172`.
 Running its `--auto-servernum` branch with `/usr/bin/true` returned zero
 while stderr said:
 
@@ -114,8 +103,7 @@ while stderr said:
 /opt/xvfb-run: line 163: Xvfb: command not found
 ```
 
-The same missing executable made the `-d` startup exit before the
-emulator command,
+The same missing executable made the `-d` startup exit before the emulator command,
 with its Xvfb diagnostic hidden by the default `/dev/null` error file.
 No guest boot or AVD-lock failure was established by that exit.
 
@@ -132,26 +120,20 @@ RETVAL=$?
 exit $RETVAL
 ```
 
-This is not proof that the document's original installed-Xvfb control
-failed.
+This is not proof that the document's original installed-Xvfb control failed.
 It proves that `/usr/bin/true` alone cannot establish a usable X display.
-Do not promote a successful emulator help invocation to a boot or
-renderer positive control either.
+Do not promote a successful emulator help invocation to a boot or renderer positive control either.
 
-The later study copied the existing image's `Xvfb` executable into
-private scratch and mounted it at `/opt/Xvfb`,
+The later study copied the existing image's `Xvfb` executable into private scratch and mounted it at `/opt/Xvfb`,
 with `PATH=/opt:/usr/bin:/usr/sbin`.
 The source image was `localhost/monochromatic-playwright:latest`,
 image ID `4b8805002ee369c81b7826b941afc52c0c9678a0d0e427a0fefd1684b78b5f94`;
-the copied executable's SHA-256 was
-`2c7f5a9534410fed5092d782a69ca7ffd9fce80e98b81ffe4944d703dd11d3b1`.
-Its `ldd` output resolved all listed dependencies against the host's
-mounted runtime.
+the copied executable's SHA-256 was `2c7f5a9534410fed5092d782a69ca7ffd9fce80e98b81ffe4944d703dd11d3b1`.
+Its `ldd` output resolved all listed dependencies against the host's mounted runtime.
 No host package or SDK file was edited.
 
 Within the same 2 GiB/2 CPU bounds,
-the wrapper then ran `xdpyinfo` against its actual display and returned
-zero.
+the wrapper then ran `xdpyinfo` against its actual display and returned zero.
 Output reported display `:99`,
 X protocol `11.0` and `640x480` pixels.
 This is a display positive control,
@@ -170,31 +152,24 @@ queryConfigs: Could not query GLX version!
 ```
 
 The boot watcher found no `emulator-5580` and expired.
-Stopping the hung disposable container after 60 seconds required
-`SIGKILL`;
+Stopping the hung disposable container after 60 seconds required `SIGKILL`;
 the emulator process exited `137`.
 A successful stop command did not mean graceful guest shutdown.
 
-The copied binary's `strings` output contains both
-`LIBGL_DRIVERS_PATH` and `/usr/lib/x86_64-linux-gnu/dri`.
-The mounted Fedora runtime instead supplies drivers under
-`/usr/lib64/dri`.
-Setting `LIBGL_DRIVERS_PATH=/usr/lib64/dri` in the same bounded display
-control made `xdpyinfo` report `GLX`.
+The copied binary's `strings` output contains both `LIBGL_DRIVERS_PATH` and `/usr/lib/x86_64-linux-gnu/dri`.
+The mounted Fedora runtime instead supplies drivers under `/usr/lib64/dri`.
+Setting `LIBGL_DRIVERS_PATH=/usr/lib64/dri` in the same bounded display control made `xdpyinfo` report `GLX`.
 The resulting 6 GiB/2 CPU disposable emulator boot reported:
 
 ```text
 Boot completed in 100398 ms
 ```
 
-ADB independently reported `Fold_No_Hardware_Probe` and
-`sys.boot_completed=1`.
-The installed debug APK subsequently supplied the accepted native
-filename-label captures;
+ADB independently reported `Fold_No_Hardware_Probe` and `sys.boot_completed=1`.
+The installed debug APK subsequently supplied the accepted native filename-label captures;
 boot readiness alone was not their rendering proof.
 
-A comparable source trace is `mirror/xserver` commit
-`fc625fe172d9f6a149a594b5214364bedf680239`,
+A comparable source trace is `mirror/xserver` commit `fc625fe172d9f6a149a594b5214364bedf680239`,
 `glx/glxdricommon.c:303` to `309` and `322` to `328`:
 
 ```c
@@ -232,17 +207,14 @@ podman run --memory=2g --cpus=2 --rm --security-opt label=disable \
 
 The override also belongs in the emulator container's environment.
 It depends on the measured Fedora driver directory and copied binary;
-it is not a portable installation recipe or a fix to all emulator
-renderers.
+it is not a portable installation recipe or a fix to all emulator renderers.
 No host package,
 SDK file or original AVD was changed.
 
 ### A separate dialog blocked the first capture
 
-The first hierarchy check failed while the focused window was
-`Application Not Responding: com.android.systemui`.
-The inspected private app-area screenshot showed
-`System UI isn't responding` over the synthetic Search rows.
+The first hierarchy check failed while the focused window was `Application Not Responding: com.android.systemui`.
+The inspected private app-area screenshot showed `System UI isn't responding` over the synthetic Search rows.
 The keyboard remained closed.
 A guest-only tap on the measured `Wait` button dismissed that dialog;
 the subsequent matrix passed capture prerequisites.
@@ -252,16 +224,14 @@ Do not attribute it to the DRI-path failure or label renderer.
 The blocked frame was not accepted as filename evidence.
 
 These container cases change no upstream filing decision:
-the bridge omitted the executable and then needed its measured driver
-path,
+the bridge omitted the executable and then needed its measured driver path,
 while the command-only probe had not exercised a display.
 No new upstream defect or source fix was established.
 
 ## Upstream filing decision
 
 No `.out-of-scope/` entry names Fedora Xvfb or this option mismatch.
-`gh search issues` and `gh search prs` for
-`xvfb-run auto-display getopt` found no GitHub match,
+`gh search issues` and `gh search prs` for `xvfb-run auto-display getopt` found no GitHub match,
 but that does not search Fedora's own issue tracker.
 No upstream communication was sent.
 
@@ -273,15 +243,13 @@ No upstream communication was sent.
 3.  **Supported use case:**
      Its own help advertises the option.
 4.  **Contribution policy:**
-     The exact Fedora package source repository and
-    its contribution requirements were not audited.
+     The exact Fedora package source repository and its contribution requirements were not audited.
     The older GitHub mirror is not equivalent evidence.
 5.  **Expected response:**
      No maintainer signal was established.
 6.  **Tested upstream fix:**
      None.
-    The project's script policy forbids authoring a shell-script patch for
-    this unrelated package;
+    The project's script policy forbids authoring a shell-script patch for this unrelated package;
      the consumer-side `-d` workaround was tested.
 
 ### Draft, do not file as-is

@@ -54,8 +54,7 @@ Its printed Node input ended with this shape:
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix']) package/pi-plugin/auto-mode/src/policy-data.ts
 ```
 
-Node `26.11.1` reported `ERR_INVALID_TYPESCRIPT_SYNTAX`
-with `Expected ';', '}' or <eof>`.
+Node `26.11.1` reported `ERR_INVALID_TYPESCRIPT_SYNTAX` with `Expected ';', '}' or <eof>`.
 The error occurred while parsing the inline task,
 before the formatter ran.
 This is an unsupported invocation of that task,
@@ -132,8 +131,7 @@ Splitting that string on spaces would corrupt quoted paths and arguments.
 
 Interpolate the shared parser,
 end the body with the marker comment,
-and read both of its
-sources:
+and read both of its sources:
 
 ```toml
 run = """
@@ -147,13 +145,10 @@ execFileSync('./target/release/monochromatic-nested-wayland-session', args, { st
 ```
 
 `usageArgWords()` returns mise's `usage_args` value when its usage parser ran,
-and otherwise the
-words mise appended to the end of the script,
+and otherwise the words mise appended to the end of the script,
 which land in the marker comment.
-Reading
-`parseUsageArgs(process.env.usage_args ?? '')` alone is retired:
-mise skips its own parser for
-`-h`/`--help` after `--`,
+Reading `parseUsageArgs(process.env.usage_args ?? '')` alone is retired:
+mise skips its own parser for `-h`/`--help` after `--`,
 so that shape sees nothing and the task runs with no arguments at all.
 `root-task-shared-shapes.unit.test.ts` rejects it.
 The words come back exactly as mise wrote them:
@@ -170,13 +165,11 @@ U+2028 or U+2029 is refused and named,
 the last word included.
 Text after the marker that is not mise's paste is refused as the body's own code.
 The marker,
-its recovery and the words
-it refuses together with the words it keeps are recorded in
+its recovery and the words it refuses together with the words it keeps are recorded in
 [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md).
 
 A task body that reads no shared parser still pastes forwarded words into its TypeScript;
-[issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks those package
-tasks.
+[issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks those package tasks.
 
 This preserves spaces,
 quotes,
@@ -203,7 +196,6 @@ the words must reach the executable rather than the task body.
 ## Related
 
 - [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md) explains why
-  mise appends post-`--` words to the inline script and records the marker shape this doc's
-  Fix section uses.
+  mise appends post-`--` words to the inline script and records the marker shape this doc's Fix section uses.
 - [Issue 6328](https://github.com/Aquaticats/Monochromatic/issues/6328) tracks the package
   tasks that read no shared parser and still receive the pasted words.

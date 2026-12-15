@@ -22,8 +22,7 @@ The remaining paused-session root cause is unresolved.
 
 The original paused action last emitted an APT installation line.
 That last log line does not establish the blocking call or an upstream defect.
-The inspected `mxschmitt/action-tmate` implementation at
-`35b54afac29c97fb54faba5b513f8fbd1882f113`
+The inspected `mxschmitt/action-tmate` implementation at `35b54afac29c97fb54faba5b513f8fbd1882f113`
 starts with the `tmate` executable name.
 Its `install-dependencies` guard encloses both APT installation and static-binary download.
 Setting that input to `false` therefore needs an independently available executable
@@ -65,8 +64,7 @@ Both admitted attempts are consumed.
 ## Status and allocation evidence
 
 The CLI's custom status JSON omits allocation timestamps.
-The deciding source is `pkg/cmd/ci/status.go` at
-`1f96d6d488f938de97ea640b115e9567ebfd6fbf`.
+The deciding source is `pkg/cmd/ci/status.go` at `1f96d6d488f938de97ea640b115e9567ebfd6fbf`.
 Its selected attempt structure at `pkg/cmd/ci/status.go:164` contains no timestamps:
 
 ```go

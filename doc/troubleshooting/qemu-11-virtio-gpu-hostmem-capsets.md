@@ -6,8 +6,7 @@
   Diagnosed,
   adopted,
   and reboot-verified.
-  The domain now uses every optional API capability exposed by the installed
-  `virtio-vga-gl` device.
+  The domain now uses every optional API capability exposed by the installed `virtio-vga-gl` device.
   No comparative frame-time or latency benchmark was run.
 - **Diagnosed:**
   2026-08-02.
@@ -26,15 +25,12 @@
 - **Disposition:**
   Keep the enhanced profile because the user explicitly prefers current GPU
   API capability over the narrower stable baseline.
-  The user explicitly accepted the session-wide loss of QEMU seccomp after
-  reviewing the security tradeoff.
-  Preserve the prior persistent XML at
-  `$HOME/labwc-vm-test/domain-before-virtio-gpu-sota.xml` for rollback.
+  The user explicitly accepted the session-wide loss of QEMU seccomp after reviewing the security tradeoff.
+  Preserve the prior persistent XML at `$HOME/labwc-vm-test/domain-before-virtio-gpu-sota.xml` for rollback.
 
 ## Symptom
 
-The live and persistent domain both contain the expected accelerated local
-console configuration:
+The live and persistent domain both contain the expected accelerated local console configuration:
 
 ```xml
 <memoryBacking>
@@ -95,8 +91,7 @@ The resize-specific service ordering is recorded in
 
 ### QEMU leaves the additional capability sets off by default
 
-QEMU 11.0.0 declares `venus` and `drm_native_context` as Boolean device
-properties whose defaults are false
+QEMU 11.0.0 declares `venus` and `drm_native_context` as Boolean device properties whose defaults are false
 (`hw/display/virtio-gpu-gl.c:165-173`):
 
 ```c
@@ -136,11 +131,9 @@ if (virtio_gpu_drm_enabled(g->parent_obj.conf)) {
 }
 ```
 
-The [QEMU 11.0.0 documentation source][qemu-doc] states that the default
-virgl path is limited to OpenGL 4.3,
+The [QEMU 11.0.0 documentation source][qemu-doc] states that the default virgl path is limited to OpenGL 4.3,
 that `hostmem` plus `blob` enables OpenGL 4.6,
-and that [Venus][mesa-venus] and DRM native context need the same
-host-memory window
+and that [Venus][mesa-venus] and DRM native context need the same host-memory window
 (`docs/system/devices/virtio/virtio-gpu.rst:82-115`):
 
 ```rst
@@ -154,10 +147,8 @@ fields) should be enabled.
 
 ### QEMU advertises only explicitly enabled capability sets
 
-Renderer initialization adds Venus and DRM flags only when their device
-properties are enabled.
-DRM native context additionally requires an EGL display and virglrenderer
-newer than 1.1.1
+Renderer initialization adds Venus and DRM flags only when their device properties are enabled.
+DRM native context additionally requires an EGL display and virglrenderer newer than 1.1.1
 (`hw/display/virtio-gpu-virgl.c:1454-1474`):
 
 ```c
@@ -197,8 +188,7 @@ This matches the current guest's two capsets and the enhanced probe's four.
 
 ### The installed Flatpak stack contains the optional implementations
 
-The Flathub extension manifest at revision
-`9632e695fef825a0d209ce744592013076152334` matches the installed artifact's
+The Flathub extension manifest at revision `9632e695fef825a0d209ce744592013076152334` matches the installed artifact's
 QEMU version and available device properties.
 It enables Venus and AMD DRM rendering in virglrenderer 1.3.0
 (`org.virt_manager.virt_manager.Extension.Qemu.yaml:116-129`):
@@ -216,8 +206,7 @@ It enables Venus and AMD DRM rendering in virglrenderer 1.3.0
       url: https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/1.3.0/virglrenderer-1.3.0.tar.gz
 ```
 
-The `amdgpu-experimental` build option is also the reason not to treat DRM
-native context as the stability default.
+The `amdgpu-experimental` build option is also the reason not to treat DRM native context as the stability default.
 
 ### libvirt's default seccomp policy blocks the Venus render server
 
@@ -240,8 +229,7 @@ Venus-only and Venus plus native-context boots failed identically.
 A direct QEMU probe without that sandbox had already succeeded.
 Setting `seccomp_sandbox = 0`,
 restarting the session `virtqemud`,
-and retaining Venus made the same current
-image start labwc normally.
+and retaining Venus made the same current image start labwc normally.
 The generated command then contained `-sandbox off`.
 This one-variable differential identifies the seccomp policy as the cause.
 
@@ -258,15 +246,12 @@ that would let Venus work without disabling the sandbox.
 
 The current domain uses local SPICE OpenGL with `listen=none`.
 The [libvirt domain documentation][libvirt-domain] says native SPICE OpenGL
-works locally through a Unix socket and has stronger performance than the
-SPICE plus `egl-headless` alternative.
-The same documentation says `blob=on` can reduce or eliminate copies in the
-guest-to-host display path.
+works locally through a Unix socket and has stronger performance than the SPICE plus `egl-headless` alternative.
+The same documentation says `blob=on` can reduce or eliminate copies in the guest-to-host display path.
 
 Replacing SPICE GL with `egl-headless`,
 QXL,
-or two-dimensional virtio would therefore move the local display path in
-the wrong direction.
+or two-dimensional virtio would therefore move the local display path in the wrong direction.
 The missing features are on the virtual GPU device,
 not the SPICE transport.
 
@@ -288,8 +273,7 @@ host Linux 7.1.3
 
 The host has one PCI display controller,
 the RX 7600 used by the host Wayland session.
-Its sysfs device exposes neither `sriov_totalvfs` nor
-`mdev_supported_types`.
+Its sysfs device exposes neither `sriov_totalvfs` nor `mdev_supported_types`.
 PCI assignment is therefore not a shareable upgrade on this host.
 
 The installed QEMU device property probe listed all required knobs:
@@ -352,8 +336,7 @@ Paths that remain below the installed stack's capability:
 ### Disposable enhanced probe
 
 The current VM and disk were not modified.
-A qcow2 overlay used the offline
-`disk-clean-labwc-uwsm.qcow2` image as its read-only backing file.
+A qcow2 overlay used the offline `disk-clean-labwc-uwsm.qcow2` image as its read-only backing file.
 The probe used 4 GiB guest RAM,
 4 vCPUs,
 a 2 GiB host-memory window,
@@ -396,8 +379,7 @@ driverName = venus
 driverInfo = Mesa 26.1.4
 ```
 
-A finite Vulkan rendering run exercised the selected Venus device rather than
-only enumerating it:
+A finite Vulkan rendering run exercised the selected Venus device rather than only enumerating it:
 
 ```text
 Selected GPU 0: Virtio-GPU Venus (AMD Radeon RX 7600 (RADV NAVI33)), type: DiscreteGpu
@@ -411,8 +393,7 @@ It does not provide a frame-rate benchmark,
 a long-duration stability result,
 or a regression test for the existing cursor and resize workarounds.
 The disposable baseline had Mesa 26.1.4 and an earlier 7.1 guest kernel build,
-while the current domain has Mesa 26.1.5 and the later host-matched kernel
-build.
+while the current domain has Mesa 26.1.5 and the later host-matched kernel build.
 The probe verifies feature compatibility,
 not the complete deployed-domain upgrade.
 
@@ -436,8 +417,7 @@ libvirt generated:
  "drm_native_context":true}
 ```
 
-This proves the override reaches the intended device without adding a second
-GPU.
+This proves the override reaches the intended device without adding a second GPU.
 The persistent domain initially had no user-authored video alias,
 while the live XML contained libvirt's generated `video0` alias.
 Adoption added one `ua-video0` alias to the persistent video element.
@@ -454,8 +434,7 @@ drm_native_context=true
 sandbox=off
 ```
 
-QMP returned the same four device-property values from the running
-`ua-video0` object.
+QMP returned the same four device-property values from the running `ua-video0` object.
 The current guest reported `+host_visible`,
 four complete capsets with IDs 1,
 2,
@@ -514,16 +493,14 @@ CPU use,
 or `image-compression=off`.
 
 Tradeoff:
-GPU software that requires OpenGL newer than 4.3 or hardware Vulkan does not
-match the physical host.
+GPU software that requires OpenGL newer than 4.3 or hardware Vulkan does not match the physical host.
 Vulkan work runs on the guest CPU.
 
 ## Adopted enhancement
 
 ### Enable every available virtual GPU capability through qemu:override
 
-The maximum-capability device is now end-to-end verified in the real
-libvirt-managed domain:
+The maximum-capability device is now end-to-end verified in the real libvirt-managed domain:
 
 ```xml
 <!-- Add xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" to <domain>
@@ -553,8 +530,7 @@ If the persistent video element already contains an alias,
 replace that alias with `ua-video0` rather than adding another.
 
 The optional features are independent.
-QEMU documents `hostmem` plus `blob` as sufficient for OpenGL 4.6 and adds
-`venus` for Vulkan.
+QEMU documents `hostmem` plus `blob` as sufficient for OpenGL 4.6 and adds `venus` for Vulkan.
 `drm_native_context` is a separate AMD-native driver path and is not required
 for either capability.
 Venus-only and the combined profile were both exercised during diagnosis.
@@ -570,18 +546,15 @@ seccomp_sandbox = 0
 ```
 
 Restart the session `virtqemud` after changing this setting.
-It applies to every current and future VM managed by this Flatpak
-`qemu:///session` connection,
+It applies to every current and future VM managed by this Flatpak `qemu:///session` connection,
 not only `bazzite-labwc-test`.
 The connection currently contains only this domain.
 The Flatpak sandbox remains,
-but it does not replace the QEMU process-level seccomp defense that this
-setting removes.
+but it does not replace the QEMU process-level seccomp defense that this setting removes.
 
 Tradeoffs:
 
-- libvirt explicitly describes `qemu:override` as a development and testing
-  interface with no compatibility guarantee;
+- libvirt explicitly describes `qemu:override` as a development and testing interface with no compatibility guarantee;
   the domain is tainted while it is present.
 - virglrenderer labels its AMD native-context backend experimental.
 - The virtual GPU ABI becomes more dependent on the host GPU,
@@ -609,8 +582,7 @@ Tradeoffs:
 ### Venus does not initialize under libvirt's default seccomp policy
 
 With `seccomp_sandbox` at its default,
-libvirt emits `spawn=deny` and virglrenderer cannot start the Venus render
-server.
+libvirt emits `spawn=deny` and virglrenderer cannot start the Venus render server.
 The guest still sees the larger capset count,
 but capset 0 times out and labwc blocks before publishing `WAYLAND_DISPLAY`.
 Removing only DRM native context does not fix it.
@@ -629,25 +601,21 @@ and llvmpipe Vulkan.
 
 Viewer scaling changes the sampled presentation size.
 It cannot add a host-memory window or capability set.
-The virt-manager maintainers also record blur as the material downside of
-scaled presentation in
+The virt-manager maintainers also record blur as the material downside of scaled presentation in
 [virt-manager issue 747][virt-manager-scaling].
-The current resize-follow path preserves native pixels and should remain the
-presentation choice.
+The current resize-follow path preserves native pixels and should remain the presentation choice.
 
 ### egl-headless is not a local performance upgrade
 
 libvirt documents SPICE plus `egl-headless` as the remote-capable fallback
 with weaker performance than native local SPICE OpenGL.
-The earlier labwc investigation also observed pathological readback cost when
-software cursors,
+The earlier labwc investigation also observed pathological readback cost when software cursors,
 raw image transfer,
 and `egl-headless` were combined.
 
 ### QXL and two-dimensional virtio move rendering back toward software
 
-QEMU's source documentation says the two-dimensional backend requires a
-software renderer for 3D.
+QEMU's source documentation says the two-dimensional backend requires a software renderer for 3D.
 QXL does not provide the virgl,
 Venus,
 or DRM native capsets used by the successful probe.
@@ -655,18 +623,15 @@ or DRM native capsets used by the successful probe.
 ### Rutabaga is unavailable in this installed QEMU build
 
 QEMU 11 documents rutabaga as another accelerated backend,
-but the installed `-device help` catalog contains no
-`virtio-gpu-rutabaga` device or rutabaga library.
+but the installed `-device help` catalog contains no `virtio-gpu-rutabaga` device or rutabaga library.
 It is not a selectable improvement without changing the Flatpak extension.
 
 ### PCI passthrough is not a drop-in improvement on this host
 
-The RX 7600 is the only measured display controller and is actively used by
-the host Wayland session.
+The RX 7600 is the only measured display controller and is actively used by the host Wayland session.
 It exposes no SR-IOV or mediated-device interface.
 Assigning it whole would remove the host's renderer and abandon the current
-local SPICE console unless the host gained another display GPU or moved to a
-headless passthrough design.
+local SPICE console unless the host gained another display GPU or moved to a headless passthrough design.
 
 ## Recommendation and ranking
 
@@ -686,8 +651,7 @@ and finite Vulkan rendering checks pass.
 Cons:
 The AMD native-context backend is packaged as experimental.
 libvirt needs an unsupported override,
-and Venus requires disabling QEMU seccomp for every VM in this Flatpak
-session connection.
+and Venus requires disabling QEMU seccomp for every VM in this Flatpak session connection.
 Vulkan enumeration contains duplicate devices.
 No comparative performance or long-duration stability run was performed.
 
@@ -702,14 +666,12 @@ It retains libvirt's default QEMU seccomp defense.
 
 Cons:
 OpenGL is limited to 4.3 and Vulkan is software-rendered.
-It does not meet the user's preference to exercise the installed stack's
-current GPU API capabilities.
+It does not meet the user's preference to exercise the installed stack's current GPU API capabilities.
 
 ### Whole-GPU passthrough
 
 Pros:
-It removes the virtual API translation layer and can provide physical-GPU
-behavior.
+It removes the virtual API translation layer and can provide physical-GPU behavior.
 
 Cons:
 The current host has no second display GPU,
@@ -718,8 +680,7 @@ or mediated device.
 Whole-device assignment conflicts with the local desktop and SPICE workflow.
 
 Ranking:
-enhanced virtual GPU profile > baseline SPICE GL profile > whole-GPU
-passthrough.
+enhanced virtual GPU profile > baseline SPICE GL profile > whole-GPU passthrough.
 The enhanced profile beats the baseline because the user's explicit priority
 is hands-on access to the current GPU API feature set,
 and the adoption checks pass.
@@ -738,13 +699,11 @@ or this capability class.
 
 Duplicate searches found:
 
-- [virt-manager issue 362][virt-manager-venus] tracks UI and CLI support for
-  Venus and links the libvirt gap.
+- [virt-manager issue 362][virt-manager-venus] tracks UI and CLI support for Venus and links the libvirt gap.
 - [libvirt issue 638][libvirt-638] tracks stable XML for `hostmem`,
   Venus,
   and native-context options.
-- [QEMU issue 3156][qemu-3156] tracks a sandbox-compatible Venus render-server
-  file descriptor.
+- [QEMU issue 3156][qemu-3156] tracks a sandbox-compatible Venus render-server file descriptor.
   Its goal cites the same libvirt `spawn=deny` conflict measured here.
 
 The six filing constraints resolve as follows:
@@ -837,10 +796,8 @@ guest kernel DRM logs,
 finite `vkcube` runs,
 a disposable qcow2 overlay,
 and the rebooted real domain.
-The pre-adoption persistent XML is stored at
-`$HOME/labwc-vm-test/domain-before-virtio-gpu-sota.xml`.
-The adopted XML is stored at
-`$HOME/labwc-vm-test/domain-virtio-gpu-sota.xml`.
+The pre-adoption persistent XML is stored at `$HOME/labwc-vm-test/domain-before-virtio-gpu-sota.xml`.
+The adopted XML is stored at `$HOME/labwc-vm-test/domain-virtio-gpu-sota.xml`.
 
 [qemu-doc]: https://github.com/qemu/qemu/blob/v11.0.0/docs/system/devices/virtio/virtio-gpu.rst#L82-L115
 [libvirt-domain]: https://libvirt.org/formatdomain.html#graphical-framebuffers

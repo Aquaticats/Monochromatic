@@ -14,8 +14,7 @@ ReferenceError: require is not defined in ES module scope
 Depot CI run `vg66k9ck9k`,
 job `t3zwj3whn8`,
 attempt `gzxpn8416k`,
-at research harness `9d39515de6cdf01261746637626ab263c1d6a287`
-preserves the failure.
+at research harness `9d39515de6cdf01261746637626ab263c1d6a287` preserves the failure.
 The producer archive and both executable hashes had already been verified,
 but no desktop GUI body ran in that consumer.
 

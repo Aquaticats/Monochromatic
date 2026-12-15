@@ -51,8 +51,7 @@ so the lookup failure is silent,
 and they hold even in complain mode
 (apparmor.d `docs/issues.md:26`:
 "`deny` rules are enforced even in *complain* mode").
-[Known issues][issues]
-Without `/etc/resolv.conf` a resolver falls back to `127.0.0.1:53`;
+[Known issues][issues] Without `/etc/resolv.conf` a resolver falls back to `127.0.0.1:53`;
 on this host only systemd-resolved's `127.0.0.53` and `127.0.0.54` listen on port 53.
 
 ## Verification
@@ -147,8 +146,7 @@ No `.out-of-scope/` entry covers apparmor.d or Tor.
 Searches on 2026-11-26:
 `gh search issues` and `gh search prs` for `lyrebird`,
 `snowflake`,
-`torbrowser-tor resolv` and `pluggable transport`
-returned nothing;
+`torbrowser-tor resolv` and `pluggable transport` returned nothing;
 a broad `torbrowser` search returned closed issues (#1117,
 #539,
 #491,
@@ -184,8 +182,7 @@ and Snowflake is one of Tor Browser's built-in bridge choices.
 ### Would the repo welcome our contribution?
 
 `docs/report.md:9` asks for "an issue on Github" with a paste of `aa-log -R`.
-[Report docs][report]
-There are no issue templates (`.github` holds `FUNDING.yml` and `workflows`),
+[Report docs][report] There are no issue templates (`.github` holds `FUNDING.yml` and `workflows`),
 and `docs/` has no rule on AI-assisted reports;
 no ban was found.
 
@@ -194,8 +191,7 @@ no ban was found.
 Likely:
 in #490 the maintainer answered the same day,
 "I will fix this shortly".
-[Issue 490][i490]
-That issue argues for strict Tor Browser profiles;
+[Issue 490][i490] That issue argues for strict Tor Browser profiles;
 the patch keeps every `deny` on `tor` itself and confines the transports separately,
 in line with the guidelines' "The use of `deny` should be limited to the minimum".
 [Guidelines][guide]
@@ -230,8 +226,7 @@ exited `2`;
 the patched job passed the lookup under `torbrowser-tor//pluggable-transports`
 and the check that `torbrowser-tor` itself still fails it.
 The two earlier runs failed in setup (an unknown `--enforce` option,
-a patch the repository's whitespace hook
-had changed,
+a patch the repository's whitespace hook had changed,
 and Ubuntu 24.04) and do not count.
 That workflow applies the exact patch to the `abi/5.0` source with `git apply`,
 so that item is closed too.

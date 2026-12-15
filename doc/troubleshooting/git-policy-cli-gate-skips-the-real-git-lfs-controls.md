@@ -22,8 +22,7 @@ PATH=<empty folder> target/debug/deps/native_binary-<hash> --exact <name> --test
 ) reported `22 passed` with 22 of those lines and took under half a second,
 where the same 22 controls run for real on a host with `git-lfs` in about a minute.
 The upload plan's own promise
-(`doc/troubleshooting/git-policy-cli-lfs-upload-plan-trusts-a-clones-tracking-refs.md`)
-therefore rested on a host run,
+(`doc/troubleshooting/git-policy-cli-lfs-upload-plan-trusts-a-clones-tracking-refs.md`) therefore rested on a host run,
 never on the gate:
 a change that broke the real upload passed the gate.
 
@@ -58,19 +57,15 @@ A `None` printed the line and the control passed,
 and nothing in the suite distinguished "checked and passed" from "checked nothing",
 which is why the gate's summary read as full coverage.
 
-The five files that carried such a skip were
-`binary/binary_lfs_server_tests.rs` (`lfs_world`,
+The five files that carried such a skip were `binary/binary_lfs_server_tests.rs` (`lfs_world`,
 twenty controls),
 `binary/binary_lfs_command_scope_tests.rs` (`link_git_lfs`,
 two controls),
 `binary/binary_hooks_off_tests.rs` (`the_recognized_shim_bytes_are_the_ones_the_real_git_lfs_writes`),
-`lfs/lfs_pointer_tests.rs` (`the_port_agrees_with_the_real_decoder`)
-and
-`binary/binary_service_commit_tests.rs`
+`lfs/lfs_pointer_tests.rs` (`the_port_agrees_with_the_real_decoder`) and `binary/binary_service_commit_tests.rs`
 (`a_scoped_commit_beside_a_stat_dirty_lfs_asset_lands_through_the_service`).
 The last one was not in the release pass's list:
-its skip is keyed on the same absence and reads
-`skipped: git-lfs is not installed, so no LFS filter ran`.
+its skip is keyed on the same absence and reads `skipped: git-lfs is not installed, so no LFS filter ran`.
 
 ## What fixes it
 
@@ -84,8 +79,7 @@ its skip is keyed on the same absence and reads
   with that variable set and no program found,
   the control fails and names the variable and the image step,
   so an image that loses `git-lfs` is red.
-- The four end-to-end carry controls of `binary/binary_push_programs_end_to_end_tests.rs`
-  run wherever they are,
+- The four end-to-end carry controls of `binary/binary_push_programs_end_to_end_tests.rs` run wherever they are,
   because every list they hand a push names folders of their own fixture alone:
   the stand-in's folder or the red arm's,
   and a folder of links to the programs a push needs.
@@ -112,8 +106,7 @@ its skip is keyed on the same absence and reads
   failed naming the variable,
   where the same run without the variable printed its line and passed.
 - The gate image's own run of the two real-`git-lfs` modules:
-  `lfs_server::` and `lfs_command_scope::` ran and passed
-  there rather than printing the skip line.
+  `lfs_server::` and `lfs_command_scope::` ran and passed there rather than printing the skip line.
 - The three missing-program controls passed on that host,
   whose `/usr/bin` holds `git-lfs`.
 - The four end-to-end carry controls,

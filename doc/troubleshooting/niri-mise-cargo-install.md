@@ -120,8 +120,7 @@ version.workspace = true
 ```
 
 After selecting the `niri` crate,
-the build still needs the same native packages upstream expects distro packagers
-to provide.
+the build still needs the same native packages upstream expects distro packagers to provide.
 Fedora packaging records these as RPM build requirements,
 including `pkgconfig(udev)`,
 `pkgconfig(libinput)`,
@@ -173,8 +172,7 @@ The recommended way to package niri is so that it runs as a standalone desktop s
 ```
 
 The niri 26.04 source carries RPM packaging metadata,
-another signal that the distro package path is the intended
-runtime installation path.
+another signal that the distro package path is the intended runtime installation path.
 
 ```toml
 # Cargo.toml:167
@@ -239,8 +237,7 @@ niri --version
 Tradeoff:
 this is a system-wide overlay,
 not a project-local tool.
-It changes the current live deployment and the next
-booted deployment.
+It changes the current live deployment and the next booted deployment.
 That is appropriate when the goal is to exercise a real Wayland compositor path for GUI testing,
 but it is not an isolated per-repo tool install.
 
@@ -257,8 +254,7 @@ mise install 'cargo:https://github.com/niri-wm/niri[crate=niri]@tag:v26.04'
 
 Tradeoff:
 this overlays many development packages onto the host and compiles niri.
-It is slower and broader than
-installing the distro `niri` package,
+It is slower and broader than installing the distro `niri` package,
 so it is the wrong path for merely running nested niri during Slint app tests.
 
 ### Use mise only as the system-package declarator on non-Atomic Fedora
@@ -310,8 +306,7 @@ No matching issues or pull requests were returned.
 
 1.  Is it really upstream's fault?
      No. Upstream intentionally publishes the crates.
-    io sentinel and explicitly directs
-    users to distro packages.
+    io sentinel and explicitly directs users to distro packages.
 2.  Can upstream fix it?
      Not applicable after constraint 1 fails.
      They could publish a real cargo-installable binary,
@@ -321,8 +316,7 @@ No matching issues or pull requests were returned.
     source builds are documented for builders with development packages.
 4.  Would the repo welcome our contribution?
      The repo accepts issues and contributions,
-     and `CONTRIBUTING.md` says LLM
-    assistance must be checked and cleaned up.
+     and `CONTRIBUTING.md` says LLM assistance must be checked and cleaned up.
      This does not overcome constraint 1.
 5.  Will they likely fix it?
      No signal points that way.

@@ -21,8 +21,7 @@ import { m as poolNamed, u as PROVIDER_POOLS } from './pool-limits-DABd0Oyj.mjs'
 
 The chunk `pool-limits-DABd0Oyj.mjs` did export it (`export{roomIn as _,...}`),
 and the same chunk body called `roomIn(pool)` where `summaryTextOf` and `poolHasRoom` needed it.
-Every test that reached those two threw
-`ReferenceError: roomIn is not defined`,
+Every test that reached those two threw `ReferenceError: roomIn is not defined`,
 with the stack inside the bundle rather than in any source file.
 
 Moving `roomIn` into a module of its own did not help:

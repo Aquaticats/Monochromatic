@@ -246,11 +246,9 @@ delete the transaction landing,
 recovery,
 registry,
 replay,
-gate and
-index-writer coordination;
+gate and index-writer coordination;
 binary tests of the old route retired,
-push expectations still to
-restate);
+push expectations still to restate);
 no file in the working tree carries it now.
 
 [Repository issue #1784](https://github.com/Aquaticats/Monochromatic/issues/1784)

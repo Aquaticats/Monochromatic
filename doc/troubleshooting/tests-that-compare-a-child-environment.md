@@ -32,8 +32,7 @@ put the variable in the test process:
     and mise exports it for every task.
     `mise exec -- printenv RUSTUP_TOOLCHAIN` answers `nightly-2026-11-08`;
     a shell outside mise has no value.
-2.  `$CARGO_HOME/config.toml` sets `[build]` `build-dir` to
-    `"/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`,
+2.  `$CARGO_HOME/config.toml` sets `[build]` `build-dir` to `"/var/mnt/encrypted/cargo-build/{workspace-path-hash}"`,
     the shared build folder of [the host cache decision][build-dir-host-cache].
 3.  Every `cargo` mise runs is the launcher `cargo-shadow`.
     When its caller set no `CARGO_BUILD_BUILD_DIR`,

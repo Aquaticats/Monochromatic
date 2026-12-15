@@ -27,8 +27,7 @@ so that path and the `prepare-native-format` and `private-native-format` tasks t
 calls no longer exist in the tree;
 the snapshot keeps them,
 and nothing in the working tree replaces them.
-The retained receipt is
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/native-format-fixture.json`.
+The retained receipt is `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/native-format-fixture.json`.
 The formatter's final oracle reports 10,086 warnings and 90 errors across 494 native files.
 Those are post-format findings,
 not the package's complete lint backlog.
@@ -36,10 +35,8 @@ not the package's complete lint backlog.
 ## Source identity and cause
 
 The installed helper's source tag is `v7.0.2004`,
-commit `a61289117febcb1a60cf3bc75ef2b6bbccc4b665`
-in `oxc-project/tsgolint`.
-The read-only source checkout is
-`${HOME}/temp/agent/tsgolint-readonly-js-20261018`.
+commit `a61289117febcb1a60cf3bc75ef2b6bbccc4b665` in `oxc-project/tsgolint`.
+The read-only source checkout is `${HOME}/temp/agent/tsgolint-readonly-js-20261018`.
 
 At `internal/rules/prefer_readonly/prefer_readonly.go:389`,
 `PreferReadonlyRule.Run` installs its class analysis without a JavaScript-file exclusion.
@@ -71,8 +68,7 @@ it is separate from the owned environment-inheritance test defect.
 The maintained package task reproduced the change inside a disposable 2 GiB,
 two-CPU container;
 the two tasks below belong to the retired native Pi tree,
-so the block runs only inside the
-snapshot the retained receipt names:
+so the block runs only inside the snapshot the retained receipt names:
 
 ```shell
 # doc/troubleshooting/oxlint-prefer-readonly-javascript.md: retained private reproduction

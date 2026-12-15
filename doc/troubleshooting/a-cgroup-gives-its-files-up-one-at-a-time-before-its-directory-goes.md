@@ -62,8 +62,7 @@ in capped scopes of their own.
   `memory.max`,
   `memory.events`,
   `memory.events.local`,
-  `cpu.max` and `cpu.stat`
-  all answered `ENOENT`.
+  `cpu.max` and `cpu.stat` all answered `ENOENT`.
   That is the shape a reading meets:
   a group that is partly gone,
   with the folder still there.
@@ -122,8 +121,7 @@ then reads `memory.current`,
 `memory.swap.max`,
 `pids.current`,
 `pids.peak`,
-`memory.stat` and
-`memory.events`,
+`memory.stat` and `memory.events`,
 one after the other.
 The kernel removes a dying group's files one at a time in each controller's own order
 (the pids controller's is `max`,

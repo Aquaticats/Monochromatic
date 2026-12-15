@@ -14,8 +14,7 @@ and the owner has not approved or finalized this note.
 ## Symptom
 
 A Git step that should read nothing but object names crosses a step bound.
-The wrapper's own sentence for that ending is built by
-`step_ended_at_its_ceiling_text`
+The wrapper's own sentence for that ending is built by `step_ended_at_its_ceiling_text`
 in `package/git-policy/cli/src/native/push/child_watch_step_bounds_and_errors.rs`:
 
 ```text
@@ -30,8 +29,7 @@ quoted in `doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md`
 ran for 120 seconds, the longest the wrapper lets one step run, and was ended
 ```
 
-The same command over the same list answered in 10.3 seconds in the gate's image held to four CPUs on
-2026-11-28,
+The same command over the same list answered in 10.3 seconds in the gate's image held to four CPUs on 2026-11-28,
 so the bound is not the thing to read first:
 the command's cost is what crosses it on a machine that gives the step less of a CPU.
 
@@ -82,8 +80,7 @@ Two documented facts matter to a caller and are worth stating apart from the cos
 
 - `rev-list --objects --missing=print --stdin` never fetches.
   It printed `?<name>` for a promised-but-absent object in a partial clone,
-  with and without
-  `GIT_NO_LAZY_FETCH=1`.
+  with and without `GIT_NO_LAZY_FETCH=1`.
 - `cat-file --batch-check` does fetch in a partial clone.
   In a partial clone whose cone left a blob out,
   and whose promisor remote was a local path,
@@ -100,8 +97,7 @@ the release the gate image installs:
 
 Harness:
 one container per round,
-from the gate's own image with the wrapper's test binary baked in and nothing mounted
-from the host:
+from the gate's own image with the wrapper's test binary baked in and nothing mounted from the host:
 
 ```sh
 # inputs baked into the image; the fixture root is the tmpfs the gate gives its suite
@@ -182,8 +178,7 @@ Walked against the six constraints on 2026-11-28:
 1. Is it upstream's fault?
    Unknown.
    The cost is measured and so is the cheaper ask,
-   but no line of Git's source was read to name the code
-   path that pays it,
+   but no line of Git's source was read to name the code path that pays it,
    so what is recorded is a behaviour,
    not a diagnosis upstream could act on.
 2. Can upstream fix it?

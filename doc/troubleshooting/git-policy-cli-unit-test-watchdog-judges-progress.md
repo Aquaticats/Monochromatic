@@ -80,14 +80,11 @@ the fixture root on the build volume
 - Per test,
   the duration and the share of its life in `D`:
 
-  - `subvolume::subvolume_btrfs_tests::a_real_migration_resumes_after_a_kill_on_each_side_of_the_exchange`
-    69.01 s,
+  - `subvolume::subvolume_btrfs_tests::a_real_migration_resumes_after_a_kill_on_each_side_of_the_exchange` 69.01 s,
     98 percent;
-  - `subvolume::subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes`
-    64.00 s,
+  - `subvolume::subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes` 64.00 s,
     94 percent;
-  - `subvolume::subvolume_btrfs_tests::a_real_rollback_removes_the_subvolumes_whatever_the_mount_option_is`
-    31.80 s,
+  - `subvolume::subvolume_btrfs_tests::a_real_rollback_removes_the_subvolumes_whatever_the_mount_option_is` 31.80 s,
     98 percent;
   - `subvolume::subvolume_command::ownership_tests::a_second_command_on_one_checkout_is_refused_whatever_its_mode`
     31.14 s,
@@ -98,8 +95,7 @@ the fixture root on the build volume
   - three more `subvolume_btrfs_tests` at 26.33 s,
     26.19 s and 26.08 s,
     97 to 99 percent;
-  - `worktree::worktree_convert::ownership_tests::a_conversion_an_older_release_left_unfinished_is_finished`
-    19.95 s,
+  - `worktree::worktree_convert::ownership_tests::a_conversion_an_older_release_left_unfinished_is_finished` 19.95 s,
     88 percent.
 
 - Alone in the same tree,
@@ -109,8 +105,7 @@ the fixture root on the build volume
 - The longest stretch any process of the family showed nothing
   (no bytes,
   no processor time,
-  no task runnable and none in `D`)
-  was 8.0 s,
+  no task runnable and none in `D`) was 8.0 s,
   of one test and the `git` it waited for;
   every test that the disk made slow showed 0.0 s.
 - The longest uninterrupted disk wait of one process was 24.5 s,
@@ -178,8 +173,7 @@ A run that shows none of them for `QUIET_WINDOW` ends the process;
 a run that is moving is left alone however long it takes.
 
 A look that cannot be read (a task that ended while it was read,
-or a process out of file descriptors)
-is neither a sign of work nor proof that the run stopped:
+or a process out of file descriptors) is neither a sign of work nor proof that the run stopped:
 the quiet clock keeps running through it,
 so a run whose counters never come back ends and does not wait for a reading that never comes,
 and a later look that reads the run counts again.
@@ -264,30 +258,25 @@ and a stand-in platform says no.
 running for that call's whole extent (`subvolume_file_write_steps::WritesKeptInMemory`,
 whose first name,
 `without_flushing_for_this_thread`,
-this record keeps as its original text and which the code renamed
-on 2026-11-09):
+this record keeps as its original text and which the code renamed on 2026-11-09):
 a stand-in that keeps its writes in the page cache turns the flushes off,
 and a platform that flushes turns them back on,
 which is what keeps a real-platform call nested inside a control's simulated run durable.
 The switch is a thread-local value that goes back however the run ends.
 The same control then took 15.4 s.
-The rest of its flushes were the claim publishes of
-`package/git-policy/cli/src/native/foundation/private_storage.rs`
-and of
-`package/git-policy/cli/src/native/lock/single_owner_claim.rs`,
+The rest of its flushes were the claim publishes of `package/git-policy/cli/src/native/foundation/private_storage.rs`
+and of `package/git-policy/cli/src/native/lock/single_owner_claim.rs`,
 which the migration did not reach through the platform.
 Those two were measured on 2026-11-09T15:44:00-05:00 and are the switch's as well now:
 
 - one migration command took 79 s at a load average of 119,
-  of which `take_claim` was 23.9 s (a record write of 16.2 s and its directory flush of 7.7 s)
-  and its release 22.2 s;
+  of which `take_claim` was 23.9 s (a record write of 16.2 s and its directory flush of 7.7 s) and its release 22.2 s;
 - the two index installs took 6.9 s each,
   because a rewrite is a job of the blocking pool and never inherited the calling thread's answer,
   so the run's answer about the disk now travels with the job.
 
 After the change the same claim took 1.0 ms and the same index rewrite 5.0 ms,
-the twelve kill points of
-`subvolume::subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes`
+the twelve kill points of `subvolume::subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes`
 fell from 384 s to 110 s one after another and 25.2 s side by side,
 and the whole `worktree::worktree_convert::ownership_tests` module from 193.1 s to 55.4 s.
 What a crash leaves is still the real platform's question:
@@ -331,15 +320,13 @@ load average 20 to 70 from other sessions),
   the work is not what costs the time.
 - A probe writing what the journal writes (one 35-byte record,
   the file flush,
-  then the directory flush)
-  every 200 ms on the fixture root,
+  then the directory flush) every 200 ms on the fixture root,
   sampling the flushing task's `wchan`:
   at a load average of 20 to 33 the record flush was p50 6.7 ms,
   p95 640 ms and max 3,863 ms in one minute,
   and p50 17.6 ms,
   p95 3,996 ms and max 20,038 ms in the next;
-  the waits named were
-  `btrfs_btree_wait_writeback_range` (500 samples),
+  the waits named were `btrfs_btree_wait_writeback_range` (500 samples),
   `lock_extent_buffer_for_io` (247),
   `read_extent_buffer_pages` (63),
   `btrfs_commit_transaction` (51),
@@ -354,8 +341,7 @@ So 35 to 51 commits at this disk's worst minutes is the 300 s:
 
 A `git worktree add` through the wrapper publishes a stage claim,
 a journal,
-an install log and a registration's
-owner file,
+an install log and a registration's owner file,
 and removes the journal when the copy completes,
 and each of those publishes and removals flushes its file and its directory
 (`worktree_copy_journal.rs:411`,
@@ -418,8 +404,7 @@ and 0.092 s and 0.095 s inside the whole library suite.
 - `cargo build --bin monochromatic-git-policy-cli` (`native:build`),
   which compiles the `#[cfg(not(test))]` arm where `syncing_is_faithful` is the constant `true`.
 - The two branches of `private_storage::flush_file_when_faithful` are told apart by the flush itself,
-  not by its
-  record:
+  not by its record:
   `the_durability_answer_decides_whether_a_file_is_flushed` flushes a pipe's write end,
   which `fsync` refuses with `EINVAL` (`Err(Os { code: 22, kind: InvalidInput, ... })`),
   and asserts the refusal is an error while the answer is faithful and no error once the answer skips it.
@@ -436,13 +421,11 @@ and 0.092 s and 0.095 s inside the whole library suite.
 ### The whole library suite on this host
 
 `mise exec -- cargo nextest run --locked --offline --lib --no-fail-fast` in one 600% CPU,
-12 GiB cgroup took 1311 s and printed
-`6607 tests run: 6603 passed (10 slow), 3 failed, 1 timed out, 19 skipped`.
+12 GiB cgroup took 1311 s and printed `6607 tests run: 6603 passed (10 slow), 3 failed, 1 timed out, 19 skipped`.
 
 Four problems came out of it.
 
-- `testing::run_progress::tests::a_stuck_run_ends_its_process` hit nextest's `300.010 s`
-  timeout,
+- `testing::run_progress::tests::a_stuck_run_ends_its_process` hit nextest's `300.010 s` timeout,
   because it waited for its child with `run_child`,
   which had no bound at all.
   Every control's child is now waited for inside `CHILD_DEADLINE`
@@ -462,8 +445,7 @@ Four problems came out of it.
   A look that is never taken cannot end anything,
   so a child the host never schedules is one candidate;
   the accounting change cannot be the cause,
-  because it removes one term from the figure judged and leaves every other read where it
-  was,
+  because it removes one term from the figure judged and leaves every other read where it was,
   so a run can only be judged quiet sooner than before.
 - `repair::package_repair_prewarm::tests::a_worktree_added_again_at_the_same_path_gets_its_own_filling`
   failed in 0.028 s and belongs to another family.
@@ -473,8 +455,7 @@ Four problems came out of it.
 - The switch is a control's process,
   not its test:
   a run that puts several tests in one process (libtest,
-  as an `strace` probe does)
-  carries it from one test to the next.
+  as an `strace` probe does) carries it from one test to the next.
   Every task of this package runs the binary through `nextest`,
   which is one test per process.
 - The records of the syncs are per thread (`private_storage_syncs_test_support.rs`),
@@ -536,8 +517,7 @@ Four problems came out of it.
   (`left: Some(Quiet(2s))`),
   `a_run_that_keeps_moving_past_its_window_is_not_ended` failing on the child it starts
   (`the unit-test run showed no sign of work for 1.0 s ...: a test is stuck`,
-  in a child that wrote 4 KiB every
-  100 ms),
+  in a child that wrote 4 KiB every 100 ms),
   `a_run_waiting_for_the_disk_is_left_alone` and `a_run_whose_tasks_come_and_go_is_left_alone` failing with
   `left: Some(Quiet(1s))`,
   and `the_first_look_is_work` failing with `left: Some(Quiet(10s))`.
@@ -575,8 +555,7 @@ Four problems came out of it.
   before the flush change:
   347 tests,
   520 s of wall time,
-  every test passed except
-  `subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes`,
+  every test passed except `subvolume_migrate::tests::a_rerun_after_a_simulated_kill_at_every_step_completes`,
   which the runner ended at 305.127 s while the host ran three other sessions' suites;
   that test took 223.20 s,
   234.37 s and 161.81 s in the same family for its siblings,
@@ -839,8 +818,7 @@ and the control needed both removed.
   `child_that_sleeps_under_two_watchers` slept five seconds and then returned,
   and the parent ran it with `run_child`,
   which has no deadline.
-  So the control passed or failed on whether a watcher judged the run quiet inside those five
-  seconds,
+  So the control passed or failed on whether a watcher judged the run quiet inside those five seconds,
   never on whether two watchers can keep each other alive.
   The child now waits for ever on a channel nothing sends to,
   and the parent runs it with `run_child_with_stderr_until`,
@@ -858,8 +836,7 @@ and the control needed both removed.
   and requires the judged bytes not to move.
   The stat line's own shrink is asserted beside it,
   so a rename that changed nothing cannot pass the control.
-- `two_watchers_do_not_keep_each_other_alive` (`run_progress_tests.rs:448`) asks what it always
-  asked,
+- `two_watchers_do_not_keep_each_other_alive` (`run_progress_tests.rs:448`) asks what it always asked,
   and only a watcher can answer it now.
 
 ### Verification
@@ -965,14 +942,12 @@ so the reads it had already made were never booked.
 #### Verification
 
 - `a_task_name_that_is_not_utf8_is_still_the_readers_own_reading`
-  (`run_progress_tests.rs:529`) renames the reader's own thread to `reader` plus a byte that
-  no UTF-8 sequence holds,
+  (`run_progress_tests.rs:529`) renames the reader's own thread to `reader` plus a byte that no UTF-8 sequence holds,
   takes two looks,
   renames it back,
   and requires the judged bytes not to move.
   With `read_to_string` planted back for the caller's stat it failed in 0.011 s with
-  `both looks read the same undecodable stat line and the run showed nothing, so the figures
-  judged must not move`,
+  `both looks read the same undecodable stat line and the run showed nothing, so the figures judged must not move`,
   `left: 17579`,
   `right: 17254`:
   325 bytes were the stat line it could not decode.
@@ -985,8 +960,7 @@ so the reads it had already made were never booked.
   which it had kept beside this record,
   is deleted:
   its two controls asserted the behaviour of the two defects,
-  so applying it after the fixes would have failed for the right reason and been read as a
-  regression.
+  so applying it after the fixes would have failed for the right reason and been read as a regression.
   Its measured outputs are quoted above and its findings live here.
 
 ## What does not work
@@ -1027,8 +1001,7 @@ so the reads it had already made were never booked.
 
 Measured on this host on 2026-11-11.
 The two-watchers control fails again when the run gets one processor,
-with the signature this record already gives for the judgement before every
-reader's own reads were taken off.
+with the signature this record already gives for the judgement before every reader's own reads were taken off.
 
 ### Symptom
 
@@ -1040,18 +1013,13 @@ and that control passed alone:
 
 ### What was measured
 
-- The control failed with
-  `assertion left == right failed: a watcher ended the process:`,
+- The control failed with `assertion left == right failed: a watcher ended the process:`,
   `left: None`,
   `right: Some(6)`,
   so the child ran its whole five seconds and no watcher ended it.
-- The control's own module passed in `30 tests run: 30 passed` when the run had
-  the whole host.
-- The same module failed the control with the same three lines in
-  `30 tests run: 29 passed, 1 failed`
-  when it ran inside
-  `systemd-run --user --scope -p CPUQuota=100% -p MemoryMax=6G -p TasksMax=512 -p IOWeight=1`
-  around
+- The control's own module passed in `30 tests run: 30 passed` when the run had the whole host.
+- The same module failed the control with the same three lines in `30 tests run: 29 passed, 1 failed`
+  when it ran inside `systemd-run --user --scope -p CPUQuota=100% -p MemoryMax=6G -p TasksMax=512 -p IOWeight=1` around
   `mise run //package/git-policy/cli:native:test:host -- testing:: --no-fail-fast`,
   and passed in `30 tests run: 30 passed` with `CPUQuota=700%`.
   So the control's answer follows how much processor the run gets.
@@ -1062,8 +1030,7 @@ The cause is not measured to a line.
 `look` takes the bytes each reader recorded for its own readings off the counters
 (`Reader::own_readings`,
 `note_a_reader_s_own_readings`),
-so a reading by another reader that lands between the two counter readings of one look
-is not taken off,
+so a reading by another reader that lands between the two counter readings of one look is not taken off,
 and two readers can then look like work at every window.
 That reading of `package/git-policy/cli/src/native/testing/run_progress.rs` is a hypothesis
 this record leaves to a measurement.
@@ -1137,24 +1104,20 @@ against the watchdog of `6cfc399d09`:
 
 - a thread inside two registrations of one wait
   (`Reading::begin` twice,
-  as a wait whose event another wait reports)
-  is two entries in `READING_THREADS`,
+  as a wait whose event another wait reports) is two entries in `READING_THREADS`,
   and the second entry's `own_reads` was never advanced,
   so it counted the thread's whole counter as the run's work:
-  `a_thread_inside_two_waits_is_left_out_of_the_run_once` failed with
-  `left: 20966`,
+  `a_thread_inside_two_waits_is_left_out_of_the_run_once` failed with `left: 20966`,
   `right: 19680`,
   a figure that grew by 1286 between two looks of a thread that did nothing;
 - a figure that fell was work to the judge,
   so ten looks with one task fewer and less moved at each never ended:
-  `a_run_whose_figures_only_fall_is_ended` failed with
-  `left: None`,
+  `a_run_whose_figures_only_fall_is_ended` failed with `left: None`,
   `right: Some(Quiet(2s))`.
 
 What did not reproduce the gate:
 the same image,
-the same container limits and the same family passed
-`15 tests run: 15 passed` at `--cpus 2`,
+the same container limits and the same family passed `15 tests run: 15 passed` at `--cpus 2`,
 `32 tests run: 32 passed` at `--cpus 1`,
 `30 tests run: 30 passed` three times under `CPUQuota=100%` on this host,
 and the two-watcher child was ended by a watcher in 24 of 24 runs at eight at once under `CPUQuota=100%`,
@@ -1197,11 +1160,9 @@ each with the watchdog file it guards put back:
   `Summary [45.073s] 3 tests run: 0 passed, 3 failed`,
   where the same plant before this change would have held the run for ever;
 - with `watch` planted to answer nothing,
-  `a_stuck_run_ends_its_process` failed in 0.108 s with
-  `the watchdog thread starts` from the child and `left: None`,
+  `a_stuck_run_ends_its_process` failed in 0.108 s with `the watchdog thread starts` from the child and `left: None`,
   `right: Some(6)`;
-- with the fixes in place the family is
-  `Summary [3.283s] 17 tests run: 17 passed`,
+- with the fixes in place the family is `Summary [3.283s] 17 tests run: 17 passed`,
   the module `Summary [3.816s] 32 tests run: 32 passed`,
   and the touched families together `Summary [3.246s] 21 tests run: 21 passed`.
 
@@ -1220,8 +1181,7 @@ each with the watchdog file it guards put back:
 ## The cross-vendor review of pass 9 and what it found (2026-11-11T14:18:00-05:00)
 
 A reviewer of another vendor read the watchdog of this tree
-(`package/git-policy/cli/src/native/testing/run_progress.rs` and its sidecar)
-and reported three defects.
+(`package/git-policy/cli/src/native/testing/run_progress.rs` and its sidecar) and reported three defects.
 All three held on `fc9f7f5f4b`,
 each was shown by a control that failed before its fix,
 and each is fixed here.
@@ -1243,8 +1203,7 @@ and the run was ended once the window passed.
 Measured on this host on 2026-11-11 through the real look of that tree,
 with a worker task that wrote 64 KiB and then waited for its next order
 and a task that wrote 3 MB,
-2.2 MB and
-1.4 MB and was then let go:
+2.2 MB and 1.4 MB and was then let go:
 
 ```text
 look 0: bytes=3093960 ticks=0 members=2 working=false | the worker moved 65536 bytes of its own
@@ -1272,8 +1231,7 @@ Both directions are controlled:
 - `a_run_whose_figures_only_fall_is_ended` still ends a run whose tasks each moved less;
 - `a_task_that_keeps_moving_keeps_the_run_alive_though_the_totals_fall` is the new control.
   With the totals read back (planted in `observe`),
-  it failed with
-  `assertion left == right failed: step 5: the worker moved`,
+  it failed with `assertion left == right failed: step 5: the worker moved`,
   `left: Some(Quiet(2s))`,
   `right: None`;
   with the tasks read it passes.
@@ -1373,8 +1331,7 @@ so nothing of the run outlives the control.
   `mise run //package/git-policy/cli:native:test:host -- --no-fail-fast`,
   while other sessions ran suites of their own:
   `Summary [2091.162s] 6852 tests run: 6851 passed (7 slow), 1 failed, 20 skipped`.
-  The one failure is
-  `landing::service_work::tests::a_retryable_answer_keeps_the_record_for_a_later_round`
+  The one failure is `landing::service_work::tests::a_retryable_answer_keeps_the_record_for_a_later_round`
   (`assertion left == right failed: snapshot-ahead: the record waits for the next round`,
   `left: []`),
   and it fails the same way with this module's two files put back to `fc9f7f5f4b`,
@@ -1563,8 +1520,7 @@ taken through the poison.
   it passes module by module here,
   and the gate stays the authority.
 - The 31 minute hang is attributed to a relay handler left installed,
-  from the shape of the failure and the swallowed
-  `SIGTERM`;
+  from the shape of the failure and the swallowed `SIGTERM`;
   no run of this round reproduced the hang itself,
   because every run after the change ends in about a second.
 

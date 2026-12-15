@@ -131,8 +131,7 @@ that the first argument (i.e. the program to execute) may not be a variable.
 
 Those sentences are the same ones the pages are built from:
 [the expansion paragraph][man-run-expansion],
-[the `--expand-environment` entry][man-run-more] and
-[the `$$` sentence][man-service-dollar].
+[the `--expand-environment` entry][man-run-more] and [the `$$` sentence][man-service-dollar].
 
 Three consequences follow from that text,
 and each is measured below:
@@ -789,8 +788,7 @@ which is why `status=$?` works,
 but a word that is exactly `$?` is not a name and is emptied with the invalid-name message (`H1`),
 and `$$?` is the spelling that survives there.
 An earlier record in this repository
-([the stub this record replaces](#where-this-record-came-from))
-said a literal `$?` must always be written `$$?`;
+([the stub this record replaces](#where-this-record-came-from)) said a literal `$?` must always be written `$$?`;
 that is right for the whole-argument form and needlessly obscure inside a word.
 
 ## Where this repository is exposed
@@ -911,8 +909,7 @@ Taking the doubling out of `escaped` makes it fail with `an argument was changed
 `buildPublishDryRunArguments`,
 passes the switch after `--collect`.
 Its control,
-`switches the expansion off in front of the cargo call` in
-`package/crate-release/cli/src/release-steps.unit.test.ts`,
+`switches the expansion off in front of the cargo call` in `package/crate-release/cli/src/release-steps.unit.test.ts`,
 reads the vector and gives the crate directory all three forms.
 
 `package/git-policy/cli/bin/native-capped-scope-command.ts`,
@@ -980,8 +977,7 @@ passes the switch in the option list of the scope it builds,
 and the wrapper moved into `systemd_run_command` so a test reads the vector
 without asking this machine for a user manager.
 Its control,
-`the_scope_hands_every_argument_to_the_app_unchanged` in
-`package/nested-wayland-session/cli/src/systemd_tests.rs`,
+`the_scope_hands_every_argument_to_the_app_unchanged` in `package/nested-wayland-session/cli/src/systemd_tests.rs`,
 gives the app all three forms.
 
 `package/pi-shared/subagent-driver/src/batch-run-as-a-unit.ts`,

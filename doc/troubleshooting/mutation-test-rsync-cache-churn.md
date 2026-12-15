@@ -115,15 +115,13 @@ Failing catalog:
   a changing `.cache/typescript/tsconfig.tsbuildinfo` was included and disappeared during the copy,
   producing code 24.
 
-The container integration recheck on `src/set-replace.ts` is tracked in
-`doc/planning/toml-edit-mutation-campaign.md`.
+The container integration recheck on `src/set-replace.ts` is tracked in `doc/planning/toml-edit-mutation-campaign.md`.
 A previous failure must not be reclassified as a killed or surviving mutant.
 
 ## Verified workarounds
 
 - Exclude `**/.cache` in the shard rsync list and the image-context ignore file.
-  This is the committed fix in
-  `package/mutation-test/cli/src/container/worktree.ts` and
+  This is the committed fix in `package/mutation-test/cli/src/container/worktree.ts` and
   `package/mutation-test/cli/runtime/containerignore`.
   Tradeoff:
   packages relying on a checked-in or prepopulated `.cache` artifact inside the mutation

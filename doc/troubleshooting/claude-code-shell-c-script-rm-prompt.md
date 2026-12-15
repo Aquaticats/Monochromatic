@@ -6,8 +6,7 @@ A Bash call that hands a script to a shell with `-c`
 (`sh -c '…'`,
 `bash -c '…'`,
 `podman exec "$cid" sh -c '…'`,
-`env … bash -c '…'`)
-and whose script contains `rm` stops at a permission prompt that reads:
+`env … bash -c '…'`) and whose script contains `rm` stops at a permission prompt that reads:
 
 ```text
 This command passes a shell -c script that runs rm, and Claude Code could not check the script for dangerous removals. Approve only if you have read the script.
@@ -80,8 +79,7 @@ if(SVe(k).some(Uzs)||/\balias\b/.test(k)||/\bIFS\b/.test(k.replace(
 Byte 343628371 drops a script early when it matches none of `Odo`'s patterns
 (an `rm` or `rmdir` word,
 a brace expansion,
-or a command word that starts with `$`)
-and contains no `$'`:
+or a command word that starts with `$`) and contains no `$'`:
 
 ```js
 // claude 2.1.332 bundle
@@ -91,8 +89,7 @@ if(Q===void 0||!(Odo(Q.judged??Q.script)||Q.script.includes("$'")))return null;
 The other exits (scripts over a length limit,
 `IFS`,
 zsh-only syntax,
-too many directory changes)
-were read only as far as their conditions and were not probed one by one.
+too many directory changes) were read only as far as their conditions and were not probed one by one.
 The same analysis also returns `cVe` from other places in its nested-script walk,
 which were not traced.
 
@@ -141,8 +138,7 @@ function Ct(e,n,o){return o==="policySettings"&&gt.has(e.toUpperCase())&&pi(n)}
 ```
 
 The drop is silent for `~/.claude/settings.json`;
-for a project's `.claude/settings.json` the loader logs
-"no settings file can set this key,
+for a project's `.claude/settings.json` the loader logs "no settings file can set this key,
 only the environment Claude Code is started with or Claude Code itself."
 The probe's third arm under "Verification" confirms the drop for a user settings file.
 

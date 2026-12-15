@@ -3,8 +3,7 @@
 ## Symptom
 
 The standalone Depot CI persistent-disk probe
-[run `vpp27ld5rx`](https://depot.dev/orgs/l4zncjjbj5/workflows/vpp27ld5rx)
-finished successfully,
+[run `vpp27ld5rx`](https://depot.dev/orgs/l4zncjjbj5/workflows/vpp27ld5rx) finished successfully,
 but its overlapping consumers had different operation intervals:
 `reader-a` took 30,261 ms and `reader-b` took 139 ms.
 Both checked the seed payload,
@@ -17,8 +16,7 @@ They do not measure publication-completion times.
 No application error or payload corruption occurred.
 The result rejects an assumption of immediately completed peer reads in this harness.
 
-The [retained receipt](../audit/depot-persistent-cache-disk-probe-2026-10-18.evidence.json)
-contains source bytes,
+The [retained receipt](../audit/depot-persistent-cache-disk-probe-2026-10-18.evidence.json) contains source bytes,
 precise provider intervals,
 consumer timestamps,
 independent sandbox IDs,
@@ -47,8 +45,7 @@ and directory listings are cached.
 This makes delayed client visibility a relevant hypothesis,
 not a diagnosed explanation of this precise 30-second observation.
 
-The pinned `depot/cache-mount` implementation
-`38d61fd25163e9ef3a3eff8a61676994d306e549`,
+The pinned `depot/cache-mount` implementation `38d61fd25163e9ef3a3eff8a61676994d306e549`,
 `src/index.ts:50` and `src/index.ts:51`,
 removes conflicting mount modes and requests conditional mode:
 
@@ -89,8 +86,7 @@ not Archil's cache-invalidation internals.
 
 ## Verification
 
-The complete executed harness is retained in the receipt and pushed branch
-`trial/depot-cache-disk-20261018T0503`,
+The complete executed harness is retained in the receipt and pushed branch `trial/depot-cache-disk-20261018T0503`,
 commit `1b311a76458c77b5f38cd0029e0573c4a6a92768`.
 Its workflow is `.depot/workflows/depot-cache-disk-probe.yml`.
 Its inline Node task is `.depot/probe/cache-disk/mise.toml`.

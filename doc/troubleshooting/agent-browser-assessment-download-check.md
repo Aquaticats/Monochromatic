@@ -40,8 +40,7 @@ let mut rx = mgr.client.subscribe();
 interaction::click(
 ```
 
-The function handles a browser-reported completion at
-[cli/src/native/actions.rs:6824][download]:
+The function handles a browser-reported completion at [cli/src/native/actions.rs:6824][download]:
 
 ```rust
 // cli/src/native/actions.rs:6824
@@ -55,8 +54,7 @@ They do not localize the initial timeout to a particular stage.
 ## Verification
 
 Commands ran on 2026-09-06 using agent-browser 0.36.0 in a distinct session,
-with launch flags kept consistent according to the
-[launch-reset investigation](agent-browser-launch-option-reset.md).
+with launch flags kept consistent according to the [launch-reset investigation](agent-browser-launch-option-reset.md).
 
 ### Reported failing catalog
 

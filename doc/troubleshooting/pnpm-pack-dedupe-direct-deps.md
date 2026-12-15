@@ -455,8 +455,7 @@ upstream pins `1.97.0`),
 `CARGO_PROFILE_DEV_DEBUG=0`,
 and `CARGO_INCREMENTAL=0`.
 The clone's `.cargo/config.toml` block
-that points crates.io at the pnpm-managed `.pnpm/crates` vendor directory
-was deleted locally,
+that points crates.io at the pnpm-managed `.pnpm/crates` vendor directory was deleted locally,
 because a `pnpm install` the container did not run populates that directory;
 the patch does not include that edit.
 With `--jobs 2`,
@@ -505,8 +504,7 @@ The ten existing `dedupe_direct_deps` integration tests pass before and after.
 User-boundary check:
 the draft's reproduction script ran in `docker.io/library/node:24-slim` (same 2 GiB,
 2 CPU bounds) with each binary mounted as `pnpm`.
-pnpm 12.3.4 ended with
-`ls: cannot access 'packages/dup/node_modules/is-number': No such file or directory`;
+pnpm 12.3.4 ended with `ls: cannot access 'packages/dup/node_modules/is-number': No such file or directory`;
 the patched debug binary (reporting `12.4.1`) listed `LICENSE`,
 `README.md`,
 `index.js`,

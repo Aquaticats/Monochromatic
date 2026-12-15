@@ -108,8 +108,7 @@ if let Some(ds_config) = self.es_desc.dec_config.dec_specific_info {
 }
 ```
 
-`symphonia-format-isomp4 0.6.0 src/atoms/stsd.rs:157-168` copies that extra data into
-`AudioCodecParameters`:
+`symphonia-format-isomp4 0.6.0 src/atoms/stsd.rs:157-168` copies that extra data into `AudioCodecParameters`:
 
 ```rust
 // symphonia-format-isomp4-0.6.0/src/atoms/stsd.rs:157-168
@@ -188,8 +187,7 @@ impl AudioSpecificConfig {
                 Self::read_channel_config(&mut bs)?
 ```
 
-`symphonia-common 0.6.0 src/mpeg/audio/mod.rs:472-481` maps AAC LC plus `sbr_present` to the HE-AAC codec
-profile:
+`symphonia-common 0.6.0 src/mpeg/audio/mod.rs:472-481` maps AAC LC plus `sbr_present` to the HE-AAC codec profile:
 
 ```rust
 // symphonia-common-0.6.0/src/mpeg/audio/mod.rs:472-481
@@ -307,8 +305,7 @@ Version under test:
 
 The source clone used for source reading was `/tmp/agent/symphonia-0-6-investigate`.
 Its origin was `https://github.com/pdeljanov/Symphonia.git`,
-and its checked-out commit was
-`9b791099ae99bed4f4fe7f7c1243ef4b8e7b3ccd`.
+and its checked-out commit was `9b791099ae99bed4f4fe7f7c1243ef4b8e7b3ccd`.
 The checked-out source matches the same AAC guard and SBR parsing paths as the published 0.6.0 crates.
 
 The reproduction harness was the throwaway benchmark in `/tmp/agent/music-player-truepeak-bench`.
@@ -465,8 +462,7 @@ Tradeoffs:
 
 `ffmpeg -c:a copy` moves the HE-AAC bitstream into M4A without changing the codec profile.
 The copied file still reports `HE-AAC` and `mp4a.40.5`,
-and the production decoder still fails with
-`unsupported feature: aac: aac too complex`.
+and the production decoder still fails with `unsupported feature: aac: aac too complex`.
 
 ### Changing MP4 stream selection
 
@@ -483,8 +479,7 @@ That would risk wrong audio rather than fixing decode support.
 ### Treating upstream issue 325 as the same bug
 
 [`pdeljanov/Symphonia#325`][symphonia-325] mentions `aac: aac too complex`,
-but the maintainer diagnosed that report as
-an ADTS stream auto-detection issue fixed in the 0.6 development branch.
+but the maintainer diagnosed that report as an ADTS stream auto-detection issue fixed in the 0.6 development branch.
 This report is an MP4 HE-AAC/SBR decode limitation in 0.6.0.
 The closed issue is not a duplicate.
 
@@ -537,8 +532,7 @@ Six-constraint check:
 - Would the repo welcome our contribution?
   Not an AI-authored external communication.
   `CONTRIBUTING.md` welcomes new decoders and features,
-   but `CONTRIBUTING.md:54-65` forbids copied or heavily
-  borrowed AI-generated implementation work,
+   but `CONTRIBUTING.md:54-65` forbids copied or heavily borrowed AI-generated implementation work,
    and `CONTRIBUTING.md:67-79` says responsible AI use must be disclosed.
   It also says not to use AI for communications unless translation.
   A human-authored issue or PR may be acceptable,
@@ -554,15 +548,13 @@ Six-constraint check:
   No.
   The earlier constraints fail,
    and the source trace shows the minimal real fix is SBR support,
-   not a local guard
-  change.
+   not a local guard change.
   The auto-prototype rule therefore does not fire.
 
 Decision:
 Do not file upstream from this session.
 This is a documented unsupported feature,
-and Symphonia's contribution policy bars this AI-authored external
-communication from being filed as-is.
+and Symphonia's contribution policy bars this AI-authored external communication from being filed as-is.
 
 Draft,
 do not file as-is:

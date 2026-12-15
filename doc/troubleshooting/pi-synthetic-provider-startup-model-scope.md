@@ -128,8 +128,7 @@ extensionsResult.runtime.pendingProviderRegistrations = [];
 
 ### Step 3: the provider's live refresh is not visible to startup model matching
 
-`package/pi-synthetic-provider/extensions/index.ts:85-109` fetches live models only
-inside `session_start`:
+`package/pi-synthetic-provider/extensions/index.ts:85-109` fetches live models only inside `session_start`:
 
 ```typescript
 // After session starts, replace fallback models with live data from the API.
@@ -152,11 +151,9 @@ pi.on("session_start", async (_event, ctx) => {
 		});
 ```
 
-Pi's own custom-provider documentation says dynamic model discovery belongs in an
-async extension factory,
+Pi's own custom-provider documentation says dynamic model discovery belongs in an async extension factory,
 not `session_start`,
-when the catalog must be visible
-during startup and to `pi --list-models`.
+when the catalog must be visible during startup and to `pi --list-models`.
 `@earendil-works/pi-coding-agent@0.79.6/docs/custom-provider.md:63`:
 
 ```text
@@ -192,8 +189,7 @@ await this.extendResourcesFromExtensions(this._sessionStartEvent.reason === "rel
 ### Step 4: Pi warns when the current catalog has no match
 
 `@earendil-works/pi-coding-agent@0.79.6/dist/core/model-resolver.js:209-248`
-resolves scoped model patterns against `modelRegistry.getAvailable()` and prints the
-warning when no model matches:
+resolves scoped model patterns against `modelRegistry.getAvailable()` and prints the warning when no model matches:
 
 ```javascript
 export async function resolveModelScope(patterns, modelRegistry) {
@@ -246,8 +242,7 @@ export async function fetchSyntheticModels(apiKey?: string): Promise<ProviderMod
 			if (model.supported_features && !model.supported_features.includes("tools")) continue;
 ```
 
-`package/pi-synthetic-provider/extensions/models.ts:78-89` documents the fallback
-catalog as Kimi-K2.6,
+`package/pi-synthetic-provider/extensions/models.ts:78-89` documents the fallback catalog as Kimi-K2.6,
 MiniMax-M2.5,
 Nemotron,
 and GLM-5.1:
@@ -267,8 +262,7 @@ and GLM-5.1:
  */
 ```
 
-The fallback implementation includes GLM-5.1 at
-`package/pi-synthetic-provider/extensions/models.ts:137-151`,
+The fallback implementation includes GLM-5.1 at `package/pi-synthetic-provider/extensions/models.ts:137-151`,
 not GLM-5.2:
 
 ```typescript
@@ -300,8 +294,7 @@ Version under test:
   real model calls need a real Synthetic key.
 - Installed provider was `@benvargas/pi-synthetic-provider` version `1.1.14`
   from `~/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider/package.json`.
-- Source clone was `ben-vargas/pi-packages` at
-  `a14dbe2ba398271392483f31d0f5f62e3cb33a98`,
+- Source clone was `ben-vargas/pi-packages` at `a14dbe2ba398271392483f31d0f5f62e3cb33a98`,
   cloned from `https://github.com/ben-vargas/pi-packages.git`.
 
 ### Failing catalog
@@ -340,8 +333,7 @@ provider   model               context  max-out  thinking  images
 synthetic  hf:zai-org/GLM-5.2  524.3K   65.5K    yes       no
 ```
 
-The same `models.json` entry does not fix the package case when the provider
-extension is also installed:
+The same `models.json` entry does not fix the package case when the provider extension is also installed:
 
 ```text
 Warning: No models match pattern "synthetic/hf:zai-org/GLM-5.2"
@@ -353,10 +345,8 @@ synthetic  hf:zai-org/GLM-5.1                                 196.6K   65.5K    
 ```
 
 That result follows Pi's provider-registration semantics:
-`@earendil-works/pi-coding-agent@0.79.6/dist/core/model-registry.js:691-692`
-checks for model-bearing registrations,
-and the following block removes existing
-models for that provider before pushing the registered list:
+`@earendil-works/pi-coding-agent@0.79.6/dist/core/model-registry.js:691-692` checks for model-bearing registrations,
+and the following block removes existing models for that provider before pushing the registered list:
 
 ```javascript
 this.storeProviderRequestConfig(providerName, config);
@@ -482,8 +472,7 @@ synthetic  hf:zai-org/GLM-5.2  524.3K   65.5K    yes       no
 Tradeoff:
 this hardcodes GLM-5.2 metadata at the consumer boundary.
 Add every other Synthetic model from `enabledModels` to the shim too.
-Do the same for each Synthetic model needed for startup cycling before the provider's
-`session_start` refresh.
+Do the same for each Synthetic model needed for startup cycling before the provider's `session_start` refresh.
 After a full interactive session starts the upstream provider's existing
 `session_start` handler still refreshes the live catalog.
 
@@ -504,8 +493,7 @@ It is only acceptable when the goal is a quiet startup rather than using GLM-5.2
 - Changing the pattern to a broader fallback match such as `hf:zai-org/GLM-5`
   avoids the GLM-5.2 warning only by resolving to GLM-5.1.
   That is not a GLM-5.2 workaround.
-- Waiting for `session_start` does not help `pi --list-models` or the initial
-  scoped-model warning.
+- Waiting for `session_start` does not help `pi --list-models` or the initial scoped-model warning.
   Pi's custom-provider documentation explicitly says dynamic model discovery needed
   at startup belongs in the extension factory.
 
@@ -587,8 +575,7 @@ not a prediction of maintainer response.
 #### Have we prototyped a minimal fix compatible with their architecture
 
 Yes.
-The patch in `pi-synthetic-provider-startup-model-scope.patch` makes the extension
-factory async.
+The patch in `pi-synthetic-provider-startup-model-scope.patch` makes the extension factory async.
 It fetches live models before initial registration.
 It keeps fallback behavior through the existing `fetchSyntheticModels()` catch path.
 It updates the package's startup registration test.

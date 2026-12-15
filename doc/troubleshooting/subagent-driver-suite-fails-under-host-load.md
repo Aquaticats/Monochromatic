@@ -3,13 +3,11 @@
 The agent that built the overdue-agent watch reported two failed runs of the suite in
 `package/pi-shared/subagent-driver` while the host's load average was 106,
 with waits of 60 s,
-and called them
-"the known contention behaviour".
+and called them "the known contention behaviour".
 No failing test name or output was kept,
 and a later run on the same branch passed.
 This record enumerates every wait the suite had,
-the failures that a capped processor reproduced on
-2026-11-09T05:20:00-05:00 and later,
+the failures that a capped processor reproduced on 2026-11-09T05:20:00-05:00 and later,
 the mechanism each one measured,
 and what each fix does not claim.
 
@@ -32,25 +30,20 @@ The files that hold only stand-ins (`look-at-pi-runs`,
 
 - `waitForLine` polled every 20 ms for a feed or stand-in log line,
   and gave up after `WALL_SECONDS`,
-  which was
-  60 s:
+  which was 60 s:
   the same 60 s as the run's own wall clock.
   On a host slow enough to delay start-up and one event,
-  the
-  run reached its wall clock first and the line could no longer be written.
+  the run reached its wall clock first and the line could no longer be written.
 - The run's `--wall-seconds` was 60 by default,
   1 s for the two tests whose subject is the wall clock,
   and 4 s
   for the stalled delivery.
-  The 4 s one asked a delivery to happen before a wall clock that start-up alone can
-  spend.
+  The 4 s one asked a delivery to happen before a wall clock that start-up alone can spend.
 - `--idle-seconds` was 0.2 s by default and 60 s in the tests that keep the run alive while a test acts;
-  the
-  60 s idle sat under a 60 s wall clock,
+  the 60 s idle sat under a 60 s wall clock,
   so neither could be trusted to outlast the other.
 - `stopBounded` waits 120 s for the driver to leave after a SIGKILL,
-  and the driver ran under
-  `execFile`'s own 180 s timeout:
+  and the driver ran under `execFile`'s own 180 s timeout:
   both are safety nets that no working test reaches.
 
 ### `src/connection-to-pi.unit.test.ts`
@@ -61,37 +54,31 @@ The files that hold only stand-ins (`look-at-pi-runs`,
   the last signal,
   and the copy of its standard error.
   A starved host delays Pi's own exit,
-  and the test then
-  saw a signalled end where it expected `code: 0`.
+  and the test then saw a signalled end where it expected `code: 0`.
 - `ANSWER_MILLISECONDS` (10 s) bounded an answer that must arrive.
 - `SHORT_ANSWER_MILLISECONDS` (50 ms) bounded an answer that must not arrive,
-  next to a stand-in that leaves
-  1 s after starting;
+  next to a stand-in that leaves 1 s after starting;
   the test then asserted Pi had not left yet,
   which is two timers racing.
-- `REPORT_DEADLINE_MILLISECONDS` (10 s) bounded a report or a log line the connection writes as the event
-  arrives.
+- `REPORT_DEADLINE_MILLISECONDS` (10 s) bounded a report or a log line the connection writes as the event arrives.
 
 ### `src/record-of-pi-run.unit.test.ts`
 
 - `FEED_FAILURE_DEADLINE_MILLISECONDS` (5 s) bounded the feed's open failing,
-  which is an in-process file
-  open in a folder that is not there.
+  which is an in-process file open in a folder that is not there.
 
 ### `src/run-command.unit.test.ts`
 
 - A 100 ms bound kills `sleep 30`,
   and the test asserts only that the whole call took less than 30 s,
-  so no
-  host schedule can decide it.
+  so no host schedule can decide it.
   Nothing here needed a change.
 
 ## What was measured: a capped processor reproduced these failures
 
 Every command ran in its own `systemd-run --user --scope` with `CPUQuota`,
 `MemoryMax`,
-`TasksMax` and
-`IOWeight=10`;
+`TasksMax` and `IOWeight=10`;
 a quota is a limit,
 never load.
 
@@ -141,27 +128,21 @@ The recovered model error failed once in a run at 15 percent:
 ```
 
 One failure in that 25 percent run was not this defect:
-`an inbox entry that is a named pipe is set aside
-instead of waiting for a writer` failed with `spawn mkfifo EAGAIN`,
+`an inbox entry that is a named pipe is set aside instead of waiting for a writer` failed with `spawn mkfifo EAGAIN`,
 which is the host refusing a fork,
-and
-the same cap did not reproduce it later.
+and the same cap did not reproduce it later.
 
 ## Cause and fix
 
 - **A run's wall clock and a test's wait were the same 60 s.**
-  The driver counts the wall clock from before
-  Pi starts,
+  The driver counts the wall clock from before Pi starts,
   so start-up is inside it;
-  a test that waited 60 s for an event was racing the limit that ends
-  the run.
+  a test that waited 60 s for an event was racing the limit that ends the run.
   The runs a test ends itself now allow 300 s,
-  and a wait for a line ends as soon as the driver has
-  ended,
+  and a wait for a line ends as soon as the driver has ended,
   throwing the lines the file did carry instead of a bare "never showed".
   Removal check:
-  with 60 s
-  restored and the abort assertion put back,
+  with 60 s restored and the abort assertion put back,
   the driver's whole file failed at `CPUQuota=15%` with
   `expected [ 'get_session_stats' ] to include 'abort'` (27.3 s) and,
   at 25 percent,
@@ -170,87 +151,65 @@ the same cap did not reproduce it later.
   Not claimed:
   that 300 s is enough for every host,
   only that it is far above the events a test
-  waits for and that a run which truly hangs still ends either at that bound or at the test's own outer
-  deadline.
+  waits for and that a run which truly hangs still ends either at that bound or at the test's own outer deadline.
 - **A stalled delivery was asserted through a wall clock shorter than start-up.**
-  The event that matters is
-  the bound the watch asks for when it delivers,
+  The event that matters is the bound the watch asks for when it delivers,
   which is no more than what the run has left.
   A new test in
   `src/watch-pi-run.unit.test.ts` hands `watchUntilEnded` a connection that stalls for exactly the bound it
   was given and a real feed and inbox,
   so the claim is measured with no process starting.
   Removal check:
-  the
-  delivery bound restored to `COMMAND_ANSWER_MILLISECONDS` fails it with
-  `expected 30000 to be at most 600`.
+  the delivery bound restored to `COMMAND_ANSWER_MILLISECONDS` fails it with `expected 30000 to be at most 600`.
   Not claimed:
-  that the removed end-to-end test covered the claim
-  elsewhere,
-  only that the claim is now measured at the seam and the failure paths around it (a refused
-  message,
+  that the removed end-to-end test covered the claim elsewhere,
+  only that the claim is now measured at the seam and the failure paths around it (a refused message,
   an unreadable entry,
   a named pipe) stay covered end to end.
 - **A run whose wall clock ended before Pi's first event was asked to abort.**
-  The teardown aborts only a Pi
-  the record holds at work,
-  and the wall-clock test could not know Pi had started a turn inside a 1 s limit
-  on a slow host.
+  The teardown aborts only a Pi the record holds at work,
+  and the wall-clock test could not know Pi had started a turn inside a 1 s limit on a slow host.
   The abort is now asserted on a run the test ends with its stop file after the feed has
   shown Pi's work (`a message dropped between agent_end and agent_settled goes as a steer`),
-  where nothing
-  depends on a clock.
+  where nothing depends on a clock.
   The wall-clock test asserts what a run over its wall clock always ends with:
-  the wall
-  clock reason and a recorded Pi exit.
+  the wall clock reason and a recorded Pi exit.
   Not claimed:
   that the composition of the two is the same single test.
 - **A recovering retry was written after the settle it answers.**
-  The record takes an error as the run's own
-  only when Pi settles on it,
-  so a settle between the error and the retry leaves the failure standing until
-  the retry's reply clears it,
+  The record takes an error as the run's own only when Pi settles on it,
+  so a settle between the error and the retry leaves the failure standing until the retry's reply clears it,
   and a watch that looks in that gap ends the run.
-  A probe that feeds the record
-  in that order,
+  A probe that feeds the record in that order,
   with the retry two looks later,
   ends `model-error` every time.
-  The stand-in's recovering
-  retry now answers the error inside the same burst,
-  and the post-settle clearing stays covered by
-  `the record of a run`,
+  The stand-in's recovering retry now answers the error inside the same burst,
+  and the post-settle clearing stays covered by `the record of a run`,
   "a later reply that succeeded clears a model error Pi settled on".
   Not claimed:
-  that
-  real Pi never settles before an automatic retry;
+  that real Pi never settles before an automatic retry;
   no evidence either way was gathered.
 - **Pi's leaving got 1.5 s per stage.**
-  The tests about Pi leaving on its own terms now leave the bound the
-  driver ships (5 s);
+  The tests about Pi leaving on its own terms now leave the bound the driver ships (5 s);
   the 1.5 s bound stays only where the stage bound is the subject (a Pi that ignores its
   input closing or its first signal,
   and a standard-error copy that never finishes).
   Not claimed:
-  a
-  reproduced failure.
+  a reproduced failure.
   The stand-in left within either bound at every cap tried,
-  including 10 percent of one
-  processor,
+  including 10 percent of one processor,
   so this raise is the driver's own shipped bound applied to the tests,
   not a measured defect.
 - **An answer that must arrive and a report the connection makes had 10 s.**
   Both are now 60 s;
-  they cost
-  nothing unless the connection itself is broken.
+  they cost nothing unless the connection itself is broken.
   No failure was reproduced for either.
 - **The feed's open failure had 5 s.**
   It is an in-process open;
-  the wait is now 60 s and names what never
-  appeared.
+  the wait is now 60 s and names what never appeared.
   No failure was reproduced for it.
 - **A killed driver reported a null exit status.**
-  `exitOf` now names the signal in the text a failing test
-  prints,
+  `exitOf` now names the signal in the text a failing test prints,
   so a test the outer deadline killed says so.
 
 ## Verification
@@ -297,8 +256,7 @@ so a run stopped while its failure is unanswered has not finished its task.
 
 A review of the temporary-folder change ran the whole package suite once and saw one test fail that
 this record did not name
-(`keep/unit-suite-at-tip.log` in
-`/home/user/temp/agent/review-of-the-temporary-folder-a-run-gives-pi-2026-11-19/`;
+(`keep/unit-suite-at-tip.log` in `/home/user/temp/agent/review-of-the-temporary-folder-a-run-gives-pi-2026-11-19/`;
 scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -311,8 +269,7 @@ what this record uses from it is stated here):
 
 The test is named here and nowhere by its line,
 because the lines move and the name does not:
-it is `leaves a session alone that Pi reports and this run did not make`
-in `src/drive-pi-subagent.unit.test.ts`.
+it is `leaves a session alone that Pi reports and this run did not make` in `src/drive-pi-subagent.unit.test.ts`.
 
 The test resumes a session and has its stand-in Pi report another run's session file,
 which a run must refuse and note as `session_at_rest` with the file's name.
@@ -326,8 +283,7 @@ no answer of the stand-in was kept from the failing run.
 ### What each run answered
 
 The same test file was run four times on 2026-11-19 away from the suite,
-twice at the branch's tip and twice with `src/supervise-pi-run.ts` put back to `main` in a scratch copy
-of the package:
+twice at the branch's tip and twice with `src/supervise-pi-run.ts` put back to `main` in a scratch copy of the package:
 
 - Tip run one and tip run two:
   the whole file passed,
@@ -350,8 +306,7 @@ The one failing run was inside the suite,
 and what is recorded here is that the same test can fail there while passing alone,
 which is the contention this record names rather than a defect a run can be pointed at yet.
 A suite run that fails on this test alone is this record's subject,
-and a suite run that fails on it should keep the failing run's feed and stand-in log before anything
-is concluded.
+and a suite run that fails on it should keep the failing run's feed and stand-in log before anything is concluded.
 
 ## A store read that is not JSON, seen in the suite on 2026-11-19
 
@@ -391,8 +346,7 @@ not anything the run did with it.
 
 It was met again on 2026-11-27T18:19:55-05:00,
 by one whole run of the suite in a worktree whose only change was whitespace in five Markdown files,
-on `secret-values-of-this-machine.unit.test.ts`
-with the same message as above,
+on `secret-values-of-this-machine.unit.test.ts` with the same message as above,
 and the same file passed alone straight afterwards
 (issue 6410,
 whose newest comment holds the run).
@@ -480,36 +434,28 @@ moved verbatim on 2026-11-23:
 `createSopsFixture`,
 `encryptJson`,
 `decryptStore`
-and `createIdentityFile`
-bound every tool call through `runCommand`
+and `createIdentityFile` bound every tool call through `runCommand`
 (`package/env-local-json/core/src/fixture.ts`),
 and on 2026-11-27 that bound was 2,000 ms.
-The round that merged as `25dec7b462`
-measured it on a host with four other Pi runs and two other Claude runs,
+The round that merged as `25dec7b462` measured it on a host with four other Pi runs and two other Claude runs,
 where the slowest whole `createSopsFixture` call took 18.7 ms,
 and its own report found the bound failing
 when that fixture ran inside this suite:
-at `CPUQuota=400%`
-four `sops --encrypt` calls failed with
-`did not complete within 2000 ms`,
+at `CPUQuota=400%` four `sops --encrypt` calls failed with `did not complete within 2000 ms`,
 while the same suite at 700 percent passed every file that loaded.
 The bound is a guard against a tool that never closes its output,
 and a call that was merely slow under a small cap was failed by it.
 
 ### What the two caps measured on 2026-11-27
 
-One run of `mise run //package/pi-shared/subagent-driver:test:unit` was made at
-each cap,
-with the fixture's deadline lifted to 600,000 ms by a `NODE_OPTIONS` loader that
-rewrote the module as it loaded:
+One run of `mise run //package/pi-shared/subagent-driver:test:unit` was made at each cap,
+with the fixture's deadline lifted to 600,000 ms by a `NODE_OPTIONS` loader that rewrote the module as it loaded:
 the shipped default was never edited,
 and no call was cut short.
 Every call inside both runs recorded its own wall-clock duration.
-The other-run counts come from
-`ps -eo args | grep 'drive-pi-subagent.ts --run-folder='`,
+The other-run counts come from `ps -eo args | grep 'drive-pi-subagent.ts --run-folder='`,
 which matches its own `grep` process
-(a probe at 2026-11-27T19:33:31-05:00 counted 31 that way and 30 with
-`[d]rive-pi-subagent`),
+(a probe at 2026-11-27T19:33:31-05:00 counted 31 that way and 30 with `[d]rive-pi-subagent`),
 so the figures below already have that one taken off.
 
 - At `CPUQuota=400%`,
@@ -517,8 +463,7 @@ so the figures below already have that one taken off.
   36 calls,
   median 104.2 ms,
   slowest 4597.5 ms,
-  which is a `sops --encrypt` call and one of the 36 that the 2,000 ms bound
-  would have failed;
+  which is a `sops --encrypt` call and one of the 36 that the 2,000 ms bound would have failed;
   18 `sops --encrypt` calls had a median of 392.8 ms
   and 18 `age-keygen` calls a median of 99.7 ms.
   Load average was 23.23 when the run started and 33.56 when it ended,
@@ -544,16 +489,14 @@ Since 2026-11-30 this is no longer one figure:
 the call is ended by 60,000 ms of showing no sign of work,
 and by a 120,000 ms ceiling whatever it prints,
 as the section "A fixture call that was slow but working,
-and the window that
-replaced its deadline" records.
+and the window that replaced its deadline" records.
 What follows is the reasoning of 2026-11-27 for the 15,000 ms it replaced,
 kept as it was written.
 
 `FIXTURE_COMMAND_TIMEOUT_MS` is 15,000 ms.
 It is 3.3 times the slowest call measured under the 400 percent cap
 and 29 times the slowest under 1000 percent,
-it is 5.9 times the 2,564 ms stall a 4 KiB write-and-sync probe saw on
-2026-11-17,
+it is 5.9 times the 2,564 ms stall a 4 KiB write-and-sync probe saw on 2026-11-17,
 and it is no stricter than `SOPS_TIMEOUT_MS`,
 the deadline the reader gives the same `sops` child,
 so a fixture fails no call the shipped reader waits out.
@@ -566,8 +509,7 @@ where it cost 2 s:
 that is what a bound large enough for the calls above costs,
 and each test of the fixture makes a handful of calls.
 
-The whole suite was then run once more at `CPUQuota=400%` with the shipped
-default in place and no loader:
+The whole suite was then run once more at `CPUQuota=400%` with the shipped default in place and no loader:
 between 2026-11-27T19:27:05-05:00 and 2026-11-27T19:29:37-05:00,
 load average 6.76 rising to 9.19,
 with 10 other Pi runs and two Claude runs in the process list,
@@ -580,10 +522,8 @@ That is the cap where the 2,000 ms bound failed four calls on 2026-11-27.
 
 The count is decided by this repository's own test runner,
 not by a third-party one:
-the `test:unit` template in the root `mise.toml`
-runs every `*.unit.test.ts` through `runTestFiles`,
-whose `fileWorkerPlan` sets the worker count to
-`Math.min(availableParallelism(), fileCount)`.
+the `test:unit` template in the root `mise.toml` runs every `*.unit.test.ts` through `runTestFiles`,
+whose `fileWorkerPlan` sets the worker count to `Math.min(availableParallelism(), fileCount)`.
 This package has 76 unit test files,
 so the plan was 32 workers,
 and `availableParallelism()` reads the affinity mask:
@@ -612,8 +552,7 @@ read the first finite `cpu.max`,
 and cap the worker count at its `quota/period`,
 so 400 percent planned 4 workers and 1000 percent planned 10.
 What it costs:
-a fallback for the hierarchy where `cpu.max` is absent (the root of
-`/sys/fs/cgroup` on this host has none),
+a fallback for the hierarchy where `cpu.max` is absent (the root of `/sys/fs/cgroup` on this host has none),
 another for cgroup v1 hosts and containers,
 a floor of one worker,
 and more wall-clock time for a suite that finished in about 150 s at 32
@@ -1957,10 +1896,8 @@ while the same files passed alone:
 > when the whole suite runs under host load,
 > and pass when the same files run alone.
 
-The four are the one case of
-`every name a store declares is armed from every place it holds a value`
-and the three cases of `the values of this machine` that build a store with
-`createSopsFixture`,
+The four are the one case of `every name a store declares is armed from every place it holds a value`
+and the three cases of `the values of this machine` that build a store with `createSopsFixture`,
 and the figure in the message was that case's whole wall clock,
 printed from one timer in `package/env-local-json/core/src/fixture.ts`.
 This section records what that figure was measured against,
@@ -1970,8 +1907,7 @@ It is unapproved and non-final until the owner says otherwise.
 
 ### What was measured, and what the host was doing
 
-Five whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on
-2026-11-30,
+Five whole-suite runs of `package/pi-shared/subagent-driver:test:unit` were made on 2026-11-30,
 each inside its own `systemd-run --user --scope` with `--slice=agent-work.slice`,
 one `CPUQuota` per arm,
 and every fixture call of each run wrote its own duration to a file
@@ -2028,8 +1964,7 @@ The spread between two runs at one cap,
 1618 ms to 3405 ms at 300 percent,
 is as wide as the difference between the caps,
 so one run's slowest call does not tell the caps apart:
-the wall clock of a fixture call here is set by whatever else the host and the
-scope are doing,
+the wall clock of a fixture call here is set by whatever else the host and the scope are doing,
 not by the quota alone.
 The other-run counts are distinct `--run-folder` values from
 `ps -eo args | grep '[d]rive-pi-subagent.ts --run-folder='`,
@@ -2042,12 +1977,10 @@ Over the calls whose watch ran longer than a tenth of a second
 (7,
 9,
 18 and 19 of the 36 in the four arms),
-the longest stretch in which a working tool's record changed in no way at all was
-2,008 ms,
+the longest stretch in which a working tool's record changed in no way at all was 2,008 ms,
 in the 300 percent arm at load average 213.82,
 where the slowest call of the arm took 2998 ms.
-The `sops` call that took 6,509 ms at 1000 percent showed a change at least every
-406 ms.
+The `sops` call that took 6,509 ms at 1000 percent showed a change at least every 406 ms.
 So a working tool under this load is visible to a watch,
 which is what the wait below was built on,
 and the calls that were merely slow were never silent for long.
@@ -2061,8 +1994,7 @@ where no call came near the 15,000 ms the failing round reached.
 The nearest a call came was 6,509 ms,
 in the 1000 percent arm started at load average 227.00.
 After the change the same cases printed,
-in the 300 percent arm of
-2026-11-30T10:21:28-05:00 to 2026-11-30T10:31:18-05:00
+in the 300 percent arm of 2026-11-30T10:21:28-05:00 to 2026-11-30T10:31:18-05:00
 (load average 135.32 rising to 192.52,
 62 to 76 other Pi runs):
 
@@ -2076,14 +2008,11 @@ in the 300 percent arm of
   `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
   in 2.9 s.
 
-That arm lost ten cases of `a task of this package` and
-the next one lost two cases of `the connection to Pi`,
+That arm lost ten cases of `a task of this package` and the next one lost two cases of `the connection to Pi`,
 each to a wait of its own that the same load passed:
-ten `mise run <task> -- --help` calls reached
-`execFile`'s 120,000 ms timeout
+ten `mise run <task> -- --help` calls reached `execFile`'s 120,000 ms timeout
 (`TASK_SECONDS` in `tasks-hand-every-word-to-their-command.unit.test.ts:54`),
-and two cases of ending Pi reported `expected false to equal true`
-at `connection-to-pi.unit.test.ts:676` and `:689`,
+and two cases of ending Pi reported `expected false to equal true` at `connection-to-pi.unit.test.ts:676` and `:689`,
 which are the two that wait for a stage of ending Pi
 (`SHUTDOWN_GRACE_MILLISECONDS` is 5,000 ms,
 `driver-constants.ts:155`).
@@ -2108,8 +2037,7 @@ so the measured 2,008 ms of a working call's record being still
 is the figure this sign replaces as the only evidence of work.
 A look reads `/proc/<pid>/stat` every 250 ms while a call waits,
 and every answer other than `R` (a process that ended,
-one this account may not
-read,
+one this account may not read,
 a platform without `/proc`) leaves the window as the whole bound,
 so nothing here depends on that reading being possible.
 
@@ -2128,15 +2056,13 @@ The window is sized from the arm at the cap the failing round ran under:
 (3405 ms),
 9.2 times the slowest measured anywhere in it (6509 ms),
 and four times the 15,000 ms that a working call of this suite has already passed.
-That last figure is the only direct evidence that a working call can outlast a
-deadline this suite gave it,
+That last figure is the only direct evidence that a working call can outlast a deadline this suite gave it,
 and this round's host,
 loaded as it was,
 did not reach it.
 What the window cannot prove is that no host makes a working,
 silent call slower than a minute:
-a call that is working and shows none of those signs for that long is still
-failed.
+a call that is working and shows none of those signs for that long is still failed.
 
 ### The controls
 
@@ -2149,8 +2075,7 @@ so the file shows both in one run:
   a stand-in that works for 16 s and prints once at its end,
   as `sops --encrypt` does.
   The arm given 15,000 ms as its window is cut,
-  and the arm taking the shipped bounds returns the marker after outlasting that
-  figure;
+  and the arm taking the shipped bounds returns the marker after outlasting that figure;
 - `waits out a call whose output comes in pieces, where one wall clock of the window cuts it`:
   a stand-in that prints a head and then a piece every 50 ms until the test stops it,
   the test writing that stop once it has measured 20 s pass.
@@ -2165,8 +2090,7 @@ so the file shows both in one run:
   a stand-in that counts a million steps in its shell and prints once at the end,
   so it works with no byte on either stream.
   The arm taking the shipped bounds waits it out,
-  past the 500 ms window it was
-  given,
+  past the 500 ms window it was given,
   and the arm given one wall clock of that 500 ms cuts the call.
 
 `reads the state R as a working tool`,
@@ -2186,8 +2110,7 @@ with a 4,000 ms window the pieces control lost its green arm at load average 329
 and with an 8,000 ms window it lost it again at 289,
 That is why the pieces control measures its own window passing,
 and stops its stand-in once it has.
-It is also why the control of a tool that never stops printing takes
-a ceiling below its window.
+It is also why the control of a tool that never stops printing takes a ceiling below its window.
 And a look itself can be late.
 Armed for 250 ms,
 one ran more than fourteen seconds late at load average 289,
@@ -2205,8 +2128,7 @@ so every control is red there and green after it.
 - The four cases were green before the change in every arm,
   so this round shows the room the old figure lacked,
   not the failure itself.
-  The one figure that proves a working call outlasted the old deadline is
-  the failing round's own.
+  The one figure that proves a working call outlasted the old deadline is the failing round's own.
 - The sign of work that reads a process state is `proc(5)` on Linux.
   On a host without `/proc` the reading answers nothing,
   and the window is then the whole bound,
@@ -2223,26 +2145,19 @@ so every control is red there and green after it.
 ## Limits of this record
 
 - The failing test name from the original report was never kept,
-  so this record cannot say which of the two
-  60 s waits failed then.
+  so this record cannot say which of the two 60 s waits failed then.
   It reproduces that shape at 25 percent instead.
 - At `CPUQuota=15%` with the host's load average near 80,
   one whole run of the driver's file took 470 s and
   lost twelve tests to an absent `summary.json` (read as `driver-failed`),
-  while the same cap at load near 30
-  took 276.7 s and passed everything.
-  The harness logged
-  `logger internal error: file sink (entry 3) verification had not answered within 5000ms`,
-  so that run
-  measured the test harness being starved,
+  while the same cap at load near 30 took 276.7 s and passed everything.
+  The harness logged `logger internal error: file sink (entry 3) verification had not answered within 5000ms`,
+  so that run measured the test harness being starved,
   not the driver.
 - The driver answers the first prompt within `COMMAND_ANSWER_MILLISECONDS` (30 s),
-  a shipped limit whose
-  comment cites four real runs on an unloaded host.
-  A real run on a host at load 100 could exceed it and
-  report `prompt-rejected` for a prompt Pi accepted.
-  That limit is shipped behaviour with no measurement of
-  its own here,
+  a shipped limit whose comment cites four real runs on an unloaded host.
+  A real run on a host at load 100 could exceed it and report `prompt-rejected` for a prompt Pi accepted.
+  That limit is shipped behaviour with no measurement of its own here,
   so it is not changed;
   the tests only stop depending on it.
 

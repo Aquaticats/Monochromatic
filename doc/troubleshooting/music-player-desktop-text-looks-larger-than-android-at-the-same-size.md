@@ -24,10 +24,8 @@ The desktop app drew the same five texts with the numbers 22 px and 16 px (`Them
 On the human's desktop they looked too large:
 "The font sizes look a little bit weird."
 The human asked for each of the five texts to be 2 smaller,
-then said the Slint tokens are unreliable and the sizes
-should match Android,
-then (after the plain 22 and 16 values were in place) said "I don't know why it still feels
-wrong on desktop.
+then said the Slint tokens are unreliable and the sizes should match Android,
+then (after the plain 22 and 16 values were in place) said "I don't know why it still feels wrong on desktop.
 Please still -2 to each of the text I pointed out."
 With 20 px and 14 px the human said "Looks good now."
 Later the human added that the unchanged 22 and 16 would not look right "even to you",
@@ -107,8 +105,7 @@ A sweep run by a subagent in the repository's nested compositor (femtovg rendere
 - Ink mass is 0.94 to 1.005 of Chromium's for femtovg,
   so the app's text is not heavier.
 - The software renderer,
-  used only when `SLINT_BACKEND` contains "software"
-  (`package/music-player/desktop-app/src/main.rs:1121` to `1135`),
+  used only when `SLINT_BACKEND` contains "software" (`package/music-player/desktop-app/src/main.rs:1121` to `1135`),
   measured 1.02 to 1.08 of Chromium's mass.
   The shipped default is femtovg.
 
@@ -135,20 +132,17 @@ femtovg 0.27.0.
 - In femtovg,
   `draw_glyph_run` rasterizes at the physical font size when the canvas has no scale
   (`femtovg-0.27.0/src/lib.rs:2179` to `2212`);
-  the ceiling of the scale factor is used only for stroke tessellation
-  tolerances.
+  the ceiling of the scale factor is used only for stroke tessellation tolerances.
 - Glyphs are cached per 0.1 px of size and per 0.1 px of horizontal position
   (`femtovg-0.27.0/src/text.rs:116` and `:492`);
   quads are placed at whole pixels (`text.rs:549`).
 - Hinting is on:
   swash is built with `.hint(true)` (`femtovg-0.27.0/src/text.rs:759` to `763`),
-  mode
-  `HintingMode::Smooth` (`swash-0.2.10/src/scale/hinting_cache.rs:27`).
+  mode `HintingMode::Smooth` (`swash-0.2.10/src/scale/hinting_cache.rs:27`).
   What hinting does to Inter Variable specifically was not determined;
   the width parity above bounds its effect.
 - Fallback glyphs are drawn at the same size as the primary font's;
-  no `font-size-adjust` or x-height matching exists in
-  parley,
+  no `font-size-adjust` or x-height matching exists in parley,
   fontique or Slint's text path (grep for `size_adjust`,
   `x_height`,
   `optical` found only reported metrics).
@@ -237,11 +231,9 @@ Computed from the measured ink boxes and the panel's 0.2656 mm logical pixel (1 
 Android,
 from the Pixel 9 Pro Fold emulator capture at 390 dpi (2.4375 pixels per dp,
 font scale 1.0,
-a subagent's
-measurement with about 0.4 dp of reading error):
+a subagent's measurement with about 0.4 dp of reading error):
 `titleLarge` 22 sp capital height 16.0 dp,
-`bodyLarge` 16 sp capital
-height 11.5 dp.
+`bodyLarge` 16 sp capital height 11.5 dp.
 One dp is 1/160 inch,
 0.1588 mm,
 so those capitals are 2.54 mm and 1.83 mm on a panel that really is 160 dp per inch.
@@ -250,15 +242,13 @@ The desktop's capitals at the same nominal sizes are 1.7 times those.
 The human's own phone (Pixel 6,
 read-only `adb`):
 physical panel 409.4 by 411.9 pixels per inch,
-density overridden to
-356 from 420,
+density overridden to 356 from 420,
 font scale 1.5.
 One dp there is 356 over 160 pixels,
 2.225 pixels,
 0.1376 mm.
 Android's nonlinear font scaling from Android 14 maps 16 sp at scale 1.5 to 23 dp (expected from the table,
-not
-measured here),
+not measured here),
 so the em is 23 dp,
 3.17 mm;
 22 sp maps to 27 dp,
@@ -278,8 +268,7 @@ and the human's viewing distance on either device was not measured.
 Measured on this machine with Chromium 155 (`CSS.getPlatformFontsForNode` for the platform font and canvas
 `measureText` for a fixed pangram of 27 characters,
 "Hamburgefonstiv Quartz 0123";
-heights from `measureText` are
-integer-rounded and are not used):
+heights from `measureText` are integer-rounded and are not used):
 - Inter Variable 16 px:
   pangram 226.36 px,
   14.15 em.
@@ -303,8 +292,7 @@ integer-rounded and are not used):
   computed `"Inter UI", sans-serif`,
   19.2 px,
   line height 30.72 px,
-  yet the platform font drawn
-  was Liberation Sans (299 glyphs),
+  yet the platform font drawn was Liberation Sans (299 glyphs),
   255.97 px,
   13.33 em;
   a face named `Inter UI` shows as loaded in `document.fonts`,
@@ -323,16 +311,13 @@ Face difference scores 0.94 against the target 0.875 to 0.91:
 it covers a part of the 2 px,
 not all.
 Firefox's generic sans-serif on this machine is Noto Sans (same width as Inter within 1 percent),
-so Firefox's
-Wikipedia is not narrower than the app by this route.
+so Firefox's Wikipedia is not narrower than the app by this route.
 
 ### Android draws Roboto, with Material's tracking
 
 - The Pixel 6 `fonts.xml` maps `sans-serif` to Roboto (`Roboto-Regular.ttf`);
-  Compose Material 3's `TypefaceTokens` use
-  `FontFamily.SansSerif`,
-  and `PlayerTheme.kt:212` calls `MaterialTheme(colorScheme = scheme)` with no custom
-  `Typography`.
+  Compose Material 3's `TypefaceTokens` use `FontFamily.SansSerif`,
+  and `PlayerTheme.kt:212` calls `MaterialTheme(colorScheme = scheme)` with no custom `Typography`.
   Android therefore draws Roboto,
   not Inter.
 - An earlier claim in this doc,
@@ -350,15 +335,12 @@ Wikipedia is not narrower than the app by this route.
   Android text of the same size is therefore wider per line than the desktop's.
 - Metrics read from the font files (`doc/research/text-size-perception-sources.md`,
   default instances,
-  sources and
-  hashes there):
+  sources and hashes there):
   x-height over em is 0.5459 for Inter,
   0.5283 for Roboto 3 and for Liberation Sans,
-  0.5360 for Noto
-  Sans;
+  0.5360 for Noto Sans;
   cap height is 0.7275 for Inter and 0.7109 for Roboto;
-  the mean lowercase advance is 0.5363 em for Inter and
-  0.4992 for Roboto (Inter 7.4 percent wider).
+  the mean lowercase advance is 0.5363 em for Inter and 0.4992 for Roboto (Inter 7.4 percent wider).
   Inter's x-height is 3.3 percent taller than Roboto's.
   Which Roboto build the Android app draws at runtime was not determined.
 - The CSS Fonts Level 5 text for `font-size-adjust` says that for a given font size the apparent size varies with the
@@ -366,11 +348,9 @@ Wikipedia is not narrower than the app by this route.
   and names the lowercase height as a determining factor;
   Legge and Bigelow (Journal of Vision 2011) report
   that faces with larger x-height fractions appear bigger at the same body size,
-  "not proven by rigorous laboratory
-  studies".
+  "not proven by rigorous laboratory studies".
   The `font-size-adjust` formula would draw a 16 px Inter run at 15.48 px to match Roboto's x-height,
-  a 3.2 percent
-  cut against the 12.5 percent the human chose.
+  a 3.2 percent cut against the 12.5 percent the human chose.
 
 ### Why the references draw those faces
 
@@ -393,8 +373,7 @@ From the sources in the research note (pinned commits there):
   So a page that loads Inter as a web font at 20 px or more is drawn with a lower x-height than the app's `opsz` 14
   instance;
   the path for a system-installed variable font was not traced in Chromium source,
-  and the measurement in
-  this doc shows it ignores `opsz` for the local font.
+  and the measurement in this doc shows it ignores `opsz` for the local font.
 
 ### The within-app scale
 
@@ -404,13 +383,11 @@ The desktop app's text sizes are 11,
 16 and 22 px (`rg "font-size" ui/`).
 Before the cut,
 folder names and track titles were 16 px next to 12 px captions and 14 px labels:
-a 1.33 step to
-the caption.
+a 1.33 step to the caption.
 After the cut they are 14 px,
 equal to the app's `label-large` and `body-medium`.
 Android keeps 16 sp titles next to 12 sp captions and 14 sp labels with the same step,
-so the step alone does not
-separate the two apps.
+so the step alone does not separate the two apps.
 This is a hypothesis about density and hierarchy,
 not a measurement.
 
@@ -457,13 +434,11 @@ All measured on this machine.
   Windows 11 Body 14 epx and Caption 12 epx;
   GNOME's default font Adwaita Sans 11 pt,
   14.67 px,
-  with libadwaita list
-  subtitles at 14.67 divided by 1.2,
+  with libadwaita list subtitles at 14.67 divided by 1.2,
   12.22 px;
   KDE's default 10 pt,
   13.33 px,
-  with Kirigami list titles at the default
-  font and subtitles at 8 pt,
+  with Kirigami list titles at the default font and subtitles at 8 pt,
   10.67 px;
   macOS body 13 pt (17.33 px by the 4/3 convention).
   Material 3 list headlines are 16 sp and supporting text 14 sp,
@@ -481,24 +456,19 @@ All measured on this machine.
   unfolded 852 dp wide,
   invented library) were read by the lead agent:
   in the folded one,
-  titles at 16 sp with
-  12 sp captions are proportioned like a normal phone list;
+  titles at 16 sp with 12 sp captions are proportioned like a normal phone list;
   in the unfolded one,
-  the two 22 sp pane titles read as
-  clearly the largest text,
+  the two 22 sp pane titles read as clearly the largest text,
   as in Material's stock proportions.
   That is a language model's reading of an image (see the limits below),
   not a human's perception.
 - The current desktop build (20 px titles,
   14 px names and track titles,
-  12 px captions) in the e2e captures at 599 and
-  600 logical pixels wide (scale 1,
+  12 px captions) in the e2e captures at 599 and 600 logical pixels wide (scale 1,
   the repository's nested compositor,
   the fixture's generated names):
-  the lead agent
-  read the folded layout and the two-pane layout as balanced,
-  with the pane title clearly above the 14 px rows and the
-  12 px caption clearly below them.
+  the lead agent read the folded layout and the two-pane layout as balanced,
+  with the pane title clearly above the 14 px rows and the 12 px caption clearly below them.
   Those captures are at scale 1 on a 600 by 800 canvas,
   not the human's scale 3 panel,
   so they show the proportions
@@ -508,10 +478,8 @@ All measured on this machine.
 
 Correction,
 found after the first version of this section was committed:
-the measurements below were taken with a
-scratch `XDG_CONFIG_HOME`,
-which removes the human's user fontconfig fragment
-`~/.config/fontconfig/conf.d/50-noto-cjk-fallback.conf` (present,
+the measurements below were taken with a scratch `XDG_CONFIG_HOME`,
+which removes the human's user fontconfig fragment `~/.config/fontconfig/conf.d/50-noto-cjk-fallback.conf` (present,
 420 bytes,
 dated 2026-08-11).
 `doc/troubleshooting/slint-hangul-split-jamo-droid-sans-fallback.md` documents that without that fragment fontique's
@@ -523,20 +491,17 @@ The earlier text claimed the desktop app draws Droid under the human's locale an
 CJK font;
 both claims are withdrawn.
 A rerun with the real `XDG_CONFIG_HOME` is assigned to the agents that build the comparison;
-its result is not in this
-section yet.
+its result is not in this section yet.
 
 Measured by a subagent in the repository's nested compositor (`--headless --scale 3`,
 the built release binary,
 an invented library of three silent one-second files named with 直骨令刃海角,
 クリーチャー and a Latin name,
-a transient
-unit capped at 4 GiB and 200 percent CPU,
+a transient unit capped at 4 GiB and 200 percent CPU,
 scratch `XDG_CONFIG_HOME`),
 by `/proc/<pid>/maps`,
 `strace --follow-forks --trace=openat` and an image match (ImageMagick RMSE on thresholded ink,
-lower is closer)
-against Chromium renderings at 14 px,
+lower is closer) against Chromium renderings at 14 px,
 scale 3:
 - With `LANG=en_US.UTF-8`,
   which is what this machine's user manager has (`systemctl --user show-environment`),
@@ -557,24 +522,20 @@ scale 3:
   Droid 0.0269;
   every Noto Sans CJK face 0.0984.
 - With `LANG=ja_JP.UTF-8` the app maps `NotoSansCJK-Regular.ttc` and `-Medium.ttc` and no Droid file,
-  and the Han glyphs
-  match the JP face best (0.0698;
+  and the Han glyphs match the JP face best (0.0698;
   KR 0.0867).
-  With `LANG=zh_CN.UTF-8` it maps the same two files and the Han glyphs
-  match the SC face best,
+  With `LANG=zh_CN.UTF-8` it maps the same two files and the Han glyphs match the SC face best,
   with a weaker margin (0.1048 at weight 450 or 500;
   ambiguous at weight 400).
 - Chromium and Firefox draw untagged Han and kana with Noto Sans CJK SC;
-  Android orders zh-Hans first in its
-  `fonts.xml` and draws Noto Sans CJK from `NotoSansCJK-Regular.ttc`.
+  Android orders zh-Hans first in its `fonts.xml` and draws Noto Sans CJK from `NotoSansCJK-Regular.ttc`.
   Without the fontconfig fragment the app's CJK glyphs come from a different font than every reference;
   with the fragment (the human's session) the expected pick is Noto Sans CJK,
   not yet confirmed by a run.
 - The Latin text is drawn from the Inter Variable embedded in the binary (`import "fonts/InterVariable.ttf"` in
   `ui/app_window.slint`;
   the bytes occur at offset 3253407 of the release binary,
-  and the file's SHA-256 equals the
-  installed `~/.local/share/fonts/InterVariable.ttf`),
+  and the file's SHA-256 equals the installed `~/.local/share/fonts/InterVariable.ttf`),
   not from a system file.
   This is why Chromium's local Inter and the app's embedded Inter agree.
 - The fontconfig CLI is not what the app calls:
@@ -588,12 +549,10 @@ scale 3:
   (`fontique-0.11.1/src/collection/query.rs:121`),
   which is a sort result under the process locale,
   and Droid Sans Fallback appears there ahead of the script fallback;
-  the locale-dependent change of font matches this
-  reading and does not prove it.
+  the locale-dependent change of font matches this reading and does not prove it.
 - Not measured:
   the glyph size of Droid Sans Fallback against Noto Sans CJK at the same em;
-  the human's real session
-  locale beyond the user manager's `LANG` (the app started from the desktop may differ).
+  the human's real session locale beyond the user manager's `LANG` (the app started from the desktop may differ).
   Whether the CJK difference contributes to the feel is not tested:
   the human named Latin text in their screenshot
   ("Music",
@@ -605,8 +564,7 @@ scale 3:
 ### The human's perception test, round 1
 
 A local page (`text-size-test.html`,
-scratch only) drew samples in the human's own browser at their display's real
-size and asked,
+scratch only) drew samples in the human's own browser at their display's real size and asked,
 for each,
 how its text looks next to a Wikipedia-style article paragraph (default sans-serif,
 16 px),
@@ -644,8 +602,7 @@ much larger 2):
   18 px gave 2 and "too large";
   20 px gave 2 and "too large".
 - The control (the default sans-serif at 16 px,
-  the same font size as the reference) gave 2 and "too large" as list
-  rows,
+  the same font size as the reference) gave 2 and "too large" as list rows,
   and 1 when shown as part of the typeface comparison.
 - Pane titles,
   Inter Variable:
@@ -662,21 +619,18 @@ much larger 2):
 The browser was Firefox ESR,
 not Chromium:
 the human said `xdg-open` opens their Firefox ESR,
-which the lead agent
-learned after the tests and after verifying every page only in Chromium.
+which the lead agent learned after the tests and after verifying every page only in Chromium.
 A subagent then read only the font,
 zoom and scaling preferences of the human's Firefox profile
 (`prefs.js`;
 there is no `user.js`) and rendered the pages in a private temporary profile:
 - The human's preferences set `font.name.sans-serif.x-western` to "Inter Variable",
-  `font.name.serif.x-western` to
-  "Inter Variable" and `font.name.monospace.x-western` to "JetBrains Mono".
+  `font.name.serif.x-western` to "Inter Variable" and `font.name.monospace.x-western` to "JetBrains Mono".
   Nothing else changes size:
   `font.minimum-size`,
   `font.size.*`,
   `layout.css.devPixelsPerPx`,
-  `ui.textScale` and
-  `browser.display.use_document_fonts` are unset,
+  `ui.textScale` and `browser.display.use_document_fonts` are unset,
   and the three `file://` per-site zoom rows are 1.0.
 - So in the human's Firefox the generic `sans-serif` is Inter Variable,
   and the test page's reference paragraph
@@ -684,40 +638,33 @@ there is no `user.js`) and rendered the pages in a private temporary profile:
   the same face as the samples.
   Verified by image match in Firefox with those preferences (RMSE 0.0000 against Inter;
   Noto Sans 0.312,
-  Liberation
-  Sans 0.315);
+  Liberation Sans 0.315);
   with Firefox defaults it is Noto Sans,
   and in fresh headless Chromium Liberation Sans.
   The Chromium-based statements in this doc about Liberation Sans on Wikipedia describe Chromium,
   not what the human sees.
   Any page whose stack ends in `sans-serif` and names no installed font,
   such as Wikipedia's body,
-  is Inter in the
-  human's Firefox (inferred from the stack,
+  is Inter in the human's Firefox (inferred from the stack,
   Wikipedia itself was not rendered).
 - Consequence for the perception test:
-  the control (Inter 16 px as list rows against Inter 16 px as a paragraph) was
-  the same face and the same size,
+  the control (Inter 16 px as list rows against Inter 16 px as a paragraph) was the same face and the same size,
   and the human still answered "much larger" and "larger".
   The face and the renderer are therefore not what made the rows look bigger:
   it is the row format.
 - Firefox renders the replica like Chromium:
-  pixel-identical with the human's preferences and with defaults (the
-  replica names its fonts),
+  pixel-identical with the human's preferences and with defaults (the replica names its fonts),
   34 elements,
-  mean difference 0.2 px at scale 1 and 0.3 px at scale 2 (in the nested
-  compositor),
+  mean difference 0.2 px at scale 1 and 0.3 px at scale 2 (in the nested compositor),
   all Latin elements within 1 px;
   only the two kana folder names differ (3.5 to 7 px narrower in Firefox)
   because the replica sets `font-kerning: normal` and Firefox then applies the font's `palt` kerning to kana.
 - Neither browser applies Inter's `opsz` axis to the local font,
-  and `font-variation-settings` has no effect for it in
-  either (only `font-weight` moves the width),
+  and `font-variation-settings` has no effect for it in either (only `font-weight` moves the width),
   so optical sizing is not a Firefox versus Chromium difference here.
 - Not tested:
   Firefox at scale 3 or at fractional scales,
-  a windowed Firefox on the actual monitors with the human's
-  scaling path,
+  a windowed Firefox on the actual monitors with the human's scaling path,
   and Inter loaded as a web font in Firefox.
 An agent is now also measuring Firefox's glyph edges,
   x-height snapping and ink mass against the real app.
@@ -741,14 +688,12 @@ and its limits:
   Speculation:
   short isolated lines with row padding read as larger than the same text in a dense paragraph;
   round 2 (`?round=2` of the page) shows paragraph samples against the paragraph and rows against a rows reference,
-  to
-  separate the format from the size.
+  to separate the format from the size.
 - Typefaces were not told apart:
   Inter,
   Liberation Sans and Noto Sans at 16 px received the same answer as the control,
   although Liberation Sans is 5.7 percent narrower.
-  In this one test the face difference was not perceived as a size
-  difference,
+  In this one test the face difference was not perceived as a size difference,
   a null for the face hypothesis with the limits of n = 1 and a one-step resolution.
 - The preferred sizes (rows 14 to 15 px,
   titles 18 to 20 px) are in CSS px and sit on a monitor whose CSS px is 1.18
@@ -757,34 +702,29 @@ and its limits:
   both chosen on the scale 3 panel).
   The same CSS px sizes were accepted on both.
   Speculation:
-  the judgment follows the CSS px convention more than the
-  physical size;
+  the judgment follows the CSS px convention more than the physical size;
   two monitors,
   an unmeasured viewing distance and a different task do not prove it.
 - The test showed web renderings,
   not the Slint app itself.
-  A second page that shows real screenshots of the app at
-  true size is being prepared.
+  A second page that shows real screenshots of the app at true size is being prepared.
 
 ### Physical size in millimetres
 
 The human's position:
 a pixel has no fixed size,
 only a physical length can be trusted,
-and the metre is defined from
-the speed of light.
+and the metre is defined from the speed of light.
 A CSS px,
 a Slint logical px,
 a dp and a point are all conventions on top of a display's real pixel density,
-so every
-comparison here is also stated in millimetres.
+so every comparison here is also stated in millimetres.
 
 The exact panel sizes come from the first detailed timing descriptor of each monitor's EDID
 (`/sys/class/drm/*/edid`,
 bytes 12 to 14 of the descriptor at offset 54),
 which is exact to 1 mm;
-the basic-block
-sizes used earlier (bytes 21 and 22) are rounded to 1 cm.
+the basic-block sizes used earlier (bytes 21 and 22) are rounded to 1 cm.
 - HDMI-A-2 (scale 3,
   landscape):
   344 by 193 mm,
@@ -792,8 +732,7 @@ sizes used earlier (bytes 21 and 22) are rounded to 1 cm.
   11.163 physical pixels per mm.
   One CSS or logical px is 3 / 11.163 = 0.2688 mm,
   not the 0.2656 mm computed from 34 cm;
-  every millimetre figure
-  earlier in this doc that used 0.2656 is 1.2 percent low.
+  every millimetre figure earlier in this doc that used 0.2656 is 1.2 percent low.
 - DP-2 and HDMI-A-1 (scale 2,
   portrait):
   600 by 340 mm,
@@ -829,8 +768,7 @@ What the human chose earlier on HDMI-A-2 (0.2688 mm per CSS px):
 - Titles at 20 px are a capital height of 3.91 mm (accepted) and at 22 px 4.30 mm (rejected).
 
 So the two monitors disagree in millimetres:
-2.05 mm was accepted on the first and 2.22 mm called too small on the
-second,
+2.05 mm was accepted on the first and 2.22 mm called too small on the second,
 and 2.35 mm was too large on the first while 2.39 to 2.56 mm was right on the second.
 The accepted windows differ by a factor near 1.16,
 and the CSS px sizes of the two monitors differ by 1.163
@@ -842,15 +780,13 @@ Two readings fit this and the data cannot separate them:
   not physical length.
 - Speculation:
   the judgment follows visual angle,
-  and the 600 mm monitors are viewed from about 1.16 times the distance
-  of the 344 mm panel.
+  and the 600 mm monitors are viewed from about 1.16 times the distance of the 344 mm panel.
 Eye distances to the monitors were not measured.
   The millimetre mode of the test page asks for them
 (`text-size-test-mm.html`,
   scratch only):
   it sizes the samples by x-height and capital height in millimetres,
-  draws
-a 100 mm ruler for a check against a physical ruler,
+  draws a 100 mm ruler for a check against a physical ruler,
   and records the angle of each x-height at the stated distance.
 
 ### The replica beside the real app, on the human's display
@@ -858,8 +794,7 @@ a 100 mm ruler for a check against a physical ruler,
 The human's own comparison,
 and the instrument behind it:
 - A static HTML and CSS replica of the app's wide two-pane window (`replica.html`,
-  scratch only) uses the app's own
-  numbers,
+  scratch only) uses the app's own numbers,
   colors,
   icon paths and `font-optical-sizing: none`,
   with the four tuned text sizes as inputs.
@@ -867,18 +802,15 @@ and the instrument behind it:
   in dark and light,
   with the real fontconfig kept (Noto Sans CJK mapped,
   no Droid Sans Fallback):
-  every ink box of 17 elements is within
-  1 px in x,
+  every ink box of 17 elements is within 1 px in x,
   y and width (within 0.5 px at scale 2) and heights differ by at most 1 px.
   The remaining differences:
   folder names after the first in a row sit about 1 px left,
-  the selected mode segment's fill
-  bleeds about 0.4 px outside its outline in the app only,
+  the selected mode segment's fill bleeds about 0.4 px outside its outline in the app only,
   and one deck title is 1 px off in x and y.
 - The human put the replica beside the real app on one monitor and said the two look identical at identical sizes.
   That closes "Slint draws bigger or differently than Chromium" with the human's own eyes,
-  in addition to the
-  width and height measurements.
+  in addition to the width and height measurements.
 - Build A (titles 20,
   names 14,
   track titles 14) looked right to the human.
@@ -893,46 +825,37 @@ and the instrument behind it:
   in the nested compositor at scale 1 (dark and light),
   2,
   1.25 and 1.5:
-  real build B draws all
-  seven track titles at 16 px,
+  real build B draws all seven track titles at 16 px,
   the replica at track 16 matches them with 0 px difference in x,
   y,
   width,
-  height and
-  baseline (including the bold playing row and the mixed Latin and Han row),
-  and the replica at 17 is 6.4 px wider on
-  average and about 1.6 px taller.
+  height and baseline (including the bold playing row and the mixed Latin and Han row),
+  and the replica at 17 is 6.4 px wider on average and about 1.6 px taller.
   The advance of "Lantern Row" in Chromium is 94.58 px at 16 and 100.50 px at 17 against a real ink width of 93,
-  and
-  `tracks.slint:379` is a fixed size with no scale or transform.
+  and `tracks.slint:379` is a fixed size with no scale or transform.
   So the 17 is not a geometric difference:
   the same pixels needed a larger setting to look alike to the human,
-  only for
-  the track titles,
+  only for the track titles,
   while 22,
   22 and 16 matched as numbers.
   Why the human needed 17 is not explained by the widths.
   Asked what they saw,
   the human said the real app's track titles looked bigger than the replica's at 16 px,
-  with
-  identical measured boxes (and the real app's ink mass lower,
+  with identical measured boxes (and the real app's ink mass lower,
   not higher),
   while at 14 px the two looked identical.
 - A subagent then compared glyph rasterization of the real app and the replica in Chromium at scales 1,
   2 and 3
   (captures bit-identical across reruns,
   so every difference below is deterministic;
-  grayscale anti-aliasing on both
-  sides;
+  grayscale anti-aliasing on both sides;
   the bundled and the system `InterVariable.ttf` have the same sha256):
   - The font has no `fpgm`,
     `prep` or `cvt` tables,
     so skrifa 0.44 uses its autohinter in `SmoothMode::Lcd`,
-    which
-    hints vertically only.
+    which hints vertically only.
     Widths and spacing are therefore unchanged:
-    "Lantern Row" is 278 device px wide at scale 3
-    on both sides,
+    "Lantern Row" is 278 device px wide at scale 3 on both sides,
     and same-glyph distances stay within 0.2 px of the font's advances on both sides.
   - The autohinter rescales each run vertically so the x-height lands on a whole pixel,
     rounding up from a fraction of
@@ -943,8 +866,7 @@ and the instrument behind it:
   - At 16 px the real app's x-height and cap height are,
     against the replica:
     scale 1,
-    9.00 and 12.00 against 9.00 and
-    12.00 (equal);
+    9.00 and 12.00 against 9.00 and 12.00 (equal);
     scale 2,
     18.00 and 24.00 against 17.52 and 23.32;
     scale 3,
@@ -954,17 +876,14 @@ and the instrument behind it:
     The replica at 17 px,
     scale 3,
     measures x-height 27.73 and cap 37.00 and 296 device px wide,
-    so the real app at 16
-    sits halfway between the replica's 16 and 17 in height and at 16 in width.
+    so the real app at 16 sits halfway between the replica's 16 and 17 in height and at 16 in width.
   - At 14 px:
     scale 1 equal;
     scale 2 the app is 4.6 percent taller in x-height;
-    scale 3 x-height equal (23.00) and cap
-    0.56 device px shorter.
+    scale 3 x-height equal (23.00) and cap 0.56 device px shorter.
     At fractional scales the app is shorter,
     not taller:
-    x 11 and cap 14 at scale 1.25 against 14.58 for the replica's
-    cap,
+    x 11 and cap 14 at scale 1.25 against 14.58 for the replica's cap,
     and x 13 and cap 17 at scale 1.5,
     which the calibrated rule predicted before measuring.
   - Stems are 3 to 7 percent lighter in the app at 16 (coverage sum 1.61 against 1.70 at scale 3) with equal edge
@@ -972,8 +891,7 @@ and the instrument behind it:
     so the app's edges are not crisper horizontally;
     ink mass of the track titles,
     app over replica,
-    is 0.946 at
-    scale 1,
+    is 0.946 at scale 1,
     0.985 at scale 2 and 1.003 at scale 3 (build A:
     0.937,
     0.997,
@@ -983,29 +901,23 @@ and the instrument behind it:
     identical at 14" depends on the scale of the monitor the comparison ran on.
     At scale 3 (the 15.6 inch panel) it fits:
     plus 3 percent in both heights at 16 px,
-    0 percent or minus 1.8 percent
-    at 14 px.
+    0 percent or minus 1.8 percent at 14 px.
     At scale 2 (the 27 inch panels) it predicts the opposite (14 px is more affected,
     4.6 against 3.0 percent),
-    and at
-    scale 1 there is no difference.
+    and at scale 1 there is no difference.
     The effect is about half the step from 16 to 17,
     leaves width alone,
-    and also acts on the 16 px folder names and
-    the 22 px titles (plus 2 percent in cap height),
+    and also acts on the 16 px folder names and the 22 px titles (plus 2 percent in cap height),
     which the human found matching,
-    so it does not single out the
-    track titles.
+    so it does not single out the track titles.
     The human's comparison ran on the 15.6 inch panel (scale 3),
     which is the case where the effect fits:
-    16 px about 3
-    percent taller,
+    16 px about 3 percent taller,
     14 px not.
     That made the autohinter the candidate for "track titles looked bigger at 16 but identical at 14".
 - The same comparison with Firefox ESR 153.5.1 (the human's browser;
   the replica at scales 1,
-  2 and 3 in the nested
-  compositor with a private profile,
+  2 and 3 in the nested compositor with a private profile,
   captures bit-identical across reruns) nulls that candidate:
   - Firefox applies the same x-height fit as the app:
     x-height and cap height are equal to the app's at every size
@@ -1018,12 +930,10 @@ and the instrument behind it:
     14 px:
     8 and 11,
     16 and 21,
-    23 and
-    30),
+    23 and 30),
     where Chromium at scales 2 and 3 is nominal.
   - Ink mass over the app's is 1.000 at all three scales in both builds (Chromium 0.997 to 1.067),
-    the share of pixels
-    at 90 percent of peak or more is within 0.2 percent (8243 against 8258 at scale 3),
+    the share of pixels at 90 percent of peak or more is within 0.2 percent (8243 against 8258 at scale 3),
     and edge fuzz is equal
     (0.075 and 0.075 at scale 3).
     The earlier "app 5 to 8 percent lighter" is a Chromium property only.
@@ -1031,16 +941,12 @@ and the instrument behind it:
     Firefox 0.15 to 0.38 at scale 3,
     Chromium 0.90 to 1.18.
   - What remains between the app and the Firefox replica:
-    the app's baseline is 1 device pixel (0.33 logical px)
-    higher at scale 3 (at 14 px as well as 16 px),
-    the bold playing row's stems differ in weight in both directions
-    depending on scale (6 to 9 stems),
-    and the app's stem core is slightly thinner at scale 3 (width at 75 percent of
-    peak 0.89 against 1.02 device px).
+    the app's baseline is 1 device pixel (0.33 logical px) higher at scale 3 (at 14 px as well as 16 px),
+    the bold playing row's stems differ in weight in both directions depending on scale (6 to 9 stems),
+    and the app's stem core is slightly thinner at scale 3 (width at 75 percent of peak 0.89 against 1.02 device px).
   - None of these singles out 16 px.
     So the rasterization candidate is null for the human's comparison,
-    the geometry
-    was measured equal,
+    the geometry was measured equal,
     and why the 16 px track titles looked bigger remains unexplained by any instrument here.
     The human's perception is the only instrument left,
     and the text size setting lets them choose the size.
@@ -1055,8 +961,7 @@ and the instrument behind it:
   four rows (pane titles,
   group heading letter,
   folder names,
-  track
-  titles) with defaults 20,
+  track titles) with defaults 20,
   20,
   14 and 14 px,
   limits 10 to 32 px,
@@ -1068,8 +973,7 @@ and the instrument behind it:
   1592 package tests,
   lints,
   the whole end-to-end suite (123 scenarios),
-  and the 0.1.12 release assets
-  against `SHA256SUMS` with one attestation check.
+  and the 0.1.12 release assets against `SHA256SUMS` with one attestation check.
   Not verified by the human yet:
   how the setting feels on the 15.6 inch panel at the sizes they prefer.
 
@@ -1098,8 +1002,7 @@ speculation is not.
   Null for "bigger at 16 px" as the human saw it:
   Firefox,
   the browser they compared with,
-  applies the same fit and
-  matches the app in height,
+  applies the same fit and matches the app in height,
   ink mass and edge sharpness.
   The software renderer,
   which is not the shipped default,
@@ -1108,43 +1011,36 @@ speculation is not.
   `wght`):
   null.
   Both sides draw the default instance;
-  Chromium ignores `opsz` for this
-  system font (positive control moved width,
+  Chromium ignores `opsz` for this system font (positive control moved width,
   `opsz` did not).
 - Display scaling:
   null.
   0.2656 mm per logical pixel against the CSS reference pixel's 0.26 mm.
 - Face difference between the references and the app:
   partial measured.
-  Liberation Sans is 5.7 percent narrower than
-  Inter in the same pangram and 3.3 percent lower in x-height;
+  Liberation Sans is 5.7 percent narrower than Inter in the same pangram and 3.3 percent lower in x-height;
   Noto Sans is not.
-  The width covers about half of the
-  2 px for the pages drawn in Liberation Sans,
+  The width covers about half of the 2 px for the pages drawn in Liberation Sans,
   the x-height about a quarter,
-  and neither applies to the human's
-  Firefox,
+  and neither applies to the human's Firefox,
   which draws generic `sans-serif` as Inter Variable (see "The human's perception test,
   round 1").
   In the human's own test the faces were not told apart at 16 px (see "The human's perception test,
   round 1").
 - Equal physical size across phone and desktop:
   not what the human wants.
-  The em of 16 px is 1.34 times the phone's
-  16 sp em,
+  The em of 16 px is 1.34 times the phone's 16 sp em,
   and 14 px is already larger than the phone's 16 sp em (3.72 against 3.17 mm).
 - Size class by role (a desktop list or label row at 14 px,
   prose at 16 px and above):
   speculation,
-  the best fit
-  to the measurements of the pages and of the KDE font,
+  the best fit to the measurements of the pages and of the KDE font,
   and not tested on the human.
 - Light text on a dark ground looks larger or bolder (irradiation):
   speculation;
   no primary source found.
   The only adjacent result is Westheimer 2007 on black-white border position (about 0.4 minutes of arc),
-  which does not
-  mention text,
+  which does not mention text,
   and the legibility studies (Piepenbrock 2014,
   Dobres 2016 and 2017) report a dark-on-light advantage
   that grows as characters get smaller,
@@ -1161,8 +1057,7 @@ speculation is not.
   and the five texts the human named are Latin.
 
 The only instrument that can measure perceived size is the human;
-a controlled test on them is proposed in
-"Not exercised".
+a controlled test on them is proposed in "Not exercised".
 
 ## Verification
 
@@ -1245,8 +1140,7 @@ Measurements that differ:
 ### Blind panel test, by a language model
 
 Seven dark panels (a three-line paragraph and three list rows) were rendered in Chromium at scale 3:
-Inter Variable at
-13,
+Inter Variable at 13,
 14,
 15,
 16,
@@ -1272,11 +1166,9 @@ and judged by a subagent that had not seen the key or the hypothesis.
   not from perceived comfort.
 - Limit of this test:
   a language model reading an image has no viewing distance,
-  no display density and no
-  reading comfort;
+  no display density and no reading comfort;
   it supports the ordering and the Liberation against Inter equivalence,
-  and nothing about a human's
-  perception.
+  and nothing about a human's perception.
   The lead agent saw the 20 px panel before the judging (it read the key first by mistake);
   the judge did not.
 
@@ -1291,8 +1183,7 @@ and judged by a subagent that had not seen the key or the hypothesis.
   commit `9783adb90d`.
   Tradeoff:
   the desktop sizes now differ from Android's by 2 on purpose,
-  so the two apps no longer share one type
-  scale;
+  so the two apps no longer share one type scale;
   any later change to the scale has to be made at these sites,
   because no `Theme` token carries them.
   The width probe in `folders.slint` and the visible name use the same 14 px,
@@ -1304,8 +1195,7 @@ and judged by a subagent that had not seen the key or the hypothesis.
 
 - Cutting the two tokens by 2 px (`Theme.title-large - 2px`,
   commit `574de143f6`):
-  it gave the sizes the human first
-  asked for,
+  it gave the sizes the human first asked for,
   and the human then said the tokens are unreliable and must not be used.
   Measured,
   the tokens were exact;
@@ -1330,8 +1220,7 @@ and judged by a subagent that had not seen the key or the hypothesis.
 
 - A controlled test on the human:
   the same list at several sizes and faces in the same panel,
-  asking which feels like
-  Wikipedia's 16 px;
+  asking which feels like Wikipedia's 16 px;
   the only instrument that measures perception.
 - Firefox at scale 3 (headless `--screenshot` ignored the `layout.css.devPixelsPerPx` preference and wrote a 1 times
   image;
@@ -1342,8 +1231,7 @@ and judged by a subagent that had not seen the key or the hypothesis.
 - The software and Skia renderers;
   Slint's `transform-scale` text.
 - The Android build's text as drawn on the human's Pixel 6 at font scale 1.5 and density 356,
-  beyond the arithmetic
-  above.
+  beyond the arithmetic above.
 
 ## Upstream filing decision
 

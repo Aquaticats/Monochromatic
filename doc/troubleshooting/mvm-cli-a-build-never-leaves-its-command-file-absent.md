@@ -1,8 +1,7 @@
 # An mvm build removes the file the `mvm` shim runs, before writing it again
 
 Unapproved and non-final.
-Written 2026-11-28 by an agent round working on
-[issue 6668](https://github.com/Aquaticats/Monochromatic/issues/6668);
+Written 2026-11-28 by an agent round working on [issue 6668](https://github.com/Aquaticats/Monochromatic/issues/6668);
 the owner declares completion.
 What was done and checked is under "Fix" and "Verification";
 what is open is under "What this does not change".
@@ -39,21 +38,18 @@ Rolldown reads that as "delete every file of the output directory when writing s
 and it writes the bundle's files only after the render phase.
 The deletion is per directory,
 not per file,
-so every path under `dist/final/node` is absent from the start of the render until the files
-are written again,
+so every path under `dist/final/node` is absent from the start of the render until the files are written again,
 which is most of the build.
 
 `package/config/rolldown/src/index.client.ts` and `src/index.ts` set the same option for the
 client and neutral flavors.
-A build that chooses its output directory through the shared configuration goes through
-`nodeConfig`,
+A build that chooses its output directory through the shared configuration goes through `nodeConfig`,
 and that is where the fix lives.
 
 ## The window, measured
 
 Two builds of `package/mvm/cli` on 2026-11-28,
-each under
-`strace --follow-forks --trace=unlink,unlinkat,rename,renameat,renameat2,openat,write,close,chmod,mkdir`,
+each under `strace --follow-forks --trace=unlink,unlinkat,rename,renameat,renameat2,openat,write,close,chmod,mkdir`,
 taken in the round's worktree and filtered to `package/mvm/cli/dist/final/node`.
 
 Before the fix,
@@ -100,8 +96,7 @@ and `nodeConfig` hands the bundler a staging directory beside the output directo
 
 - `buildStart` removes what an earlier build left staged and creates the staging directory.
   The name is derived from the output directory alone,
-  so a build that died before its write phase leaves one directory that the next build of the
-  same package clears,
+  so a build that died before its write phase leaves one directory that the next build of the same package clears,
   and nothing accumulates.
 - `writeBundle`,
   in the ordered `post` group,
@@ -111,8 +106,7 @@ and `nodeConfig` hands the bundler a staging directory beside the output directo
   It then removes the files this build did not emit,
   and then the staging directory.
 - The ordering group matters:
-  `writeBundle` hooks run as one parallel batch and `shebangExecutablePlugin` chmods a staged
-  file in its own hook,
+  `writeBundle` hooks run as one parallel batch and `shebangExecutablePlugin` chmods a staged file in its own hook,
   so a rename in the plain batch could race it.
   The chmod lands on the staged file and the mode survives the rename.
 
@@ -127,8 +121,7 @@ into the first one's output directory.
 
 The same build after the fix,
 traced the same way,
-deletes nothing under `dist/final/node` (no `unlink` names a path there)
-and renames each staged file into place:
+deletes nothing under `dist/final/node` (no `unlink` names a path there) and renames each staged file into place:
 
 ```text
 772839 08:58:44.683097 chmod(".../package/mvm/cli/dist/final/.node.building/cli.mjs", 0755) = 0

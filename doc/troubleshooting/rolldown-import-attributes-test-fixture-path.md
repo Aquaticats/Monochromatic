@@ -18,8 +18,7 @@ logger internal error: file sink verification failed: ENOENT: no such file or di
 
 ## Root cause
 
-The first-party test at
-`package/rolldown-plugin/import-attributes/src/import-attributes.unit.test.ts:20`
+The first-party test at `package/rolldown-plugin/import-attributes/src/import-attributes.unit.test.ts:20`
 constructs the plural directory name:
 
 ```typescript
@@ -51,8 +50,7 @@ In that source,
 ResolveError::NotFound(_) => Err(BuildDiagnostic::unresolved_entry(id, None)),
 ```
 
-`crates/rolldown_error/src/build_diagnostic/events/unresolved_entry.rs:20`
-formats `Cannot resolve entry module {}.`.
+`crates/rolldown_error/src/build_diagnostic/events/unresolved_entry.rs:20` formats `Cannot resolve entry module {}.`.
 `crates/rolldown_error/src/types/event_kind.rs:160` names the diagnostic:
 
 ```rust
@@ -98,8 +96,7 @@ The successful catalog is:
 - All fifteen existing `transform-helpers.unit.test.ts` cases pass in every control leg.
 - With a private writable logger directory and an untracked `fixtures -> fixture` alias,
   all four unchanged integration cases pass.
-- Adding only `MONOCHROMATIC_VERBOSE=true` produces ten lifecycle debug lines
-  in retained failed-child stderr.
+- Adding only `MONOCHROMATIC_VERBOSE=true` produces ten lifecycle debug lines in retained failed-child stderr.
 
 The failing catalog is:
 

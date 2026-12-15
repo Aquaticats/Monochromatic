@@ -23,8 +23,7 @@ That fix reached the owner's Pixel 6 on 2026-12-03 and the media key still start
 which showed a third condition:
 the player media3 holds must contain at least one item,
 or the platform session reports `NONE` and the play acts on nothing.
-The device log of that run is cited under
-"The player must hold an item before the session reports anything" below,
+The device log of that run is cited under "The player must hold an item before the session reports anything" below,
 and the projection that now meets it is `PlayerController.snapshot`'s one-row answer for a resumed track the
 library does not list yet.
 
@@ -71,8 +70,7 @@ and only then calls `MediaSession.Callback.onPlaybackResumption`
 (`MediaSessionImpl.java:1343`).
 Otherwise it logs
 `Play requested without current MediaItem, but playback resumption prevented by missing available commands`
-(`MediaSessionImpl.java:1332`)
-and calls `player.play()` on a player that has nothing to play.
+(`MediaSessionImpl.java:1332`) and calls `player.play()` on a player that has nothing to play.
 
 This app's player is `BrainPlayer`,
 a `SimpleBasePlayer` whose playlist is a projection of the brain;
@@ -80,12 +78,10 @@ it advertised the transport commands and the two read commands,
 and neither write command,
 so the resumption callback could never be reached.
 Advertising `COMMAND_SET_MEDIA_ITEM` (the single item,
-never the whole playlist)
-is what opens the path,
+never the whole playlist) is what opens the path,
 and `SimpleBasePlayer` then needs `handleSetMediaItems` implemented or it throws
 `Missing implementation to handle COMMAND_SET_MEDIA_ITEM(S)`
-(`androidx/media3/common/SimpleBasePlayer.java:3528` in
-`media3-common-1.11.1-sources.jar`).
+(`androidx/media3/common/SimpleBasePlayer.java:3528` in `media3-common-1.11.1-sources.jar`).
 
 ### On API 31 and later a media key reaches a dead app only through a manifest receiver
 
@@ -103,8 +99,7 @@ while `canResumePlaybackOnStart()` reports false
 (`MediaSessionLegacyStub.java:832`).
 The receiver's own class doc states the requirement from the other side:
 "Apps that add this receiver to the manifest,
-must implement `MediaSession.Callback#onPlaybackResumption`"
-(`MediaButtonReceiver.java:55`).
+must implement `MediaSession.Callback#onPlaybackResumption`" (`MediaButtonReceiver.java:55`).
 
 ### The player must hold an item before the session reports anything
 

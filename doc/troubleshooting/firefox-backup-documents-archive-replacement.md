@@ -4,11 +4,9 @@
 
 The confined rename-readback-delete probe,
 unrelated-filename negative control,
-real backups in
-both channels,
+real backups in both channels,
 and complete 812-profile cache rebuild pass.
-The owner confirmed both application
-results.
+The owner confirmed both application results.
 This is an evidence record,
 not approval of unrelated Firefox behavior.
 
@@ -22,11 +20,9 @@ Try again in a few minutes.
 ```
 
 The configured location was `/home/user/Documents/Restore Firefox`.
-Regular Firefox showed the same
-failure.
+Regular Firefox showed the same failure.
 This was separate from the earlier profile-root incident:
-the restored profiles were in
-use,
+the restored profiles were in use,
 but new backup archives could not replace older ones.
 
 The ESR audit showed the exact failing operations:
@@ -77,32 +73,26 @@ Regular Firefox 161 has the same `IOUtils.move(sourcePath, destPath)` and rotati
 installed-version source.
 Both channels attach to the shared enforcing `firefox` AppArmor profile.
 
-That profile grants read access to configured user document directories through
-`user-read-strict`.
+That profile grants read access to configured user document directories through `user-read-strict`.
 Its write-oriented `user-download-strict` rules cover Desktop and Downloads,
 not this custom folder beneath Documents.
 Creating the archive elsewhere succeeded,
-but the final
-rename destination and old-archive unlink were denied.
+but the final rename destination and old-archive unlink were denied.
 Broader Documents write access is unnecessary.
 
 ## Verification
 
 Installed versions were regular Firefox `161.0-1` and ESR `153.8.0-1`.
-The ESR source commit was
-`7a005ddca7c1e2b14706aca399520a822055164a`;
-the regular Firefox source commit was
-`9c70d5d48c866afc2e581d6b7ff6de98a1371d99`.
-The ESR implementation was also extracted from the
-installed `/opt/firefox-esr/browser/omni.ja`,
+The ESR source commit was `7a005ddca7c1e2b14706aca399520a822055164a`;
+the regular Firefox source commit was `9c70d5d48c866afc2e581d6b7ff6de98a1371d99`.
+The ESR implementation was also extracted from the installed `/opt/firefox-esr/browser/omni.ja`,
 avoiding a default-branch comparison.
 Regular Firefox's matching statements were fetched separately from its release commit.
 
 ### Patterns that fail
 
 Before the rule,
-a confined rename between two new probe files in the configured backup folder
-failed deterministically:
+a confined rename between two new probe files in the configured backup folder failed deterministically:
 
 ```text
 Error: EACCES: permission denied, rename
@@ -131,8 +121,7 @@ probe_cleanup_complete=yes
 ```
 
 The owner then completed **Backup now** in both channels.
-The resulting files were present with new
-timestamps and sizes:
+The resulting files were present with new timestamps and sizes:
 
 ```text
 FirefoxBackup_default-release_e17ee57a_20261126-020653.697.html  18770752 bytes
@@ -140,12 +129,10 @@ FirefoxBackup_default-esr_2c4356f2_20261126-020643.773.html      10749540 bytes
 ```
 
 No backup-related Firefox denial occurred after the loaded rule.
-No existing backup was used as a
-probe or deleted by verification;
+No existing backup was used as a probe or deleted by verification;
 the application rotated its own archives during the real runs.
 
-`verified-selected-firefox-backup-fix-2026-11-26T02-09-04-0500.json` records all 812 expected
-cache artifacts,
+`verified-selected-firefox-backup-fix-2026-11-26T02-09-04-0500.json` records all 812 expected cache artifacts,
 exact live feature bytes,
 Firefox and IVPN cache hits,
 selection,
@@ -174,10 +161,8 @@ sudo apparmor_parser --replace --write-cache /etc/apparmor.d/firefox.apparmor.d
 The rule lets Firefox read,
 create,
 replace,
-and delete `FirefoxBackup_*` entries in the selected
-folder.
-AppArmor cannot distinguish an intended backup rotation from another invocation using the
-same path and prefix.
+and delete `FirefoxBackup_*` entries in the selected folder.
+AppArmor cannot distinguish an intended backup rotation from another invocation using the same path and prefix.
 Unrelated filenames and the rest of Documents retain their previous policy.
 No execute,
 capability,
@@ -222,8 +207,7 @@ The rejected candidate did not alter the running profile and was not counted as 
   delete,
   an outside-prefix denial,
   and two real application backups.
-- Using an older 809-profile cache inventory after the separate IVPN profiles raised the current
-  inventory to 812.
+- Using an older 809-profile cache inventory after the separate IVPN profiles raised the current inventory to 812.
   Initial cache harness attempts using an obsolete or ambiguous inventory stopped
   before candidate selection or reload;
   they were not treated as successful cache evidence.
@@ -238,17 +222,14 @@ Documents,
 and AppArmor under `roddhjav` returned no matching issue or pull request.
 
 1.  **Is it really upstream's fault?**
-    No. Firefox deliberately moves and rotates archives in the
-    configured folder.
+    No. Firefox deliberately moves and rotates archives in the configured folder.
     The locally authored AppArmor policy omitted that write boundary.
 2.  **Can upstream fix it?**
     No Firefox code change is required for the measured denial.
 3.  **Are they supporting this use case?**
-    The source explicitly supports a user-configured backup
-    location and archive rotation.
+    The source explicitly supports a user-configured backup location and archive rotation.
 4.  **Would the repo welcome our contribution?**
-    Not evaluated because there is no upstream defect
-    to report.
+    Not evaluated because there is no upstream defect to report.
     No contribution-policy claim is made.
 5.  **Will they likely fix it?**
     No upstream fix request is recommended for this local omission.
@@ -257,7 +238,5 @@ and AppArmor under `roddhjav` returned no matching issue or pull request.
     and both real application backups without broadening unrelated Documents access.
 
 No upstream issue or additive comment is recommended.
-This record does not claim that a different
-backup directory is authorized;
-changing `browser.backup.location` requires corresponding measured
-policy review.
+This record does not claim that a different backup directory is authorized;
+changing `browser.backup.location` requires corresponding measured policy review.

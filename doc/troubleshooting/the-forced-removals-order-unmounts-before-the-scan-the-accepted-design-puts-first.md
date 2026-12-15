@@ -319,8 +319,7 @@ Paths are relative to `package/git-policy/cli`.
    and weighs every task of every holder namespace with `the_tasks_the_act_weighs`,
    which is the act's own read of records,
    namespaces,
-   holdings and kinds
-   without the never-end set or the requester
+   holdings and kinds without the never-end set or the requester
    (`worktree_clone_forced_removal/the_refusals_before_the_clone_leaves_its_slot.rs`,
    `worktree_clone_forced_removal/the_weighing_the_act_makes.rs`).
    It ends nothing:

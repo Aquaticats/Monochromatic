@@ -91,8 +91,7 @@ The measured invocation reads 234 lines,
 considers nine origin revisions,
 and makes eleven Git calls returning 131374 bytes.
 It derives forty-two single-line replacement records,
-including the naming change from `春の芽工作室` to `Harunome Hanbai`
-at origin `33a9d3d9995a985f0df67f877a61e0238c0769a3`.
+including the naming change from `春の芽工作室` to `Harunome Hanbai` at origin `33a9d3d9995a985f0df67f877a61e0238c0769a3`.
 The algorithm does not name that origin in advance.
 
 ### Cases that produce verified records
@@ -197,8 +196,7 @@ Each command therefore ignores graft overrides;
 no pre/post file check races with a graft modification.
 
 Line-porcelain's output newline is not evidence that a physical file had that newline.
-The original consumer also ignored diff's
-`\\ No newline at end of file` marker.
+The original consumer also ignored diff's `\\ No newline at end of file` marker.
 It consequently qualified a name replacement that simultaneously changed EOF termination.
 The revised parser retains side-specific termination,
 validates marker placement,
@@ -231,8 +229,7 @@ mise run test -- \
 
 The first two test files named in this block were removed before 2026-10-18.
 
-`~/temp/agent/archive-provenance-green-20260910.out`
-records successful execution after rebuilding and type-checking.
+`~/temp/agent/archive-provenance-green-20260910.out` records successful execution after rebuilding and type-checking.
 The new provenance fixtures and existing pinned corpus-read tests pass.
 This is not full package completion or proof of all pending history branches.
 
@@ -259,8 +256,7 @@ It means the recorded current reference form at this occurrence,
 not editor intent,
 officiality,
 source equivalence or a statement that the predecessor was a name.
-The [decision](../decision/translation-repair-qualified-archive-naming-revisions.md)
-defines that boundary explicitly.
+The [decision](../decision/translation-repair-qualified-archive-naming-revisions.md) defines that boundary explicitly.
 
 ## Upstream filing decision
 

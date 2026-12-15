@@ -38,8 +38,7 @@ each measured.
    which defines `starship_precmd` and points `PROMPT_COMMAND` at it.
    Measured before the fix,
    in a noninteractive login shell:
-   `declare -F starship_precmd` printed `starship_precmd` and
-   `PROMPT_COMMAND` read `starship_precmd 2>&10`.
+   `declare -F starship_precmd` printed `starship_precmd` and `PROMPT_COMMAND` read `starship_precmd 2>&10`.
 3. Starship's prompt builder logs an error when the terminal is dumb,
    at [`src/print.rs#L97-L101`][print-rs] (1.27.0,
    `94dfccf`):
@@ -174,8 +173,7 @@ The same three measurements on the real `~/.bashrc` after the change:
 
 - `env -i HOME=/var/home/user TERM=dumb bash -lc 'echo hi'` printed `hi`,
   `declare -F starship_precmd` printed `no-hook`,
-  `PROMPT_COMMAND` read
-  `_mise_hook_prompt_command`,
+  `PROMPT_COMMAND` read `_mise_hook_prompt_command`,
   which is another tool's hook and stays,
   and file descriptor 10,
   which the stopgap opened,
@@ -189,8 +187,7 @@ Tradeoffs:
   None was found:
   a noninteractive shell draws no prompt.
 - A wrapper that calls `starship prompt` itself,
-  such as a harness that
-  renders a prompt for a status line,
+  such as a harness that renders a prompt for a status line,
   still gets both strings.
   The guard removes the shell integration,
   not the binary's behaviour.
@@ -237,9 +234,7 @@ the guard replaced them on 2026-11-10.
 
 Nothing to file.
 The behaviour is documented,
-tested
-at [`src/print.rs#L566-L575`][print-test] as "a dumb terminal gets the standard
-fallback",
+tested at [`src/print.rs#L566-L575`][print-test] as "a dumb terminal gets the standard fallback",
 and no setting promises to silence it;
 the defect was in this machine's shell configuration,
 which ran Starship where no prompt exists.

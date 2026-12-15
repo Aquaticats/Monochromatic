@@ -8,8 +8,7 @@ and the project's TypeScript 7.1.0-beta server.
 
 ## Symptom
 
-An information row of the IDE reads
-`mise said: bwrap: Can't bind mount ... on /tmp: ... No such file or directory`
+An information row of the IDE reads `mise said: bwrap: Can't bind mount ... on /tmp: ... No such file or directory`
 (or `bwrap: Can't find source path .../language/proj-<hash>/mise/tmp: No such file or directory`,
 or `Can't open source ...`),
 and the row map of the window is taller by the height of that row (90 to 154 px).
@@ -222,8 +221,7 @@ and links.
 - `a_process_empties_its_own_scratch_directory_in_place_and_keeps_it`
 
 The tests were written first and fail against the shared name (6 of 6 new tests;
-the commit
-`test(desktop-app-ide): a second process must not empty ...` holds that state).
+the commit `test(desktop-app-ide): a second process must not empty ...` holds that state).
 Guard cases in `bin/inspect-language-guards.ts` (each observed failing with the code removed and passing again):
 `scratch-per-process` (the process-specific name),
 `scratch-lock-held` (the process keeps its lock),
@@ -290,8 +288,7 @@ a process killed with `SIGKILL` left its directory in 10 of 10
 the next launch removed it in 10 of 10,
 and a second live process's directory stayed in 10 of 10.
 At the end of the run,
-each old arm held 1 directory (`tmp`)
-and the new arm held 2 (the directories of the last two processes,
+each old arm held 1 directory (`tmp`) and the new arm held 2 (the directories of the last two processes,
 both ended,
 which only a later launch would remove).
 

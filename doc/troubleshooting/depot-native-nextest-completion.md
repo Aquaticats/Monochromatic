@@ -52,8 +52,7 @@ The retained failing catalog comprises the two macOS runs named in Symptom.
 Windows native source `cb95cf6d78` failed test compilation before enumeration,
 which is a different boundary tracked in issue `#1061`.
 
-Trial commit `32a9250add` provides
-`//package/monorepo-task/core-exec:trial:depot:native:nextest`
+Trial commit `32a9250add` provides `//package/monorepo-task/core-exec:trial:depot:native:nextest`
 on branch `trial/depot-complete-scanner-20261016`.
 It reads the selected historical task through `mise tasks info --json`,
 reads its dispatcher through `mise config get`,
@@ -185,8 +184,7 @@ Harness `32a9250add` records installed components,
 runs `rustup component add clippy --toolchain nightly-2026-10-13`,
 records them again,
 and requires `cargo clippy --version` before package lint.
-Run `38847322477` passed component installation and `cargo clippy --version`
-on both native hosts;
+Run `38847322477` passed component installation and `cargo clippy --version` on both native hosts;
 the prerequisite incident is closed in issue `#1072`.
 Clippy then emitted actual `clippy::implicit_return` source diagnostics:
 seven sites at historical source on each native host,
@@ -260,8 +258,7 @@ The held native-host workflow at `2032975cbad924e63ac98bc69e14a56b20288275`
 placed canonical provenance before the source consumers,
 but its independent build,
 Clippy,
-and nextest predicates used
-`!cancelled() && steps.identity.outcome == 'success'`.
+and nextest predicates used `!cancelled() && steps.identity.outcome == 'success'`.
 Smoke depended on build success.
 No job or step declared `continue-on-error`.
 The [GitHub status-function reference][native-status-functions] states that including a status function
@@ -294,13 +291,11 @@ This control used source `cb95cf6d785c3073c192b95f0632cdae7b910894` on macOS Int
 it gives no actual Windows/source3434 or accepted canonical-cohort execution credit.
 The pilot differs from the held workflow only in its 20-minute job bound.
 
-Repository issue [#1165][native-common-prerequisite]
-is closed after the measured consumer dependency repair.
+Repository issue [#1165][native-common-prerequisite] is closed after the measured consumer dependency repair.
 It differs from exact-byte transport issue `#1119`,
 the logger guard predicate in `#1141`,
 and expression-field scope issue `#1164`.
-The [guard audit](../audit/depot-common-manifest-route-guards-2026-10-17.md)
-retains the complete controls,
+The [guard audit](../audit/depot-common-manifest-route-guards-2026-10-17.md) retains the complete controls,
 actual provider metadata,
 diagnostics,
 and original log ZIP.
@@ -340,8 +335,7 @@ Caused by:
 
 Nextest `0.9.148`,
 source `cd1d6d5467322dbc0d39a80cb671d000ac302798`,
-canonicalizes an explicit `--extract-to` directory in
-`nextest-runner/src/reuse_build/unarchiver.rs:68`
+canonicalizes an explicit `--extract-to` directory in `nextest-runner/src/reuse_build/unarchiver.rs:68`
 before extraction.
 The automatic temporary-directory branch creates its destination;
 the explicit destination branch does not.

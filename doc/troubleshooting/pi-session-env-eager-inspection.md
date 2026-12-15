@@ -1,7 +1,6 @@
 # Pi 0.82.0: openai-codex sessions eagerly dump `PI_*` environment variables before task work
 
-Pi 0.82.0 added a system-prompt guideline telling the agent to inspect the new `PI_*` session
-environment variables.
+Pi 0.82.0 added a system-prompt guideline telling the agent to inspect the new `PI_*` session environment variables.
 Codex-family models act on it eagerly at session start,
 running an `env`-dump command before touching the actual task,
 which then trips the local approval guard because the command reads the process environment.
@@ -49,8 +48,7 @@ The built-in bash tool now injects `PI_SESSION_ID`,
 `PI_SESSION_FILE`,
 `PI_PROVIDER`,
 `PI_MODEL`,
-and `PI_REASONING_LEVEL`
-into every command it runs (`CHANGELOG.md` of `@earendil-works/pi-coding-agent`):
+and `PI_REASONING_LEVEL` into every command it runs (`CHANGELOG.md` of `@earendil-works/pi-coding-agent`):
 
 ```text
 Exposed `PI_SESSION_ID`, `PI_SESSION_FILE`, `PI_PROVIDER`, `PI_MODEL`, and `PI_REASONING_LEVEL`
@@ -70,8 +68,7 @@ promptGuidelines: exposeSessionEnvironment
     : undefined,
 ```
 
-The same line is still present on upstream `main` at
-`packages/coding-agent/src/core/tools/bash.ts:329-331`
+The same line is still present on upstream `main` at `packages/coding-agent/src/core/tools/bash.ts:329-331`
 (checked via `gh api` on 2026-07-27).
 
 Step 3:
@@ -107,8 +104,7 @@ but a guard cannot tell `env | rg '^PI_'` from a credential exfiltration attempt
 
 Version under test:
 `@earendil-works/pi-coding-agent` 0.82.0,
-installed at
-`package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent`
+installed at `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent`
 (and a second pnpm copy under the repo's root `node_modules/.pnpm`).
 Pi 0.82.1 does not change the guideline;
 its changelog has no entry touching the bash tool prompt,
@@ -167,8 +163,7 @@ not credentials.
   it argues with the baked-in guideline instead of removing it,
   and effectiveness against the baked-in guideline is unverified until the next eager session runs.
 - Rewrite the guideline with an extension.
-  Pi's `before_agent_start` event fires after prompt submission and before the agent loop on
-  every turn,
+  Pi's `before_agent_start` event fires after prompt submission and before the agent loop on every turn,
   and lets an extension replace the chained system prompt (`docs/extensions.md:520`,
   the `prompt-customizer.ts` example).
   A single file under `~/.pi/agent/extensions/` removes the trigger text before the model sees it:
@@ -200,8 +195,7 @@ not credentials.
   which fails safe (the original behavior returns,
   nothing breaks).
   Status:
-  drafted from the documented `before_agent_start` contract but not yet installed or exercised
-  in this workspace,
+  drafted from the documented `before_agent_start` contract but not yet installed or exercised in this workspace,
   so unlike the entries above it is unverified.
 
 There is no user-facing setting to disable the injection:
@@ -227,8 +221,7 @@ which scopes out context-window work.
 No exemption applies.
 
 Duplicate search:
-`gh search issues --repo earendil-works/pi "PI_ environment variables"` found
-[earendil-works/pi#7128][issue-7128],
+`gh search issues --repo earendil-works/pi "PI_ environment variables"` found [earendil-works/pi#7128][issue-7128],
 "New default PI_* guideline in system prompt over-encourages unnecessary bash calls",
 filed 2026-07-26 against 0.82.1 by a new contributor and auto-closed by the repo's
 new-contributor bot pending maintainer review.
@@ -270,12 +263,10 @@ The additive material this investigation has beyond the thread
 affected-version data back to 0.82.0,
 the observed command shapes,
 the guard-interaction,
-and the local session-log correlation with openai-codex models)
-is kept below as a comment draft.
+and the local session-log correlation with openai-codex models) is kept below as a comment draft.
 It has not been posted;
 posting waits on explicit user authorization,
-and the issue's auto-closed state means the comment may not be visible to maintainers until
-reopened.
+and the issue's auto-closed state means the comment may not be visible to maintainers until reopened.
 
 ~~~md
 Additional data points on the same behavior, from local installs and session logs:

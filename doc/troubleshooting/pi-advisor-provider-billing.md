@@ -23,8 +23,7 @@ The requested correction is just-in-time provider exclusion within the current A
 Do not preflight credit balances,
 persist the exclusion into another call,
 or silently switch an explicitly requested model.
-The interview decisions are recorded in
-`doc/handover/pi-advisor-413-grilling.md`.
+The interview decisions are recorded in `doc/handover/pi-advisor-413-grilling.md`.
 The user confirmed the design and authorized implementation.
 The resolution and verification evidence are recorded in the Resolution section.
 
@@ -187,8 +186,7 @@ JS
 - An unrelated HTTP 402 returns `payment_error`,
    not credit-exhaustion evidence.
   The response callback list is empty.
-- Bare JSON without the OpenAI-style `error` wrapper returns
-   `402 status code (no body)` in this fixture.
+- Bare JSON without the OpenAI-style `error` wrapper returns `402 status code (no body)` in this fixture.
   This does not establish the raw network envelope of the user's request.
 
 Each fixture made exactly one injected fetch call with retries explicitly disabled.

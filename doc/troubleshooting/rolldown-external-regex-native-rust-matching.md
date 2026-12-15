@@ -2,23 +2,20 @@
 
 Rolldown's core is Rust;
 the npm package is a napi binding over a prebuilt native module.
-For the `external` input option this splits the two accepted forms across
-two execution models:
+For the `external` input option this splits the two accepted forms across two execution models:
 a `RegExp` entry is decomposed at config time and recompiled as a native
 Rust matcher that runs inside the parallel module scan,
 while an `ExternalOptionFunction` predicate stays in JavaScript and is
 called through an napi `ThreadsafeFunction` for every import specifier.
 The regex-necessity audit
 ([issue #680](https://github.com/Aquaticats/Monochromatic/issues/680))
-filed every rolldown `external` regex as replaceable by a predicate
-"at similar or better time complexity",
+filed every rolldown `external` regex as replaceable by a predicate "at similar or better time complexity",
 comparing pattern shapes without tracing where each form executes.
 The affected issues
 (#726,
 #817 through #822,
 #834 through #837,
-#846 through #848)
-were closed as wontfix on the evidence recorded here.
+#846 through #848) were closed as wontfix on the evidence recorded here.
 
 ## Symptom
 
@@ -26,8 +23,7 @@ Nothing fails at runtime.
 The observable trigger is the audit's proposal itself:
 replace `/^node:/u` and `/^electron(\/|$)/u` entries in rolldown configs
 (and the `anchoredExternal` / `escapePackageNameForRegExp` helpers in
-`package/config/rolldown/src/package-externals.ts`)
-with one predicate function per config.
+`package/config/rolldown/src/package-externals.ts`) with one predicate function per config.
 Two properties of that proposal contradict the recorded justifications' framing
 and the audit criterion's assumptions:
 
@@ -53,8 +49,7 @@ Paths are relative to the rolldown repository root.
 
 ### The binding type is all-or-nothing
 
-The napi binding accepts either an array of string-or-RegExp entries or a
-single JS callback,
+The napi binding accepts either an array of string-or-RegExp entries or a single JS callback,
 never a mix
 (`crates/rolldown_binding/src/utils/normalize_binding_options.rs:222-226`):
 
@@ -69,15 +64,13 @@ fn normalize_external_option(
 
 So one config's migration to a predicate moves every external decision in
 that config to JavaScript,
-including the whole `RegExp[]` that
-`packageExternals` builds per consuming package
+including the whole `RegExp[]` that `packageExternals` builds per consuming package
 (one anchored matcher per declared dependency).
 
 ### A RegExp entry is compiled to Rust once, at config time
 
 The JS `RegExp` object is not retained.
-At the napi boundary its `source` and `flags` strings are extracted and
-compiled into a `HybridRegex`
+At the napi boundary its `source` and `flags` strings are extracted and compiled into a `HybridRegex`
 (`crates/rolldown_binding/src/types/binding_string_or_regex.rs:48-58`):
 
 ```rust
@@ -95,8 +88,7 @@ unsafe fn from_napi_value(env: sys::napi_env, napi_val: sys::napi_value) -> napi
 ```
 
 `HybridRegex` tries the Rust `regex` crate first and only falls back to the
-ECMAScript-compatible `regress` engine for features the `regex` crate cannot
-express,
+ECMAScript-compatible `regress` engine for features the `regex` crate cannot express,
 such as backreferences and lookaround
 (`crates/rolldown_utils/src/js_regex.rs:5-6`,
 `crates/rolldown_utils/src/js_regex.rs:88-97`):
@@ -116,11 +108,9 @@ pub fn with_flags(pattern: &str, flags: &str) -> anyhow::Result<Self> {
 ```
 
 The pattern is prefixed with `(?R{flags})`,
-mapping the JS `u` flag onto the `regex` crate's Unicode mode and enabling
-CRLF-aware line semantics
+mapping the JS `u` flag onto the `regex` crate's Unicode mode and enabling CRLF-aware line semantics
 (`crates/rolldown_utils/src/js_regex.rs:130-135`).
-The workspace pins `regex = "1.13.0"` with features
-`std`,
+The workspace pins `regex = "1.13.0"` with features `std`,
 `perf`,
 `unicode-perl`,
 `unicode-case`,
@@ -151,10 +141,8 @@ Two details matter here:
 
 - The string arm is exact equality only,
   so plain strings cannot express the `electron` plus `electron/...` prefix
-  semantics of `/^electron(\/|$)/u` or the `node:` protocol prefix
-  without enumerating every possible specifier.
-- `r.matches` dispatches to `regex::Regex::is_match` for patterns that
-  compiled through the fast path
+  semantics of `/^electron(\/|$)/u` or the `node:` protocol prefix without enumerating every possible specifier.
+- `r.matches` dispatches to `regex::Regex::is_match` for patterns that compiled through the fast path
   (`crates/rolldown_utils/src/js_regex.rs:137-143`).
   The `regex` crate is an automaton engine:
   linear time in the input for every pattern it accepts,
@@ -172,13 +160,11 @@ Module tasks are spawned concurrently
 (`crates/rolldown/src/module_loader/module_loader.rs:354`,
 `module_loader.rs:366`,
 `module_loader.rs:397`),
-so the array form keeps every external decision inside Rust's concurrent
-scan.
+so the array form keeps every external decision inside Rust's concurrent scan.
 
 ### The predicate form is one napi threadsafe-function hop per check
 
-`JsCallback` is documented in rolldown's own source as a type alias for
-napi's `ThreadsafeFunction`
+`JsCallback` is documented in rolldown's own source as a type alias for napi's `ThreadsafeFunction`
 (`crates/rolldown_binding/src/types/js_callback.rs:45`):
 
 ```rust
@@ -208,21 +194,18 @@ Either::B(is_external) => {
 }
 ```
 
-Each invocation marshals the specifier from a Rust tokio task to the JS
-main thread's event loop,
+Each invocation marshals the specifier from a Rust tokio task to the JS main thread's event loop,
 runs the closure there,
 and awaits the answer before that module's resolution can continue.
 Whatever else the JS thread is doing
 (plugin hooks,
-watch-mode rebuild triggers)
-now sits in the critical path of every external decision.
+watch-mode rebuild triggers) now sits in the critical path of every external decision.
 
 ## Verification
 
 Versions under test,
 2026-10-17 on this machine:
-installed `rolldown@1.2.13` with native binding
-`@rolldown/binding-linux-x64-gnu@1.2.13`,
+installed `rolldown@1.2.13` with native binding `@rolldown/binding-linux-x64-gnu@1.2.13`,
 source clone at tag `v1.2.13`
 (commit `f7de35f45bcd4cb8e4b6d8d11e74fbfb20b03127`),
 Node v26.12.0,
@@ -231,8 +214,7 @@ Rust 1.101.0-nightly for the offline crate check.
 ### Harness A: the repository's patterns take the Rust `regex` fast path
 
 A scratch crate replicating `HybridRegex::with_flags`'s fast path
-(the `(?R{flags})` prefix plus `regex::Regex::new`)
-with rolldown's exact `regex` version and feature set,
+(the `(?R{flags})` prefix plus `regex::Regex::new`) with rolldown's exact `regex` version and feature set,
 run offline against the cached `regex-1.13.1`:
 
 ```rust
@@ -268,8 +250,7 @@ and `electron/` match;
 `electronfoo` and `myelectron` do not;
 `node:path` and `node:` match;
 `nodex` does not.
-The flagless variants in
-`package/file-manager/variant-electron/rolldown.preload.config.ts`
+The flagless variants in `package/file-manager/variant-electron/rolldown.preload.config.ts`
 differ only in producing the prefix `(?R)` instead of `(?Ru)`,
 which removes Unicode mode that these ASCII-only patterns do not use.
 
@@ -297,8 +278,7 @@ The committed probe
 builds a synthetic fixture
 (N chained TypeScript modules,
 each with 10 builtin `node:` imports,
-plus an entry importing `electron` and `electron/main`)
-and runs the installed rolldown twice per measurement batch:
+plus an entry importing `electron` and `electron/main`) and runs the installed rolldown twice per measurement batch:
 once with `external: [/^node:/u, /^electron(\/|$)/u]`,
 once with the audit-proposed predicate
 `(id) => id.startsWith('node:') || id === 'electron' || id.startsWith('electron/')`.
@@ -340,8 +320,7 @@ warnings-free fixture):
     so the penalty is signal,
     not noise.
 - The penalty grows with specifier count because the per-check hop is
-  constant-order while the native form's per-check cost is nanoseconds
-  inside the parallel Rust scan.
+  constant-order while the native form's per-check cost is nanoseconds inside the parallel Rust scan.
 
 ## Verified workarounds
 
@@ -359,16 +338,14 @@ stated so the choice stays auditable:
   and the executing engine cannot backtrack.
 - A pattern using ECMAScript-only syntax
   (lookaround,
-  backreferences)
-  silently falls to the `regress` engine:
+  backreferences) silently falls to the `regress` engine:
   still native,
   but a backtracking engine without the linear-time guarantee.
   None of the repository's current external patterns do this.
 - The array form cannot make importer-conditional decisions
   (`parentId`,
   `isResolved`);
-  a config that ever needs those must take the predicate form and its
-  per-check cost deliberately.
+  a config that ever needs those must take the predicate form and its per-check cost deliberately.
 
 ## What does not work
 
@@ -382,24 +359,19 @@ stated so the choice stays auditable:
   and is all-or-nothing per config
   (`Either<Vec<BindingStringOrRegex>, JsCallback<...>>`),
   so it cannot be adopted per array entry or per site.
-  For consumers of `packageExternals` it also moves the per-dependency
-  anchored matchers into the JS callback path.
-  Output equivalence means there is no functional gain to weigh against
-  the cost.
+  For consumers of `packageExternals` it also moves the per-dependency anchored matchers into the JS callback path.
+  Output equivalence means there is no functional gain to weigh against the cost.
 - Plain string entries instead of patterns:
   the string arm is exact equality
   (`is_external.rs:43`),
-  so strings cannot cover `electron/<subpath>` or the open set of `node:`
-  builtins without enumerating every specifier,
+  so strings cannot cover `electron/<subpath>` or the open set of `node:` builtins without enumerating every specifier,
   which breaks on any new subpath import.
 - Reading the audit criterion as satisfied "at similar time complexity":
   asymptotically both forms are linear per specifier,
-  but the criterion compared pattern shapes while the two forms execute on
-  different machines:
+  but the criterion compared pattern shapes while the two forms execute on different machines:
   a native automaton inside Rust's parallel scan versus a
   microsecond-order event-loop round trip serialized on the JS main thread.
-  The measured build-time factor of about 1.4 at 2000 modules is the
-  difference the criterion did not model.
+  The measured build-time factor of about 1.4 at 2000 modules is the difference the criterion did not model.
   `doc/audit/regex-necessity.md` carries the dated correction.
 
 ## Upstream filing decision
@@ -436,9 +408,7 @@ Walk of the six constraints:
 `.out-of-scope/` was checked:
 no rolldown entry exists there,
 and none is needed because no upstream filing is proposed.
-The upstream tracker was not searched for duplicates because there is no
-report to duplicate;
-this doc records intended behaviour plus our measured cost of the
-alternative,
+The upstream tracker was not searched for duplicates because there is no report to duplicate;
+this doc records intended behaviour plus our measured cost of the alternative,
 which belongs in this repository,
 not in rolldown's tracker.

@@ -4,8 +4,7 @@
 
 The whole container gate on `main` at `8519c599d0`
 (run `native-bNr3O6`,
-2026-11-24)
-failed one test of the wrapper's standing-mount sweep,
+2026-11-24) failed one test of the wrapper's standing-mount sweep,
 in the half it runs inside `unshare`:
 
 ```text
@@ -292,8 +291,7 @@ so both calls answer.
 Tradeoffs:
 - Every other rule the profile applies goes too,
   including the capability-narrowed allows (`perf_event_open` without `CAP_PERFMON`,
-  `bpf` without `CAP_BPF`)
-  and the deny rules with argument checks,
+  `bpf` without `CAP_BPF`) and the deny rules with argument checks,
   so the gate would run its suite in a container that is less like the product's environment than the one with the
   derived profile.
 - It also hides the very denial the fallback control needs.
@@ -344,8 +342,7 @@ on:
 (`.out-of-scope/cargo-workspace.md` mentions a Fedora Podman build boundary and is unrelated).
 
 Searches,
-run on 2026-11-24 against `containers/container-libs` at
-`2306ffc968379ac7cc33ceaaf2bd3fd06f210f48`
+run on 2026-11-24 against `containers/container-libs` at `2306ffc968379ac7cc33ceaaf2bd3fd06f210f48`
 and `containers/common` at `a5ccdae846b629b5ceaefa6ffd5c6511409c3487`:
 
 - `gh issue list --repo containers/container-libs --state all --search statmount` and the same for `listmount`:
@@ -354,8 +351,7 @@ and `containers/common` at `a5ccdae846b629b5ceaefa6ffd5c6511409c3487`:
   no result.
 - `gh search issues --repo containers/common statmount`,
 open and closed,
-and `gh search prs` for `statmount` and
-  `listmount`:
+and `gh search prs` for `statmount` and `listmount`:
   no result.
 - Recent commits on `common/pkg/seccomp/default_linux.go`:
   `seccomp: restrict socketpair to AF_UNIX and AF_TIPC` (2026-11-02),

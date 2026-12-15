@@ -1,8 +1,7 @@
 # The emulator's posture and console commands: `adb emu` is a host command, and the state's name is in `dumpsys`
 
 The facts a capture of the half-opened Fold needs,
-each measured on this machine on 2026-12-03 against the private
-AVD copy `Pixel9ProFold_GalleryCaptures` (android-37.2,
+each measured on this machine on 2026-12-03 against the private AVD copy `Pixel9ProFold_GalleryCaptures` (android-37.2,
 `google_apis_playstore_ps16k`,
 x86_64).
 
@@ -16,8 +15,7 @@ adb shell emu posture 2 failed with status 127: /system/bin/sh: emu: inaccessibl
 
 `emu` is a command of the adb **host** program,
 which speaks to the emulator's console port;
-no system image has a
-shell program called `emu`.
+no system image has a shell program called `emu`.
 The working form drops `shell`:
 
 ```bash
@@ -26,8 +24,7 @@ adb -s emulator-38581 emu rotate      # rotates once, answers OK
 ```
 
 Both print `KO` and exit nonzero when the console refuses,
-so a run must check the status rather than assume the
-command landed.
+so a run must check the status rather than assume the command landed.
 
 ## The half-opened posture is confirmed from `dumpsys device_state`, not `print-state`
 
@@ -48,16 +45,13 @@ DEVICE STATE MANAGER (dumpsys device_state)
 `OPENED` and `REAR_DISPLAY_MODE`.
 `print-state` prints the state's identifier,
 which names nothing a reader can check;
-the service's own dump prints
-`name='HALF_OPENED'`.
-A check that looked for `HALF_OPENED` in `print-state` therefore failed on a guest that had taken
-the posture,
+the service's own dump prints `name='HALF_OPENED'`.
+A check that looked for `HALF_OPENED` in `print-state` therefore failed on a guest that had taken the posture,
 which is how this was found.
 
 The console's own answer is also not proof:
 `OK` means the console accepted the command,
-not that the platform
-committed the state,
+not that the platform committed the state,
 so the run reads the dump afterwards.
 
 ## An emulator started with `-ports` registers as `emulator-<console>`, and `adb emu kill` needs that serial
@@ -90,10 +84,8 @@ This adb server's $ADB_VENDOR_KEYS is not set
 The key is per `HOME`,
 and the guest accepts it once,
 into its own userdata,
-when it is the key the emulator process
-itself carries.
+when it is the key the emulator process itself carries.
 A private run must therefore reuse one `HOME` for both the emulator and its `adb` calls
 (`<scratch>/home-fold` for the Fold,
 `<scratch>/home-phone` for the phone) across runs,
-and a probe that invents a new
-`HOME` per attempt never gets past the boot check.
+and a probe that invents a new `HOME` per attempt never gets past the boot check.

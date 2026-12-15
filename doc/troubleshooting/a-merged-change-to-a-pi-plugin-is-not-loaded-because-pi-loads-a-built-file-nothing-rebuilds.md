@@ -210,8 +210,7 @@ installed at `package/agent-harness-shared/advisor/node_modules/@earendil-works/
 The harness is a stand-in plugin in a disposable checkout and a disposable `HOME`,
 so nothing here reads or changes the account's Pi settings and no request reaches a provider:
 
-- a throwaway Git repository at `~/temp/agent/<run>/work/control/checkout` holding
-  `package/pi-plugin/stand-in-plugin`,
+- a throwaway Git repository at `~/temp/agent/<run>/work/control/checkout` holding `package/pi-plugin/stand-in-plugin`,
   whose `pi.extensions` names `./dist/final/node/index.mjs`
   and whose `src/index.ts` writes `stand-in-version: <word>` to the standard error when Pi loads it;
 - a `HOME` whose `~/.pi/agent/settings.json` names that one folder;
@@ -405,8 +404,7 @@ It was not built because it cannot be shown never to leave a bundle older than i
 - the build reads root files that no manifest closure names.
   `.browserslistrc` decides `transform.target` for every bundle
   (`package/config/rolldown/src/browserslist-targets.ts`,
-  and `transform: { target: [...target] }` in
-  `package/config/rolldown/src/index.node.ts`),
+  and `transform: { target: [...target] }` in `package/config/rolldown/src/index.node.ts`),
   and it is neither under `package/` nor a lock file,
   so a move that changes it changes every bundle while the gate rebuilds none.
 - the build reads the installed `node_modules`,
@@ -470,8 +468,7 @@ and they differ.
    Pi does what its manifest contract says:
    it loads the path `pi.extensions` names,
    it needs no build,
-   and it documents TypeScript source as a supported
-   entry (`docs/extensions.md:211`,
+   and it documents TypeScript source as a supported entry (`docs/extensions.md:211`,
    `:298`).
    Whoever writes the manifest decides whether Pi reads a build product.
    Nothing to file.
@@ -490,8 +487,7 @@ walked:
    for the second claim:
    the alias is Pi's,
    the shadowing is visible in Pi's own loader,
-   and the specifier is a
-   real export of the installed package.
+   and the specifier is a real export of the installed package.
    No,
    for the first.
 2. Can upstream fix it?

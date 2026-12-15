@@ -117,8 +117,7 @@ so it never shortens a `sleep`-first command.
 The [environment variable reference](https://code.claude.com/docs/en/env-vars),
 read 2026-11-27,
 does not list it.
-`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md`
-traced the same function in 2.1.316.
+`doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md` traced the same function in 2.1.316.
 
 ### The background time limit after a move
 
@@ -149,10 +148,8 @@ function EJi(e){let n=TJi(e);if(n===null||n.seconds<Dws)return null;return n.res
 
 An earlier version of this record called `EJi` a description;
 the second-pass review traced it to the Bash tool's input validation,
-which refuses the call with a message ending
-"Do not chain shorter sleeps to work around this block"
-(that text is at byte 172157804)
-when the first statement is `sleep N` with N at least `Dws`,
+which refuses the call with a message ending "Do not chain shorter sleeps to work around this block"
+(that text is at byte 172157804) when the first statement is `sleep N` with N at least `Dws`,
 which the review read as 25.
 The review traced that validation to the input as the model sent it,
 before the `PreToolUse` hooks run,
@@ -243,8 +240,7 @@ one session per hook bundle:
 
 ### Timeout zero
 
-`node -e "setTimeout(function(){},8000)" > c3.out` with `timeout: 0`
-stayed in front and finished at 8090 ms:
+`node -e "setTimeout(function(){},8000)" > c3.out` with `timeout: 0` stayed in front and finished at 8090 ms:
 zero does not mean "move at once".
 
 ### The undocumented cap
@@ -266,8 +262,7 @@ The full matrix is in `doc/planning/claude-code-bash-caller-timeout-cap.md`,
 Sending `true && <command>` makes the first word `true`,
 so the command moves at its timeout instead of being stopped (`m8` against `m9`).
 This repository's hook applies it to main-session commands it does not wrap,
-in `withSleepPrefix` in
-`package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts`,
+in `withSleepPrefix` in `package/claude-code-plugin/source/src/handler/bash-output-filter/blocking-timeout.ts`,
 and the hook's own filter wrapper (`set -o pipefail && ...`) has the same effect on the commands it wraps.
 This repository's hook also prefixes a command whose first statement starts with a redirection,
 because `nb` skips a redirection-only statement.

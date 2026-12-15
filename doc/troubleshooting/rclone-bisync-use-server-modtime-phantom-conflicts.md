@@ -56,8 +56,7 @@ but bisync counted two and took the conflict branch.
 
 ### The same remote object reports two different mtimes
 
-`--use-server-modtime` selects the S3 `LastModified` instead of the mtime rclone stores in
-object metadata on upload.
+`--use-server-modtime` selects the S3 `LastModified` instead of the mtime rclone stores in object metadata on upload.
 For a byte-identical object those disagree:
 
 ```bash
@@ -88,8 +87,7 @@ not the `LastModified` (21:01:58) the next run will read.
 The precise claim,
 and no broader:
 **for a file bisync has just uploaded,
-it records the source's mtime in the baseline rather than re-reading the destination's
-`LastModified`.**
+it records the source's mtime in the baseline rather than re-reading the destination's `LastModified`.**
 Objects bisync did not upload,
 such as ones it created by server-side copy,
 record `LastModified` in the baseline and match on the next run;
@@ -98,8 +96,7 @@ So the defect is specific to the upload path,
 which is why it tracks edited files exactly.
 
 Consequence:
-every file bisync uploads is guaranteed to read back as
-`Path1 File changed: time (newer)` on the following run,
+every file bisync uploads is guaranteed to read back as `Path1 File changed: time (newer)` on the following run,
 with no content change.
 
 ### Why that usually costs nothing, and occasionally costs the filename
@@ -110,8 +107,7 @@ Path2 does not,
 so bisync queues a copy from remote to local.
 No bytes move.
 The sizes match and only the times differ,
-so rclone satisfies the queued copy by stamping the local file's mtime with the
-`LastModified` it compared against:
+so rclone satisfies the queued copy by stamping the local file's mtime with the `LastModified` it compared against:
 
 ```text
 INFO  : - Path1    Queue copy to Path2       - /local/.../DIR/file-a.html
@@ -124,8 +120,7 @@ It is also why an unhealed phantom costs almost nothing on its own:
 a run that heals one transfers no data,
 which is what makes the destructive case easy to miss until it lands.
 
-An earlier draft of this document said bisync downloads the file and stamps the downloaded
-copy.
+An earlier draft of this document said bisync downloads the file and stamps the downloaded copy.
 It does not.
 The distinction matters for anyone reasoning about cost or about bandwidth-triggered alerts.
 
@@ -156,8 +151,7 @@ The local deletion is undone and never reaches the remote.
 One run supplies both halves of the comparison at once.
 Eight files had been deleted locally in the same directory:
 four whose remote objects bisync had uploaded,
-and four whose remote objects bisync had created by server-side copy while resolving an
-earlier conflict.
+and four whose remote objects bisync had created by server-side copy while resolving an earlier conflict.
 Only the uploaded four carried a phantom:
 
 ```text
@@ -175,13 +169,11 @@ opposite outcomes.
 The server-side-copied object took the delete;
 the uploaded object was restored to the local disk.
 The two differ in nothing but provenance,
-which makes this a natural experiment on the upload-path claim rather than another
-observation consistent with it.
+which makes this a natural experiment on the upload-path claim rather than another observation consistent with it.
 
 Operational consequence:
 conflict artifacts cannot be cleaned up locally.
-Deleting `<name>.conflict1` or `<name>.conflict2` on one side only leaves whichever copy the
-phantom protects,
+Deleting `<name>.conflict1` or `<name>.conflict2` on one side only leaves whichever copy the phantom protects,
 and the next run puts it back.
 Delete on both sides in the same window,
 then confirm both listings are empty.
@@ -306,8 +298,7 @@ and the sibling document's "took minutes" understates it.
 
 This settles the ranking below rather than merely informing it.
 The timer fires hourly,
-so a 19-minute listing would spend a third of every hour in a run that currently takes
-seconds,
+so a 19-minute listing would spend a third of every hour in a run that currently takes seconds,
 and `TimeoutStartSec=3000` leaves under 31 minutes of margin before a stalled run is reaped.
 Any fix that reintroduces the per-object HEAD pays that on every run,
 forever,
@@ -315,8 +306,7 @@ to correct a comparison that a single flag already resolves correctly.
 
 ## Candidate fixes
 
-Ranked for an operator whose priority is never silently losing the newest version of a file
-they are actively editing.
+Ranked for an operator whose priority is never silently losing the newest version of a file they are actively editing.
 
 Option 1 is now deployed,
 chosen by the operator after the measurement above.
@@ -331,8 +321,7 @@ which completed normally with exit 0.
      keeps the 3.1 s listing.
     Leave `--conflict-loser` at its default,
      which `rclone bisync --help` gives as `num`:
-     the winner then keeps the original filename and only the loser is renamed to
-     `<name>.conflict1`.
+     the winner then keeps the original filename and only the loser is renamed to `<name>.conflict1`.
     That is the property that matters here,
      because the reported harm is the filename disappearing,
      not the bytes going missing.
@@ -345,8 +334,7 @@ which completed normally with exit 0.
      so it is a guard rather than a cure,
      and it leaves a `.conflict1` file behind to be cleaned up.
     Do **not** pair it with `--conflict-loser delete`:
-     that buys tidiness by destroying the copy that would be the fallback if `newer` ever
-     chooses wrong.
+     that buys tidiness by destroying the copy that would be the fallback if `newer` ever chooses wrong.
     Ranked above dropping the flag because it costs nothing per run and the phantom cannot
     make the remote win in a single-writer setup:
      the remote's inflated time is the upload of an edit that is already in the local file,
@@ -385,8 +373,7 @@ which completed normally with exit 0.
      not for being wrong in principle.
 5.  **Leave it and keep restoring from git.**
     Ranked last:
-     it works only because the affected files happen to be in a git repository that lives
-     outside the synced tree,
+     it works only because the affected files happen to be in a git repository that lives outside the synced tree,
      which is a property of one directory and not of the sync.
 
 Rejected outright:
@@ -494,8 +481,7 @@ and the host's rclone v1.76.0 with its own `--config`,
 `--workdir` and `--cache-dir` under `~/temp/agent`,
 so neither the real bucket nor `~/.cache/rclone` was touched.
 Each arm had its own bucket and its own tree of twenty small files,
-and ran the live unit's flags (`--fast-list --use-server-modtime --resilient --recover -v`)
-plus the arm's own:
+and ran the live unit's flags (`--fast-list --use-server-modtime --resilient --recover -v`) plus the arm's own:
 
 - A,
   the live unit:
@@ -540,13 +526,10 @@ Results:
   Scenario 4 kept the local edit under the name and the bucket's under `.conflict1`.
 - B:
   scenario 1 raised no conflict;
-  the settle pass logged only `Path2 File changed:
-  size (larger),
-  hash` and uploaded it.
+  the settle pass logged only `Path2 File changed: size (larger), hash` and uploaded it.
   Scenarios 2 and 3 propagated.
   Scenario 4 lost the name on both sides,
-  because every run printed
-  `WARNING: ignoring --conflict-resolve newer as --compare does not include modtime.`
+  because every run printed `WARNING: ignoring --conflict-resolve newer as --compare does not include modtime.`
   and fell back to renaming both copies.
 - D:
   scenario 1 raised the conflict again:
@@ -638,8 +621,7 @@ each step gated on the one before and restarting the old timer and watcher on an
 5.  The first run of the new unit:
     both passes `Bisync successful` and `No changes found`.
 
-That run logged `WARNING:
-hash unexpectedly blank despite Fs support (,
+That run logged `WARNING: hash unexpectedly blank despite Fs support (,
 dcfacff6e6d0b7e0f7273b57d448b7b7) (you may need to --resync!)` twice per pass,
 for the one object whose ETag is a multipart one,
 so bisync had no MD5 for it on the bucket side.
@@ -687,15 +669,13 @@ so a Mac run that sits in the listing step with no network connection open is wo
 
 ## What this analysis got wrong on the way
 
-`--conflict-resolve newer` was first rejected on the grounds that the phantom would make the
-stale remote copy win.
+`--conflict-resolve newer` was first rejected on the grounds that the phantom would make the stale remote copy win.
 That was wrong,
 and the log disproves it.
 The reasoning had used the `LastModified` of the `.conflict1` object,
 21:01:55,
 but that object was created by the server-side copy **during** the run being diagnosed.
-What Path1 actually presented at diff time was the original object's upload time from the
-previous run,
+What Path1 actually presented at diff time was the original object's upload time from the previous run,
 20:01:57,
 against a local mtime of 20:52:28.
 Local was genuinely newer,
@@ -735,8 +715,7 @@ not approved by the owner.
 Nothing was created on GitHub,
 the rclone forum or anywhere else while researching this:
 only searches and reads ran.
-The issue body under [Draft issue body](#draft-issue-body) is a proposal for the owner to
-approve,
+The issue body under [Draft issue body](#draft-issue-body) is a proposal for the owner to approve,
 rewrite or discard,
 not a record of anything sent.
 
@@ -756,8 +735,7 @@ The queries,
 line numbers and code below are against v1.76.0,
 which `rclone version` on this machine also reports now.
 `WriteResults` (`cmd/bisync/queue.go`) and the listing updates (`cmd/bisync/listing.go`) are
-the same in both releases apart from the sub-second `put` rule PR #10012 removed and
-unrelated refactors,
+the same in both releases apart from the sub-second `put` rule PR #10012 removed and unrelated refactors,
 so the line numbers below describe the behaviour that was recorded.
 
 Every query below was run once on 2026-11-25 against rclone's tracker,
@@ -768,8 +746,7 @@ and every hit named as relevant was opened and read.
 #### How to read the counts
 
 `gh search issues` and `gh search prs` send a multi-word query as one quoted phrase:
-`GH_DEBUG=api` shows `bisync use-server-modtime` going out as
-`q=( "bisync use-server-modtime" )`,
+`GH_DEBUG=api` shows `bisync use-server-modtime` going out as `q=( "bisync use-server-modtime" )`,
 which matches nothing.
 Splitting the terms into separate arguments sends them unquoted and does return results,
 but GitHub then matches loosely:
@@ -777,8 +754,7 @@ but GitHub then matches loosely:
 whose body and comments never mention the flag.
 So counts from `gh search` say which reports exist at all,
 never that a hit is about this behaviour.
-Phrase-precise counts come from
-`gh api --method GET search/issues --raw-field q='repo:rclone/rclone ...'`
+Phrase-precise counts come from `gh api --method GET search/issues --raw-field q='repo:rclone/rclone ...'`
 with the phrase quoted inside the query string.
 
 #### GitHub: issues and pull requests
@@ -883,8 +859,7 @@ to catch reports that never use the flag's name:
 
 - Every issue labelled `bisync` (61:
   11 open,
-  50 closed) and every one
-  with `bisync` in the title (71) was downloaded whole,
+  50 closed) and every one with `bisync` in the title (71) was downloaded whole,
   `number`,
   `title`,
   `state` and `body`:
@@ -896,8 +871,7 @@ to catch reports that never use the flag's name:
   `time (newer)` or `phantom` at all:
   #7555,
   #9416,
-  #9620 and
-  #9939,
+  #9620 and #9939,
   each in an unrelated sense or as a log excerpt.
 
 #### rclone forum
@@ -943,14 +917,12 @@ read only) and a search restricted to `forum.rclone.org`:
 - v1.76.0's changelog has two bisync blocks
   (`docs/content/changelog.md:55` and `:136`);
   neither mentions an upload mtime,
-  and the bug-fix list's
-  "Fix listings ignoring a modtime less than 1s older" is PR #10012,
+  and the bug-fix list's "Fix listings ignoring a modtime less than 1s older" is PR #10012,
   a different rule.
 - `diff -r` over `cmd/bisync` between the v1.76.0 tag and the default branch (`5e2a70f`)
   reports only `lockfile.go` and the test files as different,
   so `listing.go` and `queue.go` are identical and nothing has been fixed after the release.
-- `gh api repos/rclone/rclone/commits?path=cmd/bisync/queue.go&since=2026-11-06`
-  returns nothing,
+- `gh api repos/rclone/rclone/commits?path=cmd/bisync/queue.go&since=2026-11-06` returns nothing,
   and no commit search hit mentions bisync and the flag together
   (`gh search commits --repo rclone/rclone use-server-modtime`).
 
@@ -997,12 +969,10 @@ read only) and a search restricted to `forum.rclone.org`:
   and the delta is older,
   not newer.
 - Forum thread 51468,
-  "Using update and use-server-modtime when syncing causes a few files to be constantly
-  reuploaded":
+  "Using update and use-server-modtime when syncing causes a few files to be constantly reuploaded":
   a plain `sync`,
   and the cause was local mtimes set in 2049.
-- Commit `9f9569ad` (2026-02-26)
-  "docs:
+- Commit `9f9569ad` (2026-02-26) "docs:
   note that --use-server-modtime only works on some backends" and #6977:
   the flag's documentation is scoped to `sync` and `copy`,
   and `docs/content/bisync.md` never mentions it,
@@ -1015,8 +985,7 @@ All paths are relative to the rclone repository at the `v1.76.0` tag (`e982ff3`)
 The write side,
 in the order the values flow:
 
-1.  `fs/operations/operations.go:1788-1794`
-    is where bisync first hears about a file it is about to copy,
+1.  `fs/operations/operations.go:1788-1794` is where bisync first hears about a file it is about to copy,
     before the copy happens,
     with no destination object to describe:
 
@@ -1033,8 +1002,7 @@ in the order the values flow:
     `operations.Copy` does not call it,
     and the `s.logger` calls in `fs/sync/sync.go` report errors or directories only.
     So the result bisync records is a prediction made before the upload.
-2.  `fs/operations/logger.go:203-220`
-    says so in its own words,
+2.  `fs/operations/logger.go:203-220` says so in its own words,
     `Winner predicts which side (src or dst) should end up winning out on the dst.`,
     and lists the cases it cannot predict.
 3.  `cmd/bisync/queue.go:109-146`
@@ -1059,8 +1027,7 @@ in the order the values flow:
     so its own time,
     where it has one (the pre-copy object of a changed file),
     never reaches the listing.
-4.  `cmd/bisync/listing.go:521-531`
-    builds the winner entries from those results,
+4.  `cmd/bisync/listing.go:521-531` builds the winner entries from those results,
     the destination's from the winning result's time,
     which is the source's:
 
@@ -1073,24 +1040,19 @@ in the order the values flow:
     }
     ```
 
-5.  `cmd/bisync/listing.go:568`
-    copies that entry into the destination's listing
+5.  `cmd/bisync/listing.go:568` copies that entry into the destination's listing
     (`list.put(queueFile, new.size, new.time, ...)`),
-    and `cmd/bisync/listing.go:250-293`
-    writes `fi.time` verbatim into the `.lst` file.
+    and `cmd/bisync/listing.go:250-293` writes `fi.time` verbatim into the `.lst` file.
     Nothing between steps 3 and 5 reads the destination object.
 
 The read side:
 
-1.  `cmd/bisync/operations.go:337-346`
-    compares each side against its own prior listing,
+1.  `cmd/bisync/operations.go:337-346` compares each side against its own prior listing,
     `b.findDeltas(fctx, b.fs1, b.listing1, b.march.ls1, "Path1")` and the same for Path2,
     where `b.march.ls1` was built during this run's march.
-2.  `cmd/bisync/march.go:161-170`
-    takes the time from the object as this run listed it,
+2.  `cmd/bisync/march.go:161-170` takes the time from the object as this run listed it,
     `modtime = o.ModTime(b.march.marchCtx).In(TZ)`.
-3.  `backend/s3/s3.go:4293-4296`
-    is what that returns under the flag:
+3.  `backend/s3/s3.go:4293-4296` is what that returns under the flag:
 
     ```go
     func (o *Object) ModTime(ctx context.Context) time.Time {
@@ -1103,8 +1065,7 @@ The read side:
     the moment of the upload,
     second-granularity,
     not the mtime rclone did not store because of the flag.
-4.  `cmd/bisync/deltas.go:204-214`
-    compares the two values and names the difference:
+4.  `cmd/bisync/deltas.go:204-214` compares the two values and names the difference:
 
     ```go
     if b.opt.Compare.Modtime {
@@ -1119,8 +1080,7 @@ The read side:
     and `now.getTime` is the upload time.
     The comparison is not wrong about the two numbers;
     the numbers were never on the same clock.
-5.  `cmd/bisync/compare.go:271-273`
-    is the only other place bisync touches the flag,
+5.  `cmd/bisync/compare.go:271-273` is the only other place bisync touches the flag,
     forcing it on when modtime comparison is off,
     which is why a `--compare` without `modtime` shows no phantom:
     `cmd/bisync/queue.go:194` then sets `ignoreListingModtime`,
@@ -1143,8 +1103,7 @@ and `cmd/bisync/listing.go:596-625` copies that entry to the new name after
 line 568 has refreshed the old name from the march listing.
 The upload path has no equivalent refresh.
 The document's own measurement,
-the four server-side-copied objects that took their delete while four uploaded ones were
-restored,
+the four server-side-copied objects that took their delete while four uploaded ones were restored,
 is the evidence;
 this paragraph only says where the difference sits.
 

@@ -3,8 +3,7 @@
 Status:
 unapproved.
 This records work done by an agent on 2026-11-19 against the incident log
-`crash-stderr-of-pi-1.5.2-at-2026-11-19T03-09Z.log`
-in
+`crash-stderr-of-pi-1.5.2-at-2026-11-19T03-09Z.log` in
 `${HOME}/temp/agent/pi-codemode-abort-crash-troubleshooting-2026-11-18/`,
 and the open-source tree at `earendil-works/pi`.
 No Pi session file,
@@ -22,8 +21,7 @@ The checks that did run are named in "Verification".
 
 A `pi` run (`@earendil-works/pi-coding-agent` 1.5.2,
 Node v26.13.1,
-`NODE_OPTIONS=--permission-audit`)
-exited with status 1 on its ninth turn.
+`NODE_OPTIONS=--permission-audit`) exited with status 1 on its ninth turn.
 Its `codemode` script read several files;
 one did not exist
 (`ENOENT: no such file or directory, access '.../package/wg/cli-quicker/src/command.ts'`),
@@ -190,8 +188,7 @@ unowned object.
 ### Step 3: an abort before the iterator attaches destroys the stream unwatched
 
 `FileHandle.createReadStream` forwards `signal` to the `ReadStream`,
-whose constructor calls
-`addAbortSignal`;
+whose constructor calls `addAbortSignal`;
 aborting then calls `stream.destroy(new AbortError(...))`.
 With `autoClose: false` (`autoDestroy: false`) the stream is not owned by its async iterator:
 the `yield*` iteration in `readLocalFileChunks` is abandoned as soon as the consumer stops,
@@ -268,8 +265,7 @@ because the abort there happens inside `handle.stat()` and the consumer never ru
 Commit `ef9361ab70206e521a46fa7b3d1068442eec4908`
 (2026-11-11,
 pull request #12025,
-merged after v1.5.2 was published on 2026-11-10)
-stops giving the stream the signal,
+merged after v1.5.2 was published on 2026-11-10) stops giving the stream the signal,
 and leaves abort to the reader that already checks it:
 
 ```diff
@@ -313,10 +309,8 @@ and a `gh` spawn without an `'error'` listener (`session-share.ts`).
   the source clone sat at that commit,
   shallow.
 - Bundled files under test:
-  `dist/bundle/chunks/chunk-VEJDBY3O.js`
-  sha256 `effbbd5d6247983dc11c7ae5796eb24bda88f9ebf78c707d3f92ca73cbb8b51e`,
-  `dist/bundle/chunks/execute-L2EEDV3L.js`
-  sha256 `21decb679406682a3d810502dd154f77a0d8bcb3f6757aa603af87366396d8a5`.
+  `dist/bundle/chunks/chunk-VEJDBY3O.js` sha256 `effbbd5d6247983dc11c7ae5796eb24bda88f9ebf78c707d3f92ca73cbb8b51e`,
+  `dist/bundle/chunks/execute-L2EEDV3L.js` sha256 `21decb679406682a3d810502dd154f77a0d8bcb3f6757aa603af87366396d8a5`.
 - Node v26.13.1,
   `NODE_OPTIONS=--permission-audit` inherited by every run below,
   as in the incident.

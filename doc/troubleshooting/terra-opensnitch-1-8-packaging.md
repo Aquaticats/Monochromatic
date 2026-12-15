@@ -54,8 +54,7 @@ pushd ui
 %pyproject_install
 ```
 
-The same spec lists both binaries at
-`terrapkg/packages@462374e:anda/apps/opensnitch/opensnitch.spec:105-106`:
+The same spec lists both binaries at `terrapkg/packages@462374e:anda/apps/opensnitch/opensnitch.spec:105-106`:
 
 ```spec
 %_bindir/opensnitch-ui
@@ -68,8 +67,7 @@ when it tries to combine the local UI RPM with Terra's bundled UI.
 
 ### Terra records build dependencies but omits UI runtime dependencies
 
-OpenSnitch v1.8.0 declares required UI modules in
-`evilsocket/opensnitch@v1.8.0:ui/requirements.txt:1-5`:
+OpenSnitch v1.8.0 declares required UI modules in `evilsocket/opensnitch@v1.8.0:ui/requirements.txt:1-5`:
 
 ```text
 # required
@@ -79,8 +77,7 @@ grpcio-tools>=1.10.1
 python-slugify>=7.0.0
 ```
 
-The launcher imports PyQt6 before argument parsing at
-`evilsocket/opensnitch@v1.8.0:ui/bin/opensnitch-ui:43-44`:
+The launcher imports PyQt6 before argument parsing at `evilsocket/opensnitch@v1.8.0:ui/bin/opensnitch-ui:43-44`:
 
 ```python
 from PyQt6 import QtWidgets, QtCore
@@ -184,15 +181,13 @@ default rules,
 or tasks.
 The staged RPM file list confirms that no `/etc/opensnitchd` path is owned.
 
-OpenSnitch defaults to the missing configuration path at
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:67`:
+OpenSnitch defaults to the missing configuration path at `evilsocket/opensnitch@v1.8.0:daemon/main.go:67`:
 
 ```go
 configFile = "/etc/opensnitchd/default-config.json"
 ```
 
-Startup treats a missing file as fatal at
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:133-141`:
+Startup treats a missing file as fatal at `evilsocket/opensnitch@v1.8.0:daemon/main.go:133-141`:
 
 ```go
 func loadDiskConfiguration() (*config.Config, error) {
@@ -332,13 +327,10 @@ so the table was left unchanged rather than attributing it to the offline transa
 ### Replace Terra's package with the official release pair
 
 OpenSnitch v1.8.0 publishes separate daemon and UI RPMs.
-The daemon SHA-256 is
-`e06e9119daf764e56455b61c319e496274c0274bb53bb94a0ff1ab72967fea7d`;
-the UI SHA-256 is
-`e5527b6b0040f771cd5345d4917269f0fe98b6d06064bae15f4ab937e45b4a08`.
+The daemon SHA-256 is `e06e9119daf764e56455b61c319e496274c0274bb53bb94a0ff1ab72967fea7d`;
+the UI SHA-256 is `e5527b6b0040f771cd5345d4917269f0fe98b6d06064bae15f4ab937e45b4a08`.
 Both match GitHub's release asset digests.
-Both RPM signatures verify against release key fingerprint
-`F34016AC014BAAF8C90AC730141D0D4E9FF44A67`.
+Both RPM signatures verify against release key fingerprint `F34016AC014BAAF8C90AC730141D0D4E9FF44A67`.
 
 The two official RPM file lists do not overlap.
 The daemon RPM includes `/etc/opensnitchd` configuration,

@@ -125,8 +125,7 @@ func (c *Checker) GetAliasedSymbol(symbol *ast.Symbol) *ast.Symbol {
 }
 ```
 
-The synchronous API handler also forwards the resolved symbol directly at
-`internal/api/session.go:2552-2572`:
+The synchronous API handler also forwards the resolved symbol directly at `internal/api/session.go:2552-2572`:
 
 ```go
 // handleGetAliasedSymbol resolves an alias symbol to its target.
@@ -137,8 +136,7 @@ func (s *Session) handleGetAliasedSymbol(ctx context.Context, params *CheckerSym
 
 The panic was therefore consumer misuse,
 not a TypeScript-Go defect.
-`effect-call-resolution.ts` now checks
-`(symbol.flags & SymbolFlags.Alias) !== 0`
+`effect-call-resolution.ts` now checks `(symbol.flags & SymbolFlags.Alias) !== 0`
 before making the synchronous RPC.
 Ordinary symbols stay unchanged.
 
@@ -299,8 +297,7 @@ The same built test then returned `Readonly<SemanticFixtureBox<string>>` while c
 
 ### Active source metadata can disagree with configured ownership
 
-A one-worker workspace sweep repeatedly failed only on
-`package/git-policy/cli/src/bin.ts` with:
+A one-worker workspace sweep repeatedly failed only on `package/git-policy/cli/src/bin.ts` with:
 
 ```text
 node-not-found: Effect summary index omitted owned callable declaration
@@ -308,12 +305,10 @@ node-not-found: Effect summary index omitted owned callable declaration
 ```
 
 `package/git-policy/cli/src/bin.ts` was removed on 2026-10-13 in `642b6d72cb` (refactor(*):
-delete
-the TypeScript Git policy wrapper,
+delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow);
-no file in the working tree
-carries it now.
+no file in the working tree carries it now.
 
 A package-local run indexed the same `runCliGit` function declaration.
 The workspace process had already crossed many project snapshots.
@@ -396,8 +391,7 @@ not infer inclusion merely from filesystem ancestry.
 
 ### Process `exit` cleanup races TypeScript's native child shutdown
 
-The TypeScript sync channel registers its own process-exit listener at
-`dist/api/syncChannel.js:31` to `40`:
+The TypeScript sync channel registers its own process-exit listener at `dist/api/syncChannel.js:31` to `40`:
 
 ```js
 const liveChildren = new Set();
@@ -414,8 +408,7 @@ process.on("exit", () => {
 ```
 
 The default `child.kill()` signal is `SIGTERM`.
-The native server handles that signal by cancelling its context at
-`cmd/tsgo/api.go:51` to `57`:
+The native server handles that signal by cancelling its context at `cmd/tsgo/api.go:51` to `57`:
 
 ```go
 ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -463,8 +456,7 @@ close() {
 Under concurrent process load,
 the native child could handle `SIGTERM` before pipe EOF ended the server cleanly.
 The deterministic adapter now guards the `API.client.channel.child` shape recorded from `typescript@7.0.2`
-(2026-era evidence)
-and replaces that child's `kill` operation with the same operation forced to `SIGKILL`.
+(2026-era evidence) and replaces that child's `kill` operation with the same operation forced to `SIGKILL`.
 TypeScript still owns stream cleanup,
 child tracking,
 and invocation timing.
@@ -472,8 +464,7 @@ The native server cannot handle `SIGKILL`,
 so it cannot print a cancellation error.
 The `beforeExit` hook remains so TypeScript's later `exit` listener finds no live child.
 
-Demand-driven external package analysis creates separate `API` clients in
-`external-implementation-project.ts`.
+Demand-driven external package analysis creates separate `API` clients in `external-implementation-project.ts`.
 The first shutdown correction guarded only the main client in `typescript-sync-adapter.ts`,
 so a final root sweep could still print one cancellation line when an external-project client exited.
 Both construction sites now immediately pass their native child through
@@ -510,8 +501,7 @@ Verified components (the recorded run used the 2026-era `typescript@7.0.2` packa
 
 - repository package `typescript@7.0.2`;
 - npm integrity recorded in `pnpm-lock.yaml`;
-- `microsoft/typescript-go` source revision
-  `168e7015edf98244febc8f4ae450b673b5d195d7`;
+- `microsoft/typescript-go` source revision `168e7015edf98244febc8f4ae450b673b5d195d7`;
 - Oxlint 1.73.0 JavaScript-plugin execution boundary;
 - Linux x64 with Node 26.5.0.
 
@@ -721,8 +711,7 @@ and 6,668 ms.
 - recreating `API` for every linted parameter starts unnecessary native clients and loses snapshot reuse;
 - retaining `openFiles` across changed virtual overlays returned stale type text in the built adapter test;
 - a dot-prefixed disposable source directory selected `/dev/null/inferred` rather than the expected configured project;
-- calling `Checker.getAliasedSymbol` with an ordinary symbol panics the native child with
-  `Should only get alias here`;
+- calling `Checker.getAliasedSymbol` with an ordinary symbol panics the native child with `Should only get alias here`;
 - treating every signature reference as a call is unsound because alias and export value escapes have no call handle.
 
 ## Verified workarounds
@@ -792,18 +781,15 @@ and parser-recovery span cases.
 - **Importing `typescript/lib/typescript.js`:
   ** that TypeScript 6 implementation path is not shipped.
 - **Using `@typescript-eslint/project-service`:
-  ** its current peer range ends before TypeScript 7 and it wraps the old
-  `tsserverlibrary` API.
+  ** its current peer range ends before TypeScript 7 and it wraps the old `tsserverlibrary` API.
 - **Using `ts-morph`:
   ** current `ts-morph@28` bundles TypeScript 6 semantics and would not query the repository's
   installed TypeScript 7 compiler.
 - **Using only declarations to detect mapped readonly state:
-  ** mapped properties can resolve to mutable origin
-  declarations;
+  ** mapped properties can resolve to mutable origin declarations;
    the transient readonly bit carries the projected state.
 - **Using the asynchronous API at `typescript/async` inside an Oxlint visitor:
-  ** Oxlint JavaScript rule callbacks are synchronous and
-  cannot await semantic results before reporting.
+  ** Oxlint JavaScript rule callbacks are synchronous and cannot await semantic results before reporting.
 - **Closing the bridge from a process `exit` listener:
   ** TypeScript's earlier listener sends `SIGTERM` first,
   and the native server prints `context canceled` to stderr.
@@ -829,8 +815,7 @@ not TypeScript:
 the installed API already retains decoded unchanged sources.
 No upstream performance issue should be filed.
 
-GitHub searches across open and closed TypeScript-Go issues and pull requests for
-`"Should only get alias here"`
+GitHub searches across open and closed TypeScript-Go issues and pull requests for `"Should only get alias here"`
 found issue 3256,
 whose captured failures concern unrelated language-server crashes rather than the sync checker API precondition.
 The alias panic investigated here came from this repository calling a documented alias-only operation

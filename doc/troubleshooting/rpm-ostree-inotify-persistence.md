@@ -62,8 +62,7 @@ The override belongs in the writable administrator configuration directory.
 
 The upstream `v2026.4` source at commit `4f4445a8912f70c604fa84a057a8f4e904e35a24`
 copies added configuration files into the new deployment.
-The relevant excerpt is
-[`src/libostree/ostree-sysroot-deploy.c:592`][merge-source]:
+The relevant excerpt is [`src/libostree/ostree-sysroot-deploy.c:592`][merge-source]:
 
 ```c
 // src/libostree/ostree-sysroot-deploy.c
@@ -136,8 +135,7 @@ The retained deployment's configuration was not changed.
 
 ## What does not work
 
-Running `ostree admin config-diff` without elevation returned
-`error: You must be root to perform this command`.
+Running `ostree admin config-diff` without elevation returned `error: You must be root to perform this command`.
 Running the same read-only check through noninteractive `sudo` succeeded.
 The vendor default was `524288`,
 and the KDE-generated file specified `532480` before that vendor file in filename order.

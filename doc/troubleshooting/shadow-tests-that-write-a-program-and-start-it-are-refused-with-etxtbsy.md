@@ -3,8 +3,7 @@
 `package/mpm-shadow/cli` and `package/search-shadow/cli` run most of their tests as threads of one process
 under `cargo test`,
 while their own tasks (`mise run //package/mpm-shadow/cli:test`,
-`mise run //package/search-shadow/cli:test`)
-run `cargo nextest run --release`,
+`mise run //package/search-shadow/cli:test`) run `cargo nextest run --release`,
 which starts one process per test.
 A test that writes a program file and then starts it can meet
 `Text file busy (os error 26, ExecutableFileBusy)` in the threaded shape and never in nextest's.
@@ -90,14 +89,12 @@ and both are recorded because neither does:
   and 12 other threads' forks inside those windows,
   but only one fork in the last 3 ms of its window,
   which is the only part that can reach the start.
-- Delaying every child's `execve` entry by 200 ms with
-  `strace --inject=execve:delay_enter=200000`:
+- Delaying every child's `execve` entry by 200 ms with `strace --inject=execve:delay_enter=200000`:
   The threaded probe above went from 4 refusals in 20 attempts to 0 in the same run shape,
   because the same injection also delays the start that should be refused,
   by which time the holder has finished its own start.
 
-A scan of every process's descriptors at the end of a 100 ms window found only the test process's own
-descriptor,
+A scan of every process's descriptors at the end of a 100 ms window found only the test process's own descriptor,
 for the same reason issue 6517 gives:
 the holder lives from a child's fork to its start.
 
@@ -109,8 +106,7 @@ so no descriptor of the test process ever refers to that program:
 - `package/mpm-shadow/cli/src/toolchain/fixture_programs.rs` writes through a child `tee`
   and copies through a child `cp --reflink=never`,
   and the unit tests reach it through `fakes::write_executable`,
-  `launcher_tests`' fixtures and
-  `repository_link_cause_tests`' check program.
+  `launcher_tests`' fixtures and `repository_link_cause_tests`' check program.
 - `package/mpm-shadow/cli/tests/written_programs/through_a_child_process.rs` is the same two functions
   for the binary tests,
   included by each test binary.

@@ -31,8 +31,7 @@ The source trace uses these exact releases:
 - `rolldown/rolldown` tag `v1.1.5`,
    commit `f09947ab017d6df74299f691853dcfc4f4f0f86e`.
 - `sxzz/rolldown-plugin-dts` tag `v0.27.1`,
-   commit
-  `f2d002e954a9b8cc14610ca6bc80548323043d22`.
+   commit `f2d002e954a9b8cc14610ca6bc80548323043d22`.
 
 First,
 tsdown delegates a non-watch build to Rolldown and receives already-written output.
@@ -86,8 +85,7 @@ if !self.enable_sourcemap {
 }
 ```
 
-The source-map branch has the same boundary rule in
-`crates/rolldown_sourcemap/src/source_joiner.rs:72-81`:
+The source-map branch has the same boundary rule in `crates/rolldown_sourcemap/src/source_joiner.rs:72-81`:
 
 ```rust
 ret_source.push_str(source.content());
@@ -115,8 +113,7 @@ import { print } from 'yuku-codegen'
 import { parse, walk, type ParseResult } from 'yuku-parser'
 ```
 
-Its declaration `renderChunk` returns printer output unchanged at
-`src/fake-js.ts:546-557`:
+Its declaration `renderChunk` returns printer output unchanged at `src/fake-js.ts:546-557`:
 
 ```ts
 const result = print(program, {
@@ -152,8 +149,7 @@ self
 An earlier idea was that tsdown itself removed a final LF after Rolldown wrote the files.
 The call chain disproves that reading:
 tsdown delegates writing to `rolldownBuild`,
-and Rolldown writes each chunk's
-existing bytes unchanged.
+and Rolldown writes each chunk's existing bytes unchanged.
 
 ## Verification
 
@@ -247,8 +243,7 @@ export default [
 
 Run from this repository root.
 The existing package supplies a working TypeScript project for declaration generation;
-the entry itself remains the
-single-line scratch fixture:
+the entry itself remains the single-line scratch fixture:
 
 ```sh
 mkdir --parents /tmp/tsdown-final-newline/src
@@ -408,8 +403,7 @@ The six filing constraints resolve as follows:
 1.  **Is it really upstream's fault?
     ** No.
     tsdown and Rolldown document JavaScript and declaration generation,
-     but no reviewed source promises exactly one
-    final LF.
+     but no reviewed source promises exactly one final LF.
     The observed bytes are consistent with Rolldown preserving generator output.
 2.  **Can upstream fix it?
     ** Yes.
@@ -419,8 +413,7 @@ The six filing constraints resolve as follows:
 3.  **Are they supporting this use case?
     ** Partly.
     The README explicitly supports library bundles and declaration generation,
-     and the hook documentation supports
-    post-processing.
+     and the hook documentation supports post-processing.
     Exact final-LF canonicalization is not documented.
 4.  **Would the repo welcome our contribution?
     ** Yes,
@@ -436,8 +429,7 @@ The six filing constraints resolve as follows:
      with no active rejection.
     `v0.22.4` is the latest release,
      tracker searches found no decision,
-     and recent `src/build.ts` history concerns
-    config dependency tracking rather than byte endings.
+     and recent `src/build.ts` history concerns config dependency tracking rather than byte endings.
     No documented non-goal or maintainer rejection was found.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
     ** No upstream patch.

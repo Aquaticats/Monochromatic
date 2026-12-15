@@ -61,15 +61,13 @@ not a claim that inherited and overridden constraints always conflict.
 The upstream regression catalog,
 `tests/syntax/layout/min_max_conflict.slint`,
 contains failing examples inside and outside layouts.
-The inspected upstream clone at tag `v1.17.0` also contains the diagnostic in
-`internal/compiler/layout.rs:240`.
+The inspected upstream clone at tag `v1.17.0` also contains the diagnostic in `internal/compiler/layout.rs:240`.
 The current reproduction and decisive source trace use installed 1.18.1.
 
 ## Verification
 
 The emitting executable reports `slint-viewer 1.18.1`.
-The IDE lockfile's `i-slint-compiler` checksum is
-`f55d48ebef05e2bf09ba5a1fc67bcb11033b9e12a2a50ed3105c7d25e2b539d0`.
+The IDE lockfile's `i-slint-compiler` checksum is `f55d48ebef05e2bf09ba5a1fc67bcb11033b9e12a2a50ed3105c7d25e2b539d0`.
 
 The package task creates disposable markup and checks expected success/failure,
 including the exact diagnostic for rejected cases:

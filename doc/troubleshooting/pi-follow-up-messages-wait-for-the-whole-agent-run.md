@@ -2,8 +2,7 @@
 
 Status:
 incomplete and unapproved.
-Diagnosed by a Claude Code session on 2026-11-25T18:05:00-05:00
-from Pi's installed source,
+Diagnosed by a Claude Code session on 2026-11-25T18:05:00-05:00 from Pi's installed source,
 bash-poke's own log,
 its spool files,
 and the live session file.
@@ -53,8 +52,7 @@ The first job ran at 2026-11-25T17:03:53-05:00 and exited within a tenth of a se
 (`tweakcc: command not found`,
 before `tweakcc` was installed).
 The second ran at 2026-11-25T17:04:51-05:00 and exited within a second with the usage text.
-Both outputs are in
-`node_modules/.monochromatic/bash-poke/pi-bash-poke/bffd7428-fdf7-41b5-a456-193c836b3222.log`
+Both outputs are in `node_modules/.monochromatic/bash-poke/pi-bash-poke/bffd7428-fdf7-41b5-a456-193c836b3222.log`
 and `node_modules/.monochromatic/bash-poke/pi-bash-poke/72beada1-e68b-4ce0-89a4-d14b1abb5eb3.log`.
 "delivered" in that log only means the message was handed to `pi.sendMessage`.
 
@@ -217,8 +215,7 @@ rg --count 'bashExecution|"bash-poke"' ~/.pi/agent/sessions/--home-user-Monochro
   (`extensions/processes/notification-sender.ts`,
   `attentionToSendOptions`).
   The same session holds 24 `ad-process:notification` entries:
-  18 with attention `turn` (steered)
-  and 6 with attention `context` (sent with `triggerTurn: false`).
+  18 with attention `turn` (steered) and 6 with attention `context` (sent with `triggerTurn: false`).
   Every one sits between a `toolResult` and the next assistant `toolUse`,
   the first at 2026-11-25T17:19:57-05:00.
   This is the positive control:

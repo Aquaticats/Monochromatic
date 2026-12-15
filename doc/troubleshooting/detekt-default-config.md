@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Removing `--disable-default-rulesets` from the detekt CLI invocation still left
-`mise run lint:detekt` green.
+Removing `--disable-default-rulesets` from the detekt CLI invocation still left `mise run lint:detekt` green.
 
 Default rule-set providers and default rule configuration are separate detekt concepts.
 Default providers can load while their rules remain inactive when the run supplies a custom config

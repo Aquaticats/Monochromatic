@@ -5,8 +5,7 @@
 The real `update-desktop-database --verbose ~/.local/share/applications` command exits 0.
 Both cache files were replaced,
 Pale Moon is registered,
-and the complete 812-profile cache rebuild
-passed.
+and the complete 812-profile cache rebuild passed.
 This is an evidence record,
 not approval of unrelated desktop-entry warnings.
 
@@ -23,8 +22,7 @@ The databases in [/home/user/.local/share/applications] could not be updated.
 ```
 
 The directory and existing cache were owned by `user`,
-so ordinary filesystem ownership did not
-explain the failure.
+so ordinary filesystem ownership did not explain the failure.
 The kernel audit showed the enforcing boundary directly:
 
 ```text
@@ -80,11 +78,9 @@ GLib's `get_tmp_file()` replaces the six `X` characters with uppercase letters o
 file at lines 1537-1597,
 matching the audited names and AppArmor's `@{rand6}` pattern.
 
-The stock `update-desktop-database` profile already covers these patterns for system applications
-directories.
+The stock `update-desktop-database` profile already covers these patterns for system applications directories.
 For the user applications directory,
-it covered `mimeinfo.cache` and hidden
-`.mimeinfo.cache.*`,
+it covered `mimeinfo.cache` and hidden `.mimeinfo.cache.*`,
 but omitted:
 
 - `mimeinfo.cache.@{rand6}`
@@ -92,23 +88,19 @@ but omitted:
 - `intent.cache.@{rand6}`
 
 The first local rule allowed the MIME temporary file.
-The command then reached the independent
-intent-cache stage and failed on `intent.cache.PYQGZ3`.
-The source-derived destination and temporary
-rules for intent cache were therefore also required.
+The command then reached the independent intent-cache stage and failed on `intent.cache.PYQGZ3`.
+The source-derived destination and temporary rules for intent cache were therefore also required.
 
 ## Verification
 
 Installed versions were desktop-file-utils `0.29-1.1` and GLib `2.90.1-1.1`.
-Source was fetched from
-the matching `0.29` and `2.90.1` tags,
+Source was fetched from the matching `0.29` and `2.90.1` tags,
 not their default branches.
 
 ### Patterns that fail
 
 Before the local rules,
-two real invocations failed to create different six-character MIME cache
-temporary files.
+two real invocations failed to create different six-character MIME cache temporary files.
 After adding only the MIME temporary rule,
 the next invocation failed on:
 
@@ -118,8 +110,7 @@ Permission denied
 ```
 
 This sequential result is not evidence that the first rule failed.
-It proves the command advanced
-to the second cache write,
+It proves the command advanced to the second cache write,
 whose destination and temporary name were still blocked.
 
 ### Patterns that work
@@ -132,8 +123,7 @@ update-desktop-database --verbose /home/user/.local/share/applications
 ```
 
 It exited 0 and produced fresh `mimeinfo.cache` and `intent.cache` files.
-The MIME cache contains
-`palemoon.desktop` for these registrations:
+The MIME cache contains `palemoon.desktop` for these registrations:
 
 ```text
 application/xhtml+xml
@@ -142,8 +132,7 @@ x-scheme-handler/http
 x-scheme-handler/https
 ```
 
-The remaining `lacks MimeType key` and `lacks Implements key` messages are nonfatal desktop-entry
-warnings.
+The remaining `lacks MimeType key` and `lacks Implements key` messages are nonfatal desktop-entry warnings.
 They are distinct from the former fatal cache-creation error.
 `desktop-file-validate` had already accepted the Pale Moon entry.
 
@@ -153,8 +142,7 @@ exact live feature bytes,
 selection,
 reload,
 and rollback preservation.
-A subsequent parser invocation reported `Cache hit` for the selected `update-desktop-database`
-artifact.
+A subsequent parser invocation reported `Cache hit` for the selected `update-desktop-database` artifact.
 No denial or six-character temporary cache file remained after the final run.
 
 ## Verified workarounds
@@ -177,15 +165,13 @@ sudo apparmor_parser --replace --write-cache /etc/apparmor.d/update-desktop-data
 update-desktop-database --verbose "$HOME/.local/share/applications"
 ```
 
-The rule allows creation and replacement only for the two cache names in the user's `applications`
-directory.
+The rule allows creation and replacement only for the two cache names in the user's `applications` directory.
 It does not grant arbitrary `.local/share` writes,
 desktop-file modification,
 executable transitions,
 capabilities,
 or access to another user's files.
-`mimeinfo.cache` already had its
-destination grant in the stock profile;
+`mimeinfo.cache` already had its destination grant in the stock profile;
 `intent.cache` needed both destination and temporary grants.
 
 The pre-change state,
@@ -199,18 +185,14 @@ what this record uses from it is stated here).
 ## What does not work
 
 - Changing directory ownership or mode:
-  the existing directory and cache were already owned by
-  `user`,
+  the existing directory and cache were already owned by `user`,
   and the AVC named AppArmor as the denial source.
 - Adding only `mimeinfo.cache.@{rand6}`:
-  this repairs the first stage but leaves both intent-cache
-  paths blocked.
+  this repairs the first stage but leaves both intent-cache paths blocked.
 - Granting write access to all of `.local/share/applications`:
-  broader than the two cache outputs
-  required by the measured workload.
+  broader than the two cache outputs required by the measured workload.
 - Treating every verbose warning as a fatal error:
-  missing optional desktop-entry keys remain
-  warnings when the command exits 0 and the caches are replaced.
+  missing optional desktop-entry keys remain warnings when the command exits 0 and the caches are replaced.
 - Validating only `mimeinfo.cache`:
   the complete command must also create `intent.cache` and exit 0.
 
@@ -221,26 +203,21 @@ Issue and pull-request searches for `update-desktop-database`,
 and `intent.cache` under `roddhjav` returned no matching records on 2026-11-26.
 
 1.  **Is it really upstream's fault?**
-    The demonstrated omission is in the packaged `apparmor.d`
-    profile,
+    The demonstrated omission is in the packaged `apparmor.d` profile,
     which models the system-directory pattern but not its user-directory equivalent.
 2.  **Can upstream fix it?**
     Yes,
-    the same three source-derived user rules could be added to the
-    stock profile.
+    the same three source-derived user rules could be added to the stock profile.
     The local file provides the immediate repair without modifying managed source.
 3.  **Are they supporting this use case?**
-    desktop-file-utils explicitly supports updating a chosen
-    user applications directory,
+    desktop-file-utils explicitly supports updating a chosen user applications directory,
     and the stock profile already grants parts of that workflow.
 4.  **Would the repo welcome our contribution?**
-    Not evaluated because no external report was
-    authorized.
+    Not evaluated because no external report was authorized.
     No contribution-policy claim is made.
 5.  **Will they likely fix it?**
     Not predicted without maintainer input.
-    The local evidence is
-    sufficient for a future patch but does not require public filing.
+    The local evidence is sufficient for a future patch but does not require public filing.
 6.  **Have we prototyped a compatible fix?**
     The three-rule local profile passed the real command
     and produced both caches without broadening unrelated access.

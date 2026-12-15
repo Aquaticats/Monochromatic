@@ -2,8 +2,7 @@
 
 `package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`
 (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
-A control that copies the host's Git into its fixture and then starts it
-can meet `Text file busy (os error 26)`,
+A control that copies the host's Git into its fixture and then starts it can meet `Text file busy (os error 26)`,
 because `execve` refuses a file that any process holds open for writing,
 and a `fork` by another thread duplicates the whole descriptor table.
 This is issue 6517,
@@ -334,8 +333,7 @@ reads it from a question whose program cannot be started
 - The ceiling's sentence travels in the same `Err` the diagnostics print,
   and no control waits two minutes to reach it:
   the sentence itself is `ceiling_reached_text`'s,
-  asserted by the controls of
-  `process/child_waited_for_within_a_ceiling_tests.rs`.
+  asserted by the controls of `process/child_waited_for_within_a_ceiling_tests.rs`.
 - `repo_read/git_system_config_tests.rs`'s controls that copy or rewrite a fixture Git
   were moved into children of their own by issue 6541's repair,
   before this round merged;

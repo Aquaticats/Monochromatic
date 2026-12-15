@@ -6,22 +6,18 @@
 
 IntelliJ IDEA 2026.2 EAP Build `IU-262.8117.19` can keep Gradle Kotlin DSL script
 classpath state on a different filesystem spelling from the editor file when this repo is opened through
-`/home/user/Monochromatic` while Gradle and VCS state canonicalize to
-`/var/home/user/Monochromatic`.
+`/home/user/Monochromatic` while Gradle and VCS state canonicalize to `/var/home/user/Monochromatic`.
 In that split state,
-`package/linter/kotlin/build.gradle.kts` can show red imports even though Gradle
-CLI compilation succeeds.
+`package/linter/kotlin/build.gradle.kts` can show red imports even though Gradle CLI compilation succeeds.
 
 ## Symptom
 
 The user-visible symptoms in this repo were:
 
-- `package/linter/kotlin/build.gradle.kts` showed
-  `Unresolved reference 'CommandLineArgumentProvider'` for
+- `package/linter/kotlin/build.gradle.kts` showed `Unresolved reference 'CommandLineArgumentProvider'` for
   `org.gradle.process.CommandLineArgumentProvider`.
 - After the Gradle API import recovered,
-   the same file still showed red
-  `org.jetbrains.kotlin` in `import org.jetbrains.kotlin.gradle.dsl.JvmTarget`.
+   the same file still showed red `org.jetbrains.kotlin` in `import org.jetbrains.kotlin.gradle.dsl.JvmTarget`.
 - The Gradle tool window showed duplicate `kotlin-linter` entries during part of the recovery.
 - Running `idea invalidateCaches --help` did not print help.
   It executed cache invalidation,
@@ -46,8 +42,7 @@ BUILD SUCCESSFUL in 3s
 This is not a custom user-created path alias.
 The host reports itself as Bazzite.
 Bazzite's manual partitioning documentation lists `/var/home` as the home subvolume mount point,
-and this
-Bazzite host presents `/home` as a symlink into `/var/home`:
+and this Bazzite host presents `/home` as a symlink into `/var/home`:
 
 ```shell
 grep --extended-regexp '^(NAME|ID|VARIANT|PRETTY_NAME)=' /etc/os-release
@@ -79,8 +74,7 @@ That means these platform-normal path strings name the same files on this host b
 
 IDEA exposed that split in its own log.
 Before the final fix,
-the editor was opened on the symlink spelling while Gradle and VCS state used the
-canonical spelling:
+the editor was opened on the symlink spelling while Gradle and VCS state used the canonical spelling:
 
 ```text
 InlinePromptListener is installed to editor=EditorImpl[
@@ -109,8 +103,7 @@ The public source trace used `JetBrains/intellij-community@f10b97f07f9add4ab0bfe
 That is a current upstream snapshot,
 not a proven exact source match for installed build `IU-262.8117.19`.
 In that snapshot,
-`platform/vcs-impl/src/com/intellij/vcs/DefaultVcsSymlinkResolver.java:41-45` returns a
-canonical file when one exists:
+`platform/vcs-impl/src/com/intellij/vcs/DefaultVcsSymlinkResolver.java:41-45` returns a canonical file when one exists:
 
 ```java
 // platform/vcs-impl/src/com/intellij/vcs/DefaultVcsSymlinkResolver.java:41-45
@@ -144,8 +137,7 @@ suspend fun openOrImportAsync(file: Path, options: OpenProjectTask = OpenProject
 ```
 
 When the path is a valid project directory,
-`ProjectUtil.kt:224-230` opens that path as an existing `.idea`
-project:
+`ProjectUtil.kt:224-230` opens that path as an existing `.idea` project:
 
 ```kotlin
 // platform/platform-impl/src/com/intellij/ide/impl/ProjectUtil.kt:224,226-230
@@ -175,8 +167,7 @@ public GradleModelFetchPhase getPhase() {
   return GradleModelFetchPhase.SCRIPT_MODEL_PHASE;
 ```
 
-Kotlin script definitions then derive definition classes and classpaths from project state and module order
-entries.
+Kotlin script definitions then derive definition classes and classpaths from project state and module order entries.
 The source path is:
 
 ```text
@@ -250,8 +241,7 @@ Do not open the nested package as its own IDEA project while debugging this root
 That created `package/linter/kotlin/.idea` and duplicate Gradle entries.
 Remove that nested `.idea` directory and link the package Gradle build from the root project instead.
 
-`package/linter/kotlin/.idea` is not in the working tree and no commit in this repository carries
-it.
+`package/linter/kotlin/.idea` is not in the working tree and no commit in this repository carries it.
 
 Do not use `idea invalidateCaches --help` to inspect the command.
 In this environment it executed cache invalidation rather than printing help,
@@ -275,10 +265,8 @@ The configuration backup lived at:
 ```
 
 Copying configuration files alone did not restore plugins,
-because IDEA loads plugins from the active plugin
-path above.
-The successful recovery copied plugin directories from the backup into the active plugin path while IDEA was
-closed.
+because IDEA loads plugins from the active plugin path above.
+The successful recovery copied plugin directories from the backup into the active plugin path while IDEA was closed.
 After recovery,
 this check found 56 plugin directories and confirmed the expected plugins existed:
 
@@ -289,8 +277,7 @@ find /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2 -maxdepth 1 \
   \( -name intellij-rust -o -name pkl-intellij -o -name lsp4ij \) -print
 ```
 
-Do not touch `/var/home/user/.config/JetBrains` or `/var/home/user/.cache/JetBrains` again without explicit
-approval.
+Do not touch `/var/home/user/.config/JetBrains` or `/var/home/user/.cache/JetBrains` again without explicit approval.
 Snapshot first if recovery is approved.
 
 ## Verification checklist
@@ -316,8 +303,7 @@ Also verify the user boundary in IDEA:
 - Open `/var/home/user/Monochromatic`,
    not `/home/user/Monochromatic`.
 - Open `package/linter/kotlin/build.gradle.kts`.
-- Confirm `org.gradle.process.CommandLineArgumentProvider` and
-  `org.jetbrains.kotlin.gradle.dsl.JvmTarget` are not red.
+- Confirm `org.gradle.process.CommandLineArgumentProvider` and `org.jetbrains.kotlin.gradle.dsl.JvmTarget` are not red.
 - Confirm the Gradle tool window shows the linked package build once.
 
 ## Upstream filing decision
@@ -326,8 +312,7 @@ The corrected decision is:
 this is upstream-worthy behavior,
 not merely local path hygiene.
 The user-facing workaround is still to open the project through `/var/home/user/Monochromatic`,
-but Bazzite
-provides `/home -> /var/home`,
+but Bazzite provides `/home -> /var/home`,
 so opening the repo through `/home/user/Monochromatic` is a normal platform path.
 It is surprising for that normal path spelling to make Gradle Kotlin DSL imports red while the Gradle CLI build
 succeeds.
@@ -347,8 +332,7 @@ The local `.out-of-scope/` exemption directory had no IntelliJ,
 JetBrains,
 Kotlin,
 Gradle,
-or Bazzite entry for
-this case.
+or Bazzite entry for this case.
 Files checked included:
 
 ```text
@@ -432,8 +416,7 @@ Closest hits were read through their descriptions and public comments via the Yo
    but a different trigger.
   Its comments discuss `.gradle` ignoring,
    config and system directory resets,
-   and persistent unresolved
-  `build.gradle.kts` symbols.
+   and persistent unresolved `build.gradle.kts` symbols.
 - `IJPL-222918`,
    open,
    duplicated changed files for a Git symlinked project.
@@ -458,29 +441,25 @@ Closest hits were read through their descriptions and public comments via the Yo
 No searched ticket matched this exact combination:
 Bazzite or Fedora Atomic `/home -> /var/home`,
 IDEA opened through `/home`,
-VCS or Gradle state canonicalized to
-`/var/home`,
+VCS or Gradle state canonicalized to `/var/home`,
 and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
 
 ### Constraint check
 
 1.  **Is it really upstream's fault?
-    **
-    Yes.
+    ** Yes.
     Bazzite supplies the `/home -> /var/home` alias,
      and IDEA owns the project-open,
      VFS,
      VCS,
      Gradle sync,
-     and
-    Kotlin script-classpath state that diverged across those path spellings.
+     and Kotlin script-classpath state that diverged across those path spellings.
     Gradle CLI compiled the script successfully,
      so the failure was IDE code insight state,
      not Gradle source.
 
 2.  **Can upstream fix it?
-    **
-    Yes.
+    ** Yes.
     Upstream controls `DefaultVcsSymlinkResolver`,
      `ProjectUtil.openOrImportAsync`,
      Gradle script model import,
@@ -489,8 +468,7 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
     symlinked path.
 
 3.  **Are they supporting this use case?
-    **
-    Yes.
+    ** Yes.
     IntelliJ IDEA supports Linux projects,
      Gradle Kotlin DSL,
      and VCS symlink resolution.
@@ -498,8 +476,7 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
     A platform-normal home-directory symlink should not make valid Gradle imports red.
 
 4.  **Would the repo welcome our contribution?
-    **
-    Yes,
+    ** Yes,
      with JetBrains' process constraints.
     `CONTRIBUTING.md` says bug fixes are preferred,
      most accepted contributions are fixes for reproducible issues,
@@ -513,36 +490,28 @@ and valid Gradle Kotlin DSL imports shown red while CLI Gradle succeeds.
     or the searched tracker results.
 
 5.  **Will they likely fix it?
-    **
-    Soft yes.
+    ** Soft yes.
     No matching duplicate or won't-fix signal was found.
     Related symlink path-identity issues exist,
      including open `IJPL-222918` and resolved `IJPL-80700`,
-     which shows
-    the general class is within JetBrains' tracker scope.
+     which shows the general class is within JetBrains' tracker scope.
 
 6.  **Have we prototyped a minimal fix compatible with their architecture?
-    **
-    No.
+    ** No.
     Prototype attempt recorded:
-     a fresh source clone was created at
-    `/tmp/agent/intellij-symlink-prototype-FlHf0uP1`,
-     with origin
-    `https://github.com/JetBrains/intellij-community.git` and commit
+     a fresh source clone was created at `/tmp/agent/intellij-symlink-prototype-FlHf0uP1`,
+     with origin `https://github.com/JetBrains/intellij-community.git` and commit
     `f10b97f07f9add4ab0bfe55e16dce1aa37581d3c`.
     The trace found the relevant boundary spans project opening,
      VCS symlink resolution,
-     Gradle script model
-    import,
+     Gradle script model import,
      and Kotlin script definition classpath resolution.
     A patch that simply canonicalizes every opened project path would be speculative,
-     because some users may
-    intentionally open symlinked roots and expect that spelling to remain meaningful.
+     because some users may intentionally open symlinked roots and expect that spelling to remain meaningful.
     A safe prototype needs a small integration reproduction that opens a Gradle Kotlin DSL project through the
     symlink spelling,
      lets script models import,
-     and asserts the editor-visible script classpath uses the same
-    root identity as the imported Gradle model.
+     and asserts the editor-visible script classpath uses the same root identity as the imported Gradle model.
     That verification would require running IDEA or an IntelliJ integration test harness against IDE config and
     cache state.
     This session must not touch `/var/home/user/.config/JetBrains` or `/var/home/user/.cache/JetBrains` again

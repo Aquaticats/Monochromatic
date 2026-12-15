@@ -30,8 +30,7 @@ Five tests failed across those four runs,
 both of the controls above among them in every failing run.
 
 There was no slow suite run and no watchdog:
-the runs ended in about 30 s and
-the failure was an assertion,
+the runs ended in about 30 s and the failure was an assertion,
 not a hang.
 
 ## What the controls assumed
@@ -143,8 +142,7 @@ failed in 24.9 s with
 (the 20 s is this control's `SWEEP_WAIT` allowance for a sweep on a thread,
   not the watchdog);
 - an `escalation_waits` that gives a blocked member no wait past the grace,
-failed in 5.3 s with
-`SlowToFinishCleanup: the stop ended without a look seeing Git between its two unlinks,
+failed in 5.3 s with `SlowToFinishCleanup: the stop ended without a look seeing Git between its two unlinks,
 so the ordering this control is about never happened`.
 The second plant also shows why the cut witnesses are needed:
 the killed cleanup left the lock,

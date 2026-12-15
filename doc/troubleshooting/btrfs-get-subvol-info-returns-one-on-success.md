@@ -111,22 +111,18 @@ The other wrappers in that file ask for requests whose kernel side answers zero 
 so this one misread a success.
 Lines read here at `fs/btrfs/ioctl.c` v6.8:
 
-- `BTRFS_IOC_SUBVOL_CREATE` and `BTRFS_IOC_SNAP_CREATE_V2` answer what
-  `__btrfs_ioctl_snap_create` (line 1246) returns,
+- `BTRFS_IOC_SUBVOL_CREATE` and `BTRFS_IOC_SNAP_CREATE_V2` answer what `__btrfs_ioctl_snap_create` (line 1246) returns,
   which is `btrfs_mksubvol`'s answer (line 957),
   returned at line 1010,
   0 or a negative error;
-- `BTRFS_IOC_SNAP_DESTROY` and `BTRFS_IOC_SNAP_DESTROY_V2` answer `err` from
-  `btrfs_ioctl_snap_destroy` (line 2344),
+- `BTRFS_IOC_SNAP_DESTROY` and `BTRFS_IOC_SNAP_DESTROY_V2` answer `err` from `btrfs_ioctl_snap_destroy` (line 2344),
   0 or a negative error;
 - `BTRFS_IOC_INO_LOOKUP` with `objectid` 256 returns before any search
-  (line 2067 jumps to `out` with `ret` 0)
-  and otherwise copies only when the answer is 0 (line 2082).
+  (line 2067 jumps to `out` with `ret` 0) and otherwise copies only when the answer is 0 (line 2082).
 
 `FICLONE` answers 0 on success for the same reason:
 `ioctl_file_clone` in `fs/ioctl.c` v6.8 (line 231) sets the answer to 0 at line 247
-where the copy failed nowhere and either the requested length is 0 (the whole file)
-or the copied length equals it.
+where the copy failed nowhere and either the requested length is 0 (the whole file) or the copied length equals it.
 
 The controls that hold the reading:
 
@@ -141,8 +137,7 @@ subvolume::fs_btrfs_ioctl::tests::btrfs_the_top_level_subvolumes_answer_of_zero_
 btrfs or not:
 1 and 0 are successes,
 `-1` is the failure.
-`answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails`
-drives the whole reading,
+`answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails` drives the whole reading,
 `record_from_answer`,
 with an answer of 1 and an answer of 0 and an answer of -1,
 on any filesystem,
@@ -153,8 +148,7 @@ including a host with no btrfs fixture root and a kernel from v7.2 whose every s
 requires the wrapper to answer with the record the kernel wrote,
 and says in one line when the kernel answered zero,
 which happens on v7.2 and later and when the backref search ends at a leaf boundary.
-`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record`
-reads the fixture root's own record,
+`btrfs_the_top_level_subvolumes_answer_of_zero_is_read_as_a_record` reads the fixture root's own record,
 whose answer is the top-level subvolume's 0
 ("What stays unchecked" says where it has run).
 
@@ -243,8 +237,7 @@ and the reader control did not see it.
 In the shape this document now describes the call site holds no answer,
 so the comparison is written back where the answer arrives:
 on a ZFS host with no btrfs fixture root,
-`answered != 0` in `record_from_answer`
-leaves `a_positive_ioctl_answer_is_not_a_failure` green and fails
+`answered != 0` in `record_from_answer` leaves `a_positive_ioctl_answer_is_not_a_failure` green and fails
 `answers_of_one_and_zero_return_the_subvolume_record_and_a_negative_answer_fails`,
 so the reading is held on a host where no ioctl answers 1 either.
 
@@ -259,8 +252,7 @@ before the guest was remounted with the option.
 ## What stays unchecked
 
 - A kernel from v7.2 or later:
-  the reset at v7.2 line 2051 and the wrapper's `if (!ret && copy_to_user(...))` at line 2119
-  are read from the source,
+  the reset at v7.2 line 2051 and the wrapper's `if (!ret && copy_to_user(...))` at line 2119 are read from the source,
   not run;
   no guest of that kernel exists here.
 - A file system other than btrfs that answers this request number with a positive value:

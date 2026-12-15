@@ -97,8 +97,7 @@ This repository's `cli-git` wrapper reinforces explicit path selection by inject
 delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow);
-no
-file in the working tree carries it now.
+no file in the working tree carries it now.
 
 The earlier reading was wrong:
 an explicit commit pathspec does not mean "commit the staged portion of this path."

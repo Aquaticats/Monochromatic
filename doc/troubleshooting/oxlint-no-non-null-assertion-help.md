@@ -42,8 +42,7 @@ when it does not already declare that dependency.
 
 ### Oxlint deliberately emits generic optional-chaining guidance
 
-Oxlint release tag `oxlint_v1.78.0` resolves to commit
-`c42d6397eab5b2d5bb2bd6746c57bc2a9cad21bd`.
+Oxlint release tag `oxlint_v1.78.0` resolves to commit `c42d6397eab5b2d5bb2bd6746c57bc2a9cad21bd`.
 Its built-in rule constructs a base diagnostic,
 then adds the optional-chaining help only when the assertion's parent is a member expression.
 `crates/oxc_linter/src/rules/typescript/no_non_null_assertion.rs:47-57` says:
@@ -73,8 +72,7 @@ ctx.diagnostic(no_non_null_assertion_diagnostic(expr.span, is_member_expression)
 ```
 
 This is not a rule swap in Monochromatic.
-`package/config/oxlint/src/rule/restriction.ts:215` still enables the built-in
-`typescript/no-non-null-assertion` rule.
+`package/config/oxlint/src/rule/restriction.ts:215` still enables the built-in `typescript/no-non-null-assertion` rule.
 
 ### The April wording change made existing optional-chaining advice more accurate
 
@@ -137,8 +135,7 @@ or output-augmentation architecture.
 
 The reproduced installation reports `Version: 1.78.0`.
 `pnpm-lock.yaml:6515-6516` resolves `oxlint@1.78.0`,
-and the corresponding upstream tag points at
-`c42d6397eab5b2d5bb2bd6746c57bc2a9cad21bd`.
+and the corresponding upstream tag points at `c42d6397eab5b2d5bb2bd6746c57bc2a9cad21bd`.
 The upstream source clone used for the trace had:
 
 ```text
@@ -148,8 +145,7 @@ HEAD:   c42d6397eab5b2d5bb2bd6746c57bc2a9cad21bd
 
 ### Runnable repository-boundary harness
 
-Use a disposable worktree with this fixture at
-`package/monorepo-task/core-exec/src/issue-442-repro.ts`:
+Use a disposable worktree with this fixture at `package/monorepo-task/core-exec/src/issue-442-repro.ts`:
 
 ```typescript
 /**
@@ -223,8 +219,7 @@ help: Repository policy: preserve fail-loud semantics. Replace `value!` with `no
 ```
 
 `mise run //package/monorepo-task/core-exec:lint:types` passed after implementation.
-The package's `lint:oxlint` task still reports seven pre-existing
-`test-import(require-eventual-artifact)` errors.
+The package's `lint:oxlint` task still reports seven pre-existing `test-import(require-eventual-artifact)` errors.
 A disposable worktree at parent commit `e815bdff5` reproduced the same seven errors,
 so this change added no Oxlint finding.
 
@@ -292,8 +287,7 @@ Focused tests in `package/monorepo-task/core-exec/src/oxlint-augment.unit.test.t
 and no-help variants.
 
 This is the implemented repository fix.
-It uses the mechanism documented at
-`package/monorepo-task/core-exec/README.md:159-165`,
+It uses the mechanism documented at `package/monorepo-task/core-exec/README.md:159-165`,
 which says repository lint runs through `task-oxlint` and that the wrapper augments diagnostics without removing them.
 The location also keeps private repository policy out of the published config package:
 `package/monorepo-task/core-exec/package.json:6` is private,
@@ -360,11 +354,9 @@ It is correct only when absence is part of the domain behavior.
 ### Upstream filing decision
 
 No `.out-of-scope/` entry matches Oxlint or this diagnostic class.
-Searches across open and closed Oxc issues and pull requests used
-`"no-non-null-assertion" "optional chain"`,
+Searches across open and closed Oxc issues and pull requests used `"no-non-null-assertion" "optional chain"`,
 `"Forbidden non-null assertion"`,
-and
-`"optional chaining" "non-null assertion"`.
+and `"optional chaining" "non-null assertion"`.
 They found no matching report.
 [oxc-project/oxc#21616][oxc-pr-21616] is the merged source change that deliberately produced the current wording,
 not a duplicate bug report.

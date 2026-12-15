@@ -25,18 +25,15 @@ the other plugins' `rolldown.node.config.ts` files,
 `pi-start-check.ts` and `checks-before-a-start.ts`,
 the batch and pool launchers,
 the installed Pi's loader,
-docs and
-`pi-ai` entry files,
+docs and `pi-ai` entry files,
 `man githooks` and `man systemd.path`,
 the round's `keep/` folder,
 the owner's hand-rebuild table,
 and `package/search-fetch/pi-plugin`.
 Two of my commands showed more than I wanted to see,
 and neither is copied into this file:
-the tail of
-`.git/logs/refs/heads/main` printed a committer's name and address,
-and `systemctl --user cat` of the daily-update units
-printed their `Environment=` lines (a bus address and a `PATH`,
+the tail of `.git/logs/refs/heads/main` printed a committer's name and address,
+and `systemctl --user cat` of the daily-update units printed their `Environment=` lines (a bus address and a `PATH`,
 as unit text,
 not the process environment).
 I did not print the environment,
@@ -69,8 +66,7 @@ Counts by seriousness:
   yes,
   in several states.
   Live today:
-  the plugin
-  `package/search-fetch/pi-plugin` (finding 5).
+  the plugin `package/search-fetch/pi-plugin` (finding 5).
   By code:
   a start whose `git rev-parse HEAD` fails prints nothing (finding 8),
   and also finding 9 and finding 11.
@@ -129,8 +125,7 @@ the wrapper's is written wrapper `README.md` (`package/git-policy/cli/README.md`
   through the worktree's `commondir`).
   So a run started in a worktree refreshes the main checkout's files,
   which is right:
-  the account's Pi settings name
-  the main checkout's plugin folders.
+  the account's Pi settings name the main checkout's plugin folders.
   Only `--checkout-folder` can point it elsewhere.
 - What owes a build:
   `pluginPackagesOfACheckout` (`reading-the-plugin-packages-of-a-checkout.ts`) reads every folder
@@ -150,8 +145,7 @@ the wrapper's is written wrapper `README.md` (`package/git-policy/cli/README.md`
   `node <main>/node_modules/rolldown/bin/cli.mjs --configLoader native --config rolldown.node.config.ts`
   in each plugin folder,
   all at once (`building-every-pi-plugin-that-owes-a-build.ts:385-391`),
-  from the working tree
-  of the main checkout,
+  from the working tree of the main checkout,
   not from the commit.
 - A build fails:
   the file that was there stays,
@@ -164,8 +158,7 @@ the wrapper's is written wrapper `README.md` (`package/git-policy/cli/README.md`
 - Two starts:
   one creates `.cache/pi-plugin-built-files.claim` with `O_EXCL`
   (`the-record-and-the-claim-of-a-pi-plugins-refresh.ts:244-268`);
-  the other waits up to sixty seconds for a record
-  naming the commit (`building...:265-324`).
+  the other waits up to sixty seconds for a record naming the commit (`building...:265-324`).
 - `main` behind or ahead of `origin/main`:
   not consulted.
   The refresh knows only the local `HEAD` of the main checkout and does not check the branch name,
@@ -202,8 +195,7 @@ Evidence:
   every real Git it starts runs with `-c core.hooksPath=/dev/null/cli-git-no-hooks` and `-c hook.<event>.enabled=false`
   for every event,
   "there is no setting that brings a hook back",
-  and only a script that starts `/usr/bin/git` directly
-  still runs hooks.
+  and only a script that starts `/usr/bin/git` directly still runs hooks.
 - wrapper `README.md:4890-4900`,
   about the merge the wrapper makes:
   "no hook runs around it at all,
@@ -321,11 +313,9 @@ no start times were read,
 so "most starts" is an inference.
 At the reading of about 05:08 the record named `059db1f982`,
 34 paths under `package` had changed since,
-and none under
-`package/pi-plugin`;
+and none under `package/pi-plugin`;
 that state ended at 05:27:31,
-when a start wrote a new record (head `2234101507`) and rewrote all
-seventeen files.
+when a start wrote a new record (head `2234101507`) and rewrote all seventeen files.
 
 Third,
 "rebuild every plugin" is not exact in every state:
@@ -335,8 +325,7 @@ because one record covers all
 (`building...:432-439`);
 and the files are rewritten in place even when their bytes are identical (finding 6).
 The module list as the report describes it shares the first and the third;
-per-plugin records would remove the second
-under either option.
+per-plugin records would remove the second under either option.
 None of these separates the two exact options by what they deliver,
 so none makes the question the owner's.
 
@@ -356,8 +345,7 @@ from a throwaway script (see "Measurements"):
 
 - over the last 24 hours (first-parent),
   8 of the 110 package-touching moves touch the closure (dependencies,
-  dev and peer)
-  of at least one plugin,
+  dev and peer) of at least one plugin,
   5 with `dependencies` alone (that count would miss `config-rolldown`,
   a dev dependency,
   so use the wide one),
@@ -365,8 +353,7 @@ from a throwaway script (see "Measurements"):
   the gate would rebuild after 10 of 241 moves,
   against 110 today;
 - positive control against the owner's hand rebuild of 2026-11-30 (`results.tsv`):
-  of the thirteen bundles whose bytes
-  changed,
+  of the thirteen bundles whose bytes changed,
   every one had first-parent moves in its closure since its old build time (3 to 35 with `dependencies` alone),
   including the five that no file of their own explained (`cost-dismissal` 12,
   `model-retirement` 3,
@@ -424,8 +411,7 @@ Where:
 report lines 184-198.
 Basis:
 read from the question's text against the project's question rules;
-the cost estimate is arithmetic on measured
-figures.
+the cost estimate is arithmetic on measured figures.
 
 What is wrong:
 
@@ -461,8 +447,7 @@ What is wrong:
   with the present trigger
   (finding 2) a minute-timer rebuilds seventeen bundles at each tick that follows one of the 110 triggering moves a day.
   My estimate from the round's own figures:
-  110 moves times 17 builds times 0.63 s of rolldown (report line 221) is
-  about 20 minutes of CPU a day,
+  110 moves times 17 builds times 0.63 s of rolldown (report line 221) is about 20 minutes of CPU a day,
   against under two minutes with the gate of finding 2 (10 moves).
   Estimate,
   not a measurement.
@@ -524,8 +509,7 @@ What is wrong:
   `openai-fast/src/*`) can move to documented specifiers.
   What has no documented route:
   `utils/estimate` (`rate-limit-fallback/src/request-size.ts:7`,
-  the plugin the incident
-  was found on) and `api/simple-options` and the non-lazy `api/openai-*-responses`
+  the plugin the incident was found on) and `api/simple-options` and the non-lazy `api/openai-*-responses`
   (`openai-fast/src/priority-stream.ts:17-22`).
   So four of the six failing plugins could plausibly load from source after an in-repo rewrite (not tried);
   two cannot without a local helper or an upstream request.
@@ -542,13 +526,11 @@ What is wrong:
   a session already running keeps the code it loaded
   (`loadExtensionsCached` caches factories by path,
   `loader.js:604`);
-  whether `/reload` re-reads a settings-named
-  built file was not verified.
+  whether `/reload` re-reads a settings-named built file was not verified.
 
 What would mend it:
 state the upstream route as a longer project (an in-repo rewrite for four plugins,
-a request for
-two,
+a request for two,
 a measured start cost) and not as an alternative that closes the window now.
 
 #### Finding 5: a plugin Pi loads is outside the refresh's folder, and its built file is older than its source today
@@ -573,8 +555,7 @@ What is wrong:
   17 lines name a path under `Monochromatic/package/`).
 - Its built file is dated 2026-11-08 00:09:33,
   and is still that after the full refresh of 05:27:31;
-  9 commits since touch `package/search-fetch/pi-plugin/src` or
-  `package/search-fetch/core/src`,
+  9 commits since touch `package/search-fetch/pi-plugin/src` or `package/search-fetch/core/src`,
   the newest at 2026-11-10T00:19:19-05:00.
 - A name that commit `da1cfa8da2` (2026-11-09) added,
   `createLinkupTool`,
@@ -595,8 +576,7 @@ The refresh never reads its folder.
 
 What would mend it:
 read the plugin folders from the places Pi is told to load them,
-or from every `package.json`
-under `package/` that declares `pi.extensions`
+or from every `package.json` under `package/` that declares `pi.extensions`
 (18 `package.json` files declare a `pi` field:
 17 under `package/pi-plugin`,
 and `package/search-fetch/pi-plugin`).
@@ -620,8 +600,7 @@ not reproduced.
 What is wrong:
 
 - The atomic rename is `atomicOutputDirectoryPlugin`,
-  used by `nodeConfig` (`index.node.ts:250`) and not by
-  `perEntryNodeConfig` (`index.node.ts:401-424`:
+  used by `nodeConfig` (`index.node.ts:250`) and not by `perEntryNodeConfig` (`index.node.ts:401-424`:
   plugins `basePlugins` and `binShebangPlugin`,
   `dir: outputDir`,
   `cleanDir: false`,
@@ -645,8 +624,7 @@ What is wrong:
   `rate-limit-fallback`'s (2026-11-19 11:53) and `neuralwatt`'s (2026-11-07 23:10),
   built by `perEntryNodeConfig`,
   have old directory times although their `index.mjs` files were rewritten at 05:27:31,
-  which is what an in-place
-  overwrite looks like.
+  which is what an in-place overwrite looks like.
   All eleven other configs I read re-export the default (`export { default }`) or call `nodeConfig`,
   so they are rename-built.
 - Two refreshes (04:25:03 and 05:27:31) each rewrote every plugin's file,
@@ -661,8 +639,7 @@ What is wrong:
 
 What would mend it:
 add the atomic plugin to `perEntryNodeConfig`,
-or build to a staging file and rename only when
-the bytes differ (which also stops touching unchanged files).
+or build to a staging file and rename only when the bytes differ (which also stops touching unchanged files).
 The first is the owning tool (`@monochromatic-dev/config-rolldown`).
 
 #### Finding 7: the start's Pi check is remembered for ten minutes and does not see a rebuild
@@ -686,19 +663,16 @@ keyed on the session's `PATH`,
 (`pi-start-check.ts:406-450`,
 `rememberedPiStartCheck`).
 Nothing passes the refresh's result to it (`start-pi-run-in-a-worktree.ts:307-321`),
-and `runsFolder` does reach
-`piProblemIn` (`checks-before-a-start.ts:330-336`),
+and `runsFolder` does reach `piProblemIn` (`checks-before-a-start.ts:330-336`),
 so the memory is in play.
 So a refresh that rebuilds within ten minutes of a passing check,
-which is the usual case when starts are minutes
-apart,
+which is the usual case when starts are minutes apart,
 is never checked,
 and a bundle that cannot load reaches the run as the run's first-turn failure.
 
 What would mend it:
 ignore the remembered answer when the refresh rebuilt anything,
-or put the record's commit in
-its key.
+or put the record's commit in its key.
 
 #### Finding 8: the refresh is silent when the commit cannot be read, and a batch shows no refresh line at all
 
@@ -822,8 +796,7 @@ What is wrong:
 
 What would mend it:
 claim again after removing a dead claim;
-make a waiter return to the claim when the claim file is
-gone and no record names the commit;
+make a waiter return to the claim when the claim file is gone and no record names the commit;
 take the claim over only after the build bound.
 
 #### Finding 11: a merge between the refresh and Pi's own start is not covered
@@ -871,15 +844,13 @@ What is wrong:
   in a scope of this run" (line 245).
   It is one figure with no repeats and no control arm.
   The files' own times give a different view:
-  the refresh of 05:27:31 wrote all seventeen files between 05:27:31.063 and
-  05:27:31.807 and the record at .829,
+  the refresh of 05:27:31 wrote all seventeen files between 05:27:31.063 and 05:27:31.807 and the record at .829,
   so the writes spanned under a second;
   when that refresh began was not recorded,
   so its wall time is not known.
 - "8 to 12 ms" and "0.6 % to 0.9 %" are not in `keep/start-cost-alternating-arms.txt`.
   That file holds 66 to 82 ms for the standalone process against 1213 to 1277 ms for `pi --help`,
-  which is about 5 to
-  6 percent.
+  which is about 5 to 6 percent.
   The in-process figures may be right;
   they were not kept.
 - "Both exited 0,
@@ -969,8 +940,7 @@ that names a plugin rebuilt after the session loaded it.
 Seriousness:
 minor.
 The "How to see it" commands compare a built file's time with the newest commit;
-after the refresh every file's time is
-refreshed whether its bytes changed or not,
+after the refresh every file's time is refreshed whether its bytes changed or not,
 so the first command shows "fresh" when the refresh changed nothing,
 which is true but no longer says whether anything was rebuilt.
 The record's counts of settings lines and of specifiers are those of finding 4 and finding 5.
@@ -1003,8 +973,7 @@ not reproduced.
 
 What would mend it:
 keep the previous build's hashed chunks for one more refresh,
-or confirm the entries never import
-them after load.
+or confirm the entries never import them after load.
 
 ## Names every state in which a run can load a file older than `main`'s source with no line
 
@@ -1030,8 +999,7 @@ Read from code unless marked.
   but one that says the files were brought up to date.
 - A run started by running the driver by hand,
   or from a checkout named with `--checkout-folder`:
-  the README admits
-  the first (`README.md:151-155`);
+  the README admits the first (`README.md:151-155`);
   the second is not documented.
 - A session started before the merge (finding 15):
   inherent to every option.
@@ -1049,10 +1017,8 @@ the matrix is in that finding.
 ### User timer
 
 - When nothing changed it costs a process a minute:
-  the kept standalone measurement is 66 to 82 ms for the refresh
-  alone (report evidence file),
-  so on the order of a hundred seconds of CPU a day plus a `git rev-parse` through the
-  wrapper (45 ms in the report).
+  the kept standalone measurement is 66 to 82 ms for the refresh alone (report evidence file),
+  so on the order of a hundred seconds of CPU a day plus a `git rev-parse` through the wrapper (45 ms in the report).
   Through `mise run` it costs more;
   that was not measured.
 - When something moved,
@@ -1063,8 +1029,7 @@ the matrix is in that finding.
   Precedent:
   `toolchain-daily-update.timer` is installed by `mise run toolchain:timer:install` (read from its header).
   `systemctl --user list-timers` also shows `rclone-bisync-garage.timer` at five-minute spacing,
-  so a short timer
-  is not unusual on this account.
+  so a short timer is not unusual on this account.
 - Safe while a Pi loads the file:
   for twelve of seventeen plugins yes (rename);
   for five no (finding 6).
@@ -1078,11 +1043,9 @@ They would not.
 A hand-started `pi` prints no refresh line:
 the lines come from the launcher.
 The only means are to run the by-hand task,
-to compare `.cache/pi-plugin-built-files.json`'s `head` with
-`git rev-parse HEAD`,
+to compare `.cache/pi-plugin-built-files.json`'s `head` with `git rev-parse HEAD`,
 or to run the record's `stat` and `grep` commands,
-and the first of those can say "current"
-for the states in finding 9.
+and the first of those can say "current" for the states in finding 9.
 
 ### The upstream route
 
@@ -1094,8 +1057,7 @@ Finding 4.
 
 Design:
 a new source-loaded plugin whose `pi.extensions` names `./src/index.ts`,
-so it has no built file and cannot go
-stale.
+so it has no built file and cannot go stale.
 Its factory is `async` and spawns `node <driver>/src/refresh-the-built-files-of-the-pi-plugins.ts`
 (a standalone entry;
 it needs neither the driver's modules in jiti nor `await using` support),
@@ -1148,8 +1110,7 @@ Design:
 `PathModified=/home/user/Monochromatic/.git/logs/refs/heads/main` and a service that runs the refresh entry.
 Checked:
 the repository's refs are files-backed (no `reftable` folder;
-`refs/heads/main` and `logs/refs/heads/main` are
-plain files,
+`refs/heads/main` and `logs/refs/heads/main` are plain files,
 both last written at 05:12:08 while I read),
 and the reflog is appended at every move of `main`.
 The wrapper's merge,
@@ -1162,8 +1123,7 @@ No polling;
 the default trigger limit (200 per two seconds) is far above one move a minute.
 Costs:
 two unit files installed by a repo task like the timer's;
-a window of the refresh's own length (seconds)
-after each move;
+a window of the refresh's own length (seconds) after each move;
 nothing in the session;
 about 240 short runs a day,
 one per move of `main` (a `git rev-parse`,
@@ -1182,8 +1142,7 @@ same install cost).
 #### A `pi` launcher ahead on `PATH`
 
 `type -a pi` in this session lists 23 entries,
-all `node_modules/.bin/pi` of repository packages and none at account
-level (`~/.local/bin/pi` does not exist),
+all `node_modules/.bin/pi` of repository packages and none at account level (`~/.local/bin/pi` does not exist),
 so there is no single `pi` to shadow;
 a launcher would have to sit ahead of all of them.
 The repository has the pattern (`.cache/*-shadow-bin`,
@@ -1194,8 +1153,7 @@ The repository has the pattern (`.cache/*-shadow-bin`,
 Covers only launches that find `pi` through that folder;
 not a path typed in full,
 an editor,
-or a script that names the
-binary.
+or a script that names the binary.
 Adds one process hop per start (66 to 82 ms measured standalone for the refresh).
 Gives a line on the terminal before Pi takes it.
 No disqualifier;
@@ -1232,22 +1190,19 @@ Method of the closure counts (second run;
 the first run counted every reachable commit and is superseded):
 read every `package.json` below `package/` that names a package (252 found);
 for each Pi plugin (19 packages under `package/pi-plugin` or declaring `pi.extensions`,
-including `auto-mode` and
-`package/search-fetch/pi-plugin`) take the transitive set of `workspace:*` dependencies,
+including `auto-mode` and `package/search-fetch/pi-plugin`) take the transitive set of `workspace:*` dependencies,
 once with `dependencies` only
 and once with `devDependencies` and `peerDependencies` added;
 then run `git log --first-parent --since="24 hours ago" --name-only -- package pnpm-lock.yaml pnpm-workspace.yaml`
 (a merge lists its paths against its first parent under that flag;
-checked on `c3bab4715d`)
-and count the moves with a path inside any folder of a closure,
+checked on `c3bab4715d`) and count the moves with a path inside any folder of a closure,
 and the moves touching either lock file.
 The positive control reads the owner's hand-rebuild table
 (`/home/user/temp/agent/pi-plugins-rebuilt-in-the-main-checkout-2026-11-30/keep/results.tsv`) and counts first-parent
 moves between each plugin's old build time and 2026-11-30T02:22:00-05:00 that touch its closure.
 The times in that table are local;
 the hour of clock change on 2026-11-01 can move the oldest by an hour,
-which does not
-matter at these counts.
+which does not matter at these counts.
 
 Output of the 24-hour count (second run,
 about 2026-11-30T05:32):
@@ -1283,8 +1238,7 @@ Output of the positive control (second run;
 columns:
 plugin,
 whether the hand rebuild changed its bytes,
-moves in its
-closure with `dependencies` only,
+moves in its closure with `dependencies` only,
 moves with dev and peer added,
 moves touching either lock file):
 
@@ -1332,8 +1286,7 @@ Left:
 this file,
 `/home/user/temp/agent/gate-read-of-the-pi-plugin-refresh-questions-2026-11-30/keep/review.md`.
 After the removal I listed both folders and `systemctl --user list-units --all 'run-*'`:
-only this file was left and no
-scope of this read was running.
+only this file was left and no scope of this read was running.
 
 ## The questions as I would put them
 
@@ -1352,8 +1305,7 @@ rebuilds a plugin only when a move of `main` touched a folder in that plugin's w
 the two lock files,
 and rebuilds everything when it cannot read the manifests;
 before,
-it rebuilt everything after
-any move that touched `package/`,
+it rebuilt everything after any move that touched `package/`,
 110 of 241 moves in a day.
 Say if you want the old way back."
 
@@ -1525,20 +1477,16 @@ in that order" is reachable and should be offered as an option.
 
 - The decision key and its cheap path:
   `git rev-parse HEAD` against a record,
-  then a `git diff` limited to the paths a
-  bundle can come from,
+  then a `git diff` limited to the paths a bundle can come from,
   including the two root files;
-  a failure of that diff rebuilds (the safe direction)
-  (`bringing...:149-194`).
+  a failure of that diff rebuilds (the safe direction) (`bringing...:149-194`).
 - A start never refused by this work;
   every failure the code expects ends in a line or in silence by design,
   and an unexpected throw is caught and reported (`bringing...:223-255`).
 - The claim is created with `O_EXCL` and removed on dispose;
-  a stampede after one merge builds once (the kept
-  two-start files show one rebuild and one silent start).
+  a stampede after one merge builds once (the kept two-start files show one rebuild and one silent start).
 - The record is written by a temporary file and a rename (`the-record-and-the-claim...:145-184`),
-  and it is not
-  written when a build failed,
+  and it is not written when a build failed,
   so a failure is retried (`building...:432-439`).
 - The refresh resolves a worktree to the main checkout,
   which is what the account's Pi settings name.
@@ -1566,11 +1514,9 @@ in that order" is reachable and should be offered as an option.
   test,
   Pi run or refresh task ran (hard limit),
   so no finding about the code path was reproduced,
-  and the
-  guard's load order,
+  and the guard's load order,
   the `.path` unit's behaviour while the service runs,
-  and the closure gate's soundness beyond the
-  positive control are inferences.
+  and the closure gate's soundness beyond the positive control are inferences.
 - I did not read `~/.pi/agent/settings.json` (forbidden);
   only counts of matching lines:
   16 for `package/pi-plugin`,
@@ -1580,8 +1526,7 @@ in that order" is reachable and should be offered as an option.
   So I do not know the settings' order or whether the account's Pi loads from other places.
 - I did not look at any `feed.jsonl` or Pi session file.
 - I did not read the owner's interactive `PATH` (printing the environment is forbidden),
-  so whether the owner's `git`
-  is the wrapper is shown for this session and for `~/.local/bin/git` only.
+  so whether the owner's `git` is the wrapper is shown for this session and for `~/.local/bin/git` only.
 - I did not run the by-hand task,
   so what it prints in the state of finding 9 is read from code.
 - I did not check whether `/reload` re-reads built files (finding 15).

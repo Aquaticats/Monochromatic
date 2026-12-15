@@ -2,8 +2,7 @@
 
 ## Symptom
 
-`claude mcp list` and `claude mcp get <name>` report a healthy modern-only stdio server as
-unreachable:
+`claude mcp list` and `claude mcp get <name>` report a healthy modern-only stdio server as unreachable:
 
 ```text
 mvm: node /home/user/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs
@@ -32,8 +31,7 @@ For stdio that gate defaults to off,
 so the client opens with `initialize`,
 which a modern-only server must refuse.
 
-Extracted with `tweakcc unpack` from the native binary at
-`~/.local/share/claude/versions/2.1.233`.
+Extracted with `tweakcc unpack` from the native binary at `~/.local/share/claude/versions/2.1.233`.
 The bundle is minified,
 so identifiers below are its mangled names rather than source names.
 
@@ -67,8 +65,7 @@ function $qa(e){
 
 `rt(name, !1)` reads a feature gate whose default argument is `false`.
 So for `stdio`,
-discovery probing happens only while `tengu_mcp_protocol_negotiation_stdio` is enabled for
-the account.
+discovery probing happens only while `tengu_mcp_protocol_negotiation_stdio` is enabled for the account.
 That gate is remote configuration:
 it can change between sessions with no local change,
 which is what makes the same setup connect in the morning and fail in the afternoon.
@@ -155,8 +152,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_me
 None restore the CLI health check.
 Both options below are about what the server chooses to serve,
 and the first is the one this repo chose:
-the user was shown the cost and elected to stay modern-only rather than add a legacy
-fallback or patch the client.
+the user was shown the cost and elected to stay modern-only rather than add a legacy fallback or patch the client.
 
 Accept it and verify elsewhere.
 Drive the built binary over stdio in tests,
@@ -170,8 +166,7 @@ Serve both eras.
 Answer `initialize` as well as `server/discover`,
 which makes the server work regardless of the gate.
 Tradeoff:
-it reverses the modern-only scope decision recorded in
-`doc/planning/mcp-stdio-2026-07-28-upgrade.md`,
+it reverses the modern-only scope decision recorded in `doc/planning/mcp-stdio-2026-07-28-upgrade.md`,
 and dual-era support means maintaining a handshake path the spec calls legacy,
 including the older result shapes that lack `resultType`.
 
@@ -190,12 +185,10 @@ MCP_PROTOCOL_NEGOTIATION=auto claude mcp get mvm
 No warning is printed,
 so the value was accepted as valid rather than rejected.
 Either `V` is not `process.env`,
-or the health check reaches a different construction site than the one that calls `$qa`
-with the mapped transport kind.
+or the health check reaches a different construction site than the one that calls `$qa` with the mapped transport kind.
 Note that the other call site in the bundle passes `$qa("sdk-control")`,
 and `sdk-control` returns legacy in both the switch and the `auto` branch,
-because `xpS` is `new Set(["http","claudeai-proxy","ccr-proxy","stdio"])` and does not
-contain it.
+because `xpS` is `new Set(["http","claudeai-proxy","ccr-proxy","stdio"])` and does not contain it.
 
 Re-registering the server.
 `claude mcp remove` plus `claude mcp add` changes nothing:

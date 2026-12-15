@@ -289,13 +289,11 @@ which builds first:
 
 - `package/pi-plugin/neuralwatt/src/registration.unit.test.ts` alone:
   exit status 0,
-  and its first suite's line names
-  `falls back to the generated recording when the bound expires, naming the bound`
+  and its first suite's line names `falls back to the generated recording when the bound expires, naming the bound`
   among its passing children.
 - `package/pi-plugin/neuralwatt/src/start-catalog.unit.test.ts` alone:
   exit status 0,
-  and the suite line `[fallback to the generated recording]` names
-  `names the bound when the read times out`.
+  and the suite line `[fallback to the generated recording]` names `names the bound when the read times out`.
 - `package/agent-harness-shared/neuralwatt-listing/src/fetch-listing.unit.test.ts` alone:
   exit status 0,
   the line quoted under "The green".
@@ -585,8 +583,7 @@ Nothing to file.
     An unref'd timer is documented Node behaviour,
     and `process.getActiveResourcesInfo()` lists only the resources keeping the loop alive,
     which is why the timer is absent from it (arm `timer`).
-    The defect was this repository's assumption that a bound would fire inside a process
-    with nothing else to do.
+    The defect was this repository's assumption that a bound would fire inside a process with nothing else to do.
 2.  Can upstream fix it:
     not applicable,
     since there is no defect to fix.

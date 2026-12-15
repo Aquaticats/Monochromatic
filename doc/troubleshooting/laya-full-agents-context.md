@@ -11,8 +11,7 @@ The experimental direct-verdict question has since been retired:
 models must assess narrow axioms and code must own the final action.
 Retain these observations as context-capacity and runtime evidence,
 not model-quality comparisons.
-Current requirements and experiment history live in
-[the migration plan](../planning/pi-auto-mode-laya.md).
+Current requirements and experiment history live in [the migration plan](../planning/pi-auto-mode-laya.md).
 
 ## Symptom
 
@@ -33,8 +32,7 @@ For the measured snapshot:
   before the question prefix.
 
 Default Laya sequence lengths do not preserve that complete input.
-A bounded English forward experiment overrode the sequence length and verified an actual
-12,676-token sequence,
+A bounded English forward experiment overrode the sequence length and verified an actual 12,676-token sequence,
 including all 12,582 state tokens and its 94-token question prefix.
 The model loaded,
 but the process died before returning a verdict.
@@ -117,8 +115,7 @@ These settings are distinct from each other and from demonstrated long-context d
 
 ### The tokenizer warning is not an observed encoder exception
 
-Installed transformers 5.0.0 emits the warning in
-`tokenization_utils_base.py:2988-2995`:
+Installed transformers 5.0.0 emits the warning in `tokenization_utils_base.py:2988-2995`:
 
 ```python
 # transformers/tokenization_utils_base.py:2988-2995, selected statements
@@ -133,8 +130,7 @@ if max_length is None and len(ids) > self.model_max_length and verbose and self.
 
 That branch compares token count with tokenizer metadata;
 it does not run the encoder.
-ModernBERT's non-flash forward constructs positions dynamically in
-`models/modernbert/modeling_modernbert.py:925-927`:
+ModernBERT's non-flash forward constructs positions dynamically in `models/modernbert/modeling_modernbert.py:925-927`:
 
 ```python
 # transformers/models/modernbert/modeling_modernbert.py:925-927
@@ -160,8 +156,7 @@ Independently labelled long-context axiom evaluation remains necessary.
 
 ### The first forward was memory-killed
 
-The disposable container was configured with both memory and memory-plus-swap equal to
-2,147,483,648 bytes.
+The disposable container was configured with both memory and memory-plus-swap equal to 2,147,483,648 bytes.
 Its retained post-exit state reported:
 
 ```json
@@ -184,8 +179,7 @@ Read-only PyTorch source clone:
 commit `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`,
 matching the installed wheel.
 
-`aten/src/ATen/native/transformers/transformer.cpp:107-121`
-calls native attention with `need_weights=false`:
+`aten/src/ATen/native/transformers/transformer.cpp:107-121` calls native attention with `need_weights=false`:
 
 ```cpp
 // aten/src/ATen/native/transformers/transformer.cpp:107-121, selected arguments
@@ -218,16 +212,14 @@ For the observed batch 1,
 and float32,
 this matrix alone is 10,283,582,464 bytes (9.577332496643066 GiB).
 
-The isolated one-layer reproduction used Laya's exact head dimensions
-without the encoder or model weights.
+The isolated one-layer reproduction used Laya's exact head dimensions without the encoder or model weights.
 At the same authorized 8 GiB limit:
 
 - Native mode reproduced exit 137 and `OOMKilled=true`.
 - Functional mode completed `[1, 12676, 1024]`,
   with reported container memory peak 1,120,821,248 bytes
   and observed computation time 6.827002863865346 seconds.
-- A fixed-seed 128-token random-tensor parity control passed
-  at `rtol=1e-5` and `atol=1e-6`,
+- A fixed-seed 128-token random-tensor parity control passed at `rtol=1e-5` and `atol=1e-6`,
   with maximum absolute difference `4.76837158203125e-7`.
 
 These are kernel controls,
@@ -309,8 +301,7 @@ the numerical check covers only the stated short tensor control,
 not full-policy classifier accuracy or long-input parity.
 Use an isolated inference process rather than changing unrelated workloads in a shared host process.
 
-The end-to-end runs used image
-`50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`
+The end-to-end runs used image `50d9f5148c7eca5bc710b3d39e67ed922b25a8c75fc7f793881d5e1cc4d92bc1`
 within the authorized 8 GiB/2 CPU/no-extra-swap/no-network/no-host-mount bounds,
 one case per 5-minute probe.
 The [migration experiment history](../planning/pi-auto-mode-laya.md) records:
@@ -478,8 +469,7 @@ Image:
 Result SHA-256:
 `0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
 
-The first-party clock at
-`laya-parser-first-choice-controls-2026-09-27/probe.py:206-208`
+The first-party clock at `laya-parser-first-choice-controls-2026-09-27/probe.py:206-208`
 surrounds the native prediction call:
 
 ```python

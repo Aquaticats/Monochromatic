@@ -13,8 +13,7 @@ Plasma's **Default Applications** page offers **Email Client**,
 **Calendar**,
 and **Phone Numbers**.
 The Fastmail launcher advertises an email association.
-Its Calendar and Contacts shortcuts open those sections
-inside Fastmail.
+Its Calendar and Contacts shortcuts open those sections inside Fastmail.
 
 ## Root cause
 
@@ -52,8 +51,7 @@ the manifest linked from the public `https://app.fastmail.com/` page declared
 The `file_handlers` field was absent.
 The Calendar shortcut targets `/calendar/` directly.
 The installed launcher agreed with the manifest:
-its `MimeType` includes
-`x-scheme-handler/mailto` and `x-scheme-handler/chromium`.
+its `MimeType` includes `x-scheme-handler/mailto` and `x-scheme-handler/chromium`.
 
 ## Verification
 
@@ -100,12 +98,10 @@ gio mime x-scheme-handler/tel
 ## What does not work
 
 Adding a desktop association can direct a file or link to a launcher.
-Fastmail's manifest exposes no PWA
-handler for `.ics` files,
+Fastmail's manifest exposes no PWA handler for `.ics` files,
 `webcal:` links,
 or `tel:` links.
-The Calendar action opens a page and accepts
-no file argument.
+The Calendar action opens a page and accepts no file argument.
 For this reason,
 a forced association supplies no automatic event import or calling behavior.
 
@@ -113,15 +109,12 @@ a forced association supplies no automatic event import or calling behavior.
 
 No report is proposed.
 The unsupported inputs follow from Fastmail's manifest,
-and Plasma uses the input types
-defined by the respective chooser rows.
+and Plasma uses the input types defined by the respective chooser rows.
 No triggering Helium defect was identified.
-Fastmail could add new app
-behavior,
+Fastmail could add new app behavior,
 but its documentation describes calendar import inside Fastmail and delegates calling to the device.
 There is no established upstream commitment to these desktop roles,
-and the browser's tracker is not the feature
-owner.
+and the browser's tracker is not the feature owner.
 The `.out-of-scope/` records have no matching entry.
 Searches of the Helium and Helium Linux issue
 and pull request trackers for `mailto OR webcal` returned no related match.

@@ -63,8 +63,7 @@ if ((typeof consoleFn) === 'function') {
 ```
 
 The `qjs` CLI does not install global timer functions:
-`quickjs-libc.c:4444-4445` registers `setTimeout` and `setInterval` on the
-`qjs:os` module,
+`quickjs-libc.c:4444-4445` registers `setTimeout` and `setInterval` on the `qjs:os` module,
 while `quickjs-libc.c:4603-4624` adds console and print globals.
 QuickJS-ng's `quickjs.c:57218` provides `queueMicrotask` as a global:
 
@@ -73,8 +72,7 @@ JS_CFUNC_DEF("queueMicrotask", 1, js_global_queueMicrotask ),
 ```
 
 Before the fix,
-`package/logger/core/src/create-logger.ts:351-358,560-565`
-called `withTimeout` during verification and flush.
+`package/logger/core/src/create-logger.ts:351-358,560-565` called `withTimeout` during verification and flush.
 The dependency `package/async-time/core/src/with-timeout.ts:56-61`
 requires a global timer even if the operation's promise has already resolved:
 
@@ -123,8 +121,7 @@ Observed:
 The committed regression test `package/logger/core/src/quickjs-compat.unit.test.ts`
 simulates a console with only `log`,
 absent timers,
-and absent reporting methods
-against the built neutral artifact.
+and absent reporting methods against the built neutral artifact.
 Build and run it with:
 
 ```sh
@@ -194,8 +191,7 @@ Failing or deliberately unsupported cases:
 For an indicative startup check,
 a mount-free `node:26-slim` container with the `qjs` binary and bundles baked in
 ran a bounded Node `spawnSync` harness under `podman run --memory=2g --cpus=2 --rm`.
-Three unchanged-build rounds (five warmups and forty invocations each)
-gave medians of 3.403,
+Three unchanged-build rounds (five warmups and forty invocations each) gave medians of 3.403,
 3.534,
 and 3.562 ms for the bundled logger fixture,
 versus 1.650,
@@ -233,8 +229,7 @@ This container is not the physical desktop and does not establish the consumer's
   `withTimeout` calling missing global `setTimeout` during verification and flush.
 - Only guarding `console.warn` leaves sink verification failing,
   and a console-only host still drops missing severity methods.
-- Importing `qjs:os` as a global timer substitute does not automatically install
-  `setTimeout` on `globalThis`;
+- Importing `qjs:os` as a global timer substitute does not automatically install `setTimeout` on `globalThis`;
    its timer functions are module exports
   (`quickjs-libc.c:4444-4445`):
 
@@ -251,14 +246,12 @@ This container is not the physical desktop and does not establish the consumer's
 
 The repository's `.out-of-scope/` entries were checked;
 none exempts QuickJS-ng console or timers.
-Searches of open and closed QuickJS-ng issues and PRs for
-`console.warn console.error` found no matching thread.
+Searches of open and closed QuickJS-ng issues and PRs for `console.warn console.error` found no matching thread.
 No QuickJS-ng report is warranted:
 
 - **Upstream fault:**
    no.
-  The QuickJS-ng standard-library documentation at `docs/docs/stdlib.md:24-26`
-  explicitly lists `console.log`,
+  The QuickJS-ng standard-library documentation at `docs/docs/stdlib.md:24-26` explicitly lists `console.log`,
    and the implementation matches it:
 
   ```md
@@ -275,16 +268,14 @@ No QuickJS-ng report is warranted:
   or global timers;
    its documented `qjs:os` module owns the timers.
 - **Contribution welcome:**
-   the tag's `README.md` and repository file list
-  showed no contribution ban or special AI-report policy;
+   the tag's `README.md` and repository file list showed no contribution ban or special AI-report policy;
   that observation does not make an unrelated feature request appropriate.
 - **Likely upstream fix:**
    no maintainer commitment was found for this request;
   the reported behavior follows the documented API,
   so this is not an upstream defect to fix.
 - **Architecture-compatible upstream prototype:**
-   not applicable because the
-  correction belongs to `module-logger`;
+   not applicable because the correction belongs to `module-logger`;
   the verified package patch and regression test are committed here.
 
 Upstream filing artifact:

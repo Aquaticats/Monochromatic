@@ -229,8 +229,7 @@ sha256 `15e2d05148f801b5774032faad87e624ecd172e9903288bda448b892eb58fa07`,
 commit `1efcc1361e649ab98800b43a7df307043397a9ba`,
 build date 2026-09-16.
 Harness:
-issue each command as a Bash tool call in a session where the sentence is present in the
-Bash tool description,
+issue each command as a Bash tool call in a session where the sentence is present in the Bash tool description,
 which is the observable proof that `SL()` is on.
 
 Blocked,
@@ -281,8 +280,7 @@ even though the block's own message tells the caller not to chain shorter sleeps
    the turn continues and a notification arrives on exit.
 - Monitor with an until-loop,
    as the message suggests,
-   for example
-   `until curl -sf http://localhost:3000 >/dev/null; do sleep 1; done`.
+   for example `until curl -sf http://localhost:3000 >/dev/null; do sleep 1; done`.
    Tradeoff:
    it needs a real condition to test.
    Pure elapsed time is not a condition,
@@ -305,8 +303,7 @@ The first-command-only gap and the suffix gap are real and reproduced,
 but they are not listed as workarounds here.
 The block's message explicitly forbids working around it,
 so using them knowingly contradicts an instruction the tool states at the moment of refusal.
-They are recorded as scope facts so a future session does not mistake an accidental pass for
-an inconsistent gate.
+They are recorded as scope facts so a future session does not mistake an accidental pass for an inconsistent gate.
 
 ## What does not work
 

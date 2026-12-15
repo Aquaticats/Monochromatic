@@ -59,8 +59,7 @@ The notification comes from this plugin's CLI integration.
 This evidence does not establish a failure of IntelliJ's ordinary project indexes.
 
 The plugin bytecode was inspected with `javap`.
-`EmbarkCliIndexingClient.indexingFailureMessage` contains distinct messages for recognized
-authentication failure,
+`EmbarkCliIndexingClient.indexingFailureMessage` contains distinct messages for recognized authentication failure,
 missing index,
 and generic failure:
 
@@ -76,8 +75,7 @@ and `login`.
 These are installed-bytecode observations,
 not a source-level diagnosis of the private CLI implementation.
 
-The public `JetBrains/context` repository was cloned at
-`b691e901d262b1041531be70c60f1a10f3f8adec`.
+The public `JetBrains/context` repository was cloned at `b691e901d262b1041531be70c60f1a10f3f8adec`.
 Its `README.md:7` explicitly says the CLI is developed in a private repository.
 The clone contains public integration assets rather than the CLI implementation.
 
@@ -104,8 +102,7 @@ Successful probes:
   `jbcontext status --help`,
   `jbcontext login --help`,
   and `jbcontext upgrade --help` exit successfully.
-- `jbcontext upgrade --check` reports
-  `already on the latest version (channel: stable)`.
+- `jbcontext upgrade --check` reports `already on the latest version (channel: stable)`.
 
 Failing probe:
 
@@ -189,8 +186,7 @@ upgrade the global lock with `mise run toolchain:update:global`
 ```
 
 The message is wrapped here;
-the captured exception is `java.nio.file.FileSystemException` at
-`GitLogUtils.resolveGitRepoRoot(GitLogUtils.kt:51)`.
+the captured exception is `java.nio.file.FileSystemException` at `GitLogUtils.resolveGitRepoRoot(GitLogUtils.kt:51)`.
 The warning and the real path both appear inside the path passed to `UnixPath.toRealPath`.
 This is a distinct failure revealed after the agreement gate was cleared.
 
@@ -285,8 +281,7 @@ Acceptance persistence and clean global Git output are verified.
 The IDE-started index processed `1968 / 1968` file clusters at `23:36:58`.
 The subsequent status response exited 0,
 reported `Status retrieved successfully`,
-and listed the `CodeBlocks` snapshot for revision
-`00a25d82652d0632c0cb771e304a63948e4b319b` with 1968 clusters.
+and listed the `CodeBlocks` snapshot for revision `00a25d82652d0632c0cb771e304a63948e4b319b` with 1968 clusters.
 
 This search also exited 0 using the restored launcher without any acceptance override:
 

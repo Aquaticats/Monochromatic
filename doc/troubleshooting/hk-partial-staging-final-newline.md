@@ -63,14 +63,12 @@ installs sibling-file replacements atomically,
 and verifies that the real index bytes are unchanged.
 `git cli-git check` and manual push remain read-only.
 
-The packed acceptance fixture in
-`package/git-policy/cli/src/trust/fixtures/built-final-newline-consumer.ts`
+The packed acceptance fixture in `package/git-policy/cli/src/trust/fixtures/built-final-newline-consumer.ts`
 exercises direct check,
 direct fix,
 commit correction,
 and rejected manual push through the shipped shadow `git` executable.
-The transaction fixture in
-`package/git-policy/cli/src/trust/fixtures/built-autofix-transaction-consumer.ts`
+The transaction fixture in `package/git-policy/cli/src/trust/fixtures/built-autofix-transaction-consumer.ts`
 retains the exact partial-staging regression coverage.
 Independent final-newline workflow run `29171565809` passed typed Node orchestration and direct policy checking.
 Issues `#356` and `#357` completed release readiness and removed hk/Pkl infrastructure.
@@ -195,8 +193,7 @@ printf 'staged\nunstaged\n' > partial.txt
 git commit
 ```
 
-The pre-commit fixer wrote `staged\n` to the index and
-`staged\n\nunstaged\n` to the worktree.
+The pre-commit fixer wrote `staged\n` to the index and `staged\n\nunstaged\n` to the worktree.
 
 ### Patterns that work cleanly
 
@@ -319,8 +316,7 @@ No matching exemption exists under this repository's `.out-of-scope/` directory.
 
 GitHub API searches completed for `partial staged newline blank line` and `stash fixer duplicate newline` before the
 account search limit was reached.
-A fallback web search found the directly related merged
-[jdx/hk pull request #310](https://github.com/jdx/hk/pull/310),
+A fallback web search found the directly related merged [jdx/hk pull request #310](https://github.com/jdx/hk/pull/310),
 which introduced the current tail-append logic and promises that the worktree preserves the full unstaged tail.
 Pull request [#931](https://github.com/jdx/hk/pull/931) is related merge work but addresses lost fixer tail deletions,
 not duplicate separator LF.

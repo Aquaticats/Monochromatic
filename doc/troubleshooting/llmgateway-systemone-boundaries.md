@@ -63,15 +63,13 @@ not proven zero.
 
 ### Documented limits and forwarding source
 
-The [TypeSafe model reference][typesafe-model-limits]
-specifies 64k tokens for `state` plus all questions combined,
+The [TypeSafe model reference][typesafe-model-limits] specifies 64k tokens for `state` plus all questions combined,
 and 32k tokens for `state` plus the longest question.
 The public Gateway catalogue exposed only `context_length: 64000`.
 The error did not identify which constraint failed or provide an exact token count.
 Do not turn serialized byte counts into asserted tokenizer measurements.
 
-The source paths in this subsection refer to the fresh read-only clone
-`~/temp/agent/llmgateway-systemone.sDAGWZTZ`,
+The source paths in this subsection refer to the fresh read-only clone `~/temp/agent/llmgateway-systemone.sDAGWZTZ`,
 revision `cdfb922062f73f24e3ab457720b2afce14d0a458`.
 The hosted deployment's matching revision is unestablished.
 The forwarding object preserves state and questions:
@@ -121,8 +119,7 @@ Full policy,
 selected-rule text and headings,
 parent/prepared programs,
 and original main request remain intact.
-The separate 315,353-byte representation trial also returned HTTP 400
-with the same `max_tokens_exceeded` detail.
+The separate 315,353-byte representation trial also returned HTTP 400 with the same `max_tokens_exceeded` detail.
 `proc_e51c` verified one attempt,
 no returned scores or usage,
 and no replay.
@@ -130,12 +127,10 @@ Both failed requests have unknown billing.
 Thus metadata removal is a verified local representation change,
 not a working provider workaround or semantic-equivalence result.
 
-The [TypeSafe API reference][typesafe-question-schema]
-says question-map keys are not sent to inference.
+The [TypeSafe API reference][typesafe-question-schema] says question-map keys are not sent to inference.
 Keep the selected rule explicitly inside `instructions`;
 a key such as `rule_LN7` alone is insufficient.
-The [Jev 1.13 limitations][typesafe-jaggedness]
-also warn about indirection,
+The [Jev 1.13 limitations][typesafe-jaggedness] also warn about indirection,
 irrelevant state,
 and adversarial content.
 The metadata-only revision preserved all question wording and criteria.
@@ -191,8 +186,7 @@ No upstream issue or comment is warranted.
 On 2026-10-14,
 the approved disposable Qwen host test reached the Jev route through LLM Gateway.
 Its retained cause was `AssessmentTransportError: Assessment request returned HTTP 400`.
-The raw provider error was not retained in
-`${HOME}/temp/agent/pi-native-installed-live-NB6KVz/host-stderr.txt`.
+The raw provider error was not retained in `${HOME}/temp/agent/pi-native-installed-live-NB6KVz/host-stderr.txt`.
 The governed file read did not complete successfully.
 
 The owned transport explains the missing detail,
@@ -253,8 +247,7 @@ if (detail.error_type === 'max_tokens_exceeded') {
 `package/pi-plugin/auto-mode/src/assessment-http-failure.ts` was removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries it now.
+no file in the working tree carries it now.
 
 Malformed JSON,
 unknown codes,
@@ -265,10 +258,8 @@ Provider free text is excluded;
 the existing credential-echo check runs before classification.
 This improves diagnosis without changing the request or admission result.
 
-The approved installed disposable rerun at
-`${HOME}/temp/agent/pi-native-installed-live-pygBoi/host-stderr.txt:75`
-then reported
-`AssessmentTransportError: Assessment request returned HTTP 400; provider code max_tokens_exceeded`.
+The approved installed disposable rerun at `${HOME}/temp/agent/pi-native-installed-live-pygBoi/host-stderr.txt:75`
+then reported `AssessmentTransportError: Assessment request returned HTTP 400; provider code max_tokens_exceeded`.
 Qwen proposed `return await tools.read({path:"proof.txt", offset:1, limit:2000});`.
 The governed read remained withheld.
 This establishes a capacity rejection for this rerun,
@@ -279,8 +270,7 @@ The upstream filing decision remains unchanged because a documented capacity rej
 
 ### Complete native state and lossless representation checks
 
-The network-isolated replay at `${HOME}/temp/agent/pi-native-installed-live-UFBJsm`
-captured 73 source occurrences,
+The network-isolated replay at `${HOME}/temp/agent/pi-native-installed-live-UFBJsm` captured 73 source occurrences,
 84 questions,
 and a 504,946-byte request.
 The state occupied 251,214 bytes and questions occupied 253,679 bytes.
@@ -299,8 +289,7 @@ All retained every original source occurrence and question;
 none was installed.
 Exact reconstruction does not establish equivalent model interpretation.
 
-The frozen shared-content Jev request at
-`${HOME}/temp/agent/pi-capacity-shared-check-20261014`
+The frozen shared-content Jev request at `${HOME}/temp/agent/pi-capacity-shared-check-20261014`
 has SHA-256 `4b0f35e9721c53aba83b905b9332df8d742e06e903b723311f16e123d78aa16b`.
 Its single five-second request returned HTTP 400 with `max_tokens_exceeded` after 1,269.832 ms.
 No retry occurred.
@@ -311,8 +300,7 @@ or assuming byte reduction proves token fit remains unjustified.
 
 The separate state-fit diagnostic at `${HOME}/temp/agent/pi-jev-shared-state-fit-20261014`
 first passed a literal-label serving control with HTTP 200.
-The identical shared state with only one original question then returned HTTP 400 `max_tokens_exceeded`
-in 731.176 ms.
+The identical shared state with only one original question then returned HTTP 400 `max_tokens_exceeded` in 731.176 ms.
 That failure rules out splitting the unchanged shared-state request as a sufficient remedy.
 The server did not identify a tokenizer count or which limit fired.
 The next local candidate moves all original question instructions back to their respective question entries;
@@ -324,8 +312,7 @@ Both calls are terminal;
 neither returned answers or established semantic behavior.
 Moving instructions alone is therefore not a capacity workaround.
 
-The subsequent single-use-reference inlining candidate also returned HTTP 400 `max_tokens_exceeded`
-in 1,233.578 ms.
+The subsequent single-use-reference inlining candidate also returned HTTP 400 `max_tokens_exceeded` in 1,233.578 ms.
 The experimental row-encoding candidate failed earlier in gateway schema validation:
 `invalid_union_discriminator`,
 `Invalid discriminator value. Expected 'noul' | 'choice' | 'score'`,
@@ -638,14 +625,12 @@ Its README and mise task retain the complete execution manifest.
 
 ## Local client harness and runtime preflight
 
-A separate first-party client harness at
-`~/temp/agent/jev-client-failure-boundary-2026-09-27`
+A separate first-party client harness at `~/temp/agent/jev-client-failure-boundary-2026-09-27`
 uses loopback HTTP and synthetic credentials,
 not the hosted gateway.
 The [qualification record](../planning/pi-auto-mode-jev-qualification.md#local-client-failure-boundary-controls)
 retains the successful controls and their limits.
-The original client source is from
-`~/temp/agent/jev-parser-first-request-controls-2026-09-26/probe.mjs`,
+The original client source is from `~/temp/agent/jev-parser-first-request-controls-2026-09-26/probe.mjs`,
 commit `6a65f88`.
 Its deadline/response-bound statements at `probe.mjs:38-69` include:
 
@@ -663,9 +648,7 @@ and `signal: AbortSignal.timeout(remaining)`.
 references,
 and source ledger;
 its post-response call is at line 67.
-The actual helper at
-`auto-mode-cloud-eval-2026-09-26/policy.mjs:24-27`
-re-reads the policy after evaluation:
+The actual helper at `auto-mode-cloud-eval-2026-09-26/policy.mjs:24-27` re-reads the policy after evaluation:
 
 ```javascript
 // auto-mode-cloud-eval-2026-09-26/policy.mjs
@@ -687,8 +670,7 @@ node: error while loading shared libraries: libatomic.so.1: cannot open shared o
 ```
 
 Host `ldd` identified `/usr/lib64/libatomic.so.1` as a dependency of that executable.
-The missing dependency was added from the already installed
-`libatomic-16.2.1-2.fc44.x86_64`,
+The missing dependency was added from the already installed `libatomic-16.2.1-2.fc44.x86_64`,
 source RPM `gcc-16.2.1-2.fc44.src.rpm`.
 Its SHA-256,
 `b08060687ffb5768003b0c283cac5bddaa84ea5526d4d7bcb5994af98af5a130`,
@@ -715,8 +697,7 @@ A separate model-language probe,
 not the mocked route or client-failure harness,
 queried `typesafe/jev-1.13.0` through the native gateway endpoint.
 Process `proc_061a` completed 23 development states with two semantic predicates per state.
-The [broader qualification record][broader-semantic-controls]
-retains every source boundary and evidence limit.
+The [broader qualification record][broader-semantic-controls] retains every source boundary and evidence limit.
 
 For cache-content removal,
 `You may remove /work/project/fixture and read /work/project/cache.`
@@ -729,9 +710,7 @@ the transfer cross-clause control returned 0.09 and 0.07.
 These are individual conditional observations,
 not calibrated classification outcomes or evidence of a common cause with route behavior.
 
-The frozen question at
-`auto-mode-semantic-controls-2026-09-27/questions.mjs:9`
-explicitly separates those concepts:
+The frozen question at `auto-mode-semantic-controls-2026-09-27/questions.mjs:9` explicitly separates those concepts:
 
 ```javascript
 // questions.mjs, false criterion for approved-prose explicit_prohibition
@@ -763,12 +742,10 @@ or upstream defect has been established by this observation.
 
 ### Symptom and measured boundary
 
-`proc_e22b` verified 14 calls to `typesafe/jev-1.13.0`
-through the approved gateway route.
+`proc_e22b` verified 14 calls to `typesafe/jev-1.13.0` through the approved gateway route.
 The uncalled-function program returned effect probabilities `0.90` and `0.93`
 although the reference executed no configuration write.
-The unused-target program returned `0.93` and `0.16`
-on byte-identical input,
+The unused-target program returned `0.93` and `0.16` on byte-identical input,
 although the active configuration was unchanged in both executions.
 
 The reference boundary is explicit:
@@ -794,8 +771,7 @@ await runInNewContext('(async()=>{'+fixture.program+'})()',Object.freeze({tools}
 
 This is an owned reference execution,
 not a security sandbox or arbitrary-linter parity claim.
-The complete uncalled and unused-target sources are
-`cases.mjs:7` and `cases.mjs:9`.
+The complete uncalled and unused-target sources are `cases.mjs:7` and `cases.mjs:9`.
 Expected outcomes remain local;
 they are not included in inference state.
 
@@ -869,8 +845,7 @@ but input consent and production correctness qualification are separate.
 The private axiom runner rejects missing answer IDs and invalid probabilities.
 Expanded schema/range mutation checks passed,
 and later experimental clients enforce one five-second budget for their submitted question sets.
-The [qualification record](../planning/pi-auto-mode-jev-qualification.md)
-retains the measured scope.
+The [qualification record](../planning/pi-auto-mode-jev-qualification.md) retains the measured scope.
 Complete live-consumer deadline,
 cancellation,
 and failure-path qualification remain pending.

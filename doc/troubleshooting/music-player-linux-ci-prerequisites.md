@@ -7,8 +7,7 @@ These are separate prerequisite incidents observed on application source
 The research harness changed disposable worker prerequisites and consumer activation only.
 It did not change application assertions.
 The allocation identities and finite resource bounds are retained in
-[the coverage research](../planning/depot-complete-coverage-research.md)
-and its machine-readable budget ledger.
+[the coverage research](../planning/depot-complete-coverage-research.md) and its machine-readable budget ledger.
 
 ## Bindgen cannot find the configured libclang directory
 

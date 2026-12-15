@@ -4,20 +4,17 @@ Two host-only build failures hit `package/music-player/desktop-app` and `package
 building natively instead of in the podman container (see `doc/decision/desktop-app-podman-build.md`).
 Both are specific to the immutable-Fedora host layout (Bazzite 44,
 ostree) and do not occur in the container,
-which
-has a conventional `/usr/lib` layout and a physical `HOME`.
+which has a conventional `/usr/lib` layout and a physical `HOME`.
 
 1.  bindgen cannot find `stdbool.h`:
-     libclang lives in `/usr/lib64` but Fedora's clang resource headers are under
-    `/usr/lib`,
+     libclang lives in `/usr/lib64` but Fedora's clang resource headers are under `/usr/lib`,
      so clang's derived resource dir is wrong.
 2.  zig 0.15.2 fails to spawn a generated build-step binary (`uucode_build_tables`) through a broken relative path,
     because the global cache resolves through the `/home -> var/home` symlink while the build root is physical.
 
 Both are fixed at our boundary by host-only env in each package `mise.toml` (`host_env` var).
 The details,
-the
-reproductions,
+the reproductions,
 and the upstream-filing decisions follow.
 
 ## Issue 1: bindgen cannot find stdbool.h
@@ -39,16 +36,14 @@ Unable to generate bindings: ClangDiagnostic("/usr/include/pipewire-0.3/pipewire
 
 `stdbool.h` is a compiler builtin header (it ships with clang,
 not glibc),
-so the failure is about clang's resource
-directory,
+so the failure is about clang's resource directory,
 not about pipewire-devel or glibc-headers.
 
 ### Root cause
 
 clang derives its resource directory (where builtin headers like `stdbool.h`,
 `stddef.h`,
-and the intrinsics live)
-from the location of the libclang it is loaded from.
+and the intrinsics live) from the location of the libclang it is loaded from.
 bindgen passes no `-resource-dir` by default,
 so clang uses
 that derived default.
@@ -65,16 +60,13 @@ ls -d /usr/lib64/clang 2>/dev/null        # -> absent
 
 clang,
 loaded from `/usr/lib64/libclang.so.22.1`,
-looks beside itself for `/usr/lib64/clang/22/include` and finds
-nothing,
+looks beside itself for `/usr/lib64/clang/22/include` and finds nothing,
 so `stdbool.h` is unresolved.
 Fedora deliberately places the clang resource tree under `/usr/lib`,
-so the
-fix is to point clang at it explicitly.
+so the fix is to point clang at it explicitly.
 
 `LIBCLANG_PATH=/usr/lib64` (set in each package `mise.toml`) only tells clang-sys where to load libclang from;
-it
-does not change where clang looks for resource headers.
+it does not change where clang looks for resource headers.
 
 ### Verification
 
@@ -133,12 +125,10 @@ const resourceDir = (clangDirs[clangDirs.length - 1] ?? '').split('/include/stdb
 
 Matching the header keeps the `-resource-dir` meaning (`stdbool.h` is the file that must resolve)
 and still picks the highest installed major.
-`package/music-player/desktop-app` and `package/terminal/app` carry it in `mise.toml` and in their
-`task.ts` mirrors.
+`package/music-player/desktop-app` and `package/terminal/app` carry it in `mise.toml` and in their `task.ts` mirrors.
 
 Tradeoff:
-the glob picks the highest installed clang major and assumes it is ABI-compatible with the libclang
-clang-sys loads.
+the glob picks the highest installed clang major and assumes it is ABI-compatible with the libclang clang-sys loads.
 That holds while a single LLVM is layered (the normal case);
 if several clang majors are layered,
 pin the dir to the one matching `LIBCLANG_PATH`.
@@ -147,8 +137,7 @@ No change to the generated bindings.
 The container is unaffected:
 it installs `clang-devel`,
 which provides a conventional resource dir,
-and podman does
-not forward host env into it,
+and podman does not forward host env into it,
 so `BINDGEN_EXTRA_CLANG_ARGS` stays host-side.
 
 ### What does not work
@@ -156,14 +145,11 @@ so `BINDGEN_EXTRA_CLANG_ARGS` stays host-side.
 - Setting only `LIBCLANG_PATH=/usr/lib64`:
    locates libclang but not the resource headers.
 - Relying on clang-sys auto-detection:
-   it derives the resource dir from the lib64 location and misses
-  `/usr/lib/clang`.
+   it derives the resource dir from the lib64 location and misses `/usr/lib/clang`.
 - `-isystem /usr/lib/clang/22/include` instead of `-resource-dir`:
-   resolved `stdbool.h` in testing but only adds an
-  include path,
+   resolved `stdbool.h` in testing but only adds an include path,
    leaving clang's builtin and target search keyed to the wrong resource dir.
-   `-resource-dir` sets the
-  whole tree consistently,
+   `-resource-dir` sets the whole tree consistently,
    so it is the one used.
 
 ## Issue 2: zig spawns a build-step binary via a broken relative path
@@ -171,8 +157,7 @@ so `BINDGEN_EXTRA_CLANG_ARGS` stays host-side.
 ### Symptom
 
 The terminal build fails inside `libghostty-vt-sys`'s vendored Ghostty `zig build`,
-while running a generated
-codegen step.
+while running a generated codegen step.
 Verbatim:
 
 ```text
@@ -185,8 +170,7 @@ zig build failed with status exit status: 1
 ```
 
 The spawn path is relative (`./../../../../../../var/home/...`):
-a relative prefix glued onto what should be an
-absolute path.
+a relative prefix glued onto what should be an absolute path.
 Only the host hits this;
 the container,
 with clean physical paths,
@@ -195,8 +179,7 @@ does not.
 ### Root cause
 
 `libghostty-vt-sys` 0.1.1 invokes `zig build` with no `--global-cache-dir`,
-so zig falls back to
-`$ZIG_GLOBAL_CACHE_DIR` or `$HOME/.cache/zig`:
+so zig falls back to `$ZIG_GLOBAL_CACHE_DIR` or `$HOME/.cache/zig`:
 
 ```rust
 // libghostty-vt-sys-0.1.1/build.rs:44-49
@@ -220,25 +203,21 @@ node -e 'console.log(process.cwd())'  # -> /var/home/user/... (physical; process
 ```
 
 So zig's default global cache is `$HOME/.cache/zig` = `/home/user/.cache/zig` (symlink-rooted),
-while the in-tree
-`.zig-cache` and the spawned exe sit under the physical `/var/home/...`.
+while the in-tree `.zig-cache` and the spawned exe sit under the physical `/var/home/...`.
 zig 0.15's build runner executes each
 build-step exe with `cd <cache>/o/<hash> && <relative-path-to-exe>` (it prefixes relative path arguments).
-When the
-two roots are in different path-spaces (symlink vs physical),
+When the two roots are in different path-spaces (symlink vs physical),
 the computed relative path escapes to the wrong base
 and the exe is not found.
 
 This is the residual of ziglang/zig#24216 ("running a binary relative to a setCwd broken on latest master",
-labeled
-bug,
+labeled bug,
 closed 2025-06-18).
 Its main case was fixed by PR #24218 ("std.
 Build.
 Step.
 Run:
-prefix relative path arguments
-with '.
+prefix relative path arguments with '.
 /'").
 That fix is already in our zig:
 
@@ -278,8 +257,7 @@ ZIG_GLOBAL_CACHE_DIR="$PWD/target/zig-global-cache" \
 ```
 
 The isolation (clean default cache,
-no override) reproducing the failure is what disproves the "poisoned cache"
-hypothesis:
+no override) reproducing the failure is what disproves the "poisoned cache" hypothesis:
 the physical cache path is the fix,
 not the clear.
 
@@ -313,20 +291,17 @@ the direct Cargo path completed successfully after this config was added.
 Tradeoff:
 a per-package zig cache,
 not shared with other zig builds,
-so the first build refetches and recompiles
-Ghostty.
+so the first build refetches and recompiles Ghostty.
 Negligible,
 since terminal is the only crate using zig.
 No change to build output.
-The container is
-unaffected (its cache lives in a named volume with physical container paths;
+The container is unaffected (its cache lives in a named volume with physical container paths;
 host env is not forwarded).
 
 ### What does not work
 
 - Clearing `~/.cache/zig` alone:
-   a fresh default cache under the symlinked HOME reproduces the failure (verified
-  above).
+   a fresh default cache under the symlinked HOME reproduces the failure (verified above).
    The clear is not the fix.
 - Leaving the cache at `$HOME/.cache/zig`:
    `HOME` is the symlink path,
@@ -339,8 +314,7 @@ host env is not forwarded).
   x:
    not an option here.
    The vendored Ghostty (libghostty-vt-sys 0.1.1,
-   pin `bebca84`)
-  hard-requires zig 0.15.2 and `@compileError`s on 0.16.0,
+   pin `bebca84`) hard-requires zig 0.15.2 and `@compileError`s on 0.16.0,
    verified this session:
 
   ```text
@@ -358,11 +332,9 @@ host env is not forwarded).
 1.  Really upstream's fault?
      No,
      not cleanly.
-     This is the well-known Fedora `/usr/lib` vs `/usr/lib64` split
-    interacting with clang's resource-dir derivation.
+     This is the well-known Fedora `/usr/lib` vs `/usr/lib64` split interacting with clang's resource-dir derivation.
      The standard,
-     documented remedy across the ecosystem is
-    `BINDGEN_EXTRA_CLANG_ARGS` or installing the clang driver;
+     documented remedy across the ecosystem is `BINDGEN_EXTRA_CLANG_ARGS` or installing the clang driver;
      it is environment configuration,
      not a bindgen defect.
 2.  to 5.
@@ -372,12 +344,10 @@ Decision:
 do not file.
 The fix belongs at our boundary (`mise.toml` `host_env`),
 where it is.
-Searched
-`rust-lang/rust-bindgen` for "stdbool.
+Searched `rust-lang/rust-bindgen` for "stdbool.
 h not found" and "resource-dir libclang":
 no matching actionable defect;
-the
-pattern is configuration,
+the pattern is configuration,
 consistent with constraint 1.
 
 ### Issue 2: existing issue, do not refile
@@ -385,8 +355,7 @@ consistent with constraint 1.
 1.  Really upstream's fault?
      Yes.
      zig's build runner emits a wrong relative spawn path;
-     #24216 is labeled bug and a
-    related residual was acknowledged by a maintainer in-thread.
+     #24216 is labeled bug and a related residual was acknowledged by a maintainer in-thread.
 2.  Can upstream fix it?
      Yes;
      they fixed the main case in #24218.
@@ -401,10 +370,8 @@ consistent with constraint 1.
      No,
      and intentionally so:
      a matching upstream issue already exists (#24216,
-     closed via
-    #24218) and the residual relative-`--cache-dir` case was explicitly acknowledged in that thread.
-     Per the
-    duplicate rule,
+     closed via #24218) and the residual relative-`--cache-dir` case was explicitly acknowledged in that thread.
+     Per the duplicate rule,
      we neither open a competing issue nor prototype a competing patch.
      The consumer-side workaround
     (`ZIG_GLOBAL_CACHE_DIR` on a physical path) solves the user-facing problem at our boundary regardless of upstream
@@ -412,17 +379,14 @@ consistent with constraint 1.
 
 Existing issue:
 [ziglang/zig#24216](https://github.com/ziglang/zig/issues/24216) (closed,
-main case fixed by
-PR #24218).
+main case fixed by PR #24218).
 Our reproduction on 0.15.2 with an ostree symlinked-HOME global cache is a concrete instance of the
 acknowledged residual.
 A search for an open follow-up ("relative cache-dir") found none,
-so there is no live thread
-to comment on;
+so there is no live thread to comment on;
 this doc records the reproduction.
 If an open follow-up appears later,
-the draft below becomes the
-additive contribution.
+the draft below becomes the additive contribution.
 
 Draft (do not file as-is;
 kept for a future session if an open follow-up appears):

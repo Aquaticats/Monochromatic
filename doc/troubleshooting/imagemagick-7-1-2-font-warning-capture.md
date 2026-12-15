@@ -3,8 +3,7 @@
 ## Symptom
 
 The Fold Search screenshot sanitizer requested `-font DejaVu-Sans` on a host
-where `fc-match 'DejaVu Sans'` resolved instead to
-`/usr/share/fonts/google-noto/NotoSans-Regular.ttf`.
+where `fc-match 'DejaVu Sans'` resolved instead to `/usr/share/fonts/google-noto/NotoSans-Regular.ttf`.
 ImageMagick emitted this diagnostic for every capture:
 
 ```text
@@ -14,25 +13,21 @@ magick: unable to read font `DejaVu-Sans' @ warning/annotate.c/RenderType/1026.
 The files were written and the `magick` process still exited with status 0.
 Adding `-regard-warnings` before the input or before the output did not change
 that result.
-A capture pipeline that checks only the exit status can therefore
-publish a substituted clock font without noticing.
+A capture pipeline that checks only the exit status can therefore publish a substituted clock font without noticing.
 
 ## Root cause
 
 This is documented warning behavior,
 **not an established ImageMagick bug**.
-The [ImageMagick exception guide](https://imagemagick.org/exception/) says a
-warning can accompany usable output;
-a type warning means a font was
-unavailable and substitution may have occurred.
+The [ImageMagick exception guide](https://imagemagick.org/exception/) says a warning can accompany usable output;
+a type warning means a font was unavailable and substitution may have occurred.
 The [command-line option reference](https://imagemagick.org/command-line-options/#regard-warnings)
 says `-regard-warnings` treats **some warnings in some image formats** as errors,
 not every warning.
 
 The matching upstream source tag `7.1.2-27` resolves to commit `b661ac9`.
 At `MagickCore/annotate.c:1015-1027`,
-a font argument that is not an
-accessible path is looked up by name;
+a font argument that is not an accessible path is looked up by name;
 a failed lookup emits `TypeWarning`:
 
 ```c
@@ -49,8 +44,7 @@ if (type_info == (const TypeInfo *) NULL)
 ```
 
 At `MagickCore/annotate.c:1084-1114`,
-rendering searches for a default
-type and calls FreeType with the fallback if available:
+rendering searches for a default type and calls FreeType with the fallback if available:
 
 ```c
   if (type_info == (const TypeInfo *) NULL)
@@ -95,8 +89,7 @@ if ((status == MagickFalse) || (all_exceptions != MagickFalse))
 return(status);
 ```
 
-`MagickWand/magick-cli.c:169-184` scans for `-regard-warnings` and checks
-exceptions after the command returns:
+`MagickWand/magick-cli.c:169-184` scans for `-regard-warnings` and checks exceptions after the command returns:
 
 ```c
     if (LocaleCompare("-regard-warnings",option) == 0)
@@ -118,8 +111,7 @@ exceptions after the command returns:
 ```
 
 The caught warning no longer survives as a fatal error.
-The command-level return at `MagickWand/magick-cli.c:1480` also checks only
-current exception severity:
+The command-level return at `MagickWand/magick-cli.c:1480` also checks only current exception severity:
 
 ```c
   return(exception->severity < ErrorException ? MagickTrue : MagickFalse);
@@ -131,8 +123,7 @@ They do **not** show that ImageMagick promises an all-warnings-fatal switch.
 ## Verification
 
 - Installed binary:
-  `magick -version` reported ImageMagick
-  `7.1.2-27 (Beta) Q16-HDRI`.
+  `magick -version` reported ImageMagick `7.1.2-27 (Beta) Q16-HDRI`.
   Source audit used `ImageMagick/ImageMagick` tag `7.1.2-27`,
   commit `b661ac9`,
   in a read-only clone.
@@ -155,12 +146,10 @@ They do **not** show that ImageMagick promises an all-warnings-fatal switch.
     /home/user/temp/agent/font-warning.png
   ```
 
-  On this host the quoted `UnableToReadFont` warning appeared while the
-  command returned status 0.
+  On this host the quoted `UnableToReadFont` warning appeared while the command returned status 0.
 - Consumer guard positive control:
   `MUSIC_PLAYER_REVIEW_FONT=DejaVu-Sans` with the throwaway task
-  `mise run //package/music-player/design:prototype:sanitize:search`
-  failed on its first image with
+  `mise run //package/music-player/design:prototype:sanitize:search` failed on its first image with
   `ImageMagick status 0; magick: unable to read font ...`.
   That task exists only on branch `prototype/music-player-theme-compose`
   (commit `948894d3c4` on 2026-09-24),
@@ -171,25 +160,19 @@ They do **not** show that ImageMagick promises an all-warnings-fatal switch.
 
 `package/music-player/design/sanitize-search-review.mjs` exists only on an unmerged branch (newest
 commit `7fda864849` (fix(music-player-design):
-reject warning-tainted review images) on 2026-09-24)
-and is not in the working tree.
+reject warning-tainted review images) on 2026-09-24) and is not in the working tree.
 `mise run //package/music-player/design:prototype:sanitize:search` is not declared today;
-git last
-carries it in `948894d3c4` on 2026-09-24,
-and `package/music-player/design/mise.toml` has no
-sanitize task now.
+git last carries it in `948894d3c4` on 2026-09-24,
+and `package/music-player/design/mise.toml` has no sanitize task now.
 
 ## Verified workarounds
 
 - Resolve a real font file with `fc-match sans-serif --format '%{file}'`,
   then pass that absolute path to `magick -font`.
-  This may use a different
-  family on another host,
-  so it preserves legibility but not pixel-identical
-  typography across machines.
+  This may use a different family on another host,
+  so it preserves legibility but not pixel-identical typography across machines.
 - In a capture pipeline where **any warning** invalidates visual evidence,
-  capture ImageMagick stderr and reject nonempty output even if the exit
-  status is 0.
+  capture ImageMagick stderr and reject nonempty output even if the exit status is 0.
   `package/music-player/design/sanitize-search-review.mjs` on branch
   `prototype/music-player-theme-compose` implements this with `spawnSync`.
   The tradeoff is deliberate:
@@ -199,8 +182,7 @@ sanitize task now.
 
 - `-regard-warnings` as an all-warnings-fatal switch:
   both tested option positions still emitted the font warning and exited 0.
-  The official option reference restricts its promise to some warnings in
-  some image formats.
+  The official option reference restricts its promise to some warnings in some image formats.
 - Checking only `execFileSync` success:
   it observes process status 0,
   so it does not reject the substituted-font output.
@@ -216,16 +198,14 @@ No upstream filing is warranted:
 
 1.  **Upstream fault:**
     No established fault.
-    The documented behavior allows
-    usable output with a warning and narrows `-regard-warnings` to some cases.
+    The documented behavior allows usable output with a warning and narrows `-regard-warnings` to some cases.
 2.  **Fixability:**
     The CLI could offer a new all-warnings-fatal mode,
     but that is a separate feature request,
     not a demonstrated regression.
 3.  **Supported use case:**
     Font fallback is documented;
-    an all-warning failure
-    guarantee is not.
+    an all-warning failure guarantee is not.
 4.  **Contribution policy:**
     `.github/CONTRIBUTING.md`,
     `.github/ISSUE_TEMPLATE/bug-report.yml`,
@@ -233,8 +213,7 @@ No upstream filing is warranted:
     They allow ordinary external reports and do not state an AI-assisted ban,
     but there is no bug to report.
 5.  **Expected upstream response:**
-    No matching issue or maintainer position
-    establishes demand for an all-warnings-fatal option.
+    No matching issue or maintainer position establishes demand for an all-warnings-fatal option.
 6.  **Tested upstream fix:**
     None.
     Constraints 1 and 3 fail;

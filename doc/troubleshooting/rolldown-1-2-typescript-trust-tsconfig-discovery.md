@@ -39,8 +39,7 @@ The `node:module` line does not mean that Node's built-in module is absent.
 Rolldown's resolver failed while loading the consumer tsconfig before it could classify that built-in.
 
 The failure occurs before cli-git can disclose or store the trusted bundle.
-It makes a consumer's TypeScript project configuration an undeclared bootstrap
-dependency of cli-git's config bundler.
+It makes a consumer's TypeScript project configuration an undeclared bootstrap dependency of cli-git's config bundler.
 GitHub issue [#393](https://github.com/Aquaticat/Monochromatic/issues/393)
 tracked the cli-git correction separately from ignored-state worktree copying.
 
@@ -66,8 +65,7 @@ The paths this record names under `package/git-policy/cli/src/` were removed on 
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries them now.
 
 That omission was initially read as meaning that the bundler would transpile
@@ -97,8 +95,7 @@ const outputs = await build({
 The accepted issue required tsdown config-file discovery to be disabled.
 `config: false` met that requirement,
 but it did not disable `tsconfig.json` discovery.
-Tsdown `0.22.4` resolves an omitted `tsconfig` by searching upward from `cwd` at
-`src/features/tsconfig.ts:24-27`:
+Tsdown `0.22.4` resolves an omitted `tsconfig` by searching upward from `cwd` at `src/features/tsconfig.ts:24-27`:
 
 ```ts
 if (tsconfig !== false) {
@@ -106,8 +103,7 @@ if (tsconfig !== false) {
     tsconfig = findTsconfig(cwd)
 ```
 
-Tsdown then passed the discovered path into Rolldown at
-`src/features/rolldown.ts:244-253`:
+Tsdown then passed the discovered path into Rolldown at `src/features/rolldown.ts:244-253`:
 
 ```ts
 const inputOptions = await mergeUserOptions(
@@ -121,13 +117,11 @@ const inputOptions = await mergeUserOptions(
     tsconfig: tsconfig || undefined,
 ```
 
-The direct-Rolldown refactor in commit
-`6cca70db8be4d28f9c9235a8bf2b299faf829393` preserved that accidental behavior by
+The direct-Rolldown refactor in commit `6cca70db8be4d28f9c9235a8bf2b299faf829393` preserved that accidental behavior by
 omitting the top-level Rolldown option.
 Rolldown `1.1.5`,
 the version locked when that refactor landed,
-already used `TsConfig::Auto(true)` at
-`crates/rolldown_common/src/inner_bundler_options/types/tsconfig.rs:16-20`:
+already used `TsConfig::Auto(true)` at `crates/rolldown_common/src/inner_bundler_options/types/tsconfig.rs:16-20`:
 
 ```rust
 impl Default for TsConfig {
@@ -168,8 +162,7 @@ impl Default for TsConfig {
 }
 ```
 
-The JavaScript binding forwards the value at
-`packages/rolldown/src/utils/bindingify-input-options.ts:110-115`:
+The JavaScript binding forwards the value at `packages/rolldown/src/utils/bindingify-input-options.ts:110-115`:
 
 ```ts
 optimization: inputOptions.optimization,
@@ -177,8 +170,7 @@ context: inputOptions.context,
 tsconfig: inputOptions.resolve?.tsconfigFilename ?? inputOptions.tsconfig,
 ```
 
-`crates/rolldown_binding/src/utils/normalize_binding_options.rs:724-727`
-converts a boolean to the Rust mode:
+`crates/rolldown_binding/src/utils/normalize_binding_options.rs:724-727` converts a boolean to the Rust mode:
 
 ```rust
 tsconfig: input_options.tsconfig.map(|v| match v {
@@ -197,8 +189,7 @@ tsconfig: match tsconfig {
 ```
 
 The trust entry is inside the consumer repository,
-so discovery finds the
-consumer's `tsconfig.json` and follows its `extends` relation.
+so discovery finds the consumer's `tsconfig.json` and follows its `extends` relation.
 When that relation cannot resolve,
 Rolldown formats the observed diagnostic at
 `crates/rolldown_error/src/build_diagnostic/events/tsconfig_error.rs:37-39`:
@@ -211,15 +202,13 @@ format!("Failed to load tsconfig{tsconfig}: {reason}")
 
 ### The `node:module` diagnostic is collateral
 
-Rolldown's generated Node runtime imports `node:module` at
-`crates/rolldown/src/runtime/runtime-head-node.js:1`:
+Rolldown's generated Node runtime imports `node:module` at `crates/rolldown/src/runtime/runtime-head-node.js:1`:
 
 ```js
 import { createRequire } from 'node:module';
 ```
 
-The resolver receives automatic tsconfig discovery and Node built-in handling in the
-same option object at
+The resolver receives automatic tsconfig discovery and Node built-in handling in the same option object at
 `crates/rolldown_resolver/src/resolver_config.rs:97-101` and `:125-134`:
 
 ```rust
@@ -235,8 +224,7 @@ modules: resolve_options.modules.unwrap_or_else(|| vec!["node_modules".into()]),
 builtin_modules: matches!(platform, Platform::Node),
 ```
 
-Resolution runs through that combined resolver at
-`crates/rolldown_resolver/src/resolver.rs:159-168`:
+Resolution runs through that combined resolver at `crates/rolldown_resolver/src/resolver.rs:159-168`:
 
 ```rust
 let mut resolution = if let Some(importer) = importer {
@@ -287,8 +275,7 @@ match tsconfig {
 }
 ```
 
-Cli-git config trust already requires ordinary relative or package imports to
-resolve through the bundle graph.
+Cli-git config trust already requires ordinary relative or package imports to resolve through the bundle graph.
 It does not promise to inherit consumer path aliases,
 JSX settings,
 or decorator semantics from an ambient TypeScript project.
@@ -297,8 +284,7 @@ not in the consumer dependency contract.
 
 ### Existing pre-fix tests omitted the adversarial state
 
-The builder unit fixture creates only `cli-git.config.ts` and its private output
-directory at
+The builder unit fixture creates only `cli-git.config.ts` and its private output directory at
 `package/git-policy/cli/src/trust/typescript-builder.unit.test.ts:41-51`:
 
 ```ts
@@ -349,8 +335,7 @@ removing `tsconfig: false` would still let Rolldown discover nothing and succeed
 
 ### A package-resolution failure is masked behind the tsconfig failure
 
-The root repository config imports the source export directly as
-`@monochromatic-dev/git-policy-cli/ts`.
+The root repository config imports the source export directly as `@monochromatic-dev/git-policy-cli/ts`.
 At pre-fix commit `0db4382c1`,
 the resolver hook special-cased only the package root and asked Rolldown to
 resolve the source export from the consumer importer at
@@ -379,13 +364,11 @@ return null;
 After setting `tsconfig: false`,
 a clean linked worktree outside the wrapper installation's ancestor path cannot
 resolve either form through consumer `node_modules`.
-A direct probe then left
-`@monochromatic-dev/git-policy-cli/ts` unresolved.
+A direct probe then left `@monochromatic-dev/git-policy-cli/ts` unresolved.
 
 The same generic branch affects other bare imports.
 For example,
-`valibot` was a packed runtime dependency at
-`package/git-policy/cli/package.json:49-55` at pre-fix commit `0db4382c1`
+`valibot` was a packed runtime dependency at `package/git-policy/cli/package.json:49-55` at pre-fix commit `0db4382c1`
 (the manifest moved to the native wrapper's verification harness:
 the working-tree `package/git-policy/cli/package.json` ends at line 27,
 carries no `dependencies` block,
@@ -408,8 +391,7 @@ The complete package-resolution design must cover artifact-provided runtime
 packages as well as cli-git's own specifiers.
 
 The pre-fix packed package already contained the needed source export at
-`package/git-policy/cli/package.json:10-16` and included its source tree at `:20-22`
-at pre-fix commit `0db4382c1`:
+`package/git-policy/cli/package.json:10-16` and included its source tree at `:20-22` at pre-fix commit `0db4382c1`:
 
 ```jsonc
 "exports": {
@@ -429,22 +411,19 @@ at pre-fix commit `0db4382c1`:
 
 
 The pre-fix installed source export was not a clean production anchor.
-`package/git-policy/cli/src/index.ts:7-9` statically imports executable startup before
-exposing authoring declarations:
+`package/git-policy/cli/src/index.ts:7-9` statically imports executable startup before exposing authoring declarations:
 
 ```ts
 import { runCliGit, } from './bin.ts';
 ```
 
 A disposable packed-artifact probe used
-`createRequire(installedEntryUrl).resolve(CLI_GIT_SOURCE_IMPORT)` to anchor that
-current source tree.
+`createRequire(installedEntryUrl).resolve(CLI_GIT_SOURCE_IMPORT)` to anchor that current source tree.
 With `tsconfig: false`,
 a poison consumer tsconfig,
 a relative TypeScript import,
 and no consumer `node_modules`,
-Rolldown generated a final self-contained MJS chunk and the loaded config retained
-the relative import's value.
+Rolldown generated a final self-contained MJS chunk and the loaded config retained the relative import's value.
 However,
 resolution also emitted warnings from dead executable modules before tree shaking,
 including:
@@ -454,8 +433,7 @@ Could not resolve '@monochromatic-dev/caught-value-core/ts' in .../src/bin.ts
 Could not resolve '@monochromatic-dev/logger-core/ts' in .../src/bin.ts
 ```
 
-Those workspace packages are not installed runtime dependencies of the packed
-artifact.
+Those workspace packages are not installed runtime dependencies of the packed artifact.
 Final-output validation happened to remove the dead executable graph,
 but relying on unresolved warnings is not an acceptable source interface.
 The anchor probe proves the package-location mechanism only.
@@ -464,8 +442,7 @@ It did not prove pre-fix `src/index.ts` was a clean authoring entry.
 ## Verification
 
 The installed package reported Rolldown `1.2.0`.
-The source checkout matched tag `v1.2.0` and commit
-`03e1e3422cd85495c9863ff3bc3b24212d9f4be2`.
+The source checkout matched tag `v1.2.0` and commit `03e1e3422cd85495c9863ff3bc3b24212d9f4be2`.
 The historical comparison used Rolldown tag `v1.1.5`,
 commit `f09947ab017d6df74299f691853dcfc4f4f0f86e`,
 and tsdown tag `v0.22.4`.
@@ -473,8 +450,7 @@ and tsdown tag `v0.22.4`.
 ### End-user reproduction
 
 At repository commit `0db4382c1`,
-the installed cli-git `0.0.1` wrapper created a detached linked worktree with
-`--no-worktree-copy`.
+the installed cli-git `0.0.1` wrapper created a detached linked worktree with `--no-worktree-copy`.
 The fixture had `cli-git.config.ts` and the tracked root `tsconfig.json`,
 but no `node_modules`.
 Both consecutive runs of this command exited `2` with the exact two-error symptom:
@@ -490,8 +466,7 @@ The linked worktree was removed after the repeated reproduction.
 
 ### Public API catalog
 
-This Node harness creates independent consumer directories and calls Rolldown's
-public API for each case:
+This Node harness creates independent consumer directories and calls Rolldown's public API for each case:
 
 ```ts
 // /tmp/rolldown-tsconfig-catalog/reproduce.mts
@@ -571,8 +546,7 @@ await using build = await rolldown({
   tsconfig: false,
 ```
 
-The package `/ts` export now names the source-only module at
-`package/git-policy/cli/package.json:10-16`:
+The package `/ts` export now names the source-only module at `package/git-policy/cli/package.json:10-16`:
 
 ```json
 "exports": {
@@ -609,8 +583,7 @@ if (((typeof packageName) !== 'symbol') && ARTIFACT_RUNTIME_PACKAGE_NAMES.has(pa
 throw new TypeScriptBuildError(`Bare TypeScript package import did not resolve into bundle: ${source}`,);
 ```
 
-The unavailable scoped-subpath regression at
-`package/git-policy/cli/src/trust/typescript-builder.unit.test.ts:212-224`
+The unavailable scoped-subpath regression at `package/git-policy/cli/src/trust/typescript-builder.unit.test.ts:212-224`
 asserts that rejection remains a `TypeScriptBuildError` after Rolldown wraps plugin failures.
 
 The packed wrapper fixture installs under `/opt/cli-git`,
@@ -672,32 +645,26 @@ const packageSourcePath = createRequire(import.meta.url)
   .resolve('@monochromatic-dev/git-policy-cli/ts');
 ```
 
-Compute the path only inside the TypeScript build path and pass it into the capture
-plugin.
+Compute the path only inside the TypeScript build path and pass it into the capture plugin.
 That keeps normal wrapper startup lazy.
 
 Fourth,
 resolve every other bare import from the consumer first.
 When consumer resolution returns no module,
 derive the package name from the bare specifier:
-the first segment for an unscoped package and the first two segments for a scoped
-package.
+the first segment for an unscoped package and the first two segments for a scoped package.
 Fall back to ESM resolution from the installed artifact only when that package name
 is declared in cli-git's packed runtime dependency manifest.
-This supports package subpaths without treating the complete subpath as a manifest
-key.
+This supports package subpaths without treating the complete subpath as a manifest key.
 Apply the rule to imports from the root config and every tracked relative source.
-Keep artifact-resolved packages outside exact-source invalidation and retain the
-existing bare-package disclosure.
+Keep artifact-resolved packages outside exact-source invalidation and retain the existing bare-package disclosure.
 This preserves consumer-selected package versions,
 makes the promised artifact dependencies available,
 and avoids exposing unrelated packages from the installation prefix.
 
-The Rolldown catalog proves `tsconfig: false` succeeds with an unresolvable
-`extends`.
+The Rolldown catalog proves `tsconfig: false` succeeds with an unresolvable `extends`.
 The initial packed-artifact probe proved the location mechanism and final-output behavior,
-but its unresolved warnings disqualified pre-fix `src/index.ts` as the final source
-entry.
+but its unresolved warnings disqualified pre-fix `src/index.ts` as the final source entry.
 The resolution section records successful packed-wrapper verification of the dedicated entry.
 
 The tradeoff is intentional:
@@ -705,8 +672,7 @@ trusted cli-git config cannot rely on ambient `paths`,
 JSX,
 decorator,
 or class-field settings from the consumer tsconfig.
-Those semantics would need explicit cli-git-owned transform options instead of an
-ambient project file.
+Those semantics would need explicit cli-git-owned transform options instead of an ambient project file.
 
 The issue #393 resolution uses two packed consumer cases:
 
@@ -717,12 +683,9 @@ The issue #393 resolution uses two packed consumer cases:
 
 Install the tarball in a prefix outside both consumer repositories,
 put only that prefix's bin on `PATH`,
-and leave both repositories without
-`node_modules`.
-Exercise the actual `git cli-git trust --yes` command for package-root and `/ts`
-imports.
-Also import an artifact runtime dependency such as `valibot` from a tracked relative
-module,
+and leave both repositories without `node_modules`.
+Exercise the actual `git cli-git trust --yes` command for package-root and `/ts` imports.
+Also import an artifact runtime dependency such as `valibot` from a tracked relative module,
 and assert that no unresolved-import warning appears.
 Coverage for fallback eligibility includes unscoped and scoped package roots
 plus both subpath forms.
@@ -731,20 +694,16 @@ the no-tsconfig case is not.
 
 ### Make the consumer's extended package available
 
-Installing every package named by the consumer tsconfig lets Rolldown complete
-auto-discovery.
+Installing every package named by the consumer tsconfig lets Rolldown complete auto-discovery.
 The tradeoff is an inverted bootstrap contract:
-cli-git trust then depends on
-project type-check dependencies that the trusted config does not import.
+cli-git trust then depends on project type-check dependencies that the trusted config does not import.
 It also leaves trust behavior sensitive to unrelated tsconfig edits.
 
 ### Use a self-contained MJS config
 
-A repository can bundle its config independently and trust
-`cli-git.config.mjs`,
+A repository can bundle its config independently and trust `cli-git.config.mjs`,
 which takes precedence over the TypeScript form.
-The tradeoff is that the repository must own and keep another generated artifact
-synchronized.
+The tradeoff is that the repository must own and keep another generated artifact synchronized.
 
 ## What does not work
 
@@ -759,8 +718,7 @@ The `1.2.0` dependency update did not introduce the bug.
 ### Add only `tsconfig: false`
 
 This removes the first error,
-but a linked worktree outside the wrapper installation path then exposes the
-unresolved cli-git authoring import.
+but a linked worktree outside the wrapper installation path then exposes the unresolved cli-git authoring import.
 The source export must also be anchored to the installed artifact.
 
 ### Anchor the current `src/index.ts` without splitting authoring from execution
@@ -773,11 +731,9 @@ Use a dedicated authoring source entry instead.
 
 ### Anchor only cli-git's own package specifiers
 
-This leaves direct bare imports such as `valibot` dependent on consumer
-`node_modules`,
+This leaves direct bare imports such as `valibot` dependent on consumer `node_modules`,
 even when the wrapper artifact installed that runtime package.
-Use consumer-first resolution with a packed-runtime-dependency fallback for every
-tracked source.
+Use consumer-first resolution with a packed-runtime-dependency fallback for every tracked source.
 
 ### Use only a no-tsconfig packed fixture
 
@@ -793,16 +749,13 @@ Pinning that version would preserve the defect while hiding the ownership error.
 ### Change Rolldown's `cwd` to cli-git's package directory
 
 That can avoid the consumer tsconfig by changing discovery location,
-but it also
-changes the base for resolution and violates the trust build's consumer-root
-module graph.
+but it also changes the base for resolution and violates the trust build's consumer-root module graph.
 It fixes the symptom by moving the build out of its intended repository.
 
 ### Report the diagnostic as a missing cli-git runtime dependency
 
 The named package comes from the consumer's ambient tsconfig `extends`,
-not from
-the trusted config's import graph.
+not from the trusted config's import graph.
 Adding that package to cli-git would solve only one repository-specific spelling
 and contradict the no-repository-specific-configuration requirement.
 
@@ -811,45 +764,34 @@ and contradict the no-repository-specific-configuration requirement.
 ### Upstream filing decision
 
 No `.out-of-scope/` entry names Rolldown or this tsconfig behavior.
-Open and closed Rolldown issue searches for `tsconfig extends Tsconfig not found`
-found no matching defect.
+Open and closed Rolldown issue searches for `tsconfig extends Tsconfig not found` found no matching defect.
 The merged [Rolldown PR #7817](https://github.com/rolldown/rolldown/pull/7817),
 `feat(tsconfig)!: enable auto-discovery by default`,
-is the deciding existing
-thread.
-Its migration guide explicitly says consumers that need the previous no-config
-behavior must set `tsconfig: false`.
+is the deciding existing thread.
+Its migration guide explicitly says consumers that need the previous no-config behavior must set `tsconfig: false`.
 
 1.  **Is it really upstream's fault?
     ** No.
-    Rolldown documents automatic discovery as the default and provides the exact
-    opt-out cli-git needs.
+    Rolldown documents automatic discovery as the default and provides the exact opt-out cli-git needs.
 2.  **Can upstream fix it?
     ** No upstream defect was identified.
-    Changing the default again would reverse PR #7817 rather than correct this
-    consumer call.
+    Changing the default again would reverse PR #7817 rather than correct this consumer call.
 3.  **Are they supporting this use case?
     ** Yes.
-    The public `boolean | string` option and PR #7817 migration guide support
-    disabling project config explicitly.
+    The public `boolean | string` option and PR #7817 migration guide support disabling project config explicitly.
 4.  **Would the repository welcome our contribution?
-    ** Not applicable because
-    no change is requested.
+    ** Not applicable because no change is requested.
     `CONTRIBUTING.md`,
      `.github/ISSUE_TEMPLATE/`,
-     and
-    `.github/PULL_REQUEST_TEMPLATE.md` contain no AI-assistance ban,
-     but that does
-    not turn expected behavior into a reportable defect.
+     and `.github/PULL_REQUEST_TEMPLATE.md` contain no AI-assistance ban,
+     but that does not turn expected behavior into a reportable defect.
 5.  **Will they likely fix it?
     ** No fix should be requested.
     The merged default-change PR explicitly chose this behavior.
 6.  **Have we prototyped a compatible minimal fix?
     ** Yes,
-     at the consumer
-    boundary.
+     at the consumer boundary.
     The `tsconfig: false` catalog case succeeds without modifying Rolldown.
 
 There is nothing additive to post on PR #7817 and no upstream issue to file.
-The actionable artifact is internal issue #393 plus the verified consumer-side
-option.
+The actionable artifact is internal issue #393 plus the verified consumer-side option.

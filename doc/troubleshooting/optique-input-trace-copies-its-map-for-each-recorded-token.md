@@ -45,8 +45,7 @@ present in every release from 1.0.0 and on upstream `main`.
 Upstream's maintainer knows of it:
 upstream [issue 1120][scoped out],
 opened that day about another cost,
-says of this one that it
-"contributes to large-input costs,
+says of this one that it "contributes to large-input costs,
 but fixing that pre-existing behavior is outside this issue's scope."
 No upstream issue is about it.
 
@@ -226,8 +225,7 @@ the profile does not separate the copies from the other work in those functions,
 so it gives no closer figure for the copies' own share at those sizes.
 Run against the unpatched build in the same rounds,
 five of them with the order rotated,
-the patched build took 0.12 times as long at 16,000 tokens on Node (0.11 to 0.13)
-and 0.25 times on Bun (0.20 to 0.32);
+the patched build took 0.12 times as long at 16,000 tokens on Node (0.11 to 0.13) and 0.25 times on Bun (0.20 to 0.32);
 on Deno the unpatched one took 6.0 times as long at 16,000 (5.4 to 6.9) and 4.4 times at 32,000 (4.0 to 5.2).
 The prototype's author,
 an AI agent,
@@ -473,8 +471,7 @@ open a discussion or keep it here:
 "Keep it local for now.
 I want to have everything figured out ourselves before giving replies."
 So nothing is filed for now.
-The owner added the same day that this
-"means it can be in the draft":
+The owner added the same day that this "means it can be in the draft":
 the reply draft in `doc/troubleshooting/optique-eager-typo-suggestions-on-positional-arguments.md`
 reports the patch and asks whether upstream will take an issue,
 and the draft issue here waits on that.
@@ -559,8 +556,7 @@ The six constraints:
     Upstream's [`AI_POLICY.md`][policy pull requests] allows a pull request made with AI only for an accepted issue,
     "If you want to share code for a non-accepted issue,
     open a discussion or attach it to an existing discussion",
-    and [requires][policy issues] issue text made with AI to be
-    "reviewed and edited by a human before submission".
+    and [requires][policy issues] issue text made with AI to be "reviewed and edited by a human before submission".
 5.  Likely to fix:
     no signal against.
     The maintainer called it pre-existing and outside one issue's scope,
@@ -603,8 +599,7 @@ so earlier traces stay as they were.
 One change made in the recheck:
 the prototype had a test that timed 1,000 writes against 4,000 and failed above a ratio.
 It was removed,
-because upstream's pull request 1121 describes its own tests as written
-"[without timing thresholds][no timing]"
+because upstream's pull request 1121 describes its own tests as written "[without timing thresholds][no timing]"
 and upstream has three open issues about tests that fail under load (1116,
 1117,
 1118).
@@ -750,8 +745,7 @@ for the paths after `--`:
 - The pull request against 1.3.6:
    1.37 (1.34 to 1.42),
    all seven slower,
-   which agrees with the pull request's own statement that
-   "the separator case remains slower than 1.3.6".
+   which agrees with the pull request's own statement that "the separator case remains slower than 1.3.6".
 - The pull request with the patch against 1.3.6:
    0.94 (0.86 to 1.07),
    five rounds faster and two slower,
@@ -875,8 +869,7 @@ The result:
    It is not kept as a patch;
    it is in the evidence archive for anyone who wants to repeat the measurement.
 - With both copies gone,
-   a run of positional arguments parses in time about proportional to its length up to 128,000 tokens
-   on Bun,
+   a run of positional arguments parses in time about proportional to its length up to 128,000 tokens on Bun,
    and on Deno with the thresholds at zero.
    On Node with the thresholds as written the growth stays above that,
    and the arm that would explain it was not built.
@@ -886,8 +879,7 @@ The result:
 
 Both keep the types as they are
 (`readonly TState[]` for the state,
-`readonly string[]` for the buffer)
-by handing out a view:
+`readonly string[]` for the buffer) by handing out a view:
 a `Proxy` over an empty array that answers index reads,
 `length` and the `Array.prototype` methods from storage it does not own.
 
@@ -945,8 +937,7 @@ a parse of a thousand paths through a parser with twenty-eight options took 1.59
    With both set to zero,
    five of the agent's new test cases fail
    (Node and Bun count five failing tests,
-   Deno five failing steps in four tests)
-   and no test upstream had before does;
+   Deno five failing steps in four tests) and no test upstream had before does;
    each of the five sizes itself as the threshold less one and reads index -1 or a token that is not there.
 - Two probes written for the recheck print what the library returns and how states and buffers read to a caller
    (`Array.isArray`,
@@ -1353,8 +1344,7 @@ Twenty-eight options and the paths (`commit-paths.ts`).
 - 20,000 paths,
    both fixes over the state fix:
    1.16 on Node (1.03 to 1.17,
-   slower in all five rounds)
-   and 0.99 on Bun.
+   slower in all five rounds) and 0.99 on Bun.
    So here too the buffer fix costs on Node where it takes effect.
 
 #### Timing of the same copy written with `concat`
@@ -1378,15 +1368,13 @@ Over the base on a positional run:
    0.76,
    0.71,
    0.69,
-   0.69 (0.61 to 0.71)
-   and 0.61 (0.46 to 0.63),
+   0.69 (0.61 to 0.71) and 0.61 (0.46 to 0.63),
    slower in one of twenty-five.
 - Deno:
    0.74,
    0.80,
    0.56,
-   0.33 (0.28 to 0.44)
-   and 0.38 (0.27 to 0.66),
+   0.33 (0.28 to 0.44) and 0.38 (0.27 to 0.66),
    slower in none of twenty-five.
 
 At 20,000 paths it reads 0.60 on Node (0.47 to 0.69) and 0.80 on Bun (0.72 to 1.28).

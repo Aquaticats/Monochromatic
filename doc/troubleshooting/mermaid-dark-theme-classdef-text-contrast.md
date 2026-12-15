@@ -8,8 +8,7 @@ not a confirmed Mermaid defect.
 ## Symptom
 
 A Mermaid flowchart rendered with `theme: 'dark'` can show nearly white text
-inside nearly white boxes when a `classDef` sets a light `fill` but does not set
-`color`.
+inside nearly white boxes when a `classDef` sets a light `fill` but does not set `color`.
 In `doc/audit/oxlint-rule-architecture-review.html`,
 the affected declarations had this shape before `e917b3e10`:
 
@@ -20,8 +19,7 @@ flowchart LR
   class A leak;
 ```
 
-The report also supplied a global dark-theme text color at
-`doc/audit/oxlint-rule-architecture-review.html:293-300`:
+The report also supplied a global dark-theme text color at `doc/audit/oxlint-rule-architecture-review.html:293-300`:
 
 ```javascript
 const darkThemeVariables = {
@@ -46,8 +44,7 @@ That combination produced these measured pairs:
 - Twenty-three of 58 rendered flowchart nodes had contrast under `4.5:1`.
 
 The page itself had no JavaScript error.
-Axe reported the SVG `foreignObject` nodes as inconclusive rather than as
-contrast violations,
+Axe reported the SVG `foreignObject` nodes as inconclusive rather than as contrast violations,
 so a zero-violation Axe result did not prove the diagrams were readable.
 
 ## Root cause
@@ -59,8 +56,7 @@ Mermaid does not derive a new foreground color from an explicit class fill.
 
 ### Step 1: the dark theme supplies a light default label color
 
-Mermaid maps the `dark` theme name to `theme-dark.js` in
-`packages/mermaid/src/themes/index.js:17-19` at release commit
+Mermaid maps the `dark` theme name to `theme-dark.js` in `packages/mermaid/src/themes/index.js:17-19` at release commit
 `7ecca0cd7f1658ef74f4e7e91f925724ef403bbf`:
 
 ```javascript
@@ -69,8 +65,7 @@ dark: {
 },
 ```
 
-The theme sets its default text color to `#ccc` in
-`packages/mermaid/src/themes/theme-dark.js:30`:
+The theme sets its default text color to `#ccc` in `packages/mermaid/src/themes/theme-dark.js:30`:
 
 ```javascript
 this.textColor = '#ccc';
@@ -91,12 +86,10 @@ Flowchart CSS then uses `nodeTextColor` or falls back to `textColor` in
 }
 ```
 
-The report's `themeVariables.textColor` changed that fallback from Mermaid's
-`#ccc` to `#f8fafc`.
+The report's `themeVariables.textColor` changed that fallback from Mermaid's `#ccc` to `#f8fafc`.
 This made the symptom look white-on-white,
 but it was only an amplifier:
-the stock dark theme still measured `1.46:1` on the light rose fill and
-`1.52:1` on the light green fill.
+the stock dark theme still measured `1.46:1` on the light rose fill and `1.52:1` on the light green fill.
 
 ### Step 2: `classDef` records fill and text color as separate properties
 
@@ -109,10 +102,8 @@ classDefStatement:CLASSDEF SPACE idString SPACE stylesOpt
 ```
 
 `addClass` stores every property as a node style,
-but only an explicit property containing `color` is also recorded as a text
-style.
-The deciding code is in
-`packages/mermaid/src/diagrams/flowchart/flowDb.ts:420-429`:
+but only an explicit property containing `color` is also recorded as a text style.
+The deciding code is in `packages/mermaid/src/diagrams/flowchart/flowDb.ts:420-429`:
 
 ```typescript
 if (style !== undefined && style !== null) {
@@ -127,13 +118,11 @@ if (style !== undefined && style !== null) {
 ```
 
 A fill-only class therefore has no label-specific override.
-There is no call in this path that measures contrast or derives `color` from
-`fill`.
+There is no call in this path that measures contrast or derives `color` from `fill`.
 
 ### Step 3: the renderer intentionally applies shape and label styles separately
 
-`styles2String` classifies `color` as a label property and all other node
-properties as shape properties in
+`styles2String` classifies `color` as a label property and all other node properties as shape properties in
 `packages/mermaid/src/rendering-util/rendering-elements/shapes/handDrawnShapeStyles.ts:61-85`:
 
 ```typescript
@@ -160,8 +149,7 @@ export const styles2String = (node: Node) => {
 ```
 
 For a rectangle,
-`drawRect` assigns `labelStyles` to `node.labelStyle` and `nodeStyles` to the
-shape at
+`drawRect` assigns `labelStyles` to `node.labelStyle` and `nodeStyles` to the shape at
 `packages/mermaid/src/rendering-util/rendering-elements/shapes/drawRect.ts:14-17`
 and `:51-55`:
 
@@ -217,16 +205,14 @@ Verified on 2026-08-06 against Mermaid 11.16.1:
   `7ecca0cd7f1658ef74f4e7e91f925724ef403bbf`.
 - Cloned origin:
   `https://github.com/mermaid-js/mermaid.git`.
-- The floating jsDelivr URL used by the report returned
-  `x-jsd-version: 11.16.1` during verification.
+- The floating jsDelivr URL used by the report returned `x-jsd-version: 11.16.1` during verification.
 
 The relevant `flowDb.ts`,
 `styles.ts`,
 `theme-dark.js`,
 and `handDrawnShapeStyles.ts` files are unchanged between Mermaid 11.16.0
 and 11.16.1.
-The source trace therefore matches the version currently resolved by the
-report's `mermaid@11` CDN URL.
+The source trace therefore matches the version currently resolved by the report's `mermaid@11` CDN URL.
 
 ### Runnable harness
 
@@ -349,8 +335,7 @@ light fill and dark color  #0f172a on #fff1f2   16.25:1
 
 ### Pair every explicit light fill with an explicit foreground
 
-The applied fix in commit `e917b3e10` adds `color:#0f172a` to every light
-`adapter` and `leak` class at
+The applied fix in commit `e917b3e10` adds `color:#0f172a` to every light `adapter` and `leak` class at
 `doc/audit/oxlint-rule-architecture-review.html:480`,
 `:846`,
 `:1026`,
@@ -385,23 +370,20 @@ It is not suitable for this report's automatic light and dark modes.
 
 ### Switching to Mermaid's stock dark text color
 
-Removing the report's `textColor:#f8fafc` override changes the inherited text
-to Mermaid's `#ccc`.
+Removing the report's `textColor:#f8fafc` override changes the inherited text to Mermaid's `#ccc`.
 The light rose and green nodes still measure only `1.46:1` and `1.52:1`.
 This softens the symptom but does not meet `4.5:1`.
 
 ### Changing only the global text color
 
-A global foreground cannot contrast with both dark default nodes and arbitrary
-light custom fills.
+A global foreground cannot contrast with both dark default nodes and arbitrary light custom fills.
 Making it light preserves dark nodes and breaks light fills;
 making it dark repairs light fills and can break dark nodes.
 The foreground belongs with each explicit fill.
 
 ### Rejected without applying ordinary external CSS
 
-Mermaid's flowchart documentation warns at
-`packages/mermaid/src/docs/syntax/flowchart.md:1251-1253`:
+Mermaid's flowchart documentation warns at `packages/mermaid/src/docs/syntax/flowchart.md:1251-1253`:
 
 ```text
 Applying styles to Mermaid nodes via external CSS ... does not work reliably.
@@ -413,15 +395,13 @@ The implementation confirms this:
 `styles2String` adds `!important` to both label and node styles at
 `packages/mermaid/src/rendering-util/rendering-elements/shapes/handDrawnShapeStyles.ts:70-74`.
 An external override would need its own `!important`,
-which conflicts with this repository's CSS policy and creates a specificity
-contest against generated markup.
+which conflicts with this repository's CSS policy and creates a specificity contest against generated markup.
 
 ### Relying on Axe alone for Mermaid node contrast
 
 Axe reported zero violations while marking SVG `foreignObject` contrast checks
 as inconclusive.
-The browser-side computed-style harness found 23 failing nodes in the same
-render.
+The browser-side computed-style harness found 23 failing nodes in the same render.
 Axe remains useful for the rest of the document,
 but a direct foreground-to-fill measurement is required for Mermaid nodes.
 
@@ -429,8 +409,7 @@ but a direct foreground-to-fill measurement is required for Mermaid nodes.
 
 [Issue #1955][issue-1955] reported that `classDef color` did not work in 2021.
 [PR #1956][pr-1956] merged the text-color path the same day.
-The 11.16.1 harness renders `color:#0f172a !important` on the label and measures
-`16.25:1`.
+The 11.16.1 harness renders `color:#0f172a !important` on the label and measures `16.25:1`.
 The old capability gap is not present in the incident version.
 
 ## Upstream filing artifact
@@ -451,26 +430,19 @@ and `fill dark theme text` returned no results.
 Those queries were too restrictive and did not even return known issue #1955,
 so they were rejected as incomplete evidence.
 
-Broad searches then covered open and closed issues for `classDef` and
-`text color`,
+Broad searches then covered open and closed issues for `classDef` and `text color`,
 plus open and closed pull requests for `classDef`,
 with up to 100 results per query.
 They returned the historical text-color threads and these near matches:
 
-- [Issue #1955][issue-1955] and [PR #1956][pr-1956] cover explicit flowchart
-  `classDef color` support.
-- [Issue #487][issue-487] covers the older inability to change flowchart node
-  text color.
-- [Issue #885][issue-885] covers SVG text rendering with
-  `htmlLabels: false`.
-- [Issue #7833][issue-7833] and [PR #7850][pr-7850] cover block diagrams
-  ignoring an explicitly supplied `color`.
+- [Issue #1955][issue-1955] and [PR #1956][pr-1956] cover explicit flowchart `classDef color` support.
+- [Issue #487][issue-487] covers the older inability to change flowchart node text color.
+- [Issue #885][issue-885] covers SVG text rendering with `htmlLabels: false`.
+- [Issue #7833][issue-7833] and [PR #7850][pr-7850] cover block diagrams ignoring an explicitly supplied `color`.
   This report's flowchart honored explicit `color`.
-- [Issue #7596][issue-7596] covers wrapped shapes after an SVG consumer strips
-  inline style attributes.
+- [Issue #7596][issue-7596] covers wrapped shapes after an SVG consumer strips inline style attributes.
   This report uses rectangles in standalone HTML and retains inline styles.
-- [Issue #7742][issue-7742] covers Mermaid's default sequence-diagram `rect`
-  contrast,
+- [Issue #7742][issue-7742] covers Mermaid's default sequence-diagram `rect` contrast,
   not a custom flowchart fill.
 - [Issue #7815][issue-7815] requests consistent theming across diagram types,
   but does not report automatic contrast for fill-only flowchart classes.
@@ -487,10 +459,8 @@ The six filing constraints resolve as follows:
      No.**
     The consumer supplied half of a palette pair.
     `classDef` is a direct styling mechanism,
-    and Mermaid correctly preserved both the requested fill and the selected
-    theme foreground.
-    The flowchart docs demonstrate an explicit node style containing both
-    `fill` and `color` at
+    and Mermaid correctly preserved both the requested fill and the selected theme foreground.
+    The flowchart docs demonstrate an explicit node style containing both `fill` and `color` at
     `packages/mermaid/src/docs/syntax/flowchart.md:1192-1200`:
 
     ```mermaid
@@ -501,32 +471,26 @@ The six filing constraints resolve as follows:
 2.  **Can upstream fix it?
      Yes,
      technically.**
-    Mermaid could derive foreground contrast after every custom fill or add a
-    documentation warning.
-    Automatic derivation would change direct CSS semantics and could override
-    deliberate author choices.
+    Mermaid could derive foreground contrast after every custom fill or add a documentation warning.
+    Automatic derivation would change direct CSS semantics and could override deliberate author choices.
     This possibility does not turn the consumer omission into an upstream bug.
 
 3.  **Are they supporting this use case?
      Yes,
      with explicit styling.**
-    The theming guide calls `dark` suitable for dark elements at
-    `packages/mermaid/src/docs/config/theming.md:13`,
-    and the flowchart guide documents `classDef` at
-    `packages/mermaid/src/docs/syntax/flowchart.md:1203-1217`.
+    The theming guide calls `dark` suitable for dark elements at `packages/mermaid/src/docs/config/theming.md:13`,
+    and the flowchart guide documents `classDef` at `packages/mermaid/src/docs/syntax/flowchart.md:1203-1217`.
     Neither promises contrast inference for a custom fill.
 
 4.  **Would the repository welcome a contribution?
      Yes.**
-    The guide opens with this statement at
-    `packages/mermaid/src/docs/community/contributing.md:3`:
+    The guide opens with this statement at `packages/mermaid/src/docs/community/contributing.md:3`:
 
     ```text
     You decided to take part in the development? Welcome!
     ```
 
-    It requires regression tests for bug fixes at
-    `packages/mermaid/src/docs/community/contributing.md:297`
+    It requires regression tests for bug fixes at `packages/mermaid/src/docs/community/contributing.md:297`
     and routes changes through pull requests at `:546`.
     The bug template requests reproduction code and suggested solutions at
     `.github/ISSUE_TEMPLATE/bug_report.yml:26-65`.
@@ -540,21 +504,18 @@ The six filing constraints resolve as follows:
      Yes for a real defect;
      no refusal signal exists.**
     PR #1956 shows maintainers previously merged explicit text-color support.
-    Recent history in `flowDb.ts` and `styles.ts` contains no rejection of
-    contrast work.
+    Recent history in `flowDb.ts` and `styles.ts` contains no rejection of contrast work.
     Mermaid 11.16.1 does not change the relevant path from 11.16.0.
     This constraint does not justify filing because constraint 1 fails.
 
 6.  **Have we prototyped a minimal upstream fix?
      No.**
-    The automatic prototype rule does not trigger because constraint 1 is an
-    outright failure.
+    The automatic prototype rule does not trigger because constraint 1 is an outright failure.
     The verified consumer fix is intentionally at this repository's styling
     interface and does not pretend to be an upstream engine patch.
 
 The filing gate fails constraints 1 and 6.
-The correct action is to keep the consumer-side palette fix and not file an
-upstream defect.
+The correct action is to keep the consumer-side palette fix and not file an upstream defect.
 
 ### Nothing to add upstream
 

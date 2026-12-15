@@ -56,8 +56,7 @@ GIT_WORK_TREE=.
 `GIT_DIR=<abs>` with no work tree at all
 (neither `--work-tree`,
 `GIT_WORK_TREE`,
-nor an honoured `core.worktree`)
-produces the same subdirectory view,
+nor an honoured `core.worktree`) produces the same subdirectory view,
 but through a different,
 documented path:
 Git regards the current directory as the work tree top.
@@ -259,8 +258,7 @@ Walking each source through that code:
   read,
   but `has_common` is still set,
   so it is dropped;
-  `Documentation/git-worktree.adoc:328-331` documents that such values
-  "will be applied to the main worktree only".
+  `Documentation/git-worktree.adoc:328-331` documents that such values "will be applied to the main worktree only".
 - `-c extensions.worktreeConfig=true`:
   `candidate->worktree_config` comes from `handle_extension_v0()` (`setup.c:629-630`)
   called while parsing the on-disk `<commondir>/config`,
@@ -358,8 +356,7 @@ Expected output:
   `GIT_WORK_TREE=<repo>`,
   `show-toplevel=<repo>`,
   `show-prefix=sub/`.
-- B6 and C5 `GIT_DIR=<adm>` with `<adm>/config.worktree` and
-  `extensions.worktreeConfig=true` in the common config
+- B6 and C5 `GIT_DIR=<adm>` with `<adm>/config.worktree` and `extensions.worktreeConfig=true` in the common config
   (workaround 2 below):
   no `GIT_WORK_TREE` exported;
   `show-toplevel=<repo>` from `sub`,

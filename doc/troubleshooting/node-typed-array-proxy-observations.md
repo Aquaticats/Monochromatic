@@ -6,8 +6,7 @@ these citations in this record name paths that no longer exist.
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
 `package/module/translation-repair/src/preparation-selection-evidence.unit.test.ts`
 left the tree on 2026-09-15 in `cbedea3574`.
-`package/module/translation-repair/src/preparation-artifact-property.ts` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/src/preparation-artifact-property.ts` left the tree on 2026-09-15 in `cbedea3574`.
 
 ## Symptom
 
@@ -17,10 +16,8 @@ The R6 regression suite at `e359a7d53` records ordinary assertion failures for t
 
 - A byte-view proxy's prototype trap throws `Error: q7z9k2` during `instanceof`.
 - A byte-view proxy's iterator getter throws the same private canary during byte copying.
-- A revoked inventory or descriptor produces
-  `TypeError: Cannot perform 'IsArray' on a proxy that has been revoked`.
-- A revoked byte view produces
-  `TypeError: Cannot perform 'getPrototypeOf' on a proxy that has been revoked`.
+- A revoked inventory or descriptor produces `TypeError: Cannot perform 'IsArray' on a proxy that has been revoked`.
+- A revoked byte view produces `TypeError: Cannot perform 'getPrototypeOf' on a proxy that has been revoked`.
 
 The canary is synthetic fixture data,
 not corpus content or a credential.
@@ -49,8 +46,7 @@ catch (error) {
 
 The paths this record names under `package/module/translation-repair/src/` were removed on
 2026-09-15 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation
-infrastructure no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
 Consequently,
@@ -72,8 +68,7 @@ function isUint8Array(value) {
 
 The captured primordial getter is not a read of the input's own `Symbol.toStringTag` property.
 At the same commit,
-`deps/v8/src/builtins/builtins-typed-array-gen.cc:646`
-defines `TypedArrayPrototypeToStringTag`.
+`deps/v8/src/builtins/builtins-typed-array-gen.cc:646` defines `TypedArrayPrototypeToStringTag`.
 Its heap-object branch dispatches on the engine's element kind,
 with an undefined fallback:
 
@@ -98,8 +93,7 @@ The runtime probe verifies proxy behavior rather than inferring it from that dec
 
 Runtime:
 Node `v26.8.2`.
-The retained source clone is
-`/var/home/user/temp/agent/node-json-diagnostic-20260912`,
+The retained source clone is `/var/home/user/temp/agent/node-json-diagnostic-20260912`,
 at the commit named in Root cause.
 It is sparse;
 source inspection uses `git show HEAD:<path>`,
@@ -112,8 +106,7 @@ Retained evidence:
 - `/var/home/user/temp/agent/preparation-supporting-bytes-focused-r6-20260913.out`
 - `/var/home/user/temp/agent/preparation-supporting-bytes-runtime-r6-20260913.jsonl`
 
-The probe script is
-`/var/home/user/temp/agent/probe-native-byte-brand-20260913.mts`.
+The probe script is `/var/home/user/temp/agent/probe-native-byte-brand-20260913.mts`.
 It requires fresh output paths and asserts runtime `v26.8.2`.
 Its accepted catalog contains ordinary byte views with a throwing own tag getter,
 `Buffer`,
@@ -143,8 +136,7 @@ formatter,
 rebuild,
 lint,
 the full unit suite and Markdown checks at `0d8460433`.
-`unit exit 0` was read at line 10383 of
-`/var/home/user/temp/agent/preparation-supporting-bytes-unit-r9-20260913.out`.
+`unit exit 0` was read at line 10383 of `/var/home/user/temp/agent/preparation-supporting-bytes-unit-r9-20260913.out`.
 Its runtime run identity is `422d0eb0-7fb4-42d5-acb7-fe29b3351054`.
 R6 remains red evidence,
 not a final success record.
@@ -154,8 +146,7 @@ not a final success record.
 The direct Node probe verifies `isUint8Array` as a non-trapping brand observation for its catalog.
 The consumer remedy uses it instead of `instanceof`,
 then retains the ordinary native byte copy.
-It narrowly catches inventory/entry shape-observation failures through
-`preparationArtifactIsArray` in
+It narrowly catches inventory/entry shape-observation failures through `preparationArtifactIsArray` in
 `package/module/translation-repair/src/preparation-artifact-property.ts` (removed before 2026-10-18).
 Hashing and the whole reader are not placed under a generic catch.
 
@@ -192,8 +183,7 @@ not immutable certification.
     This report makes no claim about contribution eligibility.
 5.  Maintainer intent:
     not inferred.
-    Read-only issue and PR searches for `isUint8Array proxy` in `nodejs/node`
-    returned no matches on 2026-09-13;
+    Read-only issue and PR searches for `isUint8Array proxy` in `nodejs/node` returned no matches on 2026-09-13;
     this is not evidence of a maintainer position.
 6.  Prototype:
     the native probe and consumer regression establish the relevant boundary.

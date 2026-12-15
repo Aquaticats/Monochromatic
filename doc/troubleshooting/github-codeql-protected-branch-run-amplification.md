@@ -14,10 +14,8 @@ and has no `push` trigger.
 
 GitHub Actions shows repeated CodeQL runs named `Push on translation-repair-rebased` after each commit to that branch.
 At the 2026-08-19 observation point,
-the Actions API had reached its 1,000-run response cap for the week beginning
-2026-08-12,
-and the latest 1,000 runs contained 483 CodeQL push runs across `main` and
-`translation-repair-rebased`.
+the Actions API had reached its 1,000-run response cap for the week beginning 2026-08-12,
+and the latest 1,000 runs contained 483 CodeQL push runs across `main` and `translation-repair-rebased`.
 
 The branch-specific symptom is not an error message.
 It is a sequence of successful or concurrent runs that the user did not intend to buy faster hardware merely to repeat:
@@ -227,8 +225,7 @@ gh run view 32279201781 \
 - A push to `translation-repair-rebased` starts CodeQL because classic protection pattern `*` matches it.
   Run `32279201781` is a completed example.
 - Closely spaced pushes create overlapping workflow runs
-  because default setup exposes no repository workflow file
-  in which to add a concurrency group.
+  because default setup exposes no repository workflow file in which to add a concurrency group.
 - Selecting a labeled runner routes the same generated jobs elsewhere and preserves their trigger count.
 
 ## Verified remediation
@@ -313,13 +310,11 @@ Two manual final-newline dispatches exercised the shared validation concurrency 
 Run `32285688509` ended as `cancelled` after run `32285692427` entered the same workflow-and-ref group;
 the superseding run completed successfully with every step green.
 
-Disposable draft pull request
-[#450](https://github.com/Aquaticat/Monochromatic/pull/450)
+Disposable draft pull request [#450](https://github.com/Aquaticat/Monochromatic/pull/450)
 exercised the pull-request path and same-ref supersession:
 
 - CodeQL run `32288000285` started all three language jobs for the first revision;
-- a second revision created CodeQL run `32288031286` in the same
-  `CodeQL-pull_request-refs/pull/450/merge` group;
+- a second revision created CodeQL run `32288031286` in the same `CodeQL-pull_request-refs/pull/450/merge` group;
 - GitHub cancelled all three jobs in the first run with the higher-priority-request concurrency diagnostic;
 - all three jobs in the superseding run succeeded;
 - the Code Scanning API returned three successful `.github/workflows/codeql.yml:analyze` analyses on
@@ -367,8 +362,7 @@ and the Code Scanning API exposed alerts whose most recent instance uses that ad
 The annotation is accepted because no `push` trigger is the requested batching policy.
 Adding a misleading no-op push trigger merely to silence the diagnostic would not improve analysis coverage.
 
-Closed upstream issue
-[github/codeql-action#1339](https://github.com/github/codeql-action/issues/1339)
+Closed upstream issue [github/codeql-action#1339](https://github.com/github/codeql-action/issues/1339)
 requested suppression for intentional no-push layouts.
 The maintainer's suggested workaround adds a push trigger and skips every job on push.
 That would recreate an Actions run record for every main push,

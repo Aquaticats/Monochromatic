@@ -16,8 +16,7 @@ Every writer completed after 70009 ms,
 despite the sixty-second step limit.
 Every observer retained outcome `failure` and conclusion `success`
 because this deliberately bounded diagnostic step uses continuation.
-The [public receipt](../audit/depot-process-timeouts-2026-10-18.evidence.json)
-retains all three original ZIPs,
+The [public receipt](../audit/depot-process-timeouts-2026-10-18.evidence.json) retains all three original ZIPs,
 provider metadata and exact step-boundary events.
 
 Native run `cpjv1rfqzw` emits:
@@ -60,8 +59,7 @@ private readonly TimeSpan _sigtermTimeout = TimeSpan.FromMilliseconds(2500);
 wait,
 then send SIGTERM and wait before killing the tree.
 That branch depends on `killProcessOnCancel`.
-The script handler passes `killProcessOnCancel: false`
-in `src/Runner.Worker/Handlers/ScriptHandler.cs:346`.
+The script handler passes `killProcessOnCancel: false` in `src/Runner.Worker/Handlers/ScriptHandler.cs:346`.
 The public implementation permits a cancellation interval beyond the nominal deadline;
 the observation does not independently identify every signal delivered to the child.
 
@@ -104,8 +102,7 @@ every descendant's termination,
 physical host release,
 billable VM lifetime or a vendor invoice.
 
-The related
-[`nano-spawn-timeout-is-not-a-hard-deadline.md`](nano-spawn-timeout-is-not-a-hard-deadline.md)
+The related [`nano-spawn-timeout-is-not-a-hard-deadline.md`](nano-spawn-timeout-is-not-a-hard-deadline.md)
 uses a child that handles SIGTERM.
 This CI fixture has no such handler and remains a separate incident.
 

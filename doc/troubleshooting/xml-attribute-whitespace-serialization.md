@@ -12,8 +12,7 @@ the defect is live in the newest published release of each crate
 and on each repository's default branch.
 Upstream artifacts:
 a fileable new-issue draft for `faassen/xot`,
-an additive comment draft for the existing
-[kornelski/xml-rs#88][xmlrs-88],
+an additive comment draft for the existing [kornelski/xml-rs#88][xmlrs-88],
 and nothing for `eminence/xmltree-rs`,
 whose attribute escaping belongs to xml-rs.
 Nothing was filed or posted.
@@ -25,8 +24,7 @@ Note 2026-11-09T16:38:44-05:00:
 
 A string attribute value that contains a tab (U+0009),
 a newline (U+000A),
-or a carriage return (U+000D)
-is serialized with the character written literally between the quotes.
+or a carriage return (U+000D) is serialized with the character written literally between the quotes.
 No error is raised.
 The document is well-formed,
 but every XML 1.0 reader applies attribute-value normalization on the next parse,
@@ -91,8 +89,7 @@ not an escaping error:
    the owner kept `HashMap` as the default in [eminence/xmltree-rs#21][xmltree-21].
 - xml-rs event copies add `<?xml version="1.0" encoding="UTF-8"?>`
    because the reader synthesizes a `StartDocument` event when the source has no declaration
-   (`src/reader/parser.rs:191-197`)
-   and `XmlEvent::as_writer_event` forwards it (`src/reader/events.rs:241-248`).
+   (`src/reader/parser.rs:191-197`) and `XmlEvent::as_writer_event` forwards it (`src/reader/events.rs:241-248`).
    Reader `StartElement` events carry no self-closing flag (`src/reader/events.rs:62-73`),
    so `normalize_empty_elements(false)` expands every `<a/>` to `<a></a>` (`src/writer/emitter.rs:317-319`)
    and the default `true` collapses every `<a></a>` to `<a />` (`src/writer/emitter.rs:379`).
@@ -229,8 +226,7 @@ and its divergence list (`src/output/xml.rs:15-30`) does not mention attribute w
 The property test that serializes and re-parses random documents
 generates attribute values from `XML_STRING_WITHOUT_WHITESPACE`
 (`src/proptest.rs:28`,
-used at `:34`)
-and only asserts that parsing succeeds (`src/proptest.rs:228`),
+used at `:34`) and only asserts that parsing succeeds (`src/proptest.rs:228`),
 so no test exercised the combination.
 
 The empty-element and quote rewrites in "Symptom" come from the same serializer:
@@ -282,8 +278,7 @@ Its doc comment gives layout as the reason (`src/escape.rs:110-113`,
 "The following characters are escaped so that attributes are printed on a single line").
 The newline and carriage-return arms came from [netvl/xml-rs#154][netvl-154] (2017),
 which answered [netvl/xml-rs#153][netvl-153];
-the owner's review comment on the pull request said the writer behavior
-"is not covered by any spec"
+the owner's review comment on the pull request said the writer behavior "is not covered by any spec"
 and that bare newlines "just have to be parsed as spaces".
 
 The reader started normalizing in commit `4e76ad5`
@@ -388,8 +383,7 @@ with crates.io checksums from the harness `Cargo.lock`:
 Each is the newest version on crates.io (`max_stable_version` from `https://crates.io/api/v1/crates/<name>`).
 Builds ran in `docker.io/library/rust:1.97-bookworm`
 (`sha256:389c1ae98c20fbcadca68a685482749267cec3c90893ae4671c5a37cc894c416`,
-rustc 1.97.1)
-with `--memory=2g --cpus=2`,
+rustc 1.97.1) with `--memory=2g --cpus=2`,
 no repository mount,
 and a fresh `CARGO_HOME` with no credentials.
 
@@ -778,8 +772,7 @@ and passed all of its XML cases with byte-identical untouched spans and idempote
 `package/file-enforcer/core/src/pipeline/xml-coding.ts` was removed on 2026-10-31 in `e7b5130459`
 (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names its own
-generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 Tradeoffs:
@@ -819,8 +812,7 @@ so the encoder is still required.
 When a program must keep an xml-rs or xmltree writer,
 set the public field `EmitterConfig::perform_escaping` to `false`
 (the `gen_setters!` builder list in 1.4.0 omits it,
-`src/writer/config.rs:147-157`)
-and pass values already encoded by a complete encoder,
+`src/writer/config.rs:147-157`) and pass values already encoded by a complete encoder,
 as `xmlrs_write_unescaped` does.
 The harness row "xml-rs perform_escaping = false,
 pre-encoded value" preserves the value in both readers.
@@ -879,8 +871,7 @@ no exemption covers XML serializers or these crates.
 ### Duplicate search
 
 Searched on 2026-09-17 with `gh search issues` and `gh search prs` (no `--state`,
-so open and closed)
-for `tab`,
+so open and closed) for `tab`,
 `attribute escape`,
 `attribute whitespace`,
 `normalization`,
@@ -956,8 +947,7 @@ so one of the two would need a rebase.
     `tests/roundtrip.rs` asserts parse-then-serialize equality,
     and `src/output/xml.rs:9-30` adopts the serialization spec with a divergence list that omits this.
     The property test excluding whitespace from attribute values (`src/proptest.rs:28`,
-     `:34`)
-    left the combination untested rather than declaring it unsupported.
+     `:34`) left the combination untested rather than declaring it unsupported.
 4.  **Would the repo welcome our contribution?**
     Yes.
     The clone has no `CONTRIBUTING.md`,
@@ -973,8 +963,7 @@ so one of the two would need a rebase.
      and `generated` found no policy.
     No ban was found.
     The owner wrote "PRs are welcome!"
-     on #43 (2025-04-03)
-    and merged outside pull requests #33,
+     on #43 (2025-04-03) and merged outside pull requests #33,
      #39,
      and #40.
 5.  **Will they likely fix it?**
@@ -1220,8 +1209,7 @@ test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 ```
 
 Consumer boundary:
-the harness built with
-`--config 'patch.crates-io.xot.path="/xot-proto/xot"'`
+the harness built with `--config 'patch.crates-io.xot.path="/xot-proto/xot"'`
 prints `"<r v=\"a&#x9;b&#xA;c&#xD;d\"/>"` and `preserved=true` in both xot rows.
 
 ### Prototype: xml-rs
@@ -1352,10 +1340,8 @@ test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 ```
 
 Consumer boundary:
-the harness built with both
-`--config 'patch.crates-io.xot.path="/xot-proto/xot"'` and
-`--config 'patch.crates-io.xml.path="/xmlrs-proto/xml-rs"'`
-prints `&#x9;`,
+the harness built with both `--config 'patch.crates-io.xot.path="/xot-proto/xot"'` and
+`--config 'patch.crates-io.xml.path="/xmlrs-proto/xml-rs"'` prints `&#x9;`,
 `&#xA;`,
 and `&#xD;` in every escape-table column
 and `preserved=true` in every xot,

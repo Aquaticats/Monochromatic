@@ -4,8 +4,7 @@
 
 The first-pass verification of the move to the 860
 (`p4f-verify-first`,
-`package/repository-move/cli/src/verify-pass.ts`)
-stopped on 2026-11-08T10:54:19Z with:
+`package/repository-move/cli/src/verify-pass.ts`) stopped on 2026-11-08T10:54:19Z with:
 
 ```text
 STOP: the copy s109 of /var/home/user/Monochromatic/.claude/worktrees/clear-stale-ref-locks differs from its snapshot (1 lines; the first 20 follow): cd+++++++++ .claude/worktrees/.cli-git-worktree-copy-844fe6ae-d350-49d2-950d-2b54480f7024/
@@ -24,8 +23,7 @@ ERROR: Not a Btrfs subvolume: Invalid argument
 ```
 
 A census of the live checkout and the external worktrees on 2026-11-08
-(`find /var/home/user/Monochromatic /var/home/user/worktrees -inum 2 -type d`)
-found five such folders,
+(`find /var/home/user/Monochromatic /var/home/user/worktrees -inum 2 -type d`) found five such folders,
 all named `.claude/worktrees/.cli-git-worktree-copy-<id>` inside a worktree.
 The same search over the main checkout's snapshot found 267,
 one for each nested worktree,
@@ -119,8 +117,7 @@ by the Git wrapper's cheap `worktree add`
 at a moment when another add was staging its own snapshot inside the main checkout.
 That add claims a stage named `.cli-git-worktree-copy-<id>` beside its destination
 (`package/git-policy/cli/src/native/worktree/worktree_ladder_run.rs:210-213`,
-`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim.rs:24`)
-and takes its snapshot there,
+`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_claim.rs:24`) and takes its snapshot there,
 so a snapshot of the main checkout taken meanwhile shows that stage as a placeholder.
 After the snapshot,
 the wrapper removes the placeholders of the registered worktrees and the destination's own folder only

@@ -10,8 +10,7 @@ imported from .../@earendil-works/pi-coding-agent/dist/core/settings-manager.js
 ```
 
 The installed Pi package is `@earendil-works/pi-coding-agent@1.5.0`.
-Directly importing its `dist/core/settings-manager.js` with Node `26.13.0`
-reproduced the same diagnostic without DSH.
+Directly importing its `dist/core/settings-manager.js` with Node `26.13.0` reproduced the same diagnostic without DSH.
 
 ## Root cause
 
@@ -23,13 +22,11 @@ its installed dependency link is broken.
 
 The shared store setting expands `$HOME` to `/home/user`,
 while the physical directory is `/var/home/user`.
-Reading the installed dependency link and resolving its relative contents
-from its physical parent produced
+Reading the installed dependency link and resolving its relative contents from its physical parent produced
 `/var/var/home/user/Monochromatic/package/pnpm-override/shim-proper-lockfile`.
 That path does not exist.
 
-The source explanation is in
-[`pnpm/crates/fs/src/symlink_dir.rs:118`][link-source],
+The source explanation is in [`pnpm/crates/fs/src/symlink_dir.rs:118`][link-source],
 at release commit `c7b46aedef7b81c07816cb551187449a3dd81792`:
 
 ```rust
@@ -79,8 +76,7 @@ Both installs used pnpm `12.16.1` through a fixture Mise task.
   the transitive link resolved to the shim,
   and `require('is-odd')(3)` printed `true`.
 
-The fixture directory was
-`~/temp/agent/advisor-store-path-krq2xQ`.
+The fixture directory was `~/temp/agent/advisor-store-path-krq2xQ`.
 The runner was `~/temp/agent/advisor-store-path-probe.ts`.
 These scratch paths are evidence locations,
 not durable test dependencies.
@@ -90,8 +86,7 @@ not durable test dependencies.
 The initial completion claim was premature:
 the required standalone reproduction repository and inspected CI evidence were missing.
 The user explicitly requested a public repository.
-The durable artifact is now
-[`Aquaticat/pnpm-symlinked-store-repro`][public-repro].
+The durable artifact is now [`Aquaticat/pnpm-symlinked-store-repro`][public-repro].
 
 It creates an ESM consumer and a local `proper-lockfile` shim from synthetic fixtures,
 packs the consumer locally,
@@ -133,8 +128,7 @@ the release-list API showed `12.18.0` and `11.28.11`,
 although the latest-release endpoint had returned `12.16.1`.
 The CI matrix uses the release-list evidence.
 
-The initial Windows harness failed with GNU tar's
-`Cannot connect to D: resolve failed` before pnpm ran.
+The initial Windows harness failed with GNU tar's `Cannot connect to D: resolve failed` before pnpm ran.
 Selecting Windows' native `System32/tar.exe` repaired the harness.
 The linked evidence runs pass extraction and reproduce the actual import failure.
 
@@ -272,8 +266,7 @@ not evidence about the original `proper-lockfile` failure.
 
 ### Owned repair and remaining dependency boundary
 
-`package/agent-harness-shared/model-selection/src/token-estimate.ts:63`
-now implements the text estimate directly.
+`package/agent-harness-shared/model-selection/src/token-estimate.ts:63` now implements the text estimate directly.
 It reads string lengths,
 includes the `\n\n` separator,
 and rounds up once using the exported character-per-token policy.
@@ -349,8 +342,7 @@ The real Pi host verifier passed `serial-credit`,
 `slash`,
 and `slash-error`.
 It needed an explicit disposable log directory:
-the initial fixture emitted the logger warning
-`No ancestor node_modules directory was found`
+the initial fixture emitted the logger warning `No ancestor node_modules directory was found`
 and failed its empty-stderr assertion.
 The verifier now supplies `MONOCHROMATIC_LOG_DIRECTORY` under its fixture root,
 with the assertion retained.
@@ -685,8 +677,7 @@ Neither task reads the wrong place.
 Both ask the same `pnpm list --global --depth=0 --json` (`package/mpm-shadow/cli/src/toolchain/observe/what_a_program_prints.rs`),
 and `pnpm add --global` (`install_managers.rs`) exited 0.
 The group directories under `~/.local/share/pnpm/global/v11` existed with the right `package.json`,
-but each group's `node_modules/<package>` link was written with ten `..` components
-followed by `var/home/user/...`.
+but each group's `node_modules/<package>` link was written with ten `..` components followed by `var/home/user/...`.
 Read from the physical parent directory (`/var/home/user/...`,
 eleven components deep),
 ten `..` end in `/var`,
@@ -737,8 +728,7 @@ The first probe ran before the store was disposable and added `is-odd` to the sh
 (`runner.rs`,
 `pnpm_env`;
 the spelling comes from `layout.rs`,
-`physical_pnpm_home`)
-and puts that home's `bin` directory first on `PATH`,
+`physical_pnpm_home`) and puts that home's `bin` directory first on `PATH`,
 because pnpm refuses a global bin directory that `PATH` holds in another spelling than `PNPM_HOME`
 (`ERR_PNPM_GLOBAL_BIN_DIR_NOT_IN_PATH`,
 observed in the first probe).
@@ -804,8 +794,7 @@ and the route was left as it was.
 It now reads the tool back with the same `uv tool list` that `list` reads
 (`read_back_installed_uv_tool` in `package/mpm-shadow/cli/src/toolchain/install_managers.rs`),
 on both the requirement and the wheel branch,
-and a tool that is absent or listed at another version fails the install
-naming the package,
+and a tool that is absent or listed at another version fails the install naming the package,
 the locked version,
 what the listing said,
 and the directory `uv tool dir` names.
@@ -821,8 +810,7 @@ No release was dispatched from the branch that carries it.
 ## A linked worktree reuses the store instance built for the main checkout (2026-11-08T17:23:50-05:00)
 
 A second worktree of this repository saw the same missing `proper-lockfile`
-after its own `mise exec -- pnpm install --offline --frozen-lockfile` reported
-`Already up to date`:
+after its own `mise exec -- pnpm install --offline --frozen-lockfile` reported `Already up to date`:
 
 ```text
 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'proper-lockfile'
@@ -921,8 +909,7 @@ each a workspace with one dependency replaced by a `link:` override,
 one disposable store per measurement,
 and pnpm `12.18.0`:
 
-- Store spelled through `/home/user/...` (the `${HOME}` spelling this repository's
-  `pnpm-workspace.yaml` gives):
+- Store spelled through `/home/user/...` (the `${HOME}` spelling this repository's `pnpm-workspace.yaml` gives):
   thirteen climbs over a fourteen-deep physical parent,
   and the kernel resolves the link to `/var/var/...`,
   which does not exist.
@@ -970,8 +957,7 @@ That link resolves,
 `pnpm install --force` added 627 packages in 1 m 28 s with no lockfile change,
 and no store link was edited by hand.
 
-The new `mise run prepare:pnpm:store-links` task reads every `link:` override name from
-`pnpm-workspace.yaml`,
+The new `mise run prepare:pnpm:store-links` task reads every `link:` override name from `pnpm-workspace.yaml`,
 collects the store instances this workspace's dependency links point into,
 and reports every override link inside those instances that does not resolve.
 When it finds one it runs the forced install itself,
@@ -1029,8 +1015,7 @@ Note 2026-12-06T15:32:00-05:00:
 when `.github/workflows/push-checks.yml` replaced it.
 Its `container` job is the `env-local-json-container` job of that workflow,
 whose tasks are the same two:
-`//package/env-local-json/core:build` and
-`//package/env-local-json/core:test:container`,
+`//package/env-local-json/core:build` and `//package/env-local-json/core:test:container`,
 under the same `CONTAINER_LIMIT_DISK_WEIGHT: 'off'`.
 The runs before 2026-12-06 are the deleted workflow's own.
 
@@ -1140,8 +1125,7 @@ and one mounted at a single folder such as `/workspace` or `/work` through the b
 The limit follows from the arithmetic:
 a link's climb is fixed when pnpm writes it,
 so a checkout mounted at some third depth resolves to neither spelling.
-Mounting `node_modules` at `/work/checkout` for instance lands the same entry on
-`/work/.local/share/pnpm/store`,
+Mounting `node_modules` at `/work/checkout` for instance lands the same entry on `/work/.local/share/pnpm/store`,
 and a mount deeper than the host path lands it under that deeper prefix.
 Neither shape is covered,
 and no container this repository starts mounts the checkout either way.

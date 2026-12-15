@@ -30,16 +30,14 @@ and ban that design aggressively.";
 A `cargo-shadow` test hung for more than twelve minutes
 (measured by the cargo-shadow agent on 2026-11-07).
 `strace -e execve` showed two `search-shadow` links named `grep`:
-the main checkout's `.cache/search-shadow-bin/grep` (0.2.2)
-and a linked worktree's stale link of 0.2.1.
+the main checkout's `.cache/search-shadow-bin/grep` (0.2.2) and a linked worktree's stale link of 0.2.1.
 Each picked the other as the real `grep` and replaced itself with it,
 in the same process,
 at about 89 percent of one CPU.
 The agent killed that `grep`;
 refreshing the worktree's links with `mise run toolchain:install` ended it for good.
 The earlier launcher fix
-(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`)
-does not reach it,
+(`doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md`) does not reach it,
 because the `search-shadow` links are not launchers.
 
 ## Root cause
@@ -113,8 +111,7 @@ not of `search-shadow` alone:
   `find_in_path` skipped its own path and launchers whose record names its own path.
   Another version was started as a child,
   each took the other as the real `mpm`,
-  and `MPM_SHADOW_NESTING` ended the chain at the fourth level
-  with exit status 126:
+  and `MPM_SHADOW_NESTING` ended the chain at the fourth level with exit status 126:
   four nested shadows and a failed command.
 - `mpm-shadow` launcher (`run_launcher`,
   `package/mpm-shadow/cli/src/toolchain/launcher.rs`):
@@ -176,10 +173,8 @@ none of which looks at a path or a version
 (`src/shadow_identity.rs`,
 a byte-identical copy in each of the four crates;
 `tests/shadow_identity_copies.rs` fails when they differ,
-and since 2026-11-27 that file is itself one of the copies and sits in the
-`tests/` folder of all four crates,
-so each package's own test task runs it and the crate whose copy changed fails
-first,
+and since 2026-11-27 that file is itself one of the copies and sits in the `tests/` folder of all four crates,
+so each package's own test task runs it and the crate whose copy changed fails first,
 issue 6609):
 
 1.  Identity.

@@ -1,7 +1,6 @@
 # A cgroup does not count a member that has exited
 
-`cargo-shadow`'s install step refused a command with
-"a process started by cargo could not be stopped",
+`cargo-shadow`'s install step refused a command with "a process started by cargo could not be stopped",
 and the round that met it read the process from `ps` as a `git` that `cargo` had left as a zombie
 (issue 6528,
 2026-11-26,
@@ -24,13 +23,11 @@ and the parent never waited for it:
 - A nested group below the scope
   (`mkdir` in the scope's directory,
   the zombie moved into it,
-  so it was the group's only task)
-  read `populated 0` in its `cgroup.events`,
+  so it was the group's only task) read `populated 0` in its `cgroup.events`,
   `nr_subsys_pids 0` in its `cgroup.stat`,
   and no line in its `cgroup.procs`,
   although `/proc/<pid>/stat` still read `Z`.
-- The scope above that nested group read `populated 1` while any live process stood anywhere in its
-  subtree:
+- The scope above that nested group read `populated 1` while any live process stood anywhere in its subtree:
   `populated` counts populated descendant groups too,
   so a group whose own `cgroup.procs` is empty can still read `populated 1`.
 - `sh -c 'sleep 0.2 & sleep 600'` reaped the background `sleep` before it could be observed as a zombie,
@@ -83,8 +80,7 @@ and only the first is read as gone.
 The listing has a bound of its own (`LISTING_BOUND` in `src/control_group_stop.rs`),
 and it is looked at between reads,
 at the top of each group and before each member of it,
-so a refusal names what it read and says when the bound cut the
-rest short,
+so a refusal names what it read and says when the bound cut the rest short,
 never that a member it did not reach can write nothing;
 one read of the walk has no bound of its own.
 The measurement beside the constant is
@@ -100,8 +96,7 @@ A refusal whose listing could not be read says so and keeps the members it read 
 an empty listing is worded as an empty listing;
 a scope whose directory was gone is worded as gone,
 not as a kernel that reported it empty,
-and says that its members
-were not read and that the manager removes the directory of a scope its last member has left;
+and says that its members were not read and that the manager removes the directory of a scope its last member has left;
 and the process-group reasons state the bound that was waited,
 or that no stop was tried.
 
@@ -114,8 +109,7 @@ for a listing cut before it read one member and for one cut after it read the fi
 and for a group below the scope that could not be read.
 The first three carry a failpoint of their own,
 because neither outcome can be held open from outside:
-the kernel takes a
-process out of `cgroup.procs` and out of `populated` at its last thread's end,
+the kernel takes a process out of `cgroup.procs` and out of `populated` at its last thread's end,
 so a member can only be read as one that has
 ended in the microseconds between the read of the list and the read of its threads,
 and the listing's bound is reached with a clock the control arms rather than with a scope of thousands of threads.

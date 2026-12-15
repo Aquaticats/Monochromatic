@@ -69,8 +69,7 @@ or fail every time it ran.
 The removal is a later change:
 `service_handoff.rs`,
 `service_server_land_group_owed_pushes.rs`,
-`push/auto_push.rs` and
-`landing/work_item.rs` would hold the name as bytes,
+`push/auto_push.rs` and `landing/work_item.rs` would hold the name as bytes,
 and every existing record would keep its text field.
 
 ## How it was found

@@ -21,17 +21,14 @@ The supported filesystem boundary is `std::fs::metadata`.
 
 ## Root cause
 
-The installed `ra_ap_hir_ty` 0.0.336 source and the read-only checkout at
-`~/temp/agent/rust-analyzer-0336-20261004`
+The installed `ra_ap_hir_ty` 0.0.336 source and the read-only checkout at `~/temp/agent/rust-analyzer-0336-20261004`
 share revision `7ea2b259ca3fa0e97d0e8e2ec4c3f902f049cd76` for the inspected source.
-Both copies of `crates/hir-ty/src/next_solver/interner.rs`
-have SHA-256
+Both copies of `crates/hir-ty/src/next_solver/interner.rs` have SHA-256
 `69c59ab2eac404af92454e534ed772ab4fef24612530c5b8b18131744745bd4d`.
 This comparison covers that file,
 not every publication edit.
 
-The accessor at `crates/hir-ty/src/next_solver/interner.rs:2439-2443`
-requires an existing attachment:
+The accessor at `crates/hir-ty/src/next_solver/interner.rs:2439-2443` requires an existing attachment:
 
 ```rust
 // crates/hir-ty/src/next_solver/interner.rs:2439-2443
@@ -64,8 +61,7 @@ The caller incorrectly assumed an ordinary Path-like filesystem method.
 
 ## Verification
 
-The HIR type crate's crates.io checksum is
-`59b7f949a3e5409372d019ca4d828cffa7e5a22f785119736263d57aa31b2ea4`.
+The HIR type crate's crates.io checksum is `59b7f949a3e5409372d019ca4d828cffa7e5a22f785119736263d57aa31b2ea4`.
 Cargo recorded it in `package/linter/monochromatic-lint/Cargo.lock`.
 
 Private harness:

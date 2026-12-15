@@ -129,8 +129,7 @@ its observed `choice:11+` warning concerns a different bucket.
 
 ### Published checkpoint calibration is a separate artifact
 
-The pinned typed-decisions configuration at model revision
-`1a793eb568e6718f15941d08f85432581df534e3`
+The pinned typed-decisions configuration at model revision `1a793eb568e6718f15941d08f85432581df534e3`
 contains per-type Noul temperature `1.0575125217437744`
 and inherited `noul:2` temperature `1.983399510383606`.
 The runtime selects the option-count bucket first at `laya/agent.py:768-774`:
@@ -260,8 +259,7 @@ No upstream issue,
 comment,
 patch,
 or vendor contact is proposed.
-Existing [issue 186](https://github.com/NandhaKishorM/laya/issues/186)
-was read with its comments.
+Existing [issue 186](https://github.com/NandhaKishorM/laya/issues/186) was read with its comments.
 It concerns the older same-item calibration fit;
 the inspected notebook has changed that path.
 Re-reporting that historical issue as unfixed would be incorrect.

@@ -1,7 +1,6 @@
 # systemctl show stubs a bare transient scope name with .service defaults (systemd 259)
 
-A transient scope started with
-`systemd-run --user --scope --unit=NAME -p CPUQuota=37% -p MemoryMax=128M`
+A transient scope started with `systemd-run --user --scope --unit=NAME -p CPUQuota=37% -p MemoryMax=128M`
 carries its limits in the kernel cgroup,
 but `systemctl --user show NAME`,
 with the bare name,
@@ -59,8 +58,7 @@ CPUQuotaPerSecUSec=370ms
 MemoryMax=134217728
 ```
 
-The kernel files agree (`cpu.max` then `memory.max` under the scope's cgroup
-directory):
+The kernel files agree (`cpu.max` then `memory.max` under the scope's cgroup directory):
 `37000 100000` and `134217728`.
 
 Three failure variants exist:
@@ -81,15 +79,12 @@ Three failure variants exist:
 
 Upstream source cited at tag `v259`,
 commit `9ca433482f2281d71718718705ca8cd3bf562ad6`.
-Every excerpt below was fetched from
-raw.githubusercontent.com at that commit and compared byte-for-byte;
-see "Verification" for the method and
-"Earlier citation readings that were wrong" for the corrections.
+Every excerpt below was fetched from raw.githubusercontent.com at that commit and compared byte-for-byte;
+see "Verification" for the method and "Earlier citation readings that were wrong" for the corrections.
 
 ### The client appends .service to the bare name
 
-`verb_show` passes the patterns to `expand_unit_names` with a `NULL` suffix
-argument
+`verb_show` passes the patterns to `expand_unit_names` with a `NULL` suffix argument
 ([src/systemctl/systemctl-show.c:2571-2576](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/systemctl/systemctl-show.c#L2571-L2576)):
 
 ```c
@@ -115,8 +110,7 @@ and turns each expanded name into a unit D-Bus path for `show_one`
                                 r = show_one(bus, path, *name, show_mode, &new_line, &ellipsized);
 ```
 
-`expand_unit_names` falls back to the literal `.service` when the suffix is
-unset
+`expand_unit_names` falls back to the literal `.service` when the suffix is unset
 ([src/systemctl/systemctl-util.c:287-293](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/systemctl/systemctl-util.c#L287-L293)):
 
 ```c
@@ -175,8 +169,7 @@ The manager's fallback find handler resolves unit paths by loading the unit
         }
 ```
 
-The load chain creates the unit object for the unseen name and returns it
-rather than an error
+The load chain creates the unit object for the unseen name and returns it rather than an error
 ([src/core/manager.c:3370-3375](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/core/manager.c#L3370-L3375),
 then
 [src/core/manager.c:2475-2484](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/core/manager.c#L2475-L2484),
@@ -233,13 +226,11 @@ The placeholder carries a default-initialized cgroup context
                 .startup_memory_max = CGROUP_LIMIT_MAX,
 ```
 
-so `GetAll` on the mangled name returns
-`CPUQuotaPerSecUSec=infinity` and `MemoryMax=infinity`.
+so `GetAll` on the mangled name returns `CPUQuotaPerSecUSec=infinity` and `MemoryMax=infinity`.
 
 ### The client exits 0 in properties mode
 
-The not-found detection logs at debug level for property output and only
-fails for status and help
+The not-found detection logs at debug level for property output and only fails for status and help
 ([src/systemctl/systemctl-show.c:2343-2351](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/systemctl/systemctl-show.c#L2343-L2351)):
 
 ```c
@@ -345,8 +336,7 @@ static void cgroup_apply_cpu_quota(Unit *u, usec_t quota, usec_t period) {
 }
 ```
 
-With `CPUQuota=37%` stored as 370000 usec/s and the default period
-`100 * USEC_PER_MSEC`
+With `CPUQuota=37%` stored as 370000 usec/s and the default period `100 * USEC_PER_MSEC`
 ([src/core/cgroup.c:58](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/core/cgroup.c#L58)),
 the write is `37000 100000`,
 which is what the kernel file shows.
@@ -368,8 +358,7 @@ calling the writer at
 
 ### CPUQuota is an input alias, not a bus property
 
-The `-p CPUQuota=37%` spelling is translated by the client's assignment
-table
+The `-p CPUQuota=37%` spelling is translated by the client's assignment table
 ([src/shared/bus-unit-util.c:2355-2360](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/shared/bus-unit-util.c#L2355-L2360)):
 
 ```c
@@ -381,8 +370,7 @@ table
         { "CPUQuotaPeriodSec",                     bus_append_parse_sec_rename_infinity          },
 ```
 
-The parser converts the percentage to microseconds per second and appends the
-property under the real name
+The parser converts the percentage to microseconds per second and appends the property under the real name
 ([src/shared/bus-unit-util.c:379-394](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/shared/bus-unit-util.c#L379-L394)):
 
 ```c
@@ -411,8 +399,7 @@ The manager only exports the normalized spelling
         SD_BUS_PROPERTY("CPUQuotaPerSecUSec", "t", bus_property_get_usec, offsetof(CGroupContext, cpu_quota_per_sec_usec), 0),
 ```
 
-and `CPUQuota` survives only as the unit-file serialization label in the
-runtime drop-in writer
+and `CPUQuota` survives only as the unit-file serialization label in the runtime drop-in writer
 ([src/core/dbus-cgroup.c:1206-1212](https://github.com/systemd/systemd/blob/9ca433482f2281d71718718705ca8cd3bf562ad6/src/core/dbus-cgroup.c#L1206-L1212)).
 There is no D-Bus property named `CPUQuota`,
 so `GetAll` never returns it.
@@ -469,18 +456,14 @@ The unit name grammar with the type suffix list is defined at
 ### Earlier citation readings that were wrong
 
 The first source-trace pass
-(`$HOME/temp/agent/repo-review-2026-10-31/findings/sysd-source-trace.md`)
-had four citation defects that a second,
+(`$HOME/temp/agent/repo-review-2026-10-31/findings/sysd-source-trace.md`) had four citation defects that a second,
 byte-for-byte pass
-(`$HOME/temp/agent/repo-review-2026-10-31/sysd-permalink-report.md`)
-caught and that this document corrects:
+(`$HOME/temp/agent/repo-review-2026-10-31/sysd-permalink-report.md`) caught and that this document corrects:
 
-- the `man/systemctl.xml:1916-1928` excerpt merged source lines 1924 and 1925
-  into one line ending in `and`,
+- the `man/systemctl.xml:1916-1928` excerpt merged source lines 1924 and 1925 into one line ending in `and`,
   dropping the standalone `and`;
   the excerpt above is the verbatim source.
-- `src/systemctl/systemctl-show.c:2571-2589` was presented as one contiguous
-  excerpt,
+- `src/systemctl/systemctl-show.c:2571-2589` was presented as one contiguous excerpt,
   but lines 2577-2581 were never quoted;
   this document cites the two quoted sub-ranges.
 - `src/core/cgroup.c:1538-1547` was likewise over-wide;
@@ -502,9 +485,7 @@ caught and that this document corrects:
   verified an ancestor of main
   (main 7928 commits ahead of the tag,
   0 behind),
-  annotated tag object
-  `b2a31f27d42a98086ef1945e7e136fc7cb908ad0`
-  dereferencing exactly to the commit,
+  annotated tag object `b2a31f27d42a98086ef1945e7e136fc7cb908ad0` dereferencing exactly to the commit,
   and the release page resolving.
 - Harness:
   `$HOME/temp/agent/repo-review-2026-10-31/sysd-repro.ts`.
@@ -580,8 +561,7 @@ commit and every fenced excerpt was compared byte-for-byte
 3 over-wide ranges narrowed,
 1 merged line corrected;
 see "Earlier citation readings that were wrong").
-`man/systemctl.xml` was cross-checked a second way through the GitHub
-contents API at the same commit
+`man/systemctl.xml` was cross-checked a second way through the GitHub contents API at the same commit
 (160143 bytes,
 byte-identical),
 and the commit,
@@ -628,13 +608,11 @@ but the page loads themselves were not exercised here.
 - `-p CPUQuota` on the correctly named scope:
   empty output,
   exit 0,
-  because the requested name never appears in the `GetAll` reply and the
-  miss is logged only at debug level.
+  because the requested name never appears in the `GetAll` reply and the miss is logged only at debug level.
 - Trusting `show`'s exit code:
   0 for the real unit and 0 for the stub alike.
 - Grepping `show` output for `CPUQuota`:
-  the exact token exists only in the client assignment table and the unit-file
-  serialization label,
+  the exact token exists only in the client assignment table and the unit-file serialization label,
   never in the bus reply.
 
 ## Upstream filing decision
@@ -644,8 +622,7 @@ The six-constraint walk:
 
 1.  Is it really upstream's fault?
     No defect exists.
-    The `.service` default for abbreviated names is documented in
-    `systemctl(1)`
+    The `.service` default for abbreviated names is documented in `systemctl(1)`
     (the excerpt in "The behavior is documented"),
     the normalized property naming is documented in the same page,
     and the silent exit-0 for properties mode is a deliberate client choice
@@ -656,8 +633,7 @@ The six-constraint walk:
     This constraint fails,
     so there is nothing to file.
 2.  Can upstream fix it?
-    A warning or non-zero exit for not-found in properties mode is
-    mechanically possible
+    A warning or non-zero exit for not-found in properties mode is mechanically possible
     (the branch already exists),
     but the question is moot given constraint 1.
 3.  Are they supporting this use case?
@@ -674,8 +650,7 @@ The six-constraint walk:
     the distribution,
     and a reproduction,
     and tracks only the two most recently released non-rc versions;
-    the host build 259.10-1.fc44 would need checking against the current
-    release pair on any filing day.
+    the host build 259.10-1.fc44 would need checking against the current release pair on any filing day.
     Its LLM policy allows AI assistance with human review and authorship
     ("You are the author").
     No ban was found;
@@ -686,8 +661,7 @@ The six-constraint walk:
     the duplicate search below found no issue asking for it.
     Related evidence:
     commit `14b1a92e`
-    (2026-06-17)
-    added a strict-mangling flag to `unit_name_mangle_with_suffix` after a
+    (2026-06-17) added a strict-mangling flag to `unit_name_mangle_with_suffix` after a
     systemd-run type-transition confusion,
     showing the maintainers treat mangling sharp edges as fixable,
     but scoped to systemd-run,
@@ -696,8 +670,7 @@ The six-constraint walk:
     (`5071cd10`,
     `ef23a1e3`,
     `a83a0d2f`,
-    `407358d9`)
-    do not touch the not-found handling.
+    `407358d9`) do not touch the not-found handling.
 6.  Has a minimal fix been prototyped?
     Not reached:
     constraint 1 fails,
@@ -724,8 +697,7 @@ Work in progress check (2026-10-31):
   no results.
 - `gh api "repos/systemd/systemd/commits?path=src/systemctl/systemctl-show.c&per_page=5"`
   and the same for `src/basic/unit-name.c`:
-  the commits named in constraint 5 and no change touching the not-found
-  stub path or the show mangling.
+  the commits named in constraint 5 and no change touching the not-found stub path or the show mangling.
 
 `.out-of-scope/` check:
 the directory holds 11 files

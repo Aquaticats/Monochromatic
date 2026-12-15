@@ -76,10 +76,8 @@ Installed the extension from the same system installation and Flathub remote as 
 flatpak install --system --noninteractive --assumeyes flathub org.fcitx.Fcitx5.Addon.ChineseAddons
 ```
 
-Backed up the Flatpak configuration and `kwinrc` under
-`~/temp/agent/fcitx-xiaohe-backup-zSdf2u`.
-An initial unsuccessful restart attempt also created
-`~/temp/agent/fcitx-xiaohe-backup-cGn2Ka`.
+Backed up the Flatpak configuration and `kwinrc` under `~/temp/agent/fcitx-xiaohe-backup-zSdf2u`.
+An initial unsuccessful restart attempt also created `~/temp/agent/fcitx-xiaohe-backup-cGn2Ka`.
 (Note added 2026-11-19T19:12:45-05:00:
 neither backup folder exists any more.)
 
@@ -246,8 +244,7 @@ and a second launch at every login came from the system autostart entry.
   `flatpak history` returned no rows,
   and `pacman.log` has no line naming Fcitx.
 - `which -a fcitx5` found only `/usr/bin/fcitx5`.
-  The installed native packages were
-  `fcitx5 5.1.23-1.1`,
+  The installed native packages were `fcitx5 5.1.23-1.1`,
   `fcitx5-chinese-addons 5.1.15-2.1`,
   `fcitx5-configtool 5.1.16-3.1`,
   `fcitx5-lua 5.0.18-1.1`
@@ -262,11 +259,9 @@ and a second launch at every login came from the system autostart entry.
   `InputMethodGroupInfo` returned `keyboard-us` and `shuangpin`,
   and the Pinyin `GetConfig` reply contained `ShuangpinProfile=Xiaohe`.
 - `~/.local/share/fcitx5` did not exist.
-  A bounded `find` for `user.dict` and `user.history`
-  under `~/.local/share`,
+  A bounded `find` for `user.dict` and `user.history` under `~/.local/share`,
   `~/.config`,
-  `~/.var` and `~/temp/agent`
-  found neither,
+  `~/.var` and `~/temp/agent` found neither,
   so no earlier Pinyin user dictionary was found at those paths.
 - Plasma Wayland is the only installed session:
   `/usr/share/wayland-sessions/plasma.desktop` exists
@@ -313,8 +308,7 @@ but it starts at every login.
 A third start path exists and was left unchanged:
 `/usr/share/dbus-1/services/org.fcitx.Fcitx5.service` names `Exec=/usr/bin/fcitx5`
 for the bus name `org.fcitx.Fcitx5`,
-so a D-Bus call to that name while Fcitx is not running would start a copy
-without the socket KWin passes.
+so a D-Bus call to that name while Fcitx is not running would start a copy without the socket KWin passes.
 While KWin's copy runs it owns the name and no activation happens.
 `systemctl --user list-unit-files '*fcitx*'` listed only the generated autostart unit.
 
@@ -336,8 +330,7 @@ after writing,
 the `InputMethod` line was re-read unchanged.
 
 Verification,
-using the real `/usr/lib/systemd/user-generators/systemd-xdg-autostart-generator`
-with throwaway output folders,
+using the real `/usr/lib/systemd/user-generators/systemd-xdg-autostart-generator` with throwaway output folders,
 so the live session was not reloaded:
 
 - Fixture run with a throwaway `XDG_CONFIG_HOME`:

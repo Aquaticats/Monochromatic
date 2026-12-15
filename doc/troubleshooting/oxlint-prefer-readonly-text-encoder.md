@@ -130,8 +130,7 @@ The TOML lint no longer reports `TextDecoder.decode(bytes)`.
 5.  **Will they likely fix it?**
      Not applicable.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-     The consumer-side exact-owner catalogue
-    entry and tests are the verified fix.
+     The consumer-side exact-owner catalogue entry and tests are the verified fix.
 
 Nothing should be filed upstream.
 

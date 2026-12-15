@@ -174,8 +174,7 @@ including the path-less form (`/npm/@scope/name`) and the named form (`/npm/~<re
   Ruled out on the converted fixture:
   `pnpr verify` reports `Packages checked: 1` and `Versions checked: 1`,
   `pnpr export --out` reports `Packages: 1`,
-  and `GET /npm/~monochromatic-dev/@monochromatic-dev/or-throw-core` answers `200`
-  with the exact document body.
+  and `GET /npm/~monochromatic-dev/@monochromatic-dev/or-throw-core` answers `200` with the exact document body.
   The earlier `404`s were probes against the root surface.
 - "The `404` is a claim or gate mask (`RegistrySource::Unclaimed`,
   `hosted_gate::MaskNotFound`)."
@@ -304,16 +303,13 @@ Works cleanly:
 Failing catalog,
 split by variant:
 
-- Startup on an unmarked store holding data
-  → the `Storage is temporarily unavailable` error quoted in Symptom,
+- Startup on an unmarked store holding data → the `Storage is temporarily unavailable` error quoted in Symptom,
   no `pnpr listening` line,
   container exit.
   In production this surfaced as Caddy `502` on every URL.
-- `GET /~monochromatic-dev/@monochromatic-dev/or-throw-core` and the `%2f` spelling
-  → `404` empty body on the new base
+- `GET /~monochromatic-dev/@monochromatic-dev/or-throw-core` and the `%2f` spelling → `404` empty body on the new base
   (on `0.1.0-alpha.11` the same paths answer `200` or `401`).
-- `PUT /~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw` unauthenticated
-  → `404` empty body on the new base
+- `PUT /~monochromatic-dev/@monochromatic-dev%2fmodule-or-throw` unauthenticated → `404` empty body on the new base
   instead of `401 Authentication required for package "..."`.
 - `upgrade-storage` on a store marked with another layout version
   → `the hosted store uses layout <n>, and this pnpr converts only the unmarked layout to layout 1`.
@@ -339,9 +335,7 @@ Tradeoffs:
   the earlier reader cannot see the converted tree.
   The error message says `Back it up and run \`pnpr upgrade-storage\``,
   but this repo keeps its standing no-backup decision
-  (owner decision 2026-10-21:
-   no pre-conversion snapshot,
-   recovery republishes current versions),
+  (owner decision 2026-10-21: no pre-conversion snapshot, recovery republishes current versions),
   so a rollback after the conversion empties the converted store
   and lets the `pnpr-publish` workflow republish
   (runbook section "Move to a newer pnpr base").
@@ -420,8 +414,7 @@ Tradeoffs:
 `.out-of-scope/` holds no pnpr entry
 (checked 2026-10-21),
 and `gh search issues --repo pnpm/pnpm 'upgrade-storage'`
-plus searches for `authorization_endpoint` and the URL surface
-returned no matching issue or pull request
+plus searches for `authorization_endpoint` and the URL surface returned no matching issue or pull request
 (checked 2026-10-21;
 hits were unrelated:
 pnpm/pnpm#8002,

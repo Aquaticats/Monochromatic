@@ -232,8 +232,7 @@ or `abstractions/app/chromium` (`mpv`,
 `img2txt`,
 `kactivitymanagerd`,
 `libreoffice`,
-and the 13 poppler
-`pdf*` profiles) using `sudo --non-interactive apparmor_parser --replace --skip-read-cache`,
+and the 13 poppler `pdf*` profiles) using `sudo --non-interactive apparmor_parser --replace --skip-read-cache`,
 which also rewrote their early-policy caches under `/etc/apparmor/earlypolicy/201bfc12.0/`.
 
 Tradeoffs and limits:
@@ -299,8 +298,7 @@ Tradeoffs and limits:
   widens `~/low`,
   `/media/*/low`,
   `/run/media/<user>/*/low`,
-  and `xdg-user-dirs-update` across every mount instead of
-  scoping the rule to `/mnt/encrypted/low`.
+  and `xdg-user-dirs-update` across every mount instead of scoping the rule to `/mnt/encrypted/low`.
 - Running `apparmor_parser --replace` without `--skip-read-cache` after editing an included tunable:
   risks reusing a cached binary profile compiled before the tunable edit.
 
@@ -342,8 +340,7 @@ Nothing is filed in this turn.
     `add preview tools`);
     recent commits on `apparmor.d/profiles-a-f/ffmpegthumbnailer` (`8bba967187`,
     `5ed4df6916`,
-    `ba186647cd`) show no
-    Dolphin rule added yet.
+    `ba186647cd`) show no Dolphin rule added yet.
 6.  **Have we prototyped a minimal fix?**
     Not prototyped against an upstream `roddhjav/apparmor.d` clone in this turn;
     only the local `/etc/apparmor.d/local/ffmpegthumbnailer` rule was tested on this host.

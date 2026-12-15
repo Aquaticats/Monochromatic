@@ -33,8 +33,7 @@ and it measured 18% to 22% slower than the C build on `x86-64-v4`.
 ## `keccak` 0.2.2 has no x86 SIMD backend unless a cfg flag is set
 
 `keccak` auto-detects only the aarch64 SHA-3 extension.
-Its x86 lanes are nightly `portable_simd` code behind
-`--cfg keccak_backend="simd128"`,
+Its x86 lanes are nightly `portable_simd` code behind `--cfg keccak_backend="simd128"`,
 `"simd256"`,
 or `"simd512"`
 (`src/lib.rs:1-12`,
@@ -47,8 +46,7 @@ which is easy to mistake for "the SIMD path is slow".
 
 ## A pinned `rust-toolchain.toml` breaks offline container runs through a rustup shim
 
-Container images that ship rustup (including `rust:slim` and images built from it)
-expose `cargo` as a rustup shim.
+Container images that ship rustup (including `rust:slim` and images built from it) expose `cargo` as a rustup shim.
 Inside a repository whose `rust-toolchain.toml` pins a toolchain the image does not have,
 the shim tries to download it and fails with no network:
 
@@ -111,8 +109,7 @@ Crates that dispatch at run time (`sha2`,
 `bitcoin_hashes`,
 `scytale`,
 `graviola`,
-`rscrypto`)
-still reach SHA-NI and AES-NI in such a build;
+`rscrypto`) still reach SHA-NI and AES-NI in such a build;
 crates that select at compile time do not.
 Adding `-Ctarget-feature=+sha,+aes` reaches them,
 at the cost of a binary that needs a startup capability check.

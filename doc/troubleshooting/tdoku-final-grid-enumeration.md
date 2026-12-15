@@ -2,8 +2,7 @@
 
 ## Symptom
 
-T-Doku commit `af426180dc53aef89b82868e7b3fdfcf42165654`
-can enumerate the first reduced Sudoku grid,
+T-Doku commit `af426180dc53aef89b82868e7b3fdfcf42165654` can enumerate the first reduced Sudoku grid,
 but `grid_tools list_grids` crashes after emitting a range that ends in the final reduced grid.
 
 The final valid reduced-grid index is `3_546_146_300_287`.
@@ -22,8 +21,7 @@ T-Doku's separate `GetGrid` path does not contain the post-callback table read d
 
 ### `ListGrids` delegates the requested range to `EnumerateGrids`
 
-`src/grid_tools.cc:84-90` memory-maps both generated tables and passes the requested range to
-`EnumerateGrids`:
+`src/grid_tools.cc:84-90` memory-maps both generated tables and passes the requested range to `EnumerateGrids`:
 
 ```cpp
 void ListGrids(uint64_t grid_id, uint64_t limit) {
@@ -233,15 +231,13 @@ The first-index and final-range probes verify both continuation and terminal beh
 ### Upstream filing decision
 
 No `.out-of-scope/` entry covers T-Doku or Sudoku enumeration.
-Searches across open and closed T-Doku issues and pull requests for
-`last grid list_grids`,
+Searches across open and closed T-Doku issues and pull requests for `last grid list_grids`,
 `EnumerateGrids segfault`,
 and related container-crash terms found no duplicate.
 
 1.  **Is it really upstream's fault?
     ** Yes.
-    `EnumerateGrids` reads `grid.counts[current_pattern_idx + 1]` after its callback has reduced
-    `remaining` to zero.
+    `EnumerateGrids` reads `grid.counts[current_pattern_idx + 1]` after its callback has reduced `remaining` to zero.
 2.  **Can upstream fix it?
     ** Yes.
     The verified guard prevents the read without changing range semantics.
@@ -256,15 +252,13 @@ and related container-crash terms found no duplicate.
      issue template,
      pull-request template,
     or AI-assistance policy.
-    External pull requests
-    [#1](https://github.com/t-dillon/tdoku/pull/1) and
+    External pull requests [#1](https://github.com/t-dillon/tdoku/pull/1) and
     [#8](https://github.com/t-dillon/tdoku/pull/8) were merged.
 5.  **Will they likely fix it?
     ** Yes,
      with no contrary upstream signal.
     The tracker has no rejection of terminal range support.
-    The relevant path has not changed since commit
-    `cc773883024762971a44dabf7c9eaab16e92b422`,
+    The relevant path has not changed since commit `cc773883024762971a44dabf7c9eaab16e92b422`,
     but policy treats silence as neutral rather than a failure.
 6.  **Have we prototyped a minimal compatible fix?
     ** Yes.

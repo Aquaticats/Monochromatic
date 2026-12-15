@@ -171,8 +171,7 @@ func getExprIP(value string, cmpOp expr.CmpOp) (*[]expr.Any, error) {
 
 `getExprRangeIP` uses `To4()` the same way for `a-b` ranges.
 `daemon/firewall/nftables/exprs/ip.go` is byte-identical at `v1.8.0`
-(commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`)
-and on `master` at `a1353848ba1b660320e90cefea782c3fba272c00`
+(commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`) and on `master` at `a1353848ba1b660320e90cefea782c3fba272c00`
 ([master exprs/ip.go:114-127][ip-get-master]).
 Its last change was `a18404fba9` on 2023-07-08,
 "tests:
@@ -333,12 +332,10 @@ func (n *Nft) restoreBackupChains() {
 This is upstream's design.
 In issue [#1183][issue-1183],
 "Traffic not blocked if service not running",
-the maintainer answered that
-[the service must be running to block outbound connections][issue-1183-running]
+the maintainer answered that [the service must be running to block outbound connections][issue-1183-running]
 and suggested a separate nftables table with a drop policy
 ([comment 2415318670][issue-1183-table]).
-The maintainer closed the issue on 2025-12-12 with
-[We added two options for this feature request][issue-1183-closed].
+The maintainer closed the issue on 2025-12-12 with [We added two options for this feature request][issue-1183-closed].
 The thread does not name the two options,
 and this session did not identify them;
 v1.8.0 was published on 2025-12-15.
@@ -628,8 +625,7 @@ tcp dport 53317 accept
 limit rate 3/minute burst 10 packets log prefix "[opensnitch inbound drop] " drop
 ```
 
-`meta l4proto ipv6-icmp accept` came from
-`{"Name": "meta", "Values": [{"Key": "l4proto", "Value": "icmpv6"}]}`,
+`meta l4proto ipv6-icmp accept` came from `{"Name": "meta", "Values": [{"Key": "l4proto", "Value": "icmpv6"}]}`,
 and port ranges such as `tcp dport 47984-47990` came from one range per rule.
 
 ### Inbound drop works: netns test
@@ -685,8 +681,7 @@ so the probe exercised the drop policy.
 The migrated application rules were checked with Go's `regexp` package,
 using a model of `FindFirstMatch` and `Operator` written from the sources in "Root cause",
 including `list` operators and the `process.command` operand.
-At 2026-11-18T12:16:50-05:00 it reported
-`SUMMARY rules=112 bad=0 cases=391 fails=0`.
+At 2026-11-18T12:16:50-05:00 it reported `SUMMARY rules=112 bad=0 cases=391 fails=0`.
 The cases were every old rule's path translated to this host,
 current install paths,
 lookalike paths that must not match,

@@ -14,12 +14,10 @@ most of them on 2026-10-31 in `e7b5130459`.
 
 ## Scope
 
-This file collects migration workarounds observed while toolchain management
-moved from Mise `[tools]`,
+This file collects migration workarounds observed while toolchain management moved from Mise `[tools]`,
 `mise.lock`,
 `mise install`,
-and `mise upgrade`
-to Meta Package Manager plus repository providers
+and `mise upgrade` to Meta Package Manager plus repository providers
 (`doc/decision/chromapm-adoption.md`,
 `doc/planning/previous-tool-manager-toolchain-migration.md`).
 Each workaround names the emitting tool and its verbatim message.
@@ -29,8 +27,7 @@ and ownership lives in `doc/planning/mise-removal-coverage.md`.
 
 ## Workarounds observed
 
-Four workarounds were observed while the toolchain implementation landed on
-2026-10-26
+Four workarounds were observed while the toolchain implementation landed on 2026-10-26
 (`doc/planning/previous-tool-manager-toolchain-migration.md`,
 section `Implementation record (toolchain-core, 2026-10-26)`).
 Each entry names the emitting tool and its verbatim message,
@@ -39,16 +36,14 @@ and later entries follow the same shape.
 ### `bin` first run prompts for a download directory and exits 0 on EOF
 
 Surface:
-the first `bin` invocation during `toolchain:sync` staging on a machine with
-no `bin` configuration.
+the first `bin` invocation during `toolchain:sync` staging on a machine with no `bin` configuration.
 
 Emitting tool and message:
 `bin` (marcosnils/bin 0.29.4) prompts `Pick a default download dir:` and,
 on EOF,
 prints `⨯ Error loading config file Invalid input`
 while exiting 0 with nothing installed.
-An empty `$HOME/.bin/config.json` also silently shadows
-`$XDG_CONFIG_HOME/bin/config.json`,
+An empty `$HOME/.bin/config.json` also silently shadows `$XDG_CONFIG_HOME/bin/config.json`,
 which the same resolution order explains
 (`BIN_CONFIG`,
 `$HOME/.bin/config.json`,
@@ -56,28 +51,24 @@ which the same resolution order explains
 `$HOME/.config/bin/config.json`).
 
 Workaround:
-the sync pre-seeds `{"default_path": ..., "bins": {}}` at the configuration
-path `bin` resolves
+the sync pre-seeds `{"default_path": ..., "bins": {}}` at the configuration path `bin` resolves
 (`seedBinConfig` in `package/file-enforcer/core/src/toolchain/providers.ts:206`).
 Tradeoff:
 an existing configuration file is left alone,
 so an empty `$HOME/.bin/config.json` still wins and a human must remove it.
 
 `package/file-enforcer/core/src/toolchain` is not in the working tree;
-the newest commit touching
-it is `5f5debe2f0` (chore(toolchain):
+the newest commit touching it is `5f5debe2f0` (chore(toolchain):
 move the branch pins up to the newest releases,
 monochromatic-lint 0.4.0 to 0.5.0 among them) on 2026-11-01.
 `package/file-enforcer/core/src/toolchain/providers.ts` was removed on 2026-10-31 in `e7b5130459`
 (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names its own
-generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 `package/file-enforcer/core/src/toolchain/plan.artifacts.ts` was removed on 2026-10-29 in
 `71ff15994f` (refactor(file-enforcer-core):
-name the toolchain plan data modules *.data.ts and
-render the artifacts lint-clean);
+name the toolchain plan data modules *.data.ts and render the artifacts lint-clean);
 no file in the working tree carries it now.
 
 ### `bin install` prompts for an asset on multi-file archives
@@ -86,16 +77,14 @@ Surface:
 `bin install` of a source whose release archive holds more than one file.
 
 Emitting tool and message:
-`bin` (marcosnils/bin 0.29.4) prompts
-`Showing 7 assets out of 7. Select an option`
+`bin` (marcosnils/bin 0.29.4) prompts `Showing 7 assets out of 7. Select an option`
 and exits 1 on EOF.
 It also re-downloads the release asset on every invocation.
 
 Workaround:
 one `bin install` per primary binary with `-n` fallback globs
 (`bin install <release-tag-url> -n '<asset>/**/<bin>'`),
-and the single-binary payload routing rule sends multi-binary or whole-tree
-payloads to the `archive` provider instead.
+and the single-binary payload routing rule sends multi-binary or whole-tree payloads to the `archive` provider instead.
 Tradeoff:
 `bin` covers only single-binary payloads,
 and one archive holding several tools needs several `-n` fallbacks.
@@ -145,8 +134,7 @@ so comparing the two records needs the artifact bytes.
 
 Surface:
 running a repository task on a machine that still carries the old Mise shim
-directory on `PATH` before `toolchain:sync` has populated
-`.cache/toolchain-bin`
+directory on `PATH` before `toolchain:sync` has populated `.cache/toolchain-bin`
 (observed 2026-10-26 mid-sync,
 `mise run lint:monochromatic-lint`).
 
@@ -176,10 +164,8 @@ so tasks racing a running sync can see the same window.
 
 The hourly `rclone-bisync-garage.timer` remained enabled and waiting,
 but its service exited with status `1` before starting rclone.
-The service journal's last successful sync before repair was
-`2026-10-28T03:00:31-04:00`.
-The first recorded launcher failure in the search from `2026-10-20` was
-`2026-10-28T04:00:45-04:00`;
+The service journal's last successful sync before repair was `2026-10-28T03:00:31-04:00`.
+The first recorded launcher failure in the search from `2026-10-20` was `2026-10-28T04:00:45-04:00`;
 the inspected hourly runs through `2026-11-07T10:00:21-05:00` still failed.
 
 The emitter was Mise `2026.10.23`,
@@ -205,8 +191,7 @@ Restoring a Mise tool declaration would conflict with that ownership decision.
 The installed `systemd.service(5)` manual documents the `|` executable prefix
 as invoking the account's default shell,
 with `@` additionally enabling login-shell startup.
-A disposable user service with the following command completed successfully
-under systemd `262.1-1.fc45`:
+A disposable user service with the following command completed successfully under systemd `262.1-1.fc45`:
 
 ```ini
 # ~/temp/agent/rclone-login-path-fixture.service
@@ -231,15 +216,13 @@ and `IOWeight=10`.
 The deployed correction changes the service's executable prefix to `|@rclone`,
 preserving its existing bisync arguments,
 including `--conflict-resolve newer`.
-The current unit recipe is in
-[the Garage sync record](../handover/garage-file-sync.md).
+The current unit recipe is in [the Garage sync record](../handover/garage-file-sync.md).
 Tradeoff:
 service startup now executes the account's login initialization,
 so those startup files must work without an interactive terminal.
 `systemd-analyze --user verify` accepted the changed unit.
 After `systemctl --user daemon-reload`,
-the production service ran from `2026-11-07T10:41:27-05:00`
-to `2026-11-07T10:41:47-05:00`
+the production service ran from `2026-11-07T10:41:27-05:00` to `2026-11-07T10:41:47-05:00`
 and exited with `Result=success` and `ExecMainStatus=0`.
 Its journal reported `Bisync successful`,
 `20 / 20` transfers totaling `335.743 MiB`,
@@ -279,16 +262,14 @@ Tradeoff:
 `mpm`'s brew,
 dnf,
 and similar system adapters stay unavailable on unrecognized derivatives,
-so a future route that needs one must extend `mpm`'s platform map or
-call the manager directly.
+so a future route that needs one must extend `mpm`'s platform map or call the manager directly.
 
 ### Leftover Mise plugins keep `mise self-update` in the toolchain pass
 
 Surface:
 `mise self-update` or `mise plugins update` on a machine that still holds
 pre-cutover Mise plugins after the toolchain cutover
-(observed 2026-10-27 with the `cmake` vfox plugin set that the removed root
-`cmake = "latest"` declaration pulled in).
+(observed 2026-10-27 with the `cmake` vfox plugin set that the removed root `cmake = "latest"` declaration pulled in).
 
 Emitting tool and message:
 `mise` 2026.10.20,
@@ -298,8 +279,7 @@ which updates installed plugins unless `--no-plugins`:
 mise ERROR Failed to update plugins: cmake, vfox-cmake, vfox-jdx-vfox-cmake
 ```
 
-The plugin update's forced checkout then collides with the `git` wrapper's
-`linked-worktree-only` policy
+The plugin update's forced checkout then collides with the `git` wrapper's `linked-worktree-only` policy
 (`doc/troubleshooting/mise-plugin-update-linked-worktree-guard.md`).
 
 Workaround:
@@ -310,10 +290,8 @@ or pass `mise self-update --no-plugins`.
 Tradeoff:
 the recorded rollback path reinstalls plugins on demand,
 and a worktree still declaring a plugin-backed tool
-(the pre-cutover `tr-*` worktrees carry `cmake = "latest"`)
-resurrects them,
-which brings the failure back while the exposed `git` wrapper predates
-`monochromatic-git-policy-cli` 0.2.9.
+(the pre-cutover `tr-*` worktrees carry `cmake = "latest"`) resurrects them,
+which brings the failure back while the exposed `git` wrapper predates `monochromatic-git-policy-cli` 0.2.9.
 
 ### The trial's cmake and slopo Mise warnings came from the retired `[tools]` block, checked 2026-11-10
 
@@ -406,8 +384,7 @@ section `Exit and rollback`).
     so `git revert` of the cutover commits restores the Mise-owned toolchain
     (`[tools]`,
     `mise.lock`,
-    and the `mise.lock` CI scrapers)
-    without touching task,
+    and the `mise.lock` CI scrapers) without touching task,
     `[env]`/`[vars]`,
     or secret behavior.
 2.  With `[tools]` and `mise.lock` back,
@@ -423,22 +400,19 @@ section `Exit and rollback`).
 Exercise status:
 not yet exercised as of 2026-10-26.
 The removal gates of `doc/planning/mise-removal-coverage.md` require the
-rollback path to be exercised before the Mise files are deleted at the
-removal endpoint,
+rollback path to be exercised before the Mise files are deleted at the removal endpoint,
 and this entry records the exercise when it runs.
 
 ## Verification
 
 The migration's verification gates
 (`doc/planning/previous-tool-manager-toolchain-migration.md`,
-section `Verification`)
-are:
+section `Verification`) are:
 
 1.  `mise run toolchain:status` clean on a machine after a sync.
 2.  A disposable home (`mktemp -d`,
     `HOME=` and `XDG_DATA_HOME=` overrides,
-    container with 2 GiB and 2 CPUs)
-    syncs the Linux x64 slice,
+    container with 2 GiB and 2 CPUs) syncs the Linux x64 slice,
     then runs one TypeScript task,
     one Rust task,
     and one lint task through `mise run`.
@@ -466,8 +440,7 @@ are:
   that is the adopted design,
   not a migration workaround.
 - Running the sync entry without Node:
-  `node package/file-enforcer/core/src/toolchain/sync.ts` is TypeScript
-  executed by an already-present `node`.
+  `node package/file-enforcer/core/src/toolchain/sync.ts` is TypeScript executed by an already-present `node`.
   Node and Mise stay the manually installed bootstrap prerequisites.
   The sync then stages `bin`
   (a standalone release binary,
@@ -482,8 +455,7 @@ are:
 
 Nothing to add upstream from this record.
 The external-tool gap that shaped the composition
-(restore version drops and the bounded TOML manager definitions)
-carries its own audit and filing decision in
+(restore version drops and the bounded TOML manager definitions) carries its own audit and filing decision in
 `doc/troubleshooting/previous-tool-manager-manager-extensibility.md`.
 This file records no new external-tool defect,
 so there is no new-issue draft here.

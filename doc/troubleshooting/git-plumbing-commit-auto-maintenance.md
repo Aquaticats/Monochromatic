@@ -2,10 +2,8 @@
 
 Note 2026-11-09T16:47:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/git-policy/cli/src/policy-engine/commit-landing-objects.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
-`package/git-policy/cli/src/policy-engine/commit-landing-support.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/commit-landing-objects.ts` left the tree on 2026-10-13 in `642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/commit-landing-support.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 `package/git-policy/cli/src/policy-engine/` is not in the tree;
 its files were deleted over several commits,
 most of them on 2026-10-13 in `642b6d72cb`.
@@ -25,8 +23,7 @@ Reproduced on the host with the built wrapper
 Git 2.55.0,
 Node 26.10.0),
 300 serialized wrapper commits in one disposable repository:
-medians per block of 50 commits were
-356,
+medians per block of 50 commits were 356,
 378,
 395,
 411,
@@ -228,8 +225,7 @@ which enables `core.fsmonitor`).
 
 ### Run automatic maintenance after each landing (adopted)
 
-`runAutoMaintenance` reads the four config keys in one
-`git config --type=bool-or-int --null --get-regexp` call,
+`runAutoMaintenance` reads the four config keys in one `git config --type=bool-or-int --null --get-regexp` call,
 mirrors `prepare_auto_maintenance`,
 and runs `git maintenance run --auto --quiet --detach` or `--no-detach`
 before `post-commit`,

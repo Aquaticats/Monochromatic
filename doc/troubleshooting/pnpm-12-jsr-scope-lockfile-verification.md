@@ -70,8 +70,7 @@ fn pick_registry(&self, name: &PkgName, tarball_url: Option<&str>) -> String {
 
 `named_registry_prefixes` holds only `namedRegistries` aliases (`gh:` and user-defined ones),
 so the `npm.jsr.io` tarball URL matches nothing there,
-and routing falls through to the scope map in
-`pnpm/crates/lockfile/src/resolution.rs:716`:
+and routing falls through to the scope map in `pnpm/crates/lockfile/src/resolution.rs:716`:
 
 ```rust
 pub fn pick_registry_for_package(
@@ -97,8 +96,7 @@ The map comes from `config.resolved_registries()`
 which is `registries_by_scope` plus `default`
 (`pnpm/crates/config/src/lib.rs:2786`).
 `registries_by_scope` is documented as "populated from `.npmrc` `@scope:registry=...`
-and the scopes a `pnpm-workspace.yaml#registries` entry declares"
-(`pnpm/crates/config/src/lib.rs:1464`).
+and the scopes a `pnpm-workspace.yaml#registries` entry declares" (`pnpm/crates/config/src/lib.rs:1464`).
 The fetch went to the default registry,
 so at verification time the map had no `@jsr` key even though `pnpm config get` reported the route.
 The trace stops here:
@@ -113,8 +111,7 @@ this workspace declares it only in `~/.npmrc`.
 ## Verification
 
 Version under test:
-pnpm 12.3.4 (`mise.lock` entry
-`https://github.com/pnpm/pnpm/releases/download/v12.3.4/pnpm-linux-x64.tar.gz`,
+pnpm 12.3.4 (`mise.lock` entry `https://github.com/pnpm/pnpm/releases/download/v12.3.4/pnpm-linux-x64.tar.gz`,
 uncommitted),
 source tag `v12.3.4` at commit `666c35e`.
 Harness,

@@ -9,8 +9,7 @@ and the state of the ignore inventory today.
 
 ## Symptom
 
-Slopo reports the two `fix` callbacks in
-`package/oxlint-plugin/stylistic/src/rule/block-body-newline.ts` as cluster
+Slopo reports the two `fix` callbacks in `package/oxlint-plugin/stylistic/src/rule/block-body-newline.ts` as cluster
 `6be7f9516c9d` with displayed score `0.96`.
 The callbacks share Oxlint fixer scaffolding but use different ranges and indentation.
 A global threshold increase can remove this report,
@@ -115,8 +114,7 @@ It also cannot distinguish shallow scaffolding from useful shared behavior.
 
 ### Ignore hashes are the intended review mechanism
 
-Slopo applies reviewed cluster hashes after thresholding and clustering at
-`src/slopo/analysis/command.py:63-69`
+Slopo applies reviewed cluster hashes after thresholding and clustering at `src/slopo/analysis/command.py:63-69`
 (that path is the `0.4.0` layout;
 as of `0.8.0`,
 re-verified 2026-10-09,
@@ -133,8 +131,7 @@ if ignored:
 The upstream workflow explicitly says that not every similar pair is actionable and directs reviewers
 to add discarded cluster hashes to `slopo.ignore.txt`
 (`README.md:89-94`).
-The repository categorizes comparable tiny fixer matches under
-`BOILERPLATE-TRIVIAL` in `slopo.ignore.txt`.
+The repository categorizes comparable tiny fixer matches under `BOILERPLATE-TRIVIAL` in `slopo.ignore.txt`.
 
 ### Path migration made prior ignore hashes stale
 
@@ -217,8 +214,7 @@ These reports demonstrate that the low-score band contains both incidental scaff
    block-body opening and closing fixer callbacks:
   incidental framework shape;
 - `0.964223504`,
-   duplicate `resolveAddressFamily` implementations in
-  `resolve_hosts.ts` and `resolve_storagebox_hosts.ts`:
+   duplicate `resolveAddressFamily` implementations in `resolve_hosts.ts` and `resolve_storagebox_hosts.ts`:
   substantive shared behavior;
 - `0.960972667`,
    duplicate checkbox and radio question CSS builders:
@@ -253,8 +249,7 @@ and the whole fake Pi harness cluster remains visible.
 ## Re-verification against slopo 0.8.0 on 2026-10-09
 
 Verified against installed slopo `0.8.0`
-(`mise which slopo` resolves to
-`~/.local/share/mise/installs/pipx-slopo/0.8.0/bin/slopo`),
+(`mise which slopo` resolves to `~/.local/share/mise/installs/pipx-slopo/0.8.0/bin/slopo`),
 the report generated 2026-10-07 22:36:47 in `.slopo.local.dir/`,
 and `slopo.ignore.txt` as of that date.
 The mechanism this document relies on is unchanged from `0.4.0`:
@@ -394,8 +389,7 @@ each learned from a defect:
     `load_ignored` treats any line whose text before the first `#` is non-empty as a hash,
     so a pasted trailer becomes a junk entry that matches nothing and looks like corruption.
     The four dismissal issues were paste-tested this way on 2026-10-09:
-     appending the proposed
-    blocks to a copy of `slopo.ignore.txt` and calling `load_ignored` on it loaded exactly the
+     appending the proposed blocks to a copy of `slopo.ignore.txt` and calling `load_ignored` on it loaded exactly the
     proposed hashes and no other token.
     That test caught a bare `Entry count:` trailer becoming a junk key.
 9.  State why the pattern will not keep spreading.
@@ -433,8 +427,7 @@ They exist because a cluster is a pair and duplication is a family.
       group by body_hash having n > 1 order by n desc limit 20;"
     ```
 
-    On 2026-10-09 the first query returned 212 units across 147 files with a minimum of exactly 13
-    nodes,
+    On 2026-10-09 the first query returned 212 units across 147 files with a minimum of exactly 13 nodes,
      and the index held 18440 units with 690 duplicated body hashes.
 2.  Size what a cluster's units share.
     Tokenise each body from the report,
@@ -469,14 +462,11 @@ They exist because a cluster is a pair and duplication is a family.
     and 690 at 13.
 
 One trap in instrument 2.
-Do not size families by normalising identifiers and literals into a
-skeleton and grouping on it.
+Do not size families by normalising identifiers and literals into a skeleton and grouping on it.
 That collapses every one-expression template return in the repository into a single group,
-which on
-2026-10-09 produced a spurious 127-unit family across 40 packages out of four unrelated clusters.
+which on 2026-10-09 produced a spurious 127-unit family across 40 packages out of four unrelated clusters.
 Group on a targeted pattern per idiom instead,
-which is how every family count quoted in
-`doc/planning/slopo-dismissed-cluster-actionability.md` was produced.
+which is how every family count quoted in `doc/planning/slopo-dismissed-cluster-actionability.md` was produced.
 
 ### Raise thresholds only after labeled calibration
 
@@ -543,8 +533,7 @@ It would add a shallow interface while coupling opening and closing boundary pol
 6.  **Have we prototyped a minimal fix?**
      Not applicable because constraint one fails.
 
-No matching threshold or reranking issue or pull request was found in open or closed tracker searches on
-`2026-08-16`.
+No matching threshold or reranking issue or pull request was found in open or closed tracker searches on `2026-08-16`.
 The repository has no matching `.out-of-scope/` exemption.
 There is nothing additive to file upstream,
 so no issue or comment draft is retained.

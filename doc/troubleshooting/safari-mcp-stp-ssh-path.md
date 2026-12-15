@@ -2,8 +2,7 @@
 
 Tool under test:
 Safari Technology Preview 247 (`22625.1.22.19.1`) on `m1`,
-launched through pi's stdio MCP
-transport over SSH.
+launched through pi's stdio MCP transport over SSH.
 Surface trigger:
 `~/.pi/agent/mcp.json` configured `ssh m1 "safaridriver --mcp"`.
 Failure mode:
@@ -19,8 +18,7 @@ Failed to connect to "safari-mcp-stp": MCP error -32000: Connection closed
 ```
 
 Running the configured command directly reproduces the same failure.
-The remote shell resolves `safaridriver` to the
-system Safari binary,
+The remote shell resolves `safaridriver` to the system Safari binary,
 which does not support `--mcp`:
 
 ```bash
@@ -48,8 +46,7 @@ The command in pi's MCP config relied on `PATH` resolution inside a non-interact
 On `m1`,
 that command finds `/usr/bin/safaridriver`,
 which is the system Safari driver.
-The `--mcp` option is only
-present on the Safari Technology Preview driver in this setup:
+The `--mcp` option is only present on the Safari Technology Preview driver in this setup:
 
 ```bash
 # /var/home/user/Monochromatic
@@ -72,8 +69,7 @@ WebKit's setup instructions also use the full Safari Technology Preview path for
 
 Because the wrong binary exits with code 1 after printing usage text,
 the stdio MCP handshake never begins.
-The pi
-MCP gateway then surfaces the child process exit as `Connection closed`.
+The pi MCP gateway then surfaces the child process exit as `Connection closed`.
 
 ## Verification
 
@@ -134,10 +130,8 @@ PY
 ```
 
 After updating `~/.pi/agent/mcp.json` to call the full STP path and restarting pi,
-`mcp({ connect:
-"safari-mcp-stp" })` listed all `17` Safari MCP tools.
-A browser boundary check loaded `https://example.com` through
-`navigate_to_url` and saved a PNG through `screenshot`:
+`mcp({ connect: "safari-mcp-stp" })` listed all `17` Safari MCP tools.
+A browser boundary check loaded `https://example.com` through `navigate_to_url` and saved a PNG through `screenshot`:
 
 ```text
 navigate_to_url: {"title":"Example Domain","url":"https://example.com/"}
@@ -146,8 +140,7 @@ screenshot: Saved screenshot to '/tmp/safari-mcp-stp-example.png' (79.5 kB).
 
 The screenshot path is on `m1`,
 because the Safari MCP process runs there.
-Copying it back with `scp` and reading the
-local copy confirmed the image shows the Example Domain page,
+Copying it back with `scp` and reading the local copy confirmed the image shows the Example Domain page,
 including the `Example Domain` heading,
 explanatory text,
 and `Learn more` link.
@@ -181,12 +174,10 @@ because the installed system Safari driver on `m1` lacks `--mcp`.
 Bare `safaridriver --mcp` does not work in this SSH setup.
 It finds `/usr/bin/safaridriver`,
 not the STP driver,
-and
-exits before the MCP server starts.
+and exits before the MCP server starts.
 
 Adding an HTTP bridge or SSH port forward is unnecessary for this failure.
-The stdio-over-SSH transport works once the
-remote command launches the STP driver.
+The stdio-over-SSH transport works once the remote command launches the STP driver.
 
 ## Upstream filing decision
 
@@ -213,8 +204,7 @@ not an Apple or WebKit defect.
 - Constraint 4,
    contribution welcome:
    not evaluated beyond WebKit's published bug-report link,
-   because constraint 1
-  fails.
+   because constraint 1 fails.
 - Constraint 5,
    likely fix:
    not applicable,
@@ -223,8 +213,7 @@ not an Apple or WebKit defect.
    minimal fix prototyped:
    yes,
    at the consumer boundary.
-   Updating pi's MCP config to the STP path made
-  `tools/list`,
+   Updating pi's MCP config to the STP path made `tools/list`,
    navigation,
    and screenshot capture work.
 

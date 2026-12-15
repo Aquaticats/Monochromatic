@@ -24,8 +24,7 @@ The failure is specific to the `note()` formatter tests that nest `node:util` `s
 
 ### Clack's formatter test requires nested outer-style restoration
 
-[`packages/prompts/test/note.test.ts:70-87`][clack-note-test]
-creates cyan inner text inside red outer text:
+[`packages/prompts/test/note.test.ts:70-87`][clack-note-test] creates cyan inner text inside red outer text:
 
 ```ts
 format: (line) => styleText('red', `* ${styleText('cyan', line)} *`),
@@ -81,8 +80,7 @@ matching Clack's snapshot:
 ### Clack's declared runtime floor predates the Node fix
 
 Both published package manifests declare Node `>=20.12.0`.
-[`packages/prompts/package.json:49-52`][clack-manifest]
-contains:
+[`packages/prompts/package.json:49-52`][clack-manifest] contains:
 
 ```json
 "engines": {

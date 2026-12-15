@@ -35,8 +35,7 @@ APCA,
 which models the polarity of dark text on a mid tone,
 rates it at less than half of white.
 The APCA reference font table (`fontLookupAPCA` in `Myndex/apca-w3` `src/apca-w3.js`,
-table "Public Beta 0.1.7 (G)")
-gives a minimum size of 100 px for Lc 33.4 at weight 400,
+table "Public Beta 0.1.7 (G)") gives a minimum size of 100 px for Lc 33.4 at weight 400,
 and 18 px for Lc 76.2.
 
 In `package/ide/app`,
@@ -141,16 +140,13 @@ the selection pair is not.
 
 ### Where the pairing came from
 
-[slint-ui/slint#3515](https://github.com/slint-ui/slint/pull/3515)
-("Fluent:
+[slint-ui/slint#3515](https://github.com/slint-ui/slint/pull/3515) ("Fluent:
 fix selection foreground color",
-merged 2023-09-26 as `4398a64ad`)
-set the selected-text ink of `LineEdit`,
+merged 2023-09-26 as `4398a64ad`) set the selected-text ink of `LineEdit`,
 `SpinBox`,
 and `TextEdit` to `Palette.text-on-accent-primary`.
 At that commit,
-`internal/compiler/widgets/fluent-base/styling.slint` defined
-`accent-selected-text: #0078D4;` (line 37),
+`internal/compiler/widgets/fluent-base/styling.slint` defined `accent-selected-text: #0078D4;` (line 37),
 `accent-default: dark-color-scheme ? #60CDFF : #005FB8;` (line 31),
 and `text-on-accent-primary: dark-color-scheme ? #000000 : #FFFFFF;` (line 41).
 The later palette rename kept the values.
@@ -448,8 +444,7 @@ so no exemption applies.
 Duplicate search on 2026-10-05,
 open and closed,
 issues and pull requests,
-`gh search issues --repo slint-ui/slint` and `gh search prs --repo slint-ui/slint` with
-`selection-foreground`;
+`gh search issues --repo slint-ui/slint` and `gh search prs --repo slint-ui/slint` with `selection-foreground`;
 `selection foreground dark`;
 `selection color dark`;
 `selected text black`;
@@ -461,13 +456,10 @@ issues and pull requests,
 (words passed as separate arguments,
 since one quoted argument becomes a phrase search).
 No report of this pairing was found.
-The nearest threads are
-[slint-ui/slint#3515](https://github.com/slint-ui/slint/pull/3515) (the 2023 change),
-[slint-ui/slint#6326](https://github.com/slint-ui/slint/issues/6326)
-(closed,
+The nearest threads are [slint-ui/slint#3515](https://github.com/slint-ui/slint/pull/3515) (the 2023 change),
+[slint-ui/slint#6326](https://github.com/slint-ui/slint/issues/6326) (closed,
 "`TextInput`'s selection colors should depend on style"),
-and [slint-ui/slint#9122](https://github.com/slint-ui/slint/issues/9122)
-(open,
+and [slint-ui/slint#9122](https://github.com/slint-ui/slint/issues/9122) (open,
 a missing hover color in `Palette`).
 
 1.  Upstream's fault:
@@ -493,8 +485,7 @@ a missing hover color in `Palette`).
     `AGENTS.md`,
     `.github/pull_request_template.md`,
     or `.github/ISSUE_TEMPLATE/1-bug-report.yaml`.
-    A maintainer answered the AI-labeled report
-    [slint-ui/slint#13007](https://github.com/slint-ui/slint/issues/13007)
+    A maintainer answered the AI-labeled report [slint-ui/slint#13007](https://github.com/slint-ui/slint/issues/13007)
     with a status table marked "(this table was generated with LLM)".
     The draft discloses assistance.
 5.  Likely to be fixed:
@@ -511,12 +502,10 @@ a missing hover color in `Palette`).
     and `spinbox.slint` against `v1.18.1`.
     It was applied in a disposable clone (`origin` `https://github.com/slint-ui/slint.git`,
     `HEAD` `372cf0ee5`,
-    `git describe` `v1.18.1`)
-    and,
+    `git describe` `v1.18.1`) and,
     identically,
     to a copy of the `i-slint-compiler` 1.18.1 crate that the probe used through a Cargo `[patch]`.
-    The probe output under "Verification" shows the dark selection ink turning from black to white
-    in `Palette`,
+    The probe output under "Verification" shows the dark selection ink turning from black to white in `Palette`,
     `LineEdit`,
     and `TextEdit`,
     with the light scheme unchanged.

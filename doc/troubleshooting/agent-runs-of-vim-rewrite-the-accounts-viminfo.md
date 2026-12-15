@@ -3,8 +3,7 @@
 A review round's `vim` runs on 2026-11-27,
 all of them headless,
 rewrote `~/.viminfo` in the account's home at 2026-11-27T18:09:40-05:00.
-The round had run `vim` to see which column it shows for a line the linter was
-refusing,
+The round had run `vim` to see which column it shows for a line the linter was refusing,
 and found the file rewritten afterwards.
 
 Status:
@@ -35,8 +34,7 @@ section "VIMINFO FILE NAME",
 which names `$HOME/.viminfo` as the default and `-i NONE` as the way to read
 and write none;
 and `/usr/share/vim/vim92/doc/options.txt` at `'viminfo'`,
-which states that a non-empty value is read upon startup and written when
-exiting Vim.
+which states that a non-empty value is read upon startup and written when exiting Vim.
 
 ## What to do instead
 
@@ -49,8 +47,7 @@ such as which column it shows,
   which reads and writes no viminfo file at all,
   or
 - runs Vim with a fixture `HOME` of its own,
-  which moves the file into that fixture rather than leaving the account's
-  alone.
+  which moves the file into that fixture rather than leaving the account's alone.
 
 What cannot be undone by either is a run that already replaced the file:
 the account's next `vim` session starts from whatever the agent's session left,
@@ -58,8 +55,7 @@ and only the person whose editing it was can say what is missing.
 
 ## What this record does not say
 
-Whether the same round's `vim` runs touched any other file in the account's
-home was not checked,
+Whether the same round's `vim` runs touched any other file in the account's home was not checked,
 and no `vim` was run to reproduce this,
 because a round runs no editor.
 The time is the one the round saw the file change,

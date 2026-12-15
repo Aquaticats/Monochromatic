@@ -48,8 +48,7 @@ It is simply absent.
 
 ## TS2308 fires for values too, corrected 2026-08-17
 
-An earlier version of this document said types collide loudly and values collide
-silently,
+An earlier version of this document said types collide loudly and values collide silently,
 on the evidence that `readSettledArtifact` vanished while a type-check passed.
 THAT RULE IS WRONG,
 and a third collision is what prompted checking it:

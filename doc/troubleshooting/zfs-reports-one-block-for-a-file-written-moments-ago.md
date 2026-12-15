@@ -136,8 +136,7 @@ and that a commit is what moves it,
 which issue 6468 measured as well
 (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 "the naming control also compared"):
-seven unchanged 50-byte files reported
-`1` block each and `9` blocks each a moment later,
+seven unchanged 50-byte files reported `1` block each and `9` blocks each a moment later,
 moving `git count-objects`' `size` between `3` and `31` with no process touching them.
 
 ## Verification
@@ -172,8 +171,7 @@ moving `git count-objects`' `size` between `3` and `31` with no process touching
 - Count the length where the number is not about disk occupancy.
   In `package/cargo-shadow/cli` this is the seam `lean_sizes::ByteCount`:
   the tools pass `allocated_bytes_of` (the disk's own count),
-  and a control that sizes a fixture it just wrote passes
-  `lean_test_support::length_bytes` (`metadata.len()`),
+  and a control that sizes a fixture it just wrote passes `lean_test_support::length_bytes` (`metadata.len()`),
   which is the same at both moments and on a file system that accounts blocks differently.
   Tradeoff:
   the number stops being a disk figure,

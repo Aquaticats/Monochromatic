@@ -15,8 +15,7 @@ The [latest stable release][stable] predates [PR #53800][pr],
 which merged on 2026-10-13.
 The release catalog still listed `0.162.1` as latest stable when checked on 2026-10-15.
 
-The [official configuration reference][config] documents automatic compaction through
-`model_auto_compact_token_limit`.
+The [official configuration reference][config] documents automatic compaction through `model_auto_compact_token_limit`.
 It lists `features.context_management.experimental_mode` as unavailable.
 The inspected reference did not provide the new background-compaction switch.
 The existing user configuration already contains `context_management = true` under `[features]`.

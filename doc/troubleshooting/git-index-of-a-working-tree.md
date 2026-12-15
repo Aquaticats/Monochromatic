@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A tool that reads tracked paths by opening `<scanned directory>/.git/index`
-reports nothing for that repository:
+A tool that reads tracked paths by opening `<scanned directory>/.git/index` reports nothing for that repository:
 
 - In a linked worktree,
   where `.git` is a regular file holding one `gitdir:` line.
@@ -18,8 +17,7 @@ issue 1232).
 It fell back to its walker-only output,
 which honours `.gitignore`,
 so the force-added,
-tracked files the union existed to recover were never
-scanned and the run exited clean.
+tracked files the union existed to recover were never scanned and the run exited clean.
 
 ## How Git decides
 
@@ -28,8 +26,7 @@ The rules below are read from `setup.c` in `git/git` at tag `v2.56.0`
 `read_gitfile_gently`,
 `is_git_directory`,
 `get_common_dir_noenv`,
-`repo_discovery_find_dir`)
-and then checked against the installed `git version 2.56.0`.
+`repo_discovery_find_dir`) and then checked against the installed `git version 2.56.0`.
 
 ### Finding the Git directory
 
@@ -40,8 +37,7 @@ per directory:
     read it and stop if it names a valid Git directory.
 2.  A `.git` **directory**:
     use it when it is a Git directory,
-    else keep
-    walking upward.
+    else keep walking upward.
 3.  A directory that is itself a bare Git directory:
     Git stops there too.
 
@@ -66,8 +62,7 @@ Measured consequences:
   `gitdir: <path>` with no newline,
   with CRLF,
   with a bare `\r`,
-  and with
-  three newlines all resolve,
+  and with three newlines all resolve,
   while trailing spaces and tabs stay in the path and make it invalid.
 - A newline **inside** the path survives,
   because only trailing line breaks are terminators.
@@ -79,16 +74,14 @@ Measured consequences:
 
 ### Resolving and validating
 
-- A relative `gitdir:` is joined to the directory holding the `.git` file by
-  string concatenation,
+- A relative `gitdir:` is joined to the directory holding the `.git` file by string concatenation,
   with no component normalization:
   the kernel resolves `..`,
   including when `..` follows a symlink.
 - The named directory is then validated as a Git directory:
   `HEAD` must be a symbolic ref into `refs/` or an object id,
   and `objects` and `refs` must exist beside the shared state.
-  A `.git` file naming any other directory is
-  `gitfile does not point to a valid repository`,
+  A `.git` file naming any other directory is `gitfile does not point to a valid repository`,
   which Git treats as fatal rather than as "keep walking".
 - The accepted Git directory is then realpath'd (`strbuf_realpath`).
 
@@ -97,8 +90,7 @@ Measured consequences:
 `<gitdir>/commondir`,
 when present,
 names the directory holding the shared state,
-with every trailing `\n` and `\r` stripped and a relative entry resolved
-against `<gitdir>`.
+with every trailing `\n` and `\r` stripped and a relative entry resolved against `<gitdir>`.
 A linked worktree's `config` and its objects and refs live there,
 while its own directory holds only per-worktree state and the index.
 
@@ -120,8 +112,7 @@ for example `gitdir: ../../.git/modules/vendor/sub`.
 `<gitdir>/index` unless `GIT_INDEX_FILE` names a different file,
 which Git reads relative to the current directory.
 Git sets that variable itself for some commands and hooks,
-so a reader that ignores it can read a different index than the command in
-progress uses.
+so a reader that ignores it can read a different index than the command in progress uses.
 
 ## Verification
 
@@ -141,8 +132,7 @@ gitdir: <plain dir>      not a repository     -> fatal: gitfile does not point
 <dir>/.git malformed     no gitdir: prefix    -> fatal: invalid gitfile format
 ```
 
-The scanning side of the fix lives in
-`package/forbidden-strings/cli/src/git_working_tree.rs`,
+The scanning side of the fix lives in `package/forbidden-strings/cli/src/git_working_tree.rs`,
 and its Git-parity tests assert these shapes against the installed `git`
 binary rather than against the reader's own expectations
 (`package/forbidden-strings/cli/src/git_working_tree_tests.rs`).
@@ -168,8 +158,7 @@ because nothing there claims a working tree.
 
 `GIT_DIR`,
 `GIT_WORK_TREE`,
-and `core.worktree` name a different working tree
-root,
+and `core.worktree` name a different working tree root,
 `GIT_CEILING_DIRECTORIES` and the mount-point stop bound discovery,
 and Git's ownership checks reject a repository owned by another user.
 Honouring those needs Git's configuration and ownership machinery,

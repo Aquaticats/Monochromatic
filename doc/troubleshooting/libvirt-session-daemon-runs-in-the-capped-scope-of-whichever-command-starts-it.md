@@ -252,8 +252,7 @@ An integration pass on 2026-11-21 ran `mvm create` through the built CLI with th
 from a command scope capped at 24 GiB.
 `virtqemud`,
 `virtlogd`,
-`virtiofsd` and
-`qemu-system-x86` all sat in `app.slice/mvm-libvirt-session.service`,
+`virtiofsd` and `qemu-system-x86` all sat in `app.slice/mvm-libvirt-session.service`,
 not in that command's scope,
 and they stayed there after the scope ended:
 that scope's cap can no longer kill them.
@@ -284,8 +283,7 @@ so an idle exit with nobody else's guest in the way is still unobserved.
   the synthetic-load ban rules these out.
 - A minimal reproduction
   (start `virsh -c qemu:///session list` inside a fresh capped scope while no daemon runs,
-  then read the daemon's cgroup)
-  was not run:
+  then read the daemon's cgroup) was not run:
   a daemon was running for other sessions,
   and stopping it would have killed their guests.
 - The retained journals start at 19:53:18 (user) and 21:07:07 (kernel) on 2026-11-21,

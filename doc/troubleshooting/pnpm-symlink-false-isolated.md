@@ -4,21 +4,18 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
-This document records what pnpm's `symlink: false` setting does when the node linker remains
-`isolated`.
+This document records what pnpm's `symlink: false` setting does when the node linker remains `isolated`.
 The behavior is intentional enough to explain from pnpm's docs and source,
 but it is surprising because the resulting `node_modules` is not a drop-in,
 symlink-free replacement for the default isolated layout.
 
 Current status (2026-06-22,
 pnpm 11.8.0):
-`symlink: false` suppresses the symlink layer that
-makes the isolated virtual store resolvable by Node.
+`symlink: false` suppresses the symlink layer that makes the isolated virtual store resolvable by Node.
 It still imports package files into `node_modules/.pnpm`,
 writes metadata,
 and may write command shims in `node_modules/.bin`,
-but it does not expose direct dependencies at
-`node_modules/<name>`.
+but it does not expose direct dependencies at `node_modules/<name>`.
 Use `nodeLinker: hoisted` when the requirement is a runnable `node_modules` tree without symlinks.
 
 ## Symptom
@@ -42,8 +39,7 @@ ERR_MODULE_NOT_FOUND
 
 This can be mistaken for a symlink-free isolated install.
 It is not.
-It is an isolated virtual store without the symlink graph that normally connects that store to
-Node's resolver.
+It is an isolated virtual store without the symlink graph that normally connects that store to Node's resolver.
 
 ## Root cause
 
@@ -80,8 +76,7 @@ Sources:
 ### Step 2: `symlink: false` deletes hoist patterns before install
 
 In pnpm commit `f742b04` from `/tmp/agent/pnpm-symlink-20260622`,
-`pnpm11/pnpm/src/getConfig.ts:152-154` removes both private and public hoist patterns when
-`config.symlink` is false:
+`pnpm11/pnpm/src/getConfig.ts:152-154` removes both private and public hoist patterns when `config.symlink` is false:
 
 ```ts
 // /tmp/agent/pnpm-symlink-20260622/pnpm11/pnpm/src/getConfig.ts
@@ -143,8 +138,7 @@ but neither the transitive graph symlinks nor the root direct dependency symlink
 ### Step 4: headless installs make the same choice
 
 Frozen and headless installs use the same meaning.
-`pnpm11/installing/deps-restorer/src/index.ts:456-461` skips `linkAllModules` when
-`opts.symlink === false`,
+`pnpm11/installing/deps-restorer/src/index.ts:456-461` skips `linkAllModules` when `opts.symlink === false`,
 while still running `linkAllPkgs`:
 
 ```ts
@@ -239,8 +233,7 @@ ERR_MODULE_NOT_FOUND
 ```
 
 The virtual store is populated and contains no symlinks,
-but the direct dependency is not reachable
-from project-root Node resolution.
+but the direct dependency is not reachable from project-root Node resolution.
 
 ### Working catalog: isolated with default symlinks
 
@@ -318,8 +311,7 @@ nodeLinker: hoisted
 ```
 
 Tradeoff:
-this creates a flat `node_modules` that is compatible with tools and platforms that reject
-symlinks,
+this creates a flat `node_modules` that is compatible with tools and platforms that reject symlinks,
 but it gives up the stricter isolated graph shape.
 The pnpm settings page names serverless deployments,
 React Native,
@@ -385,8 +377,7 @@ pnpm deletes hoist patterns when `symlink` is false.
 
 ### `packageImportMethod` is the wrong knob
 
-The pnpm settings page says `packageImportMethod` controls how package files are imported from the
-store,
+The pnpm settings page says `packageImportMethod` controls how package files are imported from the store,
 and that disabling symlinks inside `node_modules` is a `nodeLinker` decision.
 Changing import method can switch among clone,
 hardlink,

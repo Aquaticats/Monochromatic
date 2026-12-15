@@ -3,8 +3,7 @@
 `package/git-policy/cli`'s controls plant process-wide statements about a step and its looks,
 and each group of statements has a `take_the_window()` that a control holds for its whole test.
 On a host without `cargo-nextest` the tests run as threads of one process,
-and two of those windows were taken in
-opposite orders there.
+and two of those windows were taken in opposite orders there.
 
 ## Symptom
 
@@ -98,16 +97,13 @@ Four controls of those two modules still fail threaded,
 and their own words name the reason:
 `a process was left below the command`,
 `Some(250.172275ms)`,
-and a record whose
-`ceiling: Some(60s)`,
+and a record whose `ceiling: Some(60s)`,
 `armed: true` belongs to another control.
 The statements those windows guard are read by the code under test,
-so a commit started by a control that takes
-no window reads whatever another control planted:
+so a commit started by a control that takes no window reads whatever another control planted:
 the windows order the controls that plant,
 not the commits that look.
 
 `take_the_window()` also still waits with no bound,
-so a wedge of one holder is a hang until the watchdog ends the
-run,
+so a wedge of one holder is a hang until the watchdog ends the run,
 rather than a failure naming the window.

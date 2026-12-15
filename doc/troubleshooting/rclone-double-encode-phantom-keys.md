@@ -5,15 +5,12 @@
 > Use `~/temp/agent` for current work.
 
 A filename containing a literal fullwidth colon `：` (U+FF1A,
-common in Chinese book titles)
-can be written to an S3 bucket twice under two different keys when two sync passes apply
+common in Chinese book titles) can be written to an S3 bucket twice under two different keys when two sync passes apply
 different rclone encoder masks.
 The second,
-double-encoded key carries rclone's quote rune U+201B and becomes a phantom
-duplicate:
+double-encoded key carries rclone's quote rune U+201B and becomes a phantom duplicate:
 Garage lists it but returns `404` on `HeadObject`,
-so rclone bisync logs
-`Failed to read metadata: object not found` and,
+so rclone bisync logs `Failed to read metadata: object not found` and,
 on a normal run,
 aborts the whole sync.
 
@@ -39,8 +36,7 @@ NOTICE: Text/Books/self help/示例‛‛：第3卷.pdf: Failed to read metadata
 
 Local variant,
 seen earlier on the desktop during a normal (non-resync) bisync,
-when the
-double-encoded name had also been written to the local tree:
+when the double-encoded name had also been written to the local tree:
 
 ```text
 ERROR : Text/Books/self help/示例‛‛：第1卷.pdf: Failed to copy: failed to open source object: lstat /home/user/Seafile/Plain/Text/Books/self help/示例‛‛：第1卷.pdf: no such file or directory
@@ -49,11 +45,9 @@ Bisync aborted. Must run --resync to recover.
 ```
 
 The trigger in both cases is the doubled quote rune `‛‛` (rendered by rclone;
-two literal
-U+201B bytes) sitting immediately before a fullwidth colon `：` (U+FF1A) in the key.
+two literal U+201B bytes) sitting immediately before a fullwidth colon `：` (U+FF1A) in the key.
 The affected keys on the live bucket (5 real objects;
-the `.sdr/` directory entry is the
-synthetic listing rclone shows for the fourth),
+the `.sdr/` directory entry is the synthetic listing rclone shows for the fourth),
 all with intact clean twins:
 
 ```text
@@ -83,8 +77,7 @@ tainted : 示例 ‛ ‛ ： 第1卷.pdf
 The two keys are identical except for two `e2 80 9b` (U+201B) bytes inserted before the
 fullwidth colon `ef bc 9a` (U+FF1A).
 U+201B is rclone's encoder quote rune and nothing else in this stack (Garage,
-the S3
-protocol,
+the S3 protocol,
 FolderSync,
 the OS filesystems) emits it,
 so the insertion is rclone's.
@@ -103,8 +96,7 @@ When the `EncodeColon` flag is set,
 the encoder maps ASCII `:` to the fullwidth `：`
 (`r + fullOffset`,
 `fullOffset = 0xFEE0`),
-and to keep that reversible it quotes a
-**literal** fullwidth `：` by prefixing the quote rune:
+and to keep that reversible it quotes a **literal** fullwidth `：` by prefixing the quote rune:
 
 ```go
 // lib/encoder/encoder.go:537-545
@@ -131,11 +123,9 @@ case '␀', QuoteRune:
     out.WriteRune(r)   // '‛' -> '‛‛'
 ```
 
-So a single pass with `EncodeColon` turns the clean title `示例：第1卷.pdf` into
-`示例‛：第1卷.pdf` (one quote rune).
+So a single pass with `EncodeColon` turns the clean title `示例：第1卷.pdf` into `示例‛：第1卷.pdf` (one quote rune).
 A second pass with a mask that lacks `EncodeColon` (the S3 backend default,
-see below)
-then sees that lone quote rune as a literal and doubles it,
+see below) then sees that lone quote rune as a literal and doubles it,
 producing `示例‛‛：第1卷.pdf`
 (two quote runes) as a brand new,
 distinct S3 key alongside the original.
@@ -153,21 +143,17 @@ The two passes with mismatched masks are the generator.
 In this deployment the likely source of the colon-encoding pass is a second client writing
 to the same bucket (Android FolderSync,
 whose target filesystems forbid `:`),
-while the
-rclone desktop client writes with the S3 default;
-either order across the two clients
-yields the doubled key.
+while the rclone desktop client writes with the S3 default;
+either order across the two clients yields the doubled key.
 
 ### The proximate failure is Garage, not an rclone round-trip bug
 
-A reasonable first hypothesis is that rclone's `encode`/`decode` is not idempotent for these
-keys,
+A reasonable first hypothesis is that rclone's `encode`/`decode` is not idempotent for these keys,
 so rclone asks Garage for the wrong key.
 That hypothesis is wrong,
 and the evidence disproves it.
 
-The S3 backend lists keys through `ToStandardName` and re-derives request keys through
-`FromStandardName`:
+The S3 backend lists keys through `ToStandardName` and re-derives request keys through `FromStandardName`:
 
 ```go
 // lib/encoder/encoder.go:1234-1238 and 1263-1268
@@ -184,11 +170,9 @@ func ToStandardName(e Encoder, s string) string {
 Running the real stored bytes through this exact chain (harness below) yields
 `FromStandardName(ToStandardName(tainted)) == tainted`:
 the round trip is stable,
-and the
-display form rclone shows (`lsf`) is `‛‛：` because `Standard.Encode` re-doubles the quote.
+and the display form rclone shows (`lsf`) is `‛‛：` because `Standard.Encode` re-doubles the quote.
 The wire confirms it:
-rclone issues a HEAD for the byte-exact stored key and Garage answers
-`404`,
+rclone issues a HEAD for the byte-exact stored key and Garage answers `404`,
 while the clean twin answers `200`:
 
 ```text
@@ -199,18 +183,15 @@ HEAD /files/.../%EF%BC%9A...第1卷.pdf                    ->  HTTP/1.1 200 OK  
 `%E2%80%9B%E2%80%9B%EF%BC%9A` is U+201B U+201B U+FF1A,
 the exact stored key.
 So rclone requests the right key;
-Garage v2.3.0 returns `404` on `HeadObject` for a key its
-`ListObjectsV2` returns with a real size.
+Garage v2.3.0 returns `404` on `HeadObject` for a key its `ListObjectsV2` returns with a real size.
 That list/HEAD inconsistency,
 on a key that rclone double-encoding created,
-is the proximate
-cause of `Failed to read metadata: object not found`.
+is the proximate cause of `Failed to read metadata: object not found`.
 
 ### What Garage is doing internally
 
 The two S3 operations resolve the object through different table accesses,
-and for these keys
-they disagree.
+and for these keys they disagree.
 
 `ListObjects` range-scans the object table and reports the first version that holds data:
 
@@ -220,8 +201,7 @@ let version = match object.versions().iter().find(|x| x.is_data()) {
 ```
 
 `HeadObject` (and `GetObject`) instead do a point lookup by exact key,
-then require a data
-version:
+then require a data version:
 
 ```rust
 // src/api/s3/get.rs:183-194
@@ -242,16 +222,13 @@ let object_version = object
 non-tombstone version
 (`src/model/s3/object_table.rs:686-694`:
 `Complete(DeleteMarker) => false`,
-other `Complete`
-`=> true`,
+other `Complete` `=> true`,
 `Uploading`/`Aborted` `=> false`).
 On the single node both the range scan and the point lookup read the same LMDB tree keyed by
 `(partition_key.hash(), sort_key)` (`src/table/table.rs:287-314`),
-so for identical key bytes
-they must agree;
+so for identical key bytes they must agree;
 here they do not,
-which is a localized metadata-reference inconsistency on
-those specific object rows.
+which is a localized metadata-reference inconsistency on those specific object rows.
 Garage documents this class and ships repairs for it:
 
 ```text
@@ -262,15 +239,11 @@ Garage documents this class and ships repairs for it:
 ```
 
 It is not systemic:
-the Mac resync issued a metadata read for all ~9018 objects and only these
-6 failed,
-and the clean twins return real bytes (`rclone cat` on the clean key yields
-`%PDF-1.4`).
-The phantom rows' `LastModified` advances to the current time on every `lsjson` (13:24:46 on
-one call,
+the Mac resync issued a metadata read for all ~9018 objects and only these 6 failed,
+and the clean twins return real bytes (`rclone cat` on the clean key yields `%PDF-1.4`).
+The phantom rows' `LastModified` advances to the current time on every `lsjson` (13:24:46 on one call,
 13:39:09 on the next),
-which is rclone's `time.Now()` fallback when its per-object
-modtime HEAD 404s,
+which is rclone's `time.Now()` fallback when its per-object modtime HEAD 404s,
 not an active rewrite;
 nothing is recreating the keys.
 
@@ -306,8 +279,7 @@ Versions under test:
 
 ### Harness 1: the encoder round trip (Go, offline)
 
-A throwaway module that replaces `github.com/rclone/rclone` with the local clone and calls
-`lib/encoder` directly.
+A throwaway module that replaces `github.com/rclone/rclone` with the local clone and calls `lib/encoder` directly.
 `go.mod`:
 
 ```go
@@ -363,8 +335,7 @@ clean round trip stable?       true
 ```
 
 The first `true` proves the origin;
-the second proves rclone requests the byte-exact stored
-key,
+the second proves rclone requests the byte-exact stored key,
 disproving the round-trip-bug hypothesis.
 
 ### Harness 2: list works, HEAD 404 (rclone against the live bucket, read only)
@@ -391,36 +362,30 @@ which HEAD `200` with their true sizes (4492720,
 
 Patterns that fail:
 the doubled-quote keys listed in Symptom,
-every one of which lists
-with a real size but HEADs `404`.
+every one of which lists with a real size but HEADs `404`.
 
 ## Verified workarounds
 
 ### Why nothing regenerates them (prevention is already satisfied)
 
 The double-encode needs two rclone passes whose masks disagree on `EncodeColon`,
-and the quote
-rune is rclone-exclusive,
+and the quote rune is rclone-exclusive,
 so a non-rclone client (Android FolderSync) cannot create one.
 This deployment now has three rclone clients (desktop,
 Mac,
 Windows laptop),
-all on the
-S3 default mask (`InvalidUtf8,Slash,Dot`,
+all on the S3 default mask (`InvalidUtf8,Slash,Dot`,
 no colon) with clean local trees (verified:
-zero
-`‛` files locally,
+zero `‛` files locally,
 no `encoding` override on the remote),
 so no active client writes `‛` keys.
 The phantoms (5 as of 2026-06) are stale artifacts of the one-time Seafile-to-Garage migration.
 If more rclone clients are ever added,
 keep them all on one explicit `--s3-encoding`;
-nothing
-needs to encode the fullwidth colon (it is legal on Linux,
+nothing needs to encode the fullwidth colon (it is legal on Linux,
 macOS,
 and Android),
-so the default
-mask is safe everywhere and no mismatch can arise.
+so the default mask is safe everywhere and no mismatch can arise.
 
 ### Exclude the phantoms with a filter (the working fix, deployed)
 
@@ -439,8 +404,7 @@ rclone bisync garage:files/Plain <local> --resync --filter-from <path>/garage-fi
 
 The pattern must be `- **‛**` (full path),
 not `- *‛*` (base name).
-rclone matches a
-slash-free pattern against the base name only,
+rclone matches a slash-free pattern against the base name only,
 so `- *‛*` drops a phantom file
 (`…‛‛：第2卷.pdf`) but keeps one nested in a phantom directory
 (`…‛‛：第2卷.sdr/metadata.pdf.lua`,
@@ -449,44 +413,33 @@ A default-modtime run hides
 that gap,
 because it HEADs every object while building the listing and silently drops the
 un-HEAD-able phantom before the transfer stage.
-With `--use-server-modtime` (compare on the
-listing's LastModified,
+With `--use-server-modtime` (compare on the listing's LastModified,
 no per-object HEAD) that self-heal is gone,
-so the filter is the only
-guard,
+so the filter is the only guard,
 and `- *‛*` lets the nested phantom reach the transfer and abort the run.
-Verified by
-point-get:
-`- **‛**` drops exactly the phantom rows (5 as of 2026-06) and keeps every real
-file,
+Verified by point-get:
+`- **‛**` drops exactly the phantom rows (5 as of 2026-06) and keeps every real file,
 and a `--resync` with `--use-server-modtime` on each client succeeds transferring 0 B.
 
 Use `--filter-from` (a file),
 not an inline `--filter`,
-so the same literal bytes ride every
-invocation and the systemd/launchd/Task-Scheduler units stay readable.
+so the same literal bytes ride every invocation and the systemd/launchd/Task-Scheduler units stay readable.
 Changing the filter between runs makes bisync abort with "filters have changed",
-so the first
-run after adding it must include `--resync`.
+so the first run after adding it must include `--resync`.
 Deployed on all three clients (desktop systemd unit,
 Mac launchd agent,
-Windows Task Scheduler
-job),
+Windows Task Scheduler job),
 each passing `--filter-from .../garage-filter.txt --fast-list --use-server-modtime`,
-each
-re-baselined once with `--resync`.
+each re-baselined once with `--resync`.
 Tradeoff:
-the phantom rows still exist in a raw bucket listing and the filter stays on every
-client;
+the phantom rows still exist in a raw bucket listing and the filter stays on every client;
 it is set once,
 not a per-run chore.
 Since every writer uses the default encoding with a clean local tree (verified:
-zero `‛` files
-locally,
+zero `‛` files locally,
 no `encoding` override on the remote),
 nothing regenerates them,
-so the filter is a
-stable end state,
+so the filter is a stable end state,
 not a recurring patch.
 
 ### What cannot remove the phantoms (all tested against the live node)
@@ -495,8 +448,7 @@ None of these clear the stuck list entries;
 only a metadata wipe plus re-push does.
 
 S3 `DELETE` is a silent no-op.
-Garage's delete handler point-gets the object first and
-short-circuits when that returns nothing,
+Garage's delete handler point-gets the object first and short-circuits when that returns nothing,
 the same point-get that already fails here:
 
 ```rust
@@ -510,15 +462,13 @@ let object = garage
 ```
 
 `DeleteObject` returns `204` but writes no tombstone.
-This is why the earlier local-only
-cleanups never held:
+This is why the earlier local-only cleanups never held:
 deleting the doubled-name files made bisync propagate a remote `DELETE`,
 Garage answered `204`,
 and the phantom stayed listed.
 
 S3 `PUT` then `DELETE` heals the point-get but still does not unlist it.
-Writing one byte to a
-phantom key rewrites the canonical row (HEAD `404` becomes `200`),
+Writing one byte to a phantom key rewrites the canonical row (HEAD `404` becomes `200`),
 and a following `DELETE`
 then writes a real tombstone (HEAD `404` again,
 confirmed).
@@ -527,23 +477,18 @@ the range-scan index keeps a separate stale entry that the canonical write never
 
 `garage repair tables` does not reconcile it.
 Tested:
-5+ minutes after
-`garage repair --yes tables`,
-all were still listed and the tombstoned vol 1 still
-appeared.
+5+ minutes after `garage repair --yes tables`,
+all were still listed and the tombstoned vol 1 still appeared.
 On a single node a Merkle resync has no peer to reconcile against,
-and
-`garage offline-repair` only rebuilds counters (`object_counters`),
+and `garage offline-repair` only rebuilds counters (`object_counters`),
 not object rows.
 
 The only route to a pristine bucket is to stop Garage,
 delete its metadata and data dirs,
 redeploy (the compose auto-recreates the bucket),
-and re-push every object from a clean
-client.
+and re-push every object from a clean client.
 The data is safe to lose at the S3 layer (every phantom has an intact,
-HEADable clean
-twin),
+HEADable clean twin),
 so this is a choice about listing hygiene,
 not data recovery.
 
@@ -551,21 +496,17 @@ not data recovery.
 
 - Treating it as an rclone `encode`/`decode` asymmetry and patching the encoder:
    disproven.
-  Harness 1 shows the backend round trip is stable and Harness 2 shows rclone HEADs the exact
-  stored bytes;
+  Harness 1 shows the backend round trip is stable and Harness 2 shows rclone HEADs the exact stored bytes;
    the `404` is Garage's.
 - `--resilient` / `--recover`:
    do not downgrade the critical abort to a per-object skip;
-   the
-  desktop run still aborted with `Must run --resync to recover`.
+   the desktop run still aborted with `Must run --resync to recover`.
 - Re-running `--resync`:
    re-establishes the baseline but leaves the phantom keys in place,
   so the next run trips on them again.
 - Deleting only the local doubled-name files (the desktop's earlier patch):
-   clears the local
-  `lstat` variant but leaves the remote phantom keys,
-   which still break every client that
-  lists the bucket.
+   clears the local `lstat` variant but leaves the remote phantom keys,
+   which still break every client that lists the bucket.
 
 ## Upstream filing decision
 
@@ -577,33 +518,26 @@ Duplicate search:
 `gh search issues --repo rclone/rclone` for `encoding double`,
 `201b quote rune`,
 and `object not found encoding bisync` returned nothing,
-but `gh search`
-is rate-limited in this environment (see [gh-search-rate-limit.md](gh-search-rate-limit.md)),
+but `gh search` is rate-limited in this environment (see [gh-search-rate-limit.md](gh-search-rate-limit.md)),
 so the empty result is weak evidence.
 Garage's tracker is self-hosted Gitea at `git.deuxfleurs.fr`,
 not reachable through `gh`,
-so
-the Garage side was not searched.
+so the Garage side was not searched.
 
 Constraint walk:
 
 1.  Upstream's fault?
      Split.
      The double-encode needs a cross-client mask mismatch,
-     which is a
-    pipeline/config condition,
+     which is a pipeline/config condition,
      not a single-pass rclone defect.
-     The bisync-aborts-on-one-bad-
-    object behavior is arguably an rclone robustness defect.
-     The list/HEAD inconsistency is a
-    metadata-reference inconsistency that Garage documents and ships repairs for
+     The bisync-aborts-on-one-bad- object behavior is arguably an rclone robustness defect.
+     The list/HEAD inconsistency is a metadata-reference inconsistency that Garage documents and ships repairs for
     (`garage repair versions`/`tables`,
      `durability-repairs.md`),
-     i.e. a known operational
-    condition rather than an unreported defect.
+     i.e. a known operational condition rather than an unreported defect.
 2.  Can upstream fix it?
-     rclone could skip an un-HEADable source object with a warning instead
-    of a critical abort;
+     rclone could skip an un-HEADable source object with a warning instead of a critical abort;
      Garage could make HEAD consistent with LIST.
      Both fixable in principle.
 3.  Supporting the use case?
@@ -620,11 +554,9 @@ Constraint walk:
 
 Prototype abandoned deliberately,
 not skipped silently:
-the rclone origin is a config
-mismatch rather than a clear defect,
+the rclone origin is a config mismatch rather than a clear defect,
 confirming the Garage list/HEAD inconsistency as a bug
-would need Garage-source tracing that is out of scope for the immediate goal (recovering the
-user's bucket),
+would need Garage-source tracing that is out of scope for the immediate goal (recovering the user's bucket),
 and Garage is not filable through the tooling here.
 The user's actionable fix is the cleanup plus encoder alignment above,
 not an upstream patch.

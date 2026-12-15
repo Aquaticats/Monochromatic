@@ -3,14 +3,11 @@
 ## Status
 
 The immediate failure is repaired on boot `5b86b6ae-d743-4c00-82eb-7011241cfbbc`.
-The Intel D7-P5520
-is stable at 8.0 GT/s x4,
+The Intel D7-P5520 is stable at 8.0 GT/s x4,
 `zfs-nvme-gen3.service` reports `Result=success`,
-and no system units are
-failed.
+and no system units are failed.
 The repaired `setpci` profile is included in the selected early-policy cache.
-This document
-is not an owner approval of the broader rollout.
+This document is not an owner approval of the broader rollout.
 
 ## Symptom
 
@@ -37,10 +34,8 @@ capability=21 capname="sys_admin"
 ## Root cause
 
 The packaged `setpci` profile has no `capability sys_admin` rule.
-The kernel deliberately limits PCI
-configuration reads to the first 64 bytes without that capability,
-regardless of the process's
-ordinary UID.
+The kernel deliberately limits PCI configuration reads to the first 64 bytes without that capability,
+regardless of the process's ordinary UID.
 This is a capability check at file-open time,
 not an AppArmor filename denial.
 
@@ -71,18 +66,14 @@ static ssize_t pci_read_config(struct file *filp, struct kobject *kobj,
 
 The Intel device is `0000:07:00.0`,
 behind chipset switch downstream port `0000:06:00.0`.
-Its PCI
-Express capability is at `0x80`,
+Its PCI Express capability is at `0x80`,
 and Target Link Speed is at capability offset `0x30`.
-Without
-`CAP_SYS_ADMIN`,
+Without `CAP_SYS_ADMIN`,
 pciutils cannot read either location,
-so it cannot discover the capability or
-perform the masked speed-cap write correctly.
+so it cannot discover the capability or perform the masked speed-cap write correctly.
 
 The service script also ignored `setpci` failures and reset the device anyway.
-That made the
-diagnostic worse:
+That made the diagnostic worse:
 `rc=0` described the device reset,
 not the failed speed-cap writes.
 
@@ -100,20 +91,16 @@ Before the capability grant:
   including `10 c0 62 01` at `0x80`.
 - `pread` returned only the first 64 bytes,
   then EOF.
-  This is consistent with the kernel source
-  above.
+  This is consistent with the kernel source above.
 - The AVCs named `capability=21`,
   `sys_admin`,
   and profile `setpci`.
 - Both speed-cap commands failed,
-  but the old script still reset the device and returned failure
-  only after seeing 16 GT/s again.
+  but the old script still reset the device and returned failure only after seeing 16 GT/s again.
 
-An early claim that `setpci` passed a garbage offset was retracted after checking the wrapper's
-`r10` register:
+An early claim that `setpci` passed a garbage offset was retracted after checking the wrapper's `r10` register:
 the offset was the correct `0x80`.
-The empty `pread` result was the relevant
-evidence.
+The empty `pread` result was the relevant evidence.
 
 ### Passing catalog
 
@@ -125,14 +112,11 @@ After adding only the capability rule and reloading `setpci`:
   the old 16 GT/s target.
 - `setpci -s 0000:07:00.0 CAP_EXP+0x30.W` returned `0004` before the service repair.
 - The same reads also succeeded through explicit `aa-exec -p setpci`.
-- Restarting the existing service produced
-  `OK: 0000:07:00.0 link now 8.0 GT/s PCIe x4 (reset rc=0)`.
+- Restarting the existing service produced `OK: 0000:07:00.0 link now 8.0 GT/s PCIe x4 (reset rc=0)`.
 - The real unit is `active (exited)`,
   `Result=success`,
-  and current link speed is `8.0 GT/s PCIe`
-  with width `4`.
-- Installing the failure guard and restarting again produced
-  `0000:07:00.0 already stable at 8 GT/s; no reset needed`.
+  and current link speed is `8.0 GT/s PCIe` with width `4`.
+- Installing the failure guard and restarting again produced `0000:07:00.0 already stable at 8 GT/s; no reset needed`.
 - A fixture with `setpci` deliberately returning failure printed
   `failed to cap 0000:06:00.0 at 8 GT/s; refusing to reset` and did not reset the device.
 
@@ -154,12 +138,10 @@ sudo apparmor_parser --replace /etc/apparmor.d/setpci
 ```
 
 This grants the confined `setpci` process the same full-config privilege the kernel requires.
-It
-does not unconfine the service script,
+It does not unconfine the service script,
 add `/dev/mem` access,
 or allow alternate ECAM access.
-The
-ECAM probe was rejected because `/dev/mem` is outside the measured requirement.
+The ECAM probe was rejected because `/dev/mem` is outside the measured requirement.
 
 ### Abort on a failed speed-cap write
 
@@ -182,30 +164,25 @@ a future failed speed-cap write leaves the current link speed unchanged and mark
 failed instead of performing a reset that cannot produce the intended state.
 This preserves evidence
 and avoids masking the failed prerequisite.
-The pre-guard script is preserved in the rollout
-artifact directory as `zfs-nvme-gen3.before-setpci-failure-guard.sh`.
+The pre-guard script is preserved in the rollout artifact directory as `zfs-nvme-gen3.before-setpci-failure-guard.sh`.
 
 ## What does not work
 
 - Treating `ffff` as valid config data hides the 64-byte capability boundary.
 - Resetting after failed speed-cap writes returns to 16 GT/s and does not repair the workaround.
 - Adding generic filesystem rules does not grant `CAP_SYS_ADMIN`;
-  the missing rule is a capability
-  grant,
+  the missing rule is a capability grant,
   not another path.
-- Using `aa-exec` to run shell utilities under `setpci` fails because that profile intentionally has
-  no general `cat`,
+- Using `aa-exec` to run shell utilities under `setpci` fails because that profile intentionally has no general `cat`,
   `grep`,
   `bash`,
   or second `setpci` exec grant.
-  The successful explicit probe
-  invoked `/usr/bin/setpci` directly.
+  The successful explicit probe invoked `/usr/bin/setpci` directly.
 - Switching to ECAM is unnecessary for this failure and would introduce a separate `/dev/mem` and
   physical-memory privilege boundary.
 - Granting unconfined execution,
   using `pux`,
-  or removing the profile would bypass the workload
-  instead of repairing the measured missing capability.
+  or removing the profile would bypass the workload instead of repairing the measured missing capability.
 
 ## Upstream filing artifact
 
@@ -213,30 +190,25 @@ artifact directory as `zfs-nvme-gen3.before-setpci-failure-guard.sh`.
 
 Nothing to add upstream.
 The installed kernel and pciutils behavior matches their source,
-and the
-local profile omitted the capability that the kernel requires.
+and the local profile omitted the capability that the kernel requires.
 
 - Upstream fault:
   not established.
   The missing grant is in this deployment's profile.
 - Upstream fix capability:
-  no application or kernel change is required for the verified local
-  repair.
+  no application or kernel change is required for the verified local repair.
 - Supported use case:
   the service's documented Intel Gen3 workaround was exercised directly.
 - Contribution policy:
   no filing is proposed.
   This is a local configuration record,
-  not an upstream
-  issue report.
+  not an upstream issue report.
 - Likelihood of an upstream fix:
   not assessed because no upstream defect is claimed.
 - Minimal compatible prototype:
-  the local capability rule and the failure guard are the
-  consumer-side changes.
+  the local capability rule and the failure guard are the consumer-side changes.
   The failing and passing operations above are the verification.
 
 Do not file a pciutils or kernel issue from this record.
 Reassess only if the same 64-byte
-truncation occurs after the process has `CAP_SYS_ADMIN` in the initial user namespace and a valid
-enforcing profile.
+truncation occurs after the process has `CAP_SYS_ADMIN` in the initial user namespace and a valid enforcing profile.

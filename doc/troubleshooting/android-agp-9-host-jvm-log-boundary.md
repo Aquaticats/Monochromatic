@@ -20,13 +20,11 @@ not a filename-rendering failure or an established AGP defect.
 
 ## Root cause
 
-The initial debug `FilenameBaselineEngine` called `android.util.Log.i`
-directly from its load,
+The initial debug `FilenameBaselineEngine` called `android.util.Log.i` directly from its load,
 seek,
 pause,
 play and release methods.
-The real controller tests had not established that newly added Android
-framework calls would execute in the host JVM.
+The real controller tests had not established that newly added Android framework calls would execute in the host JVM.
 That assumption was incorrect.
 
 AGP supplies the local test classpath with a mockable Android library,
@@ -70,10 +68,8 @@ are the deciding evidence.
 `javap -c android.util.Log` against the installed transformed `android.jar`
 showed `Log.i(String, String)` constructing the named `RuntimeException`
 and throwing it.
-The transformed jar SHA-256 was
-`eb4d94cff205af4417c7ec15991885d6bdb02306a9b7dbd7495593b7279dfbf6`.
-The matching source-jar SHA-256 was
-`0b5a4d82c0a6cdbbad271f35b0a95c13361f94182b8f5285e15eb86d69236d4b`.
+The transformed jar SHA-256 was `eb4d94cff205af4417c7ec15991885d6bdb02306a9b7dbd7495593b7279dfbf6`.
+The matching source-jar SHA-256 was `0b5a4d82c0a6cdbbad271f35b0a95c13361f94182b8f5285e15eb86d69236d4b`.
 
 ## Verification
 
@@ -131,12 +127,10 @@ that correction changed no source guard or APK behavior.
 
 ## Verified workaround
 
-The debug-only engine now receives a mandatory
-`(FilenameBaselineEvent) -> Unit` writer.
+The debug-only engine now receives a mandatory `(FilenameBaselineEvent) -> Unit` writer.
 An immutable event separates its tag from its message.
 The native activity maps each event to `Log.i(event.tag, event.message)`;
-host tests store the events in a test-owned collection and assert the
-specific engine events.
+host tests store the events in a test-owned collection and assert the specific engine events.
 
 This changes the diagnostic boundary,
 not controller seeding,
@@ -150,16 +144,14 @@ native capture must exercise that adapter separately.
 
 ## What does not work
 
-- Compiling against Android types does not prove their implementations execute
-  in local JVM tests.
+- Compiling against Android types does not prove their implementations execute in local JVM tests.
 - Merely asserting a nonempty event list does not prove engine logging:
   a fixture-entry event alone satisfies it.
 - Finding an exception class name anywhere in a report is not mutation proof.
 - A current hierarchy can retain text whose visible rendering is ellipsized;
   these host tests do not establish native filename visibility.
 
-Enabling `unitTests.returnDefaultValues` or adding a mocking framework was
-not attempted.
+Enabling `unitTests.returnDefaultValues` or adding a mocking framework was not attempted.
 The Android documentation cautions that default returns can hide failures.
 The existing interface seam made either configuration change unnecessary
 for this incident.
@@ -181,8 +173,7 @@ There is no established upstream defect or additive upstream fix.
   our interface-level correction passed;
   no upstream change is needed for this use case.
 - Supported use:
-  the Android documentation supports local logic tests with controlled
-  dependencies,
+  the Android documentation supports local logic tests with controlled dependencies,
   not arbitrary device framework execution in the workstation JVM.
 - Contribution policy:
   no contribution is proposed,
@@ -198,8 +189,7 @@ There is no established upstream defect or additive upstream fix.
 
 The `.out-of-scope/` filenames were inspected;
 none identified this AGP logging incident.
-GitHub issue and PR searches for `"android.util.Log" "not mocked"` returned
-consumer-library reports and changes.
+GitHub issue and PR searches for `"android.util.Log" "not mocked"` returned consumer-library reports and changes.
 Those are comparable incidents,
 not an identified duplicate AGP defect.
 No report,

@@ -3,8 +3,7 @@
 ## Symptom
 
 A tracked file holds bytes nobody committed,
-and every Git command the wrapper used to make a new worktree agrees with the index that
-the file is unchanged:
+and every Git command the wrapper used to make a new worktree agrees with the index that the file is unchanged:
 
 - `git status --short` prints nothing,
 - `git diff-files --quiet` exits 0,
@@ -76,8 +75,7 @@ not the nanoseconds alone.
 
 The dirty-snapshot restore of `git worktree add`
 (`package/git-policy/cli/src/native/worktree/worktree_dirty_restore.rs`)
-removed nothing on its own and leaned on `git read-tree --reset -u` and a closing
-`git diff-files --quiet`:
+removed nothing on its own and leaned on `git read-tree --reset -u` and a closing `git diff-files --quiet`:
 with this blindness both leave and accept the edited bytes,
 and the new worktree then reported a file clean whose content nobody reviewed.
 
@@ -86,8 +84,7 @@ now names the tracked paths whose recorded stat data is not the file's
 (by size,
 inode,
 modification time and change time to the nanosecond,
-the comparison `matches_stored` makes)
-and whose bytes are not the blob their entry names.
+the comparison `matches_stored` makes) and whose bytes are not the blob their entry names.
 `restore_dirty` removes exactly those paths from the stage before the reset,
 which then writes the commit's bytes into them,
 as Git's own checkout from an empty destination does.
@@ -96,10 +93,8 @@ through a conversion attribute for instance,
 is removed as well:
 that costs a write of the commit's content and never publishes other bytes.
 
-The controls are
-`worktree_dirty_restore_tests::a_restore_replaces_an_edit_that_keeps_its_files_size_and_times`
-and
-`worktree_snapshot_index_step_tests::the_index_a_source_with_changes_installs_keeps_the_fields_that_prove_an_edit`,
+The controls are `worktree_dirty_restore_tests::a_restore_replaces_an_edit_that_keeps_its_files_size_and_times`
+and `worktree_snapshot_index_step_tests::the_index_a_source_with_changes_installs_keeps_the_fields_that_prove_an_edit`,
 with the fixture `worktree_ladder_test_support::hide_an_edit`.
 
 ## What no stat-based check can see

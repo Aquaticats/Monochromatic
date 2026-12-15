@@ -19,12 +19,10 @@ The agent answered that the questions were already open and stopped again;
 the owner then asked for the nudge to stay quiet while the question tool is open.
 
 Replaying the hook's input at every logged stop that had a running `code` task
-(20 stops between 2026-11-26 and 2026-12-03)
-found a question open at 4 of them.
+(20 stops between 2026-11-26 and 2026-12-03) found a question open at 4 of them.
 Three were blocked with the same nudge:
 2026-11-30T03:08:03Z (session `d47b4c65`),
-2026-12-03T02:36:45Z (session `85326c97`)
-and 2026-12-03T09:27:05Z (session `a6dfb206`).
+2026-12-03T02:36:45Z (session `85326c97`) and 2026-12-03T09:27:05Z (session `a6dfb206`).
 In each,
 the script that asked ended after the stop:
 1 second,
@@ -49,8 +47,7 @@ a wait with nothing to deliver ends just before the prompt cache would expire (a
 
 In the incident the wait ran from 08:27:12Z to 09:26:42Z and delivered nothing.
 This repository's rule RPQ (`CLAUDE.md`:
-"Never call `Poll` after a REPL call")
-then had the agent end its turn instead of polling again,
+"Never call `Poll` after a REPL call") then had the agent end its turn instead of polling again,
 so the Stop hook ran while the question was still on screen.
 
 ### The hook could not see the open question
@@ -138,13 +135,11 @@ the 10-minute limit of scripts that do not run past the reply.
 No setting or environment variable feeds either value:
 a search of the binary for variable names joining `REPL`,
 `CODE_MODE`,
-`EVAL` or `SCRIPT`
-with `TIMEOUT`,
+`EVAL` or `SCRIPT` with `TIMEOUT`,
 `LIMIT`,
 `_MS`,
 `WALL`,
-`DEADLINE` or `MAX`
-found only `ASYNC_REPL_MAX_EVALS`,
+`DEADLINE` or `MAX` found only `ASYNC_REPL_MAX_EVALS`,
 a count of scripts,
 and runtime error codes.
 The owner was asked for a 12-hour limit and chose,
@@ -224,8 +219,7 @@ a final message that also asks something unrelated in prose is not nudged either
 
 Session `a6dfb206` put a question to the owner at 05:39:48Z (script 921),
 while the owner was changing this hook,
-and at 07:37:08Z the script ended with an error that starts
-`The user doesn't want to proceed with this tool use.`
+and at 07:37:08Z the script ended with an error that starts `The user doesn't want to proceed with this tool use.`
 and names `AskUserQuestion` as the call whose permission prompt the user declined.
 The stand-down above read only the limit's error,
 so the hook kept blocking a prose stop with "Ask it with the AskUserQuestion tool",
@@ -285,8 +279,7 @@ console.log(hasOpenQuestionTool({ transcriptLines: tail.lines, backgroundTasks: 
 ### Known misses
 
 - A script that starts the question without awaiting it ends at once,
-  and the answer arrives later as
-  `status="late"` output.
+  and the answer arrives later as `status="late"` output.
   Session `85326c97` did this with script #163 at 2026-12-03T07:31:25Z;
   the detector reads that question as closed.
   That stop was released for another reason.

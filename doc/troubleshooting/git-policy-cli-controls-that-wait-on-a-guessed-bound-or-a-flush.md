@@ -123,8 +123,7 @@ That window held on this host,
 where `commit::` at the default threads passed (`474 passed; 0 failed`,
 24.44 s).
 At 24 test threads the same module failed (`473 passed; 1 failed`,
-20.69 s)
-on the control's other assertion,
+20.69 s) on the control's other assertion,
 and the record named what was missing:
 
 ```text
@@ -137,8 +136,7 @@ lines_dropped: 0, looks: 3, looks_found: 0, ... }
 
 A probe in the control
 (a scratch change,
-reverted)
-recorded how its two-second window was spent,
+reverted) recorded how its two-second window was spent,
 over six runs:
 
 - `commit::` at the default threads:
@@ -329,8 +327,7 @@ a notice write must not hold a finished result: Err(Timeout)
   so the window's size rests on the measured answer above and on the three recorded runs,
   not on a red seen here.
   The red seen here is the control's other assertion,
-  which the same arrangement now reaches
-  without waiting on the notice thread's wakeups.
+  which the same arrangement now reaches without waiting on the notice thread's wakeups.
 - The wider window is a weaker guard than two seconds was:
   a `finish` that waited for the reader for ten seconds would pass it.
   Nothing tighter can hold under load,
@@ -448,8 +445,7 @@ the reset hashes every one of the 4,097 changed paths' worktree files to prove e
 (`src/native/index/index_reset_worktree_stat.rs`).
 That cost,
 and the cheap form it could take,
-is measured in
-`doc/troubleshooting/git-policy-cli-landing-index-reset-reads-every-changed-path.md`.
+is measured in `doc/troubleshooting/git-policy-cli-landing-index-reset-reads-every-changed-path.md`.
 
 ### What changed
 
@@ -459,10 +455,8 @@ The window is now the control's to state.
 `in_a_fixture_root_taking_any_name_within` take the deadline the calling control states,
 and each one without a stated deadline passes `CHILD_TEST_DEADLINE`,
 so every other control that runs a child is as it was.
-`awkward_change_lists_land_as_native_git_commits_them` states
-`AWKWARD_CHANGE_LISTS_DEADLINE`,
-four times the 60 s that `NATIVE_GIT_BOUND_SECONDS` bounds one command of this
-harness with:
+`awkward_change_lists_land_as_native_git_commits_them` states `AWKWARD_CHANGE_LISTS_DEADLINE`,
+four times the 60 s that `NATIVE_GIT_BOUND_SECONDS` bounds one command of this harness with:
 240 s,
 which is 4.3 times the 55.70 s measured at the quietest load,
 3.0 times the 79.97 s measured at load average 186,
@@ -477,8 +471,7 @@ so it never made a wall clock over a body that was working safe;
 the constant says so now and names the control that states its own.
 
 `the_window_a_control_states_is_the_window_its_child_gets`
-(`src/native/testing/fixture_root_taking_any_name_of_unit_tests_tests.rs`)
-is the guard for the plumbing:
+(`src/native/testing/fixture_root_taking_any_name_of_unit_tests_tests.rs`) is the guard for the plumbing:
 its body holds 3 s in the child,
 it states a 1 s window,
 and it requires the failure to name `did not end within 1 s`.

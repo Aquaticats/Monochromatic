@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Coherent cohort `complete-20261017T111555806Z` ran the unchanged TOML source
-`525d2e09f8168a3bdd7e513e26d4c80b363123e5`
+Coherent cohort `complete-20261017T111555806Z` ran the unchanged TOML source `525d2e09f8168a3bdd7e513e26d4c80b363123e5`
 through harness `9cc7f28fb8db201d9774ff7cf5404ebec3ffc260`.
 Depot run `4c27t98pxx`,
 workflow `zkn999rjbq`,

@@ -141,8 +141,7 @@ because a host that is late can make the stop it waits for late and never early.
 Each control that asks whether something is not stopped needs a rate it keeps itself,
 and these are the ones that have one:
 
-- `a_transfer_that_meets_the_floor_is_work_however_slow` and
-`the_same_trickle_without_a_floor_is_progress`,
+- `a_transfer_that_meets_the_floor_is_work_however_slow` and `the_same_trickle_without_a_floor_is_progress`,
   in this module:
 their clock is the transfer's own,
 one slice of the window for every slice's worth of bytes the connection carried.
@@ -189,8 +188,7 @@ and `judged_after` is compiled out of every build that is not a test.
 
 The holder is now `spawn_owned`'s child,
 so its process group ends with the test thread's fixtures however the control ends,
-and the ledger line the site held in
-`source_guard/test_children_not_yet_owned.txt` is gone.
+and the ledger line the site held in `source_guard/test_children_not_yet_owned.txt` is gone.
 
 The control also says the transfer really was slow,
 by asserting that its bytes arrived over more seconds than one window holds,

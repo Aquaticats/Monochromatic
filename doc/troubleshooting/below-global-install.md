@@ -9,14 +9,12 @@ The final declaration selects GitHub release `v0.11.0`,
 commit `6d62fc1f705385dfa71474e7c984b34c868ad089`.
 Installation and interactive live-view verification passed.
 
-The personal plan and generated lock stay in
-`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
+The personal plan and generated lock stay in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 No personal tool inventory is committed to this repository.
 
 ## Symptom
 
-`mise run toolchain:update:global -- cargo:below`
-resolved `cargo:below@latest` to `0.9.0`.
+`mise run toolchain:update:global -- cargo:below` resolved `cargo:below@latest` to `0.9.0`.
 The crates.io sparse-index response also ended at `0.9.0`,
 with checksum `38e9f87936bc2fa6beb9519855fe343fa6e002b457b5e8b6e6e82ca68bc0ea61`.
 GitHub's latest release API returned `v0.11.0` and an empty assets array.
@@ -49,8 +47,7 @@ Neither queried GitHub release (`v0.9.0` or `v0.11.0`) had binary assets.
 The disabled compilation fallback therefore left the original installation unsuccessful.
 No cause beyond the quoted compiler diagnostic is assigned to the nightly dependency failure.
 
-The existing Git route is owned by
-`package/mpm-shadow/cli/src/toolchain/install_cargo.rs`.
+The existing Git route is owned by `package/mpm-shadow/cli/src/toolchain/install_cargo.rs`.
 Its `install_cargo_git` function passes the revision and package to Cargo:
 
 ```rust
@@ -133,8 +130,7 @@ exitstat.bpf.c:145:40: error: incompatible pointer types initializing 'const str
 The complete diagnostics identify `-Wincompatible-pointer-types`.
 Upstream issue `facebookincubator/below#8275` reports the same statements and diagnostic with clang `22`.
 The issue comments point to pull request `8280`;
-the repository's commit history contains the explicit-cast fix as
-`1fa6d036eb8fb9acd3a79c2eb393f1e2f5bd9448`.
+the repository's commit history contains the explicit-cast fix as `1fa6d036eb8fb9acd3a79c2eb393f1e2f5bd9448`.
 That fix is absent from release commit `6d62fc1f705385dfa71474e7c984b34c868ad089`.
 No upstream source was edited locally.
 
@@ -151,8 +147,7 @@ const struct mm_struct___post62 *mms = mm;
 A direct compilation of the release's existing `exitstat.bpf.c`,
 using the installed libbpf headers and the build script's BPF arguments,
 still failed with `CCC_OVERRIDE_OPTIONS=+-std=gnu17`.
-The same compilation passed with
-`CCC_OVERRIDE_OPTIONS=+-Wno-error=incompatible-pointer-types`.
+The same compilation passed with `CCC_OVERRIDE_OPTIONS=+-Wno-error=incompatible-pointer-types`.
 The pointer diagnostics remained visible as warnings.
 This is a compiler compatibility option scoped to the installation command;
 the tradeoff is accepting these implicit conversions in the tagged release.
@@ -239,8 +234,7 @@ at about 2026-11-28T18:46-05:00,
 and,
 shown afterwards that the row's comment had recorded this build recipe,
 chose "Stay removed (Recommended)" at about 2026-11-28T19:00-05:00.
-The decision record is
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+The decision record is `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
 
 The lines taken out of `~/.config/monochromatic-dev/toolchain/toolchain.plan.jsonc`,
 kept here because the session's scratch expires:

@@ -54,8 +54,7 @@ Linux v7.2 `fs/btrfs/send.c` (the running kernel is 7.2.15),
 `changed_inode`:
 
 - Two inodes are the same inode only when their number and their generation (the creating transaction id,
-  which is
-  filesystem-wide) are equal in the sent root and the parent root.
+  which is filesystem-wide) are equal in the sent root and the parent root.
   If the generations differ the kernel treats the inode as deleted and recreated.
   If both are equal it diffs them as one inode.
   Nothing checks that they have one origin.
@@ -103,16 +102,14 @@ after the ranking sent to the coordinator:
     so sharing with every earlier copy is kept.
     Measured by the coordinator on the fixture:
     `empty`,
-    `s000 -p empty` and `s001 -p empty -c s000` were received and
-    `rsync --checksum` found no difference for `s001`.
+    `s000 -p empty` and `s001 -p empty -c s000` were received and `rsync --checksum` found no difference for `s001`.
 2.  The final pass sends `-p` the first-pass snapshot of the same subvolume (one history).
 3.  Before any send the copy tool refuses a destination that holds two subvolumes with one received UUID
     (measured:
     `btrfs receive` resolved a clone source to an older copy with the same received UUID) or a subvolume in
     the received folder that no record knows.
 4.  Every first-pass copy is verified against its snapshot before the cut-over (`--pass=verify-first`,
-    `rsync --dry-run`
-    by path,
+    `rsync --dry-run` by path,
     type,
     size,
     time and mode,

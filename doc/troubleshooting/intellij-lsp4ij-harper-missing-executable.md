@@ -68,8 +68,7 @@ Run the configured executable directly to test the path.
   and exited successfully with empty stderr after LSP shutdown.
 - **Live IntelliJ session.**
   After opening Markdown files,
-  `ps` showed the configured `harper-ls --stdio` command
-  running as a child of the existing IntelliJ process.
+  `ps` showed the configured `harper-ls --stdio` command running as a child of the existing IntelliJ process.
   `/proc/<pid>/exe` resolved to `/usr/bin/harper-ls`.
   Live verification covered one IntelliJ child process.
 

@@ -4,8 +4,7 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
-This note records the 2026-06-18 repair of the local Kopia repository at
-`/mnt/pcloud/rclone`,
+This note records the 2026-06-18 repair of the local Kopia repository at `/mnt/pcloud/rclone`,
 exposed through the `pCloud.fs` FUSE mount.
 Historical snapshots were explicitly disposable for this repair.
 
@@ -26,11 +25,9 @@ Finished full maintenance.
 ```
 
 That line is not a success marker.
-It is always printed when the maintenance
-function exits,
+It is always printed when the maintenance function exits,
 including error exits.
-The actual command result is the final
-`running auto-maintenance` error.
+The actual command result is the final `running auto-maintenance` error.
 
 The content log for the failing session showed the direct read failures:
 
@@ -39,8 +36,7 @@ unable to rewrite content "1315f73cee": unable to get content data and info: err
 unable to rewrite content "0dd07d1ca7": unable to get content data and info: error getting cached content from blob "pb3d7919a608322d60aaf1b9ca81719da-sb370b158a3c87cd7141": failed to get blob with ID pb3d7919a608322d60aaf1b9ca81719da-sb370b158a3c87cd7141: BLOB not found
 ```
 
-A full content verify found broader repository damage than the rewrite pass
-happened to encounter:
+A full content verify found broader repository damage than the rewrite pass happened to encounter:
 
 ```text
 verifyCounters: {"verifiedContents":350650,"totalErrorCount":223,"contentsInMissingPacks":223,"contentsInTruncatedPacks":0,"unreadableContents":0,"readContents":0,"missingPacks":6,"truncatedPacks":0,"corruptedPacks":0}
@@ -60,22 +56,15 @@ pefc57c24f9bae94c82c897b92c6c23b8-se22db7c102705cab141 1
 
 ## Root cause
 
-The immediate cause was repository indexes pointing to pack blobs that the
-storage backend no longer exposed.
-The investigation did not prove why those
-pack blobs disappeared.
-Current evidence is consistent with storage or FUSE
-visibility corruption,
-because `kopia repository status` reported filesystem
-storage at `/mnt/pcloud/rclone`,
-and `findmnt` reported the backing mount as
-`pCloud.fs fuse`.
+The immediate cause was repository indexes pointing to pack blobs that the storage backend no longer exposed.
+The investigation did not prove why those pack blobs disappeared.
+Current evidence is consistent with storage or FUSE visibility corruption,
+because `kopia repository status` reported filesystem storage at `/mnt/pcloud/rclone`,
+and `findmnt` reported the backing mount as `pCloud.fs fuse`.
 
-The Kopia source trace below explains why a successful snapshot ended with a
-maintenance error.
+The Kopia source trace below explains why a successful snapshot ended with a maintenance error.
 
-`cli/app.go:523` to `cli/app.go:527` runs auto-maintenance only after the main
-command action succeeds,
+`cli/app.go:523` to `cli/app.go:527` runs auto-maintenance only after the main command action succeeds,
 then wraps maintenance failure as `running auto-maintenance`:
 
 ```go
@@ -90,8 +79,7 @@ if rep != nil && err == nil && mode.allowMaintenance {
 
 `repo/maintenance/maintenance_run.go:219` to `repo/maintenance/maintenance_run.go:220`
 prints `Finished full maintenance.` via a deferred log call,
-so the line prints
-on both success and failure exits:
+so the line prints on both success and failure exits:
 
 ```go
 userLog(ctx).Infof("Running %v maintenance...", runParams.Mode)
@@ -186,8 +174,7 @@ missingPacks: 6
 exit status: 1
 ```
 
-A targeted check confirmed that one of the rewrite-failed contents depended on
-a missing pack:
+A targeted check confirmed that one of the rewrite-failed contents depended on a missing pack:
 
 ```text
 kopia --no-auto-maintenance --no-progress content verify --prefix=1315f73cee --full --download-percent=100
@@ -290,10 +277,8 @@ done < /tmp/agent/kopia-sources-before-repair.txt
 ```
 
 Run one purge maintenance pass.
-The environment variable was included as a
-belt-and-suspenders guard for already-deleted content rewrite failures,
-and
-`--safety=none` was acceptable here because the local repair session was the
+The environment variable was included as a belt-and-suspenders guard for already-deleted content rewrite failures,
+and `--safety=none` was acceptable here because the local repair session was the
 only writer and previous snapshots were disposable:
 
 ```bash
@@ -308,8 +293,7 @@ kopia --no-auto-maintenance --no-progress content verify
 ```
 
 Recreate fresh snapshots from recorded sources,
-forcing file hashing so Kopia
-repopulates content instead of trusting stale cache state:
+forcing file hashing so Kopia repopulates content instead of trusting stale cache state:
 
 ```bash
 readarray -t sources < /tmp/agent/kopia-sources-before-repair.txt
@@ -320,16 +304,14 @@ Tradeoffs:
 
 - All previous snapshots are intentionally lost.
 - Upload work can be large.
-   This repair produced fresh snapshots covering
-  894.2 GB of snapshot-visible objects and 867.1 GB of in-use content.
+   This repair produced fresh snapshots covering 894.2 GB of snapshot-visible objects and 867.1 GB of in-use content.
 - `--safety=none` must not be used when any other Kopia client can write to the
   same repository or when the backend may still be out of sync.
 
 ### Run with auto-maintenance disabled during investigation
 
 When snapshots must continue before repair,
-this command avoids re-triggering
-the failing maintenance path:
+this command avoids re-triggering the failing maintenance path:
 
 ```bash
 kopia --no-auto-maintenance snapshot create --all
@@ -337,26 +319,20 @@ kopia --no-auto-maintenance snapshot create --all
 
 Tradeoff:
 this does not repair corruption.
-It only keeps snapshot creation from
-being converted into a failing auto-maintenance command.
+It only keeps snapshot creation from being converted into a failing auto-maintenance command.
 
 ## What does not work
 
-- Rerunning `kopia snapshot create --all` with auto-maintenance enabled does not
-  fix the missing pack references.
+- Rerunning `kopia snapshot create --all` with auto-maintenance enabled does not fix the missing pack references.
    It creates snapshots,
-   then re-enters the same
-  maintenance path.
+   then re-enters the same maintenance path.
 - `kopia content verify --prefix=<id>` is diagnostic only.
-   It confirms a content
-  ID depends on a missing pack,
+   It confirms a content ID depends on a missing pack,
    but it does not remove or restore that pack.
 - Checking the FUSE mount with `find /mnt/pcloud/rclone ...` is diagnostic only.
   It showed that the six pack filenames were not visible through the mount,
-   but
-  it does not prove whether pCloud still had recoverable trash or history copies.
-- Low-level `content delete` or `index optimize --drop-contents` was not used in
-  this repair.
+   but it does not prove whether pCloud still had recoverable trash or history copies.
+- Low-level `content delete` or `index optimize --drop-contents` was not used in this repair.
    Those commands can make data loss permanent and were unnecessary
   because all historical snapshots were disposable.
 
@@ -365,49 +341,38 @@ being converted into a failing auto-maintenance command.
 ### Upstream filing decision
 
 `.out-of-scope/` was checked before considering upstream filing.
-No Kopia-specific
-exemption was present.
+No Kopia-specific exemption was present.
 
 Duplicate search found related upstream reports:
 
 - [kopia/kopia#3563](https://github.com/kopia/kopia/issues/3563) covers
   maintenance failing with `error rewriting contents in short packs` and a
-  maintainer note that deleted-content rewrite inconsistencies may be safe to
-  ignore after successful verification.
+  maintainer note that deleted-content rewrite inconsistencies may be safe to ignore after successful verification.
 - [kopia/kopia#4885](https://github.com/kopia/kopia/issues/4885) covers
   maintenance rewrite failures caused by missing or corrupt pack blobs,
-   with
-  `kopia content verify` as the recommended first damage assessment.
+   with `kopia content verify` as the recommended first damage assessment.
 
 The six-constraint check:
 
 - Is it really upstream's fault?
-   No. The local evidence shows missing pack blobs
-  behind a FUSE-backed filesystem repository.
+   No. The local evidence shows missing pack blobs behind a FUSE-backed filesystem repository.
    It does not prove a Kopia defect.
 - Can upstream fix it?
    Not established.
-   Kopia cannot restore pack blobs that the
-  storage backend no longer exposes.
+   Kopia cannot restore pack blobs that the storage backend no longer exposes.
 - Are they supporting this use case?
    Partly.
-   Kopia supports filesystem
-  repositories and documents that unsupported or inconsistent filesystems can
+   Kopia supports filesystem repositories and documents that unsupported or inconsistent filesystems can
   corrupt repositories.
 - Would the repo welcome our contribution?
-   Not evaluated further because the
-  first constraint failed.
+   Not evaluated further because the first constraint failed.
 - Will they likely fix it?
-   Not evaluated further because the first constraint
-  failed.
+   Not evaluated further because the first constraint failed.
 - Have we prototyped a minimal fix compatible with their architecture?
-   No. A
-  code fix is not identified because the demonstrated repair was repository
-  data repair,
+   No. A code fix is not identified because the demonstrated repair was repository data repair,
    not a Kopia source change.
 
 Decision:
 do not file a new upstream issue.
-There is no additive comment for the
-existing issues because this incident matches the already documented missing-pack
+There is no additive comment for the existing issues because this incident matches the already documented missing-pack
 class and adds no source-level Kopia defect.

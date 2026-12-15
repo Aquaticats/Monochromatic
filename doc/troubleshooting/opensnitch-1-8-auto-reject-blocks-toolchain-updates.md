@@ -143,11 +143,9 @@ Node,
 and CIPD executables.
 
 The final pathname was written directly.
-The daemon logged
-`Ruleset changed due to 000-allow-chromium-contribution-network.json, reloading ...`
+The daemon logged `Ruleset changed due to 000-allow-chromium-contribution-network.json, reloading ...`
 at `2026-11-03T15:35:59Z`.
-The installed rule's SHA-256 is
-`16ed85d6d526bd613ca3f9e44c596248073f827302124e02d70700b0f969be89`.
+The installed rule's SHA-256 is `16ed85d6d526bd613ca3f9e44c596248073f827302124e02d70700b0f969be89`.
 
 The native Git,
 curl,
@@ -158,8 +156,7 @@ Git's mirror query also passed.
 The failed Google requests remain recorded separately from the successful mirror checks.
 
 This is not evidence that OpenSnitch caused the interrupted bulk fetch.
-The existing file named `reject-always-simple-usr-bin-pasta-avx2.json`
-contained `action: allow` when inspected.
+The existing file named `reject-always-simple-usr-bin-pasta-avx2.json` contained `action: allow` when inspected.
 Its filename was not the active decision.
 The prior silent Git HTTPS fetch's cause remains unknown.
 The [Chromium contribution handover](../handover/chromium-live-histogram-contribution.md)
@@ -182,8 +179,7 @@ Error: Failed to download https://formulae.brew.sh/api/internal/packages.x86_64_
 
 The same invocation's Flatpak module completed successfully.
 Its interleaved output did not identify a separate Flatpak failure.
-The Homebrew curl executable resolved to
-`/var/home/linuxbrew/.linuxbrew/Cellar/curl/8.23.0/bin/curl`.
+The Homebrew curl executable resolved to `/var/home/linuxbrew/.linuxbrew/Cellar/curl/8.23.0/bin/curl`.
 Its enabled exact-path rule had `action: reject` and `duration: always`.
 Before the repair,
 this curl failed to connect to `formulae.brew.sh:443`,
@@ -285,8 +281,7 @@ After deleting the superseded rules,
 the download probe again returned HTTP `200`,
 and both Codex account methods again succeeded.
 The daemon log recorded deletion of every superseded file at `2026-11-14T14:03:46Z`.
-The updater's stale `start-limit-hit` state was cleared with
-`systemctl reset-failed uupd-manual.service`.
+The updater's stale `start-limit-hit` state was cleared with `systemctl reset-failed uupd-manual.service`.
 The full system updater was not rerun.
 
 The saved JSON copies matched the installed files by SHA-256.

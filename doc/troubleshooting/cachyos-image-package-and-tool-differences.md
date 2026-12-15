@@ -64,8 +64,7 @@ add `noto-fonts` to the image.
 ## The cross-built Windows executable imports UCRT, not msvcrt
 
 Arch's mingw-w64 packages default to the UCRT C runtime:
-`x86_64-w64-mingw32-objdump -p` on the cross-built test executable lists
-`api-ms-win-crt-*` DLLs,
+`x86_64-w64-mingw32-objdump -p` on the cross-built test executable lists `api-ms-win-crt-*` DLLs,
 where the Fedora image's executable imported `msvcrt.dll`.
 The Wine proof now uses the same C runtime as the Windows release asset.
 
@@ -89,8 +88,7 @@ no whole container gate ran in this round.
 
 The whole gate on `main` at `adcb708071` (run `native-mEmcZt`) failed nine
 `account_companion::companion_parent::tests` between 14:15:42 and 14:37:51,
-each printing
-`managed add refused: the account companion's scratch failed: XDG_RUNTIME_DIR is not set, ...`,
+each printing `managed add refused: the account companion's scratch failed: XDG_RUNTIME_DIR is not set, ...`,
 while the same nine passed on this host.
 The companion read `XDG_RUNTIME_DIR` from the process it ran in when it made the run's directory,
 so the variable this container never sets reached the shipped check through the controls that run it.
@@ -118,8 +116,7 @@ so the base image is not its cause.
 Installing `noto-fonts` or `ttf-dejavu` in the CachyOS image did not change the result.
 The cause was not investigated then;
 on 2026-11-07 it was measured:
-the test drew the Search page's fade-in against the wall
-clock,
+the test drew the Search page's fade-in against the wall clock,
 so a release build drew it at partial ink and a debug build did not
 (`slint-render-test-fade-in-reads-the-wall-clock.md`).
 
@@ -128,11 +125,9 @@ so a release build drew it at partial ink and a debug build did not
 Moving `package/git-policy/cli` from Debian images to `docker.io/cachyos/cachyos-v4` (see
 [git-policy-cli-cachyos-test-containers](../planning/git-policy-cli-cachyos-test-containers.md)) showed three differences.
 The first two were fixes for building Git and `strace` from source;
-the owner then moved every tool of these images to
-pacman packages (2026-11-04:
+the owner then moved every tool of these images to pacman packages (2026-11-04:
 "We don't need to pin git because my current system is already using git latest.",
-"We
-don't need to pin Node too.",
+"We don't need to pin Node too.",
 "Pacman for everything it has"),
 which removed both source builds.
 The fixes are kept below as history,
@@ -158,8 +153,7 @@ ioctl.c:52:13: error: assignment discards 'const' qualifier from pointer target 
 ```
 
 The first comes from the newest `linux-api-headers`;
-the second from the newest compiler and C library under strace's
-default `-Werror`.
+the second from the newest compiler and C library under strace's default `-Werror`.
 The source build's fix was `./configure --enable-bundled=yes --disable-gcc-Werror`.
 Now:
 the gate image installs pacman's `strace` (7.3-1 in `extra` on 2026-11-04),
@@ -195,15 +189,13 @@ then Arch's `core`,
 `extra`,
 `multilib`),
 and pacman takes the first repository that has a package,
-not the
-newest version:
+not the newest version:
 the image got `nodejs 26.12.1-2` from `cachyos-v4` while `extra` held `26.13.0-1`.
 
 ## The x86-64 CachyOS image lost the manual pages its pacman database still lists (2026-11-19T19:18:44-05:00)
 
 A fresh build of `package/git-policy/cli/native-test-base.Containerfile` without a `--build-arg`,
-so from the
-Containerfile's default `docker.io/cachyos/cachyos:latest`,
+so from the Containerfile's default `docker.io/cachyos/cachyos:latest`,
 stopped at its closing step:
 
 ```text
@@ -213,16 +205,14 @@ No manual entry for githooks
 Error: building at STEP "RUN sh -c git --version && ... && man --where githooks": while running runtime: exit status 16
 ```
 
-Since 2026-11-19 that command also needs
-`--build-arg BROWSERSLIST_DATA_LOCK="$(cat browserslist-data.lock.json)"`:
+Since 2026-11-19 that command also needs `--build-arg BROWSERSLIST_DATA_LOCK="$(cat browserslist-data.lock.json)"`:
 without it the same build stops before that closing check,
 at the step that caches the pinned browserslist data,
 with `BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument`.
 The recorded run predates that step.
 
 The same file built from `docker.io/cachyos/cachyos-v4:latest`,
-the image `package/test-harness/core-matrix` resolves
-on this host,
+the image `package/test-harness/core-matrix` resolves on this host,
 and the existing gate base image
 `localhost/git-policy-native-test-base:6fa67475da3a-97221c29742b` answers `/usr/share/man/man5/githooks.5.gz`.
 
@@ -232,24 +222,20 @@ the repository or a `NoExtract` rule.
 `pacman --query --check git` in `docker.io/cachyos/cachyos:latest` reports `757 total files, 240 altered files`,
 and the missing files are the package's whole `/usr/share/man` and `/usr/share/locale` trees,
 which `pacman --query --list git` still lists;
-the same command in `docker.io/cachyos/cachyos-v4:latest` reports
-`0 altered files`.
+the same command in `docker.io/cachyos/cachyos-v4:latest` reports `0 altered files`.
 The image was built as a slimmed copy that removed manual pages,
 translations,
-info pages and docs from most of its
-packages while keeping the pacman database that names them:
+info pages and docs from most of its packages while keeping the pacman database that names them:
 `xz` still reports `400 total files, 0 altered files`,
 where `bash` lost 62 files,
 `coreutils` 257 and `perl` 966.
 The image's whole `pacman --query --check` names 21,090 missing files,
-one of them `/etc/resolv.conf` and the rest
-under `/usr/share`:
+one of them `/etc/resolv.conf` and the rest under `/usr/share`:
 17,079 manual pages,
 2,416 locale files,
 761 docs,
 563 i18n files,
-221 info pages and 49
-gtk-doc files.
+221 info pages and 49 gtk-doc files.
 `/etc/pacman.conf` carries no `NoExtract` line in either image,
 only the commented `#NoExtract   =` one.
 Because the Containerfile installs with `--needed`,
@@ -260,18 +246,15 @@ and `man-db` has nothing to render for the hook-event guard test.
 Reinstalling the same package from the synced database restores `757 total files, 0 altered files`,
 the page included.
 Fix:
-`native-test-base.Containerfile` reinstalls `git` when its installed copy lacks
-`/usr/share/man/man5/githooks.5.gz`,
+`native-test-base.Containerfile` reinstalls `git` when its installed copy lacks `/usr/share/man/man5/githooks.5.gz`,
 and its closing `man --where githooks` check still stops the build when the page is
 absent (a layer that removes the page and runs that check exits 16).
 A build from either CachyOS image,
 given that lock argument,
-now succeeds and prints `/usr/share/man/man5/githooks.5.gz`
-at its closing check.
+now succeeds and prints `/usr/share/man/man5/githooks.5.gz` at its closing check.
 Residual:
 the image repairs `git` only,
-so a slimmed package whose other files a test needs gets the same reinstall when that test
-fails;
+so a slimmed package whose other files a test needs gets the same reinstall when that test fails;
 `--needed` can never restore a slimmed package's files on its own.
 
 ## The image's `PATH` does not carry `/usr/local/cargo/bin` (2026-11-28T21:44:41-05:00)

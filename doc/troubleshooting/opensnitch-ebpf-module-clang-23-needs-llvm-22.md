@@ -43,8 +43,7 @@ Which one shows depends on the source and the flags:
 
 1.  The `v1.8.0` tag with kernel 6.19 or newer headers fails in the compile step with
     `error: no member named 'slock' in 'socket_lock_t'`.
-2.  Adding `-fms-extensions` moves the stop to
-    `asm/ftrace.h:9:3: error: Compiler does not support fentry?`.
+2.  Adding `-fms-extensions` moves the stop to `asm/ftrace.h:9:3: error: Compiler does not support fentry?`.
 3.  Adding `-DCC_USING_FENTRY` as well reaches `llc`,
     and the `LLVM ERROR` abort follows.
 
@@ -91,11 +90,9 @@ LLVM's reply on the LLVM report names exactly this,
 after looking at the OpenSnitch Makefile:
 "it seems to be calling `clang` without any `--target`,
 so this is producing IR for the host triple.
-And then that gets feds to `llc -march=bpf`"
-(the reply's spelling),
+And then that gets feds to `llc -march=bpf`" (the reply's spelling),
 followed by "If that's indeed what it does,
-then that is certainly not supposed to work"
-([llvm-project#228348 reply][llvm-228348-reply]).
+then that is certainly not supposed to work" ([llvm-project#228348 reply][llvm-228348-reply]).
 That reply is conditional on the Makefile reading,
 which the lines here confirm.
 The first reply on that report had called it "user error (using incorrect data layout for the target)"
@@ -104,8 +101,7 @@ before the Makefile was looked at.
 A commenter on the OpenSnitch report reached the same reading:
 "LLVM's diagnosis is correct:
 `ebpf_prog/Makefile` compiles with clang for the host (`-emit-llvm`),
-then runs `llc -march=bpf` on the result (line 101)"
-([opensnitch#1686 comment][issue-1686-diagnosis]).
+then runs `llc -march=bpf` on the result (line 101)" ([opensnitch#1686 comment][issue-1686-diagnosis]).
 That commenter has no association with the repository (`author_association` is `NONE`).
 
 ### Why LLVM 22 accepted it and LLVM 23 does not
@@ -173,8 +169,7 @@ ifeq ($(KERNEL_6_19_CHECK),1)
 endif
 ```
 
-That comes from upstream commit [`614537c9`][commit-614537c9]
-("fix kernel 6.19 build,
+That comes from upstream commit [`614537c9`][commit-614537c9] ("fix kernel 6.19 build,
 add some hardening options",
 committed 2026-02-27T08:42:27+01:00),
 merged as [PR 1554][pr-1554] on 2026-03-01.
@@ -184,8 +179,7 @@ so the release lacks the flag.
 [opensnitch#1537][issue-1537] tracks the report and is open.
 The Arch packaging merge request opened on 2026-11-17 states the same:
 "Upstream fixed this in evilsocket/opensnitch@614537c9 (2026-02-27),
-which isn't in a release yet (the latest release is v1.8.0)"
-([merge request 4][arch-mr-4-614]).
+which isn't in a release yet (the latest release is v1.8.0)" ([merge request 4][arch-mr-4-614]).
 
 Kernel 7.2 and 7.3.5 headers also need `-DCC_USING_FENTRY`.
 Neither Makefile defines it (`git grep CC_USING_FENTRY` over `ebpf_prog` at `a1353848` finds nothing).
@@ -199,10 +193,8 @@ The AUR recipe's `0001-Build-with-Archlinux.patch` adds `-DCC_USING_FENTRY` to t
 
 A commenter on the OpenSnitch report proposed "compile with `clang --target=bpf` and drop the `llc` step"
 ([comment][issue-1686-target]).
-The reporter tried it and replied "clang still crashes"
-([comment][issue-1686-quicktest]),
-and the commenter conceded that "`--target=bpf` alone isn't enough"
-([comment][issue-1686-notenough]).
+The reporter tried it and replied "clang still crashes" ([comment][issue-1686-quicktest]),
+and the commenter conceded that "`--target=bpf` alone isn't enough" ([comment][issue-1686-notenough]).
 The test in "Verification" shows why:
 the Makefile includes the x86 kernel headers,
 which contain x86 inline assembly and word-size checks that a BPF target rejects,
@@ -213,8 +205,7 @@ and not a flag change.
 A contributor's pull request took that route,
 and its author wrote:
 "`-emit-llvm` - was for two-step build (clang -> LLVM IR -> ll -> BPF),
-replaced by -target bpf direct compilation"
-([PR 1422 comment][pr-1422-comment]).
+replaced by -target bpf direct compilation" ([PR 1422 comment][pr-1422-comment]).
 It was closed unmerged on 2026-08-20.
 
 ## Verification
@@ -393,8 +384,7 @@ which section has no attached program was not identified.
 - A newer clang 23.x.
   The `llvmorg-23.1.6` and `main` sources keep the fatal error (see "Root cause"),
   but no 23.1.6 build was run,
-  and the local pacman sync databases (`extra` and the CachyOS repository)
-  still list `23.1.5` at the time of writing.
+  and the local pacman sync databases (`extra` and the CachyOS repository) still list `23.1.5` at the time of writing.
 - Loading the `v1.8.0` objects.
   Only the objects of the master recipe were loaded.
 - Which of the 18 probe sections is the one without an attached program.
@@ -422,8 +412,7 @@ PATH="/usr/lib/llvm22/bin:${PATH}" make all KERNEL_DIR="${kdir}" KERNEL_HEADERS=
 ```
 
 The Arch packaging merge request for the `opensnitch` package takes the same approach:
-"This MR builds the eBPF step with LLVM 22"
-([merge request 4][arch-mr-4-llvm22]).
+"This MR builds the eBPF step with LLVM 22" ([merge request 4][arch-mr-4-llvm22]).
 It was opened on 2026-11-17 and is still open,
 with `-fms-extensions -Wno-microsoft-anon-tag` passed through `EXTRA_FLAGS`.
 
@@ -585,12 +574,10 @@ It is unrelated to the clang 23 failure and was not changed.
   from a collaborator (`author_association` `COLLABORATOR`),
   lists kernels where the CO-RE objects failed
   and says "we lose support for older kernels,
-  but in return we gain better compatibility with newer ones"
-  ([comment][pr-1422-last]).
+  but in return we gain better compatibility with newer ones" ([comment][pr-1422-last]).
   A collaborator comment of 2025-09-11 says
   "Unless the PR adds new interesting functionality or solves an issue,
-  I'm usually reluctant to change things just because"
-  ([comment][pr-1422-reluctant]).
+  I'm usually reluctant to change things just because" ([comment][pr-1422-reluctant]).
 
 ## Other gaps in the AUR `opensnitch-git` package
 
@@ -627,8 +614,7 @@ Version 1.7.2 uses the tables `filter`,
 with chains named `input`,
 `forward`,
 `output` and so on.
-Master uses one `inet opensnitch` table
-with chains `filter_input`,
+Master uses one `inet opensnitch` table with chains `filter_input`,
 `filter_forward`,
 `mangle_output` and so on
 ([daemon/data/system-fw.json:42-43][sysfw-master]).
@@ -728,8 +714,7 @@ so no fix was prototyped.
   the last commit on `ebpf_prog/Makefile` is `614537c9` of 2026-02-27,
   and no branch name matches the symptom.
   The Arch packaging [merge request 4][arch-mr-4] (opened 2026-11-17T20:48:40Z,
-  open)
-  carries the LLVM 22 and `-fms-extensions` changes for the `opensnitch` package.
+  open) carries the LLVM 22 and `-fms-extensions` changes for the `opensnitch` package.
   Its JSON reports `user_notes_count` 0,
   but its notes endpoint answered `401 Unauthorized` without a login,
   so comments on it were not read.
@@ -741,8 +726,7 @@ so no fix was prototyped.
 - Trust and blocklist search,
   against commit `a1353848` and on 2026-11-18:
   `.github` holds `FUNDING.yml`,
-  `ISSUE_TEMPLATE` and the workflows
-  `build_ebpf_modules.yml`,
+  `ISSUE_TEMPLATE` and the workflows `build_ebpf_modules.yml`,
   `generic_validations.yml` and `go.yml`;
   the root tree has no `CONTRIBUTING`,
   `VOUCHED` or similar file;
@@ -759,8 +743,7 @@ so no fix was prototyped.
     and LLVM said that is "certainly not supposed to work" if the Makefile does so,
     which it does.
     The kernel-header breaks come from kernel changes,
-    which upstream partly fixed on master (`614537c9`)
-    and which the fentry define still lacks.
+    which upstream partly fixed on master (`614537c9`) and which the fentry define still lacks.
 2.  Can upstream fix it?
     Yes.
     The fix is a source rework (CO-RE and `vmlinux.h`),

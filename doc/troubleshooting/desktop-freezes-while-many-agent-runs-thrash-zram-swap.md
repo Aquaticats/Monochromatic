@@ -58,8 +58,7 @@ full avg10=4.79 avg60=32.21 avg300=45.76
 The kernel documentation defines the `full` line as
 [the share of time in which all non-idle tasks are stalled on a given resource simultaneously][psi-full],
 and calls time spent there thrashing.
-It also calls the percentages
-[recent trends over ten, sixty, and three hundred second windows][psi-windows],
+It also calls the percentages [recent trends over ten, sixty, and three hundred second windows][psi-windows],
 with the exact stalled time exported in microseconds as `total=`.
 So `full avg300=45.76` is a 300-second trend ending at that read,
 not an exact fraction of the freeze,
@@ -680,8 +679,7 @@ The build now has a bound of its own,
 1.53 times that measured peak,
 separate from the suite's and Clippy's 2 GiB,
 and `--memory <size>` bounds both for a host that has less to give (issue 6455).
-A second round measured the same 2 GiB killing rather than slowing a test compile it ran in a `podman run`
-container,
+A second round measured the same 2 GiB killing rather than slowing a test compile it ran in a `podman run` container,
 where the test `rustc` died with `signal: 9, SIGKILL` at `--cpus=4` and at `--cpus=2` and the same command
 compiled and ran at `--memory=4g` (that round's comment on issue 6455,
 2026-11-24),
@@ -694,15 +692,11 @@ their ratios and the arithmetic.
 
 ### A lib-test recompile under the gate's 2 GiB cap, at 2026-11-24T20:12:35-05:00
 
-The gate's test image `localhost/git-policy-native-test:gate-main-f3b710cbc9`
-was built from `main` at `f3b710cbc9`,
-and a run container of it mounted one worktree's crate sources read-only over the
-image's own,
-so the wrapper's subject layer recompiled there as it does in a gate's image
-build.
+The gate's test image `localhost/git-policy-native-test:gate-main-f3b710cbc9` was built from `main` at `f3b710cbc9`,
+and a run container of it mounted one worktree's crate sources read-only over the image's own,
+so the wrapper's subject layer recompiled there as it does in a gate's image build.
 With `--memory=2g`,
-the `rustc` that compiles the crate's lib test was killed by
-the kernel (`signal: 9, SIGKILL`) before any test ran,
+the `rustc` that compiles the crate's lib test was killed by the kernel (`signal: 9, SIGKILL`) before any test ran,
 at `--cpus=4` and again at `--cpus=2`;
 the same command with `--memory=4g --cpus=4` compiled and ran,
 `Summary 8 tests run: 8 passed` under a filter for one module.
@@ -710,11 +704,9 @@ Two arms ran each way,
 a control before its fix and after it,
 and only the compile failed at the 2 GiB bound,
 never a test.
-Each run was its own `systemd-run --user` scope with a fixture tmpfs and
-`CLI_GIT_TEST_ROOT`,
+Each run was its own `systemd-run --user` scope with a fixture tmpfs and `CLI_GIT_TEST_ROOT`,
 the gate's own fixture layout.
-The logs are in
-`~/temp/agent/fix-preflight-dirty-source-test-without-dev-zfs-2026-11-24/keep/`
+The logs are in `~/temp/agent/fix-preflight-dirty-source-test-without-dev-zfs-2026-11-24/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -799,8 +791,7 @@ so it is not the comparison either.
 
 A read when the memory stall had eased
 (`full` avg60 0.4,
-at 2026-11-23T20:50:18-05:00)
-is `counters-when-the-wave-stall-eased.txt` beside the others.
+at 2026-11-23T20:50:18-05:00) is `counters-when-the-wave-stall-eased.txt` beside the others.
 Over the 1,014 seconds from the start read,
 with twelve to thirteen rounds,
 two or three guests and no whole gate:
@@ -996,8 +987,7 @@ The kernel command line names no `lru_gen` parameter.
 its only matching lines are `CONFIG_LRU_GEN=y`,
 `CONFIG_LRU_GEN_ENABLED=y`
 and `CONFIG_LRU_GEN_WALKS_MMU=y`.
-A search for `min_ttl_ms` found no file in
-`/etc`,
+A search for `min_ttl_ms` found no file in `/etc`,
 `/usr/lib/systemd`,
 `/usr/lib/udev`,
 `/usr/share`
@@ -1040,8 +1030,7 @@ vm.watermark_scale_factor = 125
 The `sysctl.d` page defines this form:
 files are read at boot by `systemd-sysctl.service`,
 hold `key = value` assignments,
-and the entry in the file with the
-[lexicographically latest name takes precedence][sysctl-precedence],
+and the entry in the file with the [lexicographically latest name takes precedence][sysctl-precedence],
 which is why a 90-prefixed file in `/etc/` is read after the vendor's `70-cachyos-settings.conf`.
 Precedence is decided per key:
 the machine also carries `/usr/lib/sysctl.d/99-splitlock.conf`,
@@ -1089,8 +1078,7 @@ read on 2026-11-25 with OpenZFS `2.4.4-1` (`/sys/module/zfs/version`),
 
 - Its ceiling is almost all memory:
   `c_max` 65146327040 with `zfs_arc_max=0`,
-  which the installed `man 4 zfs` defines as
-  "The larger of all_system_memory - 1 GiB and 5/8 × all_system_memory".
+  which the installed `man 4 zfs` defines as "The larger of all_system_memory - 1 GiB and 5/8 × all_system_memory".
 - Its free-memory target was the default,
   `arc_sys_free` 2316412032 (2.16 GiB).
   The same page:
@@ -1119,8 +1107,7 @@ That reading was wrong as a cause of the swapping,
 and the readings after the change disproved it:
 
 - Between 2026-11-25T13:23:43-05:00 and 13:37:01-05:00,
-  `pswpout` rose by 8069492 pages (30.8 GiB)
-  while the ARC was down to 3.1 GiB and `MemFree` read 37.9 GiB.
+  `pswpout` rose by 8069492 pages (30.8 GiB) while the ARC was down to 3.1 GiB and `MemFree` read 37.9 GiB.
 - Over 120 seconds from 13:38:08-05:00 (`date +%s` 1795631888 to 1795632008),
   17.41 GiB went out to swap and 10.64 GiB came back,
   the ARC held 2.2 to 3.7 GiB,
@@ -1180,8 +1167,7 @@ The comparison owed is the one "The comparison that would verify the change" des
 with these counters (`pswpout`,
 `allocstall_*`,
 `/proc/pressure/memory` `total`,
-the ARC's `size`)
-read over windows of comparable work before and after 13:24:47.
+the ARC's `size`) read over windows of comparable work before and after 13:24:47.
 To undo it,
 write the old value back (`2316412032`) and remove the `tmpfiles.d` file.
 
@@ -1198,10 +1184,8 @@ so this kernel boots with it.
 The kernel's own text at v7.3,
 `Documentation/admin-guide/mm/transhuge.rst`:
 `defer+madvise` "will enter direct reclaim and compaction like ``always``,
-but only for regions that have used
-madvise(MADV_HUGEPAGE);
-all other regions will wake kswapd in the background to reclaim pages and wake kcompactd to
-compact memory";
+but only for regions that have used madvise(MADV_HUGEPAGE);
+all other regions will wake kswapd in the background to reclaim pages and wake kcompactd to compact memory";
 and `Documentation/admin-guide/sysctl/vm.rst`:
 "Setting it to 0 disables proactive compaction."
 Since boot,
@@ -1318,8 +1302,7 @@ with what each rests on:
   There is no free partition to give to swap.
 - A ZFS volume as swap is the documented deadlock risk.
   The OpenZFS FAQ's swap section warns:
-  ["**CAUTION:** for now swap on zvol may lead to deadlock, in this case please send your logs
-  here"][openzfs-swap],
+  ["**CAUTION:** for now swap on zvol may lead to deadlock, in this case please send your logs here"][openzfs-swap],
   pointing at `openzfs/zfs` issue 7734.
 - A swap file on ZFS has no support in its source.
   The kernel's swap-file path needs the `swap_activate` member of `struct address_space_operations`
@@ -1783,8 +1766,7 @@ and writes every page idle for 5 minutes,
 every 5 minutes (`zram-idle-writeback.timer`).
 Its first unlimited run,
 ending about 16:45,
-took zram1's RAM from 5859 MiB to 2469 MiB
-with 19934 MiB of its 28685 MiB of pages then on the NVMe,
+took zram1's RAM from 5859 MiB to 2469 MiB with 19934 MiB of its 28685 MiB of pages then on the NVMe,
 and `MemAvailable` read 20170 MiB after it,
 against 13 MiB at 16:20.
 
@@ -1880,8 +1862,7 @@ the earlier seven-run difference was the spread of a short sample,
 and the machine's stalls come from memory pressure whichever minute they fall in.
 
 A misreading to avoid:
-`systemctl --user show <scope> --property=MemoryMax` prints `infinity` for a scope that has already
-ended,
+`systemctl --user show <scope> --property=MemoryMax` prints `infinity` for a scope that has already ended,
 because it reports defaults for a unit it no longer has;
 read `memory.max` in the scope's cgroup instead.
 
@@ -1900,8 +1881,7 @@ in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 
 ### Left
 
-`btrfs check --readonly` of the old filesystem and growing devid 1 into its 2 GiB margin
-run from a waiting command,
+`btrfs check --readonly` of the old filesystem and growing devid 1 into its 2 GiB margin run from a waiting command,
 after this step,
 on the owner's word.
 
@@ -1932,8 +1912,7 @@ Recorded by the coordinating session.
 Unapproved and non-final.
 The owner chose the partition and its size,
 and afterwards approved how it is encrypted;
-both answers are in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+both answers are in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 "Swap on the old NVMe".
 
 ### Why
@@ -1947,8 +1926,7 @@ with zram as the only swap.
 1.  The Btrfs file system on the old NVMe was shrunk by 128 GiB on its device 1,
     mounted in a private mount namespace.
     It ended at 2026-11-28T03:36:53-05:00 with the device at 737,768,636,416 bytes.
-2.  The partition table of `/dev/nvme0n1` was rewritten at 03:40:00
-    with `sfdisk --no-reread --no-tell-kernel --force`,
+2.  The partition table of `/dev/nvme0n1` was rewritten at 03:40:00 with `sfdisk --no-reread --no-tell-kernel --force`,
     and the kernel was told with `partx`.
     Two things changed and nothing else:
     partition 6 went from 1,713,616,896 sectors to 1,445,181,440,
@@ -2003,8 +1981,7 @@ because the pages it held had to go somewhere else.
 At 03:50:06 swap read 198,885,368 kB in all with 136,179,540 kB free,
 so swap no longer runs out.
 The machine still stalled:
-at 03:51:23 `MemAvailable` read 0 kB and `/proc/pressure/memory` read
-`some avg10=63.81` and `full avg10=49.62`,
+at 03:51:23 `MemAvailable` read 0 kB and `/proc/pressure/memory` read `some avg10=63.81` and `full avg10=49.62`,
 with a load of 101,
 eight compilers,
 nine guests and twenty rounds alive,
@@ -2078,8 +2055,7 @@ One control group accounts for it.
   `Rss` plus `Swap` summed to 29,535 MiB while the unit held 59,561 MiB:
   the read counts the pages swapped out
   (28,559 MiB,
-  against the unit's 27,986 MiB of swap)
-  and the pages mapped at that instant
+  against the unit's 27,986 MiB of swap) and the pages mapped at that instant
   (976 MiB),
   and leaves out the shared memory that is in memory and unmapped,
   about 30.6 GiB of the unit's.
@@ -2192,8 +2168,7 @@ Each of these is a question with the measurement that answers it.
     resident or swapped.
     One reading of a whole gate on `main` (run `native-RxZa1T`,
     at test 9,320 of 9,957,
-    other sessions' guests and rounds running)
-    found the suite container's cgroup at 277 MiB,
+    other sessions' guests and rounds running) found the suite container's cgroup at 277 MiB,
     77 MiB of it swapped and 76 MiB of it `shmem`
     (`~/temp/agent/apparmor-rules-for-the-wrapper-work-2026-11-23/keep/gate-container-memory-native-RxZa1T-reading-1.jsonl`,
     read by `read-a-gate-runs-container-memory.ts` beside it).
@@ -2370,8 +2345,7 @@ recorded so the next session does not repeat them:
   #55 and #138 were read in full,
   including their review threads.
 - Open work in progress:
-  `gh api 'repos/CachyOS/CachyOS-Settings/pulls?state=open&per_page=30'` returned 10 open pull requests on
-  2026-11-22,
+  `gh api 'repos/CachyOS/CachyOS-Settings/pulls?state=open&per_page=30'` returned 10 open pull requests on 2026-11-22,
   including #138,
   so the change this document applied is already proposed upstream and stalled.
 - Maintainer churn on the files:
@@ -2430,8 +2404,7 @@ Walking the six constraints:
 5.  **Will they likely fix it?**
     Mixed,
     so this constraint does not decide it.
-    #55 removed the value as merged policy with "an unnecessarily large increase in RAM consumption" as the
-    reason.
+    #55 removed the value as merged policy with "an unnecessarily large increase in RAM consumption" as the reason.
     The three positions quoted here from 1Naim,
     ptr1337 and ventureoo are mixed:
     one is fine with the value if it moves to the sysctl file,
@@ -2522,11 +2495,9 @@ moved verbatim on 2026-11-23:
 facts read at 2026-11-22T15:50-05:00,
 for whoever reads a guest timing:
 swap is zram (61.7 G,
-36 G used) at
-`vm.swappiness` 150;
+36 G used) at `vm.swappiness` 150;
 three guests held 0.9 G resident and 23 G in zram (unit peak 23.7 G of 33.1 G);
-the ZFS cache was at
-2.1 G of 60.7 G;
+the ZFS cache was at 2.1 G of 60.7 G;
 memory pressure about 4 percent;
 30 processors at a load of 17 to 25.
 Three notes went to running rounds
@@ -2538,25 +2509,20 @@ moved verbatim on 2026-11-23:
 newer in its guest,
 since every guest figure of this branch so far is from 2.43.0.
 MORE RUNS AT ONCE:
-the owner asked "Can
-we parallelize more?"
+the owner asked "Can we parallelize more?"
 after the 6344 round's start.
 Measured between then and 2026-11-22T17:16:54-05:00:
-eight Pi runs and
-one Sonnet check going against a standard pool that takes 20;
+eight Pi runs and one Sonnet check going against a standard pool that takes 20;
 29 GiB of memory available;
 three guests of 8 GiB each
 (mvm's default) holding 2.5 GiB resident and 30 GiB of swap in a unit capped at 33 GiB;
-swap 44 of 63 GiB used (zram held
-35.1 GB in 12.7 GB);
+swap 44 of 63 GiB used (zram held 35.1 GB in 12.7 GB);
 load 19 to 27 on 30 processors.
 What held work back was the order of work and not the machine:
-none
-of the designs the plan marks as blocking steps 10 to 19 was written.
+none of the designs the plan marks as blocking steps 10 to 19 was written.
 Step 10's "Depends on" (steps 2,
 3,
-6 and 8) is
-met,
+6 and 8) is met,
 but its "Open items" block it on the add-time Git lock,
 and its binding record has no home (plan lines 1479 and 2864
 

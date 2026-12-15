@@ -9,8 +9,7 @@ This note records a local diagnosis from 2026-06-05 against mise 2026.5.15
 upstream commit `53cd329af53b04c68ac68f3d3b7cba1e4feeda37`),
 plus a 2026-07-06 recurrence against mise 2026.6.13.
 The failure was not a mise cache problem.
-mise used the token present in the
-current process environment,
+mise used the token present in the current process environment,
 and GitHub rejected that token.
 
 ## Symptom
@@ -39,8 +38,7 @@ mise ERROR NetworkError: api request failed with status: 401 - for: "https://api
 
 ### Step 1: mise gives `MISE_GITHUB_TOKEN` priority over other GitHub token sources
 
-The release source for mise 2026.5.15 documents the GitHub token priority at
-`src/github.rs:464-474`:
+The release source for mise 2026.5.15 documents the GitHub token priority at `src/github.rs:464-474`:
 
 ```rust
 /// Priority:
@@ -70,18 +68,15 @@ for var_name in &["MISE_GITHUB_TOKEN", "GITHUB_API_TOKEN", "GITHUB_TOKEN"] {
 ```
 
 That means any non-empty `MISE_GITHUB_TOKEN`,
-including an old or otherwise
-rejected value,
+including an old or otherwise rejected value,
 blocks fallback to gh CLI credentials,
 `github_tokens.toml`,
-or
-unauthenticated public API access.
+or unauthenticated public API access.
 
 ### Step 2: mise sends the resolved token as a GitHub API bearer token
 
 For GitHub API URLs,
-mise adds the resolved token as an Authorization header at
-`src/github.rs:572-578`:
+mise adds the resolved token as an Authorization header at `src/github.rs:572-578`:
 
 ```rust
 if is_github_api_url(&url)
@@ -96,8 +91,7 @@ if is_github_api_url(&url)
 If the current shell contains an old,
 revoked,
 malformed,
-or otherwise rejected
-token,
+or otherwise rejected token,
 every new mise process sees that value and sends it.
 
 ### Step 3: a classic no-scope token is enough for public tag reads
@@ -110,26 +104,22 @@ permissions if only public resources are requested.
 "
 
 GitHub's scope docs for [OAuth app scopes][github-oauth-scopes] list
-`(no scope)` as granting "read-only access to public information (including
-user profile info,
+`(no scope)` as granting "read-only access to public information (including user profile info,
 repository info,
 and gists).
 "
 
 So a classic personal access token with no selected scopes is a valid shape for
 mise's public `aws/aws-cli` tags request.
-A `401 Unauthorized` on that public
-endpoint points at invalid credentials,
+A `401 Unauthorized` on that public endpoint points at invalid credentials,
 not insufficient repository scope.
 GitHub's [authentication docs][github-authentication] say missing or insufficient
 permissions return `404 Not Found` or `403 Forbidden`,
-while invalid credentials
-initially return `401 Unauthorized`.
+while invalid credentials initially return `401 Unauthorized`.
 
 ### Step 4: `mise token github` reports source, not validity
 
-`mise token github` calls the same resolver and prints the source at
-`src/cli/token/github.rs:41-54`:
+`mise token github` calls the same resolver and prints the source at `src/cli/token/github.rs:41-54`:
 
 ```rust
 } else {
@@ -150,15 +140,13 @@ match resolved {
 ```
 
 The command proves which token source mise will use.
-It does not call GitHub to
-prove the token is accepted.
+It does not call GitHub to prove the token is accepted.
 
 ### Step 5: project env files can override shell startup edits
 
 A follow-up check found another local failure shape in this workspace:
 `~/.bashrc` exported `MISE_GITHUB_TOKEN` after `mise activate`,
-while the repo's
-ignored `.env.local` also contained a GitHub token assignment.
+while the repo's ignored `.env.local` also contained a GitHub token assignment.
 
 The relevant shell startup order was:
 
@@ -179,12 +167,9 @@ A path-only token search found the local override without printing the token:
 /var/home/user/Monochromatic/.env.local:4:<redacted token assignment>
 ```
 
-That can explain why regenerating a token and editing only `~/.bashrc` still
-produces 401s in this repo:
-mise activation can encounter a different
-project-local token source before or after shell startup edits.
-The fix is to
-keep the token in one source of truth:
+That can explain why regenerating a token and editing only `~/.bashrc` still produces 401s in this repo:
+mise activation can encounter a different project-local token source before or after shell startup edits.
+The fix is to keep the token in one source of truth:
 remove or update `.env.local` line 4,
 and
 if `~/.bashrc` remains the source,
@@ -253,8 +238,7 @@ mise WARN  No versions found for aws
 ```
 
 On 2026-07-06,
-mise 2026.6.13 showed the same source selection and failed `self-update`
-with the release lookup 401,
+mise 2026.6.13 showed the same source selection and failed `self-update` with the release lookup 401,
 while an unauthenticated probe of the same public endpoint returned `200`:
 
 ```text
@@ -305,8 +289,7 @@ mise WARN  No versions found for aws
 
 Open a new terminal,
 restart the long-running shell,
-or re-export the rotated
-token in the shell that runs mise:
+or re-export the rotated token in the shell that runs mise:
 
 ```bash
 export MISE_GITHUB_TOKEN='<new token value>'
@@ -319,8 +302,7 @@ Existing shells,
 watchers,
 terminals,
 IDEs,
-and background services keep their old inherited
-environment until restarted or explicitly updated.
+and background services keep their old inherited environment until restarted or explicitly updated.
 
 ### Remove the rejected token for a one-off public lookup or self-update
 
@@ -333,8 +315,7 @@ env --unset=MISE_GITHUB_TOKEN --unset=GITHUB_API_TOKEN --unset=GITHUB_TOKEN \
 ```
 
 For `self-update`,
-the same one-off unsetting avoids sending the rejected token to the public
-mise release API:
+the same one-off unsetting avoids sending the rejected token to the public mise release API:
 
 ```bash
 env --unset=MISE_GITHUB_TOKEN --unset=GITHUB_API_TOKEN --unset=GITHUB_TOKEN \
@@ -342,18 +323,15 @@ env --unset=MISE_GITHUB_TOKEN --unset=GITHUB_API_TOKEN --unset=GITHUB_TOKEN \
 ```
 
 Observed on 2026-07-06:
-the command updated `/var/home/user/.local/bin/mise` from 2026.6.13 to
-2026.7.0.
+the command updated `/var/home/user/.local/bin/mise` from 2026.6.13 to 2026.7.0.
 A subsequent `mise install github:yt-dlp/yt-dlp@latest` verified GitHub
 artifact attestations for `yt-dlp@2026.07.04` successfully.
 
 Tradeoff:
-this falls back to unauthenticated access or lower-priority credential
-sources.
+this falls back to unauthenticated access or lower-priority credential sources.
 It can hit GitHub's lower unauthenticated rate limit and will not work
 for private repositories that need the rotated token.
-Passing `--no-plugins`
-narrows the update to mise itself;
+Passing `--no-plugins` narrows the update to mise itself;
 omit it only when plugin auto-update is intended too.
 
 ### Verify acceptance with GitHub, not just mise resolution
@@ -370,8 +348,7 @@ curl --silent --output /dev/null --write-out '%{http_code}\n' \
 
 Tradeoff:
 this sends one API request.
-It validates the exact token in the
-current shell,
+It validates the exact token in the current shell,
 not tokens configured in other terminals or services.
 
 ## What does not work
@@ -379,28 +356,21 @@ not tokens configured in other terminals or services.
 - Rotating or regenerating the token in GitHub's UI alone does not update a
   token value already exported into an existing process environment.
 - Clearing mise's normal cache is not the root fix.
-   A fake token failed with a
-  fresh `MISE_CACHE_DIR`,
-   which shows the failure follows the Authorization
-  header,
+   A fake token failed with a fresh `MISE_CACHE_DIR`,
+   which shows the failure follows the Authorization header,
    not stale version metadata.
-- Expecting gh CLI credentials to take over while `MISE_GITHUB_TOKEN` is set
-  does not work.
+- Expecting gh CLI credentials to take over while `MISE_GITHUB_TOKEN` is set does not work.
    `MISE_GITHUB_TOKEN` has higher priority than gh CLI tokens in
-  `src/github.rs:464-474` and returns before lower-priority sources are checked
-  in `src/github.rs:492-500`.
-- Adding `public_repo` or `repo` to a classic token for this public tags lookup
-  is not the minimal fix.
+  `src/github.rs:464-474` and returns before lower-priority sources are checked in `src/github.rs:492-500`.
+- Adding `public_repo` or `repo` to a classic token for this public tags lookup is not the minimal fix.
    GitHub documents no-scope classic tokens as sufficient
   for read-only public repository information,
    and the failing status is `401`,
   not the `403` or `404` expected for missing or insufficient permissions.
-- Editing only `~/.bashrc` is not enough when an ignored project env file also
-  defines `MISE_GITHUB_TOKEN`,
+- Editing only `~/.bashrc` is not enough when an ignored project env file also defines `MISE_GITHUB_TOKEN`,
    `GITHUB_API_TOKEN`,
    or `GITHUB_TOKEN`.
-   mise can
-  load the project env file during activation and override the shell edit.
+   mise can load the project env file during activation and override the shell edit.
 
 [github-list-tags]: https://docs.github.com/rest/repos/repos#list-repository-tags
 [github-oauth-scopes]: https://docs.github.com/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps
@@ -431,10 +401,8 @@ which is unrelated to token resolution.
 ### Upstream filing decision
 
 1.  Is it really upstream's fault?
-     No. mise chose the documented highest-priority
-    environment token and GitHub rejected that token.
-     The rejected value lives
-    in the local process environment.
+     No. mise chose the documented highest-priority environment token and GitHub rejected that token.
+     The rejected value lives in the local process environment.
 2.  Can upstream fix it?
      Not as a correctness bug.
      Upstream could improve wording
@@ -443,21 +411,17 @@ which is unrelated to token resolution.
     after a user rotates a token elsewhere.
 3.  Are they supporting this use case?
      Yes.
-     The upstream GitHub token docs cover
-    `MISE_GITHUB_TOKEN`,
+     The upstream GitHub token docs cover `MISE_GITHUB_TOKEN`,
      `GITHUB_API_TOKEN`,
      `GITHUB_TOKEN`,
      gh CLI fallback,
-     and
-    `mise token github` debugging.
+     and `mise token github` debugging.
 4.  Would the repo welcome our contribution?
      For non-obvious changes,
-     the
-    contribution guide asks contributors to start with a discussion or Discord.
+     the contribution guide asks contributors to start with a discussion or Discord.
     `.github/ISSUE_TEMPLATE/config.yml` disables blank issues and points bug
     reports and questions to GitHub Discussions.
-     No AI-assistance ban was found
-    in `CONTRIBUTING.md`,
+     No AI-assistance ban was found in `CONTRIBUTING.md`,
      the fetched contribution guide,
      or the issue template.
 5.  Will they likely fix it?
@@ -465,12 +429,10 @@ which is unrelated to token resolution.
     There is no upstream defect to fix.
 6.  Have we prototyped a minimal fix compatible with their architecture?
      No.
-    The auto-prototype rule does not trigger because constraints 1 and 5 do not
-    hold.
+    The auto-prototype rule does not trigger because constraints 1 and 5 do not hold.
 
 ### Nothing to file
 
 Do not file an upstream issue as-is.
-The actionable fix is local environment
-refresh or temporary token unsetting,
+The actionable fix is local environment refresh or temporary token unsetting,
 not an upstream code change.

@@ -34,8 +34,7 @@ which is `/mnt/shared/<basename>` for a Linux guest
 the guest's cloud-init mounts the virtiofs share there,
 `package/mvm/cli/src/cloud-init.ts`).
 The `guestPath` argument selects only the file name,
-and `pushFile` returns the
-path the guest can read:
+and `pushFile` returns the path the guest can read:
 
 ```ts
 // package/mvm/cli/src/file-transfer.ts
@@ -55,13 +54,11 @@ and never from the guest path the push command was given.
 A push whose remote path matters is a push to a guest without a shared directory.
 `package/git-policy/cli/e2e/mount-git-worktree-clone-datasets-guest.ts`
 copies the tarball from `/mnt/shared/subject.tar.gz` for this reason,
-and `package/git-policy/cli/e2e/slot-state-and-move-refusal-guest.ts` does the
-same.
+and `package/git-policy/cli/e2e/slot-state-and-move-refusal-guest.ts` does the same.
 
 ## Verification
 
-The source citations above were read at the host's `package/mvm` checkout on
-2026-11-23;
+The source citations above were read at the host's `package/mvm` checkout on 2026-11-23;
 the two hashes are from one run's logs in
 `/home/user/temp/agent/zfs-step-12-move-refusal-and-unmounted-report-built-ahead-2026-11-23/keep/guest-logs/`
 (scratch,
@@ -94,8 +91,7 @@ and the run reported a panic naming a function that no longer exists.
 ### Root cause
 
 The shared directory is a virtiofs mount,
-and the guest's view of a file the host replaces at the same path is not refreshed by the
-host's write.
+and the guest's view of a file the host replaces at the same path is not refreshed by the host's write.
 Every run of a guest driver pushes its archive to the same name,
 so a copy taken at once can be the previous run's bytes.
 `mvm push` returning says the host wrote its own file,
@@ -103,15 +99,13 @@ not that the guest reads it.
 
 ### The rule
 
-A guest script that reads a pushed file waits for something pushed **after** it and then checks
-the bytes it copied:
+A guest script that reads a pushed file waits for something pushed **after** it and then checks the bytes it copied:
 
 - the driver computes the archive's SHA-256 and pushes it as a stamp,
 - the guest waits,
   with a bound,
   until the stamp's text holds that digest,
-- the guest copies the archive and runs `sha256sum --check --strict` against the digest before it
-  unpacks anything.
+- the guest copies the archive and runs `sha256sum --check --strict` against the digest before it unpacks anything.
 
 `package/git-policy/cli/e2e/step-21-arms/crate-build.ts` does exactly this,
 and `e2e/step-21-arms/step-21-fixture.ts` holds the stamp's name.
@@ -120,8 +114,7 @@ so its guest script must at least wait for the file's own digest to change,
 and a driver whose input never changes needs none of this.
 
 The other direction is unaffected:
-a log the guest writes into the shared directory is read by the host from the host's own file
-system,
+a log the guest writes into the shared directory is read by the host from the host's own file system,
 so `mvm pull` and a direct read of the host path see it.
 
 ### Verification

@@ -10,8 +10,7 @@ The verification driver reported an `AssertionError` comparing those strings.
 This was not a failed issue creation,
 a changed GitHub-stored body,
 or a SHA-256 collision.
-An independent unauthenticated HTTP response from the public REST endpoint
-matched the submitted body exactly.
+An independent unauthenticated HTTP response from the public REST endpoint matched the submitted body exactly.
 No issue content repair or duplicate creation was needed for that mismatch.
 A separate digest-label line-wrapping correction is editorial,
 not a response-sanitizer workaround.
@@ -113,8 +112,7 @@ Installed binary:
 gh version 2.100.0 (2026-09-03)
 ```
 
-The reproducing public issue is
-[Monochromatic #542](https://github.com/Aquaticat/Monochromatic/issues/542).
+The reproducing public issue is [Monochromatic #542](https://github.com/Aquaticat/Monochromatic/issues/542).
 These read-only commands were exercised:
 
 ```bash
@@ -217,16 +215,14 @@ Searches for `sanitize JSON escape` and `sanitize escape` found no matching issu
 Broader `sanitizer` searches across cli/cli and cli/go-gh found related history,
 which was read rather than treated as proof of the current failure:
 
-- [cli/cli #8336](https://github.com/cli/cli/issues/8336)
-  reported `invalid character '^' in string escape code`.
+- [cli/cli #8336](https://github.com/cli/cli/issues/8336) reported `invalid character '^' in string escape code`.
 - [cli/go-gh #145](https://github.com/cli/go-gh/pull/145)
   repaired multiple escaped control sequences producing invalid JSON.
 - The installed sanitizer contains the `t.addEscape = false` reset associated with that repair.
   Current responses parse successfully;
   the incident here is changed field contents,
   not that historical invalid-JSON crash.
-- [cli/cli #6954](https://github.com/cli/cli/issues/6954)
-  concerns sanitizer buffer-length handling,
+- [cli/cli #6954](https://github.com/cli/cli/issues/6954) concerns sanitizer buffer-length handling,
   not this successful-but-transformed readback.
 
 The upstream filing artifact is therefore an explicit nothing-to-file note,

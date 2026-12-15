@@ -50,13 +50,10 @@ else
 
 Note 2026-11-10T13:16:00-05:00:
 `node_modules/.bin/git` is not in the tree any more.
-`pnpm install` writes every shim in that directory
-from a workspace package's `bin` field,
-and the package that supplied this one was
-`package/git-policy/cli`,
+`pnpm install` writes every shim in that directory from a workspace package's `bin` field,
+and the package that supplied this one was `package/git-policy/cli`,
 whose manifest read `"bin": {"git": "dist/final/node/index.mjs"}`;
-it was deleted with the rest of the TypeScript wrapper
-on 2026-10-13 in `642b6d72cb`
+it was deleted with the rest of the TypeScript wrapper on 2026-10-13 in `642b6d72cb`
 (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,

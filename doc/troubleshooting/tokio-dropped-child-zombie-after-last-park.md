@@ -239,8 +239,7 @@ Zombies remained:
 14 and 32 of 600 runs failed in two measurements of that design.
 A build that printed the state of every child still listed at that bound
 (`ide-language-verify-zombie-probe-state-bVeTNk/runs/`,
-see the section "Evidence")
-found 26 such children in 600 runs:
+see the section "Evidence") found 26 such children in 600 runs:
 21 in state `D`,
 5 in state `R`,
 none in state `Z`.
@@ -287,8 +286,7 @@ of 10 runs each,
 and none with the reaping.
 A short run can show nothing:
 60 runs at sixteen at a time found no leftover process with either variant on 2026-10-05,
-while the measurements listed in "Measurements" used 600 or 150 runs each
-with a separate script and prebuilt binaries.
+while the measurements listed in "Measurements" used 600 or 150 runs each with a separate script and prebuilt binaries.
 
 The guard control removes the reaping call and expects a zombie from the test whose server must be killed:
 
@@ -430,8 +428,7 @@ At sixteen at a time,
 and 16 and 24 of 600 in the two measurements that also had processes still running and servers not ready in time.
 In those two,
 processes stalled for seconds,
-and a killed process that needs longer than the two seconds to end
-ends after the worker thread is gone,
+and a killed process that needs longer than the two seconds to end ends after the worker thread is gone,
 where nothing reaps it.
 That is the limit of any bounded wait.
 
@@ -563,8 +560,7 @@ and `gh search issues --repo helix-editor/helix -- zombie`.
   and closed it after the documentation quoted in "tokio documents the behavior" was written.
 - [helix-editor/helix#4068][helix-4068],
   closed,
-  is about a server's own child process that kept running after the
-  editor quit,
+  is about a server's own child process that kept running after the editor quit,
   not about an unreaped process.
 
 The constraints:

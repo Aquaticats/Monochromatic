@@ -22,8 +22,7 @@ not a space.
 
 Six of them were in that package,
 across two files,
-and one had been committed days earlier
-in the key builder for the `#107` relocation rule.
+and one had been committed days earlier in the key builder for the `#107` relocation rule.
 
 ## Nothing was broken, which is the problem
 
@@ -54,8 +53,7 @@ grep --recursive --files-with-matches --perl-regexp '\x00' ./src
 ```
 
 `rg` treats a file containing NUL as binary
-and prints `binary file matches (found "\0" byte around offset N)`
-INSTEAD OF the matching lines,
+and prints `binary file matches (found "\0" byte around offset N)` INSTEAD OF the matching lines,
 so a pipeline that greps `rg` output for line numbers sees nothing
 while `rg` itself has already said the file is full of them.
 That one line is the whole warning,

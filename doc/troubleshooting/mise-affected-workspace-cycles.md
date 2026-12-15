@@ -104,8 +104,7 @@ It does not claim that the synthetic cycle is an application build-order require
 The installed-version observation is also reproduced with actual Mise `2026.10.9`,
 the locked version used by the frozen CI research.
 The [locked-version receipt](../audit/depot-mise-locked-affected-2026-10-18.evidence.json)
-and retained sources (`../audit/depot-mise-locked-affected-2026-10-18.sources.json.gz`)
-preserve the exact arguments,
+and retained sources (`../audit/depot-mise-locked-affected-2026-10-18.sources.json.gz`) preserve the exact arguments,
 stdout,
 stderr,
 release identity,

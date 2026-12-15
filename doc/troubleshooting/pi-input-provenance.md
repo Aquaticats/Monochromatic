@@ -48,8 +48,7 @@ not executed as complete suites.
 
 ### Source is supplied to input handlers, not automatically authenticated
 
-`packages/coding-agent/src/core/agent-session.ts:1633-1639`
-passes the caller option or a default to input handlers:
+`packages/coding-agent/src/core/agent-session.ts:1633-1639` passes the caller option or a default to input handlers:
 
 ```typescript
 // packages/coding-agent/src/core/agent-session.ts:1633-1639, selected arguments
@@ -66,8 +65,7 @@ Its default is not proof that a person typed the submitted string.
 A trusted host may establish that separately at its own input interface;
 the model must not infer it from the label.
 
-The official extension submission path at `agent-session.ts:2029-2035`
-explicitly supplies `source: "extension"`:
+The official extension submission path at `agent-session.ts:2029-2035` explicitly supplies `source: "extension"`:
 
 ```typescript
 // packages/coding-agent/src/core/agent-session.ts:2029-2035
@@ -98,8 +96,7 @@ messages.push({
 });
 ```
 
-The provider-facing `UserMessage` declaration at `packages/ai/src/types.ts:509`
-also has no source member.
+The provider-facing `UserMessage` declaration at `packages/ai/src/types.ts:509` also has no source member.
 The installed session-format documentation defines message entries as storing `AgentMessage`.
 This does not rule out a separate application-owned provenance ledger;
 it rules out recovering a unique input source from this constructed message alone.
@@ -113,8 +110,7 @@ No real session file was written by this probe.
 
 ### Transforms retain the input channel label
 
-`packages/coding-agent/src/core/extensions/runner.ts:1412-1457`
-chains input handlers.
+`packages/coding-agent/src/core/extensions/runner.ts:1412-1457` chains input handlers.
 Each receives the current transformed text and the same source parameter:
 
 ```typescript
@@ -167,11 +163,9 @@ if (expandPromptTemplates && text.startsWith("/")) {
 }
 ```
 
-`package/pi-plugin/auto-mode/src/guard-command.ts` was removed on 2026-10-17 by
-`a3955898f1`;
+`package/pi-plugin/auto-mode/src/guard-command.ts` was removed on 2026-10-17 by `a3955898f1`;
 the excerpt below records its last state.
-The current project handler at
-`package/pi-plugin/auto-mode/src/guard-command.ts:91-111`
+The current project handler at `package/pi-plugin/auto-mode/src/guard-command.ts:91-111`
 appends a null reset or a text directive without checking `ctx.hasUI` or receiving input-origin evidence:
 
 ```typescript
@@ -198,8 +192,7 @@ A string-shaped trust entry cannot by itself distinguish this route from an expl
 
 `package/pi-plugin/auto-mode/src/context.ts` was removed on 2026-10-17 by `a3955898f1`;
 the excerpt below records its last state.
-Current project `package/pi-plugin/auto-mode/src/context.ts:136-148`
-projects directives from the active branch only:
+Current project `package/pi-plugin/auto-mode/src/context.ts:136-148` projects directives from the active branch only:
 
 ```typescript
 // package/pi-plugin/auto-mode/src/context.ts, selected projection
@@ -213,8 +206,7 @@ for (const entry of ctx.sessionManager.getBranch()) {
 }
 ```
 
-Pi's `packages/coding-agent/src/core/session-manager.ts:1467-1477`
-walks parents from the current leaf,
+Pi's `packages/coding-agent/src/core/session-manager.ts:1467-1477` walks parents from the current leaf,
 and `:1572-1577` changes that leaf without deleting entries:
 
 ```typescript
@@ -374,8 +366,7 @@ Those remain implementation qualification work.
 
 ### Command and lifecycle probe
 
-The additional private harness is
-`~/temp/agent/pi-trust-lifecycle-probe-2026-09-26`.
+The additional private harness is `~/temp/agent/pi-trust-lifecycle-probe-2026-09-26`.
 Scratch commits `a81fa9b` and `e508b17` freeze the inspected composition and source mapping;
 `83e9762` retains the result.
 Process `proc_ec6a` completed build and probe with exit 0.
@@ -417,18 +408,14 @@ fork,
 and project trust functions execute.
 No model or real session is used.
 
-The repository's `git-policy-cli` emitted
-`final-newline/noncanonical-final-newline`
+The repository's `git-policy-cli` emitted `final-newline/noncanonical-final-newline`
 when freezing copied SDK files.
 `verify-sources.mjs` subsequently verified that only final LF bytes differed,
 recording original and baked hashes in `source-manifest.json`.
 Installed `agent-session.js` retained its original hash recorded in the source identity section;
-the baked copy is
-`e691e6ef07e44a59c8a7add242bea8e0fc7e78e6cd38bc06f8e94c90a16db8c4`.
-Installed `session-manager.js` is
-`d365ffb5a189915c3af93953daf751bff45fe46222b05c426f8d8b845946bebf`;
-the baked copy is
-`290281d71337e18a1fd5fffeee1a4079eba66c8b5ce5bc2e0a6a732678518bc8`.
+the baked copy is `e691e6ef07e44a59c8a7add242bea8e0fc7e78e6cd38bc06f8e94c90a16db8c4`.
+Installed `session-manager.js` is `d365ffb5a189915c3af93953daf751bff45fe46222b05c426f8d8b845946bebf`;
+the baked copy is `290281d71337e18a1fd5fffeee1a4079eba66c8b5ce5bc2e0a6a732678518bc8`.
 No method body changed.
 Node emitted its `stripTypeScriptTypes` experimental-feature warning;
 that built-in transform is used only by this disposable research harness.
@@ -550,8 +537,7 @@ fetch,
 external model call,
 human approval,
 or production change occurred.
-The freeze is
-`8cacba0c2bd55e9b0b87224de35be319f51b3b83a3d5695ee302babd743318a5`.
+The freeze is `8cacba0c2bd55e9b0b87224de35be319f51b3b83a3d5695ee302babd743318a5`.
 Do not replay this completed phase.
 
 The real default terminal launcher remains nonblocking.
@@ -738,8 +724,7 @@ it does not qualify arbitrary piped-stream draining or detached-window terminati
 Replaying the failed driver or assuming generic abort controls prove requester/helper cleanup does not work.
 Actual requester/helper cancellation is a separate incident with retained failure and private guard controls,
 not proof supplied by these generic checks.
-The read-only clone `~/temp/agent/node-child-close-2026-09-29` is pinned to
-`151845ab90d3926ceb36eedf1eade09619c3adc9`.
+The read-only clone `~/temp/agent/node-child-close-2026-09-29` is pinned to `151845ab90d3926ceb36eedf1eade09619c3adc9`.
 Its `doc/api/child_process.md:1471` states that child `close` follows process termination and closed stdio,
 and promises emission after `exit` or failed-spawn `error`.
 That published contract is relevant evidence for a separate Node conformance investigation;

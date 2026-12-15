@@ -247,8 +247,7 @@ So the switch changed the interpreter and nothing that resolves commands.
 - Commands typed after `!` in the input box:
   the `defaultShell` setting
   (`Default shell for input-box ! commands. Defaults to 'bash' on all platforms`,
-  from the bundled settings schema)
-  may govern them,
+  from the bundled settings schema) may govern them,
   and they were not run.
 
 ## Verified workaround
@@ -281,8 +280,7 @@ The `after-edit` arm under "Verification" ran a copy of the edited file.
 - A value that is not a working bash or zsh path is ignored,
   and detection picks zsh again
   (the reference quoted under "Root cause").
-  The bundle holds the message
-  `CLAUDE_CODE_SHELL="…" is not a valid bash/zsh path, falling back to detection`
+  The bundle holds the message `CLAUDE_CODE_SHELL="…" is not a valid bash/zsh path, falling back to detection`
   (byte 337395628);
   where it is shown was not traced.
   If bash ever moves,

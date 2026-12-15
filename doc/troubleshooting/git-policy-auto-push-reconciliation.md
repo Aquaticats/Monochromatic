@@ -64,8 +64,7 @@ and nothing about publication:
 the commit stayed local,
 and the original branch was still behind the remote when the recovery ran.
 
-The mechanism that replaced it is specified in
-`package/git-policy/cli/SPEC.md` (line 6122,
+The mechanism that replaced it is specified in `package/git-policy/cli/SPEC.md` (line 6122,
 "Reconcile and bounds"):
 a push whose remote refuses it as stale is reconciled by the same push,
 by fetching the remote branch into the private ref `refs/cli-git/auto-push/fetch-<pid>`,
@@ -95,8 +94,7 @@ run on 2026-10-18 against the repository whose push had been refused.
   and publication at that checkpoint is established without the supervisor claiming authorship of an already
   published reconciliation.
 
-The retained receipt is
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/divergent-auto-push-recovery.json`,
+The retained receipt is `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/divergent-auto-push-recovery.json`,
 beside the exact issue body and wrapper output.
 
 The runnable harness for the current behaviour is the crate's reconcile suite,
@@ -104,8 +102,7 @@ The runnable harness for the current behaviour is the crate's reconcile suite,
 which drives a real repository through the wrapper's own push:
 
 - `a_divergent_branch_is_published_as_a_merge_and_the_worktree_is_not_touched` (that file,
-  line 256)
-  covers the working pattern:
+  line 256) covers the working pattern:
   the path the remote changed is dirty in the checkout and an untracked file sits beside it,
   the push still publishes the merge,
   and `worktree_snapshot` shows the worktree unchanged.
@@ -117,15 +114,13 @@ which drives a real repository through the wrapper's own push:
   (line 455) use a remote `pre-receive` hook that refuses one push between two reconciles,
   which is the reproducer of the 0.2.1 retry defect.
 
-Run on this host on 2026-11-10 with
-`mise run //package/git-policy/cli:native:test:host -- auto_push_reconcile`,
+Run on this host on 2026-11-10 with `mise run //package/git-policy/cli:native:test:host -- auto_push_reconcile`,
 the suite reported `Summary [ 400.955s] 83 tests run: 83 passed (12 slow), 6122 skipped`,
 and every test named above is among the passes.
 
 The release boundary is verified by tag:
 `monochromatic-git-policy-cli-v0.1.6` was committed 2026-10-18T06:28:24-04:00,
-`monochromatic-git-policy-cli-v0.2.0` at 2026-10-18T21:38:39-04:00 with the subject
-"release 0.2.0,
+`monochromatic-git-policy-cli-v0.2.0` at 2026-10-18T21:38:39-04:00 with the subject "release 0.2.0,
 auto-push reconciles a moved remote branch".
 The installed wrapper link identified release 0.1.6 in the same investigation
 (`git-policy-wrapper-launcher-path.md`,
@@ -189,8 +184,7 @@ and the fix shipped in releases 0.2.0 to 0.2.2,
 now specified in `package/git-policy/cli/SPEC.md`,
 "Reconcile and bounds".
 
-[Issue 1769](https://github.com/Aquaticats/Monochromatic/issues/1769)
-records the requested isolated reconciliation,
+[Issue 1769](https://github.com/Aquaticats/Monochromatic/issues/1769) records the requested isolated reconciliation,
 preservation of concurrent state,
 upstream reachability check and bounded handling of further remote advancement.
 The user explicitly requested the issue.
@@ -213,8 +207,7 @@ which concerns launcher protection and executable resolution.
    Not applicable.
    There is no upstream defect,
    and the reconciliation Git already supports through `fetch`,
-   `merge-tree` and `commit-tree` is what our fix
-   now uses.
+   `merge-tree` and `commit-tree` is what our fix now uses.
 3. **Are they supporting this use case?**
    Yes,
    and the use case is ordinary:

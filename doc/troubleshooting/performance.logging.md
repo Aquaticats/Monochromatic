@@ -13,13 +13,11 @@ The production entry call is `parseCss` in `package/css/core-edit/src/parse.ts:4
 The other production trace in `package/jsonc-edit/core-ts/src/parse-jsonc.ts:42-52` reports
 an exception-driven parser fallback,
 not function entry.
-`package/logger/core/src/tagged.ts:67-68`
-forwards the public trace method and is not a call site to migrate.
+`package/logger/core/src/tagged.ts:67-68` forwards the public trace method and is not a call site to migrate.
 
 ## Root cause
 
-The logger creates the same kind of record for either level and dispatches it to every
-available sink.
+The logger creates the same kind of record for either level and dispatches it to every available sink.
 `package/logger/core/src/create-logger.ts:455-472,579-585`:
 
 ```ts
@@ -111,11 +109,9 @@ if ((!getVerbose()) && SILENT_LEVELS.has(record.level,))
 ```
 
 This suppression occurs **after** message formatting and logger dispatch.
-It applies to the
-console sink,
+It applies to the console sink,
 not every sink:
-`package/logger/core/src/default-sinks.node.ts:34-42`
-includes `createFileSink()`,
+`package/logger/core/src/default-sinks.node.ts:34-42` includes `createFileSink()`,
 whose `write` method appends JSON records
 (`package/logger/core/src/sink/file.ts:266-279`):
 
@@ -133,8 +129,7 @@ await appendFile(
 );
 ```
 
-Therefore a suppressed console does not imply a zero-cost log call or
-suppressed file output.
+Therefore a suppressed console does not imply a zero-cost log call or suppressed file output.
 
 With verbose console output enabled,
 `trace` and `debug` deliberately diverge.
@@ -177,8 +172,7 @@ calls the mapped console method for trace:
 ```
 
 Node 26.8.2 emits stack frames for `console.trace('trace probe')`,
-unlike
-`console.debug('debug probe')` (probed with both calls in a bounded Node container).
+unlike `console.debug('debug probe')` (probed with both calls in a bounded Node container).
 That occurs when the console emits the trace,
 not at every `logger.trace()` invocation.
 Changing the `parseCss` call would also change its record level and formatted prefix;
@@ -199,14 +193,11 @@ The logger source was inspected at `a43e52f03bb3021f2b085f480bcde27364cc14b8`.
 The fixture first appears in `e205c9e42`;
 check out that commit or a descendant,
 then build the unchanged logger with `mise run //package/logger/core:build:js:node`.
-The repeatable fixture is
-[performance.logging.bench.mjs](performance.logging.bench.mjs).
-It calls a tagged logger
-with the same message construction as `parseCss`,
+The repeatable fixture is [performance.logging.bench.mjs](performance.logging.bench.mjs).
+It calls a tagged logger with the same message construction as `parseCss`,
 alternates level order after warmup,
 reports individual times in microseconds per call,
-and separately tests a forced stack
-capture as a positive control.
+and separately tests a forced stack capture as a positive control.
 The container is limited to two CPUs,
 2 GiB,
 no network,
@@ -285,8 +276,7 @@ the ten samples per level were:
 - No-op sink:
    trace 0.399 to 1.296 µs/call;
    debug 0.389 to 1.650 µs/call.
-  The explicit-stack positive control was 2.994 to 6.926 µs/call and produced
-  a nonzero checksum.
+  The explicit-stack positive control was 2.994 to 6.926 µs/call and produced a nonzero checksum.
    The probe can detect stack-capture overhead.
 - Suppressed console:
    trace 0.335 to 1.286 µs/call;
@@ -297,28 +287,23 @@ the ten samples per level were:
    one flush per record:
    trace 7.357 to 8.039 µs/call;
   debug 3.475 to 4.130 µs/call.
-   This comparison changes the emitted stack and
-  recorded level,
+   This comparison changes the emitted stack and recorded level,
    so it does not establish an equivalent-output speedup.
 
 These numbers cover logger-entry calls,
 **not** full CSS parsing throughput,
-browser
-console behavior,
+browser console behavior,
 or real file-sink throughput.
-The source comparison explains why
-switching severity cannot avoid caller-side formatting or record construction.
+The source comparison explains why switching severity cannot avoid caller-side formatting or record construction.
 
 ## Verified resolution
 
 Keep the function-entry trace in `parseCss` and the fallback trace in `parseJsonOrMiss`.
 There is no supported suppressed-console improvement from replacing either with debug;
 retaining trace also preserves the diagnostic level and verbose console stack.
-The tradeoff
-is that verbose console emission continues to pay for its stack,
+The tradeoff is that verbose console emission continues to pay for its stack,
 as designed.
-If a future
-specific caller favors a stack-free debug message,
+If a future specific caller favors a stack-free debug message,
 compare that workload and accept the
 change in level/output explicitly rather than applying a workspace-wide substitution.
 No logging-performance rule was added to `AGENTS.md`,
@@ -333,18 +318,15 @@ at the user's explicit request despite that issue acceptance criterion.
   `package/logger/core/src/create-logger.ts:455-490` creates and forwards a record;
   `package/logger/core/src/sink/console.ts:497-504` suppresses it before emission.
 - Treating an overlapping timing band as proof of equivalence:
-   the positive control
-  confirms sensitivity to stack work,
-   but this benchmark cannot prove that all
-  implementations or workloads have identical timing.
+   the positive control confirms sensitivity to stack work,
+   but this benchmark cannot prove that all implementations or workloads have identical timing.
 
 ## Upstream filing decision
 
 This is a repository-owned documentation correction,
 not a third-party logger defect.
 The `.out-of-scope/` entries contain no matching logger exemption.
-Issue #130 already
-tracks this exact premise;
+Issue #130 already tracks this exact premise;
 there is no second issue or additive upstream comment to file.
 
 1.  **Upstream fault?**
@@ -364,7 +346,6 @@ there is no second issue or additive upstream comment to file.
      The existing issue requests verification and correction if the premise fails.
 6.  **Minimal fix prototyped?**
      Not applicable to a logger defect:
-     the measured resolution is
-    to retain the calls and correct the documentation.
+     the measured resolution is to retain the calls and correct the documentation.
 
 There is nothing to add to a separate upstream filing.

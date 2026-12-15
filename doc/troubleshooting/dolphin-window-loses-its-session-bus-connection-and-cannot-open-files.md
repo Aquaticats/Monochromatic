@@ -351,8 +351,7 @@ or every `DENIED` record in the minute of the first error.
 
 ### Reproducing from an unconfined shell
 
-A descriptor opened by an unconfined process passes the bus daemon's profile
-whatever its path,
+A descriptor opened by an unconfined process passes the bus daemon's profile whatever its path,
 so the probe must run under a confining profile (`aa-exec --profile=dolphin`).
 
 ### Bus quotas, descriptor exhaustion, a wrong bus address

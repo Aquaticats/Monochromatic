@@ -3,8 +3,7 @@
 ## Symptom
 
 `package/music-player/desktop-app` builds the music player for Windows with
-`rustflags = ["-C", "target-feature=+aes,+crt-static"]` for `x86_64-pc-windows-msvc` in its
-`.cargo/config.toml`,
+`rustflags = ["-C", "target-feature=+aes,+crt-static"]` for `x86_64-pc-windows-msvc` in its `.cargo/config.toml`,
 which also pins `linker = "lld-link.exe"` for that target.
 The intent of `+crt-static` is an executable that needs no Visual C++ Redistributable.
 
@@ -20,8 +19,7 @@ imports: advapi32.dll api-ms-win-core-synch-l1-2-0.dll api-ms-win-core-winrt-err
 ```
 
 An earlier check that searched the file for strings flagged `VCRUNTIME140.dll` too,
-and was replaced by the `pefile`
-check because a string in the file is not an import.
+and was replaced by the `pefile` check because a string in the file is not an import.
 The `windows-11-arm` job (arm64,
 default MSVC `link.exe`,
 same `+crt-static`) passed the same check.
@@ -33,8 +31,7 @@ What the runs show is a correlation with the linker,
 and nothing more.
 
 The probe run 38664446757 built only the x64 target and changed one thing:
-it exported
-`CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe`,
+it exported `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe`,
 which overrides the `linker` key of the config file.
 The `+crt-static` flag came from the same config file in both runs (the workflow sets no `RUSTFLAGS`).
 The import list of that build:
@@ -68,8 +65,7 @@ or the linker's `/VERBOSE` output) for both linkers and to list the
 - Failing:
   run 38662748558,
   job `build-desktop (windows, x64, x86_64-pc-windows-msvc, windows-2025)`,
-  step
-  `Package (Windows executable)`,
+  step `Package (Windows executable)`,
   output above.
 - Working:
   probe run 38664446757,
@@ -84,8 +80,7 @@ or the linker's `/VERBOSE` output) for both linkers and to list the
   which the job adds to `PATH`.
   The Rust toolchain was `nightly-2026-10-13`.
 - Later full runs (38665954226 onward,
-  with the override in the workflow) have the x64 job green with the check
-  passing,
+  with the override in the workflow) have the x64 job green with the check passing,
   and the artifact of run 38669432843 was parsed locally:
   console subsystem,
   system DLLs only.
@@ -103,13 +98,11 @@ the CI job only runs `--version`).
 The release workflow exports `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=link.exe` for the x64 build.
 Update 2026-10-15:
 that export is removed from the workflow,
-because `.cargo/config.toml` no longer sets a
-`linker` key for the MSVC targets,
+because `.cargo/config.toml` no longer sets a `linker` key for the MSVC targets,
 so `link.exe` is the default (`doc/decision/music-player-windows-linkers.md`).
 The paragraph below describes the state when the export existed.
 The environment variable takes precedence over the `linker` key of the config file,
-so developers keep their
-`lld-link.exe` pin.
+so developers keep their `lld-link.exe` pin.
 
 Tradeoffs:
 the release binary is linked by a different linker than developers use,
@@ -129,8 +122,7 @@ so a future regression is caught.
 `.out-of-scope/` was checked:
 no exemption covers the Rust linker or `lld`.
 A search of `rust-lang/rust` issues for `crt-static lld-link vcruntime140`,
-and of all of GitHub for
-`crt-static lld-link msvc vcruntime`,
+and of all of GitHub for `crt-static lld-link msvc vcruntime`,
 returned no matches.
 That does not show that no report exists.
 

@@ -289,8 +289,7 @@ and why is not part of this record.
 ### Measured at the user boundary
 
 With the wrapper built from the branch,
-a throwaway repository under
-`<run>/cargo-build/aa/0123456789abcd/debug/build/libghostty-vt-sys-1/out/ghostty-src`,
+a throwaway repository under `<run>/cargo-build/aa/0123456789abcd/debug/build/libghostty-vt-sys-1/out/ghostty-src`,
 its own `HOME`,
 `XDG_RUNTIME_DIR` and `PATH`,
 the per-worktree commit service started the way its socket unit starts it,
@@ -314,8 +313,7 @@ mismatches: 0
 ```
 
 The controls in the suite:
-`policy_checks_tests` `linked_worktree_exempts_a_cargo_build_directory` (the discard runs under the
-build directory,
+`policy_checks_tests` `linked_worktree_exempts_a_cargo_build_directory` (the discard runs under the build directory,
 and the same clone is refused with the variable unset or naming a sibling),
 `effective_target_tests` `cargo_build_directory_follows_the_variable_order`,
 and four controls in `binary_build_script_clone_tests`

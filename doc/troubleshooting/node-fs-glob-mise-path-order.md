@@ -3,21 +3,18 @@
 `Node.js` returns glob matches in filesystem directory-entry order.
 The root `mise.toml` generator sorts and deduplicates workspace
 `node_modules/.bin` directories before serializing them into `_.path`.
-That makes configuration entries unique and ordering reproducible for the same
-set of discovered directories.
+That makes configuration entries unique and ordering reproducible for the same set of discovered directories.
 Membership remains installation-dependent because a path is included only when
 its `node_modules/.bin` directory exists.
 
 ## Symptom
 
 Before commit `13dcfb114`,
-`file-enforcer.config.ts` copied raw
-`fs.promises.glob()` output into the generated `mise.toml` `_.path` list.
+`file-enforcer.config.ts` copied raw `fs.promises.glob()` output into the generated `mise.toml` `_.path` list.
 A regeneration on another filesystem could move existing entries and change
 which duplicate executable appeared first in `PATH`.
 
-The fix landed in `file-enforcer.config.ts` and was regenerated into
-`mise.toml` by commit `92a9499a4`.
+The fix landed in `file-enforcer.config.ts` and was regenerated into `mise.toml` by commit `92a9499a4`.
 The current generated ordering is stable for a fixed installed dependency tree.
 
 ## Root cause
@@ -40,8 +37,7 @@ async readdir(path) {
 }
 ```
 
-`nodejs/node@v26.5.0:lib/internal/fs/glob.js:779-783` iterates that array by
-index without an intervening sort:
+`nodejs/node@v26.5.0:lib/internal/fs/glob.js:779-783` iterates that array by index without an intervening sort:
 
 ```js
 // nodejs/node@v26.5.0:lib/internal/fs/glob.js
@@ -63,11 +59,9 @@ included in the iteration results.
 
 ### The generator normalizes ordering and removes duplicate paths
 
-`file-enforcer.config.ts:614-624` keeps the root `node_modules/.bin` directory
-first,
+`file-enforcer.config.ts:614-624` keeps the root `node_modules/.bin` directory first,
 sorts discovered package bin directories,
-then constructs a `Set` before
-creating TOML:
+then constructs a `Set` before creating TOML:
 
 ```ts
 // file-enforcer.config.ts
@@ -102,8 +96,7 @@ The following checks passed on 2026-07-11:
 - A disposable fixture created `zebra`,
    `amber`,
    `quartz`,
-   then `birch` package
-  directories.
+   then `birch` package directories.
   Raw `glob()` output was `zebra`,
    `quartz`,
    `birch`,
@@ -112,27 +105,22 @@ The following checks passed on 2026-07-11:
    `birch`,
    `quartz`,
    then `zebra`.
-- The current repository's forty-two generated `_.path` entries matched
-  the root path followed by sorted,
+- The current repository's forty-two generated `_.path` entries matched the root path followed by sorted,
    deduplicated glob results.
   The configured path count and unique path count were both forty-two.
 - A second `mise run sync:files` made no change to `mise.toml`.
-- `mise env --json --locked --quiet` preserved all forty-two generated paths at
-  the start of `PATH`.
+- `mise env --json --locked --quiet` preserved all forty-two generated paths at the start of `PATH`.
 
 ## Implemented workaround
 
 The consumer-side `toSorted()` plus `Set` construction is the durable workaround.
 It is applied before `file-enforcer` writes generated `mise.toml`,
-so a later
-synchronization cannot undo either normalization.
+so a later synchronization cannot undo either normalization.
 
 The intentional tradeoff is lexical path precedence for duplicate binaries.
-The current installation has thirteen duplicate executable names among the
-materialized package bins.
+The current installation has thirteen duplicate executable names among the materialized package bins.
 For example,
-the sorted order makes
-`package/pi-plugin/advisor/node_modules/.bin` win for `pi` and
+the sorted order makes `package/pi-plugin/advisor/node_modules/.bin` win for `pi` and
 `package/git-clone-size/cli/node_modules/.bin` win for `tsc`.
 
 ## Regeneration on a partially installed workspace deletes entries
@@ -140,12 +128,10 @@ the sorted order makes
 Membership is installation-dependent,
 so `mise run file-enforcer` on a workspace where some packages have no
 materialized `node_modules/.bin` writes a shorter `_.path` list than the committed one.
-The diff reads as
-a deliberate removal and is not one.
+The diff reads as a deliberate removal and is not one.
 
 Observed 2026-08-06 while regenerating `CLAUDE.md` after an `AGENTS.md` edit.
-That run also rewrote
-`mise.toml`,
+That run also rewrote `mise.toml`,
 dropping seven entries including `package/git-policy/cli/node_modules/.bin` and
 `package/config/oxlint/node_modules/.bin`,
 on a machine where those directories were absent.
@@ -153,27 +139,22 @@ on a machine where those directories were absent.
 This is the one place `WC2` in `AGENTS.md`,
 "managed -> edit source,
 run file-enforcer,
-commit output
-as-is",
+commit output as-is",
 needs a qualifier.
 Commit the generated file the edit was for.
-Check `git diff` for the generated
-`mise.toml` separately,
+Check `git diff` for the generated `mise.toml` separately,
 and restore it with `git checkout --` when the only change is `_.path` membership,
-because those entries belong to whoever has the packages installed rather than to whoever last ran the
-generator.
+because those entries belong to whoever has the packages installed rather than to whoever last ran the generator.
 
 Staging explicit scoped pathspecs,
 which `CLG` already requires,
-is what keeps this from landing by
-accident:
+is what keeps this from landing by accident:
 a pathspec naming `AGENTS.md` and `CLAUDE.md` cannot carry a `mise.toml` rewrite with it.
 
 ## What does not work
 
 - Re-running an unsorted generator on one machine does not prove portability.
-  Unchanged directory entries can look stable while still lacking an ordering
-  contract.
+  Unchanged directory entries can look stable while still lacking an ordering contract.
 - Sorting only generated `mise.toml` is not durable.
   `file-enforcer.config.ts` owns and rewrites the `_.path` section.
 - Sorting and deduplication do not fix membership drift.
@@ -181,8 +162,7 @@ a pathspec naming `AGENTS.md` and `CLAUDE.md` cannot carry a `mise.toml` rewrite
   existing `package/*/*/node_modules/.bin` directories.
   Canonical metadata,
    rather than the installed filesystem,
-   would be needed if
-  membership must also be identical across machines.
+   would be needed if membership must also be identical across machines.
 - Filing a `Node.js` defect would misidentify the cause.
   `Node.js` intentionally exposes native directory enumeration;
   the repository needed to normalize it before assigning `PATH` priority.
@@ -205,17 +185,13 @@ The filing gate is not met:
     A global sort would be an upstream behavior change,
      not a repair of a defect.
 3.  Supported use case:
-     no documented `Node.js` guarantee covers deterministic
-    glob ordering for generated configuration.
+     no documented `Node.js` guarantee covers deterministic glob ordering for generated configuration.
 4.  Contribution welcome:
-     `nodejs/node@v26.5.0:CONTRIBUTING.md` welcomes
-    contributions,
-     but it requires explicit authorization before external
-    automation interacts with the project.
+     `nodejs/node@v26.5.0:CONTRIBUTING.md` welcomes contributions,
+     but it requires explicit authorization before external automation interacts with the project.
     No such authorization exists for this diagnosis.
 5.  Likely upstream resolution:
-     no basis exists to expect a change to documented
-    native-order behavior.
+     no basis exists to expect a change to documented native-order behavior.
 6.  Compatible upstream prototype:
      not applicable.
     The consumer-side fix is complete because the first constraint fails.

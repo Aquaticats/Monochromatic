@@ -2,8 +2,7 @@
 
 `package/git-policy/cli/src/native/binary/binary_service_heartbeat_tests.rs` holds controls that run as
 threads of one process under `cargo test`,
-and two of them set and reset one process-wide atomic that the whole
-file's fake service manager reads.
+and two of them set and reset one process-wide atomic that the whole file's fake service manager reads.
 
 ## Symptom
 
@@ -30,8 +29,7 @@ answers `test result: ok. 1 passed; 0 failed`.
 
 ## Root cause
 
-`MANAGER_SAYS_FAILED` (`:455`) is a `static AtomicBool` that `fake_manager` reads for every manager watch of the
-file.
+`MANAGER_SAYS_FAILED` (`:455`) is a `static AtomicBool` that `fake_manager` reads for every manager watch of the file.
 Two controls share it:
 
 - `a_service_that_never_starts_ends_the_wait_when_the_manager_says_the_start_failed` (`:514`) sets it true,
@@ -43,12 +41,10 @@ Two controls share it:
 
 The watches poll every 50 ms (`watched`).
 While the first control holds the switch true,
-the second control's
-client is told the unit is `failed`,
+the second control's client is told the unit is `failed`,
 twice,
 and its wait ends:
-the assertion that a service starting late is still
-being waited for then fails.
+the assertion that a service starting late is still being waited for then fails.
 Under `cargo test` both controls are threads of one process,
 so the switch is shared;
 the container gate gives each control a process of its own,
@@ -57,25 +53,20 @@ which is why it does not see this.
 ## The evidence
 
 `git diff main -- package/git-policy/cli/src/native/binary/binary_service_heartbeat_tests.rs` is empty:
-the file
-is main's.
+the file is main's.
 The threaded run of the whole `service` filter failed this control twice,
-and a third run of the same
-filter passed 255;
+and a third run of the same filter passed 255;
 the same filter serially passed 255,
 the control alone passed,
-and the whole
-`service_heartbeat` module threaded passed 27,
-because which two controls of the file run at the same moment is
-not fixed.
+and the whole `service_heartbeat` module threaded passed 27,
+because which two controls of the file run at the same moment is not fixed.
 The defect is in the file either way;
 a passing run is the interleaving that happens to hold.
 
 ## What a fix needs
 
 The switch has to belong to one control instead of the module:
-a value the fake manager reads through the
-command's own request,
+a value the fake manager reads through the command's own request,
 or a lock that only one control of the file holds while its switch is set.
 The two controls' sleeps are also witnesses of the absence of an ending,
 which a shared switch defeats

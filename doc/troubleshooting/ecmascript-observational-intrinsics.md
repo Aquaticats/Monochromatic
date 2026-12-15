@@ -33,8 +33,7 @@ The audited outcomes are:
 - `Error.isError(value)` is observational;
 - Error construction with an options object can invoke `cause` proxy or getter behavior;
 - `RegExp.prototype.test` can change receiver `lastIndex` for global or sticky expressions;
-- `Date.prototype.toLocaleString()` and `Date.prototype.toLocaleDateString()` observe the receiver's
-  `[[DateValue]]`;
+- `Date.prototype.toLocaleString()` and `Date.prototype.toLocaleDateString()` observe the receiver's `[[DateValue]]`;
   supplied locales and options remain opaque;
 - `JSON.stringify(value)` remains opaque because it can invoke `toJSON`,
    accessors,
@@ -98,16 +97,14 @@ and receiver values.
 An optional `thisArg` remains opaque because the callback receives it as its `this` value.
 `subarray` creates a new view over the same buffer,
 so it is nonmutating but its result retains receiver provenance.
-The source clause IDs are
-`sec-%typedarray%.prototype.at`,
+The source clause IDs are `sec-%typedarray%.prototype.at`,
 `sec-%typedarray%.prototype.every`,
 `sec-%typedarray%.prototype.findlastindex`,
 `sec-%typedarray%.prototype.includes`,
 `sec-%typedarray%.prototype.indexof`,
 and `sec-%typedarray%.prototype.subarray`.
 
-Error construction delegates options handling to `InstallErrorCause` in
-`sec-installerrorcause`.
+Error construction delegates options handling to `InstallErrorCause` in `sec-installerrorcause`.
 That algorithm calls `HasProperty(options, "cause")` and then `Get(options, "cause")` when present.
 Those operations do not directly change the options object,
 but proxy traps or a `cause` getter can execute caller-owned behavior.
@@ -151,11 +148,9 @@ The earlier idea that serialization and reflection calls could share one observa
 The algorithms differ at the exact user-code dispatch boundary,
 so each callable requires its own audit.
 
-ECMA-402 commit `5273ed81c1a81cd87aaaaf87df48e7084d38259c`
-defines `Date.prototype.toLocaleString` in
+ECMA-402 commit `5273ed81c1a81cd87aaaaf87df48e7084d38259c` defines `Date.prototype.toLocaleString` in
 [`spec/locale-sensitive-functions.html`][ecma402-date-locale].
-The source digest is
-`744cb1e2a095414799a94d33f1b0caaef6561769d95bf5387716668cd93d52cd`.
+The source digest is `744cb1e2a095414799a94d33f1b0caaef6561769d95bf5387716668cd93d52cd`.
 The exact `toLocaleString` algorithm fragment digest is
 `0b2ffb5786b37094c13c77a2d7ee13e439522fe457a95fe44b4b7ef5fa6ad659`.
 The exact source-clause digest for `toLocaleDateString` is
@@ -174,8 +169,7 @@ The catalog therefore keeps argument positions opaque while accepting calls with
 
 ## Verification
 
-The source under test is TC39 ECMA-262 commit
-`1355a23e48aaf2b1d7b6cbfad0fb98bce999cfd1`,
+The source under test is TC39 ECMA-262 commit `1355a23e48aaf2b1d7b6cbfad0fb98bce999cfd1`,
 cloned on 2026-07-13.
 Node.
 js `v26.5.0` produced the recorded runtime result:
@@ -320,8 +314,7 @@ Its regression test proves ordinary `toString`,
 conversion-property accessors,
 and proxy property traps are not invoked.
 
-`package/page-weight/cli/src/error-format.ts` is not in the working tree and no commit in this
-repository carries it.
+`package/page-weight/cli/src/error-format.ts` is not in the working tree and no commit in this repository carries it.
 
 If object coercion is intentional,
 use an explicit complete contract:
@@ -396,8 +389,7 @@ Its contract must name `JSON.stringify` and every parameter whose reachable hook
     ** Not applicable because the algorithms are behaving as specified.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
     ** No upstream fix is appropriate.
-     The
-    consumer-side exact intrinsic catalog is the verified remedy.
+     The consumer-side exact intrinsic catalog is the verified remedy.
 
 Nothing should be filed upstream.
 

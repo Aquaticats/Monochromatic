@@ -40,8 +40,7 @@ The final abort is separate from the two Advisor tool timeouts.
 
 A second live reproduction occurred while diagnosing this incident.
 Session `019fb733-a7f7-7fda-baba-e3ecfb77c287` explicitly selected
-`openai-codex/gpt-5.6-luna` with `215130` serialized context characters and
-`53791` estimated input tokens.
+`openai-codex/gpt-5.6-luna` with `215130` serialized context characters and `53791` estimated input tokens.
 It ran from `2026-07-31T08:24:46.097Z` to `2026-07-31T08:28:34.991Z`,
 then stored the same `advisor: advisor call was aborted` error with empty details and no top-level usage.
 The smaller uncompacted input proves that context inflation is not required to trigger a provider failure.
@@ -50,11 +49,9 @@ The retry and error-handling defects amplify any provider failure.
 ## Root cause
 
 Source findings for upstream Pi refer to tag `v0.82.1`,
-commit
-`b4f293684bba718d59cc1157679bcf6157b3a7f5`.
+commit `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
 The relevant contracts are unchanged at Pi `v0.83.0`,
-commit
-`845d6ff1f6643aba440341cce877ce1c43ebbc39`.
+commit `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
 
 ### Advisor bypasses Pi's compaction-aware context boundary
 
@@ -138,8 +135,7 @@ move the advisor core files).
 `package/agent-harness-shared/model-selection/src/cost-ranking.ts` in `b710410e81` (refactor(*):
 move model-selection to agent-harness-shared).
 
-Disabling prior results on the raw Task 8 branch reduced the serialized context from `1512228` to
-`1503716` characters.
+Disabling prior results on the raw Task 8 branch reduced the serialized context from `1512228` to `1503716` characters.
 This is not the primary inflation source.
 The measurement establishes retained review text,
 not whether those reviews are unrelated or whether excluding them improves judgment.
@@ -256,8 +252,7 @@ The exact provider `errorMessage` is no longer recoverable because Advisor never
 
 Pi correctly converts thrown tool errors into failed tool results.
 Upstream `packages/agent/src/agent-loop.ts:692-703` catches the exception,
-and
-`packages/agent/src/agent-loop.ts:756-760` creates this result:
+and `packages/agent/src/agent-loop.ts:756-760` creates this result:
 
 ```typescript
 return {
@@ -306,11 +301,9 @@ That directly produces `undefined NaNs undefined undefined/undefined chars undef
 ### Nested Advisor usage is not included in Pi session accounting
 
 Successful Advisor responses keep provider usage inside `details`,
-but
-`package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
+but `package/pi-plugin/advisor/src/tool.ts:152-158` does not return the tool result's top-level `usage` field.
 Every inspected Advisor tool result in the session therefore had persisted `usage: null`,
-even when
-`details.usage` reported provider input and output tokens.
+even when `details.usage` reported provider input and output tokens.
 Retries also discard the first attempt's usage.
 
 ### Default selection rewards larger requests
@@ -339,16 +332,13 @@ This couples default model choice to context inflation rather than observed reli
    repository commit `a6cea9ac8` at diagnosis time.
 - Pi:
    installed `0.82.1`;
-   upstream tag commit
-  `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
+   upstream tag commit `b4f293684bba718d59cc1157679bcf6157b3a7f5`.
 - Pi comparison release:
    `0.83.0`;
-   upstream tag commit
-  `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
+   upstream tag commit `845d6ff1f6643aba440341cce877ce1c43ebbc39`.
 - Synthetic provider:
    `@benvargas/pi-synthetic-provider@1.2.2`,
-   using Pi's
-  `openai-completions` stream implementation.
+   using Pi's `openai-completions` stream implementation.
 - Incident session file:
    `6705507` bytes,
    `2296` JSONL lines,
@@ -605,8 +595,7 @@ At the Qwen call,
 the full branch contained `2597` entries while the compaction-aware branch contained `847`.
 Advisor serialized `599445` characters and estimated `150061` input tokens.
 The same request tokenized locally with the official Qwen tokenizer at commit
-[`6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`][qwen-tokenizer]
-used `172314` chat-template input tokens.
+[`6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`][qwen-tokenizer] used `172314` chat-template input tokens.
 With the configured `16384` output reserve,
 the total was `188698`,
 which is `73446` below the model configuration's `262144` positions.

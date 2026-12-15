@@ -4,14 +4,11 @@ with `-32000 Invalid arguments` when the endpoint path lacks its trailing slash
 Date:
 2026-10-09.
 Subject:
-`POST https://njal.la/api/1` with a well-formed JSON-RPC body returns an
-argument-validation error,
-while the identical body posted to
-`https://njal.la/api/1/` succeeds.
+`POST https://njal.la/api/1` with a well-formed JSON-RPC body returns an argument-validation error,
+while the identical body posted to `https://njal.la/api/1/` succeeds.
 The same investigation found that Njalla's published records documentation
 describes three record types while a live zone uses ten,
-which is how
-[`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md)
+which is how [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md)
 came to record that Njalla has no CNAME-flattening equivalent.
 Discovered while automating the DNS side of the remedy in
 [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md).
@@ -31,8 +28,7 @@ The error names arguments,
 which sends the investigator to the parameter list rather than to the URL.
 
 Two further surprises appear once the endpoint is correct.
-Adding a CAA record beside an existing CNAME is refused with the registrar's
-own wording:
+Adding a CAA record beside an existing CNAME is refused with the registrar's own wording:
 
 ```text
 add-record rejected: code 400 You can not have both CNAME and CAA records.
@@ -89,10 +85,8 @@ It rejects the same body one character earlier in the path.
 
 ### A reading that was wrong
 
-The first diagnosis was that the request needed JSON-RPC 2.0 framing with a
-string `id`,
-because the published Go client sends
-`{"jsonrpc":"2.0","method":...,"params":...,"id":"1"}`
+The first diagnosis was that the request needed JSON-RPC 2.0 framing with a string `id`,
+because the published Go client sends `{"jsonrpc":"2.0","method":...,"params":...,"id":"1"}`
 and an early attempt using a numeric `id` at the unslashed path had failed.
 Both variables were changed at once,
 so the successful call proved nothing about either.
@@ -115,10 +109,8 @@ Eight of those ten are absent from the documentation,
 including `ANAME`,
 which is a flattening alias that answers `A` and `AAAA` with no CNAME on the
 wire and that does coexist with `CAA` at the same name.
-Reading the documentation as a capability list is what produced the incorrect
-claim in
-[`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md)
-that Njalla offers no CNAME-flattening equivalent.
+Reading the documentation as a capability list is what produced the incorrect claim in
+[`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md) that Njalla offers no CNAME-flattening equivalent.
 
 ## Verification
 
@@ -152,15 +144,13 @@ for (const [label, [url, body]] of Object.entries(bodies)) {
 
 ### Catalog: calls that succeed
 
-All against `https://njal.la/api/1/` with an
-`Authorization: Njalla <token>` header:
+All against `https://njal.la/api/1/` with an `Authorization: Njalla <token>` header:
 
 - `list-records` with `{"domain":"<domain>"}`
 - `list-records` with a numeric `id`,
   a missing `id`,
   or a missing `jsonrpc` member
-- `add-record` with `{"domain","type","name","content","ttl"}` for types
-  `ANAME`,
+- `add-record` with `{"domain","type","name","content","ttl"}` for types `ANAME`,
   `CNAME`,
   and `CAA`
 - `remove-record` with `{"domain","id"}`,
@@ -176,8 +166,7 @@ All against `https://njal.la/api/1/` with an
   so they are routing failures rather than argument failures.
 - `add-record` for a `CAA` at a name that already holds a `CNAME`,
   refused with `code 400 You can not have both CNAME and CAA records.`
-- Trusting the `add-record` envelope to carry the same shape as
-  `remove-record`,
+- Trusting the `add-record` envelope to carry the same shape as `remove-record`,
   or the reverse.
 
 ### Zone accounting that proves the probes were cleaned up
@@ -235,14 +224,11 @@ an `ANAME` and a `CAA` record at one name both publish,
 the `A` answer carries the flattened addresses with no `CNAME`,
 the `CNAME` query returns empty,
 and the `CAA` query returns the record.
-An `ANAME` pointed at a CloudFront distribution domain answered four `A` and
-eight `AAAA` records,
-and requests to two of those addresses served the mirrored content with HTTP
-200 and a matching body length.
+An `ANAME` pointed at a CloudFront distribution domain answered four `A` and eight `AAAA` records,
+and requests to two of those addresses served the mirrored content with HTTP 200 and a matching body length.
 
 Tradeoff:
-flattening publishes the addresses Njalla resolved rather than the querier's
-nearest edge,
+flattening publishes the addresses Njalla resolved rather than the querier's nearest edge,
 and Njalla documents no re-resolution interval,
 so the staleness window if the target's addresses rotate is unmeasured.
 For a CDN target this costs edge locality;
@@ -250,30 +236,21 @@ for a static-address target it costs nothing.
 
 Measured a second time on 2026-10-09 against a Fastly shared-SNI target,
 `x.sni.global.fastly.net`,
-and the result differs from the CloudFront case in
-a way that matters.
-The CloudFront probe answered four `A` and eight `AAAA`
-records.
+and the result differs from the CloudFront case in a way that matters.
+The CloudFront probe answered four `A` and eight `AAAA` records.
 The Fastly probe answered **one** `A` and **one** `AAAA`,
 `199.232.173.242` and `2a04:4e42:6b::498`,
-and the IPv4 address was not among
-the four that Fastly's own API publishes as the expected `A` records for that
+and the IPv4 address was not among the four that Fastly's own API publishes as the expected `A` records for that
 hostname.
-Both are Fastly anycast ranges and the address served the content
-correctly,
-but flattening handed every querier a single address instead of a
-set,
+Both are Fastly anycast ranges and the address served the content correctly,
+but flattening handed every querier a single address instead of a set,
 and not the set the CDN documents.
-So the flattening tradeoff is not
-uniform across CDN targets:
-it depends on how many addresses the target's
-authoritative server returns to Njalla's resolver,
-which is not under the zone
-owner's control.
+So the flattening tradeoff is not uniform across CDN targets:
+it depends on how many addresses the target's authoritative server returns to Njalla's resolver,
+which is not under the zone owner's control.
 A CDN that publishes a fixed anycast set through its API is a
 candidate for explicit `A` and `AAAA` records instead of an `ANAME`,
-which is
-what Fastly's own apex-domain guidance recommends and what its discouragement
+which is what Fastly's own apex-domain guidance recommends and what its discouragement
 of "proprietary CNAME flattening features offered by some DNS providers (e.g.,
 ALIAS or ANAME)" amounts to in practice.
 
@@ -300,21 +277,15 @@ ALIAS or ANAME)" amounts to in practice.
   Replace the `CNAME` with an `ANAME` instead,
   per workaround 4.
 - **Proving a name is retired by expecting `NXDOMAIN`.**
-  This zone holds a
-  wildcard record,
+  This zone holds a wildcard record,
   `*.aquati.cat. IN HTTPS` advertising `alpn="h3"`,
-  so
-  every name under the apex exists by synthesis and `NXDOMAIN` is unreachable
+  so every name under the apex exists by synthesis and `NXDOMAIN` is unreachable
   for any of them.
-   A deleted name answers `NOERROR` with `ANSWER: 0` and the
-  SOA in the authority section,
-   which is indistinguishable from a label that
-  never existed.
+   A deleted name answers `NOERROR` with `ANSWER: 0` and the SOA in the authority section,
+   which is indistinguishable from a label that never existed.
    Verify retirement with a control pair instead:
-   the retired
-  name and a known-never-existed name must both answer zero records,
-   while a
-  name that must still resolve answers at least one.
+   the retired name and a known-never-existed name must both answer zero records,
+   while a name that must still resolve answers at least one.
    Measured on 2026-10-09,
   all three behaved as described and a serving name answered four `A` records.
 
@@ -331,19 +302,15 @@ The six-constraint check still ends at do not file.
     The documentation gap is a defect:
     the records page omits eight of the ten types a live zone uses,
     and no public page describes the API at all,
-    which is how an incorrect capability claim entered this repository's own
-    troubleshooting documentation.
+    which is how an incorrect capability claim entered this repository's own troubleshooting documentation.
     The trailing-slash behaviour is unexplained rather than known-bad;
     a service may legitimately route `/api/1` and `/api/1/` differently,
-    though answering a routing mismatch with an argument-validation error is
-    misleading.
+    though answering a routing mismatch with an argument-validation error is misleading.
 2.  **Can upstream fix it?**
     Yes,
     but not through any channel this repository can drive.
-    Njalla is a closed service with no public source repository and no public
-    issue tracker.
-    The documented contact paths are an authenticated in-account support
-    system and a documentation feedback request,
+    Njalla is a closed service with no public source repository and no public issue tracker.
+    The documented contact paths are an authenticated in-account support system and a documentation feedback request,
     both of which are private correspondence rather than a trackable report.
 3.  **Are they supporting this use case?**
     Yes for the API:
@@ -355,8 +322,7 @@ The six-constraint check still ends at do not file.
     dynamic DNS,
     and mail,
     with no API page linked from `https://njal.la/docs/`,
-    and the natural URL `https://njal.la/docs/api/` returns HTTP 404 with a
-    page-not-found title,
+    and the natural URL `https://njal.la/docs/api/` returns HTTP 404 with a page-not-found title,
     measured on 2026-10-09.
 4.  **Would the repo welcome our contribution?**
     Not applicable.
@@ -375,8 +341,7 @@ The six-constraint check still ends at do not file.
     Not applicable.
     Constraint 1 is only partly met and constraints 2 and 4 fail,
     so the auto-prototype trigger does not fire.
-    There is also nothing consumer-side to patch beyond what workaround 1
-    already does:
+    There is also nothing consumer-side to patch beyond what workaround 1 already does:
     this repository holds no Njalla client,
     and the task scripts that called the API live outside it.
 
@@ -386,8 +351,7 @@ The durable output is this document plus the corrected capability claim in
 [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md).
 If the maintainer ever wants the documentation gap raised,
 the only channel is Njalla's authenticated support system,
-and the content worth sending is the records-page omission list in
-"Root cause".
+and the content worth sending is the records-page omission list in "Root cause".
 
 ## References
 
@@ -401,20 +365,16 @@ and the content worth sending is the records-page omission list in
   and `https://njal.la/docs/api/`,
   which returns HTTP 404:
   <https://njal.la/docs/>
-- Third-party client showing the slashed endpoint constant and the
-  `Authorization: Njalla <token>` header:
+- Third-party client showing the slashed endpoint constant and the `Authorization: Njalla <token>` header:
   <https://github.com/dweee/libdns-njalla/blob/master/client.go>
-- Earlier third-party client whose default endpoint string lacks the trailing
-  slash:
+- Earlier third-party client whose default endpoint string lacks the trailing slash:
   <https://github.com/romualdr/node-njalla-dns>
 - RFC 8659 section 3,
   the climb that makes an intermediate label sufficient:
   <https://www.rfc-editor.org/rfc/rfc8659.txt>
 - Related:
-  [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md)
-  issues 2,
+  [`aws-cloudfront-mirror.md`](aws-cloudfront-mirror.md) issues 2,
   5,
   and 6,
-  and
-  [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
+  and [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md),
   the task this surfaced during.

@@ -37,8 +37,7 @@ pub static MISE_STATE_DIR: Lazy<PathBuf> =
 
 ### Verified correction and limits
 
-Pushed harness `997db20b3bd5f1cdf3413c645d964c34dac63518`
-passes the original runner's `HOME`,
+Pushed harness `997db20b3bd5f1cdf3413c645d964c34dac63518` passes the original runner's `HOME`,
 `USER` and `LOGNAME` explicitly to the dropped-user namespace.
 Actual allocation `x1psl3qf94` then passes `mise install` for the installed,
 locked tool subset with networking disabled.
@@ -81,8 +80,7 @@ it does not make the tag immutable or exclude every resolution race.
 
 ### Native block-image metadata correction
 
-The working `tools-r1` manifest resolves to
-`sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
+The working `tools-r1` manifest resolves to `sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
 Its configuration descriptor is 6,502,729 bytes and has media type
 `application/vnd.depot.thin.snapshot.config.v2+json`.
 The verified configuration keys are `chunk_size_bytes`,
@@ -106,8 +104,7 @@ Neither the helper's `max-age: 6h` input nor a successful push proves registry d
 ### Research verification and upstream filing decision
 
 The [reuse campaign](../planning/depot-reuse-strategy-research.md)
-and [digest-bound receipts](../audit/depot-reuse-strategy-2026-10-18.evidence.json)
-retain the exact workflows,
+and [digest-bound receipts](../audit/depot-reuse-strategy-2026-10-18.evidence.json) retain the exact workflows,
 provider identities,
 uploaded artifact digests and successful/failed controls.
 Only disposable research workflows changed.
@@ -258,8 +255,7 @@ describes the required PID 1 and mount boundaries.
 
 The existing Podman `5.8.4` executable successfully boots systemd against a disposable overlay
 of the installed filesystem.
-[Run `t7n42wkr5n`](https://depot.dev/orgs/l4zncjjbj5/workflows/t7n42wkr5n)
-then starts a real user manager,
+[Run `t7n42wkr5n`](https://depot.dev/orgs/l4zncjjbj5/workflows/t7n42wkr5n) then starts a real user manager,
 executes a transient user service,
 starts private PipeWire services,
 queries them with `pactl info`,

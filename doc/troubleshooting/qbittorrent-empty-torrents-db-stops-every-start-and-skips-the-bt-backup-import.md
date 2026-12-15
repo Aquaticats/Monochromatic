@@ -4,8 +4,7 @@ Diagnosis recorded on `2026-12-06T05:40:00-05:00`,
 revised at `2026-12-06T06:07:00-05:00` after the first prototype missed a case.
 The host's own empty file was removed by hand;
 the reproduction repository is public;
-the report was filed upstream as [issue #25496][i25496] with [pull request #25497][pr25497]
-("Filed").
+the report was filed upstream as [issue #25496][i25496] with [pull request #25497][pr25497] ("Filed").
 This record is unapproved.
 
 ## Symptom
@@ -171,8 +170,7 @@ Versions:
 `qbittorrent-nox` 5.3.1 from Arch's package 5.3.1-1,
 and `master` at `8791497b4d60b705838c8c3dfc696a6ce0768dcf` (`v5.4.0alpha1`),
 built with Qt 6.12.1,
-libtorrent-rasterbar 2.1.3 and SQLite 3.54.1
-in the `cachyos/cachyos-v4` container image,
+libtorrent-rasterbar 2.1.3 and SQLite 3.54.1 in the `cachyos/cachyos-v4` container image,
 `-DGUI=OFF`.
 
 ### Harness
@@ -184,8 +182,7 @@ under `podman run --network=none`:
 `empty-db`,
 `wal-only-db`,
 `legacy-empty-db` ("Fastresume files" selected),
-`import-missing-db` (control)
-and `import-empty-db`.
+`import-missing-db` (control) and `import-empty-db`.
 The import cases first run with "Fastresume files" and a generated one-file torrent
 (infohash `412665f900f7137065fbbe9a0cf06f7154c1428d`),
 so `BT_backup` holds it.
@@ -355,16 +352,13 @@ with a migration path from `BT_backup` that this bug defeats.
 
 ### Would the repo welcome our contribution?
 
-`CONTRIBUTING.md` says
-"The issue tracker is for provable issues only"
+`CONTRIBUTING.md` says "The issue tracker is for provable issues only"
 and asks for "detailed steps so that anybody can reproduce the issue".
-[Contribution rules][contrib]
-The bug form requires the qBittorrent,
+[Contribution rules][contrib] The bug form requires the qBittorrent,
 operating system,
 Qt and libtorrent versions on Linux,
 and supports only the current release series.
-[Bug form][form]
-Neither file nor `.github` has a rule on AI-assisted reports;
+[Bug form][form] Neither file nor `.github` has a rule on AI-assisted reports;
 no ban was found.
 
 ### Will they likely fix it?

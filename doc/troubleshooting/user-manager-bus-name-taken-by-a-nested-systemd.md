@@ -58,8 +58,7 @@ While it owned the name:
   Every action and refusal goes to the log,
   the journal and the desktop.
 - `busctl` cannot be used for the private socket at all:
-  it is a bus client and answers
-  `Call failed: Invalid request descriptor` against it (reproduced on this host),
+  it is a bus client and answers `Call failed: Invalid request descriptor` against it (reproduced on this host),
   which is why the wire format is written in the package (`src/dbus_wire.rs`).
 - A client that connects to a user's session bus must run as that user:
   `busctl --address=unix:path=/run/user/1000/bus …` as root fails with

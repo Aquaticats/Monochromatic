@@ -26,8 +26,7 @@ Either feature by itself could render the WebGL probe.
 The investigation isolated the configuration that triggers the crash.
 The precise native assertion or driver call remains unidentified in the stripped binary.
 
-Chromium maps the experimental setting to the DrDc feature in
-[`chrome/browser/about_flags.cc:9136`][drdc-flag].
+Chromium maps the experimental setting to the DrDc feature in [`chrome/browser/about_flags.cc:9136`][drdc-flag].
 
 ```cpp
 {"enable-drdc", flag_descriptions::kEnableDrDcName,
@@ -119,8 +118,7 @@ for (const api of ['webgl', 'webgl2']) {
 ### Passing configurations
 
 - The user's flags with only `enable-drdc@1` removed.
-  Both contexts read back `[255, 0, 0, 255]`
-  on ANGLE Vulkan via the RX 7600.
+  Both contexts read back `[255, 0, 0, 255]` on ANGLE Vulkan via the RX 7600.
   DevTools reported `vulkan: enabled_on`.
   The probe recorded zero GPU exits.
 - The clean command-line comparison without `EnableDrDc` gave the same results.

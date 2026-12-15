@@ -7,27 +7,23 @@ Recorded 2026-11-07T13:28:00-05:00.
 `click-through/unreadable-row-stays-selected` passed 2 of 3 runs and failed with
 `timed out waiting for a highlighted result for Qqq`.
 `openResultFor` in `package/music-player/desktop-e2e/src/wide-select.ts` typed the query,
-paused a fixed 1500 ms and
-pressed Down and Up once,
+paused a fixed 1500 ms and pressed Down and Up once,
 then waited for a state line with a highlighted result.
 The app wrote no state line when an answer landed,
 so nothing could say that the answer was on screen.
 Measured on 2026-11-07 against the current release binary:
-with the pause set to zero the check fails on every run with that
-message,
+with the pause set to zero the check fails on every run with that message,
 and the last states show `search_query` empty,
 `zone` `button` and `focus` `search-back`,
 that is,
-the keys
-reached the query field before any result existed and the keyboard left it for the back button.
+the keys reached the query field before any result existed and the keyboard left it for the back button.
 The pause is a guess at the app's latency,
 so any load that makes the answer slower than the guess gives the same failure.
 Fix:
 `show_view` in `package/music-player/desktop-app/src/ui_search_apply.rs` ends with a `ui_state` line (reason
 `search-answer`),
 and the check waits for that line with the query and a highlighted result,
-bounded by the time a new
-file may take to be found,
+bounded by the time a new file may take to be found,
 and presses nothing before it.
 
 ## The headless start stall is a cold page cache
@@ -357,12 +353,10 @@ they are not shown to share a cause.
   which `### Next measurement` describes.
 - Why a pointer press is lost on a slow run.
   Neither the compositor (`package/nested-wayland-session/cli/src/input.rs` sends motion,
-  press and release in one batch)
-  nor the app log records the press.
+  press and release in one batch) nor the app log records the press.
   Both now record it,
   and the press was never lost:
-  see the heading
-  `The long-folder click was delivered at once and reported late, not lost`.
+  see the heading `The long-folder click was delivered at once and reported late, not lost`.
 - Whether the baseline binary behaves the same;
   a failure that no capped run reproduces on demand gives no comparison.
 
@@ -487,8 +481,7 @@ not that the same periods covered the wait.
 
 The whole-run times from sending the click to the check's predicate being met,
 twelve runs,
-were
-81,
+were 81,
 101,
 101,
 102,
@@ -507,8 +500,7 @@ which is why the failure looked intermittent and rare.
 ### Why the app wrote no line
 
 A window test shows it without the compositor
-(`a_click_on_a_folder_name_writes_a_state_line_naming_the_folder_it_opened`
-in `src/ui_picker_window_tests.rs`,
+(`a_click_on_a_folder_name_writes_a_state_line_naming_the_folder_it_opened` in `src/ui_picker_window_tests.rs`,
 run before the fix):
 the click's own projection of the opened folder is logged 0.6 ms after the press,
 and the first `ui_state` line naming that folder arrives 219 ms later,
@@ -520,8 +512,7 @@ so the run's wait ended on an unrelated event.
 
 ### The fix
 
-`on_select_folder` in `src/ui_wire.rs` now ends with
-`ui_state_log::emit(&window, "folder-select")`,
+`on_select_folder` in `src/ui_wire.rs` now ends with `ui_state_log::emit(&window, "folder-select")`,
 the same shape the Search answer took with `search-answer`
 (see the heading `Search result checks timed out waiting for a highlighted result`).
 The line is written while the click is handled,
@@ -548,8 +539,7 @@ the last five on a release build of the final tree:
   passed inside the 6 s wait.
 - One run stopped before the click,
   at the seek setup with `timed out waiting for pause for the seek checks`,
-  the load-induced failure the heading
-  `Three wide-session checks failed together at host load 40 to 55` records.
+  the load-induced failure the heading `Three wide-session checks failed together at host load 40 to 55` records.
 - Four runs failed some of the playback checks the same heading names
   (`play/enter-plays-row`,
   `play/space-button`,
@@ -580,7 +570,6 @@ which the failure file says).
   what is measured is the unit's `nr_throttled`,
   `throttled_usec` and `usage_usec`
   that one failing check of the same session kept.
-- The frequency of the lost-looking click on the 2026-11-07 host
-  was 5 of 12 runs at load 24 to 30 on 28 threads;
+- The frequency of the lost-looking click on the 2026-11-07 host was 5 of 12 runs at load 24 to 30 on 28 threads;
   on this host it was 1 of 12 at load about 96 on 6 threads.
   The two hosts were not compared directly.

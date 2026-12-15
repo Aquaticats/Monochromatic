@@ -15,8 +15,7 @@ because the stall happens in the client's fsmonitor query when no daemon is list
 
 Observed on this host on 2026-11-03 (Git 2.56.0,
 Linux,
-built-in fsmonitor daemon enabled by `core.fsmonitor = true`
-in `~/.gitconfig` until 2026-11-03,
+built-in fsmonitor daemon enabled by `core.fsmonitor = true` in `~/.gitconfig` until 2026-11-03,
 when it was set to `false`):
 
 - A commit in the main checkout `/var/home/user/Monochromatic` took 7.7 s.
@@ -43,8 +42,7 @@ when it was set to `false`):
 These host measurements came from scratch tools that are not kept in the repository
 (`observe-main-commit.ts`,
 `fsmonitor-watch-census.ts`,
-`fsmonitor-served.ts` and `status-without-fsmonitor.ts`
-under `/var/home/user/temp/agent/tools/`),
+`fsmonitor-served.ts` and `status-without-fsmonitor.ts` under `/var/home/user/temp/agent/tools/`),
 so this document cannot re-run them;
 the harness in "Verification" reproduces the mechanism on a disposable tree.
 
@@ -716,8 +714,7 @@ recorded 2026-11-03T10:19:01-05:00 on the host (other sessions keep the load up 
 
 - A status with the monitor off,
   or with a listening daemon,
-  takes a few milliseconds on a 100,000-directory tree
-  with a hundred tracked files (under 20 ms in every run).
+  takes a few milliseconds on a 100,000-directory tree with a hundred tracked files (under 20 ms in every run).
   The tree has almost nothing to scan,
   so this says nothing about the monitor's benefit;
   it shows that the stall is not in steady state.
@@ -853,8 +850,7 @@ and at the bound plus the rest of the registration when it is not (5,974.6 ms).
 So a cold step waits for the smaller of the registration and the bound,
 and the 60 s pair is the bound rather than a registration of exactly 60 s:
 this checkout held 2,269,377 directories,
-about 43 s at the 19 microseconds per directory measured in
-"Fails:
+about 43 s at the 19 microseconds per directory measured in "Fails:
 one cold client blocks for the registration",
 and 261 daemons of the user shared the CPU,
 so the registration outlasted 60 s and both steps gave up at the bound.
@@ -864,8 +860,7 @@ nothing without passing an fsmonitor setting,
 which the owner's decision forbids.
 The setting is the person's;
 the wrapper passes no `core.fsmonitor` to a child and starts no daemon,
-by the owner's decision of
-2026-11-03 (`package/git-policy/cli/README.md`,
+by the owner's decision of 2026-11-03 (`package/git-policy/cli/README.md`,
 "Git's own fsmonitor"),
 and `git monochromatic-git-policy-cli doctor` reports a configuration that turns it on.
 What the wrapper does control is how many Git children it starts that read the index,
@@ -878,8 +873,7 @@ that update is written in process now (`src/native/index/index_reset_file.rs`)
 and keeps the monitor's bitmap itself (`src/native/index/index_full_write.rs:104-112`),
 falling back to Git's own `reset --no-refresh`
 (`src/native/landing/service_land_follow.rs:213`) when it cannot reproduce the index form.
-The commit path's index readers are
-`git read-tree` in the commit index build (`src/native/commit/commit_index.rs`)
+The commit path's index readers are `git read-tree` in the commit index build (`src/native/commit/commit_index.rs`)
 and `git commit` in the shadow repository (`src/native/commit/commit_preparation.rs`).
 Every one of them would still wait on a cold daemon with the monitor configured on a large checkout.
 
@@ -1238,8 +1232,7 @@ patches and review go through the mailing list `git@vger.kernel.org` ([contribut
   `fsmonitor.startTimeout` and `fsmonitor Linux daemon`:
   hits were only the Linux backend series (pull requests 1352,
   1667 and 2147,
-  the last closed after the series went through the list)
-  and unrelated pull requests.
+  the last closed after the series went through the list) and unrelated pull requests.
   Positive control:
   the `fsmonitor inotify` query did return the Linux series.
 - `gh search issues` with the same queries:
@@ -1251,8 +1244,7 @@ patches and review go through the mailing list `git@vger.kernel.org` ([contribut
   `fsmonitor inotify watches`,
   `fsmonitor daemon start blocks client`,
   `fsmonitor nested worktree watch`,
-  `fsmonitor linked worktree daemon` and
-  `fsmonitor daemon startup slow`:
+  `fsmonitor linked worktree daemon` and `fsmonitor daemon startup slow`:
   the hits were the Linux listener series (versions 1 to 15 by Paul Tarjan,
   and earlier attempts by Eric DeCosta and Marziyeh Esipreh),
   the 2021 and 2022 Windows and macOS series by Jeff Hostetler (which introduced the `start` command and its timeout),
@@ -1268,8 +1260,7 @@ patches and review go through the mailing list `git@vger.kernel.org` ([contribut
   so it does not cover recent mail).
   Not completed:
   a search for reactions to AI-assisted patches on the list (the mirror refused the connection),
-  and two
-  queries,
+  and two queries,
   `fsmonitor daemon startup wait slow large repository linux` and `fsmonitor inotify max_user_watches`,
   whose responses came back empty under the mirror's rate limit and were not repeated.
 

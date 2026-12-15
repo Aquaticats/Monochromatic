@@ -33,8 +33,7 @@ and it is why the reproduction below looked unavailable for so long:
 every narrowing attempt probed the wrong package.
 
 The panic is not caused by anything in this repository's rule changes.
-It appears in all five workspace sweeps taken while investigating an unrelated soundness
-question,
+It appears in all five workspace sweeps taken while investigating an unrelated soundness question,
 the earliest of which predates every change in that series.
 
 ### Warm-cache variant
@@ -97,13 +96,11 @@ github.com/microsoft/typescript-go/internal/api.checkerSetup.newTypeResponse(...
 
 Line numbers in the stack come from the installed build,
 TypeScript 7.0.2.
-The excerpts below come from a shallow clone of `microsoft/typescript-go` at commit
-`f209df30`,
+The excerpts below come from a shallow clone of `microsoft/typescript-go` at commit `f209df30`,
 so the same code sits at different line numbers.
 
 The serializer decides a type is a tuple from that type's own object flags,
-then asserts
-tuple data immediately,
+then asserts tuple data immediately,
 at `internal/api/proto.go:735-747`:
 
 ```go
@@ -127,8 +124,7 @@ func (t *Type) AsTupleType() *TupleType { return t.data.(*TupleType) }
 
 The checker's own predicate for "is this a tuple" never does that.
 It reads `Reference` from the type and `Tuple` from the type's target,
-at
-`internal/checker/checker.go:23473-23475`:
+at `internal/checker/checker.go:23473-23475`:
 
 ```go
 func isTupleType(t *Type) bool {
@@ -156,10 +152,8 @@ t := c.newObjectType(ObjectFlagsTuple|ObjectFlagsReference, nil)
 ```
 
 An instantiated tuple is a `*TypeReference` carrying `ObjectFlagsReference` alone,
-and
-`internal/checker/checker.go:25091-25101` builds it without adding the tuple flag,
-since `ObjectFlagsPropagatingFlags` at `internal/checker/types.go:618` covers only
-`ContainsWideningType`,
+and `internal/checker/checker.go:25091-25101` builds it without adding the tuple flag,
+since `ObjectFlagsPropagatingFlags` at `internal/checker/types.go:618` covers only `ContainsWideningType`,
 `ContainsObjectOrArrayLiteral` and `NonInferrableType`:
 
 ```go
@@ -171,34 +165,28 @@ The panic is proof that some type reaching `newTypeResponse` carries `ObjectFlag
 while holding `*TypeReference` data,
 which the documented invariant says cannot happen.
 Whether that type is produced by a path this trace did not find,
-or the invariant is
-simply not enforced,
+or the invariant is simply not enforced,
 is not established here.
 What is established is that the serializer is the only reader that trusts the type's own
 tuple flag to imply tuple data,
 and that the checker's own predicate does not,
-so the
-serializer is where a mismatch becomes a crash rather than a wrong answer.
+so the serializer is where a mismatch becomes a crash rather than a wrong answer.
 
 An earlier reading of mine was wrong and is recorded so it is not re-derived:
 I first suspected this repository's own accessor-body scan in
 `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/effect-packaged-callable-origins.ts`,
 because that scan asked the checker about every name it walked,
-including names in type
-positions.
+including names in type positions.
 Counting `semantic rule failed` across the sweeps disproved it:
-the panic is present in
-the baseline sweep taken before that scan existed.
-Keeping the scan out of type positions is still correct on its own terms and landed
-separately,
+the panic is present in the baseline sweep taken before that scan existed.
+Keeping the scan out of type positions is still correct on its own terms and landed separately,
 but it is not a fix for this.
 
 ## Verification
 
 Version under test:
 TypeScript 7.0.2,
-resolved at
-`node_modules/.pnpm/typescript@7.0.2/node_modules/typescript`.
+resolved at `node_modules/.pnpm/typescript@7.0.2/node_modules/typescript`.
 Source excerpts:
 `microsoft/typescript-go` at commit `f209df30`.
 
@@ -226,13 +214,11 @@ node package/monorepo-task/core-exec/dist/final/node/oxlint-wrapper.mjs --type-a
 mise run //package/test-harness/core:lint:oxlint
 ```
 
-The file the run is working through when it panics therefore does not trigger it on its
-own,
+The file the run is working through when it panics therefore does not trigger it on its own,
 nor does its package,
 nor its whole package family.
 The trigger depends on the wider program the repository-scoped run assembles,
-which is
-consistent with an instantiated tuple type that only exists once the larger set of source
+which is consistent with an instantiated tuple type that only exists once the larger set of source
 files is in one program.
 
 Counting the failure across sweeps,
@@ -364,22 +350,18 @@ The cold and warm states are therefore different soundness states,
 not only different log volume.
 
 The trigger is narrower than "a tuple".
-`findGerundInText` in
-`package/claude-code-plugin/statusline/src/activity.ts` writes
+`findGerundInText` in `package/claude-code-plugin/statusline/src/activity.ts` writes
 `lowercaseValue.match(GERUND_PATTERN,) ?? []`,
 whose type is `RegExpMatchArray | []`,
-and `[]` is an empty
-tuple.
-The serializer reads `Reference | Tuple` off that type's own object flags and immediately asserts
-tuple data,
+and `[]` is an empty tuple.
+The serializer reads `Reference | Tuple` off that type's own object flags and immediately asserts tuple data,
 which an instantiated type does not carry.
 So the shape to look for when this fires elsewhere is a `?? []` or `: []` fallback beside a non-tuple array type,
 not a declared tuple.
 
 This site no longer exists.
 On 2026-10-12 the statusline package replaced both of its regex sites with linear scanners,
-so `findGerundInText` moved to
-`package/claude-code-plugin/statusline/src/gerund.ts`
+so `findGerundInText` moved to `package/claude-code-plugin/statusline/src/gerund.ts`
 and takes its matches from a scanner that returns a plain array,
 with no `?? []` fallback beside a `RegExpMatchArray`.
 `mise run //package/claude-code-plugin/statusline:lint` now reports no omitted callable summaries for that package,
@@ -390,15 +372,11 @@ A narrower catch would recover the 16.
 The panic surfaces when a type crosses the sync bridge,
 so catching it at the type query rather than at the callable would lose one fact instead of one summary,
 and the rule already treats an unresolved type as fail-closed nearly everywhere.
-The cost is that
-`getTypeAtLocation` is called from about a dozen modules,
-so it means a helper plus a mechanical
-replacement at every site,
-and every site then has to be checked for whether `undefined` really is its
-fail-closed direction.
+The cost is that `getTypeAtLocation` is called from about a dozen modules,
+so it means a helper plus a mechanical replacement at every site,
+and every site then has to be checked for whether `undefined` really is its fail-closed direction.
 Not attempted here:
-a wide mechanical change to recover precision is worth doing
-deliberately rather than at the end of a long session.
+a wide mechanical change to recover precision is worth doing deliberately rather than at the end of a long session.
 
 ## Warm-cache verification
 
@@ -507,8 +485,7 @@ export function take(args: Parameters<() => string>,): void {}
 export function take(args: [string, number,],): void {}
 ```
 
-A variant returning the tuple-taking callable rather than accepting the tuple directly
-panics as well,
+A variant returning the tuple-taking callable rather than accepting the tuple directly panics as well,
 so the shape of the wrapper does not matter.
 
 The original file reaches this through `memoizeAsync`,
@@ -593,68 +570,48 @@ not in TypeScript,
 so it needs no upstream report.
 The upstream decision in this section applies only to the tuple serialization panic.
 
-Filing upstream is out of scope by the repository owner's standing instruction for this
-work,
+Filing upstream is out of scope by the repository owner's standing instruction for this work,
 which grants unlimited budget "except actually filing it upstream".
 No `.out-of-scope/` entry covers typescript-go or this bug class;
 the closest,
 `.out-of-scope/typescript-project-references.md`,
-is about not adopting project
-references and does not apply.
-The six constraints are still walked so a future session can act if that instruction
-changes,
+is about not adopting project references and does not apply.
+The six constraints are still walked so a future session can act if that instruction changes,
 and no fileable draft is kept.
 
 1.  **Is it really upstream's fault?
-    **
-    Yes.
+    ** Yes.
      The panic is raised inside `internal/api`,
-     in upstream's own serialization of a
-    type response,
+     in upstream's own serialization of a type response,
      from an unchecked assertion in `internal/checker`.
-     No consumer input
-    can be malformed enough to make an unchecked cast the correct behavior.
+     No consumer input can be malformed enough to make an unchecked cast the correct behavior.
 2.  **Can upstream fix it?
-    **
-    Yes,
+    ** Yes,
      and cheaply.
      The serializer needs to establish tuple data before asserting it,
-    the way `isTupleType` establishes it from the target rather than from the type's own
-    flag.
+    the way `isTupleType` establishes it from the target rather than from the type's own flag.
      That is a guard in one branch of `newTypeResponse`,
-     plus whatever exported
-    helper the `api` package needs,
+     plus whatever exported helper the `api` package needs,
      since `Type.data` is unexported.
 3.  **Are they supporting this use case?
-    **
-    Yes.
-     The whole `internal/api` package exists to serve external consumers such as
-    tsgolint,
+    ** Yes.
+     The whole `internal/api` package exists to serve external consumers such as tsgolint,
      and `newTypeResponse` is on that path.
 4.  **Would the repo welcome our contribution?
-    **
-    Not checked.
+    ** Not checked.
      `CONTRIBUTING.md`,
-     issue templates and AI-assistance policy in
-    `microsoft/typescript-go` were not read,
-     because the filing decision was already
-    settled by the standing instruction.
+     issue templates and AI-assistance policy in `microsoft/typescript-go` were not read,
+     because the filing decision was already settled by the standing instruction.
 5.  **Will they likely fix it?
-    **
-    Not checked.
+    ** Not checked.
      The upstream tracker was not searched for a duplicate,
-     for the same
-    reason.
+     for the same reason.
      Any future session acting on this must run that search first,
-     since a
-    duplicate report is itself an incident.
+     since a duplicate report is itself an incident.
 6.  **Have we prototyped a minimal fix?
-    **
-    No. Not attempted,
-     because constraints 4 and 5 were deliberately left unevaluated and
-    the prototype exists to make a filing credible.
+    ** No. Not attempted,
+     because constraints 4 and 5 were deliberately left unevaluated and the prototype exists to make a filing credible.
 
 A future session that is authorized to file must complete constraints 4,
-5 and 6 before
-drafting anything,
+5 and 6 before drafting anything,
 starting from the duplicate search.

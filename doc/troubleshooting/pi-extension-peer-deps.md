@@ -68,8 +68,7 @@ commit `c41348b0ba833630a3480aa864f58a730da978af`.
 ```
 
 The same package marks those peers optional,
-but the exact version range still applies when Pi packages are already
-present.
+but the exact version range still applies when Pi packages are already present.
 
 `/tmp/pi-linkup-source-20260520/package.json:71-80`:
 
@@ -151,15 +150,12 @@ Version context:
 ### Verification scope
 
 The harnesses below verify package-manager resolver behaviour only.
-They use lockfile-only installs with ignored scripts
-to avoid running third-party package scripts.
-They do not prove full runtime compatibility of every extension under
-Pi 0.75.3.
+They use lockfile-only installs with ignored scripts to avoid running third-party package scripts.
+They do not prove full runtime compatibility of every extension under Pi 0.75.3.
 
 The npm `ERESOLVE` report came from npm,
 not from the Monochromatic pnpm workspace.
-Pi package docs say npm sources
-install under `~/.pi/agent/npm/` or `.pi/npm/`,
+Pi package docs say npm sources install under `~/.pi/agent/npm/` or `.pi/npm/`,
 and `settings.md` says `npmCommand` defaults to npm unless configured.
 Pi 0.75.3 source confirms the default command is `npm`:
 `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.75.3_ws@8.20.0_zod@4.3.6/node_modules/@earendil-works/pi-coding-agent/dist/core/package-manager.js:1351-1357`.
@@ -173,8 +169,7 @@ getNpmCommand() {
 ```
 
 The same source builds package install arguments from the configured package-manager name,
-using npm by default and
-pnpm only when `npmCommand` resolves to `pnpm`:
+using npm by default and pnpm only when `npmCommand` resolves to `pnpm`:
 `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.75.3_ws@8.20.0_zod@4.3.6/node_modules/@earendil-works/pi-coding-agent/dist/core/package-manager.js:1385-1393`.
 
 ```js
@@ -191,8 +186,7 @@ getNpmInstallArgs(specs, installRoot) {
 ```
 
 Apply npm `overrides` only to the Pi-managed npm package root that produced the npm error.
-For the Monochromatic pnpm
-workspace,
+For the Monochromatic pnpm workspace,
 use `pnpm-workspace.yaml` guidance below instead.
 
 ### Failing catalogue
@@ -394,8 +388,7 @@ Issues with peer dependencies found
 ```
 
 With `strictPeerDependencies: true`,
-`pnpm install --lockfile-only --ignore-scripts` also fails with
-`ERR_PNPM_PEER_DEP_ISSUES`.
+`pnpm install --lockfile-only --ignore-scripts` also fails with `ERR_PNPM_PEER_DEP_ISSUES`.
 
 #### pnpm workspace rules unblock strict peer checks
 
@@ -488,19 +481,16 @@ not the Monochromatic pnpm workspace root.
 ```
 
 Then rerun `npm install`.
-This keeps strict peer resolution enabled and makes npm resolve all Pi host peers to the
-same 0.75.3 family.
+This keeps strict peer resolution enabled and makes npm resolve all Pi host peers to the same 0.75.3 family.
 Tradeoff:
 the root project now overrides peer compatibility metadata across the tree,
-so remove
-these overrides after upstream publishes corrected peer ranges.
+so remove these overrides after upstream publishes corrected peer ranges.
 
 ### Use `--legacy-peer-deps` only as a temporary install unblocker
 
 `npm install --legacy-peer-deps` resolves the graph in the reproduction harness.
 Tradeoff:
-it disables npm's peer
-resolution checks for the install,
+it disables npm's peer resolution checks for the install,
 so it can hide unrelated peer incompatibilities.
 
 ### Patch upstream package metadata
@@ -509,8 +499,7 @@ For `@aliou/pi-linkup`,
 change peer ranges from exact `0.74.0` to a range that includes the Pi 0.75.3 host packages.
 For `@aliou/pi-synthetic`,
 make the same change for `pi-coding-agent` and `pi-tui`.
-The prototype below used
-`0.74.0 || ^0.75.3`,
+The prototype below used `0.74.0 || ^0.75.3`,
 which preserves the published 0.74.0 support claim and adds the observed Pi 0.75.3 host family.
 Tradeoff:
 this still proves npm resolver compatibility only.
@@ -522,11 +511,9 @@ and exercises the changed extensions.
 - Downgrading only `@earendil-works/pi-coding-agent` to `0.74.0` makes `@aliou/pi-processes@0.9.1` fail because
   `pi-processes` requires `^0.75.3`.
 - Fixing only `@aliou/pi-linkup` is incomplete when `@aliou/pi-synthetic@0.17.2` is also installed.
-   npm then fails on
-  `@aliou/pi-synthetic@0.17.2` for the same exact Pi 0.74.0 peer pin.
+   npm then fails on `@aliou/pi-synthetic@0.17.2` for the same exact Pi 0.74.0 peer pin.
 - Depending on `@aliou/pi-utils-ui@0.4.1` is not enough to relax the tree.
-   Its own peer range already accepts Pi
-  0.75.3,
+   Its own peer range already accepts Pi 0.75.3,
    but npm still enforces the stricter peer ranges declared by direct consumers.
 
 ## Draft upstream issue
@@ -549,8 +536,7 @@ and exercises the changed extensions.
     ** Yes.
      Recent merged release PRs show active maintenance:
     `aliou/pi-linkup#30` released `0.11.0` on 2026-05-08,
-     and `aliou/pi-synthetic#56` released `0.17.2` on
-    2026-05-20.
+     and `aliou/pi-synthetic#56` released `0.17.2` on 2026-05-20.
      The sibling `@aliou/pi-processes@0.9.1` has already moved to `^0.75.3` peers.
 5.  **Have we prototyped a minimal fix compatible with their architecture?
     ** Yes.

@@ -21,8 +21,7 @@ a deliberately corrupted extracted fixture was rejected.
 
 This establishes an output-membership gap.
 It does not establish that a runtime consumer needs that resource or fails without it.
-The evidence and verification implementation are retained in
-`depot-complete-coverage-node-host-receipts.json.gz`.
+The evidence and verification implementation are retained in `depot-complete-coverage-node-host-receipts.json.gz`.
 `depot-complete-coverage-node-host-receipts.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -133,8 +132,7 @@ await symlink(basename(output),link,'dir');
 The paths this record names under `package/pi-plugin/auto-mode/native/` were removed on 2026-10-19
 in `ff55ced353` (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build);
-no file in the
-working tree carries them now.
+no file in the working tree carries them now.
 
 The pinned uploader's `followSymbolicLinks: true`,
 quoted in the root-cause section,

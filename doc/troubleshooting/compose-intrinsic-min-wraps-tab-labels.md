@@ -31,10 +31,8 @@ Android's intrinsic-measurement documentation distinguishes the questions explic
 - `IntrinsicSize.Max`:
    maximum width needed to display content.
 
-The Foundation Layout 1.11.2 source jar has SHA-256
-`12a468b3f9be15ec7941ef63cdade939aa0e84d2e766e948a2f61c1f2dc56135`.
-Its
-`commonMain/androidx/compose/foundation/layout/Intrinsic.kt:174-185`
+The Foundation Layout 1.11.2 source jar has SHA-256 `12a468b3f9be15ec7941ef63cdade939aa0e84d2e766e948a2f61c1f2dc56135`.
+Its `commonMain/androidx/compose/foundation/layout/Intrinsic.kt:174-185`
 routes those variants to different text queries:
 
 ```kotlin
@@ -68,8 +66,7 @@ Versions and target:
 - Foundation Layout Android `1.11.2`.
 - Pixel 6 device `1C171FDF600KWW`.
 
-The user screenshot
-`/var/home/user/Downloads/Screenshot_20260813-164633.png`
+The user screenshot `/var/home/user/Downloads/Screenshot_20260813-164633.png`
 reproduces the failure with multiple wrapped artist names.
 
 The implementation changed the tab container to:
@@ -144,9 +141,7 @@ That preserves one-tab-per-label geometry and prevents horizontal overflow.
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers AndroidX Compose or intrinsic sizing.
-A GitHub search of open and closed AndroidX issues for
-`IntrinsicSize Min Text wrap`
-found no matching report.
+A GitHub search of open and closed AndroidX issues for `IntrinsicSize Min Text wrap` found no matching report.
 
 The filing constraints resolve as follows:
 
@@ -154,8 +149,7 @@ The filing constraints resolve as follows:
      no.
     Compose implements the documented distinction between minimum and maximum intrinsic size.
 2.  **Upstream can fix it:**
-     not applicable because changing `Min` to mean maximum one-line width
-    would break its contract.
+     not applicable because changing `Min` to mean maximum one-line width would break its contract.
 3.  **Supported use case:**
      yes.
     The official intrinsic-measurement guide documents both variants.

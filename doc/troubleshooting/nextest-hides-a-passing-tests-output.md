@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A control that cannot do its work in this environment prints one line naming itself and the
-reason,
+A control that cannot do its work in this environment prints one line naming itself and the reason,
 then returns,
 so the run is green and the summary counts it as covered:
 
@@ -59,8 +58,7 @@ For a finished test the reporter resolves the passing case to `success_output`
             self.success_output(success_output)
 ```
 
-and then refuses to load the recorded output at all when that value is neither immediate nor
-final
+and then refuses to load the recorded output at all when that value is neither immediate nor final
 ([`nextest-runner/src/reporter/displayer/imp.rs:406-418`][load]):
 
 ```rust
@@ -178,14 +176,12 @@ because there it is the control that has nothing to check.
 prints it when `filesystem_kind` answers btrfs,
 so the one green btrfs host run of the suite holds exactly one such line and means the opposite of a skip.
 A gate that refuses on every `BTRFS CONTROL NOT RUN` line therefore refuses every release on a btrfs host;
-the release gate of the wrapper refuses only the lines whose own reason is not
-`needs a filesystem that is not btrfs`
+the release gate of the wrapper refuses only the lines whose own reason is not `needs a filesystem that is not btrfs`
 (`package/git-policy/cli/bin/native-release-host-controls.ts`).
 
 A run's exit status alone is also no evidence that a control ran.
 The release gate therefore requires the passing status line of three controls by name,
-and nextest prints those lines only at a status level a person's own
-`~/.config/nextest/config.toml` can silence:
+and nextest prints those lines only at a status level a person's own `~/.config/nextest/config.toml` can silence:
 with `NEXTEST_STATUS_LEVEL=none` the same one-test run printed only its summary:
 
 ```text

@@ -1,16 +1,13 @@
 # A slow write of a side reference failed a commit the service had made
 
-On 2026-11-11 the release gate of `0.6.1-alpha.11`
-read one commit as a failed commit when it had been made:
+On 2026-11-11 the release gate of `0.6.1-alpha.11` read one commit as a failed commit when it had been made:
 `service_reference_lock::a_held_commit_real_git_built_is_kept_on_the_side_reference_and_survives_a_prune`
-(`package/git-policy/cli/src/native/binary/binary_service_reference_lock_tests.rs`)
-FAILED after 177.143 s
+(`package/git-policy/cli/src/native/binary/binary_service_reference_lock_tests.rs`) FAILED after 177.143 s
 with "The commit service could not finish this commit,
 so it was not made",
 and the same test passes alone in 13 to 18 s on the development host.
 
-The gate log is
-`~/temp/agent/gate/gpc-gate-alpha-11-on-82829a1696-20261111T070128-0500.log`,
+The gate log is `~/temp/agent/gate/gpc-gate-alpha-11-on-82829a1696-20261111T070128-0500.log`,
 which ran the suite in a container beside other agents' builds.
 
 ## What the service said
@@ -40,8 +37,7 @@ and the sections below say why.
 
 ## What it was waiting for
 
-`objects_of_batch` keeps the commit a batch lands on
-`refs/worktree/cli-git-service/<batch>`
+`objects_of_batch` keeps the commit a batch lands on `refs/worktree/cli-git-service/<batch>`
 before the branch write moves a reference to it,
 so a commit real Git built,
 which no reference names yet,
@@ -56,8 +52,7 @@ The write is not in the allow-list of steps the wrapper may end,
 and it is one of the wrapper's own side references,
 so `step_bound` gives it `StepBound::LeaveRunning`:
 it is never ended,
-and the wait for it ends at
-`PLUMBING_STEP_CEILING` (120 s) plus `SHORT_EXTRA_WAIT` (7 s)
+and the wait for it ends at `PLUMBING_STEP_CEILING` (120 s) plus `SHORT_EXTRA_WAIT` (7 s)
 (`package/git-policy/cli/src/native/transaction/transaction_git_step_bounds.rs`,
 `package/git-policy/cli/src/native/service/wait_ceilings.rs`).
 127.104 s in `steps` is exactly that sum.
@@ -77,8 +72,7 @@ because it knows two endings of a step,
 the one at a ceiling and the one a stop makes,
 and every other error is unavailability
 (`package/git-policy/cli/src/native/landing/service_land_git_steps_and_import_stream.rs`).
-The landing then answered the person
-"The commit service could not finish this commit,
+The landing then answered the person "The commit service could not finish this commit,
 so it was not made",
 with exit status 1,
 for a commit that real Git had built and whose objects were in the store.
@@ -94,8 +88,7 @@ which is the owner's rule "Commits should never fail".
 ## What changed
 
 One function writes every one of the wrapper's side references
-(`write_until_the_reference_names` in
-`service_land_git_steps_and_import_stream.rs`):
+(`write_until_the_reference_names` in `service_land_git_steps_and_import_stream.rs`):
 
 - Git's own answer is read as it is;
   a write Git refused is not written a second time.
@@ -106,8 +99,7 @@ One function writes every one of the wrapper's side references
   which is safe because the write names one value for one name,
   and the reference is read again.
 
-The notice of a step the wrapper never ends now says what happens instead of
-"waited for as long as it lives":
+The notice of a step the wrapper never ends now says what happens instead of "waited for as long as it lives":
 the command stops waiting after its bound and leaves the step running,
 so whether the step finished is not known then.
 The bound travels from the step's `StepBound` through the watch
@@ -118,8 +110,7 @@ The bound travels from the step's `StepBound` through the watch
 ## Controls
 
 `package/git-policy/cli/src/native/landing/service_land_side_reference_write_tests.rs`
-drives real Git with a program that lets the first side-reference write outlast
-its wait,
+drives real Git with a program that lets the first side-reference write outlast its wait,
 under the shortened ceilings the unit controls set:
 
 - `a_side_ref_write_whose_wait_ran_out_is_answered_by_the_reference` failed before
@@ -132,8 +123,7 @@ under the shortened ceilings the unit controls set:
   and `git gc --prune=now` keeping it.
 
 `a_notice_of_a_step_left_running_names_the_bound_the_wait_ends_at`
-(`package/git-policy/cli/src/native/push/wait_progress_tests.rs`)
-passes with the wording above,
+(`package/git-policy/cli/src/native/push/wait_progress_tests.rs`) passes with the wording above,
 and fails with the old sentence when that branch of `child_wait_line` is removed,
 which is the line the gate log carries.
 
@@ -151,5 +141,4 @@ which is the line the gate log carries.
   and the person's index and worktree are as they were,
   so the commit is then not made anywhere they can reach.
 - The count of two writes is unmeasured:
-  it is the smallest count that lets a wait which ended be finished by a read and
-  one write after it.
+  it is the smallest count that lets a wait which ended be finished by a read and one write after it.

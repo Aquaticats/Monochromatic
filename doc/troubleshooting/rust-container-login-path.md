@@ -23,8 +23,7 @@ The image used in the successful checks had local image ID
 `a0635962c16d5f26400703edd4317175cf9531f3285d632613f9da227f9c71d1`.
 Its inspected image configuration sets
 `PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`.
-The checked upstream source at `rust-lang/docker-rust` commit
-`c2b9aae5dfe895debfc0127f5eb794f98f8baef9`
+The checked upstream source at `rust-lang/docker-rust` commit `c2b9aae5dfe895debfc0127f5eb794f98f8baef9`
 also places Cargo's binary directory first (`Dockerfile-debian.template:6-9`):
 
 ```dockerfile
@@ -64,8 +63,7 @@ that changes the executable lookup.
    then `login PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
    and `/etc/profile:5-9` path assignments.
 - The initial `mise run check:windows` used `bash -lc` and failed with the quoted diagnostic.
-   Replacing the image digest by the local `1.97-bookworm` tag while retaining `bash -lc`
-   reproduced the same failure.
+   Replacing the image digest by the local `1.97-bookworm` tag while retaining `bash -lc` reproduced the same failure.
 - Changing only the shell to `bash -c` let `rustup target add x86_64-pc-windows-gnu`
    and `cargo check --locked --target x86_64-pc-windows-gnu` both finish with status 0.
    The analogous `aarch64-apple-darwin` cross-check also finished with status 0.
@@ -106,8 +104,7 @@ that environment by another reviewed route;
 ## Upstream filing decision
 
 No matching entry under this repository's `.out-of-scope/` exempts this container-path investigation.
-A search of `rust-lang/docker-rust` issues and pull requests for login-shell Rustup `PATH`
-found no duplicate.
+A search of `rust-lang/docker-rust` issues and pull requests for login-shell Rustup `PATH` found no duplicate.
 No upstream report or patch was sent.
 
 1.  **Upstream fault**:

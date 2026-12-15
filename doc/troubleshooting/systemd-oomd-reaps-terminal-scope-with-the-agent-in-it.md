@@ -18,15 +18,13 @@ and looking for it is the first wrong turn:
 `free` reports plenty available at the time,
 and `dmesg` carries no `Out of memory: Killed process`.
 Long-running agent sessions are the population that hits this,
-because the trigger is accumulated
-memory in one cgroup over days rather than a single large allocation.
+because the trigger is accumulated memory in one cgroup over days rather than a single large allocation.
 
 ## Root cause
 
 `systemd-oomd` kills by memory PRESSURE over a cgroup,
 not by an absolute limit,
-and the cgroup it
-picked contains the whole terminal surface.
+and the cgroup it picked contains the whole terminal surface.
 
 The kill record names the threshold,
 the measurement and the target:
@@ -45,22 +43,18 @@ Three facts in that record do the work.
 
 `Memory Pressure Limit: 0.00%` is the unit's OWN setting,
 and zero means unset,
-so the effective
-threshold came from the daemon's defaults rather than from anything about this scope.
+so the effective threshold came from the daemon's defaults rather than from anything about this scope.
 `Pressure: Avg10: 71.20` is a PSI figure:
-the share of the last ten seconds in which something in
-the cgroup stalled waiting on memory.
+the share of the last ten seconds in which something in the cgroup stalled waiting on memory.
 It is a stall measure,
 not a usage measure,
-which is why
-`free` showing headroom is consistent with the kill.
+which is why `free` showing headroom is consistent with the kill.
 `Current Memory Usage: 10.5G` is the whole scope,
 and this is the part that matters for an agent.
 
 The scope is one terminal surface,
 and everything the session starts is inside it.
-The exit record
-shows what that came to over the session's life:
+The exit record shows what that came to over the session's life:
 
 ```text
 app-ghostty-surface-transient-5181.scope: Consumed 20h 54.147s CPU time over 2d 21h 25min 24.181s
@@ -72,10 +66,8 @@ It is the agent plus every build,
 test run,
 language server and long-lived child it spawned,
 all accounted to one cgroup,
-because a
-shell's children inherit its cgroup and nothing moved them out.
-The agent then competes for reclaim
-against work it started itself,
+because a shell's children inherit its cgroup and nothing moved them out.
+The agent then competes for reclaim against work it started itself,
 and `systemd-oomd` kills the cgroup with the worst pressure,
 which is
 that one.
@@ -92,16 +84,14 @@ NAME       ALGORITHM DISKSIZE  DATA COMPR
 
 Paging out does not free the machine's memory here,
 it only compresses it,
-so a working set that
-exceeds RAM produces reclaim churn rather than relief,
+so a working set that exceeds RAM produces reclaim churn rather than relief,
 and reclaim churn is exactly what PSI counts.
 
 ### An earlier reading of the configuration was wrong
 
 Reading `/etc/systemd/oomd.conf.d/` after the fact reports `DefaultMemoryPressureLimit=80%` and
 `DefaultMemoryPressureDurationSec=20s`,
-which contradicts the 60 percent in the kill record and
-invites the conclusion that the record is misleading.
+which contradicts the 60 percent in the kill record and invites the conclusion that the record is misleading.
 It is not.
 The override postdates the kill:
 
@@ -115,11 +105,9 @@ ActiveEnterTimestamp=Sun 2026-08-16 21:19:04 EDT
 
 The kill was at 21:06:16 and the hardening landed at 21:19:03,
 thirteen minutes later,
-with the
-daemon restarting a second after that.
+with the daemon restarting a second after that.
 What was in force at 21:06 were the built-in defaults,
-and
-every ancestor confirms it declined to set its own:
+and every ancestor confirms it declined to set its own:
 
 ```text
 $ systemctl --user show app-ghostty-surface-transient-2534887.scope --property=ManagedOOMMemoryPressureLimit
@@ -129,8 +117,7 @@ ManagedOOMMemoryPressureLimit=0
 ```
 
 Check timestamps on configuration before letting it overrule a journal record.
-The journal describes
-the moment;
+The journal describes the moment;
 the configuration describes now.
 
 ## Verification
@@ -148,8 +135,7 @@ journalctl --since '3 hours ago' --no-pager --output=short \
 ```
 
 Read current usage and pressure per terminal scope,
-which shows whether one tab is carrying the
-whole session's history:
+which shows whether one tab is carrying the whole session's history:
 
 ```bash
 for d in /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/*.scope; do
@@ -199,18 +185,15 @@ and it is a real one:
 the limit is a HARD `memory.max`,
 so a build that legitimately needs
 more than the figure is killed by the kernel inside its own cgroup rather than throttled.
-That is the
-intended direction (the build dies,
+That is the intended direction (the build dies,
 the session survives),
 but the number has to be set above the
-genuine peak of the heaviest build in the repo or it converts a rare session loss into a frequent
-build failure.
+genuine peak of the heaviest build in the repo or it converts a rare session loss into a frequent build failure.
 `memory.high` is left at `max`,
 so there is no throttling tier before the wall.
 
 This does not make the session immortal.
-It removes the session's OWN children as the source of
-pressure;
+It removes the session's OWN children as the source of pressure;
 a different process on the machine can still drive the terminal scope's pressure up.
 
 ### Put long runs somewhere the terminal cannot take with it
@@ -242,10 +225,8 @@ Tradeoff:
 this is the setting that decides whether the desktop is killed or frozen.
 Raising the limit
 and lengthening the duration buys tolerance for bursty reclaim,
-and pays for it with longer periods
-of a machine that is stalling on memory before anything intervenes.
-It trades a killed session for a
-possibly unresponsive desktop,
+and pays for it with longer periods of a machine that is stalling on memory before anything intervenes.
+It trades a killed session for a possibly unresponsive desktop,
 which is a preference rather than a fix.
 
 ## Seen: a background run killed, its container left running
@@ -417,41 +398,32 @@ from the journals it read at 22:10 to 22:12.
   Node's `spawn` with `detached: true`).
   A new session leaves the process in its parent's cgroup,
   so the daemon's kill of `claude-code-bash` takes it as well.
-  On 2026-10-06 an IDE gate started that way at 17:12 died in the 17:14:48 kill
-  without writing its exit record;
+  On 2026-10-06 an IDE gate started that way at 17:12 died in the 17:14:48 kill without writing its exit record;
   the same gate then ran as its own user unit through `systemd-run --user`.
 - Looking for the kernel OOM killer.
    It never ran.
    `dmesg` is silent,
    `free` shows headroom,
-   and
-  both readings are consistent with a PSI-based kill that neither one measures.
+   and both readings are consistent with a PSI-based kill that neither one measures.
 - Reading `free` or `memory.current` to judge whether a kill was justified.
-   The daemon reads
-  `memory.pressure`,
+   The daemon reads `memory.pressure`,
    so usage figures do not reproduce its decision.
    Read the PSI line.
 - Reading `/etc/systemd/oomd.conf.d/` and concluding the journal record must be wrong.
-   Local
-  overrides may postdate the incident;
+   Local overrides may postdate the incident;
    check `stat` and the daemon's `ActiveEnterTimestamp`.
 - Trusting that a per-tool memory setting protects a session that was already running.
-   The setting
-  here was configured after the session that later died had launched,
-   and that session's children
-  were in its terminal scope when the kill came.
+   The setting here was configured after the session that later died had launched,
+   and that session's children were in its terminal scope when the kill came.
    Whether the setting is picked up at session start
   or at each spawn was NOT established,
    so do not reason from either;
-   check `/proc/self/cgroup` in
-  the session you actually care about.
+   check `/proc/self/cgroup` in the session you actually care about.
 - Concluding that isolation worked because some long-running process survived the kill.
-   It is the
-  most inviting wrong answer available,
+   It is the most inviting wrong answer available,
    and it was reached and discarded during this investigation.
   A `pi` process with four hours of uptime outlived the reap,
-   which looked like proof that spawned
-  children were safely elsewhere.
+   which looked like proof that spawned children were safely elsewhere.
    It was not:
 
 ```text
@@ -464,11 +436,9 @@ Sun Aug 16 16:48:19 2026
 Scope `2894351` is a DIFFERENT terminal surface from the reaped `5181`.
 The process survived
 because it was in another tab,
-and it is in no `claude-code-bash` cgroup at all despite starting
-six hours after that setting was configured.
+and it is in no `claude-code-bash` cgroup at all despite starting six hours after that setting was configured.
 Every surface is its own scope,
-so surviving
-processes prove only that the kill was scoped,
+so surviving processes prove only that the kill was scoped,
 which was already known from its name.
 
 ## Upstream filing decision
@@ -479,18 +449,13 @@ and the audit stops at the first constraint.
 1.  **Is it really upstream's fault?**
      NO,
      and this ends it.
-     `systemd-oomd` did exactly what it is
-    documented to do:
-     kill the cgroup whose memory pressure exceeded the configured threshold for the
-    configured duration.
+     `systemd-oomd` did exactly what it is documented to do:
+     kill the cgroup whose memory pressure exceeded the configured threshold for the configured duration.
      Ghostty placing each surface in its own transient scope is also correct,
-     and
-    is what made the kill legible at all.
+     and is what made the kill legible at all.
      The surprise is entirely in the interaction,
-     namely that an
-    agent's children share its scope,
-     which is ordinary cgroup inheritance rather than a defect in
-    any of the three.
+     namely that an agent's children share its scope,
+     which is ordinary cgroup inheritance rather than a defect in any of the three.
 
 Constraints 2 through 6 are not reached,
 since there is no upstream defect for them to be about.

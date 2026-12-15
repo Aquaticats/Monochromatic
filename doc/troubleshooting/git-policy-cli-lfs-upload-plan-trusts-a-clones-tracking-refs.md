@@ -1,8 +1,7 @@
 # monochromatic-git-policy-cli 0.6.1-alpha.44: a push after `git remote set-url`, or under `remote.<name>.mirror=2`, publishes Git LFS pointers without their objects and exits 0
 
 Read at `main` = `8b67b95709728c87391eb728f3ba33f8f514794e` (2026-11-20).
-The defect was recorded there as an open finding in
-`doc/handover/cli-git-rust-implementation.md`
+The defect was recorded there as an open finding in `doc/handover/cli-git-rust-implementation.md`
 ("a push after `git remote set-url`,
 and under `remote.<name>.mirror=2`,
 publishes pointers without their objects and exits 0").
@@ -160,8 +159,7 @@ PASS [1.264s] lfs_server::a_numeric_mirror_uploads_the_objects_of_every_branch_i
 Summary [1.265s] 2 tests run: 2 passed, 1253 skipped
 ```
 
-The unit controls are
-`lfs_destination_confirms_tracking_refs::tests::both_faces_read_every_answer_alike`
+The unit controls are `lfs_destination_confirms_tracking_refs::tests::both_faces_read_every_answer_alike`
 (every destination answer,
 on both faces),
 `lfs_destination_confirms_tracking_refs::tests::a_stale_tracking_ref_drops_only_itself`,
@@ -173,15 +171,12 @@ on both faces),
 `lfs_upload_plan::tests::a_remote_with_several_urls_is_uploaded_to_each` and
 `lfs_destination_confirms_tracking_refs::tests::a_listing_in_another_shape_is_no_listing`.
 
-The binary control for the stale-ref cost is
-`binary_lfs_server_tests::a_stale_tracking_ref_drops_only_itself`.
+The binary control for the stale-ref cost is `binary_lfs_server_tests::a_stale_tracking_ref_drops_only_itself`.
 It passes at `main` (one `git-lfs` run naming the one object the push adds,
 one batch request,
-one object asked
-about),
+one object asked about),
 failed on the all-or-nothing fix (three objects named where the push added one),
-and passes again with
-per-ref trust.
+and passes again with per-ref trust.
 On a 2000-commit fixture with one stale tracking ref,
 the all-or-nothing fix sent 21 batch requests and named 2052 objects against `main`'s one and one,
 at 3734 ms against 71 ms.

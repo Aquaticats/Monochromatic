@@ -258,8 +258,7 @@ and the same harness built both on it:
 ended `Finished \`dev\` profile [unoptimized + partial debuginfo] target(s) in 8.42s`, exit 0,
 and the registry's 6.4.0 control ended `error[E0603]:
 enum \`ErrorOutputType\` is private`, exit 101.
-So the break is still only the release's:
-a release cut from `master` today would build on the lock's nightly.
+So the break is still only the release's: a release cut from `master` today would build on the lock's nightly.
 Among `master`'s commits since the tag are two more moves of rustc internals the source follows
 ("Move rustc attribute APIs to rustc_attr_ir" and "Move lint declaration macros to rustc_lint"),
 so a nightly past the next release can break it again in the same way.

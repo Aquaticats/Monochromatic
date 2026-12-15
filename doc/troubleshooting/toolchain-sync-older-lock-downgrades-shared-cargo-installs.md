@@ -62,17 +62,13 @@ the wrapper binary had been replaced by an older one.
     ];
     ```
 
-`package/file-enforcer/core/src/toolchain/providers.cargo.ts` was removed on 2026-10-31 in
-`e7b5130459` (feat(*):
+`package/file-enforcer/core/src/toolchain/providers.cargo.ts` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names
-its own generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 `package/file-enforcer/core/src/toolchain/sync.ts` is not in the working tree;
-the newest commit
-touching it is `8423cf1922` (revert(*):
-remove the toolchain's self-placement into the clearnet
-updates slice) on 2026-10-31.
+the newest commit touching it is `8423cf1922` (revert(*):
+remove the toolchain's self-placement into the clearnet updates slice) on 2026-10-31.
 `package/git-policy/cli/src/native/config_parse_acceptance_tests.rs` moved on 2026-11-03 to
 `package/git-policy/cli/src/native/config/config_parse_acceptance_tests.rs` in `cb06dfab87`
 (refactor(git-policy-cli):
@@ -91,8 +87,7 @@ Measured afterwards:
 `/home/user/.cargo/bin/cli-git-native` ctime 23:54:02,
 `cargo-dylint` 23:53:45,
 `dylint-link` 23:53:56,
-`~/.cargo/.crates.toml` rewritten at 23:54:02 and listing
-`monochromatic-git-policy-cli 0.4.0`,
+`~/.cargo/.crates.toml` rewritten at 23:54:02 and listing `monochromatic-git-policy-cli 0.4.0`,
 `cargo-dylint 6.3.0` and `dylint-link 6.3.0`,
 and `tr-g245/.cache/cli-git-bin/git` relinked at 23:54:08.
 The binary's mtime read 2026-10-29 12:45:57,

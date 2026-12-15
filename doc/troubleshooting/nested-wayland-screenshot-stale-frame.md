@@ -238,8 +238,7 @@ All measured on 2026-10-05 with `LockedHint=yes`.
   a short recording showed current frames:
   `record DIR 10 png`,
    900 ms,
-   `record stop` answered
-  `ok captured=9 dropped=0 failures=0 seconds=0.953 fps=9.4` in the original report.
+   `record stop` answered `ok captured=9 dropped=0 failures=0 seconds=0.953 fps=9.4` in the original report.
 
 Not measured:
 either task with the host session unlocked and the nested window visible.

@@ -61,8 +61,7 @@ for ([_][]const u8{ "chown", "chgrp", "install", "mknod" }) |name| {
 ```
 
 The installed `makepkg` enters `fakeroot` before packaging.
-The child `id` reports UID `0` under
-`fakeroot`,
+The child `id` reports UID `0` under `fakeroot`,
 so the same installer proceeds with its redirected staging paths.
 
 ```bash
@@ -76,8 +75,7 @@ enter_fakeroot() {
 ## Verification
 
 The cloned recipe matched the cached `PKGBUILD` byte for byte.
-The release archive
-`browsers_linux-0.8.6.tar.xz` matched the recipe and GitHub release SHA-256,
+The release archive `browsers_linux-0.8.6.tar.xz` matched the recipe and GitHub release SHA-256,
 `197fe816f24644b03e2871931db5e39c4e33f77dbf1e88620f33cbca9b5e5df0`.
 The Shelly builder implementation in `steps.zig` was byte-identical across the tested releases.
 [Browsers release][browsers-release]
@@ -94,25 +92,21 @@ makepkg
 ```
 
 - **Fails.**
-  CachyOS Shelly `3.2.1-1` and the official Shelly `v3.3.0` CLI both returned the same
-  `StepFailed` from `package`,
+  CachyOS Shelly `3.2.1-1` and the official Shelly `v3.3.0` CLI both returned the same `StepFailed` from `package`,
   with native exit code `1` and the same installer message.
 - **Works.**
   `makepkg` produced `browsers-bin-0.8.6-1-x86_64.pkg.tar.zst`.
-  `pacman --upgrade`
-  installed it into a disposable root with `LocalFileSigLevel = Optional`,
+  `pacman --upgrade` installed it into a disposable root with `LocalFileSigLevel = Optional`,
   matching the host's policy
   for local archives.
   The package query returned `browsers-bin 0.8.6-1`.
-  The installed desktop entry
-  passed `desktop-file-validate`,
+  The installed desktop entry passed `desktop-file-validate`,
   and `browsers --no-gui https://example.org/` listed Firefox Developer Edition.
 
 ## Verified workaround
 
 Run `makepkg` as the regular user from a reviewed checkout of the AUR recipe.
-Then install the archive
-with pacman.
+Then install the archive with pacman.
 Elevation is needed for the package transaction.
 
 ```bash
@@ -137,8 +131,7 @@ from the current-version fixture with a fresh home.
 `shelly upgrade aur` calls `AurManager.updatePackages`,
 which enters the installation build path.
 An upgrade package with the same installer UID check will fail in that path.
-Continuing to build and
-install local archives requires running that procedure again for each release.
+Continuing to build and install local archives requires running that procedure again for each release.
 [Shelly upgrade dispatch][shelly-upgrade]
 
 Cachy Update `4.4.7-1` is installed on the host.
@@ -161,40 +154,32 @@ Running `arch-update` applies pending upgrades after confirmation.
 - Retrying with the official Shelly `v3.3.0` CLI reproduced the same failure.
 - `sudo ./install.sh --system`,
   as suggested by the diagnostic,
-  belongs to the upstream system
-  installer.
+  belongs to the upstream system installer.
   Running it directly would leave pacman's packaging path.
-  The AUR recipe runs it with
-  rewritten paths and packaging-specific arguments.
+  The AUR recipe runs it with rewritten paths and packaging-specific arguments.
 
 ## Upstream filing decision
 
 - **Attribution.**
-  The failure requires the recipe's external UID gate and Shelly's selected metadata
-  wrappers.
-  The existing Shelly issue about `chown` and related ownership operations reaches a different
-  error path,
+  The failure requires the recipe's external UID gate and Shelly's selected metadata wrappers.
+  The existing Shelly issue about `chown` and related ownership operations reaches a different error path,
   `PrivilegedPackageOperationUnsupported`.
   [Shelly issue 2025][ownership-issue]
 - **Fixability.**
-  An explicit staging interface in the Browsers installer could make the AUR recipe
-  independent of simulated identity.
+  An explicit staging interface in the Browsers installer could make the AUR recipe independent of simulated identity.
   Full process-level fakeroot compatibility is a separate Shelly design choice.
 - **Supported use.**
   The builder documents simulation of common ownership operations.
-  The inspected code
-  supplies wrappers for those operations and leaves identity checks to the underlying process.
+  The inspected code supplies wrappers for those operations and leaves identity checks to the underlying process.
   [Builder design notes][builder-design]
 - **Intake.**
   Shelly's contribution guide and issue forms were inspected.
-  No AI-specific intake policy
-  was found there on `2026-11-17`.
+  No AI-specific intake policy was found there on `2026-11-17`.
 - **Maintenance.**
   Tracker searches for `fakeroot`,
   `browsers-bin`,
   `fakechroot`,
-  and `EUID` found no exact
-  duplicate.
+  and `EUID` found no exact duplicate.
   The latest released CLI still reproduces the failure.
   A maintainer position on this case is unknown.
 - **Prototype.**

@@ -2,16 +2,13 @@
 
 Status:
 unreported as of 2026-04-04.
-Discovered during Bun-to-vlt
-migration.
+Discovered during Bun-to-vlt migration.
 Affects vlt 1.0.0-rc.
-24 (latest) with any `@jsr/*`
-transitive dependency.
+24 (latest) with any `@jsr/*` transitive dependency.
 
 ## Symptom
 
-Running `vlt install` on a project that has any `@jsr/*`
-transitive dependency fails.
+Running `vlt install` on a project that has any `@jsr/*` transitive dependency fails.
 Minimal reproducer:
 
 ```bash
@@ -23,28 +20,20 @@ vlt install
 # url: https://npm.jsr.io/@jsr/std__path/1.1.4
 ```
 
-`happy-opfs@2.0.2` depends on
-`"@std/path": "npm:@jsr/std__path@^1.1.4"`.
-Without
-`scope-registries`,
-the error is a 404 on
-`registry.npmjs.org/@jsr/std__path` (the `@jsr` scope does not
-exist on npmjs.
+`happy-opfs@2.0.2` depends on `"@std/path": "npm:@jsr/std__path@^1.1.4"`.
+Without `scope-registries`,
+the error is a 404 on `registry.npmjs.org/@jsr/std__path` (the `@jsr` scope does not exist on npmjs.
 org at all).
 
 ## Root cause
 
 This is a dual bug:
-JSR's npm bridge does not implement the
-version-specific manifest endpoint,
-and vlt does not fall back
-to the full packument when the version-specific endpoint
-returns 404.
+JSR's npm bridge does not implement the version-specific manifest endpoint,
+and vlt does not fall back to the full packument when the version-specific endpoint returns 404.
 
 ### Bug A: JSR's npm bridge omits `GET /<pkg>/<version>`
 
-The npm registry API includes a version-specific manifest
-endpoint:
+The npm registry API includes a version-specific manifest endpoint:
 
 ```bash
 curl -sI https://registry.npmjs.org/@types/node/22.0.0
@@ -68,15 +57,11 @@ curl -sI https://npm.jsr.io/@jsr/std__path
 Source citations in [`jsr-io/jsr`](https://github.com/jsr-io/jsr):
 
 - `lb/main.ts:89-119`:
-   `npm.jsr.io` is a Cloudflare Worker that
-  proxies to R2 static storage.
+   `npm.jsr.io` is a Cloudflare Worker that proxies to R2 static storage.
 - `api/src/s3_paths.rs:62-71`:
-   the R2 bucket stores only the
-  full packument at the `@jsr/scope__name` key.
-   No per-version
-  objects are stored,
-   so the version-specific URL path maps to a
-  nonexistent R2 key.
+   the R2 bucket stores only the full packument at the `@jsr/scope__name` key.
+   No per-version objects are stored,
+   so the version-specific URL path maps to a nonexistent R2 key.
 
 Other registries have partial support too:
 GitHub Packages
@@ -84,9 +69,7 @@ GitHub Packages
 
 ### Bug B: vlt has no fallback in `#registryManifestRequest`
 
-Source citations in
-[`vltpkg/vltpkg`](https://github.com/vltpkg/vltpkg)
-(`src/package-info/src/index.ts`):
+Source citations in [`vltpkg/vltpkg`](https://github.com/vltpkg/vltpkg) (`src/package-info/src/index.ts`):
 
 ```ts
 // Line 601-608: isSingle branch uses version-specific endpoint exclusively
@@ -113,36 +96,24 @@ if (response.statusCode !== 200) {
 ```
 
 vlt already knows JSR registries are different:
-it skips tarball
-URL guessing for JSR at `spec/src/browser.ts:648-651`.
-The
-equivalent carve-out is missing from the manifest resolution
-path.
+it skips tarball URL guessing for JSR at `spec/src/browser.ts:648-651`.
+The equivalent carve-out is missing from the manifest resolution path.
 
 ### Bug C (related but separate): `defaultScopeRegistries` not merged on first install
 
-vlt has
-`defaultScopeRegistries = { '@jsr': 'https://npm.jsr.io/' }` in
-`spec/src/browser.ts:57-58`,
-which should auto-route `@jsr/*`
-packages.
+vlt has `defaultScopeRegistries = { '@jsr': 'https://npm.jsr.io/' }` in `spec/src/browser.ts:57-58`,
+which should auto-route `@jsr/*` packages.
 However,
-`getOptions()` at line 72 uses
-`options?.['scope-registries'] ?? {}` which does not merge
-`defaultScopeRegistries`.
-The defaults are only merged during
-lockfile loading
+`getOptions()` at line 72 uses `options?.['scope-registries'] ?? {}` which does not merge `defaultScopeRegistries`.
+The defaults are only merged during lockfile loading
 (`graph/src/transfer-data/load.ts:48-51`),
-not during fresh
-resolution.
+not during fresh resolution.
 
 On a first install (no lockfile),
-`@jsr/*` transitive deps fall
-through to `registry.npmjs.org` unless `scope-registries` is
+`@jsr/*` transitive deps fall through to `registry.npmjs.org` unless `scope-registries` is
 manually configured in `vlt.json`.
 Even when configured,
-Bug B
-blocks the install.
+Bug B blocks the install.
 
 ## Verification
 
@@ -155,8 +126,7 @@ Versions under test:
   js:
    25.9.0
 - Triggering package:
-   `happy-opfs@2.0.2` ->
-  `@jsr/std__path@^1.1.4`
+   `happy-opfs@2.0.2` -> `@jsr/std__path@^1.1.4`
 - JSR source examined:
    `jsr-io/jsr` main branch,
    `lb/main.ts`
@@ -172,31 +142,25 @@ The reproducer above runs cleanly against these versions.
 ### Attempted: `scope-registries` for `@jsr` in `vlt.json`
 
 Routes the request to `npm.jsr.io`,
-then hits Bug B (version
-endpoint 404).
+then hits Bug B (version endpoint 404).
 Tradeoff:
 cleanly directed traffic;
-still
-broken.
+still broken.
 
 ### Attempted: `jsr:` protocol in catalog entries
 
 Works for direct deps but not their transitive `@jsr/*` deps.
 Tradeoff:
 only fixes hand-written manifests;
-library authors'
-manifests cannot be retrofitted.
+library authors' manifests cannot be retrofitted.
 
 ### Attempted: using npm versions of JSR packages
 
 Works for some (`zod`,
 `@optique/*`) but not all.
-Some npm
-packages like `happy-opfs` have `@jsr/*` transitive deps baked
-into their `package.json`.
+Some npm packages like `happy-opfs` have `@jsr/*` transitive deps baked into their `package.json`.
 Tradeoff:
-depends on each library's
-choices;
+depends on each library's choices;
 not portable.
 
 ### Attempted: removing `scope-registries`
@@ -204,31 +168,24 @@ not portable.
 `@jsr/*` packages 404 on npmjs.
 org instead.
 Tradeoff:
-same
-result,
+same result,
 different error string.
 
 ## What does not work
 
 - Setting `--registry https://npm.jsr.io/` globally:
-   rewrites
-  all package fetches to JSR,
+   rewrites all package fetches to JSR,
    breaks everything else.
-- Patching `vlt.json` with a hand-written manifest for the
-  affected package:
-   vlt validates against the installed package
-  manifest;
-   the patch would have to be regenerated for every
-  version bump.
+- Patching `vlt.json` with a hand-written manifest for the affected package:
+   vlt validates against the installed package manifest;
+   the patch would have to be regenerated for every version bump.
 - Waiting for an existing upstream fix:
-   no PR open in either
-  repo as of 2026-04-04.
+   no PR open in either repo as of 2026-04-04.
 
 ## Why we would file this upstream (two reports)
 
 All 5 constraints hold;
-the issue is genuinely upstream and
-fixable.
+the issue is genuinely upstream and fixable.
 Walking the constraints for each report:
 
 ### vltpkg/vltpkg report
@@ -340,8 +297,7 @@ Related but distinct: pnpm had a different issue (pnpm/pnpm#10915) about tarball
   js:
    25.9.0
 - Triggering package:
-   `happy-opfs@2.0.2` ->
-  `@jsr/std__path@^1.1.4`
+   `happy-opfs@2.0.2` -> `@jsr/std__path@^1.1.4`
 - JSR source examined:
    `jsr-io/jsr` main branch,
    `lb/main.ts`
@@ -358,8 +314,7 @@ vlt 1.0.0-rc.
 24,
 Node.
 js v25.9.0,
-Linux x86_64
-Re-verified at vltpkg/vltpkg commit `8ece488d` (tag `v1.0.0-rc.29-1`),
+Linux x86_64 Re-verified at vltpkg/vltpkg commit `8ece488d` (tag `v1.0.0-rc.29-1`),
 Node v26.1.0,
 Linux x86_64
 
@@ -394,8 +349,7 @@ contains a build-metadata-tagged version spec:
 }
 ```
 
-`@optique/run@1.0.0-dev.1692` declares `"@optique/core": "1.0.0-dev.1692+5c265bd4"`
-in its `dependencies`.
+`@optique/run@1.0.0-dev.1692` declares `"@optique/core": "1.0.0-dev.1692+5c265bd4"` in its `dependencies`.
 This triggers the bug.
 
 ```sh
@@ -474,8 +428,7 @@ const pakuURL = new URL(`${name}/${version}`, registry,);
 ```
 
 `version` is `"1.0.0-dev.1692+5c265bd4"`.
-The `new URL()` call preserves `+` literally
-in the path component.
+The `new URL()` call preserves `+` literally in the path component.
 The npm registry does not serve versions at paths containing `+`.
 
 #### 3. Single-version fast path is the only affected code path
@@ -492,10 +445,8 @@ const mani = spec.range?.isSingle
 ```
 
 Version specs with build metadata parse as `isSingle === true`,
-triggering the
-per-version manifest fetch.
-Range specs (`>=1.0.0-dev.0`) go through the full
-packument path,
+triggering the per-version manifest fetch.
+Range specs (`>=1.0.0-dev.0`) go through the full packument path,
 which fetches by package name only and is not affected.
 
 ### Suggested fix
@@ -523,8 +474,7 @@ this.registrySpec = this.bareSpec.replace(/\+.*$/, '',);
 ```
 
 Option B is more comprehensive but changes the Spec's stored value,
-which could affect lockfile serialization or other consumers that rely on
-the full semver string.
+which could affect lockfile serialization or other consumers that rely on the full semver string.
 Option A is safer as a first fix.
 
 Both options align with SemVer 2.0.0 spec items 10-11:
@@ -536,22 +486,16 @@ The `conventionalRegistryTarball` getter (which constructs the guessed tarball U
 may also need patching for completeness.
 In the verified end-to-end repro,
 Option A alone unblocks `vlt install`:
-the registry's manifest response carries
-the build-metadata-stripped `dist.tarball`,
-so the guessed tarball URL is
-not exercised on the success path.
-Patch it if you want belt-and-suspenders
-coverage for registries that omit `dist.tarball`.
+the registry's manifest response carries the build-metadata-stripped `dist.tarball`,
+so the guessed tarball URL is not exercised on the success path.
+Patch it if you want belt-and-suspenders coverage for registries that omit `dist.tarball`.
 
 #### Verification of Option A
 
-Cloned `vltpkg/vltpkg` at commit `8ece488d` (`v1.0.0-rc.29-1`) into a fresh
-`mktemp -d` workspace,
+Cloned `vltpkg/vltpkg` at commit `8ece488d` (`v1.0.0-rc.29-1`) into a fresh `mktemp -d` workspace,
 bootstrapped with the published rc.
-29 (`vlt install`
-in the monorepo),
-then ran the source-tree
-`scripts/bins/vlt` against a one-line `package.json`
+29 (`vlt install` in the monorepo),
+then ran the source-tree `scripts/bins/vlt` against a one-line `package.json`
 (`{"dependencies":{"@optique/run":"1.0.0-dev.1692"}}`).
 
 Pre-patch,
@@ -565,46 +509,34 @@ Resolve Error: failed to fetch manifest
 
 Post-Option-A patch,
 `vlt install` exited 0,
-added both
-`@optique/run@1.0.0-dev.1692` and `@optique/core@1.0.0-dev.1692`,
+added both `@optique/run@1.0.0-dev.1692` and `@optique/core@1.0.0-dev.1692`,
 and wrote a valid `vlt-lock.json`.
-The fetched `@optique/core` tarball's
-own `package.json` still records `"version": "1.0.0-dev.1692+5c265bd4"`,
+The fetched `@optique/core` tarball's own `package.json` still records `"version": "1.0.0-dev.1692+5c265bd4"`,
 which is preserved unchanged on disk.
 
 The existing leading-prefix-strip test
 (`src/package-info/test/index.ts:661`,
-"manifest strips leading semver
-characters") covers the same URL-construction block this patch extends
+"manifest strips leading semver characters") covers the same URL-construction block this patch extends
 and remains green under Option A;
-it exercises `=/^/~/v` prefixes and
-the new `+`-suffix strip slots in alongside without altering that
-behaviour.
+it exercises `=/^/~/v` prefixes and the new `+`-suffix strip slots in alongside without altering that behaviour.
 
 `src/package-info` test suite under Node v26.1.0:
-141 of 148 pass
-post-patch,
+141 of 148 pass post-patch,
 identical pre-patch.
-The 7 failures (`cache hit - manifest
-returned from cache` and 6 sibling subtests in `cache manifests`) hit
+The 7 failures (`cache hit - manifest returned from cache` and 6 sibling subtests in `cache manifests`) hit
 `The property 'options.recursive' is no longer supported. Received true`,
 the Node v26 removal of `recursive` from `fs.cp` / `fs.cpSync`.
-They are
-unrelated to manifest URL construction.
+They are unrelated to manifest URL construction.
 
 ### Why this is rare
 
 npm has stripped `+<build>` from version strings at publish time since 2014
 (npm/npm#6379).
-The public npm registry has zero packages with build metadata
-in version keys.
-The trigger requires a package that pins a dependency specifier
-to an exact version with build metadata;
-dependency specifier strings are
-not stripped by `npm publish`,
+The public npm registry has zero packages with build metadata in version keys.
+The trigger requires a package that pins a dependency specifier to an exact version with build metadata;
+dependency specifier strings are not stripped by `npm publish`,
 only the `version` field is.
-The `@optique` project
-does this because its release toolchain writes `+<git-sha>` into both fields.
+The `@optique` project does this because its release toolchain writes `+<git-sha>` into both fields.
 
 npm,
 pnpm,

@@ -14,8 +14,7 @@ so rerun the harness before editing the current file.
 ## Symptom
 
 WG Tunnel 5.2.1 standalone on GrapheneOS refuses to establish the tunnel.
-The log archive
-`wg_tunnel_logs_2026-07-28_11-03-33_5.2.1_standalone.zip` has SHA-256
+The log archive `wg_tunnel_logs_2026-07-28_11-03-33_5.2.1_standalone.zip` has SHA-256
 `bb078848c90d0a9f1c0e43ea55015fd0ccf5fad42aa2d16d9e23fb7bd9978bf8`.
 Its member `logcat_2026-07-28_11-03-13_v5.2.1_standalone.txt` has SHA-256
 `46141924311408c73c3c4e08a8354770f2fe218d644e308f14a80ad96408e508`.
@@ -328,8 +327,7 @@ Tradeoff for large route lists:
 removing the token does not reduce a large list enough to avoid Android Binder limits.
 The first-inspected candidate still had 4,073 routes,
 and the later file had 4,085 routes.
-WG Tunnel issue [#827][issue-827] documents a separate Android IPC limit for very large
-`AllowedIPs` lists.
+WG Tunnel issue [#827][issue-827] documents a separate Android IPC limit for very large `AllowedIPs` lists.
 
 ### Rerun the app with fresh logs
 

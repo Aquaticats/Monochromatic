@@ -45,8 +45,7 @@ filter_metadata: false,
 offline: self.offline,
 ```
 
-Its full trust-metadata fallback at `create_npm_resolution_verifier.rs:1239`
-requests a different namespace:
+Its full trust-metadata fallback at `create_npm_resolution_verifier.rs:1239` requests a different namespace:
 
 ```rust
 // create_npm_resolution_verifier.rs
@@ -55,8 +54,7 @@ filter_metadata: false,
 offline: self.offline,
 ```
 
-`pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:82`
-selects the directory from those flags.
+`pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:82` selects the directory from those flags.
 Its offline branch at line 118 does not fetch a missing body:
 
 ```rust

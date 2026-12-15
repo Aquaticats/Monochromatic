@@ -8,8 +8,7 @@ expression that itself contains `rem`,
 to scale the whole type system relatively.
 Failure mode:
 the compiler errors with a binding loop,
-so there is no pure-markup way to say "the base font is
-90% of the OS/inherited font".
+so there is no pure-markup way to say "the base font is 90% of the OS/inherited font".
 CSS does allow the analogous `:root { font-size: 0.9rem }`.
 
 ## Symptom
@@ -45,14 +44,11 @@ because the CSS equivalent does:
 `rem` in Slint is defined relative to the window's resolved `default-font-size`.
 The compiler lowers a `rem`
 literal into a multiplication by that property (`i-slint-compiler-1.17.0/expression_tree.rs:619`,
-`Px = "px" ->
-LogicalLength`,
+`Px = "px" -> LogicalLength`,
 and the `rem` unit resolves against the window default font size).
-So `default-font-size: 0.9rem`
-expands to `default-font-size = 0.9 * default-font-size`:
+So `default-font-size: 0.9rem` expands to `default-font-size = 0.9 * default-font-size`:
 the property's binding reads the property.
-Slint's
-binding-analysis pass walks the dependency graph,
+Slint's binding-analysis pass walks the dependency graph,
 sees the self-edge,
 and reports it:
 
@@ -69,28 +65,23 @@ current Slint takes the error path.)
 The web behaves differently by an explicit special case,
 not by tolerating the cycle.
 In CSS,
-`rem` is the font
-size of the root element,
+`rem` is the font size of the root element,
 but "when used on the `font-size` of the root element,
-`rem` refers to the property's
-initial value" (CSS Values and Units;
+`rem` refers to the property's initial value" (CSS Values and Units;
 MDN `<length>`).
 So on `:root`,
 `rem` resolves against the browser initial
 (commonly 16px),
 breaking the self-reference before it forms.
-Slint has no such carve-out for
-`default-font-size`,
+Slint has no such carve-out for `default-font-size`,
 and its `rem` always points at the resolved value of that same property,
-so the cycle is
-real and is rejected.
+so the cycle is real and is rejected.
 
 A related but distinct restriction (documented separately in
 [slint-widget-font-size-rem.md](slint-widget-font-size-rem.md)) is that `rem` cannot appear in a `global` at all,
 because a `global` has no window,
 so there the compiler cannot even resolve `rem` to a property.
-This doc is about
-the self-reference loop inside a window,
+This doc is about the self-reference loop inside a window,
 not the global case.
 
 ## Verification
@@ -98,8 +89,7 @@ not the global case.
 Version under test:
 Slint 1.17.0 (checksum above);
 `slint-viewer` 1.17.0;
-a Chromium-based browser via
-`agent-browser` for the CSS side.
+a Chromium-based browser via `agent-browser` for the CSS side.
 
 Fails,
 Slint self-referential `rem`:
@@ -136,12 +126,10 @@ getComputedStyle(document.documentElement).fontSize
 The scale factor must be applied outside the `rem` system,
 so it cannot read `rem` back.
 Two ways,
-both used or
-considered in this repo.
+both used or considered in this repo.
 
 Apply the factor from the host language (what `music-player/desktop-app` does).
-Expose the resolved base to the
-host as a plain `length`,
+Expose the resolved base to the host as a plain `length`,
 and let the host set an absolute base.
 In `.slint`:
 
@@ -155,8 +143,7 @@ changed os-font-size => { root.probe-os-font(root.os-font-size); }
 
 In Rust,
 apply the factor once,
-guarded against the feedback re-entry (setting `base-font-size` changes
-`os-font-size`,
+guarded against the feedback re-entry (setting `base-font-size` changes `os-font-size`,
 which re-fires the callback):
 
 ```rust
@@ -172,11 +159,9 @@ app.on_probe_os_font(move |os_px| {
 Tradeoffs:
 the base becomes an absolute value the host computes,
 so the relativity now lives in host code,
-not
-markup.
+not markup.
 Because Slint reads the OS font from the desktop portal asynchronously,
-the value is not available at
-window creation;
+the value is not available at window creation;
 the code waits for the `changed` event and applies the factor once.
 Live mid-session OS-font
 changes are not tracked by this one-shot (the override decouples `os-font-size` from the platform value after the
@@ -188,24 +173,19 @@ loses relativity).
 `default-font-size: 12px` scales everything off a fixed base.
 Tradeoff:
 it stops tracking the OS/inherited font entirely,
-which is usually the opposite of what a relative
-`0.9rem` was reaching for.
+which is usually the opposite of what a relative `0.9rem` was reaching for.
 
 ## What does not work
 
 - `default-font-size: 0.9rem` (or any `Nrem` on the property that defines `rem`).
-   Rejected at
-  `binding_analysis.rs:362` as a self-loop.
+   Rejected at `binding_analysis.rs:362` as a self-loop.
 - Routing it through a second property that still resolves to `rem`,
-   for example
-  `default-font-size: helper; helper: 0.9rem;`.
-   `helper` reads `1rem` which reads `default-font-size` which reads
-  `helper`:
+   for example `default-font-size: helper; helper: 0.9rem;`.
+   `helper` reads `1rem` which reads `default-font-size` which reads `helper`:
    the loop just grows an edge,
    still detected.
 - Expecting CSS semantics (resolve the root's own `rem` against an initial value).
-   Slint has no initial-value
-  carve-out for `default-font-size`;
+   Slint has no initial-value carve-out for `default-font-size`;
    the self-reference is taken literally.
 
 ## Upstream filing decision
@@ -213,15 +193,13 @@ which is usually the opposite of what a relative
 `.out-of-scope/` was checked for a Slint or CSS-parity exemption;
 none matches,
 so the filing check runs.
-It stops
-at constraint 1.
+It stops at constraint 1.
 
 1.  Is it really upstream's fault?
      No,
      not as a bug.
      The binding-loop detection is correct:
-     `default-font-size:
-    0.9rem` genuinely is `x = 0.9 * x`.
+     `default-font-size: 0.9rem` genuinely is `x = 0.9 * x`.
      The gap versus the web is that CSS adds an explicit special case
     (root-element `rem` uses the initial value) that Slint does not.
      That is a design choice,
@@ -236,8 +214,7 @@ at constraint 1.
      not a bug fix.
 3.  Are they supporting this use case?
      Relative scaling via `rem` is supported for ordinary properties;
-     only the
-    self-referential base is special.
+     only the self-referential base is special.
      The supported path is the host-applied base above.
 4.  Would the repo welcome the contribution?
      Not evaluated;
@@ -247,8 +224,7 @@ at constraint 1.
      no defect.
 6.  Have we prototyped a minimal fix?
      Not applicable;
-     the resolution is a consumer-side idiom (the host-applied
-    scale),
+     the resolution is a consumer-side idiom (the host-applied scale),
      not an upstream change.
 
 Decision:
@@ -256,8 +232,6 @@ do not file.
 No new issue,
 no comment.
 This doc is the durable artifact.
-If a future session wants to
-pursue the CSS-parity carve-out,
+If a future session wants to pursue the CSS-parity carve-out,
 that is a feature request to scope against Slint's `rem` semantics,
-and it should
-link this doc's root-cause trace rather than be filed as a bug.
+and it should link this doc's root-cause trace rather than be filed as a bug.

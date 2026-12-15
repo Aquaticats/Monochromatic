@@ -14,8 +14,7 @@ The repository API returned:
 {"enabled":true,"allowed_actions":"local_only","sha_pinning_required":true}
 ```
 
-The allowed-actions query returned HTTP 409 with
-`Only local actions and workflows are allowed on this repository`.
+The allowed-actions query returned HTTP 409 with `Only local actions and workflows are allowed on this repository`.
 
 ## Root cause
 

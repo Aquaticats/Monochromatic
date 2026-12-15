@@ -40,8 +40,7 @@ can still time out because the hook path waits out the verify window first.
 
 `@monochromatic-dev/logger-core`,
 from `package/logger/core/src/sink-probe-watch.ts`:
-`watchOneProbe` runs each sink's `verify()` under `withHostTimeout`
-with `verifyTimeoutMs` (5000 ms).
+`watchOneProbe` runs each sink's `verify()` under `withHostTimeout` with `verifyTimeoutMs` (5000 ms).
 Until 2026-11-08 a timed-out verify reported the quoted diagnostic
 and then dropped that sink,
 so the records it would carry were lost for that process.
@@ -65,16 +64,14 @@ The original investigation did not identify the sink or emitting process.
 The 2026-10-04 source trace identifies the Node default entry as the file sink,
 but does not establish which verification operation exceeded its deadline.
 A timeout also does not prove an operation is permanently hung.
-This is a separate incident from
-[module-logger-quickjs-console](module-logger-quickjs-console.md),
+This is a separate incident from [module-logger-quickjs-console](module-logger-quickjs-console.md),
 whose sink failures came from a QuickJS host without timers.
 
 ## Also seen under host load in `mise` / `node` runs
 
 The same emitter fires outside the cli-git hook surface:
 plain `mise run //package/...:test:unit` and `node <file>.unit.test.ts`
-runs printed the identical line during a session where the host was
-swapping under concurrent mutation-test containers
+runs printed the identical line during a session where the host was swapping under concurrent mutation-test containers
 (`free -m` showed 39 GiB used and 30 GiB swap used),
 and the line vanished once the host load dropped.
 
@@ -109,8 +106,7 @@ The runs were host-exhausting at the time
 recorded in `doc/planning/previous-tool-manager-toolchain-migration.md`),
 and the bounded rerun
 (`podman run --memory=2g --cpus=2`,
-`package/test-harness/core-matrix/src/container.ts`)
-was green.
+`package/test-harness/core-matrix/src/container.ts`) was green.
 The emitter is again load-correlated and still not root-caused here.
 
 ## Fake-timer cross-domain clear deadlock on 2026-10-18
@@ -120,17 +116,14 @@ bounded by a whole-file deadlock instead of a timeout diagnostic line.
 During the issue #1762 investigation
 (`doc/handover/wall-clock-bound-unit-tests.md`),
 a probe against the built harness dist installed sinon fake timers
-(`toFake: ['setTimeout', 'clearTimeout']`)
-at the start of a test attempt and deterministically deadlocked:
+(`toFake: ['setTimeout', 'clearTimeout']`) at the start of a test attempt and deterministically deadlocked:
 the entire test file hung,
 no `[FAIL]` diagnostic was emitted,
-and node exited 13 with
-`Warning: Detected unsettled top-level await`.
+and node exited 13 with `Warning: Detected unsettled top-level await`.
 The preceding stderr carried sinon's
 `FakeTimers: clearTimeout was invoked to clear a native timer instead of one created by this library. To automatically clean-up native timers, use shouldClearNativeTimers.`
 emitted by `clearTimer` in `@sinonjs/fake-timers`,
-surfaced through the bundled harness path
-`withTimeout` dispose,
+surfaced through the bundled harness path `withTimeout` dispose,
 `withHostTimeout`,
 `verifyAndApply`,
 logger `initialize`:
@@ -160,8 +153,7 @@ both probe files then ran green to completion (exit 0).
 Root-fix direction,
 not implemented at this writing:
 `withTimeout`
-(`package/async-time/core/src/with-timeout.ts`)
-should capture schedule and clear from one clock domain
+(`package/async-time/core/src/with-timeout.ts`) should capture schedule and clear from one clock domain
 so a global replacement mid-race cannot cross domains.
 The owner paused fix implementation while the issue #1762 remedy design settles.
 
@@ -269,8 +261,7 @@ This fixture did not load the repository policies,
 so it is a negative control rather than a reproduction of the reported commit.
 Current working-repository `status` and `log` commands also did not emit the warning.
 
-A streaming directory enumeration counted 882885 entries in the working repository's
-`node_modules/.monochromatic`.
+A streaming directory enumeration counted 882885 entries in the working repository's `node_modules/.monochromatic`.
 That count alone does not establish latency or causation;
 the failing process's actual sink directory must be identified first.
 No existing log files were removed or changed by the enumeration.
@@ -324,8 +315,7 @@ before the issue's reported onset window.
 The September 23 timerless-host changes are not an established cause;
 the endpoint and positive-control results constrain that hypothesis.
 
-An isolated sparse worktree at `d322d083e` rebuilt the wrapper with
-`mise run //package/git-policy/cli:build:js:node`.
+An isolated sparse worktree at `d322d083e` rebuilt the wrapper with `mise run //package/git-policy/cli:build:js:node`.
 That address no longer resolves:
 commit `642b6d72cb` (2026-10-13) deleted the TypeScript wrapper,
 its tasks,

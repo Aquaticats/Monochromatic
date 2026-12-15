@@ -2,8 +2,7 @@
 
 This file groups five independent quirks of the in-tree test harness
 (`@monochromatic-dev/test-harness-core`).
-Each gets its own canonical
-section.
+Each gets its own canonical section.
 
 ---
 
@@ -12,10 +11,8 @@ section.
 ### Symptom
 
 Test output reports a failing test under the wrong suite name,
-or
-two suites print the same name,
-making it hard to locate the
-actual failure:
+or two suites print the same name,
+making it hard to locate the actual failure:
 
 ```text
 FAIL  suite-name > test-a   ← which "suite-name"?
@@ -24,30 +21,22 @@ FAIL  suite-name > test-b   ← (there are two)
 
 ### Root cause
 
-`describe` propagates child failures as
-`new Error(name, { cause: childError })`.
-When two sibling
-describes share the same `name`,
-both errors wrap their causes with
-the same message string.
-The runner's output cannot distinguish
-them;
-the cause chain is technically correct (the `cause` field
-preserves the inner error),
-but the human-readable summary loses
-the disambiguation.
+`describe` propagates child failures as `new Error(name, { cause: childError })`.
+When two sibling describes share the same `name`,
+both errors wrap their causes with the same message string.
+The runner's output cannot distinguish them;
+the cause chain is technically correct (the `cause` field preserves the inner error),
+but the human-readable summary loses the disambiguation.
 
 The harness does not merge or deduplicate suites with the same name
 (unlike bun:
 test's reporter),
-so the output prints both with their
-shared name verbatim.
+so the output prints both with their shared name verbatim.
 
 ### Verification
 
 Version under test:
-`@monochromatic-dev/test-harness-core` at workspace
-HEAD.
+`@monochromatic-dev/test-harness-core` at workspace HEAD.
 
 Reproduce:
 
@@ -70,44 +59,36 @@ await describe({
 Keep `describe` names unique within a scope:
 
 - Prefer `functionName.name` for imported functions;
-   that is
-  inherently unique per import.
+   that is inherently unique per import.
 - Use region markers (`//region X` / `//endregion`) to visually
   separate groups and catch accidental duplication during review.
 
 Tradeoff:
 enforced by convention,
 not by the runner.
-A future
-linter rule could detect duplicates but is not in place.
+A future linter rule could detect duplicates but is not in place.
 
 ### What does not work
 
 - Renaming nested suites only:
-   top-level duplicates still produce
-  the ambiguous chain.
+   top-level duplicates still produce the ambiguous chain.
 - Relying on the cause chain in output:
-   present but not surfaced
-  by the default reporter.
+   present but not surfaced by the default reporter.
 
 ### Why we do not file this upstream
 
 The runner is in-tree.
-Walking the 5 constraints as if `module-test`
-were the upstream:
+Walking the 5 constraints as if `module-test` were the upstream:
 
 1.  **Is it really upstream's fault?
     ** Borderline.
-     Deduplication
-    matching bun:
+     Deduplication matching bun:
     test's reporter would help but adds complexity.
 2.  **Can upstream fix it?
     ** Yes;
-     augment the reporter to mark
-    duplicates with a suffix or path.
+     augment the reporter to mark duplicates with a suffix or path.
 3.  **Are they supporting this use case?
-    ** The runner accepts any
-    name;
+    ** The runner accepts any name;
      duplicates are not rejected.
 4.  **Will they likely fix it?
     ** Not at this priority.
@@ -135,11 +116,8 @@ FAIL  suite A > test-1
 ### Root cause
 
 `describe` throws on child failure.
-Multiple `await describe(...)`
-at the top level means a throw in the first kills the surrounding
-module evaluation,
-so subsequent describes never reach the
-scheduling step.
+Multiple `await describe(...)` at the top level means a throw in the first kills the surrounding module evaluation,
+so subsequent describes never reach the scheduling step.
 
 ### Verification
 
@@ -155,10 +133,8 @@ await describe({ name: 'B',
 ### Verified workaround
 
 Wrap all suites in a single empty-named parent describe.
-The empty
-parent runs children through `Promise.allSettled`,
-so every suite
-executes regardless of earlier failures:
+The empty parent runs children through `Promise.allSettled`,
+so every suite executes regardless of earlier failures:
 
 ```ts
 await describe({
@@ -172,10 +148,8 @@ await describe({
 
 Tradeoff:
 every test file has a wrapper at the top.
-Trivial
-boilerplate but easy to forget;
-reviewing for two top-level
-`await describe(...)` calls is the simplest catch.
+Trivial boilerplate but easy to forget;
+reviewing for two top-level `await describe(...)` calls is the simplest catch.
 
 ### What does not work
 
@@ -183,26 +157,20 @@ reviewing for two top-level
    catches the error,
   but the runner does not see the original failure for reporting.
 - Using `Promise.all` over `Promise.allSettled`:
-   same fail-fast
-  behaviour as sequential awaits.
+   same fail-fast behaviour as sequential awaits.
 
 ### Why we do not file this upstream
 
 1.  **Is it really upstream's fault?
     ** Borderline.
-     The throw-on-fail
-    contract is intentional;
-     the wrapper pattern is the documented
-    shape.
+     The throw-on-fail contract is intentional;
+     the wrapper pattern is the documented shape.
 2.  **Can upstream fix it?
-    ** Could change top-level behaviour to use
-    `allSettled` implicitly,
-     but that hides bugs where the file
-    forgets to declare a parent.
+    ** Could change top-level behaviour to use `allSettled` implicitly,
+     but that hides bugs where the file forgets to declare a parent.
 3.  **Are they supporting this use case?
     ** Yes;
-     the wrapper pattern
-    is documented.
+     the wrapper pattern is documented.
 4.  **Will they likely fix it?
     ** No.
 5.  **Have we prototyped a minimal fix?
@@ -218,15 +186,13 @@ keep the wrapper convention.
 ### Symptom
 
 Tests pass individually but fail when run together.
-Assertions see
-values written by another test.
+Assertions see values written by another test.
 Failures depend on execution order
 and are flaky on reruns.
 
 ### Root cause
 
-Children of a describe run concurrently by default (via
-`Promise.allSettled`).
+Children of a describe run concurrently by default (via `Promise.allSettled`).
 Tests that mutate module-level state
 (counters,
 caches,
@@ -258,13 +224,11 @@ describe({
 ### Verified workaround
 
 Isolate state per test (preferred):
-create fresh state inside each
-`fn`,
+create fresh state inside each `fn`,
 so siblings cannot interfere.
 
 When shared state is unavoidable,
-set `concurrency: 1` on the
-describe:
+set `concurrency: 1` on the describe:
 
 ```ts
 describe({
@@ -278,37 +242,28 @@ describe({
 ```
 
 Children are lazy descriptors and dispatched by the parent,
-so no
-thunk wrapping is needed;
-the parent's effective concurrency is
-inherited by nested describes.
+so no thunk wrapping is needed;
+the parent's effective concurrency is inherited by nested describes.
 
 Tradeoff:
 `concurrency: 1` serialises the whole describe,
-which
-slows the suite.
-Use it only when isolation is genuinely
-impractical.
+which slows the suite.
+Use it only when isolation is genuinely impractical.
 
 ### What does not work
 
 - Restructuring tests to "assume execution order":
-   the runner does
-  not promise order;
+   the runner does not promise order;
    even with `concurrency: 1`,
-   relying on order
-  outside the explicit sequencing is fragile.
+   relying on order outside the explicit sequencing is fragile.
 - Wrapping shared state in a `Map` keyed by test name:
-   works but
-  spreads state-tracking concerns into every test;
-   the runner-level
-  `concurrency: 1` is cleaner.
+   works but spreads state-tracking concerns into every test;
+   the runner-level `concurrency: 1` is cleaner.
 
 ### Why we do not file this upstream
 
 The default-concurrent behaviour is intentional.
-Walking the
-constraints concludes:
+Walking the constraints concludes:
 no upstream report;
 document the convention.
 
@@ -326,18 +281,14 @@ import { expect, } from '@monochromatic-dev/test-harness-core';
 ```
 
 Worse,
-async tests where one branch never reaches its assertion
-silently pass,
+async tests where one branch never reaches its assertion silently pass,
 because no count is being enforced.
 
 ### Root cause
 
-The global `expect` (imported directly from the package) does not
-support assertion counting.
-Only the scoped `expect` from the test
-context (passed via `fn`'s parameter) tracks counts;
-that is the
-instance that has the `assertions` method.
+The global `expect` (imported directly from the package) does not support assertion counting.
+Only the scoped `expect` from the test context (passed via `fn`'s parameter) tracks counts;
+that is the instance that has the `assertions` method.
 
 ### Verification
 
@@ -385,32 +336,24 @@ it({
 ```
 
 Tradeoff:
-every test that needs assertion counting must use the
-scoped form.
-The global `expect` is still useful for ad-hoc
-assertions,
+every test that needs assertion counting must use the scoped form.
+The global `expect` is still useful for ad-hoc assertions,
 but should not be used inside `fn`.
 
 ### What does not work
 
 - Patching `expect.assertions` onto the global instance:
-   the
-  counter state lives in the per-test context,
-   so a shimmed global
-  cannot find the right counter.
-- Relying on the test runner to detect unreached assertions
-  heuristically:
+   the counter state lives in the per-test context,
+   so a shimmed global cannot find the right counter.
+- Relying on the test runner to detect unreached assertions heuristically:
    not implemented;
-   assertion counting is the only
-  guarantee.
+   assertion counting is the only guarantee.
 
 ### Why we do not file this upstream
 
 In-tree harness.
-The scoped-only design is intentional (state lives
-in the context).
-Walking the constraints concludes no upstream
-report.
+The scoped-only design is intentional (state lives in the context).
+Walking the constraints concludes no upstream report.
 
 ---
 
@@ -420,17 +363,14 @@ report.
 
 A stub installed in test A is still installed when test B runs.
 Test B fails with "TypeError:
-Attempted to wrap …" because the
-already-wrapped method cannot be wrapped a second time.
+Attempted to wrap …" because the already-wrapped method cannot be wrapped a second time.
 
 ### Root cause
 
 The directly-imported `sinon` is the singleton;
-stubs installed on
-it persist until explicitly restored.
+stubs installed on it persist until explicitly restored.
 The per-test `sinon` exposed
-via context is wrapped in a sandbox that auto-restores at the end
-of the test (via `await using`).
+via context is wrapped in a sandbox that auto-restores at the end of the test (via `await using`).
 
 ### Verification
 
@@ -461,29 +401,24 @@ it({
 ```
 
 Tradeoff:
-every test that needs stubs must destructure `sinon` from
-the context.
-Refactoring legacy tests that import `sinon` directly
-is mechanical but tedious.
+every test that needs stubs must destructure `sinon` from the context.
+Refactoring legacy tests that import `sinon` directly is mechanical but tedious.
 
 ### What does not work
 
 - Calling `sinon.restore()` manually in a `finally` block:
    works
   but reintroduces the boilerplate the sandbox replaced;
-   missing a
-  single `finally` re-creates the leak.
+   missing a single `finally` re-creates the leak.
 - Wrapping every test in `beforeEach`/`afterEach`:
-   this runner does
-  not have lifecycle hooks;
+   this runner does not have lifecycle hooks;
    the sandbox model is the substitute.
 
 ### Why we do not file this upstream
 
 In-tree convention;
 sinon itself is upstream-correct.
-No
-upstream report.
+No upstream report.
 
 ---
 
@@ -559,8 +494,7 @@ so the run still ends on its clock rather than after its work.
 (`package/pi-shared/subagent-driver/src/feed-of-a-run.ts`),
 so it returns before the line reaches the file,
 and the record's `close` is what waits for the stream to finish.
-A control that read `feed.jsonl` while the record was still open
-could therefore read every line but the last,
+A control that read `feed.jsonl` while the record was still open could therefore read every line but the last,
 and the control that asserts on the last line read the run's previous word instead:
 
 ```text
@@ -635,8 +569,7 @@ and the suite's load widens all three.
 ### Cause 4: a control that spends its own bound in real time
 
 A control that arms a bound and then sleeps almost all of it has given the host the decision:
-`package/pi-shared/subagent-driver/src/wait-for-an-answer.unit.test.ts`
-armed a 100 ms silence bound,
+`package/pi-shared/subagent-driver/src/wait-for-an-answer.unit.test.ts` armed a 100 ms silence bound,
 slept 90 ms of it,
 and only then paused the silence;
 it failed once in a full parallel run on 2026-11-26:
@@ -673,8 +606,7 @@ What loses is a stall greater than the 10 ms the control leaves itself
 **between arming the bound and registering the sleep**,
 which is one synchronous stretch of a few statements:
 a preemption there,
-a stop-the-world pause or
-a page-fault storm,
+a stop-the-world pause or a page-fault storm,
 any of which delays the sleep's due time past the bound's.
 Every failure the probe made that way ended `silence`,
 which is the settle the issue quotes.
@@ -684,8 +616,7 @@ which is why it failed once in a full suite and never alone.
 
 ### What a control does instead: own the clock it reads
 
-The same control now installs a clock of its own
-through the harness's context-owned `Date.now` stub,
+The same control now installs a clock of its own through the harness's context-owned `Date.now` stub,
 which `package/test-harness/core/README.md` describes under "Stubs and spies".
 A bound is then due at a moment the control decides:
 
@@ -715,8 +646,7 @@ which means a compaction Pi is running never spends the silence a prompt is allo
 
 A control proves nothing until it is shown to fail:
 removing `state.silentSince = Date.now()` from `resumeSilence`
-(`package/pi-shared/subagent-driver/src/wait-for-an-answer.ts`)
-makes this control fail deterministically in 113 ms,
+(`package/pi-shared/subagent-driver/src/wait-for-an-answer.ts`) makes this control fail deterministically in 113 ms,
 at the assertion after `resumeSilence`:
 `AssertionError: expected true to equal false`.
 
@@ -733,13 +663,10 @@ A control that sizes its deadline as `n * POLL_MILLISECONDS` counts the waits
 and leaves that work out,
 so the last look it needs must arrive before the clock with no room at all.
 
-The watch control
-"delivers an inbox message a turn Pi started after the read can take"
+The watch control "delivers an inbox message a turn Pi started after the read can take"
 did that with two looks and three polls,
-and a whole run of the package's unit suite on 2026-11-27
-ended it at the wall clock on both attempts (issue 6631).
-One whole run of that suite with the case's steps timed inside it on the same day
-measured where its 900 ms went:
+and a whole run of the package's unit suite on 2026-11-27 ended it at the wall clock on both attempts (issue 6631).
+One whole run of that suite with the case's steps timed inside it on the same day measured where its 900 ms went:
 
 ```text
   2 ms  the deadline is taken, 900 ms ahead
@@ -797,8 +724,7 @@ because the clock is what they assert.
 Two of them need a look to happen before that clock,
 and the rest only need their last look to arrive after it:
 
-- `bounds a stalled delivery by what the run has left`
-  does not need its look's work before the clock:
+- `bounds a stalled delivery by what the run has left` does not need its look's work before the clock:
   cut to a 330 ms bound,
   so that the look's arrival at about 315 ms leaves it a few milliseconds of its own work,
   the case passed in a run of its file on 2026-11-27.

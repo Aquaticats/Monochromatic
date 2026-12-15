@@ -46,8 +46,7 @@ and the repository issue that trailer actually names.
 
 One commit on the branch gets it right:
 `b3e3b01c5` carries `Closes #426`,
-and repository issue 426 is
-`Artifact draws silently mix pipeline generations: every reader ignores the recorded tip`,
+and repository issue 426 is `Artifact draws silently mix pipeline generations: every reader ignores the recorded tip`,
 which is the work that commit does.
 
 ## What was done about it

@@ -11,8 +11,7 @@ a lookup can print this warning before eventually returning an answer:
 
 `127.0.0.53` is the local `systemd-resolved` full stub.
 It is not GitHub's DNS server.
-`/etc/resolv.conf` is a symlink to
-`/run/systemd/resolve/stub-resolv.conf`,
+`/etc/resolv.conf` is a symlink to `/run/systemd/resolve/stub-resolv.conf`,
 which contains:
 
 ```text
@@ -69,8 +68,7 @@ or a firewall or network segment might filter that port.
 ### Step 1: nslookup sends the query to the local stub
 
 The generated `/etc/resolv.conf` names `127.0.0.53`,
-so `nslookup` sends an ordinary UDP DNS packet to
-`systemd-resolved` on loopback.
+so `nslookup` sends an ordinary UDP DNS packet to `systemd-resolved` on loopback.
 Both UDP and TCP listeners were present on `127.0.0.53:53`.
 The loopback interface was up.
 This rules out an absent stub listener and a down loopback interface.
@@ -87,8 +85,7 @@ BIND 9.18.50 defines its default UDP timeout as five seconds in `bin/dig/dighost
 ```
 
 When the receive operation times out,
-`bin/dig/dighost.c:4043-4068` emits the exact diagnostic and queues another
-UDP request while retries remain:
+`bin/dig/dighost.c:4043-4068` emits the exact diagnostic and queues another UDP request while retries remain:
 
 ```c
 if (eresult != ISC_R_SUCCESS) {
@@ -121,8 +118,7 @@ if (eresult != ISC_R_SUCCESS) {
 
 This explains both parts of the surface behavior:
 the warning is printed for the expired attempt,
-but the process
-continues because retries remain.
+but the process continues because retries remain.
 
 ### Step 2: strict DNS-over-TLS is effective on the VPN link
 
@@ -205,8 +201,7 @@ If the DNS server does not support DNS-over-TLS all DNS requests will fail.</par
 
 The global settings and the VPN link both had the `~.` route-only domain.
 For equally specific routing-domain matches,
-`man/systemd-resolved.service.xml:207-212` says the resolver sends the
-query to all associated scopes in parallel:
+`man/systemd-resolved.service.xml:207-212` says the resolver sends the query to all associated scopes in parallel:
 
 ```xml
 <listitem><para>If a name to look up matches (that is: is equal to or has as suffix) any of the
@@ -375,8 +370,7 @@ PY
 - An uncached negative query can wait for every parallel scope,
    and two such probes took 8.81 and 8.84 seconds.
   This is expected from the documented rule that a positive response may win immediately,
-   while all negative paths must
-  finish before the final negative response is known.
+   while all negative paths must finish before the final negative response is known.
 
 ## Verified workarounds
 
@@ -431,8 +425,7 @@ but would use ordinary DNS within that tunnel.
 ### Replace or remove the VPN DNS server with the failing port 853 path
 
 Configure the VPN integration so every listed per-link server has a working strict DNS-over-TLS path,
-or omit the
-`198.245.51.147` entry.
+or omit the `198.245.51.147` entry.
 
 - Pro:
    preserves strict DNS-over-TLS without fallback.
@@ -458,8 +451,7 @@ The resolver can then downgrade when a per-link server's TLS path fails.
 ### Remove the competing VPN DNS route
 
 If the intended policy is truly to send every query to the configured Cloudflare Gateway,
-configure the VPN not to
-publish its own `~.` DNS route and server list.
+configure the VPN not to publish its own `~.` DNS route and server list.
 The kernel currently routes the Cloudflare DNS addresses through the VPN interface,
 so this can retain VPN transport,
 but the VPN product's own policy must be checked before changing it.
@@ -499,8 +491,7 @@ That different ranking depends on a security preference not established by this 
    is not this incident.
   That issue concerned delayed interactive standard input.
   BIND 9.18.50 contains its regression test at `bin/tests/system/nslookup/tests.sh:49-65`,
-   and this incident used a
-  noninteractive one-command invocation with a genuinely delayed DNS response.
+   and this incident used a noninteractive one-command invocation with a genuinely delayed DNS response.
 - A successful cached `getent` or second `nslookup` does not disprove the first-attempt delay.
   Those calls run after the resolver has cached data or switched to `1.1.1.1`.
 
@@ -530,8 +521,7 @@ The six filing constraints are:
      or downgrade.
 3.  **Are they supporting this use case?**
      Yes,
-     when link owners set the per-link mode or all selected servers support
-    the inherited global mode.
+     when link owners set the per-link mode or all selected servers support the inherited global mode.
     The manual documents both requirements.
 4.  **Would the repo welcome our contribution?**
      Contributions are welcome,

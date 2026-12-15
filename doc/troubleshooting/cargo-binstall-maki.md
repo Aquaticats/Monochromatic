@@ -16,8 +16,7 @@ Owner review is open.
 ## Root cause
 
 The positional argument is a crate name with an optional `@version`.
-The parser stores the entire
-argument as the name when there is no `@`.
+The parser stores the entire argument as the name when there is no `@`.
 The bare URL therefore becomes the registry lookup key.
 See `crates/binstalk/src/ops/resolve/crate_name.rs:30`.
 [Crate name parser][crate-name]
@@ -101,8 +100,7 @@ cargo binstall --dry-run --disable-strategies compile,quick-install https://gith
 
 Use the Git override and the release download strategy to keep the installation in Cargo's bin directory.
 The manifest comes from the repository's default branch.
-If its version has no published binary for your
-target yet,
+If its version has no published binary for your target yet,
 the command fails at release resolution.
 
 ```sh
@@ -127,8 +125,7 @@ maki --version
 
 ## Bash cannot find the installed binary
 
-Cargo adds its own bin directory to its external subcommand search when the directory is absent
-from `PATH`.
+Cargo adds its own bin directory to its external subcommand search when the directory is absent from `PATH`.
 That lets `cargo binstall` work in a shell that cannot resolve `maki` by name.
 See `src/bin/cargo/main.rs:341`.
 [Cargo subcommand source][cargo-subcommand-source]
@@ -141,8 +138,7 @@ if !path_dirs.iter().any(|p| p == &home_bin) {
 ```
 
 If Cargo Binstall reported installing to `~/.cargo/bin/maki`,
-add that directory to the current Bash
-session and check which binary runs.
+add that directory to the current Bash session and check which binary runs.
 [Repository prerequisites](../../README.md#prerequisites)
 
 ```sh
@@ -157,8 +153,7 @@ Codex reproduced exit status 127 for `maki`.
 Under that same `PATH`,
 `cargo binstall -V` printed `1.27.0`.
 After the export,
-`command -v maki`
-resolved to the installed binary and `maki --version` printed `maki 0.7.2`.
+`command -v maki` resolved to the installed binary and `maki --version` printed `maki 0.7.2`.
 
 If `environment.d` already declares the Cargo directory and it disappears at Plasma login,
 see [Plasma's PATH overwrite](plasma-overwrites-environment-d-path.md).

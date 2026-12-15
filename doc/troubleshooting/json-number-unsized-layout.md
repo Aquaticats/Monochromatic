@@ -10,8 +10,7 @@ No upstream issue was filed.
 ## Symptom
 
 A consumer calling the apparently checked `json_number::Number::new("1")` or
-`json_number::NumberBuf::new(b"1".to_vec())` passes through an unsafe conversion
-of `&[u8]` to `&Number`.
+`json_number::NumberBuf::new(b"1".to_vec())` passes through an unsafe conversion of `&[u8]` to `&Number`.
 `Number` is a single-field dynamically sized struct with the default Rust representation,
 not `#[repr(transparent)]`.
 The [Rust Reference][layout-rust] does not guarantee that its byte field starts at the slice's address.
@@ -23,12 +22,10 @@ there is no runtime error message to quote.
 
 ## Root cause
 
-The reviewed upstream checkout is `timothee-haudebourg/json-number` at
-`283af83056759712e0f9888b8d8b27278cb00792`.
+The reviewed upstream checkout is `timothee-haudebourg/json-number` at `283af83056759712e0f9888b8d8b27278cb00792`.
 The published 0.4.10 `src/lib.rs` has the same SHA-256 as the checkout:
 `467186254f8695eba06e5065759056c48b6b832c89dbe39d43d52b73981deff0`.
-The archived package checksum is
-`479dfd2ad8e4b4ae076b031f72ef2f3791f65e2a0f51e5f3408dbf716c4c2f82`.
+The archived package checksum is `479dfd2ad8e4b4ae076b031f72ef2f3791f65e2a0f51e5f3408dbf716c4c2f82`.
 This finding applies to that exact release,
 not merely a branch sharing its version string.
 

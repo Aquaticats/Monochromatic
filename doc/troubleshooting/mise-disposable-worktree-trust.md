@@ -74,8 +74,7 @@ exit=0
 show
 ```
 
-The verified scratch fixture was
-`~/temp/agent/mise-trust-probe.7BxIOz7S`.
+The verified scratch fixture was `~/temp/agent/mise-trust-probe.7BxIOz7S`.
 It failed before trust and passed after trust on 2026-08-14.
 
 ### Working catalog

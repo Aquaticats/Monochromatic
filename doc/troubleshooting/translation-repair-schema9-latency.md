@@ -177,15 +177,12 @@ First attempt later refused slice 1 absolute naturalness at 4,840,305 millisecon
 wrote no artifact or page,
 and queued automatic reattempt with 13 additional cache records.
 Process was stopped during non-conforming whole-entry second attempt.
-Log is
-`~/temp/agent/validation-Weideriche-schema9-half-quorum-v12-20260829.log`.
+Log is `~/temp/agent/validation-Weideriche-schema9-half-quorum-v12-20260829.log`.
 
 Pull-request 386 `Carena0442` process `proc_3a1c` had prepared 22 slices and started first non-metadata repair slice.
 It was stopped after same-model same-prompt repetition was rejected as independence mechanism.
-Log is
-`~/temp/agent/validation-pr386-Carena0442-schema9-half-quorum-v12-20260829.log`.
-Exact pull-request provenance is in
-`~/temp/agent/pr386-Carena0442-run-provenance-20260829.md`.
+Log is `~/temp/agent/validation-pr386-Carena0442-schema9-half-quorum-v12-20260829.log`.
+Exact pull-request provenance is in `~/temp/agent/pr386-Carena0442-run-provenance-20260829.md`.
 
 These runs overlap and share provider capacity.
 Their elapsed-time ratio cannot measure scaling or concurrency benefit.

@@ -4,10 +4,8 @@ What:
 Four readings the step 3 guest arm needed,
 and what OpenZFS 2.4.4 on the plan's `6.8.0-147-generic` guest answers instead.
 Why:
-Each was found while writing
-`package/git-policy/cli/src/native/binary/binary_worktree_clone_zfs_tests.rs`
-and the guest recipe of
-`package/zfs/request-to-openzfs-kernel-device`,
+Each was found while writing `package/git-policy/cli/src/native/binary/binary_worktree_clone_zfs_tests.rs`
+and the guest recipe of `package/zfs/request-to-openzfs-kernel-device`,
 and each cost a probe to find;
 a later arm that takes a reading one of these describes should not learn it twice.
 
@@ -50,17 +48,14 @@ and then the counters show the clone.
 `bcloneused` is the **physical** space after compression (a same-dataset reflink of an
 800,000-byte compressible file counted 499,200),
 and `bclonesaved` is the logical size,
-so a control compares each against the right quantity and never the file's size against
-`bcloneused`.
+so a control compares each against the right quantity and never the file's size against `bcloneused`.
 
 Block cloning itself is one module parameter,
 `/sys/module/zfs/parameters/zfs_bclone_enabled`,
 not a dataset property:
-`zfs create -o zfs_bclone_enabled=off` fails with
-`invalid property 'zfs_bclone_enabled'`,
+`zfs create -o zfs_bclone_enabled=off` fails with `invalid property 'zfs_bclone_enabled'`,
 and the parameter is writable at runtime (1 by default in 2.4.4).
-An arm that must see `FICLONE` fail turns that one switch off for its own length and puts
-it back.
+An arm that must see `FICLONE` fail turns that one switch off for its own length and puts it back.
 
 ## A cross-dataset `copy_file_range` shared no block here
 
@@ -71,8 +66,7 @@ In this guest it shared nothing in either case:
 
 - `zfs_clone_range` in the guest's `module/zfs/zfs_vnops.c` allows a cross-dataset clone
   when both datasets are in one pool and share the master key,
- and returns `EXDEV`
-  otherwise,
+ and returns `EXDEV` otherwise,
  so the kernel permits the same-key case.
 - Measured:
  an 800,000-byte and a 4 MiB file copied from the checkout dataset into the
@@ -82,18 +76,15 @@ In this guest it shared nothing in either case:
   A same-dataset `copy_file_range` of the same file counted the blocks,
   so the reading itself works.
 
-So the arms assert the refusal (the pair must not qualify) and print what the copy did as a
-`MEASUREMENT` line,
+So the arms assert the refusal (the pair must not qualify) and print what the copy did as a `MEASUREMENT` line,
 rather than asserting a sharing the guest does not show.
 What in `zfs_clone_range` refuses it is not established here;
-the candidates are the destination block-size rule and a source block still in the open
-group,
+the candidates are the destination block-size rule and a source block still in the open group,
 and a later arm that needs the sharing should find which.
 
 ## `zfs` in 2.4.4 takes no long form of `destroy`'s recursive flag
 
-`zfs destroy --recursive <dataset>` answers
-`invalid option '-'` with this release's usage text,
+`zfs destroy --recursive <dataset>` answers `invalid option '-'` with this release's usage text,
 so a script that prefers long flags must write `zfs destroy -r <dataset>` there.
 `zfs mount`,
 `zfs clone`,

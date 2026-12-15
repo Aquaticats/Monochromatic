@@ -43,8 +43,7 @@ return hasAstralCodePoints(source,)
 
 `package/cli/markdown-lint/src/parse.ts` was removed on 2026-10-06 in `5bc05682ec` (chore(*):
 delete the five linter packages monochromatic-lint replaces);
-no file in the working tree carries
-it now.
+no file in the working tree carries it now.
 
 The helper treats an existing offset as a code-point index:
 
@@ -210,24 +209,18 @@ The existing duplicate and already-present fix make another upstream filing unne
 
 Sätteri (<https://satteri.bruits.org/>,
 npm `satteri@0.9.4`,
-git `bruits/satteri`
-at commit `15b0f8574`) exposes standard mdast nodes whose `position.start.offset`
+git `bruits/satteri` at commit `15b0f8574`) exposes standard mdast nodes whose `position.start.offset`
 / `position.end.offset` do not match the UTF-16 code-unit indices that
 remark/micromark (and JavaScript string indexing) use.
-Two distinct code paths
-get it wrong in two different ways.
-Any consumer that slices the source at those
-offsets,
+Two distinct code paths get it wrong in two different ways.
+Any consumer that slices the source at those offsets,
 or writes edits at them,
-corrupts output on documents containing
-multibyte or astral (emoji) characters.
+corrupts output on documents containing multibyte or astral (emoji) characters.
 
 This was found while evaluating a migration of the repo's Markdown linter
 (`package/cli/markdown-lint`) from `mdast-util-from-markdown` to Sätteri.
-The
-linter recovers exact written forms and applies fixes at node offsets,
-so wrong
-offsets misplace slices and edits.
+The linter recovers exact written forms and applies fixes at node offsets,
+so wrong offsets misplace slices and edits.
 
 ## Historical 0.9.4 symptom
 
@@ -237,57 +230,41 @@ different paths:
 
 - Bug A,
    plugin/visitor path:
-   nodes handed to an MDAST visitor (via the manual
-  `visitMdastHandle` pipeline,
-   and via `markdownToHtml` / `mdxToJs` mdast
-  plugins) carry `position.*.offset` as UTF-8 **byte** offsets.
-   On a document
-  with 8 em-dashes before a node,
-   `markdownToMdast` places that node at char
-  offset 1842 while the visitor sees offset 1858 (its 16 extra bytes).
-   Every
-  `source.slice(node.position.start.offset, node.position.end.offset)` and every
-  edit offset is shifted by (bytes minus UTF-16 units) of all preceding
-  non-ASCII text.
+   nodes handed to an MDAST visitor (via the manual `visitMdastHandle` pipeline,
+   and via `markdownToHtml` / `mdxToJs` mdast plugins) carry `position.*.offset` as UTF-8 **byte** offsets.
+   On a document with 8 em-dashes before a node,
+   `markdownToMdast` places that node at char offset 1842 while the visitor sees offset 1858 (its 16 extra bytes).
+   Every `source.slice(node.position.start.offset, node.position.end.offset)` and every
+  edit offset is shifted by (bytes minus UTF-16 units) of all preceding non-ASCII text.
 - Bug B,
    materialized path:
-   `markdownToMdast` / `markdownToHast` report
-  `position.*.offset` as Unicode **code-point** offsets.
-   These are correct for
-  BMP characters (em-dash `—` U+2014,
+   `markdownToMdast` / `markdownToHast` report `position.*.offset` as Unicode **code-point** offsets.
+   These are correct for BMP characters (em-dash `—` U+2014,
    CJK,
-   accents) but wrong for astral
-  characters (emoji,
+   accents) but wrong for astral characters (emoji,
    U+1F680 `🚀`,
    math alphanumerics),
    which are one code point
   but two UTF-16 code units.
-   A node the parser correctly gives
-  `value: "3.1.1 "` slices to `"1. 3.1"` when three emoji precede it,
-   because
-  its stored offset is 3 short.
+   A node the parser correctly gives `value: "3.1.1 "` slices to `"1. 3.1"` when three emoji precede it,
+   because its stored offset is 3 short.
 
 There is no thrown error in either case;
 the failure is silent corruption.
-A
-downstream symptom seen in the linter:
-an autofix that converts a Markdown pipe
-table to an HTML `<table>` slices table cells at the byte-shifted offsets
+A downstream symptom seen in the linter:
+an autofix that converts a Markdown pipe table to an HTML `<table>` slices table cells at the byte-shifted offsets
 (Bug A),
 producing malformed HTML that Sätteri's MDX parser then rejects on
 re-parse with `Expected the closing tag </table> ... (mdx-jsx:unexpected-character)`.
 The clean HTML that a correct slice would produce parses fine,
-so that crash is
-a consequence of Bug A,
+so that crash is a consequence of Bug A,
 not a separate MDX defect.
 
 ## Historical 0.9.4 root cause
 
 The arena stores raw UTF-8 byte offsets per node.
-remark's `position.*.offset`
-is a UTF-16 code-unit index into the JS source string (confirmed below).
-Sätteri
-never converts to UTF-16:
+remark's `position.*.offset` is a UTF-16 code-unit index into the JS source string (confirmed below).
+Sätteri never converts to UTF-16:
 the materialized path converts to code points (close,
 but wrong on astral chars),
 and the walk path does not convert at all.
@@ -303,8 +280,7 @@ The wrong premise is stated in the source.
 
 remark does not use code points;
 it uses UTF-16 code units.
-The counter that
-implements this premise,
+The counter that implements this premise,
 `crates/satteri-arena/src/line_index.rs:152`:
 
 ```rust
@@ -320,12 +296,10 @@ fn code_point_count_bytes(bytes: &[u8]) -> u32 {
 ```
 
 A 4-byte UTF-8 sequence (an astral scalar value) is counted as one,
-but it is
-two UTF-16 code units.
+but it is two UTF-16 code units.
 This drives both `byte_to_cp_offset`
 (`line_index.rs:113`) and the per-line `line_cp_offsets`,
-so Bug B is every
-offset past an astral character.
+so Bug B is every offset past an astral character.
 
 Bug B path (materialized).
 `crates/satteri-arena/src/raw_buffer.rs:74` and
@@ -353,28 +327,22 @@ out.extend_from_slice(&node.end_offset.to_le_bytes());
 ```
 
 So the walk path is even further off than the materialized path:
-raw bytes
-rather than code points.
+raw bytes rather than code points.
 The same `write_walk_prelude` feeds both the manual
 `visitMdastHandle` pipeline and the mdast-plugin stage of `markdownToHtml`,
-so
-the whole plugin API is affected,
+so the whole plugin API is affected,
 not just the low-level pipeline.
 
 Earlier hypotheses that were wrong,
-recorded so the next investigator does not
-repeat them:
+recorded so the next investigator does not repeat them:
 
 - "The divergence is a list-marker parse difference."
-   The minimal input
-  `1. 3.1.1 **Testing**` parses identically in Sätteri and mdast-util (marker
-  consumed,
+   The minimal input `1. 3.1.1 **Testing**` parses identically in Sätteri and mdast-util (marker consumed,
    `text: "3.1.1 "`).
    The real cause is Bug B:
    the affected file
   (`package/rss/app/TODO.index.md`) contains emoji,
-   and the
-  node's `value` is correct (`"3.1.1 "`) while its `position` offset is 3 short
+   and the node's `value` is correct (`"3.1.1 "`) while its `position` offset is 3 short
   (three emoji precede it).
    Value-versus-slice mismatch,
    not a parse difference.
@@ -382,21 +350,17 @@ repeat them:
    only the visitor path is buggy."
    False:
   the materialized path is correct only for BMP text.
-   It is wrong on astral
-  characters (Bug B).
-   The em-dash corpus file misled the first reading because
-  `—` is BMP,
+   It is wrong on astral characters (Bug B).
+   The em-dash corpus file misled the first reading because `—` is BMP,
    so code point equals UTF-16 there.
 
 ## Historical 0.9.4 verification
 
 Version under test:
 npm `satteri@0.9.4` (native `satteri-linux-x64-gnu`),
-git
-source `bruits/satteri@15b0f8574`.
+git source `bruits/satteri@15b0f8574`.
 Reference parser:
-`mdast-util-from-markdown`
-2.0.3 with `micromark-extension-gfm`.
+`mdast-util-from-markdown` 2.0.3 with `micromark-extension-gfm`.
 
 Reference behavior (remark uses UTF-16,
 for both offset and column).
@@ -430,8 +394,7 @@ console.log(JSON.stringify(md.slice(n.position.start.offset, n.position.end.offs
 
 Bug A (visitor,
 byte offsets).
-The same tree via the manual pipeline is off by
-the byte-minus-UTF-16 delta of all preceding non-ASCII:
+The same tree via the manual pipeline is off by the byte-minus-UTF-16 delta of all preceding non-ASCII:
 
 ```js
 import { createMdastHandle, dropHandle, visitMdastHandle, resolveMdastSubscriptions, markdownToMdast } from 'satteri';
@@ -460,8 +423,7 @@ Patterns that fail:
 
 - Bug A (byte offsets):
    any document with non-ASCII text before a node,
-   read
-  through `visitMdastHandle` or a `markdownToHtml` mdast plugin.
+   read through `visitMdastHandle` or a `markdownToHtml` mdast plugin.
 - Bug B (code-point offsets):
    any document with astral characters (emoji,
    etc.)
@@ -478,34 +440,25 @@ Both correct offsets back to UTF-16 before any slice or edit.
 
 - For the materialized path (Bug B),
    used by the linter's parser swap:
-   after
-  `markdownToMdast`,
+   after `markdownToMdast`,
    when the source contains any astral character,
-   build a
-  code-point-index to UTF-16-index map by scanning the source once,
-   then walk
-  the tree and rewrite every `position.start.offset` / `position.end.offset`.
+   build a code-point-index to UTF-16-index map by scanning the source once,
+   then walk the tree and rewrite every `position.start.offset` / `position.end.offset`.
   BMP-only sources (`source.length === [...source].length`) need no correction,
   so the common case is a single length comparison.
    Tradeoff:
-   one extra O(n)
-  source scan plus one O(nodes) tree walk,
+   one extra O(n) source scan plus one O(nodes) tree walk,
    but only on astral-bearing files;
   it does not fix columns (left as code points),
    which the linter does not use
   for edits.
 - For the visitor path (Bug A):
    do not use it for any offset-based work.
-   The
-  byte offsets cannot be corrected as cheaply (they need a full byte-to-UTF-16
-  map),
+   The byte offsets cannot be corrected as cheaply (they need a full byte-to-UTF-16 map),
    and slicing the source at them is wrong for all non-ASCII,
-   not just
-  astral.
+   not just astral.
    Prefer the materialized path plus the Bug B correction.
-   This is why
-  the linter migration adopts the parser swap (materialized) and not the plugin
-  rewrite (visitor);
+   This is why the linter migration adopts the parser swap (materialized) and not the plugin rewrite (visitor);
    see `doc/handover/markdown-lint-satteri-benchmark.md`.
 
 ## Historical 0.9.4 rejected approaches
@@ -515,33 +468,27 @@ Both correct offsets back to UTF-16 before any slice or edit.
   which hides Bug B until an emoji appears;
    the repo's docs contain emoji.
 - Converting the visitor's byte offsets by counting code points.
-   That reaches
-  the materialized path's behavior,
+   That reaches the materialized path's behavior,
    which is still wrong on astral characters.
   The only correct unit is UTF-16 code units.
 - Using Sätteri's `position.*.column` as a stand-in.
-   Columns are computed with
-  the same code-point counter and are equally wrong on astral characters.
+   Columns are computed with the same code-point counter and are equally wrong on astral characters.
 
 ## Historical upstream filing decision
 
 `.out-of-scope/` was checked:
-`claude-code-upstream-bugs.md` is specific to
-Claude Code and does not exempt Sätteri,
+`claude-code-upstream-bugs.md` is specific to Claude Code and does not exempt Sätteri,
 so upstream tracking is in scope.
 
 Duplicate search:
-`gh issue list --repo bruits/satteri --state all` and
-`gh search issues` for offset/position/utf terms.
-No existing issue covers the
-offset unit.
+`gh issue list --repo bruits/satteri --state all` and `gh search issues` for offset/position/utf terms.
+No existing issue covers the offset unit.
 The nearest threads are unrelated:
 #87 (diagnostics not surfaced),
 #94 (range API),
 #124 (`ctx.source` duplication).
 No duplicate;
-a new issue is
-appropriate.
+a new issue is appropriate.
 
 Six-constraint check:
 
@@ -553,22 +500,18 @@ Six-constraint check:
      Yes,
      and prototyped below.
      Not architectural:
-     a counter
-    change plus one conversion at the walk site.
+     a counter change plus one conversion at the walk site.
 3.  Supporting this use case?
      Yes.
-     Standard mdast `position` compatible with
-    remark/micromark is a stated goal,
+     Standard mdast `position` compatible with remark/micromark is a stated goal,
      asserted in `line_index.rs:5-8`.
 4.  Would the repo welcome it?
      Yes.
      `CONTRIBUTING.md` invites issues and PRs and
     ships a bug-report template (`.github/ISSUE_TEMPLATE/01-bug-report.yml`);
-     no
-    ban on AI-assisted reports was found (`AGENTS.md` treats agents and humans
+     no ban on AI-assisted reports was found (`AGENTS.md` treats agents and humans
     equally and asks for a Sampo changeset on fixes).
-     The draft discloses AI
-    assistance accordingly.
+     The draft discloses AI assistance accordingly.
 5.  Will they likely fix it?
      No signal against.
      Correctness is a stated value
@@ -589,8 +532,7 @@ In a fresh disposable clone
 (`bruits/satteri@15b0f8574`),
 change the counter to count UTF-16 code units
 (a 4-byte sequence adds two),
-which flows through `byte_to_cp_offset` and
-`line_cp_offsets`.
+which flows through `byte_to_cp_offset` and `line_cp_offsets`.
 Full diff in `satteri-offsets.patch` (this directory).
 The essential hunk:
 
@@ -605,10 +547,8 @@ if (b & 0xC0) != 0x80 {
 ```
 
 Verification with the crate's own harness (light:
-`satteri-arena` depends only
-on `memchr` and `rustc-hash`),
-asserting the `b` after `🪐` lands at UTF-16
-offset 2 and column 3:
+`satteri-arena` depends only on `memchr` and `rustc-hash`),
+asserting the `b` after `🪐` lands at UTF-16 offset 2 and column 3:
 
 ```text
 $ cargo test -p satteri-arena --lib astral_offset_and_column_are_utf16
@@ -617,18 +557,13 @@ $ cargo test -p satteri-arena --lib astral_offset_and_column_are_utf16
 ```
 
 Bug A (walk site) uses the same corrected conversion.
-`walk.rs:208-209` must
-mirror the materialized path (`raw_buffer.rs:107,116-117`):
-build a
-`LineIndex::from_source` cursor once at the walk entry and emit
-`cursor.byte_to_cp_offset(node.start_offset)` / `...end_offset` instead of the
-raw fields.
+`walk.rs:208-209` must mirror the materialized path (`raw_buffer.rs:107,116-117`):
+build a `LineIndex::from_source` cursor once at the walk entry and emit
+`cursor.byte_to_cp_offset(node.start_offset)` / `...end_offset` instead of the raw fields.
 This half is described,
 not compiled,
-because verifying it end to
-end needs a full napi rebuild;
-the offset-unit core it depends on is proven by
-the cargo test above.
+because verifying it end to end needs a full napi rebuild;
+the offset-unit core it depends on is proven by the cargo test above.
 
 At that historical investigation,
 all six constraints were recorded as satisfied.

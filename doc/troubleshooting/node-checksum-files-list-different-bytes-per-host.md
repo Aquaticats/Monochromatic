@@ -7,8 +7,7 @@ Two shapes of the same cause,
 both met by the toolchain nightly.
 
 The first is the held `node` row of issue 6919,
-which ran from 2026-12-01 to 2026-12-04 and again on
-2026-12-05:
+which ran from 2026-12-01 to 2026-12-04 and again on 2026-12-05:
 
 ```text
 SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.14.0-linux-arm64-musl.tar.gz
@@ -50,8 +49,7 @@ and then built every row's URL from one host and took its digest from that share
 `curl -sS https://nodejs.org/dist/v26.14.0/SHASUMS256.txt` on 2026-12-10 lists
 `node-v26.14.0-linux-x64-musl.tar.gz` and `node-v26.14.0-linux-x64-musl.tar.xz`,
 and no `arm64` musl row at all,
-while `curl -sS https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt`
-lists both musl rows.
+while `curl -sS https://unofficial-builds.nodejs.org/download/release/v26.14.0/SHASUMS256.txt` lists both musl rows.
 The two `x64` musl rows carry other digests:
 
 ```text
@@ -68,8 +66,7 @@ the official file lists an `x64` musl row for every one
 (`v26.13.0`,
 `v26.13.1`,
 `v26.14.0`
-and `v26.15.0`)
-and an `arm64` row for none of them,
+and `v26.15.0`) and an `arm64` row for none of them,
 while the unofficial file lists both musl architectures for all four.
 The unofficial index (`https://unofficial-builds.nodejs.org/download/release/index.json`)
 gives each version one date for all of its files,

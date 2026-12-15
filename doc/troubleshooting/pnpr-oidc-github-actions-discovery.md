@@ -83,8 +83,7 @@ jwks_uri: JsonWebKeySetUrl,
 ```
 
 GitHub Actions' issuer only mints ID tokens for workflow jobs,
-so `https://token.actions.githubusercontent.com/.well-known/openid-configuration`
-lists `issuer`,
+so `https://token.actions.githubusercontent.com/.well-known/openid-configuration` lists `issuer`,
 `jwks_uri`,
 `subject_types_supported`,
 `response_types_supported` (`["id_token"]`),
@@ -238,8 +237,7 @@ Fail with `missing field authorization_endpoint`:
 
 ### Patch pnpr: workload-only providers read only `issuer` and `jwks_uri`
 
-[`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch)
-applies to pnpm/pnpm `8f20a3f`.
+[`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch) applies to pnpm/pnpm `8f20a3f`.
 A provider with no `login` block now fetches the discovery document,
 reads only `issuer` and `jwks_uri`,
 checks that `issuer` matches the configured one,
@@ -336,8 +334,7 @@ open and closed:
 `OIDC provider unavailable`,
 `authorization_endpoint`,
 and `token.actions.githubusercontent.com`.
-Only pnpm/pnpm#14666 (the feature pull request)
-and pnpm/pnpm#14802 (the release) matched,
+Only pnpm/pnpm#14666 (the feature pull request) and pnpm/pnpm#14802 (the release) matched,
 and neither reports this failure.
 
 1.  **Is it really upstream's fault?**
@@ -366,8 +363,7 @@ and neither reports this failure.
        no maintainer statement declines GitHub Actions support.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
       Yes.
-      [`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch)
-       keeps the existing cache,
+      [`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch) keeps the existing cache,
        refresh interval,
        and error mapping,
        adds a regression test that fails on `8f20a3f` with the production error,
@@ -385,8 +381,7 @@ agents never post upstream themselves.
 Upstream state checked the same day:
 `main` was `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`,
 every commit touching `pnpr/crates/auth/src/oidc.rs`
-or `pnpr/crates/auth/src/oidc/` after pnpm/pnpm#14666
-is a style or size refactor
+or `pnpr/crates/auth/src/oidc/` after pnpm/pnpm#14666 is a style or size refactor
 (pnpm/pnpm#14730,
 #14760,
 #14792,
@@ -575,8 +570,7 @@ ghcr.io/aquaticat/pnpr:0.1.0-alpha.16-oidc-workload-discovery.01dc1384276b@sha25
 
 `package/config/pnpr/Containerfile` pinned that `tag@digest`,
 the generated config carried `ui: enabled: false`,
-and the deploy files landed in one lockstep commit `4adc1b864c`
-at 2026-10-21T18:01:46Z.
+and the deploy files landed in one lockstep commit `4adc1b864c` at 2026-10-21T18:01:46Z.
 Local runs of the new image before the pin answered `GET /-/ping` with `{}`,
 `GET /-/ready` with `{"status":"ok","storage":"ok","auth":"ok"}`,
 and `GET /-/metrics` with `pnpr_build_info{version="0.1.0-alpha.16"}`.
@@ -589,8 +583,7 @@ and the deployed store holds 163 published packages there with no `layout.json`.
 The container log held `Storage is temporarily unavailable: the hosted store has no layout.json`,
 and the full diagnosis,
 reproduction,
-and remedy are in
-[the base-move topic](pnpr-base-move.md).
+and remedy are in [the base-move topic](pnpr-base-move.md).
 A second breaking change rode the same base move:
 npm URLs now answer only under `/npm`.
 

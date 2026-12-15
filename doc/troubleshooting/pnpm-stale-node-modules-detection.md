@@ -1,7 +1,6 @@
 # pnpm 12.5.1: `--lockfile-only` drift goes unreported, and stale optional links re-import on every install
 
-Investigated for issue [#570](https://github.com/Aquaticat/Monochromatic/issues/570)
-(handover:
+Investigated for issue [#570](https://github.com/Aquaticat/Monochromatic/issues/570) (handover:
 [config-oxlint stale plugin bundle](../handover/config-oxlint-stale-plugin-bundle-issue-570.md)).
 The question was how much of the #570 failure chain belongs to pnpm.
 
@@ -68,8 +67,7 @@ Packages: +6
 Progress: resolved 6, reused 6, downloaded 0, added 6, done
 ```
 
-The six packages (from `--reporter=ndjson` `imported` events) are
-`oxlint@1.85.0`,
+The six packages (from `--reporter=ndjson` `imported` events) are `oxlint@1.85.0`,
 `oxlint-tsgolint@7.0.2002`,
 `rolldown@1.2.9`,
 `satteri@0.10.5`,
@@ -129,8 +127,7 @@ or `node_modules/.pnpm-workspace-state-v1.json`,
 and it writes no marker saying `node_modules` is now behind.
 
 It does not need one:
-the mismatch between `pnpm-lock.yaml` and `node_modules/.pnpm/lock.yaml`
-is itself the durable evidence,
+the mismatch between `pnpm-lock.yaml` and `node_modules/.pnpm/lock.yaml` is itself the durable evidence,
 and the state file's `lastValidatedTimestamp` stays older than the new lockfile mtime.
 
 ### The detector exists, but only `run` and `exec` consult it
@@ -583,12 +580,10 @@ open and closed):
 Closest hits:
 [#14891](https://github.com/pnpm/pnpm/issues/14891) (frozen install and `verifyDepsBeforeRun` never converge
 when a lockfile snapshot is unreachable from every importer,
-closed 2026-09-14)
-has the same `Packages: +N` every run symptom but a different cause (unreachable snapshots),
+closed 2026-09-14) has the same `Packages: +N` every run symptom but a different cause (unreachable snapshots),
 and its fix (`materialized_shape_matches`) is in 12.5.1;
 [#12090](https://github.com/pnpm/pnpm/issues/12090) (`Already up to date` with missing `node_modules`,
-closed)
-is a different defect.
+closed) is a different defect.
 No duplicate was found for any candidate.
 
 Candidates and outcome:
@@ -652,8 +647,7 @@ the same predicate `optional_children_match` checks,
 so the first re-materialization removes the stale links and the next probe matches.
 
 Build,
-inside `podman run --rm --memory=8g --cpus=6 docker.io/library/rust:latest`
-with only the disposable clone mounted:
+inside `podman run --rm --memory=8g --cpus=6 docker.io/library/rust:latest` with only the disposable clone mounted:
 `cargo build --locked -p pnpm-cli --bin pnpm`,
 exit 0.
 To build without running upstream's `pnpm install` (which vendors crates through scripts),
@@ -676,8 +670,7 @@ workspace run3: imported=0 stats="added":0  link=absent
 
 After the patched runs,
 `node_modules/.pnpm/typescript@7.0.2/node_modules/@typescript/` still holds `typescript-linux-x64`
-(the installable optional child stays linked)
-and `node_modules/typescript/package.json` resolves.
+(the installable optional child stays linked) and `node_modules/typescript/package.json` resolves.
 
 Crate tests,
 same container:

@@ -4,8 +4,7 @@ GNU coreutils `timeout` 9.12,
 which the wrapper's test harness puts in front of every command as that command's bound,
 dies by `SIGKILL` itself when its timer fires.
 `wait_under_bound` (`package/git-policy/cli/src/native/binary/binary_support_observation_bound.rs`)
-answered that death as the command's own ending whenever the exit reached the wait before the wait's
-deadline ran out,
+answered that death as the command's own ending whenever the exit reached the wait before the wait's deadline ran out,
 so a control read `code: None` with no bound verdict instead of the verdict it asserts (issue 6324).
 The harness also runs a hang guard of its own;
 what host load does to that is
@@ -135,8 +134,7 @@ so the line's bound is reached a tick and a start-up later.
 So a `timeout` line that never answers is normally ended by this wait's own kill.
 When the waiting thread is scheduled late,
 both the deadline and the exit are ready at once,
-and the standard library's `recv_timeout` answers a message that is already in hand
-instead of reporting the timeout
+and the standard library's `recv_timeout` answers a message that is already in hand instead of reporting the timeout
 (a message queued before the call is returned by `recv_timeout(Duration::ZERO)`,
 and by `recv_timeout(Duration::from_millis(1))` whose deadline is already spent;
 the program under "Verification" prints both,

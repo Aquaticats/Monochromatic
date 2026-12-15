@@ -103,8 +103,7 @@ This is not an H3 defect.
 
 The installed package was `h3@2.0.1-rc.24`.
 The audited upstream tag resolves to commit `20bf346b7886d174625351db1f84d28a41d17853`.
-The installed `dist/h3.mjs` SHA-256 digest was
-`c3540d2742e64b094c7e4f5823bdc7c09b3fb67a6b1c9d0d3452e86e6e178611`.
+The installed `dist/h3.mjs` SHA-256 digest was `c3540d2742e64b094c7e4f5823bdc7c09b3fb67a6b1c9d0d3452e86e6e178611`.
 
 Run the focused verification:
 
@@ -158,8 +157,7 @@ When TypeScript substitutes an adjacent declaration for a relative JavaScript im
 The runtime bytes remain effect authority.
 
 The disposable package fixture in
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/effect-summaries.unit.test.ts`
-uses top-level `types`,
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/effect-summaries.unit.test.ts` uses top-level `types`,
 separate runtime conditions,
 a runtime barrel,
 and an adjacent declaration that shadows the barrel's implementation dependency.
@@ -212,21 +210,16 @@ Removing those residual contracts restores diagnostics.
 No `.out-of-scope/` entry matched H3 or package export mapping.
 Open and closed H3 issue and pull-request searches for `source maps dist package` returned no matches.
 
-1.  **Upstream fault**
-    No.
+1.  **Upstream fault** No.
     H3's top-level `types` and conditional runtime exports are a valid authored package layout.
     The project resolver omitted that composition.
-2.  **Upstream fixability**
-    H3 could duplicate a `types` condition inside `exports["."]`,
+2.  **Upstream fixability** H3 could duplicate a `types` condition inside `exports["."]`,
     but requiring that change would work around a downstream resolver limitation rather than fix H3 behavior.
-3.  **Supported use case**
-    H3 explicitly publishes declarations and environment-specific runtime entries.
-4.  **Contribution policy**
-    The audited tag contains no `CONTRIBUTING.md` or issue template,
+3.  **Supported use case** H3 explicitly publishes declarations and environment-specific runtime entries.
+4.  **Contribution policy** The audited tag contains no `CONTRIBUTING.md` or issue template,
     and its repository policy files contain no AI-assistance ban.
     This does not override the failed fault criterion.
-5.  **Fix likelihood**
-    Not applicable because no H3 defect is claimed.
+5.  **Fix likelihood** Not applicable because no H3 defect is claimed.
 6.  **Compatible prototype**
     The project-side resolver fix is implemented and covered by the disposable package fixture.
     An upstream prototype is neither necessary nor appropriate because criterion 1 fails.

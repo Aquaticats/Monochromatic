@@ -164,21 +164,15 @@ and implementation source or retains uncertainty.
 
 ## Upstream filing decision
 
-1.  **Upstream fault**
-    No.
+1.  **Upstream fault** No.
     TypeScript declarations are not an effect system,
     and package export layouts are package-authored contracts.
-2.  **Upstream fixability**
-    No single TypeScript or Oxlint change can infer arbitrary package runtime effects.
-3.  **Supported use case**
-    TypeScript supports package and symbol resolution,
+2.  **Upstream fixability** No single TypeScript or Oxlint change can infer arbitrary package runtime effects.
+3.  **Supported use case** TypeScript supports package and symbol resolution,
     which the project combines with its own effect engine.
-4.  **Contribution policy**
-    No generally applicable defect or patch was identified.
-5.  **Fix likelihood**
-    Not applicable because no upstream defect is claimed.
-6.  **Compatible project-side prototype**
-    Yes.
+4.  **Contribution policy** No generally applicable defect or patch was identified.
+5.  **Fix likelihood** Not applicable because no upstream defect is claimed.
+6.  **Compatible project-side prototype** Yes.
     Demand-driven implementation resolution and transitive analysis pass disposable package fixtures.
 
 Nothing should be filed upstream.

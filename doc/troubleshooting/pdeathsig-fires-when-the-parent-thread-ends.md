@@ -16,8 +16,7 @@ The binary controls of `package/git-policy/cli` start each fixture's commit serv
 so a control that panics or is killed leaves no service behind.
 `lfs_hang::two_worktrees_committing_at_once_with_a_slow_upload_both_finish_without_waiting_for_each_other` failed after 60
 seconds in gate 26 with "the service never settled the after-commit work in .../repo/.git/cli-git/work",
-having passed in
-twelve earlier gates in under 2.4 seconds.
+having passed in twelve earlier gates in under 2.4 seconds.
 
 A third recorded failure of the same control is not this one:
 the wait after its second worktree's commit returned at once because that worktree's `.git` is a file,
@@ -38,26 +37,21 @@ and that fix leaves it as it is.
   run 12 and run 7 of three series),
   each after 60 s.
   The failure message now lists the work directory:
-  both
-  items,
+  both items,
   `push-<oid>` and `maintenance-<oid>`,
   were in `claimed`,
   `pending` and `done` were empty,
   and the two claim file names
   (which carry the holder's last renewal) were unchanged for the whole minute.
-  A live holder renews three times per
-  120-second lease,
+  A live holder renews three times per 120-second lease,
   so the holder was gone,
   not slow.
 - The control starts its two commits on two threads.
-  The first wrapped command of the fixture starts the services of every
-  worktree,
+  The first wrapped command of the fixture starts the services of every worktree,
   from whichever thread gets there first.
-  `man 2 PR_SET_PDEATHSIG` says the signal is "sent upon subsequent
-  termination of the parent thread".
+  `man 2 PR_SET_PDEATHSIG` says the signal is "sent upon subsequent termination of the parent thread".
   When that thread's commit finished first,
-  the kernel killed every service it had
-  spawned,
+  the kernel killed every service it had spawned,
   including the one the other thread's commit was still waiting on.
 - `a_fixture_service_outlives_the_thread_that_started_it` (`src/native/binary_fixture_tests.rs`) starts a service from a
   thread that then ends,
@@ -66,11 +60,9 @@ and that fix leaves it as it is.
 ## Fix
 
 The services are spawned by one thread that lives as long as the test process (`spawn_for_the_process_lifetime`),
-so the
-signal still fires when the process ends and no longer when a control's worker thread does.
+so the signal still fires when the process ends and no longer when a control's worker thread does.
 Production is not affected:
-the
-real service is started by the user manager and sets no parent-death signal.
+the real service is started by the user manager and sets no parent-death signal.
 
 ## The service that "answers nothing in a group of its own", measured 2026-12-10
 

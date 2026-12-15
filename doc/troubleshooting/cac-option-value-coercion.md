@@ -97,8 +97,7 @@ for (const key of Object.keys(parsed)) {
 }
 ```
 
-`setByType` first wraps the already converted value in an array and then maps `String`
-at `src/utils.ts:128-142`:
+`setByType` first wraps the already converted value in an array and then maps `String` at `src/utils.ts:128-142`:
 
 ```ts
 // cacjs/cac src/utils.ts:128-142
@@ -212,8 +211,7 @@ CAC 7.0.0 returns:
 
 ### Upstream prototype
 
-A fresh disposable clone at the pinned tag was created at
-`~/temp/agent/upstream-prototype.lgbktubA`.
+A fresh disposable clone at the pinned tag was created at `~/temp/agent/upstream-prototype.lgbktubA`.
 The [prototype patch](cac-option-value-coercion.patch) adds MRI string metadata for every nonboolean declared option and
 adds four upstream-style assertions.
 

@@ -1,8 +1,7 @@
 # mpm-shadow: a start refused with "Text file busy" is tried again, then explained
 
 `mpm-shadow` 0.2.7-alpha.12,
-running the real `mpm` from `PATH` (its shadow mode)
-or replacing itself with a recorded tool (its launcher mode),
+running the real `mpm` from `PATH` (its shadow mode) or replacing itself with a recorded tool (its launcher mode),
 exits 126 with `the operating system could not start the program (Text file busy (os error 26))`
 when another process holds the program's file open for writing.
 This record measures which writers can put a program in that state,
@@ -95,14 +94,12 @@ The read-only runs (`uv tool list`,
 `rustup which`,
 `rustc --version`,
 `bin list`,
-`gh auth token`)
-write no program that a start resolves,
+`gh auth token`) write no program that a start resolves,
 and are not listed again.
 Each entry says whether that was traced in a throwaway root on this machine
 (`strace --follow-forks`,
 an absolute timestamp on every line,
-with a prober starting the published path throughout)
-or read from the producer's source and not run.
+with a prober starting the published path throughout) or read from the producer's source and not run.
 The date is 2026-11-27.
 
 In the quotes below the fixture's own root is written `<fixture>`,
@@ -120,8 +117,7 @@ the installed 8.3.0 `meta-package-manager` wheel's `managers/uv.py` returns
 `tool upgrade --all` from `upgrade_all_cli` and `tool upgrade <specs>` from `upgrade_one_cli`.
 Traced,
 with uv 0.13.8,
-a hand-built wheel `mpmprobe` installed at `0.0.1` and upgraded to `0.0.2`
-from a local wheel directory,
+a hand-built wheel `mpmprobe` installed at `0.0.1` and upgraded to `0.0.2` from a local wheel directory,
 offline,
 in a throwaway `HOME`,
 `UV_TOOL_DIR`,
@@ -140,8 +136,7 @@ symlink("<fixture>/uv/tools/mpmprobe/bin/mpmprobe", "<fixture>/uv/bin/mpmprobe")
 
 - The console script is open from `09:57:39.310429` to its rename at `09:57:39.310620`:
   191 us.
-- The old console script is unlinked at `09:57:39.265949` and the new one renamed in at
-  `09:57:39.310620`:
+- The old console script is unlinked at `09:57:39.265949` and the new one renamed in at `09:57:39.310620`:
   the file the `bin` link resolves to is **absent for 44.7 ms**.
 - The `bin` link itself is removed at `09:57:39.313733` and made again at `09:57:39.315059`:
   1.3 ms.
@@ -159,11 +154,9 @@ probed the same way,
 also counted no refusal and 15 and 27 absent starts.
 
 The shape of the real `mpm` on this machine is the same one:
-`ls -l ~/.local/bin/mpm` prints
-`mpm -> /home/user/.local/share/uv/tools/meta-package-manager/bin/mpm`,
+`ls -l ~/.local/bin/mpm` prints `mpm -> /home/user/.local/share/uv/tools/meta-package-manager/bin/mpm`,
 and that file is a script whose first line names the tool environment's `python`.
-So a start of `/home/user/.local/bin/mpm` resolves to
-`~/.local/share/uv/tools/meta-package-manager/bin/mpm`,
+So a start of `/home/user/.local/bin/mpm` resolves to `~/.local/share/uv/tools/meta-package-manager/bin/mpm`,
 which is the file uv stages and renames.
 
 ### `go install`
@@ -302,8 +295,7 @@ not run:
 no crate archive can be fetched offline,
 and no release archive for a crate of this repository is on this machine.
 
-`cargo-binstall`'s `atomic-file-install` crate (`atomic_install`)
-calls `fs::rename` first.
+`cargo-binstall`'s `atomic-file-install` crate (`atomic_install`) calls `fs::rename` first.
 Its cross-file-system fallback copies into a `NamedTempFile` made in the
 destination's own directory and then `persist`s it,
 which is a rename,
@@ -319,19 +311,16 @@ not run,
 and their producers' publish steps were not read:
 
 - `bin install --force <tag url>` (`src/toolchain/install_bin.rs`,
-  `install_bin_sourced`)
-  installs into `<toolchain bin dir>` through the `bin` CLI,
+  `install_bin_sourced`) installs into `<toolchain bin dir>` through the `bin` CLI,
   and that CLI's own write is unread.
 - `android sdk install <packages>` (`src/toolchain/install_rust_android.rs`,
-  `install_android_sdk`)
-  runs the SDK manager behind the installed `android` CLI with `ANDROID_HOME`
+  `install_android_sdk`) runs the SDK manager behind the installed `android` CLI with `ANDROID_HOME`
   set to the toolchain's SDK root,
   and needs the network.
 - `rustup toolchain install`,
   `rustup component add` and `rustup target add`
   (`src/toolchain/install_rust_android.rs`,
-  `install_rust_toolchain` and `install_rust_components`)
-  write under rustup's own home,
+  `install_rust_toolchain` and `install_rust_components`) write under rustup's own home,
   which is not a path a start through this tool resolves.
 
 ### The writers inside this tool
@@ -370,8 +359,7 @@ and `fs::rename` in place of `mv`'s `renameat2`):
 
 - The plain copy (`src/toolchain/install_archive.rs`,
   `unpack_into`:
-  `fs::copy`)
-  and the gunzip (`gunzip_to`:
+  `fs::copy`) and the gunzip (`gunzip_to`:
   `File::create` plus `io::copy`),
   both into the hidden staging directory.
 
@@ -423,11 +411,9 @@ and `fs::rename` in place of `mv`'s `renameat2`):
   ```
 
 - The download (`src/toolchain/install_support.rs`,
-  `download_verified`)
-  writes `<name>.download` and renames it,
+  `download_verified`) writes `<name>.download` and renames it,
   and the archive publish (`src/toolchain/archive_staging.rs`,
-  `publish_staged`)
-  gives the version's name the finished copy in one call:
+  `publish_staged`) gives the version's name the finished copy in one call:
   an exchange of the two names where the file system can make one
   (`replace_the_copy_that_is_there`,
   `archive_staging/exchanging_the_two_names.rs`),
@@ -473,8 +459,7 @@ and a pnpm global shim is not a path this tool starts either.
 So the sentence this record used to carry,
 that every writer this tool starts or stands in front of renames,
 is false as it stood:
-`go install` and `pnpm add --global` are both writers this tool starts and both open a
-published path for writing.
+`go install` and `pnpm add --global` are both writers this tool starts and both open a published path for writing.
 What is true is narrower,
 and it is what the decision rests on:
 the writers of the two paths a start through this tool resolves
@@ -506,13 +491,11 @@ This repository measured that interval before this round:
   (2026-11-26):
   the holder "released its descriptor 554 us after the refused start",
   and a scan of every process's descriptors at the moment of the error found none.
-- `doc/handover/cli-git-native-foundation.md`
-  "Intermittent test failure":
+- `doc/handover/cli-git-native-foundation.md` "Intermittent test failure":
   74 of 400 repeated test runs failed before the fix,
   68 of them with "Text file busy",
   at 16 test threads and from a child another test thread forked.
-- `doc/planning/cargo-shadow-guarantees.md`
-  "Limits that stay" lists an `ETXTBSY` refusal while a writer holds the file
+- `doc/planning/cargo-shadow-guarantees.md` "Limits that stay" lists an `ETXTBSY` refusal while a writer holds the file
   as not covered.
 
 A threaded arm was added to the prober:
@@ -573,8 +556,7 @@ What this does and does not show:
 First the probe,
 on a publish slowed on purpose,
 so that its silence on an unslowed publish means something.
-`strace --inject=rename,renameat2:delay_enter=300ms`
-holds the process 300 ms before it enters each rename,
+`strace --inject=rename,renameat2:delay_enter=300ms` holds the process 300 ms before it enters each rename,
 which for the two-rename publish opens the version's name for that long:
 
 - the poller saw the name absent for 300.175 ms;
@@ -697,8 +679,7 @@ some other process,
 that the file is the program itself or the interpreter named on the program's first line,
 and that mpm-shadow cannot tell which process holds it or why.
 A later change (2026-11-27,
-issue 6616) made that sentence name the interpreter the program's own file names instead of the program's
-first line,
+issue 6616) made that sentence name the interpreter the program's own file names instead of the program's first line,
 which a compiled program does not have,
 and gave the function the program as a parameter,
 so the launcher mode says which file it can name too
@@ -746,8 +727,7 @@ A superseded copy an earlier run left,
 including one a killed run left,
 stays until the next run that starts,
 which is the behaviour the README's shadow-mode section already states.
-The shim test
-`a_start_refused_because_the_program_is_being_written_says_what_the_refusal_proves_and_what_to_do`
+The shim test `a_start_refused_because_the_program_is_being_written_says_what_the_refusal_proves_and_what_to_do`
 (`package/mpm-shadow/cli/tests/shim/a_start_that_fails_and_the_nesting_bound.rs`)
 compares the cargo home's file set before and after,
 and pins that.
@@ -838,8 +818,7 @@ What was not run or read:
 
 - `cargo binstall` itself:
   no crate archive can be fetched offline,
-  and no release
-  archive for a crate of this repository is on this machine.
+  and no release archive for a crate of this repository is on this machine.
 - `bin install`:
   the `bin` CLI's own publish step.
 - `android sdk install` and the SDK manager behind it:
@@ -870,8 +849,7 @@ Corrections this version carries:
 - Its figures now come from the lines quoted here.
   A range that omitted the gunzip arm,
   a copy figure taken from one excerpt and quoted as two,
-  and a 9.6 ms that was the copy to the hidden name rather than a copy over the published path
-  are gone.
+  and a 9.6 ms that was the copy to the hidden name rather than a copy over the published path are gone.
   The millisecond figures for the copies are not carried as figures to reuse:
   the copy arm's interval depends on the file and the copy method
   (0.520 ms here with `copy_file_range` over a file this machine's ZFS compresses).
@@ -885,8 +863,7 @@ Corrections this version carries:
 - It named a shim test,
   `a_start_refused_because_the_program_is_being_written_says_the_file_is_being_replaced`,
   which no code holds.
-  The test is
-  `a_start_refused_because_the_program_is_being_written_says_what_the_refusal_proves_and_what_to_do`
+  The test is `a_start_refused_because_the_program_is_being_written_says_what_the_refusal_proves_and_what_to_do`
   in `package/mpm-shadow/cli/tests/shim/a_start_that_fails_and_the_nesting_bound.rs`,
   and it compares the cargo home's file set before and after,
   which is what the record says it pins.

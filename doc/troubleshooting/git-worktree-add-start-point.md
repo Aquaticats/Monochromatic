@@ -30,8 +30,7 @@ do not derive a long option from the separate `git branch` command's name.
 
 ### Start-point selection
 
-A caller wants to copy ignored files from an existing worktree into every worktree created by
-`git worktree add`.
+A caller wants to copy ignored files from an existing worktree into every worktree created by `git worktree add`.
 The intuitive rule is that a fresh worktree starts from the invoking worktree's branch,
 so both worktrees have the same tracked paths and a copied ignored path cannot collide with a tracked destination path.
 

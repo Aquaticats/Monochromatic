@@ -675,8 +675,7 @@ Checked on 2026-12-10 against tag `oxlint_v1.97.0`:
     with two verified red CI runs where the `--ignore-pattern` control step passes and the config `ignorePatterns`
     assertion step fails:
     `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction/actions/runs/48827081702` (`push`)
-    and
-    `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction/actions/runs/48827089736`
+    and `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction/actions/runs/48827089736`
     (`workflow_dispatch`).
 8.  Verdict:
     items 1 to 7 all hold;

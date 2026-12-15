@@ -1,7 +1,6 @@
 # catalog-tighten.matrix at HEAD cannot start a scenario on a store-linked checkout: node cannot resolve the entrypoint's imports, and corepack rejects the pnpm-shadow banner as a version spec
 
-Two separate causes stop
-`mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix`
+Two separate causes stop `mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix`
 on this repository as of 2026-11-10
 (`1ee1d03af7` plus the branch that fixed the entrypoint path).
 Each is measured below;
@@ -17,8 +16,7 @@ the container now reaches `in-container.ts` and dies loading its imports:
 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'nano-spawn' imported from /repo/package/dependency-catalog/cli-tighten.matrix/src/in-container.ts
 ```
 
-The argv the orchestrator printed for that run also carries a two-line
-`FIXTURE_PNPM` value:
+The argv the orchestrator printed for that run also carries a two-line `FIXTURE_PNPM` value:
 
 ```text
 --env 'FIXTURE_PNPM=pnpm@12.18.0
@@ -56,8 +54,7 @@ virtualStoreType: global
 (`pnpm-workspace.yaml:589`).
 
 With that layout,
-`node_modules/<pkg>` entries are relative symlinks out of the
-repository.
+`node_modules/<pkg>` entries are relative symlinks out of the repository.
 Measured on this worktree:
 
 ```text
@@ -70,8 +67,7 @@ The container mounts the monorepo read-only at `/repo` and nothing else
 `package/dependency-catalog/cli-tighten.matrix/src/matrix.unit.matrix.test.ts`),
 so `/repo/node_modules/nano-spawn` resolves through that relative target to
 `/home/user/.local/share/pnpm/store/...` inside the container,
-where no such
-path exists.
+where no such path exists.
 The same holds for every other dependency,
 the tool's `yaml` reader included,
 because package-level `node_modules` directories hold only workspace links.
@@ -93,8 +89,7 @@ because package-level `node_modules` directories hold only workspace links.
 
 Under mise,
 `pnpm` on PATH is this repository's `pnpm-shadow`,
-which prints its
-own notice after pnpm's version on purpose:
+which prints its own notice after pnpm's version on purpose:
 
 ```rust
     return format!("pnpm-shadow {}, shadowing pnpm at {}\n", env!("CARGO_PKG_VERSION"), real_pnpm.display());
@@ -114,22 +109,17 @@ pnpm-shadow 0.1.3-alpha.1, shadowing pnpm at /var/mnt/encrypted/repository/Monoc
 
 `buildRootPackageJson` writes that value into the fixture's `packageManager`
 (`package/dependency-catalog/cli-tighten.matrix/src/combos.ts:370-383`),
-and
-`installFixture` passes it to corepack as the command word,
-which corepack
-rejects as shown in the symptom.
+and `installFixture` passes it to corepack as the command word,
+which corepack rejects as shown in the symptom.
 
 Earlier reading:
-the first diagnosis of the red matrix was the stale
-`/repo/packages/...` entrypoint alone.
+the first diagnosis of the red matrix was the stale `/repo/packages/...` entrypoint alone.
 Fixing that path moved the failure to `ERR_MODULE_NOT_FOUND`,
-which disproved
-"one path constant is the whole break".
+which disproved "one path constant is the whole break".
 
 ## Verification
 
-Checked on 2026-11-10 against `1ee1d03af7` plus the branch
-`fix/catalog-tighten-matrix-ready-bugs`.
+Checked on 2026-11-10 against `1ee1d03af7` plus the branch `fix/catalog-tighten-matrix-ready-bugs`.
 
 Failing arm,
 the orchestrator as it is:
@@ -142,8 +132,7 @@ Every scenario ends in `Cannot find package 'nano-spawn' imported from /repo/...
 
 Passing arm,
 one scenario of the same fixture,
-with the store mounted at the
-path its symlink resolves to and a clean pnpm spec passed in:
+with the store mounted at the path its symlink resolves to and a clean pnpm spec passed in:
 
 ```sh
 podman run --rm --memory 2g --cpus 2 --pids-limit 512 --read-only \
@@ -174,16 +163,14 @@ Unknown Syntax Error: Command not found; did you mean one of: ...
 ```
 
 `corepack pnpm@12.18.0 --version` from the same image prints a version,
-so the
-second line is what corepack cannot read.
+so the second line is what corepack cannot read.
 
 ## Verified workarounds
 
 ### Mount the store read-only
 
 Add the resolved store path to the `podman run` mounts,
-next to the `/repo`
-mount:
+next to the `/repo` mount:
 
 ```text
 --volume "${HOME}/.local/share/pnpm/store:${HOME}/.local/share/pnpm/store:ro"
@@ -192,8 +179,7 @@ mount:
 Measured as the passing arm above.
 Tradeoffs:
 the container gains read access to every package in the shared store,
-not only
-this workspace's,
+not only this workspace's,
 and the argument has to follow `storeDir` wherever it moves
 (`pnpm store path` reports the current value).
 A checkout whose `node_modules` keeps its own `.pnpm` tree does not need it.
@@ -201,14 +187,11 @@ A checkout whose `node_modules` keeps its own `.pnpm` tree does not need it.
 ### Take pnpm's own version line only
 
 Read the first line of `pnpm --version` instead of the whole stdout,
-for
-example `stdout.split('\n',)[0]`,
-or take the pnpm version from
-`toolchain.lock.json`.
+for example `stdout.split('\n',)[0]`,
+or take the pnpm version from `toolchain.lock.json`.
 Tradeoff:
 it relies on the wrapper printing its notice after pnpm's version,
-which
-`pnpm-shadow` does;
+which `pnpm-shadow` does;
 a wrapper that printed before would need a stricter match
 than "first line".
 
@@ -220,20 +203,15 @@ so they are the owner's call.
 - Leaving the mounts as they are:
   measured `ERR_MODULE_NOT_FOUND` above.
 - Passing `pnpm --version` stdout through unchanged:
-  measured corepack
-  `Unknown Syntax Error` above.
+  measured corepack `Unknown Syntax Error` above.
 - Expecting `node` to find a `node_modules/.pnpm` tree inside the mount:
-  this
-  checkout has none,
-  because `virtualStoreType: global` moves it under
-  `storeDir`.
+  this checkout has none,
+  because `virtualStoreType: global` moves it under `storeDir`.
 
 ## Upstream filing decision
 
 Nothing to file upstream.
 Cause one is this repository's own `pnpm-workspace.yaml` choice.
-Cause two is this repository's own `pnpm-shadow` output shape plus one consumer
-parse of it in this repository.
+Cause two is this repository's own `pnpm-shadow` output shape plus one consumer parse of it in this repository.
 Upstream `pnpm --version` and corepack both behave as documented,
-so
-`.out-of-scope/` and the six-constraint filing check do not apply.
+so `.out-of-scope/` and the six-constraint filing check do not apply.

@@ -60,8 +60,7 @@ It does not support changing the library source or attributing the result to an 
 
 ## Verification
 
-The [Rust campaign ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json)
-binds source,
+The [Rust campaign ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json) binds source,
 tool hashes,
 raw command logs and JUnit.
 
@@ -71,8 +70,7 @@ raw command logs and JUnit.
 - `jf0c9llb1v` repeats the same application test counts,
   retains the tested CLI executable,
   and stops at the harness's fixed `debug/deps` lookup before attempting the revised consumer.
-- `zxlt43t7g1` discovers the library and dependency filenames
-  from Cargo's `compiler-artifact` JSON,
+- `zxlt43t7g1` discovers the library and dependency filenames from Cargo's `compiler-artifact` JSON,
   admits co-produced archive and metadata hashes,
   compiles the unchanged `src/processors_consumer.rs`,
   and executes it successfully with `processor artifact consumer passed`.

@@ -354,8 +354,7 @@ the coarse clock's lag behind CLOCK_REALTIME, 4,176,020 samples over 20 s
 The delta column lists every step observed at that gap,
 and the few large ones
 (11.9 ms,
-47.9 ms and their kind)
-are samples whose reading thread was descheduled between the two writes,
+47.9 ms and their kind) are samples whose reading thread was descheduled between the two writes,
 not the clock:
 the lag figures come from a fine-clock read bracketed around the coarse one,
 and the 37 samples above 5 ms all had a reading window of about 50 ms,
@@ -488,13 +487,11 @@ are listed in `package/git-policy/cli/doc/how-to-write-this-packages-code-and-te
   not by a measurement in this record.
   It is 20 ticks of this host's clock,
   and the copy trusts it for the same question.
-- A filesystem that rounded write times to a whole second would still put the control's write inside the stamp's
-  tick,
+- A filesystem that rounded write times to a whole second would still put the control's write inside the stamp's tick,
   and the margin above would not cover it.
 - A different control of the same module,
   `the_source_walk_takes_a_place_of_the_processs_bound`,
-  failed 3 times in 60 runs of the 14 test module
-  on 2026-11-26,
+  failed 3 times in 60 runs of the 14 test module on 2026-11-26,
   before and after this change,
   and passed 30 of 30 runs after the merge.
   It holds the process's one blocking-pool place and waits `PATIENCE` for the source walk to ask for it.

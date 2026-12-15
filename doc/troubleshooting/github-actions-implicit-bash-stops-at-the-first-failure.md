@@ -3,8 +3,7 @@
 Note 2026-12-06T15:30:00-05:00:
 both places named in the next note were deleted this day,
 when `.github/workflows/push-checks.yml` replaced `advisory-core.yml`.
-The fix lives on as the task loop
-`package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts`,
+The fix lives on as the task loop `package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts`,
 which starts every selected task after one fails,
 and its control is the case "starts every selected task after one fails"
 of `ci-push-checks-heavy-linux-logic.unit.test.ts` beside it.

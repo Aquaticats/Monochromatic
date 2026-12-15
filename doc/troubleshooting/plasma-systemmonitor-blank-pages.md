@@ -37,8 +37,7 @@ This page is missing some sensors and will not display correctly.
 
 ## Root cause of missing pages
 
-The original application's environment contained
-`TMPDIR=/home/user/temp/agent/kimi133-e2e/tmp`.
+The original application's environment contained `TMPDIR=/home/user/temp/agent/kimi133-e2e/tmp`.
 That directory did not exist.
 The current user service manager no longer advertised `TMPDIR`,
 but restarting the application was necessary to discard its inherited value.
@@ -57,8 +56,7 @@ if (!m_temporaryConfigFile->open()) {
 }
 ```
 
-[`src/page/PageManager.cpp:189`][skip-page]
-then excludes that page:
+[`src/page/PageManager.cpp:189`][skip-page] then excludes that page:
 
 ```cpp
 // src/page/PageManager.cpp:189
@@ -74,8 +72,7 @@ After the page-loading repair,
 `plasma-ksystemstats.service` was inactive and its D-Bus name was only activatable.
 Activating `org.kde.ksystemstats1` and restarting System Monitor restored the sensor subscription.
 
-[`src/main.cpp:111`][activation-name]
-in the same release requests a different service name:
+[`src/main.cpp:111`][activation-name] in the same release requests a different service name:
 
 ```cpp
 // src/main.cpp:111
@@ -155,8 +152,7 @@ gdbus call --session \
 
 Restarting System Monitor from the clean user service manager restored the pages.
 No page reset or package replacement was needed.
-The original configuration and page files were backed up to
-`${HOME}/temp/agent/systemmonitor-backup-h1PVg4`.
+The original configuration and page files were backed up to `${HOME}/temp/agent/systemmonitor-backup-h1PVg4`.
 A recursive comparison confirmed the saved page files were unchanged.
 Normal application navigation changed `lastVisitedPage` in `systemmonitorrc`.
 A later comparison found `historyAmount=3600` saved for the filesystem graphs in `overview.page`.
@@ -172,8 +168,7 @@ ExecStart=
 ExecStart=/usr/bin/ksystemstats --remain
 ```
 
-`ksystemstats --help` documents `--remain` as
-`Do not quit when last client has disconnected`.
+`ksystemstats --help` documents `--remain` as `Do not quit when last client has disconnected`.
 `systemctl --user add-wants graphical-session.target plasma-ksystemstats.service`
 added the service to desktop-session startup.
 After a manager reload and service restart,

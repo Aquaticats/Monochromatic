@@ -1,31 +1,26 @@
 # GTK4 on Windows cannot drag files out to Explorer (drag-source Shell IDList not implemented)
 
 Dragging a file FROM a gtk4-rs app TO Windows Explorer (or any non-GTK app) does not work:
-the
-drag starts but the drop is rejected,
+the drag starts but the drop is rejected,
 the cursor bounces back,
 and no file is transferred.
-The
-fix is a small native Win32 OLE drag source in Rust.
+The fix is a small native Win32 OLE drag source in Rust.
 
 ## Symptom
 
 - A `GtkDragSource` whose `prepare` returns a `GdkFileList` (or any file content) starts a drag,
   but dropping onto Explorer does nothing and the drag icon snaps back.
 - The source side is fine:
-   the app's `prepare` handler runs and hands out the file (verified via
-  an `outbound drag prepared` log line).
+   the app's `prepare` handler runs and hands out the file (verified via an `outbound drag prepared` log line).
    The problem is entirely on the receiving end:
-   Explorer
-  sees no file format it accepts.
+   Explorer sees no file format it accepts.
 
 ## Root cause
 
 This is a documented,
 unimplemented feature in GDK's Win32 backend,
 not an app bug.
-From
-`gdk/win32/gdkdrag-win32.c` (GTK main,
+From `gdk/win32/gdkdrag-win32.c` (GTK main,
 read 2026-07):
 
 > If GTK application accepts text/uri-list,
@@ -38,16 +33,12 @@ read 2026-07):
 > applications to non-GTK applications the same way one can drag files from Windows Explorer.
 
 For file content,
-GDK's Win32 drag source only advertises "Shell IDList Array"
-(`CFSTR_SHELLIDLIST`),
+GDK's Win32 drag source only advertises "Shell IDList Array" (`CFSTR_SHELLIDLIST`),
 and the conversion that would fill it in is a stub;
-it never offers
-`CF_HDROP` either.
+it never offers `CF_HDROP` either.
 So there is no app-side content-provider workaround:
-whatever file content the
-`GtkDragSource` provides,
-GDK will not expose it to a foreign OLE drop target in a format Explorer
-understands.
+whatever file content the `GtkDragSource` provides,
+GDK will not expose it to a foreign OLE drop target in a format Explorer understands.
 
 The inbound direction is fine (Explorer -> GTK works,
 verified),
@@ -55,13 +46,11 @@ because that path
 (`WM_DROPFILES` / `CFSTR_SHELLIDLIST` -> `text/uri-list`) is implemented in
 `gdk/win32/gdkdrop-win32.c` and `gdkclipdrop-win32.c`.
 The gap is outbound only,
-and only to
-non-GTK targets (GTK-to-GTK drags exchange native formats and work).
+and only to non-GTK targets (GTK-to-GTK drags exchange native formats and work).
 
 ## Fix: native Win32 OLE drag source in Rust
 
-Bypass GTK's drag source on Windows and drive the native OLE drag directly (pure Rust via the
-`windows` crate,
+Bypass GTK's drag source on Windows and drive the native OLE drag directly (pure Rust via the `windows` crate,
 no C):
 
 - Implement a minimal `IDataObject` that serves `CF_HDROP`:
@@ -77,8 +66,7 @@ no C):
 
 On Linux (Wayland) and macOS keep GTK's native `GtkDragSource`,
 which works there;
-only Windows
-outbound needs this shim.
+only Windows outbound needs this shim.
 
 ### Reference implementation (verified)
 
@@ -145,8 +133,7 @@ fn run_drag(paths: &[&Path]) -> windows::core::Result<()> {
 ```
 
 Trigger from a `GtkGestureDrag` on the draggable widget (Windows only);
-keep `GtkDragSource`
-elsewhere:
+keep `GtkDragSource` elsewhere:
 
 ```rust
 #[cfg(target_os = "windows")]
@@ -163,13 +150,11 @@ Gotchas found while writing it:
 
 - `SHDoDragDrop` blocks (its own modal loop,
    pumping messages) until drop or cancel,
-   and must run
-  on the GTK main thread,
+   and must run on the GTK main thread,
    which is already an OLE STA because GDK calls `OleInitialize` at startup.
 - `IShellItemArray::BindToHandler` has two generic parameters,
    so a turbofix fails;
-   annotate the
-  binding instead (`let data: IDataObject = ...`).
+   annotate the binding instead (`let data: IDataObject = ...`).
 - `ILFree` takes `Option<*const ITEMIDLIST>`.
 - Passing `None` for `SHDoDragDrop`'s `pdsrc` uses the shell's default `IDropSource`.
 
@@ -179,11 +164,9 @@ Verified on `x13-win` (GTK 4.22.4 via gvsbuild).
 The spike's `GtkDragSource` starts the drag
 (`outbound drag prepared`) but Explorer rejects it,
 confirming the GTK gap.
-The native OLE shim
-resolves it:
+The native OLE shim resolves it:
 dragging the handle to an Explorer folder copies the file,
-and the source logs
-`native OLE drag finished effect=1` (`DROPEFFECT_COPY`).
+and the source logs `native OLE drag finished effect=1` (`DROPEFFECT_COPY`).
 Fold this into the real app on Windows
 when building the real GTK UI;
 on Linux/macOS keep `GtkDragSource`.

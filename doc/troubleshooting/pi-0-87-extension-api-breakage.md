@@ -3,18 +3,15 @@
 Updating the workspace Pi packages from 0.85.1 to 0.87.1
 (`@earendil-works/pi-coding-agent`,
 `@earendil-works/pi-ai`,
-`@earendil-works/pi-agent-core`)
-broke `package/pi-plugin/auto-mode` in two independent ways,
+`@earendil-works/pi-agent-core`) broke `package/pi-plugin/auto-mode` in two independent ways,
 and a third defect kept both invisible to type checking.
 
 Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/visible-context.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
-`package/pi-shared/model-selection/src/types.ts` is now
-`package/agent-harness-shared/model-selection/src/types.ts`,
+`package/pi-shared/model-selection/src/types.ts` is now `package/agent-harness-shared/model-selection/src/types.ts`,
 moved 2026-10-20 in `b710410e81`.
-`package/pi-plugin/advisor/src/advisor-client.ts` is now
-`package/agent-harness-shared/advisor/src/advisor-client.ts`,
+`package/pi-plugin/advisor/src/advisor-client.ts` is now `package/agent-harness-shared/advisor/src/advisor-client.ts`,
 moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
@@ -39,8 +36,7 @@ and a `toolsAdded` list.
 Pi 0.87 persists the system prompt and tool loadout as `role: "system"` session messages
 (`AgentSession._preparePromptAndToolLoadout` in `dist/core/agent-session.js`),
 and a compaction entry can carry one as `entry.systemMessage`.
-`package/pi-plugin/auto-mode/src/visible-context.ts` reimplemented Pi's
-entry-to-message conversion by hand
+`package/pi-plugin/auto-mode/src/visible-context.ts` reimplemented Pi's entry-to-message conversion by hand
 and ended its per-role `if` chain with `throw new Error('Unsupported Pi session message role.')`.
 That throw gave no compile-time signal when the union grew,
 and at runtime it failed judge-context construction for every guarded call.
@@ -62,8 +58,7 @@ whose prompt and tools live in transcript system messages,
 and only `normalizeContext()` (`dist/utils/transcript.js`) builds one.
 Public entry points normalize (`dist/models.js`,
 `dist/compat.js`),
-but the direct `api/*.lazy` modules that `package/pi-shared/model-review/src/provider-streams.ts`
-calls do not:
+but the direct `api/*.lazy` modules that `package/pi-shared/model-review/src/provider-streams.ts` calls do not:
 `resolveTranscript` passes the context through unchanged.
 model-review passed a raw `{ systemPrompt, messages, tools }` context,
 so auto-mode and goal reviewer requests went out with no system prompt and no tools
@@ -127,8 +122,7 @@ See [`task-tsc-shared-chunk-silent-pass.md`](task-tsc-shared-chunk-silent-pass.m
 
 `package/pi-shared/model-selection/src/types.ts` moved on 2026-10-20 to
 `package/agent-harness-shared/model-selection/src/types.ts` in `b710410e81` (refactor(*):
-move
-model-selection to agent-harness-shared).
+move model-selection to agent-harness-shared).
 `package/pi-plugin/advisor/src/advisor-client.ts` moved on 2026-10-20 to
 `package/agent-harness-shared/advisor/src/advisor-client.ts` in `093f32832a`
 (refactor(agent-harness-shared-advisor):
@@ -168,8 +162,7 @@ and every `package/pi-plugin` and `package/pi-shared` package now passes `lint:t
   `src/mise.verify-extension.ts` fakes in advisor,
   guardrail,
   search-fetch,
-  and thinking-default
-  return an unsubscribe callback from `on`,
+  and thinking-default return an unsubscribe callback from `on`,
   accept the complete-provider `registerProvider` overload,
   and implement `registerMarkdownTransformer`.
 - `c5d262a7b`:
@@ -181,8 +174,7 @@ and every `package/pi-plugin` and `package/pi-shared` package now passes `lint:t
   and ask-user-question annotates an exported constant for `--isolatedDeclarations`.
 
 The remaining logger type-check failure was resolved under issue #254:
-`package/done/app/src/lib/db-migrations.ts` no longer imports or awaits
-`initPromise`,
+`package/done/app/src/lib/db-migrations.ts` no longer imports or awaits `initPromise`,
 which the lazy default logger does not export.
 
 ## Pi 1.3.0 `ExtensionAPI` member additions broke the verify fakes
@@ -207,8 +199,7 @@ and `unregisterVirtualModel`.
 Object literals inside these messages are elided as `[...]`.
 The same fakes had drifted once before,
 in the Pi 0.87 step recorded in
-[Type errors surfaced by restoring `lint:types`](#type-errors-surfaced-by-restoring-linttypes)
-(`e8f76b7d2`),
+[Type errors surfaced by restoring `lint:types`](#type-errors-surfaced-by-restoring-linttypes) (`e8f76b7d2`),
 and the search-fetch fake already implemented the 1.3.0 member set
 when its typed doubles landed (`78bbc27d5f`).
 
@@ -217,8 +208,7 @@ when its typed doubles landed (`78bbc27d5f`).
 Installed `@earendil-works/pi-coding-agent` `1.3.0` grew `ExtensionAPI` additively,
 and the installed declarations decide the member set
 (`pi-coding-agent/dist/core/extensions/types.d.ts`,
-reachable as
-`package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts`):
+reachable as `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts`):
 
 ```ts
 // pi-coding-agent/dist/core/extensions/types.d.ts, version 1.3.0, selected declarations
@@ -244,8 +234,7 @@ so a fake implementing the old member set no longer satisfies the interface.
 
 Commit `c8d9af87d5` adds the seven members to the advisor,
 guardrail,
-and thinking-default
-fakes as registration-recording stubs and empty returns,
+and thinking-default fakes as registration-recording stubs and empty returns,
 mirroring `package/search-fetch/pi-plugin/src/mise.verify-extension.ts`.
 Tradeoff:
 the fakes are hand-maintained mirrors of `ExtensionAPI`,
@@ -254,8 +243,7 @@ structural typing forces all members to exist even when the handler under test n
 
 ### Recurrence check
 
-After any `@earendil-works/pi-coding-agent` bump run
-`mise run //package/pi-plugin/advisor:lint:types`,
+After any `@earendil-works/pi-coding-agent` bump run `mise run //package/pi-plugin/advisor:lint:types`,
 `mise run //package/pi-plugin/guardrail:lint:types`,
 `mise run //package/pi-plugin/thinking-default:lint:types`,
 and `mise run //package/search-fetch/pi-plugin:lint:types`.
@@ -264,9 +252,7 @@ mirror the search-fetch fake again.
 
 Upstream filing:
 nothing to file;
-the class decision in
-[`deps-update-api-drift.md`](deps-update-api-drift.md)
-covers this incident.
+the class decision in [`deps-update-api-drift.md`](deps-update-api-drift.md) covers this incident.
 
 ## Pi 1.5.0 grew `ExecResult.truncated`, and two fakes kept the four-member answer
 
@@ -420,12 +406,10 @@ supplying that member surfaces `TS2322` on the returned event
 and the `TS1360` at the `satisfies BeforeAgentStartEvent` clause (`:225`).
 Both codes come from this one drift.
 
-`mise run //package/pi-plugin/terminal-title:lint:types` reported
-`TS2769`,
+`mise run //package/pi-plugin/terminal-title:lint:types` reported `TS2769`,
 `TS2344`,
 `TS2322`,
-and `TS2352`
-in `src/index.ts` and `src/index.unit.test.ts`:
+and `TS2352` in `src/index.ts` and `src/index.unit.test.ts`:
 
 ```text
 src/index.ts(304,5): error TS2769: No overload matches this call.
@@ -437,8 +421,7 @@ src/index.unit.test.ts(239,11): error TS2352: Conversion of type '{ type: "befor
   Property 'messageType' is missing in type '{ type: "before_agent_start"; prompt: string; systemPrompt: string; systemPromptOptions: never; }' but required in type 'BeforeAgentStartUserEvent'.
 ```
 
-At runtime the terminal-title handler titled custom-triggered runs
-`π Received prompt: undefined`,
+At runtime the terminal-title handler titled custom-triggered runs `π Received prompt: undefined`,
 because it read `event.prompt` from every run.
 
 ### Root cause
@@ -456,8 +439,7 @@ export type NormalizedBuildSystemPromptOptions = BuildSystemPromptOptions & {
     hiddenTools: string[];
 ```
 
-`BeforeAgentStartEvent` split into user and custom variants behind a `messageType`
-discriminant
+`BeforeAgentStartEvent` split into user and custom variants behind a `messageType` discriminant
 (`pi-coding-agent/dist/core/extensions/types.d.ts:728` to `:742`,
 reachable as
 `package/pi-plugin/terminal-title/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts`):
@@ -477,8 +459,7 @@ export type BeforeAgentStartEvent = BeforeAgentStartUserEvent | BeforeAgentStart
 ```
 
 `prompt` now exists on the user variant only,
-so the terminal-title handler parameter typed
-`Pick<BeforeAgentStartEvent, 'prompt'>` stopped type-checking
+so the terminal-title handler parameter typed `Pick<BeforeAgentStartEvent, 'prompt'>` stopped type-checking
 and `pi-test-harness.ts` could neither supply `hiddenTools`
 nor construct an event without `messageType`.
 
@@ -487,8 +468,7 @@ nor construct an event without `messageType`.
 Commit `fce8efd40e` supplies `hiddenTools: []` and `messageType: 'user'` in
 `package/pi-plugin/current-time-context/src/pi-test-harness.ts`,
 the only construction site for both shapes in that package.
-Commit `ad7a5a67b4` retypes the terminal-title handler parameter as
-`Readonly<BeforeAgentStartEvent>`,
+Commit `ad7a5a67b4` retypes the terminal-title handler parameter as `Readonly<BeforeAgentStartEvent>`,
 narrows with `event.messageType !== 'user'`,
 and returns without a title for custom runs,
 with a new unit case covering the custom variant.
@@ -500,23 +480,19 @@ defaulting a placeholder title would fabricate a prompt that does not exist.
 
 ### Recurrence check
 
-After any `@earendil-works/pi-coding-agent` bump run
-`mise run //package/pi-plugin/current-time-context:lint:types`,
+After any `@earendil-works/pi-coding-agent` bump run `mise run //package/pi-plugin/current-time-context:lint:types`,
 `mise run //package/pi-plugin/terminal-title:lint:types`,
 and `mise run //package/pi-plugin/terminal-title:test:unit`.
 `TS2344`,
 `TS2352`,
 `TS1360`,
-or `TS2322` naming `BeforeAgentStartEvent` or
-`NormalizedBuildSystemPromptOptions` means the shapes moved again;
+or `TS2322` naming `BeforeAgentStartEvent` or `NormalizedBuildSystemPromptOptions` means the shapes moved again;
 read the installed declarations for which members each variant carries
 before touching handlers.
 
 Upstream filing:
 nothing to file;
-the class decision in
-[`deps-update-api-drift.md`](deps-update-api-drift.md)
-covers this incident.
+the class decision in [`deps-update-api-drift.md`](deps-update-api-drift.md) covers this incident.
 
 ## Pi 1.7.0 removed install telemetry and the setting that turned it off
 
@@ -715,5 +691,4 @@ because this incident was fixed forward inside one package.
   at the cost of importing non-lazy provider modules.
 - `package/deps-update/cli` runs no type check after a dependency bump,
   so a restored `lint:types` still depends on someone running it.
-  The 2026-10-20 drift batch this caused is recorded in
-  [`deps-update-api-drift.md`](deps-update-api-drift.md).
+  The 2026-10-20 drift batch this caused is recorded in [`deps-update-api-drift.md`](deps-update-api-drift.md).

@@ -1,12 +1,10 @@
 # A cli-git module's controls armed state of the whole process, so a threaded run failed in a different set each time
 
-`package/git-policy/cli`'s tests run as threads of one process under
-`cargo test --lib`,
+`package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`,
 and the controls of `worktree/worktree_clone_conversion_size_read_tests.rs` were written for one process per test
 (nextest's shape,
 which the container gate gives them).
-This is debt ledger item 3 (`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`)
-and issue 6493.
+This is debt ledger item 3 (`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`) and issue 6493.
 
 ## Symptom
 
@@ -33,8 +31,7 @@ three such runs in a row and a set of recording controls on their own:
 - the ten controls that write an add timing record,
   run as one set at eight threads:
   8 passed and 2 failed,
-  then
-  10 passed,
+  then 10 passed,
   then 9 passed and 1 failed,
   then 10 passed.
 
@@ -81,8 +78,7 @@ and six controls of the module armed or read them beside the rest:
   so its sweep met holders that were still alive and kept the record.
 - the size read's holds (`worktree/worktree_clone_conversion_size_read.rs`):
   `THE_READ_IS_HELD`,
-  `THE_READ_DIES` and `THE_SIZES_ARE_HELD_AFTER_THE_WAIT` are consulted by every read of the
-  process,
+  `THE_READ_DIES` and `THE_SIZES_ARE_HELD_AFTER_THE_WAIT` are consulted by every read of the process,
   and `THE_ANSWER_WAS_SENT`,
   `ANSWERED_MAPS_FREED` and `ANSWERED_MAPS_FREED_ON_THE_ADDING_THREAD`
   (`worktree_clone_conversion_size_read_free.rs`) count every abandoned answer of the process.
@@ -90,8 +86,7 @@ and six controls of the module armed or read them beside the rest:
   and `THE_ANSWER_WAS_SENT` was never cleared,
   so a control could abandon before its own read answered and then see no free at all.
 - the hold before a watched run's clear (`push/child_watch_one_shot_run.rs`):
-  `THE_CLEAR_IS_HELD` is one flag
-  every watched Git run of the process consults.
+  `THE_CLEAR_IS_HELD` is one flag every watched Git run of the process consults.
 - the process itself:
   `a_process_that_ends_with_a_running_read_leaves_no_child_behind` forks,
   and a fork of a process whose runtime threads already run loses the runtime's wake-up in the child;
@@ -147,8 +142,7 @@ the record sweep's control,
 the fork's control,
 and the two that change the process's environment or runtime.
 
-The record control of
-`package/git-policy/cli/src/native/invocation/started_as_git_tests.rs`
+The record control of `package/git-policy/cli/src/native/invocation/started_as_git_tests.rs`
 joined them for a second reason,
 below:
 its child inherited the record the test process held,
@@ -182,8 +176,7 @@ which `crate::process_wide_state_child_test_support::started_within_a_child_of_i
 ```
 
 That starter is `run_the_body_in_a_child_of_its_own` since 2026-11-26 (issue 6503):
-it takes the body to run in the
-child,
+it takes the body to run in the child,
 so the refusal now names a call that runs a body rather than one a control could read as a flag.
 
 With the `refuse_outside_the_child` call taken out of `a_control_holds_the_read`
@@ -372,8 +365,7 @@ failing the guard's own assertion now and then.
 
 ## The child starter answered a flag a control could read inverted (issue 6503)
 
-`testing/process_wide_state_child_test_support.rs` answered
-`started_within_a_child_of_its_own(module, name) -> bool`,
+`testing/process_wide_state_child_test_support.rs` answered `started_within_a_child_of_its_own(module, name) -> bool`,
 and each of its callers held that answer in an `if`.
 A caller that wrote `if !started_within_a_child_of_its_own(...)` returned at once in the child and ran the body in the
 parent,
@@ -389,8 +381,7 @@ With every guard of that module inverted the run answered `FAILED. 14 passed; 1 
 at `this control is the first need of a runtime in its own process`,
 which is where two bodies in one process meet.
 The bodies that set the room or the bound fail loudly instead:
-`foundation::blocking_jobs_within_the_budget::tests` with one guard inverted answered
-`FAILED. 10 passed; 1 failed`,
+`foundation::blocking_jobs_within_the_budget::tests` with one guard inverted answered `FAILED. 10 passed; 1 failed`,
 at the refusal of the room a control gives the process.
 
 The starter takes the body now,
@@ -404,8 +395,7 @@ With a read of the marker planted in `foundation/lazy_runtime_tests.rs`,
 that guard's ban answered `FAILED. 2 passed; 1 failed` at `foundation/lazy_runtime_tests.rs:37`,
 and with the line gone again it answered `ok. 3 passed; 0 failed`.
 After the change,
-each module the round touched answered its own run with no failure except
-`worktree::worktree_trash_entries::tests`,
+each module the round touched answered its own run with no failure except `worktree::worktree_trash_entries::tests`,
 whose `the_removals_take_places_of_the_processs_bound_on_blocking_jobs` answers
 `FAILED. 7 passed; 1 failed` on the tree before the change as well
 (issue 6477's shape,
@@ -434,14 +424,12 @@ and the control hands over the body that sets it.
   in two batches of six,
   failed four of them
   (three times `12 passed; 1 failed`,
-  and once with three failing fixtures named)
-  and answered `13 passed; 0 failed` in the other eight.
+  and once with three failing fixtures named) and answered `13 passed; 0 failed` in the other eight.
 - The container gate was not run for this change:
   the round ran the module on this host,
   as issue 6493 measured it,
   and the whole library on this host is not run (a whole-library threaded run hangs,
-  see
-  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
+  see `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
 
 ## Second round, 2026-11-26: the watcher module's controls (issue 6511)
 
@@ -471,8 +459,7 @@ with what each read:
   `right: 24`.
 - `tests::a_step_that_is_never_ended_for_being_quiet_is_ended_at_its_ceiling`
   and `tests::a_step_that_keeps_working_is_ended_at_its_ceiling`:
-  the error was not the ceiling's but
-  "Nothing could watch it:
+  the error was not the ceiling's but "Nothing could watch it:
   the system refused a thread for the watcher".
 - `tests::a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling`:
   "the watch reached the write of its first notice:
@@ -687,8 +674,7 @@ default threads,
 
 - both runs answered `test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 10758 filtered out`,
   failing `worktree::add_timing::tests::work_on_other_threads_is_summed_by_name`
-  at `src/native/worktree/add_timing_tests.rs:235`
-  with `left: Null`,
+  at `src/native/worktree/add_timing_tests.rs:235` with `left: Null`,
   `right: 2`,
   which is issue 6532's line.
 
@@ -744,8 +730,7 @@ which is `steps_nest_through_the_thread_recorder`,
 `a_missing_common_directory_is_not_created`,
 `records_append_as_lines`,
 `work_on_other_threads_is_summed_by_name`,
-`work_without_a_recording_is_forgotten` and
-`an_add_the_ladder_does_not_serve_records_the_route_it_took`.
+`work_without_a_recording_is_forgotten` and `an_add_the_ladder_does_not_serve_records_the_route_it_took`.
 The three controls that only drive a `Recorder` by hand,
 and `a_step_without_a_recorder_returns_its_body`,
 set nothing that belongs to the process,
@@ -763,9 +748,7 @@ The notice and the record are as they were,
 and one process still runs one add's record,
 which is what the shipped wrapper does.
 
-After the change the same filter answered
-`test result: ok. 13 passed; 0 failed`
-in each of three runs,
+After the change the same filter answered `test result: ok. 13 passed; 0 failed` in each of three runs,
 taking 0.04 s then 0.09 s then 0.07 s.
 
 ### Not covered
@@ -832,8 +815,7 @@ uncommitted and reverted before the fix:
 
 - a five second sleep between the copy's `File::open` and the holder's `spawn`,
   which is the window a loaded host widens when it preempts the thread that opened the descriptor;
-- a second control in the same file that forks a child every second whose `pre_exec` sleeps a second before its
-  `exec`,
+- a second control in the same file that forks a child every second whose `pre_exec` sleeps a second before its `exec`,
   so each such child holds every descriptor this process has open across the whole window.
 
 Two runs of one build answered the issue's failure both times:
@@ -961,8 +943,7 @@ MEASURE the budget is made now: heldTo=18446744073709551615 allowed=7
 `heldTo` was `usize::MAX`,
 so the budget was made before any control held it,
 and it had the seven places the CPUs allow.
-The same print in the module's own filter read
-`the budget is made now: heldTo=1 allowed=1`,
+The same print in the module's own filter read `the budget is made now: heldTo=1 allowed=1`,
 which is the process the control was written for.
 
 ### The change
@@ -1003,8 +984,7 @@ assertion `left == right` failed: this process's bound on blocking jobs has 7 pl
   in 25.12 s.
 - after merging `origin/main` at `c0c4eeeb88`,
   with that module's own fix merged in between,
-  the whole `worktree::` filter answered
-  `test result: ok. 1015 passed; 0 failed; 1 ignored`,
+  the whole `worktree::` filter answered `test result: ok. 1015 passed; 0 failed; 1 ignored`,
   in 18.23 s.
 - `source_guard`:
   `test result: ok. 176 passed; 0 failed`.
@@ -1022,8 +1002,7 @@ assertion `left == right` failed: this process's bound on blocking jobs has 7 pl
   `subvolume`,
   `worktree_copying`,
   `landing`,
-  `repair` and
-  `worktree`,
+  `repair` and `worktree`,
   and issue 6477 owns the helper's own fix.
 - No `source_guard` ban refuses a control that holds the process's bound outside a child;
   `hold_blocking_jobs_to` is the one setter of that fact that still has none.

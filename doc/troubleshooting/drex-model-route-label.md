@@ -31,8 +31,7 @@ if len(br) > max_branch - len(S):
 
 This is relevant comparable code,
 not proof of the hosted guard's implementation.
-An uncapped `rg --hidden --no-ignore` search across the complete checkout found none of
-`question requires`,
+An uncapped `rg --hidden --no-ignore` search across the complete checkout found none of `question requires`,
 `backend row limit`,
 or `Request schema or context limit is invalid`.
 The inspected runtime's diagnostic differs from the returned hosted diagnostic.
@@ -48,8 +47,7 @@ raw responses,
 answer sets,
 reported models,
 and elapsed times.
-The [request-limit report](../planning/pi-auto-mode-drex-current-contract.md)
-records the user's authorization,
+The [request-limit report](../planning/pi-auto-mode-drex-current-contract.md) records the user's authorization,
 resource boundaries,
 and complete schedule.
 The historical invocation is:
@@ -146,12 +144,10 @@ Neither rejected response reported a serving model.
 ### Cause and source boundary
 
 The owned Jev adapter supplies structured instruction objects.
-The current [hosted question schema](https://console.nace.ai/docs/drex/guides/questions)
-requires strings.
+The current [hosted question schema](https://console.nace.ai/docs/drex/guides/questions) requires strings.
 The first error is therefore an adapter incompatibility.
 
-The second error conflicts with the current
-[hosted limits](https://console.nace.ai/docs/drex/reference/limits),
+The second error conflicts with the current [hosted limits](https://console.nace.ai/docs/drex/reference/limits),
 which document 512 questions.
 The deciding hosted implementation is not published in the inspected source checkout.
 The read-only `nace-ai/drex-decision-models` checkout at
@@ -176,8 +172,7 @@ The private qualification repository retains `contract/research/drex-2.0-recheck
 request manifests,
 create-new runners,
 and results.
-The [release audit](../audit/tech-pi-auto-mode-drex-2-release-vet-2026-10-13.md)
-records source hashes,
+The [release audit](../audit/tech-pi-auto-mode-drex-2-release-vet-2026-10-13.md) records source hashes,
 explicit payload consent,
 execution bounds,
 and exact returned labels.
@@ -432,8 +427,7 @@ if((Math.abs(total-1)>0.000001)||(probabilities[value.choice]!==largest))throw n
 
 `package/pi-plugin/auto-mode/native/contract/lifecycle/claim-evidence-batch-selection/selection.mjs`
 was removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
-retire unapproved native
-Pi build);
+retire unapproved native Pi build);
 no file in the working tree carries it now.
 
 The public Drex source at commit `be8ba7c8157241b9393862e9fcec104d0dc5caff`

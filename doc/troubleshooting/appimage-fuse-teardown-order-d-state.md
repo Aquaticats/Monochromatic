@@ -172,13 +172,11 @@ and says nothing about signalling the server of a running payload.
 Version under test:
 
 - AppImageKit type2 runtime reporting `Version: effcebc`,
-   resolved in a full clone to
-  `effcebc1d81c5e174a48b870cb420f490fb5fb4d`,
+   resolved in a full clone to `effcebc1d81c5e174a48b870cb420f490fb5fb4d`,
    dated 2019-05-01;
 - payload application JetBrains Qure `261002.1.0`,
    Electron `40.8.5`,
-   packaged as
-  `~/AppImages/qure.appimage`,
+   packaged as `~/AppImages/qure.appimage`,
    `221322431` bytes;
 - host Bazzite,
    kernel `7.2.8-ogc4.1.fc44.x86_64`.

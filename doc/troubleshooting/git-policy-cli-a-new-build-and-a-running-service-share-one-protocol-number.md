@@ -15,13 +15,10 @@ moved verbatim on 2026-11-23:
 so each starts again on the new program at its next connection.
 They were stopped because the service's messages
 changed between the two commits (thirty files under `src/native/service/`,
-the push programs held in memory) while
-`PROTOCOL_VERSION` stayed 12 and the release stayed `0.6.1-alpha.44`,
-so a new client and an old service accept each
-other by number and speak different messages;
+the push programs held in memory) while `PROTOCOL_VERSION` stayed 12 and the release stayed `0.6.1-alpha.44`,
+so a new client and an old service accept each other by number and speak different messages;
 a release changes the release string,
-so this bites only two builds of
-one unreleased version.
+so this bites only two builds of one unreleased version.
 Read before the switch:
 the journal's change is additive (an intent without `transports` reads
 as none chosen);

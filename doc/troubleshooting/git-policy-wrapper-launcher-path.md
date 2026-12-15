@@ -16,8 +16,7 @@ this citation in this record names a path that no longer exists.
 `package/git-policy/cli/src/native/rule_commit_only.rs` is now
 `package/git-policy/cli/src/native/commit/rule_commit_only.rs`,
 moved 2026-11-03 in `a004a6ab2c`.
-The shadow-links citation this note also carried moved with the LFS incident into
-`git-policy-shadow-lfs.md`.
+The shadow-links citation this note also carried moved with the LFS incident into `git-policy-shadow-lfs.md`.
 
 ## Symptom
 
@@ -53,8 +52,7 @@ A concurrent change is staged first.
 The probe captures the nonempty list for `owned.txt`,
 stages it and proves that recomputing the unstaged list yields no paths.
 
-- The wrapper rejects `commit --message ... --` with exit 1 and diagnostic
-  `commit-only/pathspec-required`.
+- The wrapper rejects `commit --message ... --` with exit 1 and diagnostic `commit-only/pathspec-required`.
   `HEAD` remains unchanged.
 - The wrapper accepts the captured explicit path list with exit 0.
   Only `owned.txt` is committed;
@@ -77,8 +75,7 @@ Documentation alone does not satisfy that requirement.
 
 ### Separate missing-helper failure
 
-The source worker subsequently hit Git's diagnostic
-`git-lfs filter-process: line 1: git-lfs: command not found`.
+The source worker subsequently hit Git's diagnostic `git-lfs filter-process: line 1: git-lfs: command not found`.
 An unrelated tracked PNG required its clean filter while Git prepared a scoped commit.
 The replacement PATH omitted the helper as well as the original wrapper directory.
 
@@ -89,8 +86,7 @@ Both executables exit 128 without the helper and leave `HEAD` unchanged.
 Both exit 0 with the helper and commit only `owned.txt`.
 This reproduces valid Git filter behavior exposing the launcher defect;
 it does not establish a wrapper-specific LFS bug.
-The receipt is
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/git-wrapper-lfs-environment-probe.json`.
+The receipt is `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/git-wrapper-lfs-environment-probe.json`.
 
 Future launcher construction preserves the complete resolved mise PATH,
 mounts qualified `git-lfs` explicitly and retains the policy wrapper first.
@@ -108,15 +104,12 @@ This avoids depending on incidental shell activation.
 The main agent's subsequent repository commits invoke `.cache/cli-git-bin/git` explicitly.
 
 The repository installation and generated path are owned by `mise.toml`
-(its static environment sits in `.config/mise/conf.d/20-env.toml`)
-and `file-enforcer.config.jsonc`.
+(its static environment sits in `.config/mise/conf.d/20-env.toml`) and `file-enforcer.config.jsonc`.
 This sentence named `mise.no-env.toml` and `file-enforcer.config.ts` when the record was written:
 `mise.no-env.toml` became the hand-written `mise.toml`,
-with the static environment moved to
-`.config/mise/conf.d/20-env.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`,
 on 2026-10-31 in `7bbe5719d5`,
-and the file-enforcer configuration became the tracked `file-enforcer.config.jsonc`
-on 2026-10-30 in `a6aa2e76e9`.
+and the file-enforcer configuration became the tracked `file-enforcer.config.jsonc` on 2026-10-30 in `a6aa2e76e9`.
 The commit-only decision is in `package/git-policy/cli/src/native/rule_commit_only.rs`;
 its diagnostic is in `rule_commit_only_message.rs` beside it.
 The wrapper README already describes the PATH bypass.
@@ -134,5 +127,4 @@ Recognizing only absolute paths would miss this incident's ordinary `git` spelli
 
 A second LFS failure from the same session,
 where an unrelated tracked asset's clean filter met a read-only `.git/lfs`,
-is a different incident and is recorded in
-[git-policy-shadow-lfs.md](git-policy-shadow-lfs.md).
+is a different incident and is recorded in [git-policy-shadow-lfs.md](git-policy-shadow-lfs.md).

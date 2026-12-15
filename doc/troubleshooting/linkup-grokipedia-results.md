@@ -5,8 +5,7 @@
 Pi sessions that call `linkup_web_search` for unrelated KDE or Qt error text can receive result lists dominated by
 Grokipedia pages and pages about Grokipedia.
 The session transcript from 2026-07-04 showed no query containing `grok` or `gork`,
-but four unrelated KDE searches
-returned visible `Grokipedia - Wikipedia` results.
+but four unrelated KDE searches returned visible `Grokipedia - Wikipedia` results.
 
 The failing query shapes were exact or near-exact technical snippets:
 
@@ -32,8 +31,7 @@ not a topic filter.
 The local wrapper is not rewriting the query into Grokipedia.
 It forwards the model's query as Linkup `q`,
 fixes the search mode to `standard`,
-and sends the configured blocklist as
-`excludeDomains`.
+and sends the configured blocklist as `excludeDomains`.
 
 `package/pi-plugin/linkup/src/client.ts:122` to `package/pi-plugin/linkup/src/client.ts:129`:
 
@@ -305,8 +303,7 @@ gh repo list LinkupPlatform --limit 50 --json name,isPrivate,hasIssuesEnabled,ur
 The LinkupPlatform organization has public repositories with issues enabled.
 Searches for `Linkup irrelevant results`,
 `Linkup search relevance`,
-and `Grokipedia` across open and closed
-LinkupPlatform issues returned no matching public issue.
+and `Grokipedia` across open and closed LinkupPlatform issues returned no matching public issue.
 Linkup Discord and support channels were not checked.
 
 ## Verified workarounds

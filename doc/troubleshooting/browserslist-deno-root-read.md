@@ -23,8 +23,7 @@ Fixed in `file-enforcer.config.ts`.
 That file was deleted on 2026-10-31 in `e7b5130459`,
 so the line citations below count from it,
 not from the tree:
-the rule is now the `browserslist` kind declared in
-`file-enforcer.config.jsonc:200-207`
+the rule is now the `browserslist` kind declared in `file-enforcer.config.jsonc:200-207`
 and implemented in `package/file-enforcer/cli/src/kind_browserslist.rs`.
 The config now reads the checked-in `.browserslistrc` path directly:
 `file-enforcer.config.ts:29-37`.
@@ -35,8 +34,7 @@ const BROWSERSLIST_CONFIG_PATH = './.browserslistrc';
 
 It parses that content without Browserslist config discovery,
 selects a deterministic section,
-and passes direct
-queries into Browserslist.
+and passes direct queries into Browserslist.
 `file-enforcer.config.ts:200-219`:
 
 ```ts
@@ -65,8 +63,7 @@ const targets = resolveBrowserslist(
 ```
 
 `EMPTY_BROWSERSLIST_STATS` is an explicit empty stats object,
-so Browserslist has no reason to search ancestor
-folders for `browserslist-stats.json`.
+so Browserslist has no reason to search ancestor folders for `browserslist-stats.json`.
 `file-enforcer.config.ts:51-60`:
 
 ```ts
@@ -76,8 +73,7 @@ const EMPTY_BROWSERSLIST_STATS: browserslist.Stats = {};
 ## Historical root cause
 
 Before the repo-side fix,
-`file-enforcer.config.ts` called Browserslist with no explicit query and with `path` set
-to the repo root:
+`file-enforcer.config.ts` called Browserslist with no explicit query and with `path` set to the repo root:
 
 ```ts
 const targets = resolveBrowserslist(
@@ -139,8 +135,7 @@ function browserslist(queries, opts) {
 ```
 
 With no `opts.stats` and no `BROWSERSLIST_STATS`,
-`getStat` searches every ancestor for
-`browserslist-stats.json`.
+`getStat` searches every ancestor for `browserslist-stats.json`.
 `node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist/node.js:290-304`:
 
 ```js
@@ -263,8 +258,7 @@ Version and source checks:
 - `test -e browserslist-stats.json && echo has-stats || echo no-stats`:
    `no-stats`.
 - Upstream source clone for comparison:
-  `https://github.com/browserslist/browserslist.git` at
-  `7cc569488762ed453b68f874402687ae2bae6422` under
+  `https://github.com/browserslist/browserslist.git` at `7cc569488762ed453b68f874402687ae2bae6422` under
   `/tmp/agent/browserslist-deno-root-read-20260626`.
 
 Failing catalog:
@@ -376,8 +370,7 @@ That command also exits successfully.
 
 ## Verified workarounds
 
-This repo now uses the consumer-side code fix from "Current repo status" rather than requiring a shell
-workaround.
+This repo now uses the consumer-side code fix from "Current repo status" rather than requiring a shell workaround.
 
 For callers that still use Browserslist discovery,
 set `BROWSERSLIST_ROOT_PATH`:
@@ -388,12 +381,10 @@ BROWSERSLIST_ROOT_PATH=. deno file-enforcer.config.ts
 
 Tradeoff:
 this preserves Browserslist's config and stats discovery inside the repo,
-but it intentionally prevents
-Browserslist from finding `.browserslistrc`,
+but it intentionally prevents Browserslist from finding `.browserslistrc`,
 `package.json` `browserslist`,
 `browserslist`,
-or
-`browserslist-stats.json` files above the repo root.
+or `browserslist-stats.json` files above the repo root.
 That is the desired boundary for this monorepo.
 
 Consumer code can also pass `stats: {}` to Browserslist:
@@ -442,13 +433,11 @@ ancestor config search,
 ancestor stats search,
 and the proposed `BROWSERSLIST_ROOT_PATH` stop condition.
 
-The fix already landed in
-[browserslist/browserslist#819](https://github.com/browserslist/browserslist/pull/819),
+The fix already landed in [browserslist/browserslist#819](https://github.com/browserslist/browserslist/pull/819),
 "feat:
 add BROWSERSLIST_ROOT_PATH".
 The maintainer comment says it was released in `4.23`,
-and this repo's installed `4.28.4` contains
-`pathInRoot` and `BROWSERSLIST_ROOT_PATH` support.
+and this repo's installed `4.28.4` contains `pathInRoot` and `BROWSERSLIST_ROOT_PATH` support.
 
 The filing constraints:
 

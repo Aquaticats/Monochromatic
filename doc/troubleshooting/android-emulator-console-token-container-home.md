@@ -3,8 +3,7 @@
 ## Symptom
 
 A disposable `Fold_No_Hardware_Probe` emulator was launched inside a
-`podman run --network=host` container and appeared as `emulator-5580` to
-the host Android Debug Bridge.
+`podman run --network=host` container and appeared as `emulator-5580` to the host Android Debug Bridge.
 At shutdown,
 the host command
 
@@ -22,18 +21,14 @@ KO: unknown command, try 'help'
 The command tool reported exit status zero,
 so a successful shell status alone would have hidden the rejection.
 This is a console-authentication failure,
-not evidence that the AVD stopped or that Android guest shutdown is
-unsupported.
+not evidence that the AVD stopped or that Android guest shutdown is unsupported.
 The original user AVD was not involved.
 
 ## Root cause
 
-The ADB client source at
-`mirror/platform_packages_modules_adb` commit
-`1cf2f017d312f73b3dc53bda85ef2610e35a80e9`,
+The ADB client source at `mirror/platform_packages_modules_adb` commit `1cf2f017d312f73b3dc53bda85ef2610e35a80e9`,
 `client/console.cpp:32-52`,
-constructs the console authentication message from **the invoking
-client's home directory**:
+constructs the console authentication message from **the invoking client's home directory**:
 
 ```cpp
 static const char auth_token_filename[] = ".emulator_console_auth_token";
@@ -63,12 +58,9 @@ commands.append("quit\n");
 The [Android Emulator console guide][console-guide] says the token passed
 to `auth` must match `.emulator_console_auth_token` in the home directory
 of the running emulator's console environment.
-The project container ran its emulator as root without a mount of the
-host's console-token file.
-The host client therefore read a different home-token context from the
-container client.
-The failed host invocation and successful in-container invocation are
-consistent with that documented mechanism;
+The project container ran its emulator as root without a mount of the host's console-token file.
+The host client therefore read a different home-token context from the container client.
+The failed host invocation and successful in-container invocation are consistent with that documented mechanism;
 no token contents were printed or copied.
 This is expected authentication isolation,
 not an upstream emulator bug established by the probe.
@@ -77,10 +69,8 @@ not an upstream emulator bug established by the probe.
 
 The emulator binary reported version `37.1.11.0` (build `15917651`);
 the host and container used the Android SDK's `adb` version `37.0.1-15733141`.
-The cloned ADB client source was checked at the commit cited in
-[Root cause](#root-cause).
-The disposable emulator was already running inside the named container
-`fold-search-ranking-avd`.
+The cloned ADB client source was checked at the commit cited in [Root cause](#root-cause).
+The disposable emulator was already running inside the named container `fold-search-ranking-avd`.
 
 ### Working pattern
 
@@ -92,8 +82,7 @@ OK
 
 The emulator's own log then reported a graceful shutdown wait.
 `adb devices -l` no longer listed `emulator-5580`,
-and `podman ps --filter name=fold-search-ranking-avd` listed no running
-container.
+and `podman ps --filter name=fold-search-ranking-avd` listed no running container.
 A residual `multiinstance.lock` path had no holder according to `fuser`;
 its existence alone did not establish a live emulator.
 
@@ -122,8 +111,7 @@ podman exec fold-search-ranking-avd /home/user/Android/Sdk/platform-tools/adb -s
 
 This keeps the authentication-token lookup in the same container-home
 context as the emulator and uses the console's documented `kill` command.
-It requires the container to be alive and the caller to have permission
-to run `podman exec`;
+It requires the container to be alive and the caller to have permission to run `podman exec`;
 it closes the emulator and container,
 so it is not suitable when a session must stay active.
 No token copy,
@@ -131,11 +119,9 @@ console-auth disablement or host-home mutation is needed.
 
 ## Explicit existing-server boundary for a namespace client
 
-A later ADB `37.0.1-15733141` control used a client entering only an owned
-container's user/network namespaces.
+A later ADB `37.0.1-15733141` control used a client entering only an owned container's user/network namespaces.
 The server starts inside the bounded container before the emulator.
-The client keeps the generated runtime home for console authentication and
-uses numeric loopback explicitly:
+The client keeps the generated runtime home for console authentication and uses numeric loopback explicitly:
 
 ```text
 # Inside the owned network namespace; connect to its existing server.
@@ -153,8 +139,7 @@ static bool tcp_host_is_local(std::string_view hostname) {
 }
 ```
 
-`client/adb_client.cpp:257` to `261` rejects a missing nonlocal server
-rather than launching a replacement:
+`client/adb_client.cpp:257` to `261` rejects a missing nonlocal server rather than launching a replacement:
 
 ```cpp
 // client/adb_client.cpp, comparable checked source
@@ -165,8 +150,7 @@ if (fd == -2 && !local) {
 }
 ```
 
-An actual disposable 2 GiB/2 CPU control first started a default local
-server on unused port `5049`,
+An actual disposable 2 GiB/2 CPU control first started a default local server on unused port `5049`,
 observed `daemon started successfully`,
 and killed it.
 The explicit `-H 127.0.0.1 -P 5049 get-state` negative then returned:
@@ -180,8 +164,7 @@ error: cannot connect to daemon at tcp:127.0.0.1:5049: failed to connect to '127
 It did not print a daemon-start success.
 This verifies the missing-server boundary in that control,
 not every ADB lifecycle condition.
-The initial help guard inspected stdout alone and was corrected to include
-stderr;
+The initial help guard inspected stdout alone and was corrected to include stderr;
 that rejected probe was a harness mistake,
 not evidence that the flags were absent.
 The numeric-loopback connection stays inside the entered namespace;
@@ -197,8 +180,7 @@ A release-workflow session ran a private reflink copy of the owned AVD on the ho
 as the systemd user unit
 `rel-emu-music-player` from the launch form in `android-emulator-37-software-renderer-sigsegv.md`.
 The unit set `HOME`,
-`ANDROID_USER_HOME` and `ANDROID_AVD_HOME` to directories of the copy and
-`ANDROID_ADB_SERVER_PORT=5640`,
+`ANDROID_USER_HOME` and `ANDROID_AVD_HOME` to directories of the copy and `ANDROID_ADB_SERVER_PORT=5640`,
 with the emulator on ports `5612,5613`.
 The calling shell kept the real `HOME` and exported only the port.
 Emulator `37.1.11` and the SDK's `adb`,
@@ -247,8 +229,7 @@ The observation is only that the server's `HOME` decided `unauthorized` against 
 ### Failure 2: `emu kill` from the real HOME failed the console token check
 
 After the test,
-the graceful shutdown from the shell with the real `HOME` printed the same two lines as the
-container case,
+the graceful shutdown from the shell with the real `HOME` printed the same two lines as the container case,
 and the unit stayed `active`:
 
 ```text
@@ -258,8 +239,7 @@ active
 ```
 
 This is the mechanism traced in [Root cause](#root-cause):
-the client builds the `auth` command from the token file in
-its own home directory,
+the client builds the `auth` command from the token file in its own home directory,
 and the emulator holds the token of the home it runs in.
 Here the two homes differed on one machine,
 not across a container boundary.
@@ -279,8 +259,7 @@ adb -s emulator-5612 emu kill
 ### Rule for a private-HOME copy
 
 Run every `adb` client and the server of that emulator with the same `HOME`,
-`ANDROID_USER_HOME` and
-`ANDROID_ADB_SERVER_PORT` as the emulator unit,
+`ANDROID_USER_HOME` and `ANDROID_ADB_SERVER_PORT` as the emulator unit,
 including the first `adb devices` and the final `emu kill`.
 The tradeoff is that the shell command needs those variables on each call,
 or an exported block,
@@ -343,32 +322,26 @@ one launch that kept the copied key but reused a guest image from a previous una
 So both the key and a guest that first booted with it are needed.
 
 No guest-side authorization dialog appeared on the emulator's window:
-an emulator's own ADB authorization is
-settled by the key the emulator holds,
+an emulator's own ADB authorization is settled by the key the emulator holds,
 as the earlier section of this document describes for the console token.
 No upstream defect is claimed.
 
 ## What does not work
 
-- Host `adb emu kill` with the container's console port visible through
-  host networking fails authentication;
+- Host `adb emu kill` with the container's console port visible through host networking fails authentication;
   visibility is not token parity.
 - `adb shell cmd power help` listed sleep and wake controls,
   not a shutdown operation.
-  This one command listing does not prove all Android guest-side shutdown
-  paths impossible.
-- Do not treat the host ADB command's zero shell status as a successful
-  shutdown when the console printed `KO`.
+  This one command listing does not prove all Android guest-side shutdown paths impossible.
+- Do not treat the host ADB command's zero shell status as a successful shutdown when the console printed `KO`.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked;
 no emulator-console exemption applied.
 A GitHub issue and PR search for `emulator_console_auth_token container`
-and `emulator console auth token mismatch` returned no matches in the
-queried index.
-That is not evidence that no comparable report exists on Google's
-separate issue tracker.
+and `emulator console auth token mismatch` returned no matches in the queried index.
+That is not evidence that no comparable report exists on Google's separate issue tracker.
 
 ### Upstream fault
 
@@ -384,8 +357,7 @@ but there is no demonstrated emulator defect requiring a patch.
 ### Supported use case
 
 `adb emu` and console authentication are documented;
-token sharing between differing container homes is not a promised behavior
-in the cited guide.
+token sharing between differing container homes is not a promised behavior in the cited guide.
 
 ### Contribution policy
 
@@ -399,8 +371,7 @@ search silence is not a maintainer decision.
 
 ### Minimal upstream fix prototype
 
-Not applicable because the consumer boundary workaround solved the problem
-without changing upstream.
+Not applicable because the consumer boundary workaround solved the problem without changing upstream.
 
 Nothing additive is ready to send upstream.
 Do not file the following draft as-is:

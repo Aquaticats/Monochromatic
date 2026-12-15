@@ -1,7 +1,6 @@
 # rolldown 1.2.9: an unresolvable bare import is emitted as an external import with only a warning, and `onLog` escalation fails the build after the output is written
 
-Three related behaviours met while investigating
-[issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Three related behaviours met while investigating [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
 (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md`),
 where `config-oxlint` was built before `pnpm install` linked a workspace dependency:
 
@@ -75,8 +74,7 @@ and the resulting `import` failed at lint time with `ERR_MODULE_NOT_FOUND`.
 
 `crates/rolldown/src/module_loader/resolve_utils.rs:98-147`
 (tag `v1.2.9`,
-unchanged on `main` at `b3b93d950575f7fea39880e4892355a113ebc640`)
-handles `ResolveError::NotFound`:
+unchanged on `main` at `b3b93d950575f7fea39880e4892355a113ebc640`) handles `ResolveError::NotFound`:
 
 ```rust
 // crates/rolldown/src/module_loader/resolve_utils.rs:98-146 (v1.2.9, abridged)
@@ -116,8 +114,7 @@ whatever the `external` option says.
 
 - The code links Rollup's `ModuleLoader.ts` directly (line 102).
 - Rollup does the same today:
-  `src/ModuleLoader.ts:680-697` (rollup/rollup `main` at `299f95c`)
-  errors for relative sources and otherwise calls
+  `src/ModuleLoader.ts:680-697` (rollup/rollup `main` at `299f95c`) errors for relative sources and otherwise calls
   `onLog(LOGLEVEL_WARN, logUnresolvedImportTreatedAsExternal(...))`
   and returns `{ external: true, id: source }`.
 - Rollup documents it:
@@ -127,10 +124,8 @@ whatever the `external` option says.
   says Rollup only resolves relative ids by default,
   so a bare import becomes an external dependency.
 - A rolldown maintainer chose warning over error on purpose:
-  in [rolldown/rolldown#1174](https://github.com/rolldown/rolldown/issues/1174)
-  (closed),
-  hyfdev wrote
-  "We used to throw errors for implicit external modules.
+  in [rolldown/rolldown#1174](https://github.com/rolldown/rolldown/issues/1174) (closed),
+  hyfdev wrote "We used to throw errors for implicit external modules.
   And for better DX,
    I changed to throw warnings rather than errors".
 
@@ -178,8 +173,7 @@ The Bug 1 harness has no `external` option at all and still externalizes.
 The sentence was added with the page in commit `8a28ad6b5`
 ("docs:
 explain how external modules work in rolldown (#8457)",
-2026-03-01)
-and not changed by the only later commit to the file (`cc5825f42`,
+2026-03-01) and not changed by the only later commit to the file (`cc5825f42`,
 #10215).
 The source it describes is Bug 1's `resolve_utils.rs:98-147`,
 which never consults `external` in this branch.
@@ -289,9 +283,7 @@ Rollup instead calls `onLog` synchronously inside `ModuleLoader.handleInvalidRes
 so a throwing handler rejects `rollup()` before `bundle.write` is reachable.
 
 The `onLog` reference text
-(`packages/rolldown/src/options/docs/on-log.md:3`)
-says the `"error"` level
-"will turn the log into a thrown error",
+(`packages/rolldown/src/options/docs/on-log.md:3`) says the `"error"` level "will turn the log into a thrown error",
 with no mention of output already being on disk.
 
 ### Verification
@@ -366,12 +358,10 @@ Tradeoffs:
 every bare import pays an extra `this.resolve` round trip through JS.
 Specifiers the `external` option matches never reach the hook (guide step 1),
 so intended externals are unaffected,
-but a plugin that deliberately returns `{ external: true }` for a specifier
-trips the `resolved.external` check;
+but a plugin that deliberately returns `{ external: true }` for a specifier trips the `resolved.external` check;
 narrow the check to a pattern
 (in this repository,
-the `alwaysBundle` globs such as `@monochromatic-dev/**`)
-when such plugins are present.
+the `alwaysBundle` globs such as `@monochromatic-dev/**`) when such plugins are present.
 
 ### `onLog` escalation plus removing the stale output
 
@@ -409,8 +399,7 @@ Any mtime-based freshness check must not treat a file written by a failed build 
 
 ### Duplicate search
 
-`gh search issues --repo rolldown/rolldown` for
-`unresolved import`,
+`gh search issues --repo rolldown/rolldown` for `unresolved import`,
 `UNRESOLVED_IMPORT`,
 `unresolved import external`,
 `treating it as an external dependency`,
@@ -522,8 +511,7 @@ The change adds `crates/rolldown/src/utils/deliver_warnings.rs`
 (a copy of the binding's `handle_warnings` logic placed where `Bundle` can call it;
 the binding and watcher copies stay,
 and deduplicating the three is a follow-up cleanup,
-not part of the minimal fix)
-and,
+not part of the minimal fix) and,
 in `Bundle::bundle_write`,
 delivers scan and generate warnings to `onLog` after `bundle_up` and before the first file write,
 only when an `onLog` handler exists.

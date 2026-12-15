@@ -19,8 +19,7 @@ An unrecoverable error occurred.
 database is locked Unable to execute statement.
 ```
 
-The first such start at 2026-12-06T04:09:42-05:00 also logged
-in `~/.local/share/qBittorrent/logs/qbittorrent.log`:
+The first such start at 2026-12-06T04:09:42-05:00 also logged in `~/.local/share/qBittorrent/logs/qbittorrent.log`:
 
 ```text
 (W) 2026-12-06T04:09:47 - Couldn't enable Write-Ahead Logging (WAL) journaling mode. Error: database is locked Unable to execute statement.
@@ -37,8 +36,7 @@ was this investigation's own `qbittorrent --version`.
 Separately,
 every start that got past the database
 (2026-11-26T01:41:33-05:00 with the default storage,
-and 2026-12-06T04:19:30-05:00 with only the lock fixed)
-logged:
+and 2026-12-06T04:19:30-05:00 with only the lock fixed) logged:
 
 ```text
 (W) 2026-12-06T04:19:30 - Couldn't save RSS session configuration. File: "/home/<user>/.config/qBittorrent/rss/feeds.json". Error: "Permission denied"
@@ -535,15 +533,13 @@ the patch changes two rules.
 
 Yes:
 they ship the profile with explicit rules for both folders,
-and their project rules say
-"A profile **should not break a normal usage of the confined software**".
+and their project rules say "A profile **should not break a normal usage of the confined software**".
 [Project rules][rules]
 
 ### Would the repo welcome our contribution?
 
 `docs/report.md` asks for "an issue on Github" with a paste of `aa-log -R`.
-[Report docs][report]
-`docs/development/index.md` says "All contributions are welcome no matter how small"
+[Report docs][report] `docs/development/index.md` says "All contributions are welcome no matter how small"
 and describes forking and opening a pull request.
 [Development docs][devdocs]
 There are no issue or pull request templates (`.github` holds `FUNDING.yml` and `workflows`),

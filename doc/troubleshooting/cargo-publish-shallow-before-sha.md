@@ -332,8 +332,7 @@ fatal: Not a valid commit name bae6ef28a183039a6c4ba509179dc4baaedeac2e
 
 The workflow used the same pinned checkout action documented in this report,
 but omitted `fetch-depth`.
-The action's `action.yml` was fetched again at
-`de0fac2e4500dabe0009e67214ff5f5447ce83dd`;
+The action's `action.yml` was fetched again at `de0fac2e4500dabe0009e67214ff5f5447ce83dd`;
 its default remains `1`.
 The trial required an ancestor object that the workflow had not requested.
 This is a trial configuration error,
@@ -346,12 +345,10 @@ Unlike the publishing check,
 this task explicitly verifies ancestry before comparing immutable inputs.
 The corrected environment-only run is `tg907s5kfs`;
 it completed successfully.
-The preparation record at `2026-10-16T02:26:38.274Z`
-reports matching hashes for all four immutable inputs,
+The preparation record at `2026-10-16T02:26:38.274Z` reports matching hashes for all four immutable inputs,
 `elapsedMs: 22986`,
 and `checksExecuted: false`.
-The repository tracking issue is
-[1057](https://github.com/Aquaticats/Monochromatic/issues/1057).
+The repository tracking issue is [1057](https://github.com/Aquaticats/Monochromatic/issues/1057).
 The original failed run executed no quality,
 build,
 or test checks and must not count as CI coverage.

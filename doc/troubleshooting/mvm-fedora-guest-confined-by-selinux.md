@@ -1,24 +1,20 @@
 # mvm's Fedora 43 guests refuse push, exec and pull because SELinux confines qemu-guest-agent to `virt_qemu_ga_t`
 
-`mvm` creates a Fedora 43 guest whose QEMU guest agent runs in Fedora's
-`virt_qemu_ga_t` domain.
+`mvm` creates a Fedora 43 guest whose QEMU guest agent runs in Fedora's `virt_qemu_ga_t` domain.
 That domain may not read the virtiofs share,
 write the guest's own files,
 execute a file it wrote,
 or open a TCP connection,
-so every file route into the guest is refused while the guest's SELinux is
-enforcing.
+so every file route into the guest is refused while the guest's SELinux is enforcing.
 The report below is from `mvm`'s libvirt backend on 2026-11-24,
-in a guest carrying `selinux-policy-42.12-1.fc43` and
-`qemu-guest-agent-10.1.0-7.fc43`.
+in a guest carrying `selinux-policy-42.12-1.fc43` and `qemu-guest-agent-10.1.0-7.fc43`.
 
 ## Status
 
 Diagnosed and fixed in `mvm` on 2026-11-24 by an agent round.
 The work is unapproved and not final.
 Done and checked:
-the cause is traced to Fedora's policy module and measured in
-the guest,
+the cause is traced to Fedora's policy module and measured in the guest,
 the fix is in `package/mvm/cli` at commit `46222892f7`,
 its unit tests and `lint:types` pass,
 and the routes are shown refused in a guest whose template an earlier `mvm`
@@ -26,8 +22,7 @@ baked and working in a guest whose template that commit baked,
 with the guest's SELinux enforcing in both.
 Open:
 a template baked before that commit has to be baked again by hand,
-and a future change to Fedora's unit arguments has to be mirrored in the
-drop-in.
+and a future change to Fedora's unit arguments has to be mirrored in the drop-in.
 Section [Fix](#fix) describes the change,
 [Verification](#verification) the runs before and after it,
 and [Verified workarounds](#verified-workarounds) the drop-in to add by hand to
@@ -77,8 +72,7 @@ cp: cannot stat '/mnt/shared/handler': Permission denied
 
 With the VM's `meta.json` set to `"fileTransfer": "guest-agent"`
 (the route a host without `virtiofsd` picks),
-`mvm push` into a directory the agent may not write fails at
-`guest-file-open`:
+`mvm push` into a directory the agent may not write fails at `guest-file-open`:
 
 ```text
 error: guest agent command failed: unable to execute QEMU agent command
@@ -90,8 +84,7 @@ Permission denied
 
 ### Running a pushed file
 
-A file written through `mvm exec` lands in the guest with the agent's own tmp
-label,
+A file written through `mvm exec` lands in the guest with the agent's own tmp label,
 and running it is refused:
 
 ```text
@@ -99,8 +92,7 @@ and running it is refused:
 /bin/bash: line 2: /var/tmp/h: Permission denied
 ```
 
-A file `mvm push` wrote through the agent landed world-writable but without an
-execute bit,
+A file `mvm push` wrote through the agent landed world-writable but without an execute bit,
 which is a second,
 unrelated refusal:
 `/root/agent-pushed: Permission denied` until `chmod +x`.
@@ -133,8 +125,7 @@ getenforce:  security_getenforce() failed:  Permission denied
 ```
 
 `ls -la /usr/bin/sudo`,
-`/usr/bin/journalctl` and `/usr/bin/rpm` are refused for
-the same reason,
+`/usr/bin/journalctl` and `/usr/bin/rpm` are refused for the same reason,
 which makes a confined guest look as if those programs were missing:
 `bash` prints `command not found` for a program it may not even `getattr`.
 
@@ -143,12 +134,9 @@ which makes a confined guest look as if those programs were missing:
 ### The routes all run in one confined domain
 
 `mvm` reaches the guest only through the QEMU guest agent.
-`package/mvm/cli/src/guest-exec.ts` starts commands with `guest-exec` and the
-guest's shell,
-`package/mvm/cli/src/guest-file-transfer.ts` moves files with
-`guest-file-open`/`guest-file-read`/`guest-file-write`,
-and `package/mvm/cli/src/file-transfer.ts` copies into the virtiofs share only
-on the host side,
+`package/mvm/cli/src/guest-exec.ts` starts commands with `guest-exec` and the guest's shell,
+`package/mvm/cli/src/guest-file-transfer.ts` moves files with `guest-file-open`/`guest-file-read`/`guest-file-write`,
+and `package/mvm/cli/src/file-transfer.ts` copies into the virtiofs share only on the host side,
 leaving the guest to read `/mnt/shared` itself.
 The domain is a property of the process the distro started,
 so every one of those children inherits it:
@@ -156,8 +144,7 @@ so every one of those children inherits it:
 
 ### What the guest's own policy answers
 
-The loaded policy in the guest answers access questions through
-`/sys/fs/selinux/access`.
+The loaded policy in the guest answers access questions through `/sys/fs/selinux/access`.
 That call changes nothing;
 it returns the decision,
 whether it is audited,
@@ -275,8 +262,7 @@ type=AVC msg=audit(1795502403.011:234): avc:  denied  { name_connect } for  pid=
 ```
 
 The full logs are `keep/audit-before-fix-1.log`,
-`keep/audit-before-fix-2.log` and
-`keep/audit-with-read-nonsecurity-boolean.log` in the round folder
+`keep/audit-before-fix-2.log` and `keep/audit-with-read-nonsecurity-boolean.log` in the round folder
 `/home/user/temp/agent/mvm-fedora-guest-refuses-every-file-route-2026-11-24/`
 (scratch,
 deleted on 2026-11-27;
@@ -284,8 +270,7 @@ what this record uses from it is stated here).
 
 ### The rules that decide it
 
-Fedora's policy module for the agent is
-`policy/modules/contrib/virt_supplementary.te`,
+Fedora's policy module for the agent is `policy/modules/contrib/virt_supplementary.te`,
 read here at tag `v42.12`
 (commit `415b33792f9ea17d816a9e2602cddf21c16e7255`,
 which the guest's `selinux-policy-42.12-1.fc43` carries;
@@ -301,8 +286,7 @@ init_daemon_domain(virt_qemu_ga_t, virt_qemu_ga_exec_t)
 ```
 
 [`init_daemon_domain`](https://github.com/fedora-selinux/selinux-policy/blob/415b33792f9ea17d816a9e2602cddf21c16e7255/policy/modules/system/init.if#L249-L265)
-turns the unit's `ExecStart` into that domain and grants the
-`entrypoint` permission to that domain alone:
+turns the unit's `ExecStart` into that domain and grants the `entrypoint` permission to that domain alone:
 
 ```te
 interface(`init_daemon_domain',`
@@ -313,8 +297,7 @@ interface(`init_daemon_domain',`
 	type_transition initrc_domain $2:process $1;
 ```
 
-This is why an explicit `SELinuxContext=` naming another domain cannot start
-the unit;
+This is why an explicit `SELinuxContext=` naming another domain cannot start the unit;
 see [What does not work](#what-does-not-work).
 
 Its own tmp directory is the only place the agent may write,
@@ -337,8 +320,7 @@ files_tmp_filetrans(virt_qemu_ga_t, virt_qemu_ga_tmp_t, { file dir })
 `unlink`,
 `rename` and the rest of the file permissions,
 and it does not include `execute`.
-Everything the agent creates in `/tmp` or `/var/tmp` therefore carries
-`virt_qemu_ga_tmp_t` and cannot be run,
+Everything the agent creates in `/tmp` or `/var/tmp` therefore carries `virt_qemu_ga_tmp_t` and cannot be run,
 whatever mode bits it has.
 
 The domain may execute programs,
@@ -350,12 +332,10 @@ corecmd_exec_shell(virt_qemu_ga_t)
 corecmd_exec_bin(virt_qemu_ga_t)
 ```
 
-That is why `mvm exec guest -- 'uname -a'` works while running a file written in
-the guest does not.
+That is why `mvm exec guest -- 'uname -a'` works while running a file written in the guest does not.
 
 The module has no `corenet_tcp_connect_*` rule for `virt_qemu_ga_t` at all;
-its only network calls are `sysnet_dns_name_resolve` and the virtual switch
-helpers of the other domains,
+its only network calls are `sysnet_dns_name_resolve` and the virtual switch helpers of the other domains,
 [line 218](https://github.com/fedora-selinux/selinux-policy/blob/415b33792f9ea17d816a9e2602cddf21c16e7255/policy/modules/contrib/virt_supplementary.te#L218).
 A TCP connection is therefore refused for every port.
 
@@ -392,10 +372,8 @@ the agent itself stays in `virt_qemu_ga_t`.
 ### Why `/usr/bin/env` reaches a domain that may
 
 `/usr/bin/env` is labeled `bin_t`.
-Fedora's `unconfined.te` gives `unconfined_service_t`
-blanket access (`unconfined_domain(unconfined_service_t)`,
-line 14)
-and the `entrypoint` permission on `bin_t`
+Fedora's `unconfined.te` gives `unconfined_service_t` blanket access (`unconfined_domain(unconfined_service_t)`,
+line 14) and the `entrypoint` permission on `bin_t`
 (`corecmd_bin_entry_type(unconfined_service_t)`,
 line 20),
 [lines 9 to 20](https://github.com/fedora-selinux/selinux-policy/blob/415b33792f9ea17d816a9e2602cddf21c16e7255/policy/modules/system/unconfined.te#L9-L20):
@@ -411,8 +389,7 @@ unconfined_domain(unconfined_service_t)
 corecmd_bin_entry_type(unconfined_service_t)
 ```
 
-A unit whose `ExecStart` is `/usr/bin/env` therefore starts in
-`unconfined_service_t`,
+A unit whose `ExecStart` is `/usr/bin/env` therefore starts in `unconfined_service_t`,
 and `env` then executes `/usr/bin/qemu-ga` there.
 No type transition leads back to `virt_qemu_ga_t` from there,
 which the probes show as `transition=DENY`,
@@ -458,14 +435,12 @@ so a drop-in that replaces `ExecStart` has to repeat them.
 
 The round that read the refusals on 2026-11-24
 (its `keep/state-so-far.md`,
-lines 30 to 55)
-read them as the guest's SELinux confining the guest agent and stopped there,
+lines 30 to 55) read them as the guest's SELinux confining the guest agent and stopped there,
 after finding that `getenforce` and `setenforce 0` are refused as well.
 That denial is the agent's own domain being refused the policy file,
 not a policy that cannot be relaxed:
 the console's unconfined root reads `Enforcing`,
-and so does the agent once it
-runs in a domain that may.
+and so does the agent once it runs in a domain that may.
 
 The first candidate fix was to set the module's boolean,
 `virt_qemu_ga_read_nonsecurity_files`.
@@ -480,8 +455,7 @@ the AVCs are in `keep/audit-with-read-nonsecurity-boolean.log`.
 Push would still not place a file where its directory may not be written,
 and exec would still not run one.
 
-The second was `[Service] SELinuxContext=system_u:system_r:unconfined_service_t:s0`
-in a drop-in,
+The second was `[Service] SELinuxContext=system_u:system_r:unconfined_service_t:s0` in a drop-in,
 which fails at start:
 
 ```text
@@ -498,26 +472,22 @@ and `virt_qemu_ga_exec_t` carries it only for `virt_qemu_ga_t`.
 In `package/mvm/cli`,
 committed as `46222892f7`:
 
-- `src/registry.ts` gives `LinuxGuestConfig` an optional
-  `guestAgentIsSelinuxConfined`,
+- `src/registry.ts` gives `LinuxGuestConfig` an optional `guestAgentIsSelinuxConfined`,
   set on the `fedora` image entry,
   with the reason in its TSDoc.
-- `src/cloud-init-init-systems.ts` gains
-  `GUEST_AGENT_DROP_IN_PATH` and the `write_files` entry that starts the agent
+- `src/cloud-init-init-systems.ts` gains `GUEST_AGENT_DROP_IN_PATH` and the `write_files` entry that starts the agent
   through `/usr/bin/env`,
   and `templateRuncmd` writes both the drop-in and `systemctl daemon-reload`
   before `systemctl enable --now qemu-guest-agent` for such a guest.
 - `src/cloud-init.ts` passes the flag into `templateRuncmd` and exports
   `templateUserData` for the built artifact's tests.
-- `src/cloud-init.unit.test.ts` asserts the Fedora template user-data carries
-  the drop-in,
+- `src/cloud-init.unit.test.ts` asserts the Fedora template user-data carries the drop-in,
   that the wrapped command mirrors the distro unit's arguments and leaves
   `${FSFREEZE_HOOK_PATHNAME}` and `$QEMU_GA_ARGS` for systemd to expand,
   that `daemon-reload` precedes the enable,
   and that Ubuntu's user-data carries none of it.
 
-The drop-in the template writes to
-`/etc/systemd/system/qemu-guest-agent.service.d/mvm-unconfined.conf`:
+The drop-in the template writes to `/etc/systemd/system/qemu-guest-agent.service.d/mvm-unconfined.conf`:
 
 ```ini
 [Service]
@@ -527,8 +497,7 @@ ExecStart=/usr/bin/env /usr/bin/qemu-ga --method=virtio-serial --path=/dev/virti
 
 It is in the template's cloud-init,
 before the unit is enabled,
-so the first agent process of every guest from that template already runs
-unconfined:
+so the first agent process of every guest from that template already runs unconfined:
 no restart is needed at first boot,
 and `mvm create` cannot hand the caller a confined agent.
 
@@ -540,16 +509,14 @@ The tradeoffs:
   Which flag a future qemu-guest-agent or Fedora unit drops was not measured.
   The failure is loud when it happens:
   the unit exits,
-  `mvm create` waits five minutes for an agent that never answers and then
-  fails,
+  `mvm create` waits five minutes for an agent that never answers and then fails,
   and the guest's journal names the rejected argument.
 - The agent runs with the same access as an unconfined root service,
   which is the access an Ubuntu guest's agent already has:
   the same `mvm` push,
   exec and pull routes work there on this host,
   as the round that hit this defect reported.
-  `unconfined_service_t` can enter the other domains a service normally
-  enters,
+  `unconfined_service_t` can enter the other domains a service normally enters,
   so this is not a general escape from the policy,
   only the removal of the agent's own confinement.
 - A template baked before this change keeps the confined agent.
@@ -578,8 +545,7 @@ this repository's host,
 The guests were created and destroyed through `mvm` alone,
 by the names these runs printed.
 The second arm ran with `HOME` set to a directory of its own,
-so its template bake neither read nor replaced the shared
-`~/.local/share/mvm/images/template-fedora.qcow2`,
+so its template bake neither read nor replaced the shared `~/.local/share/mvm/images/template-fedora.qcow2`,
 which a running guest of another session uses as its backing file.
 
 That path is a record of the run and does not name a file today,
@@ -675,8 +641,7 @@ and `mvm list` showed neither afterwards.
 ### The chosen fix: the drop-in baked into the template
 
 Described in [Fix](#fix).
-A guest created from a template baked by `mvm` at `46222892f7` needs nothing
-else.
+A guest created from a template baked by `mvm` at `46222892f7` needs nothing else.
 
 ### The same drop-in by hand, for a guest whose template predates the fix
 
@@ -710,8 +675,7 @@ and the file an earlier `mvm` kept at `~/.local/share/mvm/images/` is a link to 
 so a guest made before the move reads the new template as well.
 Tradeoffs:
 it re-bakes one image (not the whole registry,
-as `mvm update`
-does),
+as `mvm update` does),
 and it must not happen while a guest created from that template runs,
 because those disks use the file as their qcow2 backing file.
 That is why this round verified the fix in a `HOME` of its own instead.
@@ -723,21 +687,18 @@ the share,
 the audit log and the policy.
 Tradeoffs:
 it grants no write and no execute,
-so push into a directory the agent may not write and executing a pushed file
-stay refused,
+so push into a directory the agent may not write and executing a pushed file stay refused,
 and it opens every non-security file in the guest to the agent's reads.
 
 ## What does not work
 
 - **`SELinuxContext=` in a drop-in.**
   Measured:
-  the unit fails with `status=203/EXEC` and
-  `avc: denied { entrypoint }` for `virt_qemu_ga_exec_t`.
+  the unit fails with `status=203/EXEC` and `avc: denied { entrypoint }` for `virt_qemu_ga_exec_t`.
   The permission belongs to the target domain,
   and only `virt_qemu_ga_t` has it.
 - **`virt_qemu_ga_run_unconfined`.**
-  It grants a transition to `virt_qemu_ga_unconfined_t` for scripts under
-  `fsfreeze-hook.d` only;
+  It grants a transition to `virt_qemu_ga_unconfined_t` for scripts under `fsfreeze-hook.d` only;
   the agent does not move.
 - **`virt_qemu_ga_read_nonsecurity_files` alone.**
   Read-only;
@@ -752,17 +713,14 @@ and it opens every non-security file in the guest to the agent's reads.
 - **Relabelling `/usr/bin/qemu-ga` or the guest's files.**
   Not attempted:
   it edits the distro's files,
-  `restorecon` and the next policy update revert
-  it,
+  `restorecon` and the next policy update revert it,
   and it is a persistent guest-wide change where a unit drop-in is not.
-- **Expecting `mvm push` to place a file through the agent in a directory the
-  agent may not write.**
+- **Expecting `mvm push` to place a file through the agent in a directory the agent may not write.**
   The refusal names the mode and the path;
   `mvm` cannot create the parent directory,
   and the fix here is the drop-in,
   not a relocation of the file.
-- **Reading the guest's audit log through the agent while the agent is
-  confined.**
+- **Reading the guest's audit log through the agent while the agent is confined.**
   `auditd_log_t` reads are denied;
   the serial console is the way in.
 

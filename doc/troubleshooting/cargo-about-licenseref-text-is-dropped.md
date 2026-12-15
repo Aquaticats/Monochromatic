@@ -44,8 +44,7 @@ the file
 `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` and its SHA-256 produced the same ten warnings and the same output
 (run on 2026-10-18).
 A clarified license that does not name the `LicenseRef` would reach the arm,
-but it would record a wrong license for
-the file,
+but it would record a wrong license for the file,
 so it is not used.
 
 ## Workaround in this repository
@@ -56,8 +55,7 @@ without that entry (and without `GPL-3.0-only`) the same command exits 1 with
 `failed to satisfy license requirements` for each Slint crate.
 `bin/third-party-notices.mjs` then finds the crates that `crates[]` lists with a manifest license offering the
 `LicenseRef` and that `licenses[]` lacks,
-requires each crate's own
-`LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` to match the SHA-256 of the vendored
+requires each crate's own `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` to match the SHA-256 of the vendored
 `notices/slint-royalty-free-2.0.md`,
 counts them as covered,
 and writes the text in a Slint section of the notice file.
@@ -78,8 +76,7 @@ The message naming a crate can only report an upstream change;
 the message naming the vendored file can also report a change made here.
 
 The Markdown whitespace fixer did exactly that twice,
-through the `markdown/semantic-line-breaks` rule of
-`mise run format:monochromatic-lint`.
+through the `markdown/semantic-line-breaks` rule of `mise run format:monochromatic-lint`.
 It reflowed the file in 5513294572 and again in 2f369455ca on 2026-11-07;
 5b9e9be057 had restored the bytes in between,
 and the `notices` job of the release dry run 42448767356 failed on the second reflow.

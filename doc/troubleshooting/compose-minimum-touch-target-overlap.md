@@ -2,13 +2,11 @@
 
 ## Symptom
 
-A custom Chromium-like page tab used a `41dp` layout box to preserve Chromium's
-`35dp` tab plus `6dp` strip inset.
+A custom Chromium-like page tab used a `41dp` layout box to preserve Chromium's `35dp` tab plus `6dp` strip inset.
 The tab was selectable,
 but adjacent tabs and wrapped rows were laid out only `41dp` apart vertically.
 
-Compose expanded the interactive bounds to Android's `48dp` minimum outside the
-layout box.
+Compose expanded the interactive bounds to Android's `48dp` minimum outside the layout box.
 That met the target dimension in isolation,
 but the expanded regions could overlap adjacent controls.
 
@@ -19,18 +17,15 @@ showed the active contour.
 
 ## Root cause
 
-Android's current Compose accessibility guidance requires each interactive element
-to have a minimum size of `48dp`.
+Android's current Compose accessibility guidance requires each interactive element to have a minimum size of `48dp`.
 Material components usually enforce that size internally,
 but custom interactive elements must reserve it themselves.
 
-The same guidance says Compose expands an undersized clickable composable's touch
-target outside its boundaries.
+The same guidance says Compose expands an undersized clickable composable's touch target outside its boundaries.
 It explicitly recommends using `sizeIn(minWidth = 48.dp, minHeight = 48.dp)` to avoid
 overlap between adjacent expanded touch areas.
 
-The affected component used Foundation `selectable` on a custom `Box` with an exact
-height of `41.dp`.
+The affected component used Foundation `selectable` on a custom `Box` with an exact height of `41.dp`.
 It relied on implicit expansion rather than reserving the target in layout.
 
 The Pixel 6 used an override density of `356dpi`,
@@ -38,13 +33,11 @@ which is `2.225` physical pixels per `dp`.
 Before the explicit fix,
 UI Automator reported the selected tab as `107px` tall,
 which is approximately `48.1dp`.
-This proved implicit touch expansion was active even though the source layout was
-only `41dp` tall.
+This proved implicit touch expansion was active even though the source layout was only `41dp` tall.
 
 ## Fix
 
-Reserve Android's target inside each custom tab's layout and make the visible
-face itself at least `48dp` tall.
+Reserve Android's target inside each custom tab's layout and make the visible face itself at least `48dp` tall.
 Transparent target padding does not satisfy a visible-size requirement.
 Scale Chromium's source contour ratios from its `35dp` source height onto the
 Android face while preserving the source-derived `6dp` strip inset:
@@ -77,8 +70,7 @@ The outer box owns semantics,
 selection,
 and a `54dp` layout target.
 The inner box is visibly `48dp` tall after the `6dp` strip inset.
-Top-corner and shoulder geometry retain Chromium's `10:35` and `12:35` source
-ratios.
+Top-corner and shoulder geometry retain Chromium's `10:35` and `12:35` source ratios.
 Visual feet still draw outside horizontal content bounds,
 but the target does not depend on paint overflow.
 
@@ -116,8 +108,7 @@ The visible path region measured approximately `106px`,
 or `47.6dp` after pixel rounding.
 The next wrapped row starts at `y=998`,
 so target rows meet without overlap.
-The final screenshot was captured only after the UI tree reported
-`selected="true"` for the same target bounds.
+The final screenshot was captured only after the UI tree reported `selected="true"` for the same target bounds.
 
 ## Sources
 

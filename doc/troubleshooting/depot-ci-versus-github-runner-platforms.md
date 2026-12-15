@@ -203,8 +203,7 @@ no upstream fault is assigned to an unidentified writer.
 
 ## Corrected actual GitHub guest lifecycle
 
-The corrected [eighth control][github-kvm-group-replay]
-at `64d6a666e63e4773ee56666148ae9c8ba371877a`
+The corrected [eighth control][github-kvm-group-replay] at `64d6a666e63e4773ee56666148ae9c8ba371877a`
 restores the original workspace prerequisites and passes the actual frozen `mvm` owner.
 The child retains UID/GID `1001`,
 adds actual device group `993` and makes no group-database change.
@@ -239,8 +238,7 @@ guest payload read/transformation/write needs its separate consumer.
 
 Cleanup finds no private domain,
 both owned daemon PIDs exited and the error list is empty.
-The [public sequence receipt][mvm-sequence-evidence]
-retains all eight original ZIPs:
+The [public sequence receipt][mvm-sequence-evidence] retains all eight original ZIPs:
 the native failed and successful attempts,
 the paired initial standard/Depot GitHub jobs and the four standard-GitHub diagnostic jobs.
 GitHub hashes match the advertised API digests;

@@ -157,8 +157,7 @@ await writeHelperRequest({
 },);
 ```
 
-The current helper requires it at
-`package/pi-plugin/ask-user-question/src/helper-request.ts:66-78`:
+The current helper requires it at `package/pi-plugin/ask-user-question/src/helper-request.ts:66-78`:
 
 ```ts
 return {
@@ -372,8 +371,7 @@ The `.out-of-scope/` directory has no exemption for Jiti,
 Pi extension reload,
 or native ESM cache behavior.
 
-Tracker searches covered open and closed Jiti issues and pull requests for
-`mjs reload cache`,
+Tracker searches covered open and closed Jiti issues and pull requests for `mjs reload cache`,
 `native ESM cache`,
 and `moduleCache false`.
 Jiti issue [#418][] is the matching report.

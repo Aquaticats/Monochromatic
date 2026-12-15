@@ -18,8 +18,7 @@ failed    watchexec  github.com/watchexec/watchexec v2.9.0 lists no release asse
 
 Both sentences describe one state:
 the release exists and carries no files.
-`GET https://api.github.com/repos/watchexec/watchexec/releases/latest` answered
-tag `v2.9.0`,
+`GET https://api.github.com/repos/watchexec/watchexec/releases/latest` answered tag `v2.9.0`,
 name `CLI v2.9.0`,
 `draft: false`,
 `prerelease: false`,
@@ -92,8 +91,7 @@ and the only step that puts files into the release is `softprops/action-gh-relea
           name: CLI v${{ needs.info.outputs.cli_version }}
 ```
 
-The v2.9.0 run of that workflow is
-[run 48280899149](https://github.com/watchexec/watchexec/actions/runs/48280899149),
+The v2.9.0 run of that workflow is [run 48280899149](https://github.com/watchexec/watchexec/actions/runs/48280899149),
 and its jobs,
 read on 2026-12-10,
 say why nothing was attached:
@@ -157,8 +155,7 @@ so the release's own upload or the next release ends the state with no local cha
 
 Tradeoff:
 `watchexec` stays at `2.8.0` until then,
-and every night that still meets the empty
-release ends `3` and files the hold.
+and every night that still meets the empty release ends `3` and files the hold.
 
 ### Pin the plan entry to the release that carries files
 

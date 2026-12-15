@@ -67,8 +67,7 @@ for the importer `package/file-enforcer/core`:
   `module-test`,
   `module-toml-edit`),
   each pointing into `package/module/`,
-  for example
-  `module-test -> ../../../../module/test`.
+  for example `module-test -> ../../../../module/test`.
   Commit `592d78b143` (2026-10-29 06:03 -0400) removed that category.
   No current `package.json` declares them.
 
@@ -103,8 +102,7 @@ Timeline from file times (all 2026-10-29 -0400 unless noted):
 `package/file-enforcer/core/package.json` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
 pnpr names its own generator);
-no
-file in the working tree carries it now.
+no file in the working tree carries it now.
 
 ## Root cause
 
@@ -165,8 +163,7 @@ which is the root link.
 
 A read-only scan of the lockfile against the disk (`extraneous.ts`,
 "Harness:
-the repository scan")
-found `missing=0` over 225 importers:
+the repository scan") found `missing=0` over 225 importers:
 every declared link is present unless the root provides the same target.
 
 ### Question 2: why pnpm decided "Already up to date"
@@ -174,8 +171,7 @@ every declared link is present unless the root provides the same target.
 The user's output has no `Lockfile is up to date, resolution step is skipped` line.
 In the fixture that line appears on every run that went through the install pipeline,
 and never on the plain repeat install that took the pre-setup fast path (see "Verification").
-So the message most likely came from the fast path in
-`pnpm/crates/cli/src/cli_args/install/fast_path.rs`.
+So the message most likely came from the fast path in `pnpm/crates/cli/src/cli_args/install/fast_path.rs`.
 The same decision function (`check_freshness`) also runs inside the pipeline
 (`pnpm/crates/package-manager/src/install/run/fast_path.rs:60` to `80`,
 `repeat_install_verdict`),
@@ -196,8 +192,7 @@ Ok(()) => {
 
 The decision is `check_optimistic_repeat_install_in`
 (`pnpm/crates/package-manager/src/optimistic_repeat_install.rs:171` to `207`),
-which builds a gate policy and calls
-`check_freshness`:
+which builds a gate policy and calls `check_freshness`:
 
 ```rust
 let policy = GatePolicy {
@@ -220,13 +215,11 @@ not the tree:
   config dependencies,
   catalogs,
   the workspace project list,
-  and a modules directory for each project
-  with dependencies (`freshness.rs:222` to `267`);
+  and a modules directory for each project with dependencies (`freshness.rs:222` to `267`);
 - the SHA-256 prefix of the lockfile and a digest of each manifest against
   `validation` in `node_modules/.pnpm-workspace-state-v1.json`
   (`freshness/drift.rs:190` to `224`,
-  `ProjectStatus::Proven` when `record.manifest == digest` and the lockfile digest
-  matches);
+  `ProjectStatus::Proven` when `record.manifest == digest` and the lockfile digest matches);
 - whether a direct dependency link that a manifest declares dangles (`freshness.rs:263` to `265`).
 
 This repository's state file passes every one of those:
@@ -271,8 +264,7 @@ when `dedupeDirectDeps` would link nothing into it
 (`modules_dirs.rs:117` to `120` and `144` to `159`).
 
 The recorded state was last written at 08:45:34,
-so a `pnpm i` that finds every digest equal returns `Ok(())` and
-prints the line.
+so a `pnpm i` that finds every digest equal returns `Ok(())` and prints the line.
 This is the designed behavior:
 the fast path trusts recorded digests and never walks `node_modules`.
 
@@ -321,10 +313,8 @@ which `pnpm prune` sets
 it lists every non-dot entry of the importer's `node_modules` (`pnpm/crates/fs/src/read_modules_dir.rs:6` to `8`)
 and removes the ones that are not wanted direct dependencies.
 Upstream states this split in the commit that added the scan,
-pull request
-[#17154](https://github.com/pnpm/pnpm/pull/17154) (merged 2026-10-20,
-merge commit
-`473cccecefa50b2d966b76ae46c4f6357d720719`):
+pull request [#17154](https://github.com/pnpm/pnpm/pull/17154) (merged 2026-10-20,
+merge commit `473cccecefa50b2d966b76ae46c4f6357d720719`):
 "`prune_stale_modules` only unlinked direct dependencies that were present in `current_lockfile` and removed from
 `wanted_lockfile`,
 never scanning `node_modules` on disk for extraneous entries when `prune` ran".
@@ -339,8 +329,7 @@ or replaced by a racing session) prunes nothing and writes a fresh current lockf
 (see the fixture run `current-lockfile-missing`).
 Install paths that do not reproduce it (all checked in the fixture):
 `--lockfile-only` then install,
-`--filter` on the
-other project,
+`--filter` on the other project,
 `--filter` on the owner,
 and `pnpm remove`.
 Shared `node_modules` between concurrent sessions makes the race plausible,
@@ -352,8 +341,7 @@ but nothing recorded here proves it.
   `dedupeDirectDeps`,
   working as documented.
 - Present undeclared links:
-  extraneous entries that no install-time path removes
-  once the current lockfile stops recording them.
+  extraneous entries that no install-time path removes once the current lockfile stops recording them.
 - The only connection is that both are invisible to the fast path.
   Fixing the second does not change the first,
   and the first never needs a fix.
@@ -413,8 +401,7 @@ which is the repository's state.
 Fixture state:
 `a` no longer declares `@x/c`;
 the install was run;
-then `a/node_modules/@x/c` (live) and
-`a/node_modules/@x/gone` (dangling) were created by hand.
+then `a/node_modules/@x/c` (live) and `a/node_modules/@x/gone` (dangling) were created by hand.
 The commands are the ones in the minimal reproduction,
 each run on a fresh copy of that fixture.
 
@@ -439,8 +426,7 @@ each run on a fresh copy of that fixture.
 
 - Control:
   with the current lockfile intact,
-  dropping `@x/c` from `a` and running `pnpm install`
-  removed `a/node_modules/@x` entirely (`ls` failed:
+  dropping `@x/c` from `a` and running `pnpm install` removed `a/node_modules/@x` entirely (`ls` failed:
   no such directory).
   So the prune pass works when the current lockfile records the link.
 - `--lockfile-only` then `pnpm install`:
@@ -452,8 +438,7 @@ each run on a fresh copy of that fixture.
 - `pnpm install --filter @x/b` (a manifest edited,
   the owner not selected):
   `c` stayed,
-  but the wanted and current
-  lockfiles for `a` also still listed `c`,
+  but the wanted and current lockfiles for `a` also still listed `c`,
   so a following `pnpm install` removed it.
 - Current lockfile deleted,
   then edit and install:
@@ -473,14 +458,12 @@ after editing a/package.json (version bump), positive control:
 
 The positive control proves the log can report a skipped path.
 This run was not repeated in the repository (it would rewrite the shared state file),
-so the repository conclusion rests
-on the digest evidence in "Question 2".
+so the repository conclusion rests on the digest evidence in "Question 2".
 
 ### Harness: the repository scan
 
 `extraneous.ts` (read-only;
-Node with the `yaml` package from the repository's root `node_modules`)
-reads `pnpm-lock.yaml`,
+Node with the `yaml` package from the repository's root `node_modules`) reads `pnpm-lock.yaml`,
 applies the `dedupeDirectDeps` skip (root and importer resolve the same normalized `link:` target),
 skips dot entries as `read_modules_dir` does,
 and compares with each importer's `node_modules`.
@@ -512,8 +495,7 @@ Breakdown from its output:
   `git-policy/cli`,
   `pnpm-override/stub-throwing`;
   the root now provides it),
-  `config-oxlint-shared` and `config-oxlint-test-support` in
-  four `oxlint-plugin/*` importers,
+  `config-oxlint-shared` and `config-oxlint-test-support` in four `oxlint-plugin/*` importers,
   `agent-harnesses-shared-text-scan`,
   `agent-harnesses-shared-shell-command-analyzer`,
   and `module-llm-type`.
@@ -694,8 +676,7 @@ find package -mindepth 5 -maxdepth 5 -path 'package/*/*/node_modules/@monochroma
 Removes exactly the 166 dangling entries (dry-run count verified),
 touches no pnpm state,
 runs no scripts,
-and cannot
-affect resolution because the targets do not exist.
+and cannot affect resolution because the targets do not exist.
 Tradeoffs:
 leaves the 15 live undeclared links;
 leaves the empty `@monochromatic-dev` scope directories;
@@ -723,8 +704,7 @@ loses the fast repeat install for a problem that appears only when the current l
 - `modulesCacheMaxAge: 0` (set in `pnpm-workspace.yaml`) sweeps orphan virtual-store directories,
   not importer links.
 - Reading the install summary as evidence:
-  it printed `Already up to date` on a fresh fixture install that created a
-  link (`+ @x/b <- b`) and on every repeat.
+  it printed `Already up to date` on a fresh fixture install that created a link (`+ @x/b <- b`) and on every repeat.
 - Expecting the missing `config-typescript` to be relinked:
   `dedupeDirectDeps` skips it on every install by design,
   so a forced install would not create it either.
@@ -781,8 +761,7 @@ read:
   and fixed through the same current-versus-wanted
   diff that this write-up shows is blind to links not in the current lockfile.
 - [#10081](https://github.com/pnpm/pnpm/issues/10081) (closed 2026-09-19):
-  renaming or moving workspace packages leaves
-  dangling links and `ENOENT`.
+  renaming or moving workspace packages leaves dangling links and `ENOENT`.
   Same user-visible class on 10.18.2.
 - [#17154](https://github.com/pnpm/pnpm/pull/17154) (merged 2026-10-20):
   adds the directory scan to `pnpm prune`,
@@ -797,8 +776,7 @@ Constraints:
 1.  Upstream's fault:
     no.
     The install pass is documented upstream as a current-minus-wanted diff,
-    and the extraneous scan is the designated
-    remedy (#17154).
+    and the extraneous scan is the designated remedy (#17154).
     The absent `config-typescript` link is documented `dedupeDirectDeps` behavior.
     The remaining gap is wording:
     `Already up to date` is printed when stale links exist.

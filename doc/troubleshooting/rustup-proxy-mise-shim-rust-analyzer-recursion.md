@@ -90,8 +90,7 @@ through `ide-language-inspect`:
 - Set `RUSTUP_TOOLCHAIN` to a toolchain that has the component before starting the IDE.
   Tradeoff:
   the IDE passes the variable to every server,
-  so cargo-based tooling inside rust-analyzer
-  uses that toolchain too.
+  so cargo-based tooling inside rust-analyzer uses that toolchain too.
 - Install the component for the toolchain in use (`rustup component add rust-analyzer --toolchain <name>`).
   Not run here:
   it writes to the user's toolchains.
@@ -104,8 +103,7 @@ mise sets `RUSTUP_TOOLCHAIN` to the floating nightly named in the root `mise.tom
 which has no `rust-analyzer`.
 The Rust cases of `inspect:language`,
 `inspect:language-lifecycle`,
-and `inspect:language-confinement`
-therefore fail on this host with the same `FailedToStart`,
+and `inspect:language-confinement` therefore fail on this host with the same `FailedToStart`,
 and setting `RUSTUP_TOOLCHAIN` around `mise run` has no effect because mise overrides it.
 Measured workaround:
 `MISE_RUST_VERSION=nightly-2026-09-22` makes mise select a toolchain that has the component;

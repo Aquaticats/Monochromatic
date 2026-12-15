@@ -3,8 +3,7 @@
 ## Symptom
 
 The wrapper's own gate of 2026-11-11T10:29-05:00
-(`gpc-gate-alpha-11-on-fc9f7f5f4b-20261111T102937-0500.log`)
-failed three tests that passed when each ran alone.
+(`gpc-gate-alpha-11-on-fc9f7f5f4b-20261111T102937-0500.log`) failed three tests that passed when each ran alone.
 One of them,
 `fault_trace::a_service_killed_at_each_ftruncate_leaves_a_recoverable_repository`,
 failed because one of its services ended before it listened:
@@ -30,8 +29,7 @@ the service then wrote the line and exited with status 4.
 The same pattern sat in the after-commit work
 (`service_server.rs`) and the shutdown (`service_server_shutdown_after_a_stop.rs`).
 
-The runtime itself is built by
-`package/git-policy/cli/src/native/foundation/lazy_runtime.rs`:
+The runtime itself is built by `package/git-policy/cli/src/native/foundation/lazy_runtime.rs`:
 on a helper thread,
 under `BUILD_DEADLINE` (1 s),
 and a build that misses that deadline is kept for the work it was built for

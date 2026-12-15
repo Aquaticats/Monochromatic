@@ -69,8 +69,7 @@ and the run's report named 22 failures for one cause.
 ## What the first failure waited for
 
 `until_staged` is the control's witness that its marker's making has begun:
-it polls the index's directory for the marker's staging file and fails at ten seconds with
-`no marker was made ahead`.
+it polls the index's directory for the marker's staging file and fails at ten seconds with `no marker was made ahead`.
 The making is not the control's:
 `prestage::start_with` hands it to `spawn_on_runtime(run_blocking_job(..))`,
 so the file appears only when the process's blocking pool gives that job a thread.
@@ -111,8 +110,7 @@ The child owns the pool its making needs and the counters it reads
 (`FLUSHES`,
 `HELD_FLUSHES_ENDED`,
 `COMMIT_WAITING` and `GATED_FLUSH_DONE`,
-`SERVICE_ENDS` and the list of the files
-made ahead),
+`SERVICE_ENDS` and the list of the files made ahead),
 so nothing another test does can queue its making or move its counters.
 The serial lock is gone with them:
 the counters are that child's alone,
@@ -131,13 +129,11 @@ after,
 the one failure being the plant's own panic.
 
 The same rule holds for the one control that gives this process a bound:
-`evicting_a_marker_that_never_got_a_thread_makes_no_file_and_waits_for_nothing` calls
-`lazy_runtime::cap_workers(1)`,
+`evicting_a_marker_that_never_got_a_thread_makes_no_file_and_waits_for_nothing` calls `lazy_runtime::cap_workers(1)`,
 which belongs to the whole process,
 and now sets it in its own child.
 Before this change that call reached the run's own runtime,
-and whether it did anything depended on whether that
-runtime was built yet.
+and whether it did anything depended on whether that runtime was built yet.
 
 ## The red and the green
 
@@ -183,8 +179,7 @@ test result: FAILED. 22 passed; 1 failed; 1 ignored; 0 measured; 10748 filtered 
 ```
 
 The one failure there is the plant's own assertion:
-every control passed while the pool of the process that started
-them was full.
+every control passed while the pool of the process that started them was full.
 
 ## What is not claimed
 
@@ -201,8 +196,7 @@ them was full.
   and the ten-thread run under one processor failed two of its controls:
   `taking_this_batchs_lock_does_not_wait_for_another_indexs_flush` at `267:9` with
   `taking this batch's lock waited for another index's marker to finish flushing`,
-  and
-  `the_batch_after_this_one_begins_flushing_when_the_landing_takes_the_lock` at `117:44` with
+  and `the_batch_after_this_one_begins_flushing_when_the_landing_takes_the_lock` at `117:44` with
   `serial: PoisonError { .. }`.
   That module is not this record's to change.
 - The same run failed two controls of `landing::service_work_items_side_by_side::tests`

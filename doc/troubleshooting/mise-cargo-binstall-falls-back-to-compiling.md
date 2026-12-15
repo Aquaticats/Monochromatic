@@ -284,8 +284,7 @@ On October 15,
 2026 local time,
 or October 16 UTC,
 `cargo-binstall` 1.25.3 reproduced the tag-layout problem for `forbidden-strings@0.5.0`.
-The registry manifest checksum is
-`6ddb894f80c0b4c0d40b6582c92ae69852fda3c6a3a88c401845f138cccd1759`.
+The registry manifest checksum is `6ddb894f80c0b4c0d40b6582c92ae69852fda3c6a3a88c401845f138cccd1759`.
 Its normalized `Cargo.toml` has no package metadata table.
 The current repository manifest also lacks `[package.metadata.binstall]`.
 
@@ -347,8 +346,7 @@ The package forbidden-strings v0.5.0 (x86_64-unknown-linux-gnu) has been downloa
 Dry-run: Not proceeding to install fetched binaries
 ```
 
-The [retained evidence](../audit/forbidden-strings-binstall-2026-10-15.evidence.json)
-contains both statuses,
+The [retained evidence](../audit/forbidden-strings-binstall-2026-10-15.evidence.json) contains both statuses,
 the manifest checksum,
 the observed default tag directories,
 and selected output.

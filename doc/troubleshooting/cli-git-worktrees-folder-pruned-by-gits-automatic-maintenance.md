@@ -5,10 +5,8 @@ why a folder a test wrote into a fixture's `.git/worktrees` was gone before the 
 which code removed it and under which order,
 how to force that removal,
 and what a fixture or a person writes instead.
-The controls that pin it are in
-`package/git-policy/cli/src/native/shadow/shadow_pool_member_tests.rs`.
-The shipped facts are in `package/git-policy/cli/SPEC.md`
-under the entries a commit reads.
+The controls that pin it are in `package/git-policy/cli/src/native/shadow/shadow_pool_member_tests.rs`.
+The shipped facts are in `package/git-policy/cli/SPEC.md` under the entries a commit reads.
 
 ## Symptom
 
@@ -131,8 +129,7 @@ reads `maintenance.worktree-prune.auto` (one by default),
 and asks `should_prune_worktree` about one entry.
 It answers true when that entry is prunable.
 
-`should_prune_worktree` in `worktree.c` (lines 937-1030)
-resolves the entry first (`strbuf_realpath`,
+`should_prune_worktree` in `worktree.c` (lines 937-1030) resolves the entry first (`strbuf_realpath`,
 line 957),
 then answers true for an entry with no `gitdir` file (lines 970-974):
 
@@ -166,8 +163,7 @@ lines 338-348):
 ```
 
 The expiry defaults to `3.months.ago`.
-`prune_worktrees` in `builtin/worktree.c` (lines 212-246)
-removes each prunable registration:
+`prune_worktrees` in `builtin/worktree.c` (lines 212-246) removes each prunable registration:
 
 ```c
 	while ((d = readdir_skip_dot_and_dotdot(dir)) != NULL) {
@@ -334,8 +330,7 @@ never a silent pass.
 ## What does not work
 
 - Blaming the wrapper's own cleanup.
-  Nothing in the wrapper removes `worktrees` outside the `git worktree remove` and
-  `git worktree prune` handling,
+  Nothing in the wrapper removes `worktrees` outside the `git worktree remove` and `git worktree prune` handling,
   and this control starts neither.
   The wrapper says the same in `worktree_remove.rs`:
   "Git removes the `worktrees` directory when the last registration goes".

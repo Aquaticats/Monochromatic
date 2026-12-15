@@ -3,9 +3,7 @@
 ## Symptom
 
 A background Bash task that only waits
-(`while kill -0 <pid>; do sleep 30; done; ...`)
-is stopped with
-"stopped because the system is running low on memory",
+(`while kill -0 <pid>; do sleep 30; done; ...`) is stopped with "stopped because the system is running low on memory",
 while `free` reports 20 GB or more available.
 Seen four times on 2026-09-17 (02:15 to 03:33 UTC) on the 64 GB machine running the translation-repair passes,
 each time within minutes of arming the waiter.
@@ -46,13 +44,11 @@ so at the measured 2.7 to 1 ratio 32 GiB of pages live in about 12 GiB of RAM in
 ## Resizing a live zram device
 
 The setup unit's `ExecStop` resets the device,
-so `systemctl restart systemd-zram-setup@zram0.service` after `swapoff /dev/zram0`
-recreates it at the new size.
+so `systemctl restart systemd-zram-setup@zram0.service` after `swapoff /dev/zram0` recreates it at the new size.
 Two traps met on the way:
 
 - Starting `dev-zram0.swap` afterwards re-runs the setup on the already initialised device,
-  which fails with
-  `Failed to configure compression algorithm into /sys/block/zram0/comp_algorithm`
+  which fails with `Failed to configure compression algorithm into /sys/block/zram0/comp_algorithm`
   and `Device or resource busy`.
   The restart of the setup unit alone is enough;
   the swap unit comes up as its dependent.

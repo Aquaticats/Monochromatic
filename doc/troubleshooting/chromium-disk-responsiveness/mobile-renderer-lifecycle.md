@@ -9,8 +9,7 @@ The local checkout is `${HOME}/temp/agent/chromium-disk-audit-20261103`.
 The initially fetched evidence files were compared byte-for-byte against the completed checkout:
 `19` compared files matched.
 
-Scoped `rg` passes inspected blocking allowances and synchronous-disk comments in
-`chrome/android`,
+Scoped `rg` passes inspected blocking allowances and synchronous-disk comments in `chrome/android`,
 `android_webview`,
 `chrome/browser` Java/Kotlin,
 `ios/chrome`,
@@ -45,19 +44,16 @@ investigate during live page stalls on every Chromium renderer platform.
 This can stop page JavaScript and main-thread rendering;
 it does not establish that browser controls stop responding.
 
-The DOM-facing [`StorageArea::getItem`, `storage_area.cc:113-119`][storage-get-item]
-calls the cache synchronously:
+The DOM-facing [`StorageArea::getItem`, `storage_area.cc:113-119`][storage-get-item] calls the cache synchronously:
 
 ```cpp
 // third_party/blink/renderer/modules/storage/storage_area.cc
 return cached_area_->GetItem(key);
 ```
 
-[`CachedStorageArea::GetItem`, `cached_storage_area.cc:69-71`][cache-get-item]
-calls `EnsureLoaded()`.
+[`CachedStorageArea::GetItem`, `cached_storage_area.cc:69-71`][cache-get-item] calls `EnsureLoaded()`.
 If the in-renderer map is absent,
-[`EnsureLoaded`, `cached_storage_area.cc:615-633`][cache-load]
-waits for the result of a Mojo call:
+[`EnsureLoaded`, `cached_storage_area.cc:615-633`][cache-load] waits for the result of a Mojo call:
 
 ```cpp
 // third_party/blink/renderer/modules/storage/cached_storage_area.cc
@@ -67,8 +63,7 @@ if (map_)
 remote_area_->GetAll(receiver_.BindNewPipeAndPassRemote(), &data);
 ```
 
-The interface explicitly declares the call synchronous at
-[`storage_area.mojom:134-139`][storage-sync]:
+The interface explicitly declares the call synchronous at [`storage_area.mojom:134-139`][storage-sync]:
 
 ```mojom
 // third_party/blink/public/mojom/dom_storage/storage_area.mojom
@@ -91,8 +86,7 @@ if (map_state_ != MapState::LOADED_KEYS_AND_VALUES) {
 }
 ```
 
-[`LoadMap`, `storage_area_impl.cc:569-606`][storage-read-map]
-can commit a pending keys-only cache before reloading,
+[`LoadMap`, `storage_area_impl.cc:569-606`][storage-read-map] can commit a pending keys-only cache before reloading,
 then calls `database_->ReadMapKeyValues(...)`.
 [`AsyncDomStorageDatabase::ReadMapKeyValues`, `async_dom_storage_database.cc:90-112`][storage-db-read]
 dispatches the read to the database sequence,
@@ -101,8 +95,7 @@ The backing implementations contain actual database reads:
 
 - [`LocalStorageLevelDB::ReadMapKeyValues`, `local_storage_leveldb.cc:178-181`][storage-leveldb]
   calls `leveldb_->GetMapKeyValues(...)`.
-  [`dom_storage_database_leveldb.cc:242-260`][storage-leveldb-read]
-  iterates key/value records via `ForEachWithPrefix`.
+  [`dom_storage_database_leveldb.cc:242-260`][storage-leveldb-read] iterates key/value records via `ForEachWithPrefix`.
 - [`LocalStorageSqlite::ReadMapKeyValues`, `local_storage_sqlite.cc:154-173`][storage-sqlite]
   starts a SQL transaction and obtains the map entries.
   [`MapEntriesTable::GetMapKeyValues`, `map_entries_table.cc:42-65`][storage-sql-query]
@@ -118,8 +111,7 @@ not every localStorage operation or every use of the shared class for sessionSto
 Priority:
 startup and user-requested restoration stalls.
 
-The legacy store explicitly documents UI execution in
-[`TabPersistentStoreImpl.java:717-757`][legacy-restore]:
+The legacy store explicitly documents UI execution in [`TabPersistentStoreImpl.java:717-757`][legacy-restore]:
 
 ```java
 // chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
@@ -137,16 +129,13 @@ return TabStateFileManager.restoreTabState(
 There are both a wait-for-prefetch path and a direct synchronous file-read fallback.
 The state reader uses `FileInputStream`,
 stream reads,
-or a read-only file mapping at
-[`TabStateFileManager.java:381-422`][tab-state-read].
+or a read-only file mapping at [`TabStateFileManager.java:381-422`][tab-state-read].
 The current FlatBuffer reader also opens the file and maps it at
 [`TabStateFileManager.java:584-619`][tab-flatbuffer-read].
 
 This is not only a legacy-store concern.
-[`TabStateStore.java:342` and `618-624`][new-store-cache]
-loads the cached active tab through `ActiveTabCache`.
-[`ActiveTabCache.java:100-103`][active-cache-ui]
-asserts UI execution and calls the shared tab cache.
+[`TabStateStore.java:342` and `618-624`][new-store-cache] loads the cached active tab through `ActiveTabCache`.
+[`ActiveTabCache.java:100-103`][active-cache-ui] asserts UI execution and calls the shared tab cache.
 [`TabCache.java:158-185`][new-cache-read] contains the same dependence:
 
 ```java
@@ -178,13 +167,11 @@ The implementation is conditional on the selected store or a legacy shadow store
 [`ChromeTabbedActivity.java:1811-1823`][activity-save]
 calls `saveState()` from `onStopWithNative()` when its feature condition holds,
 and from `flushPersistentState()`.
-The activity delegates to its orchestrator at
-[`ChromeTabbedActivity.java:5763-5764`][activity-delegate].
+The activity delegates to its orchestrator at [`ChromeTabbedActivity.java:5763-5764`][activity-delegate].
 [`TabModelOrchestrator.java:163-174`][orchestrator-save]
 invokes the authoritative and optional shadow stores synchronously.
 
-[`TabPersistentStoreImpl.java:411-483`][legacy-save]
-temporarily permits disk writes,
+[`TabPersistentStoreImpl.java:411-483`][legacy-save] temporarily permits disk writes,
 saves metadata,
 then saves unsaved tabs:
 
@@ -202,8 +189,7 @@ for (Tab tab : mTabsToSave) {
 }
 ```
 
-[`TabStateFileManager.java:643-668`][tab-save-dispatch]
-calls `saveStateInternal` directly;
+[`TabStateFileManager.java:643-668`][tab-save-dispatch] calls `saveStateInternal` directly;
 only legacy-file cleanup is posted to a background task.
 [`TabStateFileManager.java:804-879`][tab-atomic-save]
 writes the FlatBuffer through `AtomicFile.startWrite()` and channel writes,
@@ -225,10 +211,8 @@ Priority:
 live interaction,
 when the closed-window tab cache is cold.
 
-[`HistoryItemBuilder.java:388-399`][history-submenu]
-builds a closed-window submenu by requesting its tabs.
-[`RecentlyClosedEntriesManager.java:709-724`][history-read]
-returns a cached list when available,
+[`HistoryItemBuilder.java:388-399`][history-submenu] builds a closed-window submenu by requesting its tabs.
+[`RecentlyClosedEntriesManager.java:709-724`][history-read] returns a cached list when available,
 but otherwise explicitly allows UI-thread disk I/O:
 
 ```java
@@ -240,9 +224,7 @@ try (StrictModeContext ignored = StrictModeContext.allowDiskReads()) {
 }
 ```
 
-The synchronous overload at
-[`TabPersistentStoreImpl.java:2254-2275`][closed-window-file]
-checks the file,
+The synchronous overload at [`TabPersistentStoreImpl.java:2254-2275`][closed-window-file] checks the file,
 opens a `FileInputStream`,
 and reads saved metadata.
 The asynchronous overload and prefetch exist,
@@ -279,12 +261,10 @@ This branch is not an ongoing every-startup scan once its preference is set.
 Priority:
 first WebView creation or startup in an embedding app.
 
-[`StartupTasks.java:111-117`][webview-lock-caller]
-asserts the UI thread and calls `AwDataDirLock.lock`.
+[`StartupTasks.java:111-117`][webview-lock-caller] asserts the UI thread and calls `AwDataDirLock.lock`.
 [`WebViewChromium.java:221-225`][webview-constructor-lock]
 also invokes the lock even in the nonblocking-constructor feature branch.
-[`AwDataDirLock.java:67-92`][webview-lock-open]
-opens the lock file synchronously:
+[`AwDataDirLock.java:67-92`][webview-lock-open] opens the lock file synchronously:
 
 ```java
 // android_webview/java/src/org/chromium/android_webview/AwDataDirLock.java
@@ -295,8 +275,7 @@ try (DualTraceEvent e1 = DualTraceEvent.scoped("AwDataDirLock.lock");
 }
 ```
 
-[`AwDataDirLock.java:134-182`][webview-lock-retry]
-calls `tryLock()`,
+[`AwDataDirLock.java:134-182`][webview-lock-retry] calls `tryLock()`,
 writes process information after acquisition,
 and sleeps on retries.
 The constants at lines `37-39` are `LOCK_RETRIES = 16` and `LOCK_SLEEP_MS = 100`.
@@ -316,12 +295,9 @@ embedding apps calling `CookieManager.flush()` on their UI thread.
 The Chromium API implementation preserves synchronous caller semantics;
 it does not enforce that the caller is UI.
 
-[`CookieManagerAdapter.java:222-227`][webview-cookie-api]
-delegates `flush()` to `AwCookieManager.flushCookieStore`.
-[`cookie_manager.cc:776-790`][webview-cookie-flush]
-uses `ExecCookieTaskSync`,
-which posts work then waits at
-[`cookie_manager.cc:248-255`][webview-cookie-wait]:
+[`CookieManagerAdapter.java:222-227`][webview-cookie-api] delegates `flush()` to `AwCookieManager.flushCookieStore`.
+[`cookie_manager.cc:776-790`][webview-cookie-flush] uses `ExecCookieTaskSync`,
+which posts work then waits at [`cookie_manager.cc:248-255`][webview-cookie-wait]:
 
 ```cpp
 // android_webview/browser/cookie_manager.cc
@@ -334,12 +310,10 @@ completion.Wait();
 ```
 
 The provisional-store branch calls `CookieMonster::FlushStore`,
-which calls the persistent store at
-[`cookie_monster.cc:513-521`][cookie-monster-flush].
+which calls the persistent store at [`cookie_monster.cc:513-521`][cookie-monster-flush].
 [`sqlite_persistent_store_backend_base.cc:226-233`][cookie-db-flush]
 executes `Commit()` on the DB worker before posting completion.
-[`sqlite_persistent_cookie_store.cc:1444-1447`][cookie-db-commit]
-commits the SQL transaction.
+[`sqlite_persistent_cookie_store.cc:1444-1447`][cookie-db-commit] commits the SQL transaction.
 The network-service branch instead calls its cookie-manager Mojo flush;
 this subtask did not re-trace that branch to its storage backend.
 Pending writes and a persistent initialized store are necessary for actual flush work.
@@ -352,22 +326,16 @@ startup and first showing a lazily restored tab.
 
 [`session_restoration_service_impl.mm:320-339`][ios-session-design]
 explicitly documents synchronous main-sequence reads alongside background writes.
-Startup [`LoadSession`, lines `407-429`][ios-session-load]
-calls `ios::sessions::LoadSessionStorage` synchronously.
+Startup [`LoadSession`, lines `407-429`][ios-session-load] calls `ios::sessions::LoadSessionStorage` synchronously.
 Its main-thread blocking duration is recorded at lines `478-480`.
-[`session_loading.mm:206-217`][ios-session-metadata]
-parses the session metadata file.
+[`session_loading.mm:206-217`][ios-session-metadata] parses the session metadata file.
 
 Lazy per-tab restoration also retains synchronous readers.
 [`session_restoration_service_impl.mm:65-105`][ios-tab-readers]
-passes `LoadWebStateStorage` and `LoadWebStateSession` callbacks to
-`WebState::CreateWithStorage`.
-[`WebStateImpl::WasShown`, `web_state_impl.mm:632-634`][ios-tab-shown]
-calls `RealizedState()`.
-[`RealizedState`, lines `1077-1084`][ios-realized-state]
-forces realization when absent.
-[`ForceRealizedWithPolicy`, lines `562-567`][ios-tab-realize]
-calls `saved->LoadStorage()` synchronously:
+passes `LoadWebStateStorage` and `LoadWebStateSession` callbacks to `WebState::CreateWithStorage`.
+[`WebStateImpl::WasShown`, `web_state_impl.mm:632-634`][ios-tab-shown] calls `RealizedState()`.
+[`RealizedState`, lines `1077-1084`][ios-realized-state] forces realization when absent.
+[`ForceRealizedWithPolicy`, lines `562-567`][ios-tab-realize] calls `saved->LoadStorage()` synchronously:
 
 ```cpp
 // ios/web/web_state/web_state_impl.mm
@@ -377,10 +345,8 @@ pimpl_->InitWithProto(saved->GetBrowserState(), saved->GetLastActiveTime(),
                       saved->TakeNativeSessionFetcher());
 ```
 
-[`web_state_impl_serialized_data.mm:70-73`][ios-load-callback]
-runs the storage callback inline.
-The underlying file reader is explicit at
-[`session_internal_util.mm:162-165`][ios-file-read]:
+[`web_state_impl_serialized_data.mm:70-73`][ios-load-callback] runs the storage callback inline.
+The underlying file reader is explicit at [`session_internal_util.mm:162-165`][ios-file-read]:
 
 ```objc
 // ios/chrome/browser/sessions/model/session_internal_util.mm
@@ -397,8 +363,7 @@ the protobuf load alone establishes the synchronous tab-realization dependency.
 Priority:
 profile initialization.
 
-[`profile_ios_impl.mm:169-208`][ios-profile-dirs]
-explicitly justifies main-thread directory creation,
+[`profile_ios_impl.mm:169-208`][ios-profile-dirs] explicitly justifies main-thread directory creation,
 then performs `PathExists` and `CreateDirectory` calls for profile,
 off-the-record stash,
 and cache paths.
@@ -426,12 +391,9 @@ separate from normal interactive UI stalls.
 
 [`BrowserMainLoop::ShutdownThreadsAndCleanUp`, `browser_main_loop.cc:1199-1216`][shutdown-allow]
 allows blocking and synchronization during teardown.
-At [`browser_main_loop.cc:1301-1306`][shutdown-pool]
-it calls the thread pool's `Shutdown()`.
-[`thread_pool_impl.cc:425-450`][shutdown-tracker]
-starts shutdown and calls `CompleteShutdown()`.
-[`task_tracker.cc:235-247`][shutdown-wait]
-waits on an event until blocking tasks complete:
+At [`browser_main_loop.cc:1301-1306`][shutdown-pool] it calls the thread pool's `Shutdown()`.
+[`thread_pool_impl.cc:425-450`][shutdown-tracker] starts shutdown and calls `CompleteShutdown()`.
+[`task_tracker.cc:235-247`][shutdown-wait] waits on an event until blocking tasks complete:
 
 ```cpp
 // base/task/thread_pool/task_tracker.cc
@@ -440,14 +402,12 @@ TS_UNCHECKED_READ(shutdown_event_)->Wait();
 ```
 
 There are concrete disk-writing task sequences with this shutdown policy.
-[`BookmarkStorage`, `bookmark_storage.cc:181-195`][bookmark-runner]
-uses `MayBlock`,
+[`BookmarkStorage`, `bookmark_storage.cc:181-195`][bookmark-runner] uses `MayBlock`,
 `BEST_EFFORT`,
 and `BLOCK_SHUTDOWN` for its writer.
 [`ImportantFileWriter::WriteNowWithBackgroundDataProducer`, `important_file_writer.cc:463-478`][important-post]
 posts the actual write to that sequence.
-The atomic write performs file writes and `tmp_file.Flush()` at
-[`important_file_writer.cc:310-342`][important-flush].
+The atomic write performs file writes and `tmp_file.Flush()` at [`important_file_writer.cc:310-342`][important-flush].
 Therefore an outstanding slow bookmark disk write can delay thread-pool shutdown.
 This does not make ordinary bookmark saves synchronous on UI.
 `BrowserMainRunnerImpl` calls `RunMainMessageLoop()` and later its shutdown method;

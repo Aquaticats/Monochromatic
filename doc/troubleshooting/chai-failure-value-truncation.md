@@ -76,8 +76,7 @@ A falsy threshold is the documented disable
 "Set it to zero if you want to disable truncating altogether").
 loupe then elides list entries,
 string tails,
-and object values to fit
-the budget,
+and object values to fit the budget,
 marking drops as `…(N)`.
 
 ### Stage 2: objDisplay replaces the render with a shape summary
@@ -106,8 +105,7 @@ not the value's.
 ### Stage 3: the decision is non-monotonic in the threshold
 
 Because both stages share one number,
-raising the threshold moves the render budget and the replacement
-boundary together and they cross unpredictably.
+raising the threshold moves the render budget and the replacement boundary together and they cross unpredictably.
 The same 31-item number list (full render `145` characters) measured:
 
 - threshold `30`:
@@ -146,8 +144,7 @@ and overriding `chai.util.objDisplay` is rejected
 (measured:
 `TypeError: Cannot set property objDisplay of #<Object> which has only a getter`).
 The harness diagnostic printer
-(`package/test-harness/core-diagnostic/src/format-error.ts:149`)
-reads `message`,
+(`package/test-harness/core-diagnostic/src/format-error.ts:149`) reads `message`,
 `name`,
 `stack`,
 `cause`,
@@ -160,11 +157,9 @@ which no workspace printer reads.
 
 Version under test:
 chai `6.3.0` from the pnpm store,
-tarball integrity
-`sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==`
+tarball integrity `sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==`
 (from `npm view chai@6.3.0 dist.integrity`),
-matching the upstream `lib/` sources cloned at commit
-`78d9637c79e211ed4f2455d9ba9b8a47be22dc6c`.
+matching the upstream `lib/` sources cloned at commit `78d9637c79e211ed4f2455d9ba9b8a47be22dc6c`.
 
 Harness,
 saved during the investigation as `${HOME}/temp/agent/chai-truncate-probe.mjs`
@@ -301,8 +296,7 @@ thresholds below the full render length grow the visible prefix smoothly
 
 `package/test-harness/core-expect` owns the single chai instance,
 so setting `chai.config.truncateThreshold = 0` beside the `use(...)` calls
-in `package/test-harness/core-expect/src/expect-matchers.ts:28`
-fixes every chai-backed matcher at once
+in `package/test-harness/core-expect/src/expect-matchers.ts:28` fixes every chai-backed matcher at once
 (harness `B` cases).
 Tradeoffs:
 failure messages grow without bound,
@@ -316,8 +310,7 @@ only two whole renders.
 ### Print the difference before comparing
 
 `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`
-(`expectNoFindings`) formats every finding one per line and then runs
-the original comparison;
+(`expectNoFindings`) formats every finding one per line and then runs the original comparison;
 the translation-repair scans already moved onto it
 (issue 610's workaround section).
 Tradeoffs:
@@ -367,17 +360,14 @@ terms `truncateThreshold`,
  "Sanity limit on string length of actual & expected in the error message?"
  is where the threshold behaviour was introduced,
  closed as completed in `1.9.1`.
-- [#1766](https://github.com/chaijs/chai/issues/1766)
- "Request:
+- [#1766](https://github.com/chaijs/chai/issues/1766) "Request:
   allow custom `objDisplay` implementation" is closed,
  directing reporters to per-object custom inspectors.
 - [#1728](https://github.com/chaijs/chai/issues/1728)
- "`truncateThreshold: 0` prints `process` and triggers DeprecationWarning"
- is open and adjacent (the disable path),
+ "`truncateThreshold: 0` prints `process` and triggers DeprecationWarning" is open and adjacent (the disable path),
  but reports a deprecation warning from deep property reads,
  not the replacement decision.
-- [#1352](https://github.com/chaijs/chai/issues/1352)
- "Allow configuring inspection depth" is open and orthogonal.
+- [#1352](https://github.com/chaijs/chai/issues/1352) "Allow configuring inspection depth" is open and orthogonal.
 
 No issue reports the non-monotonic replacement boundary;
 this would be a new issue,
@@ -402,8 +392,7 @@ not a comment.
  and issue 203 shows the feature exists for readable failure messages.
 4.  Would the repo welcome our contribution?
     Likely.
-    `CONTRIBUTING.md` invites issues and pull requests and states no AI
- restriction (searched `CONTRIBUTING.md` for AI,
+    `CONTRIBUTING.md` invites issues and pull requests and states no AI restriction (searched `CONTRIBUTING.md` for AI,
  LLM,
  generated;
  no ban found,
@@ -465,8 +454,7 @@ monotonically.
 It keeps `test/configuration.js:660`'s threshold-20 contract.
 Nine pinned expectations in `test/assert.js`,
 `test/expect.js`,
-and `test/globalErr.js` that asserted the leaky partial
-renders were updated to the documented shape summaries
+and `test/globalErr.js` that asserted the leaky partial renders were updated to the documented shape summaries
 (for example `expected [ Array(4) ] to equal [ Array(4) ]` where they
 pinned `expected [ 'string1', 'string2', …(2) ] to equal [ 'string5', 'string6', …(2) ]`).
 The complete diff:
@@ -477,8 +465,7 @@ The complete diff:
 Draft issue for `chaijs/chai`.
 All six constraints hold,
 so the draft below is technically fileable;
-the repository owner decided on 2026-10-20 to keep it local and not post
-to `chaijs/chai`.
+the repository owner decided on 2026-10-20 to keep it local and not post to `chaijs/chai`.
 Treat posting as closed unless the owner reopens it.
 
 ~~~md

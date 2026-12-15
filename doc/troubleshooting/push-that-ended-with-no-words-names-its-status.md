@@ -174,11 +174,9 @@ and the candidates the sources rule out are these:
 
 The third closure check of the branch
 (`~/temp/agent/integration-pass-lfs-push-programs-held-in-memory-2026-11-21/keep/review.md`,
-section "Closure check of f7d4e77c35")
-(scratch,
+section "Closure check of f7d4e77c35") (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-corrected the first reading of this incident in two ways.
+what this record uses from it is stated here) corrected the first reading of this incident in two ways.
 
 - The fixture's teardown is where the signal came from.
   The fixture kills a service and the processes of its group with `SIGKILL`
@@ -241,8 +239,7 @@ for the arm that speaks for `main`,
 the four files that build the report and the line as `1a53a03178` has them
 (`auto_push.rs`,
 `push_retry_cause_line.rs`,
-`service_work_handlers_replanning_and_acceptance.rs` and
-`service_work_drains_awaiting.rs`).
+`service_work_handlers_replanning_and_acceptance.rs` and `service_work_drains_awaiting.rs`).
 
 - This branch,
 `refs/heads/other` ended by the seam:

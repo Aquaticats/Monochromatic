@@ -26,8 +26,7 @@ Subsequent launch attempts therefore contacted that old process instead of creat
 The immediate launch failure was a stuck existing IDEA instance that had entered the shutdown lifecycle.
 The evidence does not identify the component that blocked that shutdown.
 
-Source findings use the shared platform source from
-[JetBrains/intellij-community][] at tag `idea/262.9437.185`,
+Source findings use the shared platform source from [JetBrains/intellij-community][] at tag `idea/262.9437.185`,
 commit `b75ab523e6adbe1d26112219729eacbcfd24daa0`,
 which is also tagged `idea/2026.2.1` and matches the installed Ultimate build.
 
@@ -248,8 +247,7 @@ build `263.7307.112`,
 as recorded in the local Toolbox installation's `product-info.json`.
 The historical shutdown diagnosis in this document has not been reproduced on that build.
 
-The local recovery implementation lives in
-`$HOME/.local/share/intellij-recovery/restart.ts`
+The local recovery implementation lives in `$HOME/.local/share/intellij-recovery/restart.ts`
 and `$HOME/.local/share/intellij-recovery/processes.ts`.
 It records actions in `$HOME/.local/state/intellij-recovery/recovery.log`.
 It targets current-user processes whose executable or script belongs to the Toolbox IDEA installation
@@ -270,8 +268,7 @@ and Local History.
 The original Toolbox desktop entry invokes this wrapper.
 A separate `intellij-idea-recover.desktop` entry preserves access if Toolbox rewrites its generated shortcut.
 Its application-menu name is **IntelliJ IDEA (Recover and Restart)**.
-A backup of the unmodified entry is
-`$HOME/.local/state/intellij-recovery/original-launcher-1793681275733.desktop`.
+A backup of the unmodified entry is `$HOME/.local/state/intellij-recovery/original-launcher-1793681275733.desktop`.
 A nonblocking `flock` serializes recovery,
 with a 5-second hold after launch to absorb double-clicks.
 Recovery runs with `CPUQuota=100%`,
@@ -331,8 +328,7 @@ Another failed assertion tested the desktop lock after the child had already exi
 the harness captured inherited output pipes with `execFileSync`.
 Using ignored output handles allowed the harness to test the lock while the child was still alive.
 The resulting live-lock assertion passed.
-Both wrapper invocations use `systemd-run --expand-environment=no`
-to preserve literal dollar expressions in arguments.
+Both wrapper invocations use `systemd-run --expand-environment=no` to preserve literal dollar expressions in arguments.
 The desktop test forwarded a link containing `$HOME` and a semicolon unchanged.
 A separate verification command that omitted this option emitted
 `Referenced but unset environment variable evaluates to an empty string: started`;

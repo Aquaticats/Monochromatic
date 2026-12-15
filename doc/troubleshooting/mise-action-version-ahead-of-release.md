@@ -41,8 +41,7 @@ Every workflow in this repository that used `jdx/mise-action` without a `version
 `kotlin-linter-publish.yml`,
 `logger-fuzz.yml`,
 `readonly-semantic-bridge.yml`,
-`toml-edit-fuzz.yml`)
-failed the same way during such a window.
+`toml-edit-fuzz.yml`) failed the same way during such a window.
 
 ## Root cause
 
@@ -91,10 +90,8 @@ read the version file,
 then download that exact version from the GitHub release.
 Nothing checks that the release exists,
 and the action never consults the GitHub releases API on this path.
-The action's maintainer explained on
-[jdx/mise-action#616](https://github.com/jdx/mise-action/issues/616) (2026-09-08)
-that reading the version file instead of the releases API
-"is done this way on purpose to prevent rate limit issues".
+The action's maintainer explained on [jdx/mise-action#616](https://github.com/jdx/mise-action/issues/616) (2026-09-08)
+that reading the version file instead of the releases API "is done this way on purpose to prevent rate limit issues".
 
 ### Upstream publishes the version file before the GitHub release is public
 
@@ -158,8 +155,7 @@ Assets of a draft release are not served from `releases/download/`,
 so between the CDN publish and the un-draft every unpinned `mise-action` job fails.
 On 2026-09-08 the window ran from about 08:27Z
 (`Last-Modified` of `https://mise.jdx.dev/mise-latest-linux-x64`,
-which the same script uploads)
-to 13:55:29Z
+which the same script uploads) to 13:55:29Z
 (`published_at` of `v2026.9.3` from `gh api repos/jdx/mise/releases/latest`),
 because the attestation stage failed and had to be rerun
 (a maintainer's comment on [jdx/mise#12934](https://github.com/jdx/mise/pull/12934):
@@ -236,13 +232,11 @@ so the release age is what switches the resolution path.
 
 Run 38688512043 (`music-player-release.yml`,
 a push to `main`,
-2026-10-15) failed attempt 1 in two jobs with
-`##[error]GitHub releases API returned 403 Forbidden`:
+2026-10-15) failed attempt 1 in two jobs with `##[error]GitHub releases API returned 403 Forbidden`:
 the Android job at "Set up mise (skip auto-install of all tools)" (05:46:17Z)
 and the macOS desktop job at "Install node (runs the repository's bundle:macos task)" (05:51:20Z).
 Attempt 2 passed,
-and its Android job logged
-`Selected mise 2026.10.9, released 2026-10-13T14:53:38Z, with minimum_release_age=1d`.
+and its Android job logged `Selected mise 2026.10.9, released 2026-10-13T14:53:38Z, with minimum_release_age=1d`.
 The cause of the 403 (a rate limit,
 a secondary limit,
 or the token) was not established:
@@ -274,8 +268,7 @@ In `githubMiseReleases` (`src/index.ts:985` at `c2a87611a18de5b3828c5652fe268e99
 
 so any 4xx except 429 fails the step without a retry.
 That function is called only from `latestMiseVersion` (`src/index.ts:1013`),
-which `setupMise` calls only when no
-`version` input is given (`src/index.ts:413`):
+which `setupMise` calls only when no `version` input is given (`src/index.ts:413`):
 
 ```ts
   let resolvedVersion = cleanVersion(version)
@@ -287,18 +280,15 @@ which `setupMise` calls only when no
 
 and `useMinimumReleaseAge` is `!version && Boolean(minimumReleaseAge.trim())` (`src/index.ts:407`).
 With `version` set,
-the action logs "`minimum_release_age` is ignored because an explicit mise version was provided"
-(`src/index.ts:408`),
+the action logs "`minimum_release_age` is ignored because an explicit mise version was provided" (`src/index.ts:408`),
 so `minimum_release_age` does nothing and the pinned workflow does not set it.
 The remaining requests go to `github.com/jdx/mise/releases/download/` (the archive and `SHASUMS256.txt`
 with its `.minisig`,
 `src/index.ts:685` to `src/index.ts:740`);
-`rg api.github.com src/index.ts` finds the releases
-lookup as the only API call.
+`rg api.github.com src/index.ts` finds the releases lookup as the only API call.
 The pinned version must be a published release with its assets:
 `gh release view v2026.10.9 --repo jdx/mise` shows `isDraft` false and the `linux-x64`,
-`macos-arm64` and
-`windows-*` assets.
+`macos-arm64` and `windows-*` assets.
 The pin was checked only by reading the source and by the dry run of the pin's branch (recorded in
 `doc/decision/music-player-releases.md`);
 it has not met a 403 since.
@@ -353,8 +343,7 @@ Patterns that work:
    34254772966,
    34254772916,
    34254772888),
-   and each log carries the line
-   `Selected mise 2026.9.1, released 2026-09-02T13:48:24Z, with minimum_release_age=1d`
+   and each log carries the line `Selected mise 2026.9.1, released 2026-09-02T13:48:24Z, with minimum_release_age=1d`
    on `ubuntu-latest`,
    `windows-latest`,
    and `macos-15` alike,
@@ -513,8 +502,7 @@ Duplicate search with `gh search issues --repo jdx/mise-action`:
 `"releases API"` found nothing;
 `"403"` found [jdx/mise-action#200](https://github.com/jdx/mise-action/issues/200) (closed 2025-06-25),
 which is about `mise` itself making unauthenticated requests and hitting the rate limit,
-not about the action's
-release lookup;
+not about the action's release lookup;
 `"minimum_release_age"` found #603,
 #617,
 #641,
@@ -531,8 +519,7 @@ Walking the six constraints:
      GitHub's documentation (`content/rest/using-the-rest-api/rate-limits-for-the-rest-api.md` in `github/docs`,
      read 2026-10-15) says that exceeding either the primary or a secondary rate limit returns `403` or `429`.
      If the 403 was a rate limit,
-      the action's classification (any 4xx except 429 is final) turns a retryable
-     condition into a failure;
+      the action's classification (any 4xx except 429 is final) turns a retryable condition into a failure;
       if it was a token or permission problem,
       the action behaved correctly.
 2.  Can upstream fix it?

@@ -31,8 +31,7 @@ It leaves other confined holders and incomplete scans open.
 The two packaged scripts still attempted to open `/dev/tty`.
 The guest had no controlling terminal and the test granted no terminal permission.
 
-The checked guest file had SHA-256
-`b2affd7e148e0737df75e17540e6d201ea237d00f1291de08efb21fe98e2f449`.
+The checked guest file had SHA-256 `b2affd7e148e0737df75e17540e6d201ea237d00f1291de08efb21fe98e2f449`.
 The path comment identifies the recording and is outside that checksum.
 
 ```apparmor
@@ -252,8 +251,7 @@ with the reason:
   with workstation delivery and owner review open
   ("Permanent rules for the installed event scripts at 2026-12-13T19:58:53+00:00");
   widening it changes what that scan sees.
-- `lsb-release` creating `monochromatic-shadow-start-names-1000` folders through `find`
-  under `~/.cache`,
+- `lsb-release` creating `monochromatic-shadow-start-names-1000` folders through `find` under `~/.cache`,
   `/tmp` and agent scratch,
   and opening probe homes under agent scratch:
   that is the search-shadow launcher writing its state from inside the caller's confinement,
@@ -387,11 +385,9 @@ Measurements and tradeoffs:
 Current-boot repairs are measured.
 The final enforcement cold boot and owner review remain open.
 This is a local deployment record,
-not an upstream bug report or a claim that every profile is
-enforcing.
+not an upstream bug report or a claim that every profile is enforcing.
 
-The rollout uses the broad `apparmor.d` collection at commit
-`5c34009a6ea104831c9a91a578f9255dbb289fe2`,
+The rollout uses the broad `apparmor.d` collection at commit `5c34009a6ea104831c9a91a578f9255dbb289fe2`,
 with `default enforce`,
 `include default`,
 `reload yes`,
@@ -406,19 +402,15 @@ Default enforcement exposed independent workload failures:
   Its journal said
   `Timed out waiting for subprocesses to start at /usr/share/perl5/vendor_perl/Capture/Tiny.pm line 271.`
 - `checkupdates` 1.13.1 could not create the `local` symlink selected by Cachy-Update 4.4.7.
-  The
-  parent user service could still exit 0 with an empty or misleading package comparison.
-- `aa-install` and `aa-mode` were denied their transient scope's `cpu.max` file during Go runtime
-  initialization.
+  The parent user service could still exit 0 with an empty or misleading package comparison.
+- `aa-install` and `aa-mode` were denied their transient scope's `cpu.max` file during Go runtime initialization.
 - Incus 7.6.0 could launch no test instance because `apparmor_parser` was denied its generated
   cache's `.features` file.
 - Git could not create source-audit directories beneath `/home/user/temp/agent`.
-- Helium was denied `/etc/os-release` and initially used Chromium's configuration and cache
-  directory names.
+- Helium was denied `/etc/os-release` and initially used Chromium's configuration and cache directory names.
   Its crashpad child was denied the real `net.imput.helium/Crash Reports` paths.
 - The existing KeePassXC 2.8.0 process repeatedly failed to read `/home/user/Plain/main.kdbx`,
-  and
-  its file picker later could not enter `/home/user/Plain` itself.
+  and its file picker later could not enter `/home/user/Plain` itself.
 - qBittorrent 5.3.1 stopped at every start from 2026-12-06T04:09:42-05:00 with
   `An unrecoverable error occurred.` and `database is locked Unable to execute statement.`
   It had also been unable to save `rss/feeds.json` at both starts that reached that save,
@@ -427,8 +419,7 @@ Default enforcement exposed independent workload failures:
 These are separate AVCs and workloads.
 A successful parent unit,
 a loaded profile name,
-or an empty
-later denial query does not prove that any of them succeeded.
+or an empty later denial query does not prove that any of them succeeded.
 
 ## Root cause
 
@@ -462,15 +453,12 @@ $stash->{flag_files}{$which} = scalar( tmpnam() ) . $$;
 ```
 
 The exact installed module was compared byte for byte with the CPAN 0.50 archive,
-not with the newer
-0.51 default branch.
-Both copies had SHA-256
-`229bdb082963bbb29629da2ef61bf151fd0f4705800e45672127ed11162581a8`.
+not with the newer 0.51 default branch.
+Both copies had SHA-256 `229bdb082963bbb29629da2ef61bf151fd0f4705800e45672127ed11162581a8`.
 
 The installed File::Temp 0.2312 defines ten temporary characters,
 including underscore,
-at
-`File/Temp.pm:207-223`.
+at `File/Temp.pm:207-223`.
 Its [`tmpnam`
 implementation](https://github.com/Perl-Toolchain-Gang/File-Temp/blob/bb40d5b960961c5c37503461e6ca0d6759d37675/lib/File/Temp.pm#L1963-L1978)
 applies that template:
@@ -490,14 +478,11 @@ sub tmpnam {
 }
 ```
 
-The failed AVC `/tmp/2y2FMN44FE102311` contains ten File::Temp characters followed by confined
-parent PID `102311`,
+The failed AVC `/tmp/2y2FMN44FE102311` contains ten File::Temp characters followed by confined parent PID `102311`,
 with `fsuid=0` and `ouid=0`.
-The first narrow rule covered only the
-ten-character file used by `tempfile`,
+The first narrow rule covered only the ten-character file used by `tempfile`,
 not the readiness marker with its PID suffix.
-Repeated
-scheduled runs reproduced that same shape.
+Repeated scheduled runs reproduced that same shape.
 
 ### Cachy-Update overrides the checkupdates database location
 
@@ -540,14 +525,12 @@ fi
 ```
 
 The installed `check.sh` matches tag `v4.4.7` byte for byte.
-Installed `common.sh` differs only in
-CachyOS tray-icon names;
+Installed `common.sh` differs only in CachyOS tray-icon names;
 the allocation lines match.
 
 ### Go retains the current cgroup quota descriptor
 
-[Go's runtime
-documentation](https://github.com/golang/go/blob/go1.27.4/src/runtime/cgroup_linux.go#L11-L16) says
+[Go's runtime documentation](https://github.com/golang/go/blob/go1.27.4/src/runtime/cgroup_linux.go#L11-L16) says
 startup opens the current cgroup's limit files and keeps them open for the process lifetime:
 
 ```go
@@ -578,12 +561,9 @@ case 2:
 ```
 
 The packaged `golang-strict` abstraction covered `system.slice/*.service/cpu.max`,
-but not the
-observed transient `system.slice/*.scope/cpu.max`.
+but not the observed transient `system.slice/*.scope/cpu.max`.
 This is a descriptor-lifetime behavior,
-so
-command success or missing AVCs is weaker evidence than inspecting the real process's open
-descriptor.
+so command success or missing AVCs is weaker evidence than inspecting the real process's open descriptor.
 
 ### Incus generates a separate parser profile and cache tree
 
@@ -617,24 +597,21 @@ func InstanceLoad(sysOS *sys.OS, inst instance, extraBinaries []string) error {
 Its
 [`loadProfile`](https://github.com/lxc/incus/blob/8f5e6c2235f6424ec59d3dc06f12e344a4a416e2/internal/server/apparmor/apparmor.go#L65-L76)
 invokes `apparmor_parser` with the generated cache and profile directories.
-The measured AVC named
-`/var/lib/incus/security/apparmor/cache/48da56f3.0/.features`,
+The measured AVC named `/var/lib/incus/security/apparmor/cache/48da56f3.0/.features`,
 not the system early-policy cache.
 
 The host-init label includes the generated outer profile and the named namespace.
 [`driver_lxc.go:1085-1090`](https://github.com/lxc/incus/blob/8f5e6c2235f6424ec59d3dc06f12e344a4a416e2/internal/server/instance/drivers/driver_lxc.go#L1085-L1090)
 appends `//&:<instance namespace>:` when stacking is available.
 Consequently,
-an inner guest
-`unconfined` label is not sufficient evidence of a missing outer profile.
+an inner guest `unconfined` label is not sufficient evidence of a missing outer profile.
 
 ### KeePassXC's selected database is outside the stock password-store path
 
 The stock KeePassXC profile grants `*.kdbx*` beneath `@{user_passwordstore_dirs}`.
 This host leaves
 that variable at `.password-store`,
-while the selected existing database is
-`/home/user/Plain/main.kdbx`.
+while the selected existing database is `/home/user/Plain/main.kdbx`.
 
 [KeePassXC 2.8.0's
 `performSave`](https://github.com/keepassxreboot/keepassxc/blob/1c2f23ef5914c0f442a00533def1689857afb5a7/src/core/Database.cpp#L358-L395)
@@ -671,25 +648,19 @@ bool Database::performSave(const QString& filePath, SaveAction action, const QSt
 The current local rule covers the database basename and same-basename save or temporary suffixes.
 Real database reads are proven.
 A later AVC named the directory `/home/user/Plain/` itself,
-so the
-picker also needs directory-only read access.
-A save and rename at that path has not been exercised
-against a disposable database,
+so the picker also needs directory-only read access.
+A save and rename at that path has not been exercised against a disposable database,
 so this remains an explicit verification limit.
 
 ### Helium and Git require deployment-specific boundaries
 
-The custom Helium profile originally inherited Chromium's configuration and cache directory
-variables.
-That did not match this package's real `.config/net.imput.helium` and
-`.cache/net.imput.helium` paths.
+The custom Helium profile originally inherited Chromium's configuration and cache directory variables.
+That did not match this package's real `.config/net.imput.helium` and `.cache/net.imput.helium` paths.
 `/etc/os-release` is root-owned,
-so an `owner` qualifier would not
-match its `ouid=0` read.
+so an `owner` qualifier would not match its `ouid=0` read.
 
 Git's source-audit denials were confined to the private source-audit workspace.
-A later signed
-commit also failed on `/tmp/.git_signing_buffer_tmpM40r71`.
+A later signed commit also failed on `/tmp/.git_signing_buffer_tmpM40r71`.
 
 [Git 2.56.1's SSH signing
 path](https://github.com/git/git/blob/03b41523c576f26ad34085378717a0c1b287470f/gpg-interface.c#L1092-L1112)
@@ -717,26 +688,21 @@ strvec_pushl(&signer.args, use_format->program,
 
 At `gpg-interface.c:1128-1130`,
 Git appends `.sig` and reads that signature file.
-It later removes
-both temporary paths.
+It later removes both temporary paths.
 This does not justify access to every personal directory,
-arbitrary temporary
-files,
+arbitrary temporary files,
 or execution of repository hooks and build outputs.
 
 Granting only the buffer exposed the next AVC:
 `operation="exec" profile="git" name="/usr/bin/ssh-keygen" requested_mask="x"`.
-An unlisted
-executable inside this confined Git profile does not automatically receive an unconfined fallback.
+An unlisted executable inside this confined Git profile does not automatically receive an unconfined fallback.
 The narrow repair transitions only `ssh-keygen` to its existing enforcing profile and grants the
 same buffer and `.sig` paths there.
 
 Auto-push then reached a different missing profile:
 managed Git declares `@{bin}/gh px`,
-but no
-packaged `gh` target exists.
-The AVCs were `profile transition not found` for exec and a read denial
-on `/usr/bin/gh`.
+but no packaged `gh` target exists.
+The AVCs were `profile transition not found` for exec and a read denial on `/usr/bin/gh`.
 
 GitHub CLI 2.105.0's [keyring
 wrapper](https://github.com/cli/cli/blob/e1219499a578b69e3437adaa31cd60614e23c802/internal/keyring/keyring.go#L36-L47)
@@ -759,8 +725,7 @@ func Get(service, user string) (string, error) {
     }()
 ```
 
-Its [Git
-client](https://github.com/cli/cli/blob/e1219499a578b69e3437adaa31cd60614e23c802/git/client.go#L80-L93)
+Its [Git client](https://github.com/cli/cli/blob/e1219499a578b69e3437adaa31cd60614e23c802/git/client.go#L80-L93)
 executes Git with the caller's standard streams:
 
 ```go
@@ -773,24 +738,18 @@ return &Command{cmd}, nil
 ```
 
 After keyring access and the real push reached the repository,
-Git denied this repository's own
-`.git/hooks/pre-push`.
+Git denied this repository's own `.git/hooks/pre-push`.
 The hook is a POSIX shell script that runs `git lfs pre-push "$@"`.
-The exact
-own-hook inherit-exec rule is separate from third-party hook and build-output policy.
+The exact own-hook inherit-exec rule is separate from third-party hook and build-output policy.
 
 The follow-up auto-push also produced `/proc/154971/cgroup`,
 with `comm="git-lfs"` and `ouid=0`.
-Git
-LFS 3.8.1 is built with Go 1.27.3-X:nodwarf5.
-The Go runtime source cited in
-`Go retains the current cgroup quota descriptor` resolves the current cgroup from
+Git LFS 3.8.1 is built with Go 1.27.3-X:nodwarf5.
+The Go runtime source cited in `Go retains the current cgroup quota descriptor` resolves the current cgroup from
 `/proc/self/cgroup` before opening its CPU limit.
-That root-owned proc file requires no `owner`
-qualifier.
+That root-owned proc file requires no `owner` qualifier.
 The local rule covers only this proc read;
-any subsequent cgroup-file denial requires its
-own evidence.
+any subsequent cgroup-file denial requires its own evidence.
 
 After the proc repair,
 Git LFS produced an owner-matched `/proc/<pid>/mountinfo` denial.
@@ -809,8 +768,7 @@ is named in [a Git hook under `git` cannot read a command line](apparmor-git-pro
 ### Loopback SSH forwarding and picker state
 
 The SSH profile's stock `abstractions/network/out/ssh` grants outbound port 22 access,
-not local
-bind.
+not local bind.
 Reverse forwarding repeatedly failed with `operation="bind"` and loopback source addresses.
 The upstream [loopback TCP
 abstraction](https://github.com/roddhjav/apparmor.d/blob/5c34009a6ea104831c9a91a578f9255dbb289fe2/apparmor.d/abstractions/network/lo/tcp#L11-L12)
@@ -828,17 +786,13 @@ anonymous sockets,
 its own proc mount table,
 thread names,
 and its XDG state directory.
-These are
-separate from the selected database permission.
-The installed AppArmor manual states that a trailing
-slash matches directories;
+These are separate from the selected database permission.
+The installed AppArmor manual states that a trailing slash matches directories;
 recursive directory-only rules do not grant file contents.
 
 GitHub CLI's own `px` transition to Git worked,
-but it then needed the same exact owner-managed
-policy-wrapper exec path already granted to Git.
-Helium's existing KeePassXC integration needed only
-its native-messaging JSON in `google-chrome/NativeMessagingHosts`.
+but it then needed the same exact owner-managed policy-wrapper exec path already granted to Git.
+Helium's existing KeePassXC integration needed only its native-messaging JSON in `google-chrome/NativeMessagingHosts`.
 
 ### qBittorrent's SQLite resume database and RSS feeds file
 
@@ -858,26 +812,22 @@ the reproduction workflow and the upstream filing audit are in
 The measured host runs AppArmor 4.1.8-2.1,
 Sanoid 2.3.0-2,
 Capture::Tiny 0.50-4,
-File::Temp from
-Perl 5.44.0-1.1,
+File::Temp from Perl 5.44.0-1.1,
 Cachy-Update 4.4.7-1,
 pacman-contrib 1.13.1-1.2,
 Go 1.27.4-X:nodwarf5,
-Incus
-7.6.0-1.1,
+Incus 7.6.0-1.1,
 KeePassXC 2.8.0-4.1,
 Git 2.56.1-1.1,
 Git LFS 3.8.1-1.1 with Go 1.27.3-X:nodwarf5,
-GitHub
-CLI 2.105.0-1,
+GitHub CLI 2.105.0-1,
 and the custom confined Helium package.
 
 Evidence is under `/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
-Reports marked
-`ownerAcceptance: false` are not final approval.
+Reports marked `ownerAcceptance: false` are not final approval.
 
 ### Failing catalog
 
@@ -893,101 +843,75 @@ Reports marked
 - A harness-generated six-character `checkupdates-cMs5PD` directory remained denied after the
   five-character rule was installed.
   This was an incorrect fixture,
-  not a reason to broaden the
-  rule.
+  not a reason to broaden the rule.
 - An `ALLOWED`-only matcher missed explicitly audited successful KeePassXC operations.
-  The kernel
-  emitted `AUDIT` with paired `SYSCALL success=yes` instead.
+  The kernel emitted `AUDIT` with paired `SYSCALL success=yes` instead.
 - The first Incus namespace-assertion run completed its workload and cleanup,
-  then failed the report
-  writer's no-clobber guard.
+  then failed the report writer's no-clobber guard.
   That was not a guest-confinement failure.
 - A signed documentation commit initially failed with `fatal: failed to write commit object`.
-  The
-  corresponding AVC named `/tmp/.git_signing_buffer_tmpM40r71`;
-  this was not a repository ownership
-  problem.
+  The corresponding AVC named `/tmp/.git_signing_buffer_tmpM40r71`;
+  this was not a repository ownership problem.
   After the buffer rule,
-  the next attempt failed with
-  `fatal: cannot exec 'ssh-keygen': Permission denied`,
+  the next attempt failed with `fatal: cannot exec 'ssh-keygen': Permission denied`,
   with a separate exec AVC.
-  The two denials
-  required separate evidence.
+  The two denials required separate evidence.
 - The first auto-push failed because `/usr/bin/gh` had no transition target.
-  After a custom `gh`
-  profile succeeded at `gh auth status`,
-  the real push failed on this repository's own `pre-push`
-  hook.
+  After a custom `gh` profile succeeded at `gh auth status`,
+  the real push failed on this repository's own `pre-push` hook.
   The follow-up auto-push also recorded Git LFS's `/proc/154971/cgroup` denial,
-  followed by
-  `mountinfo` and exact policy-wrapper exec denials.
+  followed by `mountinfo` and exact policy-wrapper exec denials.
   These were new workflow stages,
-  not repeats of
-  the signing-buffer incident.
+  not repeats of the signing-buffer incident.
 
 ### Passing catalog
 
 - The corrected Sanoid tee fixture returned exact captured stderr.
-  The already-scheduled 14:00 EST
-  `sanoid.service` exited 0,
-  and direct `zfs list -t snapshot` queries confirmed all three reported
-  snapshots.
+  The already-scheduled 14:00 EST `sanoid.service` exited 0,
+  and direct `zfs list -t snapshot` queries confirmed all three reported snapshots.
 - `verify-sanoid-narrow-tempfile.ts sanoid-narrow-tempfile-readback` proved nonempty readback and
   deletion while the same confined PID's `/proc/<pid>/attr/current` read remained denied.
 - `verify-checkupdates-runtime-database.ts` used native five-character `mktemp` allocation,
   confirmed raw target `/var/lib/pacman//local`,
   canonical target `/var/lib/pacman/local`,
-  nonempty
-  synchronized databases,
+  nonempty synchronized databases,
   package comparisons,
   and fixture removal.
-- `verify-go-cpu-quota-descriptor.ts` observed each real enforcing helper with the expected scope's
-  `cpu.max` open.
+- `verify-go-cpu-quota-descriptor.ts` observed each real enforcing helper with the expected scope's `cpu.max` open.
   Descriptor contents matched direct quota reads.
 - The strengthened Incus workload proved the exact outer enforcing profile,
-  namespace presence
-  during the workload,
+  namespace presence during the workload,
   nonzero host UID/GID mappings,
   payload readback,
-  and namespace and profile
-  removal afterward.
+  and namespace and profile removal afterward.
 - KeePassXC remained enforcing and produced audited successful opens of its existing database.
-  After
-  the later directory denial,
+  After the later directory denial,
   PID 4823 opened `/home/user/Plain/` with paired `SYSCALL success=yes`
   and a returned directory descriptor.
-- Fresh Helium rendered Example Domain with renderer seccomp filtering and no unexpected unconfined
-  helper.
+- Fresh Helium rendered Example Domain with renderer seccomp filtering and no unexpected unconfined helper.
   Audited events proved its OS-release read,
   existing crash-report reads,
-  settings
-  read/write opens,
+  settings read/write opens,
   and lock-file operations.
   It did not create a new crash dump.
 - After the picker/state and loopback rules,
   the credential helper,
   real Git push,
-  and `man setpci`
-  succeeded,
+  and `man setpci` succeeded,
   and no new denials appeared after 2026-11-23T20:47:39Z.
-  The selected database directory
-  is traversable without making unrelated file contents readable by that rule alone.
+  The selected database directory is traversable without making unrelated file contents readable by that rule alone.
 - Signed commits `02f5e836951eaa990e1c6e3f88e5017b51e39d0b`,
   `778f7c5f9bbc5a0cacbdc7ac480bc31f4f360e3a`,
   `d189b6f6d0355cd41c377d1fdfc4b68aff043668`,
-  and
-  `2a6969039952edf5564c8f384f03ea9ad4aa7737` reached `main`.
-  `gh auth status` read the existing
-  keyring credential through the enforcing custom profile,
-  and `git ls-remote` returned the same
-  commit hashes.
+  and `2a6969039952edf5564c8f384f03ea9ad4aa7737` reached `main`.
+  `gh auth status` read the existing keyring credential through the enforcing custom profile,
+  and `git ls-remote` returned the same commit hashes.
   The push also exercised the exact own Git LFS hook.
 
 ## Verified workarounds
 
 Install only the measured local rules and reload the affected profile.
-Rebuild the complete
-early-policy cache after all local edits.
+Rebuild the complete early-policy cache after all local edits.
 
 ### systemd-oomd reading the cgroup tree
 
@@ -999,8 +923,7 @@ all `systemd-oomd` opening a folder under `/sys/fs/cgroup/` for read
 Its journal repeated "Considered 0 cgroups for killing,
 top candidates were:",
 and `oomctl` listed only `/system.slice` and `.../app.slice` with "Swap Usage:
-0B"
-while 47.5 GiB of swap was in use and 1,964 MiB of memory was available.
+0B" while 47.5 GiB of swap was in use and 1,964 MiB of memory was available.
 So under enforcement the daemon meant to end a runaway cgroup before memory runs out could choose none.
 On 2026-11-22,
 before enforcement,
@@ -1033,8 +956,7 @@ owner /tmp/[0-9A-Z_a-z][0-9A-Z_a-z][0-9A-Z_a-z][0-9A-Z_a-z][0-9A-Z_a-z][0-9A-Z_a
 ```
 
 Tradeoff:
-these owner-matched flat paths cover the installed File::Temp character set and
-Capture::Tiny PID suffix.
+these owner-matched flat paths cover the installed File::Temp character set and Capture::Tiny PID suffix.
 They do not cover other temporary directories or arbitrary filenames.
 
 ### Cachy-Update database location
@@ -1048,10 +970,8 @@ audit owner @{run}/user/@{uid}/arch-update/checkupdates-@{rand4}@{c}/local w,
 Tradeoff:
 the five-character shape is specific to the installed wrapper.
 Pacman remains complain,
-so
-this is not proof of enforcing pacman confinement.
-Remove the audit qualifier after final evidence
-collection if routine audit volume is unwanted.
+so this is not proof of enforcing pacman confinement.
+Remove the audit qualifier after final evidence collection if routine audit volume is unwanted.
 
 ### Go quota descriptors
 
@@ -1062,11 +982,9 @@ owner @{sys}/fs/cgroup/system.slice/*.scope/cpu.max r,
 
 Tradeoff:
 each helper can read any flat scope's quota beneath `system.slice`,
-not only its current
-scope.
+not only its current scope.
 The rule does not cover nested scopes or other cgroup files.
-Keep it profile-local instead of
-broadening every Go application through the shared abstraction.
+Keep it profile-local instead of broadening every Go application through the shared abstraction.
 
 ### Incus parser paths
 
@@ -1078,10 +996,8 @@ owner /var/lib/incus/security/apparmor/cache{,/**} rw,
 
 Tradeoff:
 the parser can write Incus's generated cache tree.
-This does not unconfine the Incus
-controller or remove the guest's outer profile.
-The strengthened workload must prove namespace
-creation and cleanup independently.
+This does not unconfine the Incus controller or remove the guest's outer profile.
+The strengthened workload must prove namespace creation and cleanup independently.
 
 ### KeePassXC selected database
 
@@ -1108,15 +1024,13 @@ owner @{run}/user/@{uid}/#@{int} rw,
 ```
 
 Tradeoff:
-recursive directory traversal exposes names and metadata throughout the home directory but
-not file contents.
+recursive directory traversal exposes names and metadata throughout the home directory but not file contents.
 The state,
 socket,
 proc,
 and observed udev metadata grants are separate and do
 not make the selected database or other personal files generally readable.
-KeePassXC save behavior
-at the selected database path remains unexercised.
+KeePassXC save behavior at the selected database path remains unexercised.
 
 ### Loopback SSH forwarding
 
@@ -1128,11 +1042,9 @@ network (bind listen accept send receive) tcp ip=::1,
 
 Tradeoff:
 this permits SSH listeners and accepted streams on any loopback TCP port,
-not arbitrary
-non-loopback listeners.
+not arbitrary non-loopback listeners.
 Outbound SSH remains governed by the stock outbound abstraction.
-This is
-needed for dynamic reverse-forward ports;
+This is needed for dynamic reverse-forward ports;
 granting only one historical port would be too narrow.
 
 ### qBittorrent resume database and RSS feeds file
@@ -1175,19 +1087,16 @@ the filing audit and draft are in
 
 `/etc/apparmor.d/local/gh` grants inherit-exec only to the exact current owner-managed
 `monochromatic-git-policy-cli` path already measured for Git.
-`/etc/apparmor.d/local/helium` adds
-read-only access to the existing KeePassXC native-messaging JSON.
+`/etc/apparmor.d/local/helium` adds read-only access to the existing KeePassXC native-messaging JSON.
 
 Other measured local rules grant `basename` to `man//groff`,
 logind's exact `+module:uhid` read and its `OsIndications` write,
-the
-portal's own `memory.pressure`,
+the portal's own `memory.pressure`,
 and the nested profile-sync-daemon Chromium mountpoints.
 DMI reads
 and `iw`'s explicit `audit deny capability sys_module` remain unchanged.
 Portal pressure writes and
-new profile-sync-daemon mount operations are not claimed exercised until their real services repeat
-them.
+new profile-sync-daemon mount operations are not claimed exercised until their real services repeat them.
 
 ### The wrapper link a toolchain install repoints
 
@@ -1197,8 +1106,7 @@ and `.cache/monochromatic-git-policy-cli-bin/git` links to it.
 A `mise run toolchain:install` in the main checkout rewrites that link to the locked launcher
 `.cache/toolchain-launchers/monochromatic-git-policy-cli`,
 which the `gh` profile's inherit-exec rule does not name,
-so every `gh` call then fails with
-`fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
+so every `gh` call then fails with `fork/exec .../monochromatic-git-policy-cli-bin/git: permission denied`
 while `git` itself keeps working.
 The fix is to point the link back at the build the rules name,
 which the owner asked for on 2026-11-25:
@@ -1220,8 +1128,7 @@ On 2026-11-26T08:50-05:00 the sweep was run as
 the scope passed that `PATH` to the command (a probe printed it),
 but `systemd-run` resolved the bare `git` on its own inherited `PATH`,
 so the session link's old build ran,
-printed its own wording ("remove it yourself if nothing in it is wanted")
-and kept 147 journals for `rules-repository`,
+printed its own wording ("remove it yourself if nothing in it is wanted") and kept 147 journals for `rules-repository`,
 "a file this release does not know".
 The same command naming `0.6.1-alpha.47`'s link by its absolute path
 (`.cache/wrapper-release-0.6.1-alpha.47/`,
@@ -1282,8 +1189,7 @@ put first in `PATH` for one `gh repo view --json name --jq .name` in the main ch
   exit 0,
   the repository's name.
 
-The launcher run by its own path answered
-`monochromatic-git-policy-cli 0.6.1-alpha.44, shadowing git at /usr/bin/git`,
+The launcher run by its own path answered `monochromatic-git-policy-cli 0.6.1-alpha.44, shadowing git at /usr/bin/git`,
 the version the lock named at that moment.
 The kernel log of those two minutes held no denial for either profile.
 What the proof does not show:
@@ -1393,10 +1299,8 @@ none of which was acted on:
 ### Helium and Git
 
 Helium uses the real `net.imput.helium` configuration and cache variables.
-Its local OS-release rule
-is `audit /etc/os-release r,` with no `owner` qualifier.
-The crashpad local include audits the
-existing path and permissions without adding access.
+Its local OS-release rule is `audit /etc/os-release r,` with no `owner` qualifier.
+The crashpad local include audits the existing path and permissions without adding access.
 
 Git's local rules are:
 
@@ -1418,8 +1322,7 @@ The signer has the same file boundary in its own profile:
 owner @{tmp}/.git_signing_buffer_tmp@{rand6}{,.sig} rw,
 ```
 
-The custom `/etc/apparmor.d/gh` profile supplies the existing `px` target without an unconfined
-helper:
+The custom `/etc/apparmor.d/gh` profile supplies the existing `px` target without an unconfined helper:
 
 ```text
 # /etc/apparmor.d/gh
@@ -1456,77 +1359,60 @@ keyring,
 network,
 TLS,
 and Git subprocess access.
-It has no
-blanket home or temporary-directory grant.
-Git can mutate and lock the private source-audit
-workspace,
+It has no blanket home or temporary-directory grant.
+Git can mutate and lock the private source-audit workspace,
 but only this repository's measured `pre-push` receives new inherit-exec permission.
 Third-party hooks and build output receive none.
-Agents and unprofiled development programs remain
-unconfined outside these specific profile boundaries.
+Agents and unprofiled development programs remain unconfined outside these specific profile boundaries.
 
 ## What does not work
 
 - A universal `/tmp/*` Sanoid grant works around the immediate denial but discards the
   source-derived filename boundary.
-- The ten-character-only Sanoid rule misses the readiness marker's PID suffix and leaves scheduled
-  snapshots failing.
+- The ten-character-only Sanoid rule misses the readiness marker's PID suffix and leaves scheduled snapshots failing.
 - Raising `PERL_CAPTURE_TINY_TIMEOUT` only changes the wait.
   It does not grant the readiness marker
   and is not a repair.
-- Running extra Sanoid snapshot cycles solely for testing is unnecessary and changes real backup
-  state.
+- Running extra Sanoid snapshot cycles solely for testing is unnecessary and changes real backup state.
   Use the isolated tee fixture and observe the configured timer.
 - Broad `/home/user/temp` Helium access hides an incorrect disposable-profile location.
-  Keep browser
-  state in its permitted native configuration and cache scope.
+  Keep browser state in its permitted native configuration and cache scope.
 - `owner /etc/os-release r` does not match root-owned OS metadata.
 - `--no-sandbox`,
   `--disable-setuid-sandbox`,
   privileged containers,
   `apparmor=unconfined`,
-  and
-  manually supplied fake session runtime paths bypass the workload instead of repairing it.
+  and manually supplied fake session runtime paths bypass the workload instead of repairing it.
 - A global Go abstraction grant exposes every Go profile to scope quota files.
-  The measured helpers
-  need only profile-local reads.
+  The measured helpers need only profile-local reads.
 - Read/write access to every file under `/home/user/Plain` is unnecessary for the observed database
   and directory picker.
-  Directory-only read access is separate from the selected database-file
-  grant.
+  Directory-only read access is separate from the selected database-file grant.
 - Blanket `/home/user/** rw` is unnecessary for a picker.
-  `owner @{HOME}/**/ r` grants directory
-  traversal only;
+  `owner @{HOME}/**/ r` grants directory traversal only;
   file permissions still need their own measured rules.
 - Disabling commit signing,
   granting all of `/tmp`,
-  or using `pux` would hide the Git buffer and
-  exec mismatches.
-  The exact buffer and `.sig` names plus the existing enforcing `ssh-keygen`
-  profile are sufficient;
-  the separate literal-key temporary file is not needed for this configured
-  key file.
+  or using `pux` would hide the Git buffer and exec mismatches.
+  The exact buffer and `.sig` names plus the existing enforcing `ssh-keygen` profile are sufficient;
+  the separate literal-key temporary file is not needed for this configured key file.
   Leaving the signer unlisted produced a denial,
   not an unconfined fallback.
 - Leaving `gh` unprofiled broke the managed `px` transition.
-  Disabling the credential helper or
-  repository hooks would avoid the workload rather than repair it.
+  Disabling the credential helper or repository hooks would avoid the workload rather than repair it.
   The custom enforcing `gh` profile
   and exact own-hook rule address the measured stages separately.
 - Extending the updater rule to six random characters would accommodate a harness error,
-  not the
-  installed wrapper's five-character `mktemp` call.
+  not the installed wrapper's five-character `mktemp` call.
 - Unit status,
   profile names,
   empty denial queries,
   CDP readiness,
-  and returned process handles are
-  not substitutes for workload behavior,
+  and returned process handles are not substitutes for workload behavior,
   process labels,
   kernel maps,
   namespace state,
-  or successful
-  syscall evidence.
+  or successful syscall evidence.
 
 ## The Git wrapper's own tests, gate and helpers under enforcement
 
@@ -1591,8 +1477,7 @@ the whole container gate on `main` that checks these rules is still running.
 All of them are in the `local/` includes,
 loaded with `apparmor_parser --replace`,
 which also wrote each profile's entry in the early-policy cache.
-Backups of each local file as it was are under
-`~/temp/agent/apparmor-rules-for-the-wrapper-work-2026-11-23/keep/`
+Backups of each local file as it was are under `~/temp/agent/apparmor-rules-for-the-wrapper-work-2026-11-23/keep/`
 (scratch,
 deleted on 2026-11-27;
 not kept).
@@ -1691,8 +1576,7 @@ owner /work/** r,
 ```
 
 Seen in the same gate and not granted:
-`capability dac_override` for `git` and `git-receive-pack` (nine denials in one second)
-and for `umount` (three),
+`capability dac_override` for `git` and `git-receive-pack` (nine denials in one second) and for `umount` (three),
 since no failing test needs either and the capability lets a program pass every file permission check;
 and three reads by the browser `helium`,
 which is not this work's.
@@ -1707,15 +1591,13 @@ which fail on a leftover scratch folder and failed on the Btrfs host too
 (`doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
 "Cause H"),
 so no test of the gate fails under this enforcement.
-The denials in that window were `umount`'s `dac_override` (three)
-and six reads by `helium`.
+The denials in that window were `umount`'s `dac_override` (three) and six reads by `helium`.
 
 `local/git_ssh` belongs to the `ssh` child of the `git` profile,
 so it is loaded with `/etc/apparmor.d/git`.
 Each batch after the fourth is appended,
 and its profiles loaded,
-by `append-a-batch-of-local-rules-and-load.ts` in
-`~/temp/agent/apparmor-rules-for-the-wrapper-work-2026-11-23/`
+by `append-a-batch-of-local-rules-and-load.ts` in `~/temp/agent/apparmor-rules-for-the-wrapper-work-2026-11-23/`
 (scratch,
 deleted on 2026-11-27;
 not kept),
@@ -1729,8 +1611,7 @@ and `sudo ausearch --start 19:20:14 --end 19:41:19 --raw` returned 582 records w
 while the log file itself held 20 denials in that window.
 `list-denials-in-a-window.ts` in the same folder reads the file from standard input
 (`sudo --non-interactive cat /var/log/audit/audit.log | node list-denials-in-a-window.ts <from> <to>`,
-local times of today)
-and prints each denial and a count per profile,
+local times of today) and prints each denial and a count per profile,
 operation,
 name and mask.
 
@@ -1841,14 +1722,11 @@ the session makes itself.
   and none for `git`.
 - The second whole gate on `main`
   (unit `apparmor-second-gate-on-main-20261123`,
-  at `a467a1d22c`)
-  ran with all four batches loaded,
+  at `a467a1d22c`) ran with all four batches loaded,
   in 21 minutes:
   `Summary [979.117s] 9914 tests run: 9904 passed (8 slow), 10 failed, 36 skipped`.
-  Beside the cause-H pair of
-  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
-  it failed
-  `service_native::an_ssh_signed_commit_lands_through_the_service_and_verifies`,
+  Beside the cause-H pair of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
+  it failed `service_native::an_ssh_signed_commit_lands_through_the_service_and_verifies`,
   the three `ssh_terminal` controls (about 10 s each,
   the denied `sshd_config` read),
   three `stale_ref_lock` controls,
@@ -1857,8 +1735,7 @@ the session makes itself.
   No denial,
   and no signal record at all,
   was logged for the `stale_ref_lock` controls:
-  in `a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them`
-  the wrapper's fetch after the killed one exited 0
+  in `a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them` the wrapper's fetch after the killed one exited 0
   (`left: Some(0)` at `binary_stale_ref_lock_tests.rs:197`),
   so their cause is not shown.
   The lost count stayed at 69,301 through the gate,
@@ -1880,8 +1757,7 @@ the session makes itself.
   measured on 2026-11-23 (section "The three stale lock controls killed the `timeout` and not the Git").
 - Not yet shown:
   a whole container gate on `main` with no AppArmor denial.
-The ninth whole gate's window is read record by record in
-"Ninth batch:
+The ninth whole gate's window is read record by record in "Ninth batch:
   the gate at 8519c599d0".
 
 ### The three stale lock controls killed the `timeout` and not the Git
@@ -1895,8 +1771,7 @@ no whole container gate has run with the fix.
 
 `a_fetch_after_a_killed_fetch_keeps_the_locks_and_names_them`,
 `a_fetch_after_a_killed_fetch_with_no_pid_file_keeps_the_lock_and_gives_the_command` and
-`another_command_gets_no_notice_and_clears_nothing`
-failed at `binary_stale_ref_lock_tests.rs:197`,
+`another_command_gets_no_notice_and_clears_nothing` failed at `binary_stale_ref_lock_tests.rs:197`,
 `:217` and `:250`
 because the lock they meant to leave was not there at all:
 the wrapper's fetch after it exited 0 and printed nothing.
@@ -1908,8 +1783,7 @@ so `Held::kill` sent `SIGKILL` to that `timeout`
 and the Git behind it kept running,
 still waiting on its `reference-transaction` hook.
 Ending the hook then made that Git abort the prepared transaction
-(`fatal: in 'prepared' phase, update aborted by the reference-transaction hook`)
-and remove the reference lock,
+(`fatal: in 'prepared' phase, update aborted by the reference-transaction hook`) and remove the reference lock,
 the packed-refs lock and the `packed-refs.new` staging file,
 so the walk of `ref_lock_candidates` found no candidate,
 the wrapper printed no notice,
@@ -1974,11 +1848,9 @@ and no other container of those minutes made it.
 
 The other containers of the window are the reason most of the list is not the gate's.
 The askpass design round
-(`~/temp/agent/typed-network-command-next-step-at-a-new-host-key-design-2026-11-24`)
-(scratch,
+(`~/temp/agent/typed-network-command-next-step-at-a-new-host-key-design-2026-11-24`) (scratch,
 deleted on 2026-11-27;
-what this record uses from it is stated here)
-saw throwaway containers at 01:20:00,
+what this record uses from it is stated here) saw throwaway containers at 01:20:00,
 01:20:59 and 01:26:36,
 and then `cli-git-askpass-probe-2026-11-24` at 01:26:50,
 which it removed at 01:47:15.
@@ -2047,8 +1919,7 @@ not a workload's.
 plus `mknod /work/out/agent.sock`,
 `mknod /root/agent.sock` and `open / r`.
 The state file names two of the three starts and their exact sentences:
-`ssh-agent -a /root/agent.sock` failed with
-`unix_listener: cannot bind to path /root/agent.sock: Permission denied`,
+`ssh-agent -a /root/agent.sock` failed with `unix_listener: cannot bind to path /root/agent.sock: Permission denied`,
 and `ssh-agent -s` failed with `mkdir_path: open("/"): Permission denied`,
 which is the `open` record of the list.
 The third start made its socket under the container's own `/work/out`,
@@ -2164,8 +2035,7 @@ one record
 A mode-000 file is one such access;
 a directory with no search bit and a file without `x` are others,
 because the kernel consults the same capability at every refused `inode_permission`
-(`generic_permission` in `fs/namei.c` reaches `capable_wrt_inode_uidgid` once the mode bits
-refuse),
+(`generic_permission` in `fs/namei.c` reaches `capable_wrt_inode_uidgid` once the mode bits refuse),
 and `package/git-policy/cli/src` holds a dozen such fixtures.
 The design round's root container is the other possible maker,
 since its Git holds the capability and a refusal there would be real,
@@ -2192,14 +2062,12 @@ No rule for either family,
 and the reason is measured rather than argued:
 
 - The gate's containers run as `1000:1000`,
-  and that user's effective capability set is
-  empty:
+  and that user's effective capability set is empty:
   `CapEff: 0000000000000000`
   (`keep/repro-capabilities-of-the-gates-user.log`).
   The kernel's own capability check runs before AppArmor's
   (the `capability` LSM is `LSM_ORDER_FIRST` in `security/commoncap.c`,
-  and this host's `/sys/kernel/security/lsm` reads
-  `capability,landlock,lockdown,yama,apparmor,bpf`),
+  and this host's `/sys/kernel/security/lsm` reads `capability,landlock,lockdown,yama,apparmor,bpf`),
   so a caller that holds no capability never reaches AppArmor's check:
   every `capable` denial inside the gate is a log line and nothing else.
 - A grant is not free outside the gate.
@@ -2212,8 +2080,7 @@ and the reason is measured rather than argued:
 
 ### The `git` `dac_override` records are the any-name fixture's Git (issue 6459)
 
-Recorded 2026-11-25T07:55:39-05:00 by the round
-`any-name-fixture-root-git-without-capabilities`,
+Recorded 2026-11-25T07:55:39-05:00 by the round `any-name-fixture-root-git-without-capabilities`,
 on branch `fix/git-policy-cli-any-name-fixture-root-git-without-capabilities`.
 Not approved and not final.
 This corrects the attribution of the two capability families as far as the `git` one goes,
@@ -2225,13 +2092,11 @@ in a fixture repository under the run's fixture root,
 and its `PATH` record carries `mode=0100444` and `nametype=CREATE`.
 System call 86 is `link`,
 and Git makes it for a loose object it has just written in its object directory
-(`finalize_object_file` links the temporary file into place unless
-`core.createObject` is `rename`,
+(`finalize_object_file` links the temporary file into place unless `core.createObject` is `rename`,
 and the fixture repositories set no such value).
 
 This host sets `fs.protected_hardlinks = 1`,
-so `may_linkat` asks
-`safe_hardlink_source` (`fs/namei.c`),
+so `may_linkat` asks `safe_hardlink_source` (`fs/namei.c`),
 which calls `inode_permission(idmap, inode, MAY_READ | MAY_WRITE)`.
 The file's mode is `0444`,
 so the owner's write bit refuses,
@@ -2239,8 +2104,7 @@ and `generic_permission` asks `capable_wrt_inode_uidgid(..., CAP_DAC_OVERRIDE)`.
 That reaches `security_capable`,
 which walks the capability hooks and returns at the first refusal.
 The `capability` LSM is `LSM_ORDER_FIRST` (`security/commoncap.c`),
-and this host's `/sys/kernel/security/lsm` reads
-`capability,landlock,lockdown,yama,apparmor,bpf`,
+and this host's `/sys/kernel/security/lsm` reads `capability,landlock,lockdown,yama,apparmor,bpf`,
 so an ordinary process's ask is answered by `cap_capable` and AppArmor is never consulted for it.
 That is why no record names an ordinary test's hardlink.
 
@@ -2294,15 +2158,13 @@ and the fixture now runs as an ordinary account does.
 ### The tests that would pass with their program refused
 
 No test of the gate passed **because of** a denial in this window:
-the only records the gate can have made are capability lines that change nothing for
-uid 1000.
+the only records the gate can have made are capability lines that change nothing for uid 1000.
 Two controls are blind to a refusal all the same,
 and the sixth batch's six `exec /usr/bin/false` denials under `git//ssh` are proof that the
 blind spot was real before the grant.
 
 `a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`
-(`binary_ssh_terminal_tests.rs:376`) and
-`an_unknown_host_key_is_refused_at_a_terminal_and_never_asked` (`:555`)
+(`binary_ssh_terminal_tests.rs:376`) and `an_unknown_host_key_is_refused_at_a_terminal_and_never_asked` (`:555`)
 read only the pseudo-terminal and the status.
 A refused askpass program produces the same status and the same OpenSSH sentence,
 because an empty answer and no answer are the same refusal,
@@ -2328,14 +2190,12 @@ which it writes on standard error
 so the trace is already in hand;
 no assertion reads it.
 With `local/git_ssh`'s `@{bin}/false rix` removed,
-both controls would stay green while
-proving nothing about the wrapper's no-answer program.
+both controls would stay green while proving nothing about the wrapper's no-answer program.
 The fix is one assertion per wrapped arm:
 the transcript must not contain `ssh_askpass: exec(`.
 
 The four negative askpass controls are blind in the same way,
-without a denial in this
-window to blame:
+without a denial in this window to blame:
 `binary_lfs_server_tests.rs:1179` and `:1217` assert that the recorder's log does not exist,
 and `service_push_retry_tests.rs:1263` and `:1293` assert that it holds no prompt.
 A refused recorder would satisfy both.
@@ -2372,8 +2232,7 @@ It gains no read of another tool's folder and no write outside `/tmp`.
 A verify given a `src:dest` argument also copies a unit into that folder
 ([`analyze-verify.c:45-51`](https://github.com/systemd/systemd/blob/8cc40e0c5e9234bf45084751ac53b1fbfe70b492/src/analyze/analyze-verify.c#L45-L51)),
 which the rule above does not cover;
-the second line `owner @{tmp}/systemd-analyze-@{rand6}/** rw,` belongs beside it only if a
-run needs that form,
+the second line `owner @{tmp}/systemd-analyze-@{rand6}/** rw,` belongs beside it only if a run needs that form,
 and no run of this repository does today.
 
 ### Applied, and what the runs showed
@@ -2390,8 +2249,7 @@ owner @{run}/user/@{uid}/systemd/{,**} r,
 
 Before any rule,
 `systemd-analyze --user verify` of the two repository units printed "Failed to setup working directory:
-Permission denied"
-and exited 1.
+Permission denied" and exited 1.
 With the folder rule alone,
 the working folder was made and the verify then failed reading the user unit search path:
 "Failed to open "/home/user/.config/systemd/user",
@@ -2441,8 +2299,7 @@ without it the install fails at the verification and reports the failure.
 
 ### What would show the proposal right
 
-After the line is appended and
-`apparmor_parser --replace /etc/apparmor.d/systemd-analyze` reloads the profile,
+After the line is appended and `apparmor_parser --replace /etc/apparmor.d/systemd-analyze` reloads the profile,
 the same two unit files verify with no output and exit 0,
 the daily-update timer install's verify step passes,
 and a window of the audit log holds no `systemd-analyze` `mkdir` denial.
@@ -2456,8 +2313,7 @@ and no further reading of the window can settle them,
 because the record carries neither a path nor an owner.
 The cheapest decider is a run of one named control,
 the mount one or `binary_commit_tests.rs:1587`,
-with the design round's container stopped and the coordinator reading the audit log as the
-record appears:
+with the design round's container stopped and the coordinator reading the audit log as the record appears:
 the record then belongs to that control,
 and no other process of the machine made it.
 It changes no rule either way,
@@ -2483,8 +2339,7 @@ and the four negative askpass controls were blind the same way with no grant to 
 `a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase` and
 `an_unknown_host_key_is_refused_at_a_terminal_and_never_asked`
 each fail when their transcript holds `ssh_askpass: exec(`
-(`REFUSED_ASKPASS_LINE` and `assert_the_no_answer_program_ran`
-in `src/native/binary/binary_ssh_terminal_tests.rs`).
+(`REFUSED_ASKPASS_LINE` and `assert_the_no_answer_program_ran` in `src/native/binary/binary_ssh_terminal_tests.rs`).
 The line is in the transcript because `run_at` appends the command's standard error to it,
 so no new read of the run was needed.
 The file's third control needs no such assertion and says why in its own doc:
@@ -2499,12 +2354,10 @@ and that success is what both of its arms assert.
 (`src/native/binary/binary_lfs_server_tests.rs`)
 and `a_background_push_that_needs_a_login_never_starts_the_hosts_askpass_program` and
 `a_background_lfs_upload_never_starts_the_hosts_askpass_program`
-(`src/native/landing/service_push_retry_tests.rs`)
-keep their assertions that the recorder's log is empty,
+(`src/native/landing/service_push_retry_tests.rs`) keep their assertions that the recorder's log is empty,
 and each now runs the same recorder through the same program first and requires its log to hold the question.
 The LFS pair runs the fixture's own `bin/git-lfs` link,
-at the path the wrapper's search finds and a profile
-attaches to,
+at the path the wrapper's search finds and a profile attaches to,
 against the same login-requiring server;
 the push control runs real Git at `/usr/bin/git` against its `LoginServer`,
 and the LFS-upload control runs the same `git-lfs` stand-in through the same plan with only the rule's empty
@@ -2592,8 +2445,7 @@ which is the trap itself:
 the status is 128,
 the key is refused,
 and no question is asked,
-and only the assertion this round added separates a program that answered nothing from one that never
-started.
+and only the assertion this round added separates a program that answered nothing from one that never started.
 `Summary [1.334s] 5 tests run: 3 passed, 2 failed, 10844 skipped`
 (`gate-image-red-ssh-run.txt` in this round's `keep/`).
 
@@ -2614,14 +2466,12 @@ because the run's log was overwritten by the second run of the same file.
 ### Upstream filing decision
 
 Nothing to add upstream.
-These incidents are local policy mismatches for this host's configured
-paths and the custom Helium profile.
+These incidents are local policy mismatches for this host's configured paths and the custom Helium profile.
 
 - Upstream fault:
   not established.
   The applications expose the paths and behavior used here;
-  the
-  local profile did not cover them.
+  the local profile did not cover them.
 - Upstream fix capability:
   not required for the verified local configuration changes.
 - Supported use case:
@@ -2634,13 +2484,11 @@ paths and the custom Helium profile.
 - Contribution policy:
   no filing is proposed.
   Incus also prohibits direct LLM-filed issues,
-  and
-  these local caller and policy incidents are not upstream-filing artifacts.
+  and these local caller and policy incidents are not upstream-filing artifacts.
 - Likelihood of an upstream fix:
   not assessed because no upstream defect is claimed.
 - Minimal compatible prototype:
-  the installed local rules and their passing fixtures are the
-  consumer-side configuration changes.
+  the installed local rules and their passing fixtures are the consumer-side configuration changes.
   No upstream patch is offered.
 
 Do not file a report from this document.
@@ -2882,8 +2730,7 @@ Met while reading why `package/git-policy/cli/bin/service-manager-install-proof.
     owner /tmp/claude-@{uid}/bash-edit-diff/** rwlk -> /tmp/claude-@{uid}/bash-edit-diff/**,
     ```
 
-4.  Six `exec` records in `git//ssh` for
-    `/work/package/git-policy/cli/target/gate-fixtures/process-<pid>/.../relay`,
+4.  Six `exec` records in `git//ssh` for `/work/package/git-policy/cli/target/gate-fixtures/process-<pid>/.../relay`,
     `requested_mask="x"`,
     in the gate of 2026-11-27:
     the program the ssh terminal test's `ProxyCommand` names,
@@ -3049,8 +2896,7 @@ and a real tunnel's `up` call were not exercised.
 
 IVPN's bundled `/opt/ivpn/wireguard-tools/wg-quick` with IVPN's configuration shape
 (`AllowedIPs = 0.0.0.0/0, ::/0`,
-`SaveConfig = true`)
-runs `ip`,
+`SaveConfig = true`) runs `ip`,
 `nft -f /dev/fd/63`,
 `sysctl` and `sync` under their enforcing profiles.
 `up` and `down` both exited `0` and removed the interface,
@@ -3076,8 +2922,7 @@ so nothing was granted for it.
   `ivpn status`,
   `ivpn splittun -status` and `ivpn servers` ran with no denial.
   With split tunneling on,
-  `ivpn exclude /usr/bin/env` and the UI's form
-  `sh -c '/usr/bin/ivpn exclude  /usr/bin/env'` ran with no denial.
+  `ivpn exclude /usr/bin/env` and the UI's form `sh -c '/usr/bin/ivpn exclude  /usr/bin/env'` ran with no denial.
   The first draft used `PUx`:
   the kernel then marked the exec secure and glibc dropped `TMPDIR` from the launched program,
   which a direct start keeps
@@ -3184,8 +3029,7 @@ network netlink dgram,
 
 The next 20 seconds held no `ip`,
 `ps` or `aa-install` denial.
-The `aa-install` line answers five denials of
-`.../user@1000.service/app.slice/claude-code-bash/cpu.max`
+The `aa-install` line answers five denials of `.../user@1000.service/app.slice/claude-code-bash/cpu.max`
 from this session's Shelly transactions,
 whose apparmor.d hook runs `aa-install` in the caller's cgroup;
 the file belongs to the user,
@@ -3258,8 +3102,7 @@ which the agent harness cuts to its start when it is long,
 and two later queries returned no `lyrebird` line where the file held 1194.
 
 The stock profile's `deny /etc/resolv.conf r`,
-`deny /etc/hosts r` and `deny /etc/nsswitch.conf r`
-apply to `lyrebird` too,
+`deny /etc/hosts r` and `deny /etc/nsswitch.conf r` apply to `lyrebird` too,
 because it runs there through `PluggableTransports/** mix`;
 `deny` rules are not logged,
 and a local allow cannot lift them.
@@ -3341,8 +3184,7 @@ an upstream patch and the issue draft the owner asked for are in
 The same reader fault touches this batch's other "no denial" checks;
 re-read the same way,
 `ivpn-service` (since enforce),
-`ip` and `ps` (after 06:50:21 UTC)
-and `nft`,
+`ip` and `ps` (after 06:50:21 UTC) and `nft`,
 `resolvectl`,
 `sysctl` and `sync` (after 06:58:40 UTC) still held none.
 The `firefox` denials after 06:58:40 were another session's negative control
@@ -3558,8 +3400,7 @@ The profile is the reason.
 and `@{user_ssh_dirs}` is `@{HOME}/@{XDG_SSH_DIR}` with `@{XDG_SSH_DIR}=".ssh"`
 (`/etc/apparmor.d/tunables/home.d/apparmor.d`,
 lines 44 and 71).
-`/etc/apparmor.d/local/ssh-keygen` adds the git signing buffer paths under
-`@{tmp}` and under `@{HOME}/temp/agent`,
+`/etc/apparmor.d/local/ssh-keygen` adds the git signing buffer paths under `@{tmp}` and under `@{HOME}/temp/agent`,
 a cargo build folder,
 `/work/**`,
 and the git verification buffer,
@@ -3573,8 +3414,7 @@ What the denial reaches:
   so both refuse with the message above on this host;
 - the ovh backend round's unit tests therefore write their own stand-in keypair
   into a scratch folder and never run `ssh-keygen`,
-  and the billed provisioning test at
-  `package/mvm/cli/src/backend/ovh/provision.expensive.unit.test.ts`
+  and the billed provisioning test at `package/mvm/cli/src/backend/ovh/provision.expensive.unit.test.ts`
   will hit this denial until the profile changes.
 
 Widening it is the coordinating session's call,
@@ -3732,8 +3572,7 @@ and no record shows the owner chose it.
 
 The session started to take the rule back
 (a dry run of the cleanup to count the consequence,
-and a unit to restore the local file when it ended)
-and put the choice to the owner first.
+and a unit to restore the local file when it ended) and put the choice to the owner first.
 Shown the rule,
 the dataset's setting,
 the cost in cold builds and the three ways,
@@ -3743,8 +3582,7 @@ The unit was stopped at 19:16:05 before it restored anything,
 so the rule of 19:08:13 stands as appended and the profile holds it.
 From 2026-11-29T18:31:45-05:00 the account's daily cleanup deletes every file under `~/.cargo/build` that was not
 rewritten in 24 hours.
-The decision is recorded in
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
+The decision is recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`.
 
 Proof so far:
 the dry run of the cleanup,
@@ -5124,8 +4962,7 @@ Separately,
 while Dolphin browsed `/mnt/encrypted/low/Rick/`,
 `ffmpegthumbnailer` (enforce) was denied writing `/tmp/dolphin-<6>/<6>.png` (`open`,
 `wc`,
-6 denials) and receiving
-`SIGKILL` from `dolphin` (1 denial).
+6 denials) and receiving `SIGKILL` from `dolphin` (1 denial).
 
 ### What was applied
 

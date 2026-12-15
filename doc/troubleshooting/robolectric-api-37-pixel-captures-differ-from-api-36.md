@@ -7,8 +7,7 @@ releases (`music-player-android-app-newest-stable-stack-and-target-sdk-37`).
 
 `package/music-player/android-app` renders its real Compose surfaces on the host JVM under Robolectric and reads
 colours back with `captureToImage` (`@GraphicsMode(GraphicsMode.Mode.NATIVE)`,
-`ui-test-junit4` from the Compose
-BOM).
+`ui-test-junit4` from the Compose BOM).
 With `sdk=37` in `app/src/test/resources/robolectric.properties` and the matching
 `org.robolectric:android-all-instrumented:17-robolectric-16653203-i7` on the `robolectricRuntime` configuration,
 three wiring classes failed colour assertions that the same code passes on the API 36 jar:
@@ -56,8 +55,7 @@ A full run at `sdk=37` failed 10 of 1,385 tests;
 a narrower run of the same three classes at `sdk=37` failed 7 of 48.
 The three cases that failed only in the full run (`dividerIsOutlineVariantInLight`,
 `dividerIsOutlineVariantInDark`,
-`keyboardRingSitsJustInsideARoundedRow`) are in the same class as four that failed
-in both,
+`keyboardRingSitsJustInsideARoundedRow`) are in the same class as four that failed in both,
 so the set of failing cases is not stable between runs either.
 
 The app's own build and Android Lint are green at the same stack;
@@ -96,12 +94,10 @@ What is measured:
   `robolectricRuntime` configuration changed between a green run and a red one.
 
 - The values read back are neither the expected colour nor a stable wrong colour,
-  and they differ between runs of
-  the same test,
+  and they differ between runs of the same test,
   so the capture is intermittently taken from a frame that does not hold the finished composition
   (an animation at an intermediate value,
-  or a surface not yet painted) rather than from a composition the app
-  built wrongly.
+  or a surface not yet painted) rather than from a composition the app built wrongly.
 
 Robolectric 4.18 and 4.18.1 changed how frames reach a capture,
 which is where a next investigator should look
@@ -119,15 +115,13 @@ same command for `robolectric-4.18`):
   when running headless" (`#11750`).
 
 None of those notes names API 37,
-and this round did not read the changed code paths in enough depth to say which
-one,
+and this round did not read the changed code paths in enough depth to say which one,
 if any,
 produces the difference.
 An hypothesis that fits the measured values is that a capture at API 37
 returns a frame taken before the composition's animation settled;
 it is untested,
-and nothing in this document
-rests on it.
+and nothing in this document rests on it.
 
 ## Verification
 
@@ -191,8 +185,7 @@ no non-pixel assertion failed in either.
 ## Verified workarounds
 
 Keep the unit tests on the API 36 jar and leave the app's `targetSdk` at 37,
-which is what
-`package/music-player/android-app` does now:
+which is what `package/music-player/android-app` does now:
 
 ```properties
 # app/src/test/resources/robolectric.properties
@@ -200,17 +193,14 @@ sdk=36
 application=android.app.Application
 ```
 
-with `org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7` on the `robolectricRuntime`
-configuration.
+with `org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7` on the `robolectricRuntime` configuration.
 The whole suite is then green (`1385 tests completed`,
 0 failed),
-and the APK still declares
-`targetSdkVersion='37'` (`aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk`).
+and the APK still declares `targetSdkVersion='37'` (`aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk`).
 
 Tradeoffs:
 the wiring tests render at API 36's framework behaviour,
-so a rendering or insets regression that only
-API 37 introduces is invisible to them.
+so a rendering or insets regression that only API 37 introduces is invisible to them.
 API 37 behaviour is covered by the on-device instrumented runs instead.
 A future session that wants the wiring tests on API 37 needs the capture problem solved first,
 and then `sdk=37` plus the 17 jar is a two-line change.
@@ -220,8 +210,7 @@ unverified workaround,
 for whoever debugs the capture:
 give the composition time to settle before reading
 pixels (for example `composeTestRule.mainClock.advanceTimeBy(...)` before `captureToImage`).
-It follows from the
-drift between two runs of one test,
+It follows from the drift between two runs of one test,
 and this round did not run it,
 so it is a direction and not a result.
 
@@ -255,19 +244,16 @@ and the draft below is marked do not file as-is.
 
 - `.out-of-scope/` was read (`ls .out-of-scope/`,
   then `rg -il robolectric .out-of-scope/`),
-  and no entry covers
-  Robolectric or this failure class.
+  and no entry covers Robolectric or this failure class.
 - Duplicate search,
   2026-12-03:
-  `gh search issues --repo robolectric/robolectric "captureToImage"` returned
-  `#8071` (open,
+  `gh search issues --repo robolectric/robolectric "captureToImage"` returned `#8071` (open,
   "Robolectric native graphics times out with captureToImage in Compose",
   which is a timeout,
   not a wrong colour) and `#6756` (closed,
   "Jetpack Compose Screenshot Tooling");
   `gh search issues --repo robolectric/robolectric "API 37"` returned `#11239` (closed,
-  "Needed Android Api 37
-  Support"),
+  "Needed Android Api 37 Support"),
   `#11518` (closed,
   an SDK 37 permission-reporting defect) and `#11620` (closed,
   an `UnsatisfiedLinkError`).
@@ -279,8 +265,7 @@ The 6-constraint check:
    Unknown,
    and that is the blocker:
    the difference is selected by the jar,
-   but this round
-   did not establish that Robolectric is wrong rather than the test's capture timing.
+   but this round did not establish that Robolectric is wrong rather than the test's capture timing.
 2. Can upstream fix it?
    Probably,
    if the cause is in its HWUI or PixelCopy path.
@@ -302,8 +287,7 @@ Constraint 6 fails and constraint 1 is open,
 so the doc records the finding and files nothing.
 A future session that wants to file needs:
 a settled mechanism,
-a minimal reproduction repository that fails on the
-asserting step in CI,
+a minimal reproduction repository that fails on the asserting step in CI,
 the trust-system search and the repository's contribution policy read on the day.
 
 ## Status

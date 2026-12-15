@@ -4,8 +4,7 @@ This file records one capability boundary of DeepSeek Harness (`dsh`),
 reported as "I can't edit previous messages in dsh".
 The boundary is product scope plus an append-only session log,
 not a broken control:
-sent transcript messages carry no edit affordance anywhere in the
-shipped verb surface,
+sent transcript messages carry no edit affordance anywhere in the shipped verb surface,
 and the only `edit` verb reaches still-pending queue occurrences.
 
 Surface trigger:
@@ -26,22 +25,19 @@ What the user sees in the Web GUI chat:
   the clock,
   and a branch icon labeled `message.branch`
   ("Branch into a new conversation").
-  Everywhere else that icon is disabled and reads
-  `message.branchUnavailable`
+  Everywhere else that icon is disabled and reads `message.branchUnavailable`
   ("Available only on the last message of a completed turn").
 - Editing does exist in the queue dock,
   but only while a message is still queued
   (not yet admitted).
   Its pencil carries the label `queue.edit`
   ("Edit queued message"),
-  and a queued item that carries attachments disables it with the title
-  `queue.edit.unsupported`
+  and a queued item that carries attachments disables it with the title `queue.edit.unsupported`
   ("Contains non-text content;
   editing is not supported yet").
 
 Expected by the user:
-an Edit action on a sent user message that rewrites it and re-runs the
-turn from the correction,
+an Edit action on a sent user message that rewrites it and re-runs the turn from the correction,
 as in ChatGPT-style chats.
 
 Observed instead:
@@ -69,8 +65,7 @@ the interface comment names that closure explicitly
  * dispatch) stay on the class, invisible out here.
 ```
 
-The complete verb list is
-`beginSubmission`,
+The complete verb list is `beginSubmission`,
 `prompt`,
 `readAttachment`,
 `updateQueue`,
@@ -120,8 +115,7 @@ its queue row is gone and `updateQueue` no longer addresses it.
 
 ### Step 3: Chat renders user bubbles with copy and clock only; branch is a fork on the turn tail
 
-The user-bubble renderer passes exactly three props to the shared action
-row
+The user-bubble renderer passes exactly three props to the shared action row
 (`@deepseek-ai/dsh-client-ui-chat/lib/client.js:5485-5499`):
 
 ```js
@@ -141,8 +135,7 @@ row
 					clock: "start",
 ```
 
-`MessageIconActions` itself documents copy and branch as its whole action
-set,
+`MessageIconActions` itself documents copy and branch as its whole action set,
 and its `onBranch` prop is documented as a fork
 (`@deepseek-ai/dsh-client-ui-chat/lib/types/client/chat/MessageIconActions.d.ts:5-13`):
 
@@ -163,8 +156,7 @@ export interface MessageIconActionsProps {
 
 The single `forkAt` call site sits on the assistant turn tail,
 and it forwards the turn-end seq to `fork`
-(`@deepseek-ai/dsh-client-ui-chat/lib/client.js:6997-6998` and
-`:13267-13271`):
+(`@deepseek-ai/dsh-client-ui-chat/lib/client.js:6997-6998` and `:13267-13271`):
 
 ```js
 // @deepseek-ai/dsh-client-ui-chat/lib/client.js:6997-6998
@@ -179,15 +171,12 @@ and it forwards the turn-end seq to `fork`
 ```
 
 Earlier reading was wrong here:
-this file first assumed the branch icon also sat on user bubbles and
-could be used to replace a message.
+this file first assumed the branch icon also sat on user bubbles and could be used to replace a message.
 It does neither.
-The action row on a user bubble receives no `onBranch` and no
-`extraActions` seat,
+The action row on a user bubble receives no `onBranch` and no `extraActions` seat,
 and `fork({ atSeq })` keeps the prefix through `atSeq` inclusive
 (Step 4),
-so branching continues from the branched-from message instead of
-replacing it.
+so branching continues from the branched-from message instead of replacing it.
 
 ### Step 4: the durable log is append-only and has no user-message rewrite event type
 
@@ -223,11 +212,9 @@ Chain of cause:
 (Step 3),
 no edit verb exists on the closed `ISession` surface
 (Step 1),
-the one `edit` verb names still-pending queue occurrences and text-only
-content
+the one `edit` verb names still-pending queue occurrences and text-only content
 (Step 2),
-and the durable log records `user/message` appends with no rewrite event
-type,
+and the durable log records `user/message` appends with no rewrite event type,
 so the only supported divergence point is an inclusive fork
 (Step 4).
 
@@ -256,8 +243,7 @@ so the only supported divergence point is an inclusive fork
 One shell invocation,
 run as written against the installed dist,
 prints the capability catalogs below.
-`$DSH_PNPM` is the `node_modules/.pnpm` store of the install root named
-in the version list:
+`$DSH_PNPM` is the `node_modules/.pnpm` store of the install root named in the version list:
 
 ```bash
 # harness: enumerate the edit capability surface of the installed dsh dist
@@ -344,13 +330,10 @@ no durable-message edit verb exists in the type surface.
   no event type
   (Root cause Steps 1 to 4).
 - Editing a queued item that carries images or files:
-  the pencil is disabled and reads
-  "Contains non-text content;
-  editing is not supported yet"
-  (`@deepseek-ai/dsh-client-ui-conversation/lib/client.js:17067-17078`).
+  the pencil is disabled and reads "Contains non-text content;
+  editing is not supported yet" (`@deepseek-ai/dsh-client-ui-conversation/lib/client.js:17067-17078`).
 - Editing an admitted message by returning to the queue dock:
-  the dock renders only queue rows and renders nothing when the queue is
-  empty
+  the dock renders only queue rows and renders nothing when the queue is empty
   (`@deepseek-ai/dsh-client-ui-conversation/lib/types/client/queue/QueueDock.d.ts:14-20`).
 - Branching at an arbitrary earlier message from the GUI:
   the branch icon is disabled outside a completed-turn tail with the
@@ -361,18 +344,15 @@ no durable-message edit verb exists in the type surface.
 ### Live-GUI probe, attempted and blocked
 
 A read-only DOM probe of the running GUI
-(`agent-browser open http://127.0.0.1:3080`)
-reaches only the launch-token fence page:
+(`agent-browser open http://127.0.0.1:3080`) reaches only the launch-token fence page:
 
 ```text
 dsh web authentication required; reopen the URL printed by dsh web.
 ```
 
-The fence is the one-time launch-token exchange in
-`@deepseek-ai/dsh-client-connection/lib/index.js:276-477`
+The fence is the one-time launch-token exchange in `@deepseek-ai/dsh-client-connection/lib/index.js:276-477`
 (query key `token`,
-minted cookie after `tokenMatches`)
-and the rejection page at `:576`.
+minted cookie after `tokenMatches`) and the rejection page at `:576`.
 Without the tokenized URL printed at `dsh web` startup,
 no browser session can render the transcript,
 so catalogs A to D above carry this verification instead of a DOM dump.
@@ -385,8 +365,7 @@ Steps:
 queue dock pencil on the pending row,
 edit the text,
 save.
-The saved text replaces the queued occurrence before the agent reaches
-it.
+The saved text replaces the queued occurrence before the agent reaches it.
 
 Tradeoffs:
 text only,
@@ -427,45 +406,37 @@ so the branched-from message and its reply stay in the child prefix;
 this is "continue from here",
 not "redo this message".
 The icon is disabled anywhere else,
-so an earlier cut is not reachable from the GUI even though
-`SessionForkRequest.atSeq` accepts any inclusive seq.
+so an earlier cut is not reachable from the GUI even though `SessionForkRequest.atSeq` accepts any inclusive seq.
 The original session and its later tail remain,
 and tool side effects
 (file writes,
-commands)
-are not rolled back.
+commands) are not rolled back.
 
 ## Community options, reported upstream and not verified in this session
 
-Two third-party routes for the actual rewrite-and-rerun behavior are
-described in [discussion 9422][disc-9422] and
+Two third-party routes for the actual rewrite-and-rerun behavior are described in [discussion 9422][disc-9422] and
 [discussion 9127][disc-9127];
 neither was installed or exercised here.
 
 - [`dsh-rewind`][dsh-rewind],
-  an unofficial community plugin announced by its author in discussion
-  9422:
+  an unofficial community plugin announced by its author in discussion 9422:
   a rewind action on a target message
-  (also `/rewind`)
-  withdraws that message and everything after it from the model context
+  (also `/rewind`) withdraws that message and everything after it from the model context
   and the rendered view,
   then refills the composer with the original text.
   It works in place,
   appending to the log the way `/compact` does
   (a rewind replaces the span with an empty-message marker),
-  and can optionally restore tool-modified files from a write-before
-  backup.
+  and can optionally restore tool-modified files from a write-before backup.
   Tradeoffs:
   editing happens in the composer,
   not inline;
   the plugin is unofficial and unpinned here,
   so its compatibility with any given `dsh` build is unverified.
-- The reference implementation in the `Myoontyee/deepseek-harness` fork
-  announced in discussion 9127
+- The reference implementation in the `Myoontyee/deepseek-harness` fork announced in discussion 9127
   (commits `9d9544d6fc`,
   then `143b42096f` extending edits to earlier user messages):
-  same-session edit and regenerate built on the append-only surface
-  replacement mechanism,
+  same-session edit and regenerate built on the append-only surface replacement mechanism,
   keeping original events in the log while superseded rows hide in Chat.
   Tradeoffs:
   it is a customized harness fork,
@@ -495,8 +466,7 @@ neither was installed or exercised here.
   `KNOWN_SESSION_EVENT_TYPES` has no user-message rewrite type,
   and discussion 9127 records the cold-read rejection
   (`developer/message does not match an open turn and step`)
-  that a surface-replacement marker hit when written against closed
-  turn and step scopes,
+  that a surface-replacement marker hit when written against closed turn and step scopes,
   so a log-level patch corrupts history on the next cold read.
 - The live-GUI DOM probe without the `dsh web` launch-token URL
   (see the blocked probe in the Verification section).
@@ -506,10 +476,8 @@ neither was installed or exercised here.
 ### Check for an existing issue
 
 Upstream issues are disabled
-(`gh api repos/deepseek-ai/deepseek-harness --jq .has_issues`
-prints `false`),
-so `gh search issues` and `gh search prs` over the repository return
-empty lists for every term tried
+(`gh api repos/deepseek-ai/deepseek-harness --jq .has_issues` prints `false`),
+so `gh search issues` and `gh search prs` over the repository return empty lists for every term tried
 (`edit message`,
 `regenerate`,
 `resend`,
@@ -527,8 +495,7 @@ named as such by `CONTRIBUTING.md`:
 
 A Discussions search
 (`search(type: DISCUSSION)`,
-terms `edit message`)
-finds the same capability request already filed:
+terms `edit message`) finds the same capability request already filed:
 
 - [discussion 9422][disc-9422],
   "[Feature] Allow editing a sent user message and resending it (stop current thinking,
@@ -542,8 +509,7 @@ finds the same capability request already filed:
   "[Feature proposal] Edit the latest user message and regenerate in the same session",
   filed 2026-10-08:
   same capability,
-  plus a community reference implementation and its cold-read bug
-  history.
+  plus a community reference implementation and its cold-read bug history.
 - [discussion 9692][disc-9692],
   filed later,
   bundles message editing with unrelated memory requests;
@@ -553,17 +519,14 @@ finds the same capability request already filed:
 
 `.out-of-scope/` was checked before this decision.
 No exemption covers `dsh` or this bug class:
-`claude-code-upstream-bugs.md` is scoped to the Anthropic CLI and
-`codex-harness.md` to Codex harness integrations,
-and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds
-nothing.
+`claude-code-upstream-bugs.md` is scoped to the Anthropic CLI and `codex-harness.md` to Codex harness integrations,
+and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds nothing.
 
 ### Upstream filing decision
 
 1.  **Is it really upstream's fault?**
     No.
-    This is a product scope boundary backed by an architectural
-    restriction
+    This is a product scope boundary backed by an architectural restriction
     (append-only log,
     queue-scoped edit),
     not a defect in a shipped control.
@@ -572,8 +535,7 @@ nothing.
 2.  **Can upstream fix it?**
     Yes.
     Nothing algebraic blocks it:
-    two community implementations reach the behavior from the existing
-    surface-replacement machinery,
+    two community implementations reach the behavior from the existing surface-replacement machinery,
     and the read side already folds positional replacements.
 3.  **Are they supporting this use case?**
     Partly.
@@ -588,8 +550,7 @@ nothing.
     A Discussions comment is in scope;
     `CONTRIBUTING.md` asks for issue and bug reports there.
     A patch is not:
-    the same file states "We are sorry that we cannot accept external pull
-    requests at the moment."
+    the same file states "We are sorry that we cannot accept external pull requests at the moment."
     No AI-assisted-filing ban was found in `CONTRIBUTING.md`,
     the repository description,
     or the discussion threads read.
@@ -598,20 +559,16 @@ nothing.
     and not leaning no.
     No maintainer decline appears on either thread,
     no documented won't-fix exists,
-    and community activity on discussion 9127 continued through
-    2026-10-20.
-6.  **Have we prototyped a minimal fix compatible with their
-    architecture?**
+    and community activity on discussion 9127 continued through 2026-10-20.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
     No,
     and the auto-prototype step is deliberately not run here.
     Constraints 1 and 3 do not hold,
     and constraint 4 rules out external pull requests,
     so a prototype would have no upstream landing path;
-    an independently maintained community prototype already exists and is
-    linked from discussion 9127
+    an independently maintained community prototype already exists and is linked from discussion 9127
     (`Myoontyee/deepseek-harness` commits `9d9544d6fc` and `143b42096f`).
-    Reimplementing it here would duplicate that work without a merge
-    route.
+    Reimplementing it here would duplicate that work without a merge route.
 
 Decision:
 do not open anything new
@@ -619,8 +576,7 @@ do not open anything new
 and a second Discussions thread would be a duplicate).
 The kept artifact is the additive comment draft below,
 marked do not file as-is because the six constraints do not all hold.
-Posting it is an external action and stays parked until the workspace
-owner authorizes it.
+Posting it is an external action and stays parked until the workspace owner authorizes it.
 
 ### Kept artifact: additive comment draft (do not file as-is)
 

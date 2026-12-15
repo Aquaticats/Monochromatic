@@ -4,8 +4,7 @@ pnpm 11.21.0,
 workspace root with an `allowBuilds` map.
 A dependency update pulls in a transitive package with a lifecycle script that has no `allowBuilds` entry.
 pnpm writes a placeholder entry into the checked-in `pnpm-workspace.yaml`,
-reformats unrelated parts of that
-file,
+reformats unrelated parts of that file,
 and exits non-zero,
 so anything chained after the install (a commit alias,
 a CI step) never runs.
@@ -57,10 +56,8 @@ so `pnpm install && <next command>` stops at the install.
 
 Three separate pnpm behaviors compose into the observed outcome.
 Source citations use the pnpm monorepo at commit `8adb97ed05fe0c1a3863c3ef26d2df42115bdbc0`,
-which carries
-both the `v11.21.0` and `v12.0.0-rc.2` tags;
-the v11 tree lives under `pnpm11/` and the v12 Rust rewrite under
-`pnpm/`.
+which carries both the `v11.21.0` and `v12.0.0-rc.2` tags;
+the v11 tree lives under `pnpm11/` and the v12 Rust rewrite under `pnpm/`.
 
 ### The placeholder write happens before,
 and independently of,
@@ -143,12 +140,10 @@ async function writeManifestFile (dir: string, fileName: FileName, manifest: yam
 ```
 
 Only `lineWidth` and `singleQuote` are overridden,
-so every other `yaml` stringifier default applies to the
-entire document,
+so every other `yaml` stringifier default applies to the entire document,
 including nodes the update never touched.
 `indentSeq` is the one that reindents block sequences,
-demonstrated against the `yaml` 2.9.0 copy already in this
-workspace's store:
+demonstrated against the `yaml` 2.9.0 copy already in this workspace's store:
 
 ```bash
 node -e 'const yaml=require("/var/home/user/Monochromatic/node_modules/.pnpm/yaml@2.9.0/node_modules/yaml");
@@ -185,8 +180,7 @@ pub const UNDECIDED_ALLOW_BUILD: &str = "set this to true or false";
 
 Measured against 12.3.4,
 the placeholder write and the hard error both remain;
-only the collateral
-reformatting disappears.
+only the collateral reformatting disappears.
 Upgrading is therefore not a way out of the `allowBuilds` decision,
 only out of the diff noise.
 
@@ -196,11 +190,9 @@ Versions under test:
 pnpm 11.21.0 and pnpm 12.3.4,
 both as installed by mise
 (`~/.local/share/mise/installs/pnpm/<version>/pnpm`);
-pnpm source at commit
-`8adb97ed05fe0c1a3863c3ef26d2df42115bdbc0`;
+pnpm source at commit `8adb97ed05fe0c1a3863c3ef26d2df42115bdbc0`;
 `yaml` 2.9.0 for the stringifier demonstration;
-`esbuild@0.28.1` as
-the package carrying the build script.
+`esbuild@0.28.1` as the package carrying the build script.
 
 The harness builds a throwaway fixture per case,
 so no repository state is touched.
@@ -295,13 +287,11 @@ allowBuilds:
 ```
 
 Works cleanly:
-an install where every build-script package already has an `allowBuilds` entry writes nothing and
-exits `0`.
+an install where every build-script package already has an `allowBuilds` entry writes nothing and exits `0`.
 That is the state this workspace returns to once the entry is decided.
 
 A second fixture covers the flow-sequence variant of the same reformatting,
-with `packages: [.]` as the first
-line:
+with `packages: [.]` as the first line:
 pnpm 11.21.0 rewrites it to `packages: [ . ]`,
 pnpm 12.3.4 leaves it byte-identical.
 
@@ -354,10 +344,8 @@ allowBuilds:
 
 Tradeoff:
 a later esbuild release that genuinely needs its install script (a new platform package layout,
-a
-binary that must be fetched rather than resolved) fails silently at first use rather than at install time,
-and
-nothing re-asks.
+a binary that must be fetched rather than resolved) fails silently at first use rather than at install time,
+and nothing re-asks.
 The entry is a standing decision,
 so it needs revisiting when the dependency's install script changes purpose.
 
@@ -370,29 +358,24 @@ pnpm install --config.strict-dep-builds=false
 
 Tradeoff:
 the placeholder is still written into `pnpm-workspace.yaml`,
-so the working tree is still dirty and the
-decision is still pending;
+so the working tree is still dirty and the decision is still pending;
 this only converts the hard error into a warning.
 
 Avoid the collateral reformatting by moving to pnpm 12.
 Tradeoff:
 a major version step onto the Rust rewrite,
-which is a much larger change than the diff noise it
-removes,
+which is a much larger change than the diff noise it removes,
 and this workspace pins pnpm through `mise.lock`
 (`doc/troubleshooting/mise-lock-pins-repo-tool-version.md`).
 
 ## What does not work
 
 - Setting `strictDepBuilds: false` in `pnpm-workspace.yaml` to keep the file clean.
-   The write happens before
-  the flag is consulted,
-   as `pnpm11/installing/commands/src/handleIgnoredBuilds.ts:17` shows and the harness
-  confirms:
+   The write happens before the flag is consulted,
+   as `pnpm11/installing/commands/src/handleIgnoredBuilds.ts:17` shows and the harness confirms:
    both v11 cases produce the same file.
 - Deleting the placeholder line and rerunning.
-   `writeIgnoredBuildsToAllowBuilds` re-adds any package whose
-  `allowBuilds` value is `null`,
+   `writeIgnoredBuildsToAllowBuilds` re-adds any package whose `allowBuilds` value is `null`,
    so the line comes back on the next install.
 - Reverting the reformatting by hand while leaving the entry undecided.
    The next install re-serializes the
@@ -401,45 +384,38 @@ and this workspace pins pnpm through `mise.lock`
    The v12 CLI rejects a value on that flag
   (`error: unexpected value 'false' for '--ignore-scripts' found`);
    scripts run by default,
-   so the flag is
-  unnecessary in both versions.
+   so the flag is unnecessary in both versions.
 
 ## Upstream filing decision
 
 `.out-of-scope/` holds no exemption for pnpm:
 the closest entry,
 `.out-of-scope/low-impact-typescript-formatting.md`,
-scopes this project's own TypeScript formatter
-work,
+scopes this project's own TypeScript formatter work,
 not third-party YAML round-tripping.
 
 Duplicate search over `pnpm/pnpm` (`gh search issues --repo pnpm/pnpm "allowBuilds"`,
-20 results read) found both
-halves of this report already filed by an unrelated contributor:
+20 results read) found both halves of this report already filed by an unrelated contributor:
 
 - [pnpm/pnpm#11574](https://github.com/pnpm/pnpm/issues/11574),
-   `allowBuilds` placeholders written to
-  `pnpm-workspace.yaml` during non-interactive installs.
+   `allowBuilds` placeholders written to `pnpm-workspace.yaml` during non-interactive installs.
    The body already names
   `installing/commands/src/handleIgnoredBuilds.ts` and already states that `strictDepBuilds: false` does not
   suppress the write.
    Nothing here advances it.
 - [pnpm/pnpm#11575](https://github.com/pnpm/pnpm/issues/11575),
-   `pnpm install` reformats inline flow sequences
-  in `pnpm-workspace.yaml`.
+   `pnpm install` reformats inline flow sequences in `pnpm-workspace.yaml`.
    The body names the same `manifest.toString({ lineWidth: 0, singleQuote: true })`
   call and the `flowCollectionPadding` default.
    It does not mention block-sequence reindentation,
-   empty-mapping
-  deletion,
+   empty-mapping deletion,
    or that pnpm 12 fixes all three.
 
 Walking the six constraints for the additive comment on `pnpm/pnpm#11575`:
 
 1.  Really upstream's fault?
     Yes.
-    An unmodified node round-tripping to different bytes is a formatting defect in
-    pnpm's writer,
+    An unmodified node round-tripping to different bytes is a formatting defect in pnpm's writer,
     not a YAML ambiguity:
     both spellings parse identically,
     and pnpm 12 preserves the input.
@@ -447,12 +423,10 @@ Walking the six constraints for the additive comment on `pnpm/pnpm#11575`:
     Yes,
     and already has.
     The v12 Rust writer preserves all three cases,
-    measured at
-    12.3.4.
+    measured at 12.3.4.
 3.  Are they supporting this use case?
     Yes.
-    `pnpm-workspace.yaml` is a checked-in file pnpm asks users to
-    edit,
+    `pnpm-workspace.yaml` is a checked-in file pnpm asks users to edit,
     and the v12 rewrite states formatting preservation as the crate's purpose
     (`pnpm/crates/workspace-manifest-writer/src/lib.rs:1`,
     "Format-preserving writer for `pnpm-workspace.yaml`",
@@ -469,16 +443,14 @@ Walking the six constraints for the additive comment on `pnpm/pnpm#11575`:
     The draft carries that footer.
 5.  Will they likely fix it?
     Already fixed in v12;
-    the open question the comment raises is only whether v11
-    still warrants a backport.
+    the open question the comment raises is only whether v11 still warrants a backport.
     No maintainer has declined it.
 6.  Prototyped a minimal fix?
     Not applicable to this artifact.
     The contribution is measurement,
     not a patch:
     the fix exists upstream in v12,
-    so a v11 prototype would duplicate work already done rather than solve
-    anything open.
+    so a v11 prototype would duplicate work already done rather than solve anything open.
     A v11 backport would be `indentSeq: false` plus `flowCollectionPadding: false` on the
     `toString` call in `pnpm11/workspace/workspace-manifest-writer/src/index.ts:27`,
     but that changes output
@@ -489,8 +461,7 @@ Decision:
 post nothing on `pnpm/pnpm#11574`,
 which already says everything this investigation found.
 Keep the following comment for `pnpm/pnpm#11575`,
-which adds two unreported manifestations and the v12
-measurement.
+which adds two unreported manifestations and the v12 measurement.
 It is fileable as written.
 
 ~~~md

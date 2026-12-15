@@ -27,10 +27,8 @@ eval "source $SNAPSHOT && shopt -u extglob || true && eval \"$USER_CMD\" \< /dev
 ```
 
 The `\<` before `/dev/null` is the bug.
-Backslash-quoting `<` inside a double-quoted
-string makes it a **literal character argument** to eval,
-not a redirect operator
-on the eval command.
+Backslash-quoting `<` inside a double-quoted string makes it a **literal character argument** to eval,
+not a redirect operator on the eval command.
 
 ### What happens step by step
 
@@ -141,8 +139,7 @@ execve("/usr/bin/cat")  # cat reads from pipe, gets "hello\n"
 
 ## Source code evidence (Claude Code v2.1.71)
 
-Extracted JS via `tweakcc unpack` from the compiled binary at
-`~/.local/share/claude/versions/2.1.71`.
+Extracted JS via `tweakcc unpack` from the compiled binary at `~/.local/share/claude/versions/2.1.71`.
 
 ### `oAD`: wraps user command with `/dev/null` redirect (the broken path)
 
@@ -162,8 +159,7 @@ function oAD(H, $ = true,) {
 ```
 
 `ID` is the shell-quoting function.
-`ID(["echo hello | cat", "<", "/dev/null"])`
-produces `'echo hello | cat' '<' '/dev/null'`:
+`ID(["echo hello | cat", "<", "/dev/null"])` produces `'echo hello | cat' '<' '/dev/null'`:
 three quoted tokens.
 The `<` becomes a literal argument `'<'`,
 not a redirect operator.
@@ -231,26 +227,22 @@ The inner `eval` receives args `echo hello | cat`,
 `<`,
 `/dev/null`,
 joins them into `echo hello | cat < /dev/null`,
-and `< /dev/null` becomes
-a redirect on `cat` (the rightmost simple command in the pipeline).
+and `< /dev/null` becomes a redirect on `cat` (the rightmost simple command in the pipeline).
 
 ## Fix
 
 Two bugs to fix:
 
-1.  **`oAD` shell-quotes `<` as a literal argument** instead of emitting it as
-    a redirect operator.
+1.  **`oAD` shell-quotes `<` as a literal argument** instead of emitting it as a redirect operator.
      The heredoc/multiline branch already does this correctly
     (`${L} < /dev/null` with unquoted `<`).
      The normal branch should do the same:
     `return ID([H]) + " < /dev/null"` (like `odH` does).
 
 2.  **`HLD` is gated on `!q.useSandbox`**,
-     so the pipe-aware redirect insertion
-    never runs inside the sandbox.
+     so the pipe-aware redirect insertion never runs inside the sandbox.
      Remove the `!q.useSandbox` condition,
-     or fix
-    `oAD` so that the redirect doesn't interfere with pipes regardless.
+     or fix `oAD` so that the redirect doesn't interfere with pipes regardless.
 
 The purpose of `< /dev/null` is to prevent user commands from reading Claude Code's
 IPC socket (which is the shell's stdin).
@@ -285,11 +277,9 @@ rg -l 'pattern' --type ts && cat results.txt < /dev/null
 ```
 
 `< /dev/null` redirects `cat`'s stdin (harmless),
-but `rg` gets the original
-non-TTY socket as stdin.
+but `rg` gets the original non-TTY socket as stdin.
 Without an explicit path argument,
-`rg` enters
-stdin-reading mode and blocks forever.
+`rg` enters stdin-reading mode and blocks forever.
 
 ### Why bare `rg` (no chain) doesn't hang
 
@@ -320,26 +310,22 @@ These were investigated but turned out to be irrelevant:
 - `async_redirect_stdin()`:
    Opens `/dev/null` and dup2's to fd 0 for async commands.
   The strace pattern matched,
-   but the actual cause was `do_redirections()` applying the
-  command-level `< /dev/null` redirect,
+   but the actual cause was `do_redirections()` applying the command-level `< /dev/null` redirect,
    not async stdin handling.
 
 - Redirect propagation from eval builtin:
-   Hypothesized that eval's redirects leak
-  into pipeline children.
+   Hypothesized that eval's redirects leak into pipeline children.
    In reality,
    the redirect was ON the pipeline command itself
   (from eval joining its arguments),
    not propagated from eval's redirect list.
 
 - ONESHOT fork optimization:
-   `should_suppress_fork()` / `can_optimize_connection()`
-  in evalstring.
+   `should_suppress_fork()` / `can_optimize_connection()` in evalstring.
   c.
    Irrelevant:
    `eval` passes `SEVAL_NOOPTIMIZE`,
-   and `can_optimize_connection`
-  only handles `&&`/`||`/`;`,
+   and `can_optimize_connection` only handles `&&`/`||`/`;`,
    not `|`.
 
 - `set -m` (job control):
@@ -358,8 +344,7 @@ These were investigated but turned out to be irrelevant:
    Thought this was the missing reproduction ingredient.
   Actually,
    the missing ingredient was the `\<` escaping,
-   which reproduction
-  attempts outside the sandbox did not use.
+   which reproduction attempts outside the sandbox did not use.
 
 - bwrap flags:
    `--unshare-pid`,

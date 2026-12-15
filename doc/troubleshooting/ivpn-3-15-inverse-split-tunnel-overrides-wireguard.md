@@ -16,8 +16,7 @@ Unmarked route probes selected that interface for both tested public destination
 Firefox,
 Chromium,
 a fresh neutral systemd scope,
-and IVPN's geo API all observed the physical IPv4 address
-`104.247.226.233`.
+and IVPN's geo API all observed the physical IPv4 address `104.247.226.233`.
 A fresh API request changed neither WireGuard transfer counter while IVPN split tunneling was active.
 
 IVPN Desktop itself was disconnected,
@@ -39,8 +38,7 @@ Table `ivpn-exclude-tbl`,
 numeric table `17`,
 carried physical defaults through `wlan0`.
 
-Disabling IVPN split tunneling exposed an independent `wg-quicker` defect in the version before commit
-`2d94b86fd`.
+Disabling IVPN split tunneling exposed an independent `wg-quicker` defect in the version before commit `2d94b86fd`.
 Peer endpoint `121.127.43.196:2049` was covered by a non-default `AllowedIPs` prefix and routed into
 `mx-que-mx1` itself.
 A fresh request then added transmitted WireGuard bytes but received none and timed out.
@@ -65,8 +63,7 @@ c.BoolVar(&c.onInverse, cmd_name_on_inverse, false,
 c.BoolVar(&c.offInverse, cmd_name_off_inverse, false, `Disable inverse mode`)
 ```
 
-The Linux implementation assigns fixed identities in
-`daemon/References/Linux/etc/splittun.sh:26-33` and `:55-60`:
+The Linux implementation assigns fixed identities in `daemon/References/Linux/etc/splittun.sh:26-33` and `:55-60`:
 
 ```sh
 _cgroup_classid=0x4956504e
@@ -108,8 +105,7 @@ ${bin_iptables} -w ${_iptables_locktime} -I ${OUTPUT_mangle} \
 
 A destination-port `53` probe can therefore follow the custom tunnel while web traffic uses physical egress.
 
-The script sends the mark to its own table at
-`daemon/References/Linux/etc/splittun.sh:393-404`:
+The script sends the mark to its own table at `daemon/References/Linux/etc/splittun.sh:393-404`:
 
 ```sh
 echo "${_routing_table_weight}      ${_routing_table_name}" >> /etc/iproute2/rt_tables
@@ -117,8 +113,7 @@ ${_bin_ip} rule add fwmark ${_packets_fwmark_value} table ${_routing_table_name}
 ${_bin_ip} -6 rule add fwmark ${_packets_fwmark_value} table ${_routing_table_name}
 ```
 
-`updateRoutes` then puts physical defaults in that table at
-`daemon/References/Linux/etc/splittun.sh:451-460`:
+`updateRoutes` then puts physical defaults in that table at `daemon/References/Linux/etc/splittun.sh:451-460`:
 
 ```sh
 ${_bin_ip} route replace default via ${_def_gateway} dev ${_def_interface_name} \
@@ -148,8 +143,7 @@ Before commit `2d94b86fd`,
 automatic routing put non-`/0` allowed prefixes directly in the main table and enabled
 WireGuard's fwmark policy table only for literal `/0` prefixes.
 The generated route set included `121.127.43.196`,
-so the most specific main-table match sent the peer's outer UDP
-packets back into `mx-que-mx1`.
+so the most specific main-table match sent the peer's outer UDP packets back into `mx-que-mx1`.
 
 The fixed design is recorded in `package/wg/cli-quicker/src/tunnel-route.ts:149-156`:
 
@@ -186,8 +180,7 @@ version:3.15.13 (date:2026-07-06 commit:ae77f76bb8cf1ee0d155ab9e0dd4cecbc32e8fcb
 
 IVPN source tag `v3.15.13`,
 commit `ae77f76bb8cf1ee0d155ab9e0dd4cecbc32e8fcb`,
-was cloned read-only from
-`https://github.com/ivpn/desktop-app.git` into private scratch path
+was cloned read-only from `https://github.com/ivpn/desktop-app.git` into private scratch path
 `~/temp/agent/ivpn-desktop-3.15.13-20260801`.
 Its origin,
 tag,
@@ -297,12 +290,10 @@ if !isEnable {
 }
 ```
 
-The script removes mark rules and flushes table `17` at
-`daemon/References/Linux/etc/splittun.sh:495-505`.
+The script removes mark rules and flushes table `17` at `daemon/References/Linux/etc/splittun.sh:495-505`.
 On the affected host,
 the command returned `Split Tunnel : Disabled`;
-both family rule lists reverted to standard
-local/main/default rules and the IVPN nft matches disappeared.
+both family rule lists reverted to standard local/main/default rules and the IVPN nft matches disappeared.
 
 Tradeoff:
 this disables IVPN's complete split-tunnel feature,
@@ -329,8 +320,7 @@ tables.
 Explicit numeric `Table`,
 `Table = off`,
 physical connected routes,
-and marked application exemptions keep their
-separate semantics.
+and marked application exemptions keep their separate semantics.
 
 ## What does not work
 
@@ -352,8 +342,7 @@ separate semantics.
   The preflight recognizes installed values `0xca6c`,
    table `17`,
    and `ivpn-exclude-tbl`,
-   including numeric and
-  zero-padded iproute2 JSON mark forms.
+   including numeric and zero-padded iproute2 JSON mark forms.
 - Disabling IVPN split tunneling alone did not restore VPN connectivity with old `wg-quicker`.
   It exposed endpoint recursion and caused the timeout described in this document.
 - Adding only an endpoint host route would pin a current gateway and require separate ownership,
@@ -479,13 +468,11 @@ It does not report a defect in the observed behavior.
     The behavior is the feature's explicit contract,
      so changing it would defeat inverse mode.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-     Not applicable because constraint one
-    fails.
+     Not applicable because constraint one fails.
     The required fix belongs in the consumer:
      disable the conflicting feature,
      detect its exact rule,
-     and prevent
-    WireGuard endpoint recursion.
+     and prevent WireGuard endpoint recursion.
 
 Nothing should be filed upstream and there is no additive comment for issue [#272][issue-272].
 Posting the observation there would restate the requested behavior rather than advance that thread.

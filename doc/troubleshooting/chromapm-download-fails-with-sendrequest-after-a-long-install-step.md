@@ -36,8 +36,7 @@ and `hyper-util`'s client keeps finished HTTP/1.1 connections in a pool.
 While `cargo binstall`,
 `rustup` or `uv` runs,
 the runtime is not polled,
-so the connection task never sees the
-server close the idle connection.
+so the connection task never sees the server close the idle connection.
 The next request takes that pooled connection and fails to send.
 Whether a download fails therefore depends on how long the install step before it took.
 

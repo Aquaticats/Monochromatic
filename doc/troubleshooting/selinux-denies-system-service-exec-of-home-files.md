@@ -5,8 +5,7 @@ SELinux `Enforcing`,
 targeted policy,
 `systemd 259 (259.10-1.fc44)`).
 A transient unit created with `systemd-run` as root is accepted (`systemd-run` exits 0),
-then fails when the system manager
-looks for the program,
+then fails when the system manager looks for the program,
 because the system manager (`init_t`) is denied `execute` on files labelled `data_home_t`
 (everything under `~/.local/share`,
 such as the toolchain `node`) and on files labelled `container_file_t`
@@ -183,8 +182,7 @@ The records exist (quoted in the section on the access check),
 and the policy's `auditdeny` bit for `execute` from `init_t` on both labels is set,
 so the denial is audited and nothing is hidden.
 `ausearch` rejects a four digit year:
-`sudo ausearch --message AVC --start 10/31/2026 22:24:30` fails with
-`Error parsing start date (10/31/2026)`,
+`sudo ausearch --message AVC --start 10/31/2026 22:24:30` fails with `Error parsing start date (10/31/2026)`,
 and `10/31/26` finds the records.
 That is a verified reproduction of a command that prints an error instead of records;
 which exact command produced the empty result is not known.
@@ -352,8 +350,7 @@ which only adds a unit and touches neither the watcher nor the tunnel.
 - **A service of the user manager** (`systemd-run --user`).
   Measured `C1` and `C2`:
   the user manager runs `node` (`unconfined_t`,
-  cgroup
-  `.../user@1000.service/app.slice/wgtest-c2.service`),
+  cgroup `.../user@1000.service/app.slice/wgtest-c2.service`),
   but listing the state directories from a user-manager unit (`wgtest-d2`,
   `wgtest-d4`) gives
   `ls: cannot open directory '/run/wg-quicker': Permission denied` and the same for the per-watcher directory of `wg-quicker-exempt`,
@@ -363,8 +360,7 @@ which only adds a unit and touches neither the watcher nor the tunnel.
   so it cannot run as the user.
 - **A root-owned copy in a directory services may execute.**
   Measured:
-  `sudo install` of the binary into `/usr/local/libexec/wgtest-e2e/`
-  gives `system_u:object_r:usr_t:s0`,
+  `sudo install` of the binary into `/usr/local/libexec/wgtest-e2e/` gives `system_u:object_r:usr_t:s0`,
   and a unit naming it directly ran (exit 2,
   usage).
   It works,

@@ -25,8 +25,7 @@ Times are local EST on 2026-11-12.
   named `monochromatic-g`,
   in `pi-subagent-driver-a-real-batch-start-works-and-the-remaining-commands-are-usable.service`.
 - At 01:23:19,
-  systemd PID 1 emitted
-  `user@1000.service: Reload operation timed out. Killing reload process.`
+  systemd PID 1 emitted `user@1000.service: Reload operation timed out. Killing reload process.`
 - At 01:24:54,
   that user manager emitted `Reloading finished in 139770 ms.`
 - At 01:24:54,
@@ -34,8 +33,7 @@ Times are local EST on 2026-11-12.
   `plasma-kwin_wayland.service: Unexpected error response on installing NameOwnerChanged signal match: Method call timed out`.
   Equivalent messages named Plasma Shell and other desktop services.
 - At 01:24:54,
-  that manager logged
-  `Stopped target plasma-workspace.target - KDE Plasma Workspace.`,
+  that manager logged `Stopped target plasma-workspace.target - KDE Plasma Workspace.`,
   together with the Wayland workspace and Plasma core targets.
 - At 01:24:54,
   the replacement commit service announced `release="0.6.1-alpha.12"` and `protocol=11`.
@@ -43,8 +41,7 @@ Times are local EST on 2026-11-12.
 - At 01:24:55,
   X11 clients reported broken connections.
 - At 01:25:04,
-  Wayland clients emitted
-  `The Wayland connection broke. Did the Wayland compositor die?`
+  Wayland clients emitted `The Wayland connection broke. Did the Wayland compositor die?`
 - At 01:25:07,
   logind recorded the old session logging out and a new login-greeter session starting.
 - At 02:39:46,
@@ -106,8 +103,7 @@ else
 
 Thus the service can be stopped with a successful result rather than a crash result.
 The container reproduction in Verification exercised this path and its target-lifetime consequence.
-The host's `/usr/lib/systemd/user/plasma-workspace-wayland.target`
-declares `BindsTo=plasma-kwin_wayland.service`.
+The host's `/usr/lib/systemd/user/plasma-workspace-wayland.target` declares `BindsTo=plasma-kwin_wayland.service`.
 
 ### Wrapper operations that reach the shared manager
 
@@ -132,8 +128,7 @@ if reloads == 0
 ```
 
 That condition does not establish that the loaded executable or unit text is stale.
-`package/git-policy/cli/src/native/service/systemd_dbus.rs:340`
-sends the global manager method:
+`package/git-policy/cli/src/native/service/systemd_dbus.rs:340` sends the global manager method:
 
 ```rust
 // package/git-policy/cli/src/native/service/systemd_dbus.rs:340
@@ -151,11 +146,9 @@ Do not assign that duration to a particular operation or resource without furthe
 No wrapper or systemd implementation change was made during this investigation.
 
 The kernel emitted AMDGPU messages such as
-`VM memory stats for proc kwin_wayland(6106) task kwin_wayla:cs0(5985) is non-zero when fini`
-at 01:25:05.
+`VM memory stats for proc kwin_wayland(6106) task kwin_wayla:cs0(5985) is non-zero when fini` at 01:25:05.
 These messages alone do not establish a GPU crash.
-The existing [desktop-stall investigation](bazzite-desktop-input-stalls.md)
-documents the warning's teardown context.
+The existing [desktop-stall investigation](bazzite-desktop-input-stalls.md) documents the warning's teardown context.
 Keep the session-ending incident separate from that investigation's input-stall incidents.
 
 The retained kernel journal contained no GPU reset,
@@ -347,8 +340,7 @@ These counts do not prove that every request used the same wrapper branch or was
 ### Surviving processes at 2026-11-12T02:47:09-05:00
 
 The user asked whether the disconnected applications were still running.
-`ps --user 1000 --format pid,ppid,lstart,stat,comm --sort=start_time`
-showed a mixed outcome.
+`ps --user 1000 --format pid,ppid,lstart,stat,comm --sort=start_time` showed a mixed outcome.
 
 The old KWin,
 Plasma Shell,
@@ -409,8 +401,7 @@ and no desktop configuration or running workload was changed during this investi
 
 The user requested a full investigation of both open-source components,
 then requested preservation and an issue update before reboot.
-The open work is recorded in
-[the reboot handover](../handover/plasma-session-reload-investigation.md).
+The open work is recorded in [the reboot handover](../handover/plasma-session-reload-investigation.md).
 
 ### Original wrapper recovery output recovered
 
@@ -436,8 +427,7 @@ that alone does not establish that this commit reached the branch.
 The subsequent service log establishes landing of `c2b4d5a7fd`.
 
 The transcript is recoverable from the session named
-`2026-11-12T05-58-16-907Z_01a1ce55-e049-76d8-9fc0-fe8eb6f98f8e.jsonl`
-under the Pi session directory for
+`2026-11-12T05-58-16-907Z_01a1ce55-e049-76d8-9fc0-fe8eb6f98f8e.jsonl` under the Pi session directory for
 `pi-subagent-driver-a-real-batch-start-works-and-the-remaining-commands-are-usable`.
 The durable excerpt in this document does not depend on that local file surviving reboot.
 
@@ -486,8 +476,7 @@ The probe this paragraph proposed is now run by the harness named in that headin
   Its `src/core/unit.c` was fetched,
   but a complete comparison and maintained-release check remain open.
 - A fresh disposable prototype clone was created.
-  It now carries the verified candidate recorded under the heading
-  "Candidate repair verified in a disposable clone".
+  It now carries the verified candidate recorded under the heading "Candidate repair verified in a disposable clone".
 - The wrapper's shared template embeds the calling executable and Git paths in
   `package/git-policy/cli/src/native/service/service_provision.rs:112`.
   Whether alternating executable paths cause repeated global reloads still needs a real-manager fixture.
@@ -501,8 +490,7 @@ the host retained systemd `262.1-1.fc45`,
 KWin `6.8.2-3.fc45`,
 and Plasma `6.8.2-1.fc45`.
 The kernel changed from `7.2.15-ogc1.1.fc45.x86_64` to `7.3.3-ogc1.1.fc45.x86_64`.
-The container image was still
-`75045b70216eff1bca32eef9add76c9cf02153f11d9c6dab01290ea90df4c6fd`.
+The container image was still `75045b70216eff1bca32eef9add76c9cf02153f11d9c6dab01290ea90df4c6fd`.
 
 The normal reload control left `desktop-probe.service` and its bound target active,
 with service PID 146 and bus owner `:1.1`.
@@ -577,8 +565,7 @@ and a later command read a tail of that retained output.
 
 The incident worktree's lock selected `monochromatic-git-policy-cli` `0.6.1-alpha.12`.
 The release tag resolves to `418ef369a6bb34e829ea90a50c64d9bb5d353d1a`.
-Its Linux x64 archive checksum is
-`b3c92d60bd3acdbb08f23f2ff8ebbb2882f5e416516727224c360632d8520667`.
+Its Linux x64 archive checksum is `b3c92d60bd3acdbb08f23f2ff8ebbb2882f5e416516727224c360632d8520667`.
 That release's `service_client_reach_service.rs` contains the restart and fallback reload paths,
 and `wait_ceilings.rs` sets `SERVICE_GREETING_SILENCE` to 3 seconds
 and `START_CEILING` to 60 seconds.
@@ -611,8 +598,7 @@ node reproduce-manager-delay.ts --image=localhost/systemd-reload-build-tools:202
 
 The run that the previous checkpoint left unfinished now has its final assertion.
 At `2026-11-12T10:22:16Z` the harness captured the manager's `AddMatch` request for the probe's
-`NameOwnerChanged` signal (cookie 76)
-and the bus's successful `method_return` with `reply_cookie=76` to the manager,
+`NameOwnerChanged` signal (cookie 76) and the bus's successful `method_return` with `reply_cookie=76` to the manager,
 while the manager was still held.
 After the release,
 the manager expired that answer and stopped the running service and its target:
@@ -626,8 +612,7 @@ systemd[1]: Stopped target Disposable target bound to desktop lifetime probe.
 
 The control arm that reloads without pausing the manager kept the same process and target.
 The artifacts are in `${HOME}/temp/agent/systemd-manager-delay.2LP6eZ`.
-A control in the build-tools image with its packaged systemd `262.2-1-arch`
-kept the service and target as well
+A control in the build-tools image with its packaged systemd `262.2-1-arch` kept the service and target as well
 (`${HOME}/temp/agent/systemd-manager-delay.WSdsKT`).
 
 ### The same arms against a built baseline
@@ -684,8 +669,7 @@ not a patch for upstream:
 it does not re-arm the subscription the manager never installed,
 so a unit can run unwatched until the next reload installs the match again,
 and no test in the clone's own suite covers the change.
-The whole change is saved as
-`${HOME}/temp/agent/plasma-reload-probe-2026-11-12/candidate-repair.patch`.
+The whole change is saved as `${HOME}/temp/agent/plasma-reload-probe-2026-11-12/candidate-repair.patch`.
 A refusal arm built on a bus policy does not work and was measured as such:
 `dbus-daemon` accepts an `AddMatch` rule its own policy denies
 (a private bus answered the call successfully,
@@ -721,8 +705,7 @@ and `SERVICE_GREETING_SILENCE` is 3 seconds
 (`package/git-policy/cli/src/native/service/wait_ceilings.rs`).
 A whole-manager reload that lasts 3.2 seconds,
 which 40 of the 208 did,
-is already longer than the silence the
-wrapper reads as a service stopped inside its own process,
+is already longer than the silence the wrapper reads as a service stopped inside its own process,
 and the incident's restart request came 3 seconds into a start the manager could not run.
 The ceilings are not wrong for the starts they were measured on;
 they are applied to a wait that includes a whole-manager reload.

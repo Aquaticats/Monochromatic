@@ -2,12 +2,10 @@
 
 Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
-`package/module/translation-repair/src/preparation-attempt.unit.test.ts` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/src/preparation-attempt.unit.test.ts` left the tree on 2026-09-15 in `cbedea3574`.
 `package/module/translation-repair/src/` was split into the `src` folders of the packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
-`package/module/translation-repair/src/create-preparation-attempt.ts` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/src/create-preparation-attempt.ts` left the tree on 2026-09-15 in `cbedea3574`.
 
 ## Symptom
 
@@ -36,8 +34,7 @@ Keeping that native error as an `Error.cause` exposes the complete short input t
 Source was inspected from the read-only Node clone at tag `v26.8.2`,
 commit `f2f2c2f246c36bd74f082cb43ecfe830657d81c9`:
 `/var/home/user/temp/agent/node-json-diagnostic-20260912`.
-The extracted files and source identity are recorded by
-`/var/home/user/temp/agent/node-json-source-20260912.out`.
+The extracted files and source identity are recorded by `/var/home/user/temp/agent/node-json-source-20260912.out`.
 
 In `deps/v8/src/json/json-parser.cc:525`,
 `ReportUnexpectedToken` chooses the diagnostic through `LookUpErrorMessageForJsonToken`:
@@ -49,8 +46,7 @@ MessageTemplate message =
                  : LookUpErrorMessageForJsonToken(token, arg, arg2, pos);
 ```
 
-The default token path calls `GetErrorMessageWithEllipses` at
-`deps/v8/src/json/json-parser.cc:472`:
+The default token path calls `GetErrorMessageWithEllipses` at `deps/v8/src/json/json-parser.cc:472`:
 
 ```cpp
 // deps/v8/src/json/json-parser.cc
@@ -148,8 +144,7 @@ records are retained under `/var/home/user/temp/agent/namespace-guard-proof-2026
 
 The paths this record names under `package/module/translation-repair/src/` were removed on
 2026-09-15 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation
-infrastructure no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
 ## Verified workarounds

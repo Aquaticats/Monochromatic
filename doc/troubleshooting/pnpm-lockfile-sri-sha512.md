@@ -4,8 +4,7 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
-This document explains why dependency entries in `pnpm-lock.yaml` commonly use `sha512-...` for
-`resolution.integrity`.
+This document explains why dependency entries in `pnpm-lock.yaml` commonly use `sha512-...` for `resolution.integrity`.
 It also explains why browser Subresource Integrity (SRI) is limited to these tokens:
 
 - `sha256`
@@ -21,8 +20,7 @@ not a finding that those hashes are bad.
 The behavior is not a bug.
 It is an intentional compatibility path across npm registry metadata,
 pnpm lockfile serialization,
-and
-browser-facing SRI syntax.
+and browser-facing SRI syntax.
 
 ## Symptom
 
@@ -42,8 +40,7 @@ seem attractive.
 
 This document is scoped to dependency tarball integrity entries under package `resolution` records.
 Other pnpm lockfile fields can use different checksums for different purposes,
-for example
-`packageExtensionsChecksum: sha256-...` and `pnpmfileChecksum: sha256-...` in this repository's lockfile.
+for example `packageExtensionsChecksum: sha256-...` and `pnpmfileChecksum: sha256-...` in this repository's lockfile.
 
 ## Root cause
 
@@ -98,8 +95,7 @@ So modern npm registry metadata normally exposes both fields:
 
 The pnpm npm resolver writes the selected package's registry `dist` data into a resolution object.
 In pnpm commit `c18cbd4cad22be4c94c97af734990a82a96bb029`,
-`resolving/npm-resolver/src/index.ts:588-591` records `getIntegrity(pickedPackage.dist)` as
-`resolution.integrity`:
+`resolving/npm-resolver/src/index.ts:588-591` records `getIntegrity(pickedPackage.dist)` as `resolution.integrity`:
 
 ```ts
 // /tmp/agent/pnpm-sha512-check/resolving/npm-resolver/src/index.ts
@@ -410,8 +406,7 @@ The absence of SHA-3,
 BLAKE2,
 or BLAKE3 does not mean SHA-256,
 SHA-384,
-or SHA-512 are currently
-broken for SRI's use case.
+or SHA-512 are currently broken for SRI's use case.
 
 ### Editing `pnpm-lock.yaml` to prefer a different algorithm
 
@@ -438,8 +433,7 @@ Existing matching issues:
    `Add support for BLAKE hashes in subresource integrity`.
 - `w3c/webappsec-subresource-integrity#89`,
    `Specify hash function naming`,
-   for naming ambiguity around
-  future algorithms.
+   for naming ambiguity around future algorithms.
 
 These issues already contain the relevant upstream status:
 
@@ -451,8 +445,7 @@ These issues already contain the relevant upstream status:
 Nothing in this investigation adds a new reproduction,
 source trace,
 prototype,
-or browser implementation signal
-beyond those threads,
+or browser implementation signal beyond those threads,
 so there is no additive comment to post.
 
 ### Out-of-scope check

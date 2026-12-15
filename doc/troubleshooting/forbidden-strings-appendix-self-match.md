@@ -11,17 +11,13 @@ moved 2026-11-03 in `b3be9b1641`.
 ## A note on how this document spells things
 
 Every banned identifier below is written with one character bracketed,
-`Oxc[C]omment` for the identifier
-`Oxc` followed by `Comment`.
+`Oxc[C]omment` for the identifier `Oxc` followed by `Comment`.
 That is not a typo and not the identifier's real spelling:
-it is the same
-workaround the document describes,
+it is the same workaround the document describes,
 applied to the document.
-Spelling the identifiers plainly made this file fail
-the very rules it is about,
+Spelling the identifiers plainly made this file fail the very rules it is about,
 on three lines at once,
-which is the most direct demonstration of the problem
-available.
+which is the most direct demonstration of the problem available.
 Remove the brackets when copying anything from here into a real file or command.
 
 ## Symptom
@@ -38,24 +34,20 @@ Editing `forbidden-strings.append.txt` fails the commit on a line the edit never
 
 Line 138 was the body of the `crn-renamed-oxc-comment` rule itself,
 a bare literal.
-The commit being attempted
-appended an unrelated rule further down the file.
+The commit being attempted appended an unrelated rule further down the file.
 
 `git commit --no-enforce-security` does not help;
 no such escape exists for this policy.
-The `--no-enforce-*`
-flags `cli-git` accepts are `--no-enforce-only`,
+The `--no-enforce-*` flags `cli-git` accepts are `--no-enforce-only`,
 `--no-enforce-bulk-add`,
 `--no-enforce-require-root`,
 `--no-enforce-worktree` and `--no-enforce-worktree-branch`,
-none of which reaches
-`security/forbidden-strings`.
+none of which reaches `security/forbidden-strings`.
 
 ## Root cause
 
 The scanner has no notion of a file that is exempt from scanning,
-so it reads its own rule file as ordinary
-content.
+so it reads its own rule file as ordinary content.
 Stated in the tool's own README,
 `package/forbidden-strings/cli/README.md:95`:
 
@@ -82,16 +74,14 @@ The policy is registered without any path exclusion,
 ```
 
 So a rule whose body is the bare text `Oxc[C]omment` is satisfied by its own definition.
-Nothing detects this at
-authoring time,
+Nothing detects this at authoring time,
 because the policy runs against staged paths:
 the file passes until something stages it,
 and
 then it fails for reasons unrelated to the change.
 
 An earlier reading of this was wrong and is worth naming:
-the first assumption was that the newly added rule was
-malformed and had broken section parsing for the rules above it.
+the first assumption was that the newly added rule was malformed and had broken section parsing for the rules above it.
 It had not.
 The failing rule was years older
 than the edit,
@@ -104,8 +94,7 @@ that the reported line number pointed at existing content.
 
 Version under test:
 `forbidden-strings 0.3.0`,
-built at
-`package/forbidden-strings/cli/target/release/forbidden-strings`.
+built at `package/forbidden-strings/cli/target/release/forbidden-strings`.
 
 Harness,
 run against a disposable directory rather than the repository:
@@ -135,8 +124,7 @@ shown here unbracketed in description only:
 -   a bare literal body,
      the identifier `Oxc[C]omment` written with no brackets at all;
 -   a regex body whose pattern text contains the string it matches,
-     an alternation of the same identifiers
-    written with no brackets.
+     an alternation of the same identifiers written with no brackets.
 
 Patterns that do not self-match,
 while matching the same target text,
@@ -150,8 +138,7 @@ and these are literal:
 
 After rewriting both self-matching rules,
 the harness prints `exit 1` for each banned identifier,
-`exit 0` for
-each replacement identifier,
+`exit 0` for each replacement identifier,
 and `exit 0` for the appendix itself.
 
 ## Verified workarounds
@@ -168,57 +155,45 @@ Bracket one character of the pattern so the pattern text no longer matches the p
 
 Tradeoff:
 the rule body no longer reads as the plain string it bans,
-so a reader has to know the convention to
-see what is banned.
+so a reader has to know the convention to see what is banned.
 That cost is paid once per rule and is why the appendix header now states the convention
 above the first affected section.
-It also means a rule can no longer be copied verbatim out of the file as a
-search term.
+It also means a rule can no longer be copied verbatim out of the file as a search term.
 
 Applies to the checked-in appendix and equally to `forbidden-strings.append.local.txt`,
-whose bare-literal
-sections have the same exposure the moment that file is scanned.
+whose bare-literal sections have the same exposure the moment that file is scanned.
 
 ## What does not work
 
 -   `git commit --no-enforce-security`.
      Not a flag;
      the policy has no escape hatch.
-     Confirmed by enumerating the
-    `--no-enforce-*` strings in `package/git-policy/cli/src`.
+     Confirmed by enumerating the `--no-enforce-*` strings in `package/git-policy/cli/src`.
 -   Writing the new rule as a regex while leaving older literal rules alone.
      The trip is on pre-existing content,
     so any edit to the file still fails until every self-matching rule is fixed.
 -   Moving the rule to `forbidden-strings.append.local.txt`.
      That file is gitignored,
-     so a `CRN` reservation put
-    there never reaches other clones,
+     so a `CRN` reservation put there never reaches other clones,
      and the same self-match applies to it anyway.
 -   Relying on the policy to catch this at authoring time.
      It runs against staged paths,
-     so an unstaged appendix
-    edit looks fine and fails later.
+     so an unstaged appendix edit looks fine and fails later.
 
 ## Upstream filing decision
 
 `forbidden-strings` is a repository-owned package under `package/forbidden-strings/cli`,
 not third-party,
-so the
-six-constraint upstream check does not apply and there is nothing to file on an external tracker.
-The
-convention-level fix is landed;
-the tool-level fix is recorded below as a change this repository could make to
-its own code.
+so the six-constraint upstream check does not apply and there is nothing to file on an external tracker.
+The convention-level fix is landed;
+the tool-level fix is recorded below as a change this repository could make to its own code.
 
 The durable improvement would be for the scanner,
 or the `cli-git` policy wrapping it,
-to skip the resolved rules
-file and its appendixes when walking.
+to skip the resolved rules file and its appendixes when walking.
 That removes the need for the bracketing convention entirely.
-It is not
-attempted here because it changes a security scanner's skip logic,
-which deserves its own decision about whether
-a file being a rule source should ever exempt its content:
+It is not attempted here because it changes a security scanner's skip logic,
+which deserves its own decision about whether a file being a rule source should ever exempt its content:
 a rule file that legitimately contains a real secret
 as a pattern is exactly the case the current behaviour catches.
 
@@ -229,8 +204,7 @@ Renaming `package/cli/forbidden-strings` to a new directory re-lists every file 
 and the policy scanned each one again.
 Three files match the scanner's own rules by design:
 
-`package/cli/forbidden-strings` moved on 2026-10-29 to `package/forbidden-strings/cli`
-in `113633b259` (refactor(*):
+`package/cli/forbidden-strings` moved on 2026-10-29 to `package/forbidden-strings/cli` in `113633b259` (refactor(*):
 move cli packages into product categories).
 
 - `data/builtin-rules.txt`,
@@ -348,8 +322,7 @@ and a debug build of the fixed source tree.
   from the repository root:
    the same nineteen findings,
   exit 1.
-- The unmodified binary on the 10276 files
-   `git diff --name-only --diff-filter=ACMRT 35424427f1 HEAD` lists:
+- The unmodified binary on the 10276 files `git diff --name-only --diff-filter=ACMRT 35424427f1 HEAD` lists:
   exit 1 with those findings.
 - The fixed binary on the same 10276 files:
   exit 0,
@@ -358,8 +331,7 @@ and a debug build of the fixed source tree.
   three tests fail on unmodified code
    (relative paths,
   absolute paths,
-  and a positive control that a real hit still fails beside the skipped sources)
-   and pass after the fix.
+  and a positive control that a real hit still fails beside the skipped sources) and pass after the fix.
    Three guard tests pass both before and after:
    a same-named copy under `vendor/` is still scanned,
    a rules file named positionally is still scanned,

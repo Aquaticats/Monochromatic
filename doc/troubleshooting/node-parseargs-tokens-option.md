@@ -5,12 +5,10 @@
 Two surface patterns fail silently,
 with no throw and no warning:
 
-- `parseArgs({ args, allowPositionals: true, includeTokens: true })` returns a result
-  with no `tokens` key at all.
+- `parseArgs({ args, allowPositionals: true, includeTokens: true })` returns a result with no `tokens` key at all.
 - `positionals` cannot tell `search -- a b` from `search a b`;
   both produce the same array,
-  so a grammar that treats everything after `--` as data cannot be built
-  from `positionals` alone.
+  so a grammar that treats everything after `--` as data cannot be built from `positionals` alone.
 
 Verbatim probe output on node v26.13.0:
 
@@ -72,8 +70,7 @@ so strict parsing also needs `allowPositionals: true` to accept positionals.
 The link targets were confirmed against the same commit through the GitHub
 contents API (`gh api -H "Accept: application/vnd.github.raw" ...`).
 This harness has no `agent-browser`,
-so the selection-permalink check ran against the API response rather than a
-browser render.
+so the selection-permalink check ran against the API response rather than a browser render.
 
 ## Verification
 
@@ -110,8 +107,7 @@ and normal option parsing is unchanged.
   Tradeoffs:
    the split rule becomes the caller's documented grammar,
    and `parseArgs` never sees `--`;
-   this is what `doc/planning/search-fetch-cli.md` adopts for the
-  `search-fetch` CLI.
+   this is what `doc/planning/search-fetch-cli.md` adopts for the `search-fetch` CLI.
 
 ## What does not work
 
@@ -133,12 +129,9 @@ none covers node core or argument-parsing bug classes,
 so no exemption applies.
 
 Duplicate search 2026-10-31:
-`gh search issues --repo nodejs/node "parseArgs includeTokens"` returned
-nothing,
-with the positive control `gh search issues --repo nodejs/node "parseArgs"`
-returning five issues
-(including #67085 on strict validation and the closed #56184 feature
-request for parseArgs help output).
+`gh search issues --repo nodejs/node "parseArgs includeTokens"` returned nothing,
+with the positive control `gh search issues --repo nodejs/node "parseArgs"` returning five issues
+(including #67085 on strict validation and the closed #56184 feature request for parseArgs help output).
 No duplicate and no in-flight fix for this behavior was found;
 the work-in-progress search was not run because no filing is planned.
 

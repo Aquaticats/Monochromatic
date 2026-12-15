@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Frozen application `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`
-locks `@playwright/test` to 1.64.0,
+Frozen application `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a` locks `@playwright/test` to 1.64.0,
 while `playwright.Dockerfile` selects the digest-qualified 1.63.0 image.
 In GitHub Actions run `39123458425`,
 the actual `package/test-harness/core` browser owner enumerated two cases per engine,
@@ -21,8 +20,7 @@ This is independent of the [rootless Podman identity failure](depot-rootless-pod
 
 ## Root cause
 
-The immutable Playwright source checkout is
-`microsoft/playwright` tag `v1.64.0`,
+The immutable Playwright source checkout is `microsoft/playwright` tag `v1.64.0`,
 commit `606ecd8b34bac100db32561b6278ffd76e5eb3cd`,
 read at `~/temp/agent/playwright-1.64-image-20261018` on 2026-10-18.
 No upstream source was changed.
@@ -49,8 +47,7 @@ The frozen recipe itself states that its image version must match the lockfile.
 The official [Docker guidance][docker-doc] requires the same agreement.
 The OCI-aware registry request returned the 1.64.0 image index digest
 `sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f`.
-Its amd64 child is
-`sha256:bc72a8df40831ded821e3cbc79c318c21b44d6e51dff9fd89ace7a8249c5b462`.
+Its amd64 child is `sha256:bc72a8df40831ded821e3cbc79c318c21b44d6e51dff9fd89ace7a8249c5b462`.
 
 ## Verification
 
@@ -85,8 +82,7 @@ diagnostics,
 stdout,
 project configuration,
 and exact source file identity.
-The complete source-bound commands and logs are in
-`depot-complete-coverage-artifact-browser-receipts.json.gz`.
+The complete source-bound commands and logs are in `depot-complete-coverage-artifact-browser-receipts.json.gz`.
 `depot-complete-coverage-artifact-browser-receipts.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -146,15 +142,13 @@ now retains that exact source-owner control:
 17 Chromium cases and 17 Firefox cases pass with no skips or retries.
 All four active DOM specifications execute.
 The unfiltered root failure remains a separate observed discovery result.
-The source-bound logs and parsed cases are retained in
-`depot-complete-coverage-finite-owner-receipts.json.gz`.
+The source-bound logs and parsed cases are retained in `depot-complete-coverage-finite-owner-receipts.json.gz`.
 `depot-complete-coverage-finite-owner-receipts.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ### Current discovery scope
 
-The discovery defect this section records was fixed by commit
-`7cb670351a` (`2026-11-08T23:14:42-05:00`),
+The discovery defect this section records was fixed by commit `7cb670351a` (`2026-11-08T23:14:42-05:00`),
 which added `testDir: './package'` to `playwright.e2e.config.ts`
 and left `testMatch: '**/*.e2e.test.ts'` relative to that directory.
 No file under `package-paused/` or `package-deprecated/` is inside it.
@@ -163,8 +157,7 @@ Measured `2026-11-10T01:33:00-05:00` in the e2e container:
 `mise run test:e2e -- --list` reports `Total: 34 tests in 4 files`,
 all four from `package/dom/core`;
 `mise run test:e2e -- package/dom/core` passes all of them;
-and removing the `testDir` line reproduces the
-`paper2vn.e2e.test.ts` import failure this section records.
+and removing the `testDir` line reproduces the `paper2vn.e2e.test.ts` import failure this section records.
 
 ## Upstream filing decision
 

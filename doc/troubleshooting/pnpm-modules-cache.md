@@ -6,8 +6,7 @@
 
 ## Symptom
 
-A project can have one active dependency version while `node_modules/.pnpm` still shows older package
-versions.
+A project can have one active dependency version while `node_modules/.pnpm` still shows older package versions.
 
 Observed in this workspace:
 
@@ -76,8 +75,7 @@ Source checked:
 - commit:
    `a6f04d4ae50a133358371fb77d018d55837e6b19`
 
-`pnpm11/installing/deps-installer/src/install/extendInstallOptions.ts:368-376`
-defines the default:
+`pnpm11/installing/deps-installer/src/install/extendInstallOptions.ts:368-376` defines the default:
 
 ```ts
 // /tmp/agent/pnpm-20260629/pnpm11/installing/deps-installer/src/install/extendInstallOptions.ts
@@ -89,15 +87,12 @@ defines the default:
     dedupeDirectDeps: true,
 ```
 
-`pnpm11/installing/deps-installer/src/install/index.ts:484-487` decides whether to prune the
-virtual store.
+`pnpm11/installing/deps-installer/src/install/index.ts:484-487` decides whether to prune the virtual store.
 With a positive `modulesCacheMaxAge`,
-pnpm compares the previous prune timestamp to the configured
-age.
+pnpm compares the previous prune timestamp to the configured age.
 With `modulesCacheMaxAge: 0`,
 the `opts.modulesCacheMaxAge > 0` guard is false,
-so
-`pruneVirtualStore` becomes `true` on every install:
+so `pruneVirtualStore` becomes `true` on every install:
 
 ```ts
 // /tmp/agent/pnpm-20260629/pnpm11/installing/deps-installer/src/install/index.ts
@@ -107,8 +102,7 @@ so
   )
 ```
 
-`pnpm11/installing/deps-installer/src/install/index.ts:1221-1223` implements the age comparison in
-minutes:
+`pnpm11/installing/deps-installer/src/install/index.ts:1221-1223` implements the age comparison in minutes:
 
 ```ts
 // /tmp/agent/pnpm-20260629/pnpm11/installing/deps-installer/src/install/index.ts
@@ -120,8 +114,7 @@ function cacheExpired (prunedAt: string, maxAgeInMinutes: number): boolean {
 `pnpm11/installing/linking/modules-cleaner/src/prune.ts:132-194` computes virtual-store orphans by
 comparing current lockfile package paths to wanted lockfile package paths.
 If pruning is enabled,
-it removes each orphan path and then removes available virtual-store directories not in the wanted
-package set:
+it removes each orphan path and then removes available virtual-store directories not in the wanted package set:
 
 ```ts
 // /tmp/agent/pnpm-20260629/pnpm11/installing/linking/modules-cleaner/src/prune.ts
@@ -274,8 +267,7 @@ modulesCacheMaxAge: 0
 This makes normal `pnpm install` prune virtual-store orphans every time.
 Tradeoff:
 branch switches and dependency downgrades lose pnpm's seven-day virtual-store orphan cache.
-Measured cost in this workspace was negligible in three benchmark shapes and small in one
-small-sample stylelint run.
+Measured cost in this workspace was negligible in three benchmark shapes and small in one small-sample stylelint run.
 
 ### Run pnpm prune on demand
 
@@ -334,8 +326,7 @@ The symptom is in the project-local virtual store,
 when the global virtual store is enabled,
 that global virtual store.
 This repo has the default project-local virtual store,
-so setting `modulesCacheMaxAge: 0` or running `pnpm prune` addresses the observed stale entries more
-directly.
+so setting `modulesCacheMaxAge: 0` or running `pnpm prune` addresses the observed stale entries more directly.
 
 ## Upstream filing decision
 
@@ -419,5 +410,4 @@ but it does not reproduce that issue's TypeScript failure mode and would not add
 or failing fixture that upstream lacks.
 
 If a future session reproduces the TypeScript stale-path failure with a minimal public fixture,
-reopen the filing decision and draft an additive comment for `pnpm/pnpm#11011` rather than opening a
-new issue.
+reopen the filing decision and draft an additive comment for `pnpm/pnpm#11011` rather than opening a new issue.

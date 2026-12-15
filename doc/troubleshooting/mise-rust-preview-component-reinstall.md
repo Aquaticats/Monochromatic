@@ -36,13 +36,11 @@ It is not a Mise setting or a line emitted by Mise.
 
 ## Root cause
 
-The behavior is the combination of a component-name mismatch and two task-startup
-installation passes.
+The behavior is the combination of a component-name mismatch and two task-startup installation passes.
 
 ### The project requests Rust for every root task
 
-The generated root config declares a floating nightly with a canonical Rust
-package name (`mise.toml:94`):
+The generated root config declares a floating nightly with a canonical Rust package name (`mise.toml:94`):
 
 ```toml
 rust = { version = "nightly", components = "clippy,rust-src,llvm-tools-preview" }
@@ -100,8 +98,7 @@ for task in tasks {
 }
 ```
 
-Two passes normally do not produce two installs because the first pass makes the
-second pass satisfied.
+Two passes normally do not produce two installs because the first pass makes the second pass satisfied.
 The component-name mismatch prevents that convergence.
 
 ### Rustup accepts one component name but lists another
@@ -117,8 +114,7 @@ to = "llvm-tools-preview"
 ```
 
 Rustup 1.29.1 resolves toolchain-install component names through the manifest.
-`src/dist/mod.rs:1152-1170` constructs each requested component and applies any
-manifest rename before installation:
+`src/dist/mod.rs:1152-1170` constructs each requested component and applies any manifest rename before installation:
 
 ```rust
 for component in components {
@@ -129,8 +125,7 @@ for component in components {
     }
 ```
 
-A request for the alias `llvm-tools` is therefore converted to the package
-`llvm-tools-preview`.
+A request for the alias `llvm-tools` is therefore converted to the package `llvm-tools-preview`.
 A request already using `llvm-tools-preview` names that package directly.
 
 Rustup's list output takes each status name (`src/dist/manifest.rs:490-495`):
@@ -198,8 +193,7 @@ Ok(Some(
 Its matcher accepts the requested text exactly or with a host-triple suffix
 (`src/plugins/core/rust.rs:1093-1101`).
 The matcher entered the project in merged PR #10876,
-commit
-`251906b9833b6e9d0b4d2918cc73d6db8d5fded1`:
+commit `251906b9833b6e9d0b4d2918cc73d6db8d5fded1`:
 
 ```rust
 fn rustup_component_installed(installed: &BTreeSet<String>, component: &str) -> bool {
@@ -214,8 +208,7 @@ fn rustup_component_installed(installed: &BTreeSet<String>, component: &str) -> 
 ```
 
 For requested `llvm-tools-preview`,
-neither branch matches installed
-`llvm-tools-x86_64-unknown-linux-gnu`.
+neither branch matches installed `llvm-tools-x86_64-unknown-linux-gnu`.
 The satisfaction check therefore logs the precise false negative:
 
 ```text
@@ -228,13 +221,11 @@ reports `unchanged`,
 and returns successfully.
 Mise then runs its second task-install pass,
 makes the same comparison,
-and
-launches the same no-op install again.
+and launches the same no-op install again.
 
 This is not caused by the global `rust = "latest"` declaration.
 The project declaration has higher precedence and `mise ls rust --json` reports
-`nightly-2026-09-12` as active with `requested_version: "nightly"` and the root
-`mise.toml` as its source.
+`nightly-2026-09-12` as active with `requested_version: "nightly"` and the root `mise.toml` as its source.
 The dated version comes from `mise.lock:1087-1089`:
 
 ```toml
@@ -244,12 +235,9 @@ backend = "core:rust"
 ```
 
 Mise tag `v2026.9.12` and current `main` commit
-`e9b3c2164dd1cf168eebbc2165b4cf306d2ac0b3` retain the complete matcher shown
-in the Root cause section.
-Source inspection therefore indicates that updating from 2026.9.5 to 2026.9.12
-will not remove this behavior;
-the 2026.9.12 executable was not installed for a
-second runtime reproduction.
+`e9b3c2164dd1cf168eebbc2165b4cf306d2ac0b3` retain the complete matcher shown in the Root cause section.
+Source inspection therefore indicates that updating from 2026.9.5 to 2026.9.12 will not remove this behavior;
+the 2026.9.12 executable was not installed for a second runtime reproduction.
 
 ## Verification
 
@@ -259,40 +247,31 @@ Versions and source revisions:
    `2026.9.5 linux-x64 (2026-09-10)`.
 - Mise release source:
    tag `v2026.9.12`,
-   commit
-  `1698dd8ff8308b6e39fee8ce1537ddf93f246a2a`.
+   commit `1698dd8ff8308b6e39fee8ce1537ddf93f246a2a`.
 - Mise current main checked on 2026-09-21:
-   commit
-  `e9b3c2164dd1cf168eebbc2165b4cf306d2ac0b3`.
+   commit `e9b3c2164dd1cf168eebbc2165b4cf306d2ac0b3`.
 - Rustup executable and source:
    `1.29.1`,
-   commit
-  `d95a37b6ab92cc1e455d1576039333c97ca3e2c5`.
+   commit `d95a37b6ab92cc1e455d1576039333c97ca3e2c5`.
 - Toolchain:
    `nightly-2026-09-12-x86_64-unknown-linux-gnu`.
 
 ### Failing catalog
 
-The repository command performs both no-op installs before starting Markdown
-lint:
+The repository command performs both no-op installs before starting Markdown lint:
 
 ```bash
 mise run lint:markdown -- README.md
 ```
 
-A state-disposable fixture with only the preview spelling reproduces the same
-two passes.
+A state-disposable fixture with only the preview spelling reproduces the same two passes.
 The fixture runtime is
 [mise-rust-preview-component-reinstall.fixture.mjs](mise-rust-preview-component-reinstall.fixture.mjs).
-Its private Mise data directory contains the normal Rust install-marker symlink
-to a fixture Cargo bin directory.
+Its private Mise data directory contains the normal Rust install-marker symlink to a fixture Cargo bin directory.
 The executable named `rustup` returns `default` for `show profile`,
-returns
-`llvm-tools-x86_64-unknown-linux-gnu` plus the other required components for
-`component list --installed`,
+returns `llvm-tools-x86_64-unknown-linux-gnu` plus the other required components for `component list --installed`,
 logs `toolchain install`,
-and performs no
-installation.
+and performs no installation.
 The fixture's `rustc` executable returns a fixed version string.
 
 Create the state from an empty private directory:
@@ -347,15 +326,12 @@ INFO  rust@nightly-2026-09-12 [1/3] install
 [probe] $ true
 ```
 
-`mise run --dry-run lint:markdown -- README.md` also reports
-`rust@nightly-2026-09-12 ⇢ would install`,
-proving the false missing state
-without invoking rustup's installer.
+`mise run --dry-run lint:markdown -- README.md` also reports `rust@nightly-2026-09-12 ⇢ would install`,
+proving the false missing state without invoking rustup's installer.
 
 ### Clean catalog
 
-Copy `preview/probe.toml` to `alias/probe.toml` and change only the component
-spelling to rustup's listed alias.
+Copy `preview/probe.toml` to `alias/probe.toml` and change only the component spelling to rustup's listed alias.
 The alias fixture performs no installation:
 
 ```toml
@@ -389,10 +365,8 @@ $ mise run --skip-tools lint:markdown -- README.md
 
 ### Use rustup's listed alias in the project config
 
-Change the managed source `mise.no-env.toml` from `llvm-tools-preview` to
-`llvm-tools`,
-then regenerate `mise.toml` with the repository's file-enforcer
-workflow.
+Change the managed source `mise.no-env.toml` from `llvm-tools-preview` to `llvm-tools`,
+then regenerate `mise.toml` with the repository's file-enforcer workflow.
 Do not edit generated `mise.toml` directly.
 `file-enforcer.config.ts:719-721` owns that generated destination:
 
@@ -414,14 +388,11 @@ rust = { version = "nightly", components = "clippy,rust-src,llvm-tools" }
 The state-disposable A/B probe verified that this is the only changed input and that the
 alias form produces no install attempt.
 Rustup's manifest maps `llvm-tools` to the same `llvm-tools-preview` package,
-so
-the installed tools do not change.
+so the installed tools do not change.
 
 Tradeoff:
-this works around Mise's comparison bug by depending on rustup's pre-rename
-alias.
-It does not repair Mise for another project that declares the canonical
-`llvm-tools-preview` name.
+this works around Mise's comparison bug by depending on rustup's pre-rename alias.
+It does not repair Mise for another project that declares the canonical `llvm-tools-preview` name.
 
 ### Skip provisioning for a task invocation
 
@@ -431,8 +402,7 @@ mise run --skip-tools lint:markdown -- \
   doc/troubleshooting/pi-advisor-long-session-provider-failure.md
 ```
 
-The repository command was verified with `README.md` and emitted no Rust install
-output.
+The repository command was verified with `README.md` and emitted no Rust install output.
 
 Tradeoff:
 `--skip-tools` bypasses provisioning for every configured tool,
@@ -446,8 +416,7 @@ not a fix for the project configuration.
 - Re-running the same task.
   The install is idempotent in rustup,
    but Mise's comparison remains false,
-   so
-  every run retries.
+   so every run retries.
 - Running `rustup component add llvm-tools-preview` first.
   The component is already installed;
    rustup says `llvm-tools is up to date`
@@ -456,26 +425,22 @@ not a fix for the project configuration.
   The release source and current main still contain the same matcher.
 - Treating the two banners as two full downloads.
   Rustup reports the toolchain `unchanged`;
-   these are two no-op reconciliation
-  attempts.
+   these are two no-op reconciliation attempts.
 - Raising the command timeout.
   A longer deadline does not remove the repeated pre-task work.
 - Removing the Rust lock entry.
   That can change which nightly is selected,
-   but rustup uses the same rename for
-  the component,
+   but rustup uses the same rename for the component,
    so the comparison defect remains.
 - Running the upstream matcher test with `--no-default-features`.
   Mise's `mise-sigstore` crate imports TUF-gated symbols,
-   so that feature set does
-  not compile and cannot test this matcher.
+   so that feature set does not compile and cannot test this matcher.
 - Building the all-features test in the base `rust:1.95` container.
   That image lacked CMake.
   Later all-features attempts established additional requirements for libclang
   resource headers and OpenSSL development files.
   The verified harness uses a Fedora 44 image containing those dependencies.
-- Treating the failed `--no-default-features` attempt as evidence about the
-  all-features build.
+- Treating the failed `--no-default-features` attempt as evidence about the all-features build.
   That separate feature set requested a system Lua 5.1 package and then failed
   because `mise-sigstore` imports TUF-gated symbols.
   The all-features harness built its bundled Lua source instead.
@@ -486,8 +451,7 @@ not a fix for the project configuration.
 ## Prototype
 
 A minimal upstream fix recognizes rustup's `llvm-tools-preview` canonical name
-as the `llvm-tools` display name before applying Mise's existing host-suffix
-matching.
+as the `llvm-tools` display name before applying Mise's existing host-suffix matching.
 The prototype also adds the missing unit-test case.
 The two-hunk diff against Mise tag `v2026.9.12` is recorded in
 [mise-rust-preview-component-reinstall.patch](mise-rust-preview-component-reinstall.patch).
@@ -501,8 +465,7 @@ the selected Rust toolchain,
 and the Mise executable.
 
 The container recipe and focused task config are recorded as
-[mise-rust-preview-component-reinstall.Containerfile](mise-rust-preview-component-reinstall.Containerfile)
-and
+[mise-rust-preview-component-reinstall.Containerfile](mise-rust-preview-component-reinstall.Containerfile) and
 [mise-rust-preview-component-reinstall.test.toml](mise-rust-preview-component-reinstall.test.toml).
 Build the test image and define the disposable inputs:
 
@@ -547,8 +510,7 @@ podman run --memory=8g --cpus=2 --rm \
   mise run test
 ```
 
-Apply the test-only
-[mise-rust-preview-component-reinstall.red.patch](mise-rust-preview-component-reinstall.red.patch),
+Apply the test-only [mise-rust-preview-component-reinstall.red.patch](mise-rust-preview-component-reinstall.red.patch),
 then run the bounded command:
 
 ```bash
@@ -577,12 +539,10 @@ test result: ok. 1 passed; 0 failed; 4529 filtered out
 ```
 
 `git diff --check` also passed.
-The regression test separately preserves matching when rustup returns the
-canonical `llvm-tools-preview-<host>` form.
+The regression test separately preserves matching when rustup returns the canonical `llvm-tools-preview-<host>` form.
 It rejects an empty installed set,
 an unrelated installed component,
-and a
-misleading `llvm-tools-extra-<host>` prefix for the new alias path.
+and a misleading `llvm-tools-extra-<host>` prefix for the new alias path.
 Existing negative assertions continue rejecting `rustfmt`,
 `rust`,
 and `llvm`.
@@ -591,12 +551,9 @@ The prototype deliberately maps only the observed rustup rename.
 A generic rule that strips `-preview` from every component was rejected because
 the inspected Rustup manifest does not establish that every future component
 ending in that suffix will have a corresponding pre-rename alias.
-The prototype covers the bare `llvm-tools-preview` spelling used by this
-project.
-It does not claim support for a raw target-qualified request such as
-`llvm-tools-preview-x86_64-unknown-linux-gnu`,
-which was not part of the
-reproduction.
+The prototype covers the bare `llvm-tools-preview` spelling used by this project.
+It does not claim support for a raw target-qualified request such as `llvm-tools-preview-x86_64-unknown-linux-gnu`,
+which was not part of the reproduction.
 
 ## Upstream filing decision
 
@@ -607,13 +564,10 @@ A content search of `.out-of-scope/` for `mise`,
 and `component` found no exemption matching this incident.
 Completed GitHub issue and pull-request searches for `llvm-tools-preview`,
 `rust component repeatedly installs`,
-and the exact debug message found no
-matching report.
-Web and Radius searches of Mise Discussions found related component reports but
-no report for this alias mismatch.
+and the exact debug message found no matching report.
+Web and Radius searches of Mise Discussions found related component reports but no report for this alias mismatch.
 Related [Discussion #10327][discussion-10327] and merged pull requests
-[#10876][pr-10876] and [#12771][pr-12771] concern reconciling genuinely
-missing components and toolchains.
+[#10876][pr-10876] and [#12771][pr-12771] concern reconciling genuinely missing components and toolchains.
 They do not cover a component that is installed but listed under rustup's alias.
 
 The six filing constraints all pass:
@@ -621,8 +575,7 @@ The six filing constraints all pass:
 1.  **Is it really upstream's fault?**
     Yes.
     Rustup accepts both names and lists the pre-rename alias by design.
-    Mise compares that output against the unresolved requested name and creates
-    the false missing state.
+    Mise compares that output against the unresolved requested name and creates the false missing state.
 2.  **Can upstream fix it?**
     Yes.
     The prototype changes one matcher and extends one existing unit test.
@@ -633,39 +586,30 @@ The six filing constraints all pass:
     > If the Rust toolchain is already installed,
     > `mise install` will still add any missing configured components.
 
-    Merged PRs #10876 and #12771 added and refined component reconciliation
-    specifically for task and install flows.
+    Merged PRs #10876 and #12771 added and refined component reconciliation specifically for task and install flows.
 4.  **Would the repository welcome the contribution?**
     Yes,
      with process requirements.
     `docs/contributing.md:6-16` welcomes AI-assisted responses when the poster is
-    connected to the question and says to review and verify the response before
-    posting.
+    connected to the question and says to review and verify the response before posting.
     `docs/contributing.md:20-38` asks contributors to settle non-obvious direction
     before investing in a pull request.
-    `README.md:184-191` routes bug reports to the Troubleshooting and Bug Reports
-    Discussion category;
-     `.github/ISSUE_TEMPLATE/config.yml:1-5` disables blank
-    issues and points to Discussions.
-    The draft discloses AI assistance and asks whether the scoped patch fits the
-    current design before a PR.
+    `README.md:184-191` routes bug reports to the Troubleshooting and Bug Reports Discussion category;
+     `.github/ISSUE_TEMPLATE/config.yml:1-5` disables blank issues and points to Discussions.
+    The draft discloses AI assistance and asks whether the scoped patch fits the current design before a PR.
 5.  **Will they likely fix it?**
     Yes,
      based on current evidence.
-    The maintainer merged the directly related reconciliation fixes #10876 and
-    #12771.
+    The maintainer merged the directly related reconciliation fixes #10876 and #12771.
     On 2026-05-13,
-     the maintainer rejected PR #9839 as
-    ["too hacky"][pr-9839-comment] and said the bug was not important to resolve.
+     the maintainer rejected PR #9839 as ["too hacky"][pr-9839-comment] and said the bug was not important to resolve.
     The maintainer later merged #10876 on 2026-07-08 and #12771 on 2026-09-04,
     implementing the install-satisfaction capability that #9839 proposed.
     Those later merges are stronger evidence for current direction.
-    No current documentation or maintainer response marks alias-aware
-    reconciliation as a non-goal.
+    No current documentation or maintainer response marks alias-aware reconciliation as a non-goal.
 6.  **Has a minimal compatible fix been prototyped?**
     Yes.
-    The patch extends the existing matcher and test rather than introducing a new
-    reconciliation path.
+    The patch extends the existing matcher and test rather than introducing a new reconciliation path.
     The red and green focused test results are recorded in the Prototype section.
 
 Decision:

@@ -105,13 +105,11 @@ string or comment-ownership redesign for this parse-only behavior.
 
 ## Verification
 
-- `~/temp/agent/serde-json-lenient-cr-probe/` is an independent Rust consumer of
-   `serde_json_lenient = "=0.2.4"`.
+- `~/temp/agent/serde-json-lenient-cr-probe/` is an independent Rust consumer of `serde_json_lenient = "=0.2.4"`.
    Its `mise run test` ran inside `podman run --memory=2g --cpus=2 --rm`
    using the locally inspected Rust 1.97.1 image and only that disposable consumer mounted.
    It printed the exact EOF error quoted in the Symptom section.
-- A fresh private prototype clone at
-   `~/temp/agent/upstream-prototype.7k2y07VI/serde_json_lenient/`
+- A fresh private prototype clone at `~/temp/agent/upstream-prototype.7k2y07VI/serde_json_lenient/`
    was checked against upstream commit `111dd4522f5989efe43449e715a96e1aee533894`
    and the published source hash **before editing**.
    The added `tests/cr_comment.rs` initially failed both bare-CR controls under
@@ -122,8 +120,7 @@ string or comment-ownership redesign for this parse-only behavior.
    so the red test included accepted controls.
 - After applying the linked [patch](serde-json-lenient-cr-line-comment.patch),
    the same bounded focused command passed both new tests (exit 0).
-   `mise run test:serde-json-lenient:upstream` then ran `cargo test --all-targets`
-   under the same container bounds;
+   `mise run test:serde-json-lenient:upstream` then ran `cargo test --all-targets` under the same container bounds;
    every test group passed,
    with one existing ignored test.
    The patch contains the source change and integration harness;
@@ -180,8 +177,7 @@ no user configuration or repository state was used as a test fixture.
 ## Upstream filing decision
 
 No entry under this repository's `.out-of-scope/` list exempts this crate or comment-boundary issue.
-Searches of open and closed upstream issues and PRs for carriage-return comments and CRLF
-found no duplicate.
+Searches of open and closed upstream issues and PRs for carriage-return comments and CRLF found no duplicate.
 The upstream issue list includes an unrelated trailing-comma-in-ignored-fields report
 ([issue 34][issue-34]),
 not this line-comment case.
@@ -207,8 +203,7 @@ No external filing was sent.
     Silence is not evidence of a response timetable.
 6.  **Prototype**:
     yes.
-    [The patch](serde-json-lenient-cr-line-comment.patch) contains the small source change and
-    consumer-boundary tests;
+    [The patch](serde-json-lenient-cr-line-comment.patch) contains the small source change and consumer-boundary tests;
     they failed prepatch and passed with the source change,
     and the patched upstream suite passed.
 

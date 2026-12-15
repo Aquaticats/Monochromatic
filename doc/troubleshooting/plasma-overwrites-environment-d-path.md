@@ -117,8 +117,7 @@ A full Plasma login with the symlink remains to be checked.
 ## Upstream filing decision
 
 [KDE bug 491579][bug] covers the same overwrite and remains assigned.
-The maintainer linked
-KDE bug 505529 as a duplicate,
+The maintainer linked KDE bug 505529 as a duplicate,
 which already records the split between early and late user services.
 A KDE Invent search for open Plasma Workspace merge requests matching `environment.d` returned none.
 The login-manager merge request linked in the bug is a separate configuration revert.

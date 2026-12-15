@@ -5,8 +5,7 @@ but the plain edit calls
 (index assignment `doc["a"]["b"] = value(...)` as the crate README shows,
 `Array::remove`,
 `Table::remove`,
-and `Table::insert`)
-silently delete comments or leave a comment next to a different element.
+and `Table::insert`) silently delete comments or leave a comment next to a different element.
 No error is raised.
 
 This document covers that one cluster:
@@ -322,12 +321,9 @@ This is intended behavior.
 Commit `9bca304` ("fix(edit):
 Preserve new key's formatting when inserting",
 2024-09-24,
-first released in `v0.22.22`) added the reset to restore 0.22.20 behavior after
-[toml-rs/toml#787][issue-787],
-where the maintainer wrote
-"In light of `insert_formatted`,
-I'm tempted to keep `insert` not preserving the existing formatting"
-and,
+first released in `v0.22.22`) added the reset to restore 0.22.20 behavior after [toml-rs/toml#787][issue-787],
+where the maintainer wrote "In light of `insert_formatted`,
+I'm tempted to keep `insert` not preserving the existing formatting" and,
 on changing it later,
 "Likely based on feedback and,
 at this point,
@@ -337,8 +333,7 @@ The doc comment on both `insert` methods still says only "Inserts a key-value pa
 ### Documented limitations versus bugs
 
 The crate README "Limitations" (`crates/toml_edit/README.md:39-44`,
-mirrored in `crates/toml_edit/src/lib.rs:64-69`)
-lists only two things it does not preserve:
+mirrored in `crates/toml_edit/src/lib.rs:64-69`) lists only two things it does not preserve:
 the order of dotted keys ([toml-rs/toml#163][issue-163])
 and the lack of a trailing newline ([toml-rs/toml#1158][issue-1158]).
 Both reproduce in the harness (`readme-limitation-*`),
@@ -360,8 +355,7 @@ Classification of each symptom against upstream intent:
 - `Array::remove` moving a comment and `Table::remove` deleting a blank-line-separated comment:
    consequences of the tested ownership model (Step 1),
    undocumented in rustdoc.
-  Upstream declined comment-association heuristics in [toml-rs/toml#791][issue-791]
-  (same `remove` report for tables)
+  Upstream declined comment-association heuristics in [toml-rs/toml#791][issue-791] (same `remove` report for tables)
   and [toml-rs/toml#818][issue-818].
 - `insert` resetting the key:
    intentional (#787,
@@ -374,12 +368,9 @@ plus the `insert` doc comments.
 
 ### Corrected readings
 
-- The research note
-   "`Table::insert` on an occupied key calls `entry.key_mut().fmt()` ...
-   the reset that deleted a comment"
-   (`rust-structured-edits.md`,
-  "Probe results by candidate")
-   merged two mechanisms.
+- The research note "`Table::insert` on an occupied key calls `entry.key_mut().fmt()` ...
+   the reset that deleted a comment" (`rust-structured-edits.md`,
+  "Probe results by candidate") merged two mechanisms.
   The key reset deletes leading comment lines and key spacing;
    the same-line comment is deleted by the item replacement.
   The harness case `table-insert-occupied-key-copied-value-decor` separates them:
@@ -401,8 +392,7 @@ published 2026-09-11,
 git tag `v0.25.15` (`8e1d5a85c361ac012957441bb4788ae82f5dc9c8`,
 from the crate's `.cargo_vcs_info.json`).
 Built and run on 2026-09-17 inside `docker.io/library/rust:slim`
-(`rustc 1.98.1 (48a229cea 2026-09-01)`)
-with no repository mount and no credentials.
+(`rustc 1.98.1 (48a229cea 2026-09-01)`) with no repository mount and no credentials.
 
 Harness layout:
 `Cargo.toml`,
@@ -544,8 +534,7 @@ podman run --rm --memory=2g --cpus=2 \
   sh -c 'cargo build --jobs 4 --quiet && target/debug/reproduce && target/debug/wrapper'
 ```
 
-The same symptoms appear in the research harness cases
-`t01`,
+The same symptoms appear in the research harness cases `t01`,
 `t03`,
 `t07`,
 `t10`,
@@ -914,8 +903,7 @@ Walking the six constraints:
 1.  **Is it really upstream's fault?**
     Mostly no.
     Every symptom follows from the deliberate,
-    tested comment-ownership model (Step 1)
-    and from documented value-replacement semantics (Step 2);
+    tested comment-ownership model (Step 1) and from documented value-replacement semantics (Step 2);
     the `insert` key reset is intentional (#787,
     `9bca304`).
     The upstream-owned part is wording:
@@ -942,8 +930,7 @@ Walking the six constraints:
     `AI_POLICY.md` at `toml-rs/toml` HEAD (added 2026-08-12,
     commits `d016feb`,
     `516da22`,
-    `8b090d2`) says
-    "**AI should not be used to generate comments when communicating with maintainers.**",
+    `8b090d2`) says "**AI should not be used to generate comments when communicating with maintainers.**",
     "If you are opening an issue,
     we expect you to have personally reproduced the problem and to describe it in your own words",
     "Using AI as tools for coding requires receiving permission on the relevant issue before a PR is posted",

@@ -32,8 +32,7 @@ and they are not symmetric.
 `Command::spawn` calls `do_exec` in the forked child,
 so the reset reaches the child and the parent keeps its ignore.
 `CommandExt::exec` calls `do_exec` in the **calling process**,
-because the calling process is what
-`execve` replaces.
+because the calling process is what `execve` replaces.
 An `execve` that fails returns from `do_exec` with an error and replaces nothing:
 the caller is left with `SIGPIPE` at the default.
 
@@ -50,8 +49,7 @@ disposition: signal signal=13 handler=0x0 pid=475640 tid=475772 offset=0x6f1e00c
 disposition: signal signal=13 handler=0x0 pid=475640 tid=475778 offset=0x6f1e00c  # do_exec, libtest thread
 ```
 
-`offset=0x6f1e00c` is
-`<std::sys::process::unix::common::Command>::do_exec` at
+`offset=0x6f1e00c` is `<std::sys::process::unix::common::Command>::do_exec` at
 `library/std/src/sys/process/unix/unix.rs:374`;
 `offset=0x6f38216` is `std::sys::pal::unix::init::reset_sigpipe`.
 The same pid on every line is the test binary:

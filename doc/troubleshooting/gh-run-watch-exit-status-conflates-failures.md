@@ -172,8 +172,7 @@ Output:
 The run was still going when the first command exited 1.
 `gh`'s own requests in that run,
 in order,
-end with
-`probe error /api/v3/repos/acme/widget/actions/runs/4242/jobs` and then nothing:
+end with `probe error /api/v3/repos/acme/widget/actions/runs/4242/jobs` and then nothing:
 the watcher stopped instead of polling again.
 
 ### Catalog: exits 0 with `--exit-status`
@@ -242,8 +241,7 @@ Tradeoffs:
   Bound the number of looks and name the bound in the output.
 - One look per interval instead of one every three seconds costs responsiveness on a fast run
   and saves API budget on a slow one.
-- `status` alone would be a poor test of "still going"
-  ([cli/cli#13972](https://github.com/cli/cli/issues/13972)),
+- `status` alone would be a poor test of "still going" ([cli/cli#13972](https://github.com/cli/cli/issues/13972)),
   because it is computed from the least advanced job and can regress;
   the jobs list is what shows progress.
 - A run that ended with no conclusion at all reads as neither pass nor fail,
@@ -251,8 +249,7 @@ Tradeoffs:
   and saying "completed with no conclusion" is safer than calling it a pass.
 
 This repository's implementation is `package/crate-release/cli/src/run-outcome.ts`
-and its tests read answers recorded from four real runs under
-`package/crate-release/cli/src/fixture/`.
+and its tests read answers recorded from four real runs under `package/crate-release/cli/src/fixture/`.
 
 ## What does not work
 
@@ -310,12 +307,10 @@ The 6-constraint check:
    Any of three changes would:
    a distinct exit code for a watcher error,
    a `--json` verdict on `run watch`,
-   or
-   `--exit-status` refusing to exit on its own errors.
+   or `--exit-status` refusing to exit on its own errors.
 3. Do they support the use case?
    Yes:
-   `--exit-status` exists so that
-   `gh run watch && notify-send` scripts can decide,
+   `--exit-status` exists so that `gh run watch && notify-send` scripts can decide,
    and the front matter of the help text is about exactly that.
 4. Would the repo welcome a contribution?
    Not checked in this session:

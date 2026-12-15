@@ -153,8 +153,7 @@ because `nano-spawn` 2.1.0 does:
 `source/result.js` awaits `once(instance, 'close')`,
 and Node emits `close` only when the process has ended and its stdio streams are closed.
 
-This document's version from before the fix called the pipe explanation
-"an inference,
+This document's version from before the fix called the pipe explanation "an inference,
 not a measurement".
 The timeline and the process list are the measurement.
 The 122 seconds were not a slow daemon start:

@@ -355,8 +355,7 @@ no entry covers Rust std or its thread API.
     Not applicable.
 
 Duplicate search:
-`gh search issues --repo rust-lang/rust 'available_parallelism'` returned
-rust-lang/rust#98168
+`gh search issues --repo rust-lang/rust 'available_parallelism'` returned rust-lang/rust#98168
 ("compile-time regression from switch from num_cpus to available_parallelism needs a regression test"),
 the closest related thread about the call's cost.
 Nothing here advances it:

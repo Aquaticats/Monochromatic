@@ -53,8 +53,7 @@ for _, arg := range args {
     }
 ```
 
-The ABI image engine forwards the raw image name to libimage at
-[`pkg/domain/infra/abi/images.go:307-314`][abi-pull]:
+The ABI image engine forwards the raw image name to libimage at [`pkg/domain/infra/abi/images.go:307-314`][abi-pull]:
 
 ```go
 if !options.Quiet && pullOptions.Writer == nil {
@@ -145,8 +144,7 @@ func parseShortNameValue(alias string) (reference.Named, error) {
     }
 ```
 
-This machine's `/etc/containers/registries.conf.d/000-shortnames.conf` has no
-`capsulecode/singlefile` alias.
+This machine's `/etc/containers/registries.conf.d/000-shortnames.conf` has no `capsulecode/singlefile` alias.
 Its `/etc/containers/registries.conf:22,79` instead defines three search registries and enforcing mode:
 
 ```toml
@@ -174,8 +172,7 @@ for _, reg := range unqualifiedSearchRegistries {
 
 One candidate needs no choice.
 Multiple candidates in enforcing mode require both standard input and standard output to be TTYs.
-The exact diagnostic comes from
-[`vendor/go.podman.io/image/v5/pkg/shortnames/shortnames.go:340-353`][resolver-tty]:
+The exact diagnostic comes from [`vendor/go.podman.io/image/v5/pkg/shortnames/shortnames.go:340-353`][resolver-tty]:
 
 ```go
 // If we have only one candidate, there's no ambiguity.
@@ -213,8 +210,7 @@ Invocation: non-TTY command runner
 
 ### Source checkout and boundary
 
-The source trace used the read-only third-party checkout at
-`~/temp/agent/podman-v5.8.4-20260903`.
+The source trace used the read-only third-party checkout at `~/temp/agent/podman-v5.8.4-20260903`.
 Its origin was `https://github.com/podman-container-tools/podman.git`,
 its exact tag was `v5.8.4`,
 and `git rev-parse HEAD` returned the reported commit.
@@ -320,8 +316,7 @@ so reproducible automation should use an approved digest.
 ### Add a narrow per-user alias
 
 For existing callers that cannot change the short name,
-create
-`$HOME/.config/containers/registries.conf.d/999-singlefile.conf`:
+create `$HOME/.config/containers/registries.conf.d/999-singlefile.conf`:
 
 ```toml
 [aliases]
@@ -390,8 +385,7 @@ Both spellings therefore reach the same resolver and produce the same diagnostic
 
 ### Adding `--quiet`
 
-`--quiet` only changes output setup in
-[`pkg/domain/infra/abi/images.go:307-311`][abi-pull].
+`--quiet` only changes output setup in [`pkg/domain/infra/abi/images.go:307-311`][abi-pull].
 Short-name resolution still runs later in libimage,
 so the TTY requirement remains.
 
@@ -407,8 +401,7 @@ A fully qualified name or narrow alias fixes the ambiguity without weakening pol
 
 No `.out-of-scope/` entry covers Podman or container short-name resolution.
 
-Searches across open and closed issues and pull requests used
-`short name resolution`,
+Searches across open and closed issues and pull requests used `short name resolution`,
 `cannot prompt`,
 and the exact diagnostic.
 They found the exact duplicate,

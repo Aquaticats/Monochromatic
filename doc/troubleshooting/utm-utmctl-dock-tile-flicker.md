@@ -4,8 +4,7 @@
 
 The Dock icons on a MacBook Air (`MacBookAir10,1`,
 Apple M1,
-macOS 27.0 build `26A428`)
-jumped sideways and snapped back about every 2.2 seconds.
+macOS 27.0 build `26A428`) jumped sideways and snapped back about every 2.2 seconds.
 The user filmed it on a phone and asked why the Mac was "dancing".
 
 Frame analysis of that 4K 29.99 fps video
@@ -22,8 +21,7 @@ scaled to 1280 px wide):
    and 249 to 256:
   one event every 65 frames (2.17 s),
    each lasting about 10 frames.
-- Zoomed frames show a narrow new slot with a running-app dot opening to the right of
-  the last running app,
+- Zoomed frames show a narrow new slot with a running-app dot opening to the right of the last running app,
    then closing.
 
 The unified log on the Mac showed the cadence exactly.
@@ -142,8 +140,7 @@ PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_PREFIX:default=com.utmapp).utmctl"
 
 `utmctl/Info.plist:4-27` has neither `LSUIElement` nor `LSBackgroundOnly`.
 The shipped binary matches.
-`launchctl plist __TEXT,__info_plist /Applications/UTM.app/Contents/MacOS/utmctl`
-prints 21 keys,
+`launchctl plist __TEXT,__info_plist /Applications/UTM.app/Contents/MacOS/utmctl` prints 21 keys,
 including `CFBundleIdentifier = "com.utmapp.utmctl"`,
 and no `LS*` key other than `LSMinimumSystemVersion`.
 
@@ -327,8 +324,7 @@ outside bundle fg plain BackgroundOnly
 
 ### Harness 3: UTM's own `utmctl` sources rebuilt with the stock and patched plist
 
-This harness builds `utmctl/UTMCtl.swift` and `Scripting/UTMScripting.swift` from tag `v5.0.5`
-outside Xcode,
+This harness builds `utmctl/UTMCtl.swift` and `Scripting/UTMScripting.swift` from tag `v5.0.5` outside Xcode,
 as a SwiftPM executable,
 with swift-argument-parser 1.2.3 (the version pinned in UTM's `Package.resolved`).
 It embeds the plist into `__TEXT,__info_plist`,
@@ -468,8 +464,7 @@ patched 23209 uielement ['no foreground type']
    no `CHECKIN` at all.
 - Rebuilt `utmctl` with `LSUIElement` in the host bundle:
   `"uielement:<pid>"` / `RoleUserInteractive`;
-   the Dock logs
-  `Launch notification lack value for foreground type key` and inserts nothing (3 of 3 runs).
+   the Dock logs `Launch notification lack value for foreground type key` and inserts nothing (3 of 3 runs).
 - Probe in the bundle with `LSUIElement`:
    `type="UIElement"`.
 - Probe in the bundle with `LSBackgroundOnly`:
@@ -537,8 +532,7 @@ It does not change how the `utmctl` process itself registers.
 `cp /Applications/UTM.app/Contents/MacOS/utmctl <dir>/utmctl` followed by `<dir>/utmctl list`
 exited with status 133 (`SIGTRAP`) before any `CHECKIN` for its pid.
 The cause was not traced,
-because the symlink already avoids the bundle association
-without duplicating a signed vendor binary.
+because the symlink already avoids the bundle association without duplicating a signed vendor binary.
 
 ### Replacing the poll loop with one blocking `utmctl exec` (untested)
 
@@ -562,8 +556,7 @@ Whether a long guest command survives ScriptingBridge's event timeout was not te
 Hiding the Dock would hide the tile churn while the Dock is hidden.
 It changes the user's Dock for every app,
 and it was not applied,
-because verification must not
-mutate the user's real settings.
+because verification must not mutate the user's real settings.
 
 ## Upstream filing artifact
 

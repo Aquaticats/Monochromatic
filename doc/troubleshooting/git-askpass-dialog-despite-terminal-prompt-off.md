@@ -96,8 +96,7 @@ Two details matter for the fix:
   so a `GIT_ASKPASS` that is set to the empty string stops the search:
   `core.askPass` and `SSH_ASKPASS` are never read.
 - `if (askpass && *askpass)` then skips the empty value,
-  so no program runs and Git reaches the
-  "terminal prompts disabled" error.
+  so no program runs and Git reaches the "terminal prompts disabled" error.
 
 ### git-lfs reads the same three settings itself
 
@@ -330,8 +329,7 @@ The probe did not run this form.
 ## What does not work
 
 - `GIT_TERMINAL_PROMPT=0` alone:
-  the control arms ran with it and still called the prompt program
-  twice for Git and twelve times for git-lfs.
+  the control arms ran with it and still called the prompt program twice for Git and twelve times for git-lfs.
 - A time limit on the command:
   it stops Git and git-lfs but leaves the dialog open,
   as the orphaned `ksshaskpass` with parent `systemd --user` showed.
@@ -362,12 +360,10 @@ recorded in `ad1802df3c` (2026-11-07T06:37:42-05:00):
   Foreground commands the user types and the wrapper forwards keep Git's normal prompting.
   The work is on branch `fix/git-policy-cli-background-git-never-prompts`.
   Superseded on 2026-11-19 for credentials:
-  the owner then answered
-  "Avoid ever asking for someone to type a username or password."
+  the owner then answered "Avoid ever asking for someone to type a username or password."
   for every command,
   terminal or not
-  (see "What this repository does about it" under
-  "An `ssh://` endpoint asks through `SSH_ASKPASS`"),
+  (see "What this repository does about it" under "An `ssh://` endpoint asks through `SSH_ASKPASS`"),
   so the sentence above is the record of 2026-11-07 and no longer what the wrapper does.
 - Asked how agents should be kept from opening the dialog,
   the owner answered "Neither,
@@ -392,17 +388,14 @@ recorded in `ad1802df3c` (2026-11-07T06:37:42-05:00):
   are unchanged.
   Before the fix the push control's recorder,
   standing in for `ksshaskpass` through `SSH_ASKPASS`,
-  was asked
-  `Username for 'http://127.0.0.1:<port>'` and `Password for 'http://probe-user@127.0.0.1:<port>'`,
-  and the LFS control's
-  stand-in `git-lfs` asked it `Username for "http://127.0.0.1"`;
+  was asked `Username for 'http://127.0.0.1:<port>'` and `Password for 'http://probe-user@127.0.0.1:<port>'`,
+  and the LFS control's stand-in `git-lfs` asked it `Username for "http://127.0.0.1"`;
   after the fix neither is asked and the push ends as the
   login failure the person is told about ("terminal prompts disabled",
   final,
   no retry).
   The LFS control uses a stand-in that follows the `creds/creds.go` order quoted above,
-  because the gate's image has no
-  `git-lfs`;
+  because the gate's image has no `git-lfs`;
   the real git-lfs is covered by the probe in "Verification",
   not by the wrapper's tests.
   The `package/git-policy/cli` rule is `NDG` in that package's `README.md`,
@@ -414,8 +407,7 @@ recorded in `ad1802df3c` (2026-11-07T06:37:42-05:00):
 which adds the never-prompt pair when the process has no controlling terminal.
 The controls that compared a plan against a hardcoded overlay
 (`entry_tests.rs`'s `forward`,
-read by `entry_announced_tests.rs` and `entry_stop_tests.rs`)
-expected the pair in no case at all,
+read by `entry_announced_tests.rs` and `entry_stop_tests.rs`) expected the pair in no case at all,
 so ten of the twenty-nine tests of `invocation::entry` failed in a session without a terminal
 while the whole module passed under one.
 The ten are `a_global_prefix_keeps_the_query_announced`,
@@ -426,8 +418,7 @@ The ten are `a_global_prefix_keeps_the_query_announced`,
 `invocations_git_answers_itself_are_forwarded_unchanged`,
 `inspection_commands_do_not_load_configuration`,
 `policy_commands_outside_a_worktree_use_defaults`,
-`policy_commands_validate_configuration_then_run_policies` and
-`the_opt_out_and_short_circuit_forms_are_not_settled`.
+`policy_commands_validate_configuration_then_run_policies` and `the_opt_out_and_short_circuit_forms_are_not_settled`.
 The expectation then was `expected_overlay`,
 which asked `control_terminal()` the way the plan did,
 so a session with a terminal and one without each checked the overlay its own answer produced.
@@ -587,11 +578,9 @@ besides every credential prompt:
   This is the case the decision of 2026-11-19 counts as a credential,
   and it is why the wrapper's own words say how to start an agent and load the key,
   or to use a key without a passphrase
-  (`reads_as_a_key_failure` and `login_needed_message` in
-  `package/git-policy/cli/src/native/lfs/lfs_pre_push.rs`).
+  (`reads_as_a_key_failure` and `login_needed_message` in `package/git-policy/cli/src/native/lfs/lfs_pre_push.rs`).
   A key without a passphrase needs no agent at all,
-  and `a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent` proves it
-  at a terminal and without one.
+  and `a_key_without_a_passphrase_connects_through_the_wrapper_with_no_agent` proves it at a terminal and without one.
 - An unknown host key's yes/no question is not asked,
   and the key is refused
   (`Host key verification failed.`).
@@ -652,8 +641,7 @@ which the section on that rule ("What this repository does instead") gives measu
 
 ### Symptom
 
-The wrapper's own rule was the three variables
-`GIT_ASKPASS=""`,
+The wrapper's own rule was the three variables `GIT_ASKPASS=""`,
 `GIT_TERMINAL_PROMPT=0` and `SSH_ASKPASS_REQUIRE=never`,
 and `SPEC.md` said the controlling terminal decided nothing about a prompt any more.
 An integration pass ran the branch through the built wrapper at a real pseudo-terminal:
@@ -693,8 +681,7 @@ and then the program is what answers.
 ### What this repository does instead
 
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
-(`ssh_no_answer_overlay` in
-`package/git-policy/cli/src/native/invocation/child_environment.rs`),
+(`ssh_no_answer_overlay` in `package/git-policy/cli/src/native/invocation/child_environment.rs`),
 with the never-prompt pair for Git and `git-lfs`.
 `false` is the standard program that prints nothing and reports failure,
 it is found with `execlp` on the child's `PATH` (`readpass.c:77`),
@@ -774,8 +761,7 @@ and that a caller's own `SSH_ASKPASS` is replaced for these children.
 
 ### The whole rule in one list, and what a person meets
 
-`no_prompt_overlay` in `package/git-policy/cli/src/native/invocation/child_environment.rs`
-is the whole rule:
+`no_prompt_overlay` in `package/git-policy/cli/src/native/invocation/child_environment.rs` is the whole rule:
 the never-prompt pair (`GIT_ASKPASS` set to the empty string and `GIT_TERMINAL_PROMPT=0`)
 and OpenSSH's two (`SSH_ASKPASS` set to `false` and `SSH_ASKPASS_REQUIRE=force`,
 `ssh_no_answer_overlay`) in one list.
@@ -794,8 +780,7 @@ that foreground commands the user types keep Git's normal prompting for credenti
 and `package/git-policy/cli/SPEC.md` no longer says "A command the person typed is forwarded with the prompting Git has".
 A probe through a real service on 2026-11-19 recorded `SSH_ASKPASS_REQUIRE=never`,
 which was the rule then,
-in the
-environment of the `git-lfs` child the auto-push started,
+in the environment of the `git-lfs` child the auto-push started,
 and the probes of 2026-11-19T23:00-05:00 recorded all four variables in the environment of the `ssh` Git started,
 and `src/native/invocation/child_environment_tests.rs` and
 `src/native/binary/binary_lfs_server_tests.rs` pin both routes:
@@ -869,18 +854,15 @@ THE OWNER ANSWERED (2026-11-20,
 question tool):
 to the host key,
 "1.
-We must support situations in which
-ssh-agent isn't there. 2.
+We must support situations in which ssh-agent isn't there. 2.
 refuse,
 say what to do.";
 asked which reading of the first point,
 "A:
 work agentless,
-never
-ask":
+never ask":
 keys without a passphrase keep working with no agent (with a control),
-and a refused passphrase key's message
-no longer assumes an agent (start one with `eval "$(ssh-agent)"` then `ssh-add`,
+and a refused passphrase key's message no longer assumes an agent (start one with `eval "$(ssh-agent)"` then `ssh-add`,
 or use a key without a passphrase);
 no prompt ever.
 An unknown host key is refused,
@@ -888,18 +870,15 @@ and the message and docs say to connect once with plain `ssh <host>`
 or add the key to `known_hosts`,
 then retry.
 GOING:
-`pi-git-policy-cli-lfs-narrow-check-findings-fixed` (DeepSeek on
-Neuralwatt,
+`pi-git-policy-cli-lfs-narrow-check-findings-fixed` (DeepSeek on Neuralwatt,
 cap 510):
 merge `main`,
 the agentless control and messages,
 the host-key refusal sentence and docs,
-F1's
-race closed,
+F1's race closed,
 the lows,
 one whole gate;
-brief under
-`~/temp/agent/git-policy-cli-lfs-narrow-check-findings-and-owner-answers-fixed-2026-11-20/`
+brief under `~/temp/agent/git-policy-cli-lfs-narrow-check-findings-and-owner-answers-fixed-2026-11-20/`
 (scratch,
 deleted on 2026-11-27;
 not kept).
@@ -924,8 +903,7 @@ The value the no-prompt rule wrote into `SSH_ASKPASS` was one 571-byte sentence
 removed on 2026-11-25),
 chosen so that OpenSSH's failed start would print the wrapper's next step at a new host key.
 `ssh_askpass` starts that value with `execlp` (`readpass.c:77` at `V_10_6_P2`),
-and when the start fails it calls
-`fatal_f("exec(%s): %s", askpass, strerror(errno))` (`readpass.c:78`).
+and when the start fails it calls `fatal_f("exec(%s): %s", askpass, strerror(errno))` (`readpass.c:78`).
 In the `ssh` client `fatal_f` ends in `cleanup_exit` (`clientloop.c` lines 2886 to 2891),
 which calls `ssh_kill_proxy_command()`
 (`sshconnect.c` lines 305 to 312:
@@ -975,8 +953,7 @@ so the same arms were run with a copy of that binary at a path no profile names
 
 ### What this repository does instead
 
-`SSH_ASKPASS=false` again (`NO_ANSWER_PROGRAM` in
-`package/git-policy/cli/src/native/invocation/child_environment.rs`),
+`SSH_ASKPASS=false` again (`NO_ANSWER_PROGRAM` in `package/git-policy/cli/src/native/invocation/child_environment.rs`),
 which is what alpha.45 had,
 so the empty answer,
 the skipped key and the connection that still opens are as the 2026-11-19 record describes.
@@ -1005,8 +982,7 @@ and every machine that allows the arm keeps the assertion that catches one.
 ### Tests that hold it
 
 `a_key_nobody_can_unlock_is_skipped_for_one_that_works_behind_a_proxy_command`
-(`package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs`)
-starts a throwaway `sshd`,
+(`package/git-policy/cli/src/native/binary/binary_ssh_terminal_tests.rs`) starts a throwaway `sshd`,
 offers the protected key before one that works,
 names a Python relay as the fixture's own `ProxyCommand`,
 requires that the relay started,

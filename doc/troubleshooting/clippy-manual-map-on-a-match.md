@@ -7,8 +7,7 @@ and no longer a break.
 
 ## Symptom
 
-`mise run //package/git-policy/cli:lint:clippy`
-fails with:
+`mise run //package/git-policy/cli:lint:clippy` fails with:
 
 ```text
 error: manual implementation of `Option::map`
@@ -25,14 +24,12 @@ error: manual implementation of `Option::map`
     = note: `-D clippy::manual-map` implied by `-D warnings`
 ```
 
-The code built a fresh `Option` from a `match` whose arms only rebuild the
-same `Option`,
+The code built a fresh `Option` from a `match` whose arms only rebuild the same `Option`,
 which is what `Option::map` does.
 
 ## When it appeared
 
-The daily update of 2026-11-11 moved the Rust toolchain from
-nightly-2026-11-10 to nightly-2026-11-11
+The daily update of 2026-11-11 moved the Rust toolchain from nightly-2026-11-10 to nightly-2026-11-11
 (`toolchain.lock.json`,
 row `rust`),
 and issue 6284 reported this check newly red.
@@ -70,26 +67,20 @@ so the value does not change.
 
 That landed on `main` as `574063773d`
 ("satisfy clippy manual_map in the worktree copy prune"),
-which also means the daily update's fix-forward issue had no code left to fix
-by the time it was read.
+which also means the daily update's fix-forward issue had no code left to fix by the time it was read.
 `mise run //package/git-policy/cli:lint:clippy` then finished clean,
 in 3 minutes 0 seconds on the same nightly.
 
 ## Limits
 
 - The lint is reported per crate and compilation stops after the error,
-  so a crate that fails can raise this finding again for another site once
-  the first one is gone.
-  A clean `--all-targets` run is what says the crate
-  has none left.
+  so a crate that fails can raise this finding again for another site once the first one is gone.
+  A clean `--all-targets` run is what says the crate has none left.
 - The Rust row follows the newest nightly on purpose
   (`doc/planning/toolchain-always-latest.md`),
-  so a newer nightly may extend a lint like this one into more shapes of
-  the same code style.
+  so a newer nightly may extend a lint like this one into more shapes of the same code style.
   That is a fix-forward break,
-  never a reason to move the toolchain back or
-  to allow the lint.
+  never a reason to move the toolchain back or to allow the lint.
 - The fix-forward report could not show this diagnostic when it was opened,
-  because the check printed 173,538 characters of cargo loop warnings before
-  it;
+  because the check printed 173,538 characters of cargo loop warnings before it;
   see `doc/troubleshooting/cargo-loop-warnings-before-the-first-error.md`.

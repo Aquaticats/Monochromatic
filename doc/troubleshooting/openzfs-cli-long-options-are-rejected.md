@@ -15,8 +15,7 @@ so it reads as a blank space.
 
 Read on this host,
 2026-11-23,
-with the userspace that reports `zfs-2.4.4-1` and the module
-`/sys/module/zfs/version` reading `2.4.4-1`:
+with the userspace that reports `zfs-2.4.4-1` and the module `/sys/module/zfs/version` reading `2.4.4-1`:
 
 ```text
 $ zfs list --recursive zpcachyos/ROOT/cos/home
@@ -118,12 +117,9 @@ before any dataset is opened.
   (sha256 `2a3c70d55a37cc71618a95a60e81ad66530201eb118d37741dc92efcf848c8b1`)
   in a throwaway `mvm` guest on kernel `6.8.0-147-generic`,
   and the same failing and working forms on this host with its own `2.4.4-1` userspace.
-- The guest's catalogs are in that round folder's
-  `keep/guest-logs/openzfs-cli-catalog.log`,
-  and the host's own failing and working forms are in
-  `keep/host-reads-for-the-provider-2026-11-23.log`.
-- The round folder is
-  `~/temp/agent/zfs-step-19-checkout-boot-mount-provider-and-ordering-2026-11-23/`
+- The guest's catalogs are in that round folder's `keep/guest-logs/openzfs-cli-catalog.log`,
+  and the host's own failing and working forms are in `keep/host-reads-for-the-provider-2026-11-23.log`.
+- The round folder is `~/temp/agent/zfs-step-19-checkout-boot-mount-provider-and-ordering-2026-11-23/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -168,8 +164,7 @@ zfs list --json                 "$DATASET"   # works, a long name the table has
   `-t <types>` for the type filter.
   The tradeoff:
   nothing changes in the output,
-  and the only cost is that the caller cannot write the GNU form
-  they may expect;
+  and the only cost is that the caller cannot write the GNU form they may expect;
   a reader of the script sees the older spelling.
 - Where a structured output is wanted,
   `-j` and `--json` both exist,
@@ -184,8 +179,7 @@ zfs list --json                 "$DATASET"   # works, a long name the table has
   which is itself an unknown name here.
   The tradeoff:
   the usage text is the only authority for a given build,
-  and a long form it does not show does not
-  exist in that build.
+  and a long form it does not show does not exist in that build.
 
 ## What does not work
 
@@ -197,8 +191,7 @@ zfs list --json                 "$DATASET"   # works, a long name the table has
   `--depth`,
   `--sort`,
   `--type`:
-  none is declared for any subcommand this was tried
-  on,
+  none is declared for any subcommand this was tried on,
   so guessing further GNU names only produces the same NUL message.
 - `zfs list --help`:
   unknown,
@@ -215,8 +208,7 @@ Walking the six constraints:
 1.  Is it upstream's fault?
     It is a usability wart and a diagnostic wart:
     an unknown option should say which one,
-    and `optopt` is zero for a
-    long option,
+    and `optopt` is zero for a long option,
     so printing it as a character hides the name.
     The behaviour itself,
     "long names exist only where declared",

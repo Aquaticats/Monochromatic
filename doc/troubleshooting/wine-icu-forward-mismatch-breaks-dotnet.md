@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Any CoreCLR (.NET) program under Wine dies at startup with this pair of
-messages,
+Any CoreCLR (.NET) program under Wine dies at startup with this pair of messages,
 verbatim:
 
 ```text
@@ -21,8 +20,7 @@ Surface trigger:
 a wine prefix whose `drive_c/windows/system32` contains an `icu.dll`
 whose exports forward to `icuuc68.<symbol>_68`,
 while no `icuuc68` module is loadable in that Wine run.
-The same two error lines are reported elsewhere with different
-provenance
+The same two error lines are reported elsewhere with different provenance
 (WineHQ bug 58661 for ILSpy and other .NET apps,
 WineHQ forum topic 39819,
 the genshin-fps-unlock issue tracker,
@@ -42,19 +40,14 @@ and the failure is prefix contamination between two Wine runtimes.
 
 Step by step:
 
-1.  CoreCLR initializes globalization at process start and resolves ICU
-    entry points by symbol name.
-    The emitting binary is
-    `Microsoft.NETCore.App/6.0.36/coreclr.dll`,
-    which contains the format strings
-    `Cannot get symbol %s from libicuuc.`
-    and `Error: %u`
-    beside the probed name `u_charsToUChars%s`
+1.  CoreCLR initializes globalization at process start and resolves ICU entry points by symbol name.
+    The emitting binary is `Microsoft.NETCore.App/6.0.36/coreclr.dll`,
+    which contains the format strings `Cannot get symbol %s from libicuuc.`
+    and `Error: %u` beside the probed name `u_charsToUChars%s`
     (string dump,
     command in the Verification harness).
 2.  Wine resolves that probe to `system32\icu.dll`.
-    In this prefix the file is byte-identical to the ICU forwarder that
-    Proton ships:
+    In this prefix the file is byte-identical to the ICU forwarder that Proton ships:
 
 ```bash
 $ md5sum ".../Proton - Experimental/files/lib/wine/x86_64-windows/icu.dll" \
@@ -84,8 +77,7 @@ $ md5sum ".../Proton - Experimental/files/lib/wine/x86_64-windows/icu.dll" \
     That script never ran,
     so `system32` holds the forwarder without its sibling modules.
 4.
-Wine's forwarded-export resolution then fails to load the target
-module
+Wine's forwarded-export resolution then fails to load the target module
 (`dlls/ntdll/loader.c:965` in tag `wine-11.0`):
 
 ```c
@@ -108,8 +100,7 @@ CoreCLR prints `Cannot get symbol u_charsToUChars from libicuuc`
 plus `Error: 127`,
 and the tool exits or stalls before doing any work.
 6.
-The presence of a loadable-but-forward-broken `icu.dll` is worse than
-absence:
+The presence of a loadable-but-forward-broken `icu.dll` is worse than absence:
 with no `icu.dll` at all CoreCLR falls back to NLS silently,
 but a broken forwarder turns that fallback into a hard failure
 (proved in the Verification catalogs).
@@ -150,8 +141,7 @@ md5sum "/var/home/user/.local/share/Steam/steamapps/common/Proton - Experimental
   the harness prints both error lines
   (`find_forwarded_export ... icuuc68.u_charsToUChars_68`,
   then `Cannot get symbol u_charsToUChars from libicuuc`,
-  `Error: 127`)
-  and exits without printing Cpp2IL usage.
+  `Error: 127`) and exits without printing Cpp2IL usage.
 - Full game launch with the same environment:
   MelonLoader's generator dies at the same point,
   so no mods load.
@@ -168,8 +158,7 @@ md5sum "/var/home/user/.local/share/Steam/steamapps/common/Proton - Experimental
 - Same harness with `WINEDLLOVERRIDES="icu=;version=n,b"` added:
   Cpp2IL prints its usage banner,
   no ICU error.
-  (Disabling `icu` hides the broken forwarder and CoreCLR falls back to
-  NLS on its own.)
+  (Disabling `icu` hides the broken forwarder and CoreCLR falls back to NLS on its own.)
 
 ## Verified workarounds
 
@@ -184,8 +173,7 @@ Tradeoffs:
 .NET culture,
 sorting,
 and formatting use Windows NLS data instead of ICU;
-workloads that depend on ICU-specific collation behavior would see
-differences,
+workloads that depend on ICU-specific collation behavior would see differences,
 and this game tooling does not.
 
 ### Hide the incompatible forwarder from the loader
@@ -196,21 +184,18 @@ WINEDLLOVERRIDES="icu="
 
 Verified in the standalone harness.
 The equivalent file-level form
-(deleting or renaming `drive_c/windows/system32/icu.dll`)
-shares the mechanism but was not applied to the live prefix.
+(deleting or renaming `drive_c/windows/system32/icu.dll`) shares the mechanism but was not applied to the live prefix.
 Tradeoffs:
 anything in that prefix that genuinely needs ICU loses it
 (it was unusable anyway while its forwards were unresolvable),
-and the override must not be used in a prefix where the `icuuc68`
-siblings do exist
+and the override must not be used in a prefix where the `icuuc68` siblings do exist
 (a fully provisioned Proton prefix),
 where it would disable a working ICU.
 
 ### Keep one Wine runtime per prefix
 
 Provision and run a prefix with the same runtime.
-For Proton that means launching through Proton's `proton` script so its
-`icufiles` symlink step runs,
+For Proton that means launching through Proton's `proton` script so its `icufiles` symlink step runs,
 instead of invoking its `wine` binary under a different runtime later.
 Tradeoffs:
 process discipline only,
@@ -248,24 +233,20 @@ Matching report:
 WineHQ bug 58661,
 "Visual apps,
 specifically with .NET won't work correctly",
-which quotes the identical `find_forwarded_export ... icuuc68`
-line and covers ILSpy and other .NET apps
+which quotes the identical `find_forwarded_export ... icuuc68` line and covers ILSpy and other .NET apps
 (comment 10,
 Stian Low,
 2025-09-07).
-`bugs.winehq.org` is behind the Anubis anti-bot wall as of this
-writing,
+`bugs.winehq.org` is behind the Anubis anti-bot wall as of this writing,
 so the thread body was read through search-engine excerpts only;
 re-read it in a browser before posting anything.
 
 Related traffic:
 WineHQ forum topic 39819,
 genshin-fps-unlock issue 520,
-tModLoader community guides that recommend
-`DOTNET_SYSTEM_GLOBALIZATION_USENLS=1`.
+tModLoader community guides that recommend `DOTNET_SYSTEM_GLOBALIZATION_USENLS=1`.
 Also relevant:
-the `wine-11.6` announcement lists
-`#59553 ICU dlls cause some games to crash (Cyberpunk 2077)`
+the `wine-11.6` announcement lists `#59553 ICU dlls cause some games to crash (Cyberpunk 2077)`
 as fixed and adds a `dlls/icu` module built against the host ICU,
 so upstream is actively reshaping this area.
 
@@ -275,8 +256,7 @@ so upstream is actively reshaping this area.
     Partly.
     The version-locked forwarder design is upstream-adjacent
     (Proton's packaging,
-    and Wine master's new `dlls/icu` with
-    `IMPORTS = $(ICUI18N_PE_LIBS) $(ICUCOMMON_PE_LIBS)`),
+    and Wine master's new `dlls/icu` with `IMPORTS = $(ICUI18N_PE_LIBS) $(ICUCOMMON_PE_LIBS)`),
     the hard-fail-instead-of-fallback is CoreCLR's behavior,
     and this incident's trigger is mixing runtimes in one prefix.
 2.  Can upstream fix it?
@@ -286,8 +266,7 @@ so upstream is actively reshaping this area.
     Yes;
     bug 58661 is tracked and the 11.6 fixes name .NET and ICU victims.
 4.  Would the repo welcome our contribution?
-    Wine development happens on gitlab.winehq.org and the wine-devel
-    mailing list
+    Wine development happens on gitlab.winehq.org and the wine-devel mailing list
     (`README.md` in the wine tree);
     no in-tree `CONTRIBUTING.md` and no AI-assisted-filing restriction
     were found in the files checked on the `wine-11.0` tag.

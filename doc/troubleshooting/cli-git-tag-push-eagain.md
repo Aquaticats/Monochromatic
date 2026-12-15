@@ -14,8 +14,7 @@ these citations in this record name paths that no longer exist.
 `package/git-policy/cli/src/policy-engine/` is not in the tree;
 its files were deleted over several commits,
 most of them on 2026-10-13 in `642b6d72cb`.
-`package/git-policy/cli/src/policy-engine/manual-push-scope.unit.test.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/manual-push-scope.unit.test.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -45,8 +44,7 @@ Every manual push with an update that has no prior remote value triggered it:
 Pushes that advance an existing ref only scanned the new range and were not affected.
 Post-commit auto-push uses a different lifecycle
 (`post-commit-facts.ts`,
-one `git diff-tree` for the single landed commit)
-and was never affected.
+one `git diff-tree` for the single landed commit) and was never affected.
 
 ## Root cause
 
@@ -131,8 +129,7 @@ and `policy-stage.ts:218` to `policy-stage.ts:224` recorded it as `plugin-threw`
 
 ### The earlier "not host exhaustion" reading was wrong
 
-The first write-up ruled out a process limit because the user had
-"305 processes ... against `ulimit -u` of 8192",
+The first write-up ruled out a process limit because the user had "305 processes ... against `ulimit -u` of 8192",
 and concluded the `EAGAIN` did not come from host exhaustion.
 That compared the wrong unit.
 `RLIMIT_NPROC` (`ulimit -u`) and the systemd slice's `TasksMax` (cgroup `pids.max`) both count tasks,
@@ -270,8 +267,7 @@ and the remote keeps only `main`:
 
 In-process spawn counting around `createManualPushCandidates`
 (the `node:child_process` `spawn` export replaced,
-then `syncBuiltinESMExports()`)
-on a 300-commit linear history over 32 files:
+then `syncBuiltinESMExports()`) on a 300-commit linear history over 32 files:
 
 - range above the root commit before the fix:
   303 spawns,

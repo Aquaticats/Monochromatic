@@ -52,16 +52,13 @@ each `cargo test --locked --offline --lib --features test-only-switches landing:
 run in its own
 `systemd-run --user --scope --slice=agent-work.slice -p MemoryMax=10G -p CPUQuota=700% -p TasksMax=8192 -p IOWeight=1`:
 
-- The run whose scope also compiled the crate from scratch read
-  `memory_available: Some(0)` with `parallelism: 7`,
+- The run whose scope also compiled the crate from scratch read `memory_available: Some(0)` with `parallelism: 7`,
   and the two controls above failed with `left: 1`.
 - The same control alone,
   in the same caps,
   with a warm build,
-  read
-  `memory_available: Some(23564271616)` (23.5 GB) and passed with two items inside the handler.
-- A fresh scope under the same caps answered
-  `memory.max=10737418240 current=2486272`,
+  read `memory_available: Some(23564271616)` (23.5 GB) and passed with two items inside the handler.
+- A fresh scope under the same caps answered `memory.max=10737418240 current=2486272`,
   so the cap itself is never the zero:
   the group's own charge is what fills it.
 

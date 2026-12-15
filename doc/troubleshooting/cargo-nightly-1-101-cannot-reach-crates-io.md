@@ -197,8 +197,7 @@ a user who answers in time gets an `allow` rule instead
 The saved rule times (04:04,
 11:41,
 11:43) fit unattended runs,
-but the rules do not record whether a rule came from a
-timeout or from a click,
+but the rules do not record whether a rule came from a timeout or from a click,
 so that part is an inference.
 
 ## Verification
@@ -261,8 +260,7 @@ and the `~/.rustup` copy of the `2026-10-17` cargo.
 ### No host change: fill the cache with a cargo that has an allow rule
 
 `cargo +nightly fetch --locked` in the package (floating nightly,
-same binary as the pinned `nightly-2026-10-18`
-today) or `cargo +stable fetch --locked`,
+same binary as the pinned `nightly-2026-10-18` today) or `cargo +stable fetch --locked`,
 then run the pinned nightly with `CARGO_NET_OFFLINE=true`.
 This is the workaround the IDE task `lint:closures` already uses.
 Note of 2026-10-19:
@@ -276,15 +274,12 @@ Tradeoffs:
 the lockfile check and registry cache come from a different cargo version (use `--locked` so it cannot
 rewrite `Cargo.lock`);
 every crate a build needs has to be fetched first,
-including build-script and
-`dylint_driver` dependencies;
-and the floating `nightly` binary only matches the pinned one until the next
-`rustup update`.
+including build-script and `dylint_driver` dependencies;
+and the floating `nightly` binary only matches the pinned one until the next `rustup update`.
 Running `cargo` from any toolchain path that has no rule yet (a fresh `rustup update` or a new scratch `RUSTUP_HOME`)
 shows a pop-up,
 and an unanswered one mints another permanent `reject` rule,
-so such first runs belong to a person
-at the screen.
+so such first runs belong to a person at the screen.
 
 ### Host change (applied on 2026-10-18)
 
@@ -293,12 +288,10 @@ The owner asked for it and the coordinating session applied it with `sudo`:
 - `/etc/opensnitchd/rules/000-allow-cargo.json` was added (mode 0600,
   owner root).
   It is a `regexp` rule on `process.path` with `precedence` and action `allow`,
-  matching
-  `^/var/(home/user/\.rustup|mnt/encrypted/temp/agent/.+)/toolchains/[^/]+/bin/cargo$`:
+  matching `^/var/(home/user/\.rustup|mnt/encrypted/temp/agent/.+)/toolchains/[^/]+/bin/cargo$`:
   the `cargo` of any rustup toolchain in the home directory or in a scratch rustup home of an agent session.
 - Test with the old reject rule still in place:
-  `cargo +nightly-2026-10-18 fetch` in a scratch crate with a fresh
-  scratch `CARGO_HOME` downloaded `itoa v1.0.11`,
+  `cargo +nightly-2026-10-18 fetch` in a scratch crate with a fresh scratch `CARGO_HOME` downloaded `itoa v1.0.11`,
   so `precedence` does win over a `reject-*` file.
 - The six `reject-always-simple-...-bin-cargo.json` rules for the toolchains `nightly-2026-09-16`,
   `-10-13`,
@@ -317,8 +310,7 @@ The owner asked for it and the coordinating session applied it with `sudo`:
 The original recommendation follows for the record.
 
 Delete or disable the three reject rules of installed toolchains in the OpenSnitch user interface (Rules tab),
-or remove
-the files as `root`:
+or remove the files as `root`:
 
 ```text
 /etc/opensnitchd/rules/reject-always-simple-var-home-user-rustup-toolchains-nightly-2026-10-13-x86-64-unknown-linux-gnu-bin-cargo.json
@@ -329,17 +321,14 @@ the files as `root`:
 Removal alone is enough to restore access.
 It is only hygiene once the allow rule below exists.
 The OpenSnitch wiki (`Rules.md`,
-"Rule precedence") says the
-daemon walks rules in name order and selects the first matching `reject` or `deny` rule,
-or a matching rule with
-`precedence` set,
+"Rule precedence") says the daemon walks rules in name order and selects the first matching `reject` or `deny` rule,
+or a matching rule with `precedence` set,
 and otherwise the last matching `allow`;
 so a `000-` rule with `precedence` is selected before the later `reject-*` files.
 
 Then add one rule so that future toolchains stop repeating this.
 The first draft of the rule,
-`000-allow-rustup-toolchain-cargo.json` (rule syntax from the wiki's `Rules.md` and
-`Rules-examples.md`);
+`000-allow-rustup-toolchain-cargo.json` (rule syntax from the wiki's `Rules.md` and `Rules-examples.md`);
 the rule that was installed is the one named above,
 with the wider path pattern:
 
@@ -361,12 +350,10 @@ with the wider path pattern:
 
 Tradeoffs:
 this allows the toolchain `cargo` of every rustup toolchain to use the network,
-which is what a package
-manager needs;
+which is what a package manager needs;
 `rustc` does not need it and stays under the pop-up rule.
 The `precedence` flag is what lets it win over any older `reject-*` file for the same path,
-which also means it
-cannot be overridden later by a stricter rule without removing it.
+which also means it cannot be overridden later by a stricter rule without removing it.
 
 ### Pop-up preference (user choice)
 
@@ -378,8 +365,7 @@ so an unanswered pop-up does not become a permanent rule.
 This is a policy trade between "unattended unknown programs stay blocked" and "unattended tools keep working",
 so it is the user's decision.
 The upstream user interface default is `DEFAULT_DURATION_IDX = 6 # until restart` (`config.py:86`),
-but index 6 in
-`get_duration` is `12h` and `until reboot` is 7;
+but index 6 in `get_duration` is `12h` and `until reboot` is 7;
 the comment and the code disagree by one.
 That mismatch is a cosmetic aside and not the cause here.
 
@@ -389,8 +375,7 @@ That mismatch is a cosmetic aside and not the cause here.
   a libcurl 8.21 problem,
   OpenSSL,
   or HTTP/2:
-  ruled out by the same-bytes control and by
-  `nightly-2026-10-11` and `-10-12` (1.101) working.
+  ruled out by the same-bytes control and by `nightly-2026-10-11` and `-10-12` (1.101) working.
   The `CARGO_HTTP_*` and proxy environment overrides were not tried one by one,
   because the socket is destroyed
   before any TLS or HTTP byte exists,
@@ -400,8 +385,7 @@ That mismatch is a cosmetic aside and not the cause here.
   SELinux,
   IPv6 happy eyeballs,
   a proxy:
-  libcurl resolves the host and every address fails at
-  the TCP layer with `ECONNABORTED`;
+  libcurl resolves the host and every address fails at the TCP layer with `ECONNABORTED`;
   an SELinux denial would be `EACCES`.
 - The VPN:
   the source address `172.17.170.170` belongs to the `fr-par-fr1` interface of the host's VPN
@@ -409,8 +393,7 @@ That mismatch is a cosmetic aside and not the cause here.
   but the working cargo and `curl` leave through the same interface and address.
 - Running `cargo` from a path with no rule to test the default:
   the pop-up could save a new permanent rule,
-  which is a
-  host change.
+  which is a host change.
   The default for an unknown path was therefore not exercised.
 - The earlier note in `dylint-library-tests-and-shared-build-dir.md` ("not tied to the newest nightly",
   `SO_ERROR = ECONNABORTED`) was right on both points;
@@ -419,20 +402,17 @@ That mismatch is a cosmetic aside and not the cause here.
 ## Open question: two reject files that do not block
 
 `reject-always-simple-...-toolchains-stable-...-bin-cargo.json` and the one for `nightly-2026-09-16`,
-both last changed
-2026-09-17 20:26,
+both last changed 2026-09-17 20:26,
 exist,
 yet the cargo of both toolchains connects.
 Their contents are `root`-only,
 so whether they are disabled,
 were replaced in the running daemon,
-or match a different
-path could not be read,
+or match a different path could not be read,
 and `journalctl --unit=opensnitch.service` exited with status 1 and no output for this user.
 This does not affect the conclusion,
 since the path-swap controls above hold regardless,
-but it means the rule
-files should be inspected as `root` before deleting anything.
+but it means the rule files should be inspected as `root` before deleting anything.
 
 ## Upstream filing decision
 
@@ -445,8 +425,7 @@ rustup,
 and the Linux kernel:
 they behave correctly.
 For OpenSnitch the daemon and user interface act as configured (a reject rule destroys the socket;
-an unanswered
-pop-up applies the configured default).
+an unanswered pop-up applies the configured default).
 No upstream issue is drafted.
 The consumer-side fix is the host rule above.
 

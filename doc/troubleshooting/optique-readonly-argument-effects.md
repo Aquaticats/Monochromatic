@@ -10,8 +10,7 @@ Treating the complete call as observational would instead hide real parser and c
 
 ## Source audit
 
-The audit used `@optique/core` `1.1.1` at commit
-`b8d39082fdeb37bb16c68b2dc2396d4c9c45b1d5`.
+The audit used `@optique/core` `1.1.1` at commit `b8d39082fdeb37bb16c68b2dc2396d4c9c45b1d5`.
 
 Audited source and shipped files:
 
@@ -40,10 +39,8 @@ The same commit's `@optique/run` `runSync` implementation delegates to `runImpl`
 It reads `RunOptions` fields and can invoke configured `onExit`,
 `stdout`,
 and `stderr` callbacks.
-The authored `packages/run/src/run.ts` digest is
-`64cc52ec2b2b34bc849d55fd1aba66573c485a156e19b2216dd69b3b87b32663`.
-The shipped `dist/run.js` digest is
-`0ff2e1dd543f6b45d507ae52d33effdf830bf15323c1b22b0bab82d52f304978`.
+The authored `packages/run/src/run.ts` digest is `64cc52ec2b2b34bc849d55fd1aba66573c485a156e19b2216dd69b3b87b32663`.
+The shipped `dist/run.js` digest is `0ff2e1dd543f6b45d507ae52d33effdf830bf15323c1b22b0bab82d52f304978`.
 
 ## Resolution
 

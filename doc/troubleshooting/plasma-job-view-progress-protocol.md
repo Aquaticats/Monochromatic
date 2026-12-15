@@ -9,22 +9,19 @@ as a bar.
 On KDE the same call shows a notification with no bar.
 This doc records why,
 the job view protocol that does draw one (the widget Dolphin's "Compress to .tar" uses),
-and the
-wire details that fail silently when wrong.
+and the wire details that fail silently when wrong.
 
 ## Symptom
 
 A `Notify` call carrying `value` (int32 percent) shows the title and body in Plasma and no bar,
-however often it is
-replaced.
+however often it is replaced.
 Wire mistakes on the job view path fail without an error message:
 
 - `requestView` with an unsigned capabilities argument:
   the signature becomes `sua{sv}` and Qt finds no such method.
 - `update` or `terminate` sent as ordinary calls:
   Qt never replies to them,
-  so a blocking caller stalls until its reply
-  timeout.
+  so a blocking caller stalls until its reply timeout.
 - Pressing Pause does nothing visible:
   the button stays "Pause" until the app reports `suspended`.
 - A finished job stays in the notification history.
@@ -34,8 +31,7 @@ Wire mistakes on the job view path fail without an error message:
 
 Sources:
 `KDE/plasma-workspace` tag `v6.7.5` (commit `cc1ab7963f94a9b76836412855caed6b94066188`),
-the version installed
-on the host (`rpm -q plasma-workspace` gives `plasma-workspace-6.7.5-1.fc44`).
+the version installed on the host (`rpm -q plasma-workspace` gives `plasma-workspace-6.7.5-1.fc44`).
 The D-Bus XML files,
 `jobsmodel_p.cpp` and `notification.cpp` are identical on `master` at commit
 `424374ebdc132a1e4a01920e634d153665712799` (2026-10-11);
@@ -61,8 +57,7 @@ A search for the `value` hint in `libnotificationmanager` and `applets/notificat
 The only `ProgressBar` in the applet is in the job widget (`applets/notifications/components/SpeedChart.qml:241`).
 The specification does not list `value` as a hint either,
 and its categories are `transfer`,
-`transfer.complete` and
-`transfer.error`,
+`transfer.complete` and `transfer.error`,
 so there is no `transfer.progress`.
 A 2019 post by a Plasma notification developer says progress goes through `org.kde.kuiserver` and
 `org.kde.JobViewServer`: <https://blog.broulik.de/2019/05/next-generation-plasma-notifications/>.
@@ -107,8 +102,7 @@ the capabilities bit field is a signed integer (Killable 1,
 Suspendable 2),
 `update` and `terminate` are `NoReply`,
 Plasma flips Pause to Resume only after the app sends `update({suspended: b})`,
-a `transient` job ended with code 0 is
-removed without notice,
+a `transient` job ended with code 0 is removed without notice,
 and the header falls back to the process name when neither the desktop file nor the two
 `application-*` hints name the app.
 The property names `update` reads are `title`,
@@ -132,16 +126,13 @@ Versions:
 private `dbus-daemon` from the Fedora 44 host.
 
 Harness:
-a scratch crate compiles the new player modules in place and runs them against mock
-`org.kde.JobViewServerV2`,
+a scratch crate compiles the new player modules in place and runs them against mock `org.kde.JobViewServerV2`,
 `org.kde.JobViewV3` and `org.freedesktop.Notifications` services on a private bus.
 The mock records the `NoReplyExpected` flag of every `update` and `terminate`,
-and a probe test proves it can tell a
-normal call from a no-reply one.
+and a probe test proves it can tell a normal call from a no-reply one.
 The bus uses `--config-file` with a listen address,
 EXTERNAL authentication,
-an allow-all policy and no service
-directories,
+an allow-all policy and no service directories,
 because `dbus-daemon --session` would load the standard service directories and a call to
 `org.freedesktop.Notifications` could start the host's real daemon.
 The player probes `org.kde.kuiserver` with `NameHasOwner` so the probe cannot activate anything.
@@ -150,18 +141,15 @@ Patterns that work (mock bus,
 all pass):
 
 - `requestView("monochromatic.music-player", 2, {application-display-name, application-icon-name, transient})`,
-  then
-  `update({title, infoMessage, percent, suspended})`,
+  then `update({title, infoMessage, percent, suspended})`,
   later updates without `title`,
-  `suspendRequested` answered by
-  `update({suspended: true})`,
+  `suspendRequested` answered by `update({suspended: true})`,
   and `terminate(0, "", {})`.
 - One `Notify` replaced by the returned id,
   with `value` (int32),
   `urgency` (byte 0),
   `suppress-sound`,
-  `category`
-  `transfer`,
+  `category` `transfer`,
   `desktop-entry`,
   `resident`,
   and `expire_timeout` 0.
@@ -192,11 +180,9 @@ Tradeoffs:
 the job needs the Plasma shell,
 so GNOME gets the notification and its bar depends on the server;
 the job is suspendable only when the app can actually pause the analysis,
-because a Pause button that does nothing is
-worse than none.
+because a Pause button that does nothing is worse than none.
 The `transient` hint means a failed job is also not kept in the history,
-but the failure message is still shown by
-`terminate(2, message, {})` while the job exists.
+but the failure message is still shown by `terminate(2, message, {})` while the job exists.
 
 ## What does not work
 

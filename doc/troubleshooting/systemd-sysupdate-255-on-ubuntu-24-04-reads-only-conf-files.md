@@ -2,8 +2,7 @@
 
 Recorded 2026-12-04T07:18:55-05:00,
 while fitting the aquati.cat server's update setup
-(`package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`)
-to the owner's Ubuntu 24.04 server.
+(`package/ssg/aquati.cat/HANDOVER.first-publish-setup-and-publish.md`) to the owner's Ubuntu 24.04 server.
 None of this is a defect:
 each is how systemd 255 and Ubuntu's packaging stand,
 and systemd 257 changed the first two.

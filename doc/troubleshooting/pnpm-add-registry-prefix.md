@@ -6,8 +6,7 @@ pnpm `12.3.4` and `12.4.1` reject every alias-less `pnpm add` argument that rout
 although the `12.x` docs page
 ([dependency resolution settings](https://pnpm.io/settings/dependency-resolution),
 `docusaurus_version` `12.x`,
-checked 2026-09-14)
-documents `pnpm add work:@corp/lib@^2.0.0` for exactly that.
+checked 2026-09-14) documents `pnpm add work:@corp/lib@^2.0.0` for exactly that.
 Observed 2026-09-14 while probing per-dependency routing for `doc/planning/private-npm-registry.md`.
 
 The project declares the prefix in `pnpm-workspace.yaml`:
@@ -26,8 +25,7 @@ Neither `package.json` nor a lockfile is written in any failing case.
 A scoped package (`mirror:@monochromatic-dev/logger-core@^0.4.0`,
 `mirror:@monochromatic-dev/logger-core`,
 `npmjs:@monochromatic-dev/logger-core@^0.4.0`,
-`gh:@pnpm/foo@^1.0.0`)
-fails with `ERR_PNPM_INVALID_DEPENDENCY_NAME`,
+`gh:@pnpm/foo@^1.0.0`) fails with `ERR_PNPM_INVALID_DEPENDENCY_NAME`,
 naming the prefix as the dependency:
 
 ```text
@@ -41,8 +39,7 @@ Error: ERR_PNPM_INVALID_DEPENDENCY_NAME
 ```
 
 An unscoped package with a range (`mirror:is-number@^7.0.0`,
-`npmjs:is-number@^7.0.0`)
-fails with `ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR`,
+`npmjs:is-number@^7.0.0`) fails with `ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR`,
 because pnpm looks up a package literally named `mirror:is-number` on the default registry:
 
 ```text
@@ -224,8 +221,7 @@ The install resolver uses it,
 which is why hand-written manifest entries work.
 
 The TypeScript CLI (pnpm 11,
-kept in the same repository under `pnpm11/`)
-hands an alias-less argument to the resolver chain unchanged,
+kept in the same repository under `pnpm11/`) hands an alias-less argument to the resolver chain unchanged,
 and its `latest` resolution recognizes named-registry specifiers
 (`pnpm11/resolving/npm-resolver/src/index.ts:312`):
 
@@ -241,15 +237,13 @@ The Rust port replaced that dispatch with the `split_name_spec` fallback.
 The same fallback broke `pnpm add jsr:@std/csv`
 ([pnpm/pnpm#14590](https://github.com/pnpm/pnpm/issues/14590)).
 [pnpm/pnpm#14593](https://github.com/pnpm/pnpm/pull/14593)
-(merged 2026-09-06 as `091740e13317c1a5c9b6c3ce82f4a66c8b1ffadb`)
-fixed it with a `ProtocolSelector` that knows `npm:`,
+(merged 2026-09-06 as `091740e13317c1a5c9b6c3ce82f4a66c8b1ffadb`) fixed it with a `ProtocolSelector` that knows `npm:`,
 `jsr:`,
 and `workspace:` only.
 `gh api repos/pnpm/pnpm/compare/091740e...v12.4.1` reports `v12.4.1` ahead by 118 commits and behind by 0,
 so `12.4.1` contains the fix,
 and `12.4.1` still fails every named-registry form in the verification catalog.
-On `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7` (2026-09-14)
-the selector still has no named-registry variant
+On `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7` (2026-09-14) the selector still has no named-registry variant
 (`pnpm/crates/package-manager/src/add/specifier.rs:321`):
 
 ```rust
@@ -375,8 +369,7 @@ The text before the first `@` is a valid alias,
 so the argument never reaches `split_name_spec`.
 Tradeoffs:
 the manifest records the typed selector verbatim
-(`mirror:@monochromatic-dev/logger-core@^0.4.0`)
-instead of the pinned short form pnpm 11 writes (`mirror:^0.4.0`),
+(`mirror:@monochromatic-dev/logger-core@^0.4.0`) instead of the pinned short form pnpm 11 writes (`mirror:^0.4.0`),
 so a typed `^0` stays `^0` rather than being rewritten to the resolved version's range,
 and the two pnpm majors produce different manifests for the same command.
 Mistyping the second name installs a different package under the first name.
@@ -403,8 +396,7 @@ for anything else use the long form `mirror:<name>@<range>`.
 ### Route the whole scope instead
 
 `@monochromatic-dev:registry=https://registry.example/` in `.npmrc`
-(or a `scopes` list on the `registries` entry)
-needs no prefix in the specifier,
+(or a `scopes` list on the `registries` entry) needs no prefix in the specifier,
 so a plain `pnpm add @monochromatic-dev/logger-core` works.
 Tradeoff:
 every package in the scope now resolves from that registry,
@@ -438,8 +430,7 @@ all in `pnpm/crates/package-manager/src/add`:
 - New `named_registry.rs`:
    `NamedRegistrySelector::parse` merges the configured `registries_by_prefix` over the built-ins
 with `merge_named_registries`
-   (the validation the install uses)
-   and runs `parse_named_registry_specifier_to_registry_package_spec`.
+   (the validation the install uses) and runs `parse_named_registry_specifier_to_registry_package_spec`.
    `save_specifier` picks the version from the prefix's registry
    and renders `<prefix>:<range>`,
    the pnpm 11 manifest shape.
@@ -556,8 +547,7 @@ or `add_reports_resolution_errors_in_selector_order`:
 `Expected 1 request(s) to: GET /@second%2Fb/latest ...but received 0`).
 The cause is not the patch.
 `add_does_not_wait_for_a_slower_later_resolution_after_an_error`
-(`pnpm/crates/package-manager/src/add/tests/installation.rs`)
-leaves a mock handler sleeping for 20 seconds,
+(`pnpm/crates/package-manager/src/add/tests/installation.rs`) leaves a mock handler sleeping for 20 seconds,
 and mockito 1.7.2 returns every dropped server to a FIFO free list
 (`ServerPool::recycle` in `mockito-1.7.2/src/server_pool.rs` calls `server.reset()` and `push_back`),
 with nothing in that function waiting for in-flight handlers.

@@ -32,8 +32,7 @@ The `sort` argument does not affect it.
 
 ## Root cause
 
-The source under test is release commit
-[`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`][release-commit].
+The source under test is release commit [`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`][release-commit].
 The clone used for source inspection was `~/temp/agent/fast-cidr-tools-0.3.4`.
 
 ### A covered base becomes an empty remainder list
@@ -99,8 +98,7 @@ An earlier possibility was that opt-in sorting caused the wrong result.
 That reading is false.
 Sorting runs at `src/exclude.ts:130-132`,
 after subtraction,
-and cannot restore an interval that the loop should
-have removed.
+and cannot restore an interval that the loop should have removed.
 
 ## Verification
 
@@ -109,13 +107,11 @@ have removed.
 Verified on 2026-07-28 against:
 
 - npm `fast-cidr-tools` 0.3.4;
-- integrity
-  `sha512-WQNW+ynysAsI+O3YX2269Ff1wx6+xTyKrtLPN0TaZOf5ZZfFNPS59J0vmCrJbpno5z3vJ5sX4wUHpJL7avuHLg==`;
+- integrity `sha512-WQNW+ynysAsI+O3YX2269Ff1wx6+xTyKrtLPN0TaZOf5ZZfFNPS59J0vmCrJbpno5z3vJ5sX4wUHpJL7avuHLg==`;
 - release commit `d37506e5fcacc7a04760bd9c1b8c924d877bbc39`;
 - Node 24.18.0 on Linux x86-64 in a network-disabled container.
 
-The complete failing transcript is
-`~/temp/agent/wg-cidr-validation/logs/proc_11-stderr.log`.
+The complete failing transcript is `~/temp/agent/wg-cidr-validation/logs/proc_11-stderr.log`.
 The upstream suite and byte-identical local build passed before the consumer probe.
 
 ### Runnable published-package harness
@@ -148,8 +144,7 @@ The full upstream suite passed these one-base shapes:
 - `exclude(['::/127'], ['::1/128'])` returns `['::/128']`;
 - `exclude(['1.0.0.0/24'], ['1.0.0.0/16'])` returns `[]`.
 
-These are recorded at `test/index.test.ts:47-58` and in
-`~/temp/agent/wg-cidr-validation/logs/proc_15-stdout.log`.
+These are recorded at `test/index.test.ts:47-58` and in `~/temp/agent/wg-cidr-validation/logs/proc_15-stdout.log`.
 
 ### Pattern that fails
 
@@ -171,8 +166,7 @@ so the shifted original base is processed next.
 The prototype also adds the missing regression vector.
 
 The patch is [`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch).
-It was applied in a fresh disposable clone at release commit
-`d37506e5fcacc7a04760bd9c1b8c924d877bbc39`.
+It was applied in a fresh disposable clone at release commit `d37506e5fcacc7a04760bd9c1b8c924d877bbc39`.
 
 A first sandbox attempt built successfully but mounted `node_modules` at `/deps`.
 Mocha then failed to resolve `@swc-node/register` from its real package path.
@@ -201,14 +195,12 @@ passed against its published artifact.
 
 Tradeoff:
 `cidr-tools` has one runtime dependency and deliberately rudimentary parsing,
-so the planned `node:net` address
-check and prefix bounds remain necessary.
+so the planned `node:net` address check and prefix bounds remain necessary.
 This workaround avoids project-owned set arithmetic and the defect entirely.
 
 ### Carry the minimal patch in a fork
 
-Apply
-[`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch)
+Apply [`fast-cidr-tools-multiple-base-exclusion.patch`](fast-cidr-tools-multiple-base-exclusion.patch)
 and consume a forked release.
 The prototype proves the patch against the upstream suite and failing built-artifact assertion.
 
@@ -216,8 +208,7 @@ Tradeoff:
 the project becomes responsible for publishing,
 provenance,
 dependency updates,
-and rebasing until upstream
-ships the fix.
+and rebasing until upstream ships the fix.
 The package still has a larger runtime graph and four upstream lint warnings.
 
 ## What does not work
@@ -271,8 +262,7 @@ and reached release 0.3.4.
 3.  **Are they supporting this use case?
     ** Yes.
     The README advertises `exclude()` at `README.md:21`,
-     and `test/index.test.ts:47-58` treats array subtraction as a
-    supported operation.
+     and `test/index.test.ts:47-58` treats array subtraction as a supported operation.
 4.  **Would the repo welcome our contribution?
     ** Yes.
     No contribution or AI policy bars it,

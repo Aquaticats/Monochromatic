@@ -6,8 +6,7 @@ The structured-edit research for `meow`
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
 sections "Probe results by candidate",
 "JSONC options",
-and "Documentation problems recorded")
-recorded `jsonc-parser` 0.33.2 surprises covered here:
+and "Documentation problems recorded") recorded `jsonc-parser` 0.33.2 surprises covered here:
 loose default parse options,
 accepted scalar roots,
 and an equal-value set that rewrote `1.0`.
@@ -207,8 +206,7 @@ pub fn parse(text: &str, parse_options: &ParseOptions) -> Result<Self, ParseErro
   )?;
 ```
 
-In `scan_handling_comments` (`src/parse_to_ast.rs:177-199`)
-the `AsTokens` arm captures the comment and loops
+In `scan_handling_comments` (`src/parse_to_ast.rs:177-199`) the `AsTokens` arm captures the comment and loops
 before the arms that reach `handle_comment`:
 
 ```rust
@@ -322,8 +320,7 @@ which is why only `a` changed.
   the crate docs,
   and a maintainer reply
   ("Use `parseStrict` and then provide only what you want to turn on",
-  [dsherret/jsonc-morph#7][jsonc-morph-7])
-  all say the caller opts into strictness.
+  [dsherret/jsonc-morph#7][jsonc-morph-7]) all say the caller opts into strictness.
 - The crates.io description `JSONC parser.`:
   wording.
   The README and crate docs already say "comments and other JSON extensions".
@@ -348,8 +345,7 @@ which is why only `a` changed.
   per "Why the loose set differs from JSON5".
 - "`jsonc-parser`:
   the crate description is 'JSONC parser.'
-   while default options accept JSON5-style syntax"
-  (`rust-structured-edits.md`,
+   while default options accept JSON5-style syntax" (`rust-structured-edits.md`,
   "Documentation problems recorded"):
   only the one-line description is terse;
   the rustdoc and field docs document the loose defaults.
@@ -774,8 +770,7 @@ Tradeoffs:
 
 - Files other tools accept as JSONC with loose syntax
   (unquoted keys,
-  missing commas)
-  fail with a diagnostic instead of being edited.
+  missing commas) fail with a diagnostic instead of being edited.
 - Trailing commas are allowed,
   so this is JSONC as `tsconfig.json` uses it,
   not strict JSON.
@@ -1098,8 +1093,7 @@ strict-json "// only a comment"              ERR(Comments are not allowed on lin
 ```
 
 The reproducer in "Draft issue" also ran as written against unpatched 0.33.2
-(as a third binary of the "Harness" crate)
-and failed only at the second assert:
+(as a third binary of the "Harness" crate) and failed only at the second assert:
 
 ```text
 thread 'main' (1) panicked at src/bin/draft.rs:11:5:

@@ -107,8 +107,7 @@ Development run `p6vm5s00w6` completed its independent mutation commands.
 File-enforcer failed at its existing package-path `ENOENT` boundary.
 TOML retained `3062` distinct mutant identities across `9037` shard attempts,
 all marked `runtimeError` after source copying failed before assertions.
-Each shard reports `rsync` exit `23` and
-`rsync: [generator] chgrp "/work/." failed: Operation not permitted (1)`.
+Each shard reports `rsync` exit `23` and `rsync: [generator] chgrp "/work/." failed: Operation not permitted (1)`.
 This is the diagnosed root-owned work-tmpfs boundary,
 separate from issues `#1116` and `#1117`.
 
@@ -147,8 +146,7 @@ Its disposable timeout control captures `SIGKILL`,
 and both output streams.
 Actual repeat `mj128hqwv0` preserves the eight-second operation budget and original source command.
 Collect that result before selecting a remedy or retrying the full campaign.
-The [TOML audit](../audit/depot-toml-reconciliation-2026-10-17.md)
-retains exact requests,
+The [TOML audit](../audit/depot-toml-reconciliation-2026-10-17.md) retains exact requests,
 source/harness revisions,
 cleanup intervals,
 and provider usage.
@@ -264,8 +262,7 @@ and verifies an empty `process.execArgv`.
 The immutable source dispatcher in root `mise.toml` also calls Node with a file entry.
 No application source body was changed.
 
-File-based development control `699f9lg5zm` is dispatched on
-`f636b13af902ed6abe5cd8758da4cb8ba99f2175`.
+File-based development control `699f9lg5zm` is dispatched on `f636b13af902ed6abe5cd8758da4cb8ba99f2175`.
 It removes only a disposable PATH symlink named `node` after its green baseline.
 NanoSpawn retains its actual absolute Node executable for the compiler.
 The actual cloud classification result remains pending.
@@ -273,8 +270,7 @@ The actual cloud classification result remains pending.
 ## Full immutable-source completion
 
 Development run `23dk3nr90f` completed successfully at unchanged source
-`525d2e09f8168a3bdd7e513e26d4c80b363123e5` and harness
-`0f1ef041a0de2ff6d2db6dd55210b1160c592648`.
+`525d2e09f8168a3bdd7e513e26d4c80b363123e5` and harness `0f1ef041a0de2ff6d2db6dd55210b1160c592648`.
 The historical wait session `96306` has been reaped with exit zero.
 All `3062` selected identities have native terminal outcomes:
 `921 killed`,
@@ -304,8 +300,7 @@ This independently requested development job is not complete-cohort latency.
 Its result envelope names the broader case inventory,
 but its actual check overlay and result execute only TOML mutation.
 
-The source log is `41142330` bytes with SHA-256
-`cb31ec5955c4d97ba6ce6f0b97a461dba37a8cc16536273f4a471f8c45b667c3`.
+The source log is `41142330` bytes with SHA-256 `cb31ec5955c4d97ba6ce6f0b97a461dba37a8cc16536273f4a471f8c45b667c3`.
 It has no matching Node-spawn diagnostics.
 That observation is limited to `runOneTest`'s caught-spawn-error branch and `rl.error` emitter;
 the actual-source emitter control subsequently passed in `rsbr0wrdt0`.
@@ -335,8 +330,7 @@ Final scoped containers and process groups were empty.
 
 The complete provider artifact is retained in
 the primary ZIP (`../audit/depot-toml-full-mutation-2026-10-17.evidence.zip`),
-`12057855` bytes with SHA-256
-`31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`.
+`12057855` bytes with SHA-256 `31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`.
 Its `2337` member hashes are retained in the structured audit.
 The compressed reconciliation (`../audit/depot-toml-full-reconciliation-2026-10-17.evidence.json.gz`)
 retains every identity,
@@ -362,24 +356,21 @@ before/after identity,
 cleanup,
 and provider usage are retained.
 No source classifier result is claimed from that failure.
-Repeat `rsbr0wrdt0` uses actual package resolution at harness
-`f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`,
+Repeat `rsbr0wrdt0` uses actual package resolution at harness `f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`,
 with historical terminal wait session `43521`,
 now reaped with exit zero.
 The final common cohort remains held.
 
 ## Actual source spawn classification control
 
-Development control `rsbr0wrdt0` completed successfully at harness
-`f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`.
+Development control `rsbr0wrdt0` completed successfully at harness `f650e3e2f923bea21a7baf9565bb1ec3efb4fbde`.
 The unchanged source modules match frozen `525d2e09f8168a3bdd7e513e26d4c80b363123e5` byte-for-byte.
 The real compiler passed before and after the disposable PATH Node launcher was removed.
 The genuine assertion control executed the fixture with value `2` and returned `killed`.
 After Node removal,
 the unchanged mutant loop again returned `killed` with no anomaly,
 but its test-entry marker did not change.
-Direct `runTests` returned `kind: failed` and
-`spawn error: Error: spawn node ENOENT`.
+Direct `runTests` returned `kind: failed` and `spawn error: Error: spawn node ENOENT`.
 This demonstrates false mutation kill credit in the source classifier.
 It is independent of whether the completed cloud campaign encountered that failure.
 

@@ -30,8 +30,7 @@ not what a kill between Git's two removals leaves.
 ## What the control held
 
 The holder is Git's real `update-ref --stdin` told to `prepare`,
-so it holds the lock of
-`refs/remotes/origin/main` and the pid file `refs/remotes/origin/main~pid.lock` beside it
+so it holds the lock of `refs/remotes/origin/main` and the pid file `refs/remotes/origin/main~pid.lock` beside it
 (`core.lockfilePid` is on),
 started under
 
@@ -173,8 +172,7 @@ which is the ordering the control's name claims.
 ## Verified workarounds
 
 The holder's command became
-(`held_before_the_pid_file_goes` in
-`package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs`):
+(`held_before_the_pid_file_goes` in `package/git-policy/cli/src/native/lock/git_stop_lock_tests.rs`):
 
 ```text
 strace -f -o /dev/null --kill-on-exit -P "$PID_FILE" -e trace=unlink,unlinkat \
@@ -186,8 +184,7 @@ It also narrows what is traced,
   which costs nothing here (`-o /dev/null`).
 Tradeoff:
   the path is matched as the tracee spells it,
-  so a Git that named the file differently would
-get no hold at all,
+  so a Git that named the file differently would get no hold at all,
   and the control would fail naming the file instead of proving the cut.
 - `--kill-on-exit` makes the tracer end its tracee,
   so a stop that kills the tracer cannot undo the cut.
@@ -201,8 +198,7 @@ which this fixture never does.
 
 The three controls of `src/native/lock/git_stop_lock_tests.rs` that arrange the cut were red on this host,
 alone,
-each in
-its own process,
+each in its own process,
 and green in the container gate.
 This host installs no `strace`,
 and the holder's shell named it bare,
@@ -231,12 +227,10 @@ and neither named the program that was missing.
 
 `pacman -Q strace` answers `error: package 'strace' was not found`,
 `/usr/bin/strace` does not exist,
-and
-`command -v strace` under the fixture's own `PATH` (`/usr/bin:/bin:/usr/sbin`) finds nothing
+and `command -v strace` under the fixture's own `PATH` (`/usr/bin:/bin:/usr/sbin`) finds nothing
 (`keep/probe-the-fixture-path-without-a-tracer.log`).
 The gate's image installs it:
-`bin/build-git-test-image.ts` lists
-it among the tools the tests start.
+`bin/build-git-test-image.ts` lists it among the tools the tests start.
 This host has installed it since later that day
 (`pacman -Q strace` answers `strace 7.3-1`,
 2026-11-25),
@@ -247,11 +241,9 @@ rather than through the host's own program.
 
 Both `Holder` kinds that hold a removal back,
 `SlowToFinishCleanup` and `HeldPastTheStopGrace`,
-are Git wrapped in the
-tracer (`held_before_the_pid_file_goes`),
+are Git wrapped in the tracer (`held_before_the_pid_file_goes`),
 and that string spelled the program `strace`.
-The holder's shell runs with the
-fixture's own `PATH`,
+The holder's shell runs with the fixture's own `PATH`,
 which holds no such program here,
 so the shell answered
 
@@ -261,24 +253,20 @@ sh: line 1: strace: command not found
 
 and exited 127 before Git started (measured with that `PATH` alone in the environment,
 `keep/probe-the-fixture-path-without-a-tracer.log`).
-Nothing then wrote `refs/remotes/origin/main.lock` or its pid
-file,
+Nothing then wrote `refs/remotes/origin/main.lock` or its pid file,
 so `the_holder_holds_its_lock` was false at every look.
 
 The two bounded controls fail at their announcement hold:
 `ANNOUNCEMENT_HOLD` is `STOP_CEILING`,
-which is
-`LONGEST_DELAY_SEEN` (6031.986 ms) times the owner's margin of 3,
+which is `LONGEST_DELAY_SEEN` (6031.986 ms) times the owner's margin of 3,
 so 18.095958 s
 (`src/native/foundation/worst_delay_seen_on_this_host.rs`),
 the same number their line printed.
 
 The watched control has no announcement hold and is slower for a second reason.
-Its holder's shell waits for the lock in
-a loop that starts a `sleep` every 50 ms,
+Its holder's shell waits for the lock in a loop that starts a `sleep` every 50 ms,
 and a step that starts processes reads as work,
-so the watched stop's quiet
-window never fired;
+so the watched stop's quiet window never fired;
 only the step's own ceiling ended it,
 `OBJECT_STEP_CEILING` of ten minutes
 (`src/native/service/wait_ceilings.rs`),
@@ -287,29 +275,24 @@ which is the 600.15 s.
 ### The measurement that shows the tracer is the cause
 
 With a copy of the gate image's `strace` (7.3,
-taken from a layer of that image as issue 6459's round did) on the test
-process's own `PATH`,
+taken from a layer of that image as issue 6459's round did) on the test process's own `PATH`,
 the same three controls at the same source commit passed in 4.62 s,
 7.62 s and 8.14 s
 (`keep/green-lock-controls-alone-with-a-tracer.log`).
 Nothing else changed:
-the copy is the only difference between the
-red and the green arm.
+the copy is the only difference between the red and the green arm.
 
 ### The fix
 
 - `src/native/testing/strace_the_controls_run_under.rs`,
   moved from the binary controls' own `binary_strace_support.rs`,
 is the one copy of the answer both test crates reach (`src/native/binary/binary_tests.rs` includes it by path,
-  as it
-includes `real_git_lfs_the_run_requires.rs`).
+  as it includes `real_git_lfs_the_run_requires.rs`).
 - The holder runs the absolute path that answer gives,
-  so the fixture's own `PATH` no longer decides whether the cut can
-be made.
+  so the fixture's own `PATH` no longer decides whether the cut can be made.
 - A run without the tracer fails each control that needs it,
   with both ways forward,
-  and a control prints one line naming itself and passes only when that run
-states the absence is known
+  and a control prints one line naming itself and passes only when that run states the absence is known
   (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`);
   an acknowledged run's line,
   which `--success-output=final` brings into a green gate's log,
@@ -325,8 +308,7 @@ The shape here was changed on 2026-11-25
 this section first recorded the other shape,
 a line and a pass on every run without the tracer unless
 `CLI_GIT_REQUIRE_STRACE` (which only the gate image set) made the control fail.
-Every control that needs `strace` now reads the one rule in
-`src/native/testing/strace_the_controls_run_under.rs`,
+Every control that needs `strace` now reads the one rule in `src/native/testing/strace_the_controls_run_under.rs`,
 and that variable was removed from the gate image and from this crate.
 
 The three controls passed here in 0.00 s each,
@@ -346,10 +328,8 @@ so the arms that prove the rule use a fixture `PATH` that holds no program of th
   and the checker's windows for the
 runs above are in `keep/windows.txt` in case a record of those minutes is wanted for another reason.
 - The 600 s wait of the watched control is not a product defect of its own:
-  it needs a command that keeps starting
-processes while it never takes the lock,
-  which is the shape of this control's waiting loop when the program it pipes to
-is missing.
+  it needs a command that keeps starting processes while it never takes the lock,
+  which is the shape of this control's waiting loop when the program it pipes to is missing.
 
 ## What does not work
 

@@ -11,8 +11,7 @@ every citation of upstream source in this file is pinned to that commit.
 
 ## Symptom
 
-The first `cargo test` of a Dylint library on this host fails in the test
-`ui_tests::ui`,
+The first `cargo test` of a Dylint library on this host fails in the test `ui_tests::ui`,
 which builds Dylint's driver before it compiles any fixture.
 The unit tests around it pass.
 Two different error strings appear,
@@ -141,12 +140,10 @@ the UI test does not):
 
 - Plain `cargo test --locked --offline --all-targets` in the library directory with
   `RUSTUP_TOOLCHAIN=nightly-2026-11-16` and no driver:
-  the child build stops with
-  `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
+  the child build stops with `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
 - The same with the driver built by a `cargo build` that was given
   `RUSTUP_TOOLCHAIN=nightly-2026-11-16` instead of the full triple:
-  it stops with
-  `Error: Could not parse toolchain: nightly-2026-11-16`.
+  it stops with `Error: Could not parse toolchain: nightly-2026-11-16`.
 
 Working catalog (the driver is built once outside Dylint,
 then reused):
@@ -168,18 +165,14 @@ nightly-2026-11-16-x86_64-unknown-linux-gnu 6.4.0
 ```
 
 - `DYLINT_DRIVER_PATH=<driver-root>` pointing at a directory that holds
-  `<driver-root>/nightly-2026-11-16/dylint-driver`
-  makes Dylint reuse it,
+  `<driver-root>/nightly-2026-11-16/dylint-driver` makes Dylint reuse it,
   because the printed version is not lower than `cargo-dylint`'s.
-  The directory segment is the string that `dylint_testing` was compiled with
-  in `RUSTUP_TOOLCHAIN`,
-  which is the short `nightly-2026-11-16` when the test
-  was compiled with that value.
+  The directory segment is the string that `dylint_testing` was compiled with in `RUSTUP_TOOLCHAIN`,
+  which is the short `nightly-2026-11-16` when the test was compiled with that value.
 - With that driver in place,
   the same `cargo test --locked --offline --all-targets` passes:
   the UI suite reports `test result: ok. 9 passed; 0 failed`,
-  and the library suite reports
-  `test result: ok. 24 passed; 0 failed`.
+  and the library suite reports `test result: ok. 24 passed; 0 failed`.
 
 ## Verified workarounds
 
@@ -226,8 +219,7 @@ The round that revises the Dylint driver proposal is asked to run it in a contai
   Dylint sanitizes it away before the driver build starts.
 - Passing the short toolchain name to the driver build:
   `parse_toolchain` needs a target component,
-  and the build stops with
-  `Could not parse toolchain: nightly-2026-11-16`.
+  and the build stops with `Could not parse toolchain: nightly-2026-11-16`.
 - Relying on the throwaway package's `rust-toolchain.toml` alone:
   only rustup honors that file,
   and the repository's `cargo` is a wrapper.
@@ -259,8 +251,7 @@ and Dylint's behavior is deliberate.
   and `.github/` holds `dependabot.yml` and workflows only.
 - Constraint 5 (will they fix it):
   no signal either way;
-  the newest commit touching `internal/src/rustup.rs` before the release is
-  `80b1bc6c0` (2026-11-06).
+  the newest commit touching `internal/src/rustup.rs` before the release is `80b1bc6c0` (2026-11-06).
 - Constraint 6 (prototyped fix):
   not applicable,
   because constraint 1 fails.
@@ -276,8 +267,7 @@ offline driver-pin failure and does not cover this one.
 
 ## Related
 
-- `doc/troubleshooting/cargo-dylint-driver-pin-offline-after-upgrade.md`
-  is the other way the driver step fails:
+- `doc/troubleshooting/cargo-dylint-driver-pin-offline-after-upgrade.md` is the other way the driver step fails:
   an offline registry without the pinned `dylint_driver` version.
 - `doc/troubleshooting/dylint-library-tests-and-shared-build-dir.md`
   records the library and fixture-side setup of the same package's tests.

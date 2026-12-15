@@ -5,12 +5,10 @@ Written 2026-12-03 by the run of branch `fix/ssg-aquati-cat-smaller-visible-fixe
 
 ## Symptom
 
-A heading whose compound word has no break point runs off the right edge of a
-320px page,
+A heading whose compound word has no break point runs off the right edge of a 320px page,
 and the page gains sideways scroll.
 On aquati.cat,
-`/ca/web-resources` grew 28px for
-`dissenyador/desenvolupador`
+`/ca/web-resources` grew 28px for `dissenyador/desenvolupador`
 (`package/ssg/aquati.cat/SURVEY.visible-defects-of-a-build-of-main-2026-12-02.md`,
 finding D5).
 
@@ -23,8 +21,7 @@ its own version warning).
 
 The probe is one heading in a 288px box,
 rendered three ways,
-each read through
-`Range.getClientRects()` and `scrollWidth`:
+each read through `Range.getClientRects()` and `scrollWidth`:
 
 ```html
 <!DOCTYPE html>
@@ -85,8 +82,7 @@ and let an engine that carries the patterns take the first:
 
 The page then stays inside the viewport everywhere.
 The cost is that a word broken by the fallback carries no hyphen,
-which is what a reader of
-`/ca/web-resources` sees in Chromium at 320px:
+which is what a reader of `/ca/web-resources` sees in Chromium at 320px:
 `dissenyador/desenvolup` and then `ador front-end`.
 
 `overflow-wrap: anywhere` also fixes it,

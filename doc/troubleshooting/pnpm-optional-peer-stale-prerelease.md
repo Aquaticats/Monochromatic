@@ -25,8 +25,7 @@ The trigger is a workspace package that depends on `valibot` without declaring `
 In this workspace those were `package/mcp/mvm`,
 `package/pi-plugin/advisor`,
 `package/search-fetch/pi-plugin`,
-and
-`package/pi-shared/model-selection`.
+and `package/pi-shared/model-selection`.
 The five sibling `valibot` consumers that already declared `typescript: catalog:`
 (`package/search-fetch/core`,
 `package/search-fetch/mcp`,
@@ -86,8 +85,7 @@ After the catalog move the only workspace version matching `valibot`'s peer rang
 The disposable consumer fixture hit the same exclusion through its own catalog range:
 `>=7.0.2` carries no comparator with a prerelease tag on the `7.1.0` tuple,
 so `7.1.0-beta` never satisfies it while `7.0.2` does.
-The resolution is node-semver's prerelease rule quoted in
-`7.1.0-beta never satisfies valibot's optional peer range`,
+The resolution is node-semver's prerelease rule quoted in `7.1.0-beta never satisfies valibot's optional peer range`,
 not a pnpm-specific behavior,
 so any generated manifest that expresses "the current compiler" as a minimum range silently
 resolves the old stable compiler after a prerelease move.
@@ -164,8 +162,7 @@ Failing catalog:
 Applied in commit `27b1cf2eec` to `package/mcp/mvm`,
 `package/pi-plugin/advisor`,
 `package/search-fetch/pi-plugin`,
-and
-`package/pi-shared/model-selection`.
+and `package/pi-shared/model-selection`.
 Each importer then resolves `valibot`'s optional peer from its own dependencies,
 producing `valibot@1.5.0(typescript@7.1.0-beta)`,
 and `typescript@7.0.2` leaves `pnpm-lock.yaml` and the virtual store.

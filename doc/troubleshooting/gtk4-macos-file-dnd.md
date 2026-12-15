@@ -2,21 +2,17 @@
 
 Native file drag-and-drop between a gtk4-rs app and Finder on macOS does not work out of the box:
 inbound drops deliver the file but `g_file_get_path` returns `None`,
-and outbound drags to Finder
-are rejected.
+and outbound drags to Finder are rejected.
 Measured on `m1` (macOS 26.5.2),
 gtk4-rs against Homebrew GTK 4.x,
 over RustDesk.
-The
-drags do reach the app (the source and target callbacks fire),
+The drags do reach the app (the source and target callbacks fire),
 so this is GTK/macOS handling,
-not a
-remote-input artifact.
+not a remote-input artifact.
 
 ## Inbound (Finder -> GTK): delivered, but the path needs recovering
 
-A file dropped from Finder is received by a stock `GtkDropTarget` (`GdkFileList`) and the drop is
-accepted,
+A file dropped from Finder is received by a stock `GtkDropTarget` (`GdkFileList`) and the drop is accepted,
 but each file's `path()` is `None`.
 Logging the URI shows why:
 
@@ -26,18 +22,15 @@ inbound file drop  path=None  uri=file%3A///Volumes/Data/Backup/user/focus.out.t
 
 `%3A` is a percent-encoded colon:
 GDK's macOS backend encoded the scheme separator,
-producing
-`file%3A///...` instead of `file:///...`.
+producing `file%3A///...` instead of `file:///...`.
 That is not a valid `file:` URI,
-so `g_file_get_path`
-returns `None`.
+so `g_file_get_path` returns `None`.
 It is not a permission/TCC issue:
 the full correct path is present in the URI.
 
 Workaround (in the app):
 do not rely on `g_file_get_path` for dropped files on macOS.
-Unescape the
-URI (or fix the scheme) and rebuild the `GFile`:
+Unescape the URI (or fix the scheme) and rebuild the `GFile`:
 
 ```rust
 let uri = file.uri();                                  // "file%3A///Volumes/.../name"
@@ -69,17 +62,13 @@ not just `public.file-url`).
 
 Resolution (built and verified):
 a native AppKit drag source in Rust (`objc2`),
-analogous to the
-Windows OLE shim in `gtk4-windows-outbound-file-drag.md`.
-Dragging the handle to a Finder folder
-copies the file,
+analogous to the Windows OLE shim in `gtk4-windows-outbound-file-drag.md`.
+Dragging the handle to a Finder folder copies the file,
 and the source logs `started native macOS file drag session`.
 Wire it,
-like the
-Windows shim,
+like the Windows shim,
 from a `GtkGestureDrag` `drag-begin` (guarded to macOS);
-keep `GtkDragSource` on
-Linux/Wayland.
+keep `GtkDragSource` on Linux/Wayland.
 
 ### Reference implementation (verified)
 
@@ -173,32 +162,24 @@ pub fn start_file_drag(path: &str) {
 
 objc2 0.6 / objc2-app-kit 0.3.2 gotchas (each cost a compile iteration):
 
-- `NSObject` must be imported into the module even though it only appears inside
-  `#[unsafe(super(NSObject))]`:
+- `NSObject` must be imported into the module even though it only appears inside `#[unsafe(super(NSObject))]`:
    `define_class!` resolves the superclass in the caller's scope,
-   so
-  an unimported `NSObject` fails with `E0425 cannot find type`.
+   so an unimported `NSObject` fails with `E0425 cannot find type`.
 - `NSDraggingSource` is a main-thread-only protocol (bound `NSObjectProtocol + MainThreadOnly`),
-   so
-  the class must be declared `#[thread_kind = MainThreadOnly]`;
-   without it the error is a cryptic
-  `E0271 ThreadKind == dyn MainThreadOnly` on the `unsafe impl` line.
-   A `MainThreadOnly` class
-  allocates with `MainThreadOnly::alloc(mtm)`,
+   so the class must be declared `#[thread_kind = MainThreadOnly]`;
+   without it the error is a cryptic `E0271 ThreadKind == dyn MainThreadOnly` on the `unsafe impl` line.
+   A `MainThreadOnly` class allocates with `MainThreadOnly::alloc(mtm)`,
    not `AnyThread::alloc()`.
 - `NSURL: NSPasteboardWriting` conformance lives in objc2-app-kit (feature `NSPasteboard`),
-   not
-  objc2-foundation,
+   not objc2-foundation,
    and is invisible on the objc2-foundation `NSURL` page.
 - `setDraggingFrame_contents` wants `Option<&AnyObject>`;
    widen explicitly
   (`let contents: &AnyObject = &image;`),
    since `Some(&*image)` will not infer the coercion.
 - In `define_class!`,
-   the method carries the full selector
-  `#[unsafe(method(draggingSession:sourceOperationMaskForDraggingContext:))]`;
-   all five
-  `NSDraggingSource` methods are optional,
+   the method carries the full selector `#[unsafe(method(draggingSession:sourceOperationMaskForDraggingContext:))]`;
+   all five `NSDraggingSource` methods are optional,
    so implementing only the mask method compiles.
 
 ## Cross-platform DnD picture
@@ -209,21 +190,16 @@ objc2 0.6 / objc2-app-kit 0.3.2 gotchas (each cost a compile iteration):
    no workarounds.
 - Windows:
    inbound works (stock `GtkDropTarget`);
-   outbound needs a native Win32 OLE shim (built and
-  verified).
+   outbound needs a native Win32 OLE shim (built and verified).
   See `gtk4-windows-outbound-file-drag.md`.
 - macOS:
    inbound works with an in-app URI-unescape;
-   outbound works via a native `objc2` AppKit drag
-  shim (built and verified;
+   outbound works via a native `objc2` AppKit drag shim (built and verified;
    reference implementation above).
 
 The pattern:
-GTK's non-Wayland backends need per-platform native drag sources for outbound file DnD
-to the OS file manager.
-This does not change the GTK4 toolkit decision (it is the only option
-satisfying the Wayland DnD hard constraint;
-the winit-based alternatives have no Wayland DnD at
-all),
+GTK's non-Wayland backends need per-platform native drag sources for outbound file DnD to the OS file manager.
+This does not change the GTK4 toolkit decision (it is the only option satisfying the Wayland DnD hard constraint;
+the winit-based alternatives have no Wayland DnD at all),
 but these shims are a known,
 bounded cost for the Windows and macOS targets.

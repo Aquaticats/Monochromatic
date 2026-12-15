@@ -31,8 +31,7 @@ The runner already used two test threads.
 What is true is narrower:
 tools that count CPUs with `sched_getaffinity` or `sysconf` (`nproc`,
 `make -j$(nproc)`,
-and C programs that call
-`get_nprocs`) see the host,
+and C programs that call `get_nprocs`) see the host,
 and tools that read the control group quota see the limit.
 Which kind a tool is decides whether it oversubscribes.
 

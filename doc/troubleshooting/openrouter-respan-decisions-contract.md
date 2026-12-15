@@ -172,8 +172,7 @@ question instructions remain unchanged and choice descriptions become keyed `cri
 This verifies string-state categorical requests for this observed Span 02 endpoint.
 It does not establish support for arbitrary object state or revise the historical Span 01 failures.
 
-The owned trial serializer is
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/run-span02-trial.ts`:
+The owned trial serializer is `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/run-span02-trial.ts`:
 
 ```javascript
 // Private run-span02-trial.ts, request construction
@@ -190,8 +189,7 @@ The trial checks explicit authorization and prohibition controls,
 three unchanged repeats of the recorded escalation,
 two recorded approvals and a new prohibition appended to the original conversation.
 All routes match the authored expectations.
-The [package trial evidence](../../package/pi-plugin/auto-mode/doc/span-02-trial.md)
-records distributions,
+The [package trial evidence](../../package/pi-plugin/auto-mode/doc/span-02-trial.md) records distributions,
 measurements,
 receipt locations and limits.
 The hosted implementation remains uninspected;

@@ -42,8 +42,7 @@ so the two calls were not told apart by what this session saw.
 
 Not traced.
 The device build's `AudioManagerShellCommand` and `AudioService` sources were not read,
-so why the documented command name differs and why one shell volume change landed and the next two did not is
-unknown.
+so why the documented command name differs and why one shell volume change landed and the next two did not is unknown.
 The flags `android.media.audio.autoPublicVolumeApiHardening:true` and
 `android.media.audio.Flags.registerVolumeCallbackApiHardening:true` are listed under the same `dumpsys audio` section
 and are the likely switches,

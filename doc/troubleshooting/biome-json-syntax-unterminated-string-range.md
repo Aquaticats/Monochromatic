@@ -31,12 +31,9 @@ the inverted range is rejected by an assertion rather than used to index memory.
 ## Root cause
 
 All line numbers refer to the published crates.io archives used by the bounded probes:
-`biome_json_parser` 0.5.7 (archive SHA-256
-`9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`),
-`biome_json_syntax` 0.5.7 (lockfile checksum
-`f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
-and `biome_text_size` 0.5.8 (lockfile checksum
-`672627531edd258f1a9ecdd9bd5ff3ea6c36768622ce2cedc12dc03cb51605c9`).
+`biome_json_parser` 0.5.7 (archive SHA-256 `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`),
+`biome_json_syntax` 0.5.7 (lockfile checksum `f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
+and `biome_text_size` 0.5.8 (lockfile checksum `672627531edd258f1a9ecdd9bd5ff3ea6c36768622ce2cedc12dc03cb51605c9`).
 
 1.  The lexer treats an unterminated string as an ordinary string literal token and only records a diagnostic
     (`biome_json_parser-0.5.7/src/lexer/mod.rs:619-629`):
@@ -129,19 +126,16 @@ verified from the tracker and a read-only upstream clone:
 ## Verification
 
 - Library-boundary probe:
-   `~/temp/agent/jsonc-regex-audit/biome/` gained
-   `unterminated_string_boundary_and_raw_helper_panic`,
+   `~/temp/agent/jsonc-regex-audit/biome/` gained `unterminated_string_boundary_and_raw_helper_panic`,
    which asserts the disposable editor adapter rejects `"` **and** that the raw upstream helper panics under
    `catch_unwind`.
    `mise run test:isolated` and `mise run test:isolated:release` each passed 18 tests
    (1 ignored test runs in its own bounded process).
-   The caught panic named `biome_text_size-0.5.8/src/range.rs:66` and
-   `assertion failed: start.raw <= end.raw`.
+   The caught panic named `biome_text_size-0.5.8/src/range.rs:66` and `assertion failed: start.raw <= end.raw`.
 - Red/green consumer probes:
    two disposable crates share one test file and differ only by a
    `[patch.crates-io]` entry pointing at a copy of the published syntax crate.
-   Both ran in `podman run --memory=2g --memory-swap=2g --cpus=2 --pids-limit=128`
-   with `--network=none --read-only`,
+   Both ran in `podman run --memory=2g --memory-swap=2g --cpus=2 --pids-limit=128` with `--network=none --read-only`,
    a 1 GiB `/target` tmpfs,
    the registry mounted read-only,
    and the pinned local Rust image
@@ -164,8 +158,7 @@ verified from the tracker and a read-only upstream clone:
    and `"\\u0041"` and `"\\\"q\\\""` keep their raw escaped spelling.
 - The prototype patch is
   [biome-json-syntax-unterminated-string-range.patch](biome-json-syntax-unterminated-string-range.patch).
-   `git apply --check` against a pristine copy of the published 0.5.7 `src/lib.rs`
-   exited 0.
+   `git apply --check` against a pristine copy of the published 0.5.7 `src/lib.rs` exited 0.
 
 Patterns that panic in published 0.5.7:
 

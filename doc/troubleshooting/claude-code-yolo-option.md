@@ -173,8 +173,7 @@ The same harness read the installed file and reran the argument,
 delimiter,
 exit-status,
 and real-Claude parser checks successfully.
-The private startup and consumer output is retained under
-`${HOME}/temp/agent/claude-yolo-installed.lGmIeL`.
+The private startup and consumer output is retained under `${HOME}/temp/agent/claude-yolo-installed.lGmIeL`.
 The recording-executable fixtures are under `${HOME}/temp/agent/claude-yolo-reserved.AIjStt`.
 The installed file's measured mode is `0644`.
 Existing shells retain their current function definitions until they source the drop-in or restart;

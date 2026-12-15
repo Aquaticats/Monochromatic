@@ -117,8 +117,7 @@ Working catalog:
 - Frame-reference selection succeeded.
 - Child element selection returned `Ready`;
   clicking Send ran the greeting.
-- Direct CDP evaluation in the iframe target returned
-  `{"title":"Promise practice","result":"Hello Ada"}`.
+- Direct CDP evaluation in the iframe target returned `{"title":"Promise practice","result":"Hello Ada"}`.
 
 Failing catalog:
 

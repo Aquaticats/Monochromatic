@@ -8,8 +8,7 @@ with `No PIDs left to attach to the scope's control group, refusing.`,
 and that failed unit stays too.
 The repo's `wg-quicker-exempt` watcher
 (`package/wg/cli-quicker-exempt/src/scope_adoption.rs`,
-function `adopt_arguments`)
-adopts short-lived processes this way and hit both outcomes at scale.
+function `adopt_arguments`) adopts short-lived processes this way and hit both outcomes at scale.
 This file records the source trace,
 the reproduction,
 a prototype fix verified against it,
@@ -39,8 +38,7 @@ What happens depends on the state of `$pid` when the manager handles the call.
   meaning the process has exited and its parent has not reaped it:
   the call succeeds and the scope is `ActiveState=active SubState=running Result=success`
   with `cgroup.events` reading `populated 0` and an empty `cgroup.procs`.
-  The debug journal says `1 process added to scope's control group.`
-  The scope never ends,
+  The debug journal says `1 process added to scope's control group.` The scope never ends,
   not when the zombie is reaped and not after minutes.
 - process already reaped before the call:
   the bus call fails and no unit is created (`LoadState=not-found`).
@@ -331,8 +329,7 @@ and that function returns without adding an exiting task
 
 With no task in the taskset,
 `cgroup_migrate_execute` skips the permission and attach callbacks
-(both are guarded by `if (tset->nr_tasks)`)
-and returns 0
+(both are guarded by `if (tset->nr_tasks)`) and returns 0
 ([kernel/cgroup/cgroup.c:2753-2754](https://github.com/gregkh/linux/blob/a2de78ee6ed8bf8cd99d177c74865a6e8c3cb6ea/kernel/cgroup/cgroup.c#L2753-L2754)):
 
 ```c
@@ -505,8 +502,7 @@ This is also why `systemctl daemon-reload` clears existing stuck scopes (see "Ve
 A function-body comparison through the GitHub contents API (a scratch script run on 2026-11-01)
 found `scope_enter_running`,
 `scope_notify_cgroup_empty_event`,
-`unit_cgroup_catchup` and `pidref_verify`
-text-identical in `v258.12`,
+`unit_cgroup_catchup` and `pidref_verify` text-identical in `v258.12`,
 `v259.10`,
 `v260.6`,
 `v261.4` and `v262.1`,
@@ -519,15 +515,13 @@ The comparison covered those six functions;
 the pidfd helpers and `unit_pid_attachable` were not compared across lines.
 The default branch (`main`,
 commit `fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
-read 2026-11-01)
-has the same statements in `scope_enter_running` and `unit_attach_pids_to_cgroup`;
+read 2026-11-01) has the same statements in `scope_enter_running` and `unit_attach_pids_to_cgroup`;
 the only textual difference is the `/* suffix_path= */` comment from commit `ef69c63a7b` (2026-10-30).
 The `v262.1` copies
 ([src/core/scope.c:399-418](https://github.com/systemd/systemd/blob/73612ea502d53baf9b0df4336cfc296a7ee0d524/src/core/scope.c#L399-L418)
 and
 [src/core/cgroup.c:2265-2271](https://github.com/systemd/systemd/blob/73612ea502d53baf9b0df4336cfc296a7ee0d524/src/core/cgroup.c#L2265-L2271),
-commit `73612ea502d53baf9b0df4336cfc296a7ee0d524`)
-are the ones the prototype patches.
+commit `73612ea502d53baf9b0df4336cfc296a7ee0d524`) are the ones the prototype patches.
 
 ### Readings that were wrong
 
@@ -785,8 +779,7 @@ by variant:
   a process reaped between the property being accepted and the start job gives `No PIDs left`,
   and the failed unit stays without `CollectMode`.
 - bus refusal:
-  `Failed to set unit properties: No such process` or `Process with ID N does not exist.`
-  Not a leak,
+  `Failed to set unit properties: No such process` or `Process with ID N does not exist.` Not a leak,
   but a caller that adopts without handling the error loses the adoption.
 
 ### The 2026-11-27 census: cargo-shadow's own scopes on this host
@@ -809,8 +802,7 @@ all `LoadState=loaded`,
 `CollectMode=inactive-or-failed`,
 activated between 03:03:54 and 07:31:23 the same day.
 Each one's `cgroup.events` read `populated 0` and its `cgroup.procs` was empty,
-and each one's only journal line was `Started [systemd-run] <command>.`
-Eleven of them ran `/usr/bin/true`;
+and each one's only journal line was `Started [systemd-run] <command>.` Eleven of them ran `/usr/bin/true`;
 one ran `/usr/bin/sh -c "sleep 30 & echo $$! > .../pid; sleep 30"` under a test scratch folder.
 None of them is a unit the issue's other two journal lines name:
 the nine `Failed with result 'resources'` lines (02:22:59 to 04:44:50)
@@ -824,8 +816,7 @@ So those lines are a different matter,
 not this leak.
 
 The count comes from the same journal:
-between 2026-11-27T00:00 and 07:45 the user manager started 11360 distinct
-`cargo-shadow-*.scope` units
+between 2026-11-27T00:00 and 07:45 the user manager started 11360 distinct `cargo-shadow-*.scope` units
 (`journalctl --user --output=json` over that window,
 `jq` selecting `USER_UNIT`),
 so 12 of 11360 starts were left loaded and empty,
@@ -833,8 +824,7 @@ about one in a thousand.
 
 #### The adopted process here is the launcher, not the program
 
-`cargo-shadow` starts every external command as
-`systemd-run --user --scope --unit=<name> ... -- <program>`,
+`cargo-shadow` starts every external command as `systemd-run --user --scope --unit=<name> ... -- <program>`,
 and the process the manager attaches is the `systemd-run` launcher,
 which waits for the start job to complete before it execs the program.
 So a program that ends at once does not reach the race by itself:
@@ -879,8 +869,7 @@ made on purpose in a unit of the test's own.
 300 starts through the real bounded runner of `/usr/bin/true`,
 8 worker threads,
 a bound of 40 ms (the run kills its launcher while the manager is starting the scope),
-counted by asking the manager whether each unit the run's own trace named is still loaded
-500 ms after the last start:
+counted by asking the manager whether each unit the run's own trace named is still loaded 500 ms after the last start:
 
 ```text
 before the caller-side fix (the retire step removed):  34 of 300 left
@@ -992,8 +981,7 @@ the helper process it starts,
 run on its own with a scope of its own around it,
 took 5068 to 5079 ms from start to exit on 2026-11-27,
 which is the five seconds,
-the grace the reap actually used (about 5 ms)
-and 63 to 74 ms of process start and one scoped run.
+the grace the reap actually used (about 5 ms) and 63 to 74 ms of process start and one scoped run.
 Five seconds of slack let a bound raised by three seconds at the call site pass;
 one second of slack does not.
 
@@ -1016,8 +1004,7 @@ and none after
 (counted through a `systemctl` that logs every call and then runs the real one).
 A waited `systemctl --user stop` of a collected unit cost 5.4 ms median (twelve calls on 2026-11-27,
 started and waited for with nothing in front of the real `systemctl`;
-range 4.4 to 11.1 ms)
-and a spawned one 2.1 ms median (range 1.5 to 2.8 ms,
+range 4.4 to 11.1 ms) and a spawned one 2.1 ms median (range 1.5 to 2.8 ms,
 timed to the moment the child exists),
 which is why nothing of the sort is left on the ordinary path.
 
@@ -1025,16 +1012,14 @@ The directory the manager removes on collection would be the most direct fact,
 but it arrives too late to gate anything:
 measured 2026-11-27,
 the directory was still present when the run looked,
-and it went 0.7 ms
-to 307 ms after the `populated 0` the run had just read.
+and it went 0.7 ms to 307 ms after the `populated 0` the run had just read.
 The manager removes it when the unit becomes inactive (`unit_prune_cgroup` at `src/core/cgroup.c:2828`,
 called from `unit_notify` at `src/core/unit.c:2787`),
 which is after the empty event,
 which the run has already seen.
 
 A recovery reads such a unit as what it is:
-`query` (`src/control_group_records.rs`) finds the scope's directory present and its
-`cgroup.events` at `populated 0`,
+`query` (`src/control_group_records.rs`) finds the scope's directory present and its `cgroup.events` at `populated 0`,
 and answers `Membership::Gone`.
 The manager's active state does not enter that answer,
 so a unit it left `active (running)` is still an ended run for the journal.
@@ -1058,8 +1043,7 @@ and one per run-ending path
 `a_run_whose_bound_passes_retires_its_scope_unit`,
 `a_refused_run_retires_its_scope_unit`,
 `a_run_whose_launcher_is_gone_retires_its_scope_unit`,
-`a_run_whose_stop_is_not_shown_empty_still_asks_for_its_unit`)
-hold this,
+`a_run_whose_stop_is_not_shown_empty_still_asks_for_its_unit`) hold this,
 and `an_ordinary_run_asks_the_manager_nothing` holds the cost.
 `a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error`
 reads the warning from the real standard error of a fresh process that makes the run,
@@ -1300,12 +1284,10 @@ and three runs after the change passed and left none.
 
 What a killed wrapper still leaves when the launcher dies with it,
 no process of the run can end;
-the options for that are
-`doc/planning/cargo-shadow-a-scope-unit-a-killed-shadow-leaves.md`.
+the options for that are `doc/planning/cargo-shadow-a-scope-unit-a-killed-shadow-leaves.md`.
 
 This branch closes the test's path.
-A unit a killed wrapper leaves is still nobody's to retire when the wrapper's launcher dies with
-it,
+A unit a killed wrapper leaves is still nobody's to retire when the wrapper's launcher dies with it,
 and the options for that are the proposal above.
 The test support's own guard (`TestScope::drop` in `src/cgroup_test_support.rs`) stops a scope's
 control group and retires no unit,
@@ -1496,8 +1478,7 @@ None was run against the host's real user manager.
   After adopting a zombie,
   `daemon-reload` left the scope `inactive`,
   `LoadState=not-found`,
-  with
-  `Collecting.` in the journal.
+  with `Collecting.` in the journal.
   Mechanism:
   the reload path runs `unit_cgroup_catchup` for every unit (see "Nothing in systemd re-checks").
   Tradeoffs:
@@ -1606,8 +1587,7 @@ The six-constraint walk:
     ([pull request 20577](https://github.com/systemd/systemd/pull/20577#:~:text=now%20the%20scope%20and%20machine%20is%20in%20active%20but%20no%20leader%20process%20exist)),
     and a logind session scope hit the refusal in a test
     ([issue 24040](https://github.com/systemd/systemd/issues/24040#:~:text=No%20PIDs%20left%20to%20attach%20to%20the%20scope)).
-    The maintainer's stated rule for the same symptom class was
-    "this should be fixed in pid1,
+    The maintainer's stated rule for the same symptom class was "this should be fixed in pid1,
     not worked around in machined"
     ([pull request 20577, comment](https://github.com/systemd/systemd/pull/20577#issuecomment-930276498)).
     Against that,
@@ -1623,14 +1603,12 @@ The six-constraint walk:
     "You must speak for yourself.
     Do not let an AI agent open pull requests or post for you.
     Write issues,
-    review
-    comments,
+    review comments,
     and posts to the systemd-devel mailing list yourself."
     and
     ([lines 82-84](https://github.com/systemd/systemd/blob/fad40b4fb1a18925e886c8b1a93e2681591b16a8/docs/CONTRIBUTING.md?plain=1#L82-L84)):
     "The first time maintainers find that you let AI communicate for you,
-    or that you posted AI-written text without
-    reviewing it,
+    or that you posted AI-written text without reviewing it,
     you get a warning.
     The second time,
     you are banned from the project."
@@ -1676,8 +1654,7 @@ The six-constraint walk:
     one call,
     verified against the zombie reproduction before and after
     (stuck running before,
-    ended and collected after)
-    and against a natural-race tally (28 of 256 stuck on the stock binary,
+    ended and collected after) and against a natural-race tally (28 of 256 stuck on the stock binary,
     0 of 192 patched).
     Not run:
     upstream's test suite.
@@ -1716,8 +1693,7 @@ update date and title per result.
   `scope_enter_running`,
   `AttachProcessesToUnit zombie`,
   `scope empty cgroup notification missed`,
-  `cgroup.procs write exiting task success` and
-  `PIDs property scope already exited process`.
+  `cgroup.procs write exiting task success` and `PIDs property scope already exited process`.
 - pull requests,
   the same twelve queries:
   #24039 (merged,
@@ -1825,8 +1801,7 @@ a source trace and a prototype lower the risk of a low-effort judgment and do no
 
 Trust and blocklist search,
 repository `systemd/systemd`,
-default branch commit
-`fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
+default branch commit `fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
 2026-11-01:
 
 - the repository tree (8503 entries) has no path matching `vouch`,
@@ -1898,8 +1873,7 @@ An item that did not run says so.
     not run.
     Blocker:
     the target's policy forbids an agent posting,
-    and the repository would carry the poster's account name and
-    need GitHub Actions under the owner's account;
+    and the repository would carry the poster's account name and need GitHub Actions under the owner's account;
     it is the follow-on step only if the owner decides to report.
 8.  Verdict:
     not ready to file as written,

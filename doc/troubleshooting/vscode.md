@@ -3,50 +3,37 @@
 ## Symptom
 
 In a WSL environment with the VS Code Remote-WSL extension installed,
-attempting to open the same workspace folder in more than one window
-fails:
+attempting to open the same workspace folder in more than one window fails:
 
 - `File > New Window` then opening the same folder switches focus back
   to the existing window instead of creating a second one.
-- `code --new-window /path/to/workspace` from the WSL shell behaves
-  the same way.
-- Opening a new window first and then the workspace inside it skips
-  the Remote-WSL connection;
-   the window opens as a Windows-side
-  window with no WSL filesystem access,
-   so it cannot edit the
-  workspace files at all.
+- `code --new-window /path/to/workspace` from the WSL shell behaves the same way.
+- Opening a new window first and then the workspace inside it skips the Remote-WSL connection;
+   the window opens as a Windows-side window with no WSL filesystem access,
+   so it cannot edit the workspace files at all.
 
 Use case that hit this:
-needing a second VS Code window on the same
-workspace to keep a long-running terminal and a debugger separate
+needing a second VS Code window on the same workspace to keep a long-running terminal and a debugger separate
 from the editing window.
 
 ## Root cause
 
 VS Code identifies a workspace by its absolute path.
-The
-"focus existing window" behaviour is intentional:
+The "focus existing window" behaviour is intentional:
 opening a folder
-that matches an already-open window's path is treated as a
-"return to that workspace" gesture,
-not as a request for a second
-instance.
-The Remote-WSL extension does not expose a setting to
-override this identity check.
+that matches an already-open window's path is treated as a "return to that workspace" gesture,
+not as a request for a second instance.
+The Remote-WSL extension does not expose a setting to override this identity check.
 
 Without Remote-WSL,
 the same trick (open in a new local window) works
 because the new local window connects to a different host context.
 With Remote-WSL,
-the new window has to either reuse the existing WSL
-connection (which deduplicates by path) or connect natively to
+the new window has to either reuse the existing WSL connection (which deduplicates by path) or connect natively to
 Windows (which loses access to the WSL filesystem).
 
-There is no public VS Code API that lets the user say "treat this
-path as a different workspace".
-The identifier is the canonicalised
-absolute path,
+There is no public VS Code API that lets the user say "treat this path as a different workspace".
+The identifier is the canonicalised absolute path,
 full stop.
 
 ## Verification
@@ -70,14 +57,12 @@ code --new-window /home/user/projects/Monochromatic
 
 Verify the workaround below makes both windows appear independently
 (both showing the same files;
-edits in one appear in the other
-immediately).
+edits in one appear in the other immediately).
 
 ## Verified workaround: Linux bind mounts present the same directory under multiple paths
 
 The identity check is path-based,
-so giving the directory two paths
-makes VS Code treat them as two workspaces while the underlying
+so giving the directory two paths makes VS Code treat them as two workspaces while the underlying
 filesystem stays single-sourced.
 
 ### Setup
@@ -123,79 +108,58 @@ Add `/etc/fstab` entries:
    and edit `/etc/fstab`.
 - All instances share the same git state (HEAD,
    branches,
-   staged
-  changes).
+   staged changes).
    Two windows checking out different branches will fight.
-- Simultaneous debug sessions on the same files can conflict (two
-  debuggers attaching to one process,
-   two task runners spawning the
-  same port).
+- Simultaneous debug sessions on the same files can conflict (two debuggers attaching to one process,
+   two task runners spawning the same port).
 - Each window's terminal is independent (no shared shell state).
-   This
-  is usually the goal of the second window.
+   This is usually the goal of the second window.
 
 ## What does not work
 
 - Git worktrees:
    each worktree has its own checkout,
-   so changes
-  in one do not propagate live to the other.
-   Suitable for working on
-  different branches concurrently,
-   not for "same files in two
-  windows";
+   so changes in one do not propagate live to the other.
+   Suitable for working on different branches concurrently,
+   not for "same files in two windows";
    different goal.
 - **Symbolic links** (`ln -s`):
-   VS Code canonicalises the path before
-  the identity check,
+   VS Code canonicalises the path before the identity check,
    so a symlink resolves back to the same target
   and gets treated as the same workspace.
-   Mount binds are not
-  canonicalised away.
+   Mount binds are not canonicalised away.
 - Code-server / VS Code in browser:
-   works in a different process
-  altogether so collisions are avoided,
-   but the workflow is
-  browser-based and tooling integrations (extensions,
-   debugger
-  protocols) differ from the desktop VS Code.
+   works in a different process altogether so collisions are avoided,
+   but the workflow is browser-based and tooling integrations (extensions,
+   debugger protocols) differ from the desktop VS Code.
 - A Windows-native second window of the WSL folder via `\\wsl$\…`:
   loses Remote-WSL integration;
-   editing files is fine but extensions
-  expecting the WSL connection (test runners,
+   editing files is fine but extensions expecting the WSL connection (test runners,
    debuggers,
-   language
-  servers configured for WSL paths) misbehave.
+   language servers configured for WSL paths) misbehave.
 - Virtual machines:
    resource heavy,
    slow boot,
-   file synchronisation
-  becomes its own problem.
+   file synchronisation becomes its own problem.
 
 ## Why we do not file this upstream
 
 1.  **Is it really upstream's fault?
     ** Borderline.
-     The
-    single-window-per-workspace identification is an explicit product
-    choice;
+     The single-window-per-workspace identification is an explicit product choice;
      many users prefer it.
-     The Remote-WSL extension's lack of
-    an override is the actual friction point.
+     The Remote-WSL extension's lack of an override is the actual friction point.
 2.  **Can upstream fix it?
     ** Yes,
-     by exposing a setting such as
-    `remote.WSL.allowMultipleWindows` that disables the path-based
+     by exposing a setting such as `remote.WSL.allowMultipleWindows` that disables the path-based
     dedup for WSL workspaces.
      The change is local to the extension.
 3.  **Are they supporting this use case?
     ** Not directly;
-     the docs
-    recommend reorganising work to fit a single window.
+     the docs recommend reorganising work to fit a single window.
 4.  **Will they likely fix it?
     ** Unknown.
-     The bind-mount workaround is
-    well known on the GitHub tracker.
+     The bind-mount workaround is well known on the GitHub tracker.
 5.  **Have we prototyped a minimal fix?
     ** No.
 
@@ -209,6 +173,5 @@ if the workaround stops working after a VS Code or Remote-WSL update.
 
 ## Related
 
-- [dprint VS Code extension PATH gap in WSL](dprint.md)
-  ;
+- [dprint VS Code extension PATH gap in WSL](dprint.md) ;
    a sibling Remote-WSL pain point with a different shape.

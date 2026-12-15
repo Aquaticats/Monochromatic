@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A real `Sandbox.create` request with `runtime.imageRef` set to `docker.io/library/alpine:3.22`
-returned `ConnectError`,
+A real `Sandbox.create` request with `runtime.imageRef` set to `docker.io/library/alpine:3.22` returned `ConnectError`,
 code `3`,
 with this exact message:
 
@@ -62,8 +61,7 @@ so this note does not claim an internal architecture makes public registries imp
 
 ## Verification
 
-The official package `@depot/sandbox` 0.1.0-beta.7 was installed without lifecycle scripts
-in private scratch,
+The official package `@depot/sandbox` 0.1.0-beta.7 was installed without lifecycle scripts in private scratch,
 and its installed declarations and implementations were read before use.
 Existing CLI authentication was captured in process;
 tokens were not printed,
@@ -101,8 +99,7 @@ Working catalog:
   exit status,
   and artifact round trips passed.
 - Explicit Depot Registry Arm64 image:
-  `library.registry.depot.dev/base:ubuntu-24.04-arm64-20261014212854`
-  passed the same controls.
+  `library.registry.depot.dev/base:ubuntu-24.04-arm64-20261014212854` passed the same controls.
 
 Rejected catalog:
 
@@ -186,8 +183,7 @@ No issue or comment was sent.
     the README supports default and Depot-hosted custom images,
     exactly the successful controls.
 4.  Contribution policy:
-    the SDK README and available repository files showed no restriction
-    on AI-assisted research;
+    the SDK README and available repository files showed no restriction on AI-assisted research;
     this is not treated as authorization to send an external message.
 5.  Upstream movement:
     the SDK already documents the runtime restriction,

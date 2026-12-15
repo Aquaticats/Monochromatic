@@ -21,8 +21,7 @@ of 7,091 mirror files this way.
 
 ## Root cause
 
-Trailing-comma insertion points are chosen in
-`package/oxlint-plugin/stylistic/src/utility/comma-dangle.ts`
+Trailing-comma insertion points are chosen in `package/oxlint-plugin/stylistic/src/utility/comma-dangle.ts`
 (`insertionTokenForList`,
 `containerPenultimateToken` path).
 An oxc binding-pattern node range includes its type annotation,
@@ -39,8 +38,7 @@ const token = context.sourceCode
   );
 ```
 
-For `{ salt, }: { readonly salt: number; }` that "token before the close delimiter" is the member's
-`;`,
+For `{ salt, }: { readonly salt: number; }` that "token before the close delimiter" is the member's `;`,
 and the fixer appends `,` after it.
 The same mis-placement emits valid text when the last member has no separator,
 which hides the bug behind `;`-terminated members,
@@ -114,18 +112,14 @@ the pre-fix run corrupted the fixture into `Unexpected token`.
 Recover an already corrupted file with `git checkout -- <file>` or by removing the stray `,` after the member separator by hand.
 
 Two rejected quick fixes stay on record:
-skipping insertion when the penultimate token is `;`
-stops the corruption but leaves member separators unnormalized,
-and replacing the `;` with `,`
-matches dprint's `trailingCommas: always` output but rewrites more text.
+skipping insertion when the penultimate token is `;` stops the corruption but leaves member separators unnormalized,
+and replacing the `;` with `,` matches dprint's `trailingCommas: always` output but rewrites more text.
 The landed root fix needs neither tradeoff.
 
 ## Upstream filing
 
 The emitter is this repository's own rule,
-so no external upstream filing applies and the
-`.out-of-scope/` constraint check does not gate anything here.
+so no external upstream filing applies and the `.out-of-scope/` constraint check does not gate anything here.
 A duplicate search of `doc/troubleshooting/` found no earlier record of this failure mode.
 The fix landed in `0a49269a48`;
-the investigation handover
-`doc/handover/issue-577-indent-rule-investigation.md` records the full run.
+the investigation handover `doc/handover/issue-577-indent-rule-investigation.md` records the full run.

@@ -86,12 +86,10 @@ A file without the executable bit fails with `Permission denied` before any of t
 
 Wrong earlier reading,
 kept so it is not re-derived:
-the issue #139 brief says Unix bin wrappers
-"fall through to `/bin/sh`",
+the issue #139 brief says Unix bin wrappers "fall through to `/bin/sh`",
 which reads as a kernel fallback.
 The kernel does no such thing;
-`execve` returns `ENOEXEC` and only a shell's command execution path
-re-runs the file.
+`execve` returns `ENOEXEC` and only a shell's command execution path re-runs the file.
 Kernel `binfmt_script` dispatches `#!` lines only.
 
 ## Verification
@@ -105,8 +103,7 @@ Versions under test:
 - Node.js v26.10.0,
    the interpreter the fixed build emits in its preamble.
 - bash `execute_cmd.c` development snapshot,
-   fetched 2026-10-04 from
-  [cgit](https://cgit.git.savannah.gnu.org/cgit/bash.git/plain/execute_cmd.c);
+   fetched 2026-10-04 from [cgit](https://cgit.git.savannah.gnu.org/cgit/bash.git/plain/execute_cmd.c);
   the host's 5.3.9 documents the same behavior in `man bash`,
   quoted in "Root cause".
 
@@ -154,8 +151,7 @@ by variant:
     `syntax error near unexpected token`,
      identical for the symlink.
 4.  Exec boundary variant:
-     `timeout ./cli.mjs` reports
-    `timeout: failed to run command './cli.mjs': Exec format error (os error 8)`.
+     `timeout ./cli.mjs` reports `timeout: failed to run command './cli.mjs': Exec format error (os error 8)`.
 
 ## Verified workarounds
 
@@ -220,8 +216,7 @@ so the six-constraint check fails at the first constraint.
     No.
     Kernel `ENOEXEC`,
      the shell's documented script fallback,
-     and ImageMagick's `import` name
-    each behave as designed;
+     and ImageMagick's `import` name each behave as designed;
      no component has a bug.
 2.  Can upstream fix it?
     Not without changing documented semantics

@@ -14,10 +14,8 @@ Adding a harmless flag such as `"async": true` is enough to trigger it.
 ## Root cause
 
 Codex approves a hook's normalized declaration,
-not its file text and
-not the script it runs.
-`hook_hash` hashes one handler's
-`event_name`,
+not its file text and not the script it runs.
+`hook_hash` hashes one handler's `event_name`,
 group `matcher`,
 and normalized handler config
 (`type`,
@@ -48,8 +46,7 @@ Evidence read from the codex source at commit `83086188ae`
 
 1.  Approve the hook again in the `/hooks` view,
     which writes the new `trusted_hash` into `~/.codex/config.toml`.
-2.  Recompute the fingerprint yourself and write it into
-    `[hooks.state."<key>"]` of `~/.codex/config.toml`.
+2.  Recompute the fingerprint yourself and write it into `[hooks.state."<key>"]` of `~/.codex/config.toml`.
     Validate the method first:
     reproduce the `trusted_hash` of an unchanged hook entry exactly,
     and only then write the new value.
@@ -57,8 +54,7 @@ Evidence read from the codex source at commit `83086188ae`
 ## Reproducing the fingerprint
 
 2026-11-01,
-this recipe matched all five stored hashes of
-`~/.codex/config.toml` before any edit,
+this recipe matched all five stored hashes of `~/.codex/config.toml` before any edit,
 and the recomputed values kept the hooks running after a flag change.
 
 - Build the identity object for one handler:
@@ -76,8 +72,7 @@ and the recomputed values kept the hooks running after a flag change.
   SHA-256 the bytes,
   hex-encode,
   prefix `sha256:`.
-- The state key is
-  `"<hooks.json path>:<event_key>:<group_index>:<handler_index>"`,
+- The state key is `"<hooks.json path>:<event_key>:<group_index>:<handler_index>"`,
   matching `/hooks`.
 
 Relevant for hook authors:
@@ -89,10 +84,8 @@ and session shutdown aborts handlers still running
 `schedule_async_hook`;
 `hooks/src/registry.rs`,
 `shutdown`).
-A hook that records a final observation at `Stop` can therefore lose it
-to teardown;
+A hook that records a final observation at `Stop` can therefore lose it to teardown;
 this repository's cost-dismissal `Stop` leg runs async anyway,
 by the owner's 2026-11-01 decision,
 accepting that risk for the turn-end latency;
-see `doc/research/claude-code-hooks-sync-vs-async.md` for the
-Claude Code side and its measured delivery timing.
+see `doc/research/claude-code-hooks-sync-vs-async.md` for the Claude Code side and its measured delivery timing.

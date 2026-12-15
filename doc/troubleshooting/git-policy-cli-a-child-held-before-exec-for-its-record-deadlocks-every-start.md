@@ -27,6 +27,5 @@ moved verbatim on 2026-11-23:
   every record is opened as a plain file;
   above 4,096 records the proof answers "unknown".
   The author first built the other shape
-  (the child held in `pre_exec` until the record is written)
-  and found that it deadlocks every start,
+  (the child held in `pre_exec` until the record is written) and found that it deadlocks every start,
   because `Command::spawn` waits for the child to reach `execve`.

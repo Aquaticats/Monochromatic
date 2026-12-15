@@ -18,8 +18,7 @@ No live request or speed measurement was performed.
 ## Root cause
 
 The installed coding-agent and pi-ai packages under test are version `0.99.2`.
-The upstream source was also cloned read-only and inspected at commit
-`6f1072cc081f06b86a673bd142f03720d17afe15`.
+The upstream source was also cloned read-only and inspected at commit `6f1072cc081f06b86a673bd142f03720d17afe15`.
 That commit corroborates the relevant source shape;
 it is not asserted to be the release commit of the installed packages.
 
@@ -46,8 +45,7 @@ const target = this.getPhysicalModel(route.model.provider, route.model.id);
 return { model: target, thinkingLevel: clampThinkingLevel(target, route.thinkingLevel), state: route.state };
 ```
 
-The installed equivalent is
-`coding-agent/dist/core/model-runtime.js:744`.
+The installed equivalent is `coding-agent/dist/core/model-runtime.js:744`.
 Consequently,
 changing properties on a cloned target does not change the canonical target.
 
@@ -75,12 +73,10 @@ including `transport`,
 `sessionId`,
 and instrumentation callbacks,
 but not `serviceTier`.
-The installed equivalents are
-`ai/dist/api/openai-codex-responses.js:354`
+The installed equivalents are `ai/dist/api/openai-codex-responses.js:354`
 and `ai/dist/api/simple-options.js:10`.
 
-The full adapter does handle the supported tier option at
-`packages/ai/src/api/openai-codex-responses.ts:570`:
+The full adapter does handle the supported tier option at `packages/ai/src/api/openai-codex-responses.ts:570`:
 
 ```ts
 // packages/ai/src/api/openai-codex-responses.ts:570
@@ -539,8 +535,7 @@ normalizePackageSourceForSettings(source, scope) {
 }
 ```
 
-The previously cloned upstream source has the same method in
-`packages/coding-agent/src/core/package-manager.ts:1469`.
+The previously cloned upstream source has the same method in `packages/coding-agent/src/core/package-manager.ts:1469`.
 The deciding installed `1.0.0` implementation was inspected separately.
 Pi's `docs/packages.md` explicitly says relative local paths resolve from their owning settings file.
 
@@ -722,8 +717,7 @@ but omitted unconfigured-source visibility.
 
 ### Root cause
 
-Pi `v1.0.0` source was cloned read-only at release commit
-`a13d35a742c6ef8462812a28fbe1d8c8b7431c32`.
+Pi `v1.0.0` source was cloned read-only at release commit `a13d35a742c6ef8462812a28fbe1d8c8b7431c32`.
 Upstream source paths in this section are relative to that clone.
 The installed coding-agent and pi-ai packages also report `1.0.0`.
 
@@ -756,8 +750,7 @@ return { provider, credential, auth: await this.checkProviderAuth(provider, cred
 return checks.filter((entry) => entry.auth !== undefined);
 ```
 
-The installed equivalent is
-`package/pi-plugin/openai-fast/node_modules/@earendil-works/pi-ai/dist/models.js:296`.
+The installed equivalent is `package/pi-plugin/openai-fast/node_modules/@earendil-works/pi-ai/dist/models.js:296`.
 The adapter's unconditional check therefore admitted the fast provider without considering its source.
 
 Filtering physical targets does not hide virtual selections.
@@ -840,8 +833,7 @@ if (!await isConfigured(signal)) {
 return { type: 'api_key', source: 'routes-to-original-provider' };
 ```
 
-Startup uses the native runtime's source-scoped availability check at
-`package/pi-plugin/openai-fast/src/index.ts:189`.
+Startup uses the native runtime's source-scoped availability check at `package/pi-plugin/openai-fast/src/index.ts:189`.
 After binding,
 the active registry owns the check at `package/pi-plugin/openai-fast/src/original-dispatch.ts:115`:
 

@@ -18,8 +18,7 @@ at 22:39:35 local (02:39:35 UTC):
 
 A second agent run printed the same line plus `/bin/sh: fork: retry: Resource temporarily unavailable`
 at 22:40:19 local,
-next to a Node `Assertion failed` from
-`node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start()`,
+next to a Node `Assertion failed` from `node::WorkerThreadsTaskRunner::DelayedTaskScheduler::Start()`,
 which is Node failing to start a thread.
 In the 22:39:35 case the command's JSON output still arrived after the diagnostic.
 
@@ -86,8 +85,7 @@ Oct 18 22:39:23 bazzite kernel: cgroup: fork rejected by pids controller in .../
 
 Rejections in `claude-code-bash`,
 Podman containers,
-IDE measurement services and a `piwork` slice at the same moment
-are consistent only with a shared ancestor,
+IDE measurement services and a `piwork` slice at the same moment are consistent only with a shared ancestor,
 which is `user-1000.slice`.
 The same window has core dumps of `node-MainThread` (eight at 22:38),
 `mise` (sixteen at 22:39),
@@ -148,8 +146,7 @@ and `README.md:1247` repeats that slow operations can produce `EAGAIN` because t
 A timed-out socket read returns `EAGAIN`,
 which Rust prints as `Resource temporarily unavailable (os error 11)`.
 The installed Linux binary contains the strings `Failed to read:`,
-`Invalid read timeout:` and
-`Resource temporarily unavailable`.
+`Invalid read timeout:` and `Resource temporarily unavailable`.
 The 47 second loop is consistent with a command that waited more than 30 seconds on the daemon.
 
 Whether the daemon stalled because Chrome could not create threads or processes in that window is plausible
@@ -213,8 +210,7 @@ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/eagain
 Result:
 the daemon and the renderers stayed in `eagain-probe-scope.scope` (`pids.current=179`,
 `pids.max=400`),
-but the Chrome browser process moved itself into
-`.../app.slice/app-org.chromium.Chromium-<pid>.scope`,
+but the Chrome browser process moved itself into `.../app.slice/app-org.chromium.Chromium-<pid>.scope`,
 a sibling transient scope that is not under the probe's scope.
 The same happens without `systemd-run`:
 the browser of the earlier probe session sat in its own
@@ -235,11 +231,9 @@ and by what was verified.
 ### Close sessions promptly and cap idle time (verified in documentation, recommended first)
 
 End each job with `agent-browser --session <name> close`,
-and start long unattended jobs with
-`--idle-timeout 5m` or `AGENT_BROWSER_IDLE_TIMEOUT_MS=300000` (`README.md:1089`).
+and start long unattended jobs with `--idle-timeout 5m` or `AGENT_BROWSER_IDLE_TIMEOUT_MS=300000` (`README.md:1089`).
 The default idle timeout is one hour (`README.md:1712`),
-so a session abandoned after its last command holds
-about 205 tasks for up to an hour.
+so a session abandoned after its last command holds about 205 tasks for up to an hour.
 The user-wide task count dropped by several hundred right after closing the probe sessions,
 though other jobs moved it too.
 Tradeoff:
@@ -329,16 +323,14 @@ No issue is drafted.
     No `.out-of-scope/` check was needed for a filing that is not made.
 
 Related reading:
-[cli-git-tag-push-eagain.md](cli-git-tag-push-eagain.md) for the same
-task-versus-process counting mistake.
+[cli-git-tag-push-eagain.md](cli-git-tag-push-eagain.md) for the same task-versus-process counting mistake.
 
 ## Source-link verification recovery at 2026-11-03T03:32:02-05:00
 
 ### Symptom
 
 During the Firefox ESR source audit,
-`agent-browser 0.41.0` returned its daemon-read diagnostic for the owned
-`firefox-esr-source-audit` session:
+`agent-browser 0.41.0` returned its daemon-read diagnostic for the owned `firefox-esr-source-audit` session:
 
 ```text
 Failed to read: Resource temporarily unavailable (os error 11) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)
@@ -361,8 +353,7 @@ The first launch requested `TasksMax=128`;
 the replacement requested `TasksMax=512`.
 No task-limit rejection counter or Chrome exit diagnostic was captured for the failed launch.
 Do not attribute this occurrence to the task ceiling or to the target GitHub page from those facts alone.
-The daemon-read diagnostic remains distinct from the shell `fork: retry` diagnostic
-described in this document.
+The daemon-read diagnostic remains distinct from the shell `fork: retry` diagnostic described in this document.
 
 ### Verified recovery
 
@@ -456,12 +447,10 @@ There is no new upstream filing artifact beyond the recorded observation.
 
 ## Advisor verification browser limits at 2026-11-05T13:32:48-05:00
 
-`agent-browser 0.41.0` returned
-`Operation timed out. The page may still be loading or the element may not exist.`
+`agent-browser 0.41.0` returned `Operation timed out. The page may still be loading or the element may not exist.`
 for owned source-reading and disposable DSH verification sessions.
 The subsequent DSH snapshot returned `page_wedged`.
-The source-reading evaluation returned
-`Failed to read: Resource temporarily unavailable (os error 11)`.
+The source-reading evaluation returned `Failed to read: Resource temporarily unavailable (os error 11)`.
 
 These sessions' cgroups retained explicit evidence:
 `pids.max` was `128`,
@@ -519,8 +508,7 @@ no new upstream defect or filing is claimed.
 The initial `agent-browser --help` invocation resolved through a Mise shim and emitted
 `mise ERROR No version is set for shim: agent-browser`.
 The global exposure link pointed at a missing former pnpm entry.
-The installed executable under
-`${HOME}/.local/share/mise/installs/npm-agent-browser/0.39.1/bin/agent-browser`
+The installed executable under `${HOME}/.local/share/mise/installs/npm-agent-browser/0.39.1/bin/agent-browser`
 successfully printed help and ran the source checks.
 No install,
 global configuration,

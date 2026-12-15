@@ -118,8 +118,7 @@ So the run holds one path to its test binary for its whole life,
 and its first use of that path is inside a fresh stub process for every single test.
 `cargo` replaces the binary at that path when it rebuilds the unit:
 the file is written again in place,
-and a rebuild whose fingerprint directories change leaves the old
-`out/` path gone for good.
+and a rebuild whose fingerprint directories change leaves the old `out/` path gone for good.
 Whichever happens,
 the stub's `exec` is the first call that notices,
 and it notices once per test.
@@ -153,8 +152,7 @@ because a filtered run of one test had rebuilt the same crate while the suite ra
   the run above.
   3,633 of 6,271 tests failed,
   all with the `failed to exec` line,
-  and the summary was
-  `Summary [ 134.132s] 6271 tests run: 2638 passed, 3633 failed, 19 skipped`,
+  and the summary was `Summary [ 134.132s] 6271 tests run: 2638 passed, 3633 failed, 19 skipped`,
   task exit 100.
   The failing path is a test binary (`out/git_policy_cli-<hash>`) and the arguments are a test's own
   (`--exact <test name> --nocapture`),
@@ -273,8 +271,7 @@ Nothing filed,
 and nothing to add as a bug report:
 
 - nextest's behaviour is a named,
-  diagnostic failure with its own exit code and the exact command it could not
-  run.
+  diagnostic failure with its own exit code and the exact command it could not run.
   The cause is a file replaced underneath a plan that was made before the replacement,
   which nextest cannot prevent.
 - A duplicate search found no matching report
@@ -290,5 +287,4 @@ the minimal shape is:
 build the test binary,
 start `cargo nextest run`,
 replace the binary at the path nextest lists with another build of the same crate,
-and every remaining test
-fails with exit code 70 and `[double-spawn] failed to exec`.
+and every remaining test fails with exit code 70 and `[double-spawn] failed to exec`.

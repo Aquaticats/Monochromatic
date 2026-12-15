@@ -6,8 +6,7 @@ A commit lands and its automatic push is refused with
 `monochromatic-git-policy-cli: this push was stopped before it sent anything.`
 and,
 on the old text,
-`git-lfs was not found in any directory of PATH.`
-The same push typed by hand in the same shell succeeds.
+`git-lfs was not found in any directory of PATH.` The same push typed by hand in the same shell succeeds.
 
 Measured on 2026-11-12 in two linked worktrees:
 the commit service's `PATH`,
@@ -47,8 +46,7 @@ The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
   `GIT_EXEC_PATH`,
   `GIT_SSH`,
   `GIT_SSH_COMMAND`,
-  `GIT_PROXY_COMMAND`)
-  travel with the commit request and with the wake that announces a push record,
+  `GIT_PROXY_COMMAND`) travel with the commit request and with the wake that announces a push record,
   are held in the service's memory against that record's own id,
   and are dropped when the record can no longer run:
   when its push lands,
@@ -187,15 +185,12 @@ and the repository's path.
   which is `main`'s decision,
   the control failed in 5.9 s at its assertion:
   the merge's push record was gone from `pending` and nothing was in `claimed`,
-  the person's next command printed
-  "The backup push of branch main for commit 9d547e1 was not made,
+  the person's next command printed "The backup push of branch main for commit 9d547e1 was not made,
   so that commit exists only on this computer for now",
-  then the stop with its reason and
-  "Run this in ...:
+  then the stop with its reason and "Run this in ...:
   git push origin refs/heads/main:refs/heads/main",
   and the stand-in `git-lfs` of the shell's list never ran.
-  The service's own line about the push says
-  `outcome=skipped push_ms=0` and the same stop.
+  The service's own line about the push says `outcome=skipped push_ms=0` and the same stop.
 - With the rule in place the same control passed in 5.9 s and 5.5 s,
   which are the two runs of the code this record describes,
   and in 7.5 s and 5.8 s in earlier runs of it before the person's line was read.

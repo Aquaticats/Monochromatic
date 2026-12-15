@@ -140,8 +140,7 @@ that is why a link of another target stays (see "Unsettled").
   one `git worktree add`,
   and a wait on a test run).
 - The recorded owner choice in `package_repair_toolchain.rs` ("Install online during the add",
-  2026-11-03)
-  says an add can retire tool copies another checkout still links.
+  2026-11-03) says an add can retire tool copies another checkout still links.
   That is about copies of programs;
   it says nothing about deleting another checkout's link files,
   and no file in `doc/decision/` was found that does (searched for "postinstall",

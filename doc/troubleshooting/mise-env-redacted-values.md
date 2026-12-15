@@ -41,13 +41,11 @@ fixture-secret-token
 ```
 
 For real tokens,
-that output should be treated as an exposure in terminal
-scrollback,
+that output should be treated as an exposure in terminal scrollback,
 shell capture logs,
 CI logs,
 agent transcripts,
-and command-history
-recorders that store output.
+and command-history recorders that store output.
 
 ## Root cause
 
@@ -69,8 +67,7 @@ The generated CLI docs carry the same wording at `doc/cli/env.md:47-49`:
 Only show redacted environment variables
 ```
 
-The environment docs show how variables become "redacted variables" at
-`doc/environments/index.md:122-133`:
+The environment docs show how variables become "redacted variables" at `doc/environments/index.md:122-133`:
 
 ```toml
 [env]
@@ -95,13 +92,11 @@ mise env --redacted --values
 ```
 
 So upstream uses "redacted" as a classification label.
-It does not promise that
-this command masks values before printing them.
+It does not promise that this command masks values before printing them.
 
 ### Step 2: mise builds a set of sensitive keys
 
-`src/cli/env.rs:68-76` collects keys from env directives and config-level
-redaction patterns:
+`src/cli/env.rs:68-76` collects keys from env directives and config-level redaction patterns:
 
 ```rust
 let redacted_keys = if self.redacted {
@@ -117,8 +112,7 @@ let redacted_keys = if self.redacted {
 ```
 
 Env directives add keys to that sensitive-key list when `redact = true`.
-For
-plain `[env]` values,
+For plain `[env]` values,
 `src/config/env_directive/mod.rs:354-361` stores the key:
 
 ```rust
@@ -169,8 +163,7 @@ for (k, v) in env {
 
 The JSON path follows the same pattern:
 filter at `src/cli/env.rs:100-104`,
-then
-serialize the remaining map at `src/cli/env.rs:106`:
+then serialize the remaining map at `src/cli/env.rs:106`:
 
 ```rust
 let mut env = ts.env_with_path(config).await?;
@@ -183,8 +176,7 @@ miseprintln!("{}", serde_json::to_string_pretty(&env)?);
 ```
 
 The value-only path filters at `src/cli/env.rs:221-225`,
-then prints each raw
-value at `src/cli/env.rs:227-228`:
+then prints each raw value at `src/cli/env.rs:227-228`:
 
 ```rust
 for (_, v) in env {
@@ -192,8 +184,7 @@ for (_, v) in env {
 }
 ```
 
-The shared predicate confirms that `--redacted` answers "which keys are
-redaction-marked?
+The shared predicate confirms that `--redacted` answers "which keys are redaction-marked?
 " at `src/cli/env.rs:233-250`:
 
 ```rust
@@ -298,16 +289,13 @@ Observed output:
 
 ### Do not use `mise env --redacted` as a diagnostic masking command
 
-Treat `mise env --redacted` and `mise env --redacted --values` as secret-output
-commands.
+Treat `mise env --redacted` and `mise env --redacted --values` as secret-output commands.
 Run them only when the destination is supposed to receive secrets,
-for
-example a local shell `eval` or a CI masking primitive.
+for example a local shell `eval` or a CI masking primitive.
 
 Tradeoff:
 this avoids accidental disclosure,
-but it removes the convenient
-"show me which variables are redacted" debugging workflow.
+but it removes the convenient "show me which variables are redacted" debugging workflow.
 
 ### For normal activation, pipe only into the shell that consumes the secrets
 
@@ -320,8 +308,7 @@ eval "$(mise env --shell bash)"
 
 Tradeoff:
 this still materializes secrets in memory and shell state.
-It avoids
-printing them to the terminal by default,
+It avoids printing them to the terminal by default,
 but tracing modes such as `set -x`,
 agent transcripts,
 and logging wrappers can still capture expanded commands.
@@ -338,11 +325,8 @@ done
 
 Tradeoff:
 this loop still emits each value as part of a mask command.
-It is only
-safe when the CI system recognizes the mask primitive before storing or showing
-the line.
-Do not copy this pattern to logs or terminals that do not implement
-masking.
+It is only safe when the CI system recognizes the mask primitive before storing or showing the line.
+Do not copy this pattern to logs or terminals that do not implement masking.
 
 ### For local key-name diagnostics, parse and discard values locally
 
@@ -355,31 +339,24 @@ mise env --redacted --json | jq --raw-output 'keys[]'
 
 Tradeoff:
 raw secrets still flow through the pipe into `jq`.
-This avoids
-printing values,
-but it is not safe if command pipelines are captured by an
-untrusted wrapper,
+This avoids printing values,
+but it is not safe if command pipelines are captured by an untrusted wrapper,
 shell audit facility,
 or agent transcript.
 
 ## What does not work
 
 - `mise env --redacted` does not mask values.
-   It filters output to keys that are
-  configured as redaction-worthy.
+   It filters output to keys that are configured as redaction-worthy.
 - `mise env --redacted --values` is more sensitive,
    not safer.
-   It prints only
-  raw values and omits variable names.
+   It prints only raw values and omits variable names.
 - `mise env --redacted --json` still includes raw values.
 - The typo `--redacated` is not a valid flag;
-   the surprising behavior is on the
-  correctly spelled `--redacted` flag.
-- Relying on terminal scrollback cleanup after the fact is insufficient if the
-  command ran in an agent transcript,
+   the surprising behavior is on the correctly spelled `--redacted` flag.
+- Relying on terminal scrollback cleanup after the fact is insufficient if the command ran in an agent transcript,
    a CI log,
-   or a shell integration that
-  records command output.
+   or a shell integration that records command output.
 
 ## Upstream filing artifact
 
@@ -402,8 +379,7 @@ No matching issue or PR was found.
 
 ### Prototype
 
-A disposable upstream clone was created under `/tmp/agent/` and verified as the
-real upstream repository:
+A disposable upstream clone was created under `/tmp/agent/` and verified as the real upstream repository:
 
 ```text
 $ git -C /tmp/agent/mise-redacted-prototype.RFPyQS remote get-url origin
@@ -421,11 +397,9 @@ It updates:
 - `doc/cli/env.md`:
    the generated CLI docs mirror of that help.
 - `doc/environments/index.md`:
-   the environment docs section that demonstrates
-  `mise env --redacted` and `mise env --redacted --values`.
+   the environment docs section that demonstrates `mise env --redacted` and `mise env --redacted --values`.
 
-The patch is saved beside this document as
-[`mise-env-redacted-values.patch`](mise-env-redacted-values.patch).
+The patch is saved beside this document as [`mise-env-redacted-values.patch`](mise-env-redacted-values.patch).
 
 Verification searched the patched files for the clarified wording:
 
@@ -442,38 +416,27 @@ verification-grep:
 
 1.  Is it really upstream's fault?
      Partly.
-     The implementation matches the
-    upstream docs,
+     The implementation matches the upstream docs,
      which intentionally expose values for CI masking.
-     The CLI flag
-    name and help text are easy to misread as a masking promise.
+     The CLI flag name and help text are easy to misread as a masking promise.
 2.  Can upstream fix it?
      Yes for wording.
-     Upstream can clarify help text and docs
-    without changing the command's data model.
+     Upstream can clarify help text and docs without changing the command's data model.
 3.  Are they supporting this use case?
      Yes.
-     The environment docs explicitly show
-    `mise env --redacted` and `mise env --redacted --values` for working with
+     The environment docs explicitly show `mise env --redacted` and `mise env --redacted --values` for working with
     redaction-marked variables.
 4.  Would the repo welcome our contribution?
-     The contribution guide says
-    non-obvious changes should start with a discussion or Discord.
-     The issue
-    template disables blank issues and points bug reports and questions to
-    GitHub Discussions.
+     The contribution guide says non-obvious changes should start with a discussion or Discord.
+     The issue template disables blank issues and points bug reports and questions to GitHub Discussions.
      No AI-assistance ban was found in `CONTRIBUTING.md`,
-     the
-    fetched contribution guide,
-     or the issue template during the earlier mise
-    token investigation.
+     the fetched contribution guide,
+     or the issue template during the earlier mise token investigation.
 5.  Will they likely fix it?
      Soft yes.
      The current behavior is documented,
-     so
-    this is wording clarification rather than correctness fix.
-     The suggested
-    diff is small and follows the existing command semantics.
+     so this is wording clarification rather than correctness fix.
+     The suggested diff is small and follows the existing command semantics.
 6.  Have we prototyped a minimal fix compatible with their architecture?
      Yes.
     The prototype changes the Clap help text and the docs that describe

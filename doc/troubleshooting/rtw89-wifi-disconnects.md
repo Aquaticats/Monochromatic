@@ -121,8 +121,7 @@ The inspected OGC Linux source explains the captured sequence:
   `WLAN_REASON_DISASSOC_DUE_TO_INACTIVITY` when the probes are not acknowledged.
 
 This is why reason `4` is a local consequence of failed reachability checks,
-not evidence that the access point
-first chose to disconnect the station.
+not evidence that the access point first chose to disconnect the station.
 
 RTL8852C firmware `0.27.129.4` is new enough for both mitigations recognized by the inspected driver:
 
@@ -163,8 +162,7 @@ The causal confidence is moderate:
 
 The capture does not prove whether the initiating defect is in RTL8852C firmware,
 the Linux driver,
-or the access
-point's handling of power-save state.
+or the access point's handling of power-save state.
 A short observation without recurrence is supporting evidence,
 not proof of permanent stability.
 
@@ -210,8 +208,7 @@ wifi.iwd.autoconnect=no
 NetworkManager `1.56.1` defaults `wifi.iwd.autoconnect` to `yes`.
 In that mode,
 IWD controls ranking and autoconnection,
-and NetworkManager ignores connection settings including
-`autoconnect-priority` and `autoconnect-retries`.
+and NetworkManager ignores connection settings including `autoconnect-priority` and `autoconnect-retries`.
 Setting it to `no` lets the NetworkManager profile's retry policy take effect while retaining IWD as the backend.
 
 Configure the saved profile to reconnect indefinitely:
@@ -291,8 +288,7 @@ Use IWD's `PowerSaveDisable` driver quirk for this backend and verify live state
 
 ### Retry settings while IWD owns autoconnect
 
-`connection.autoconnect-retries=0` does not control IWD's autonomous reconnection while
-`wifi.iwd.autoconnect=yes`.
+`connection.autoconnect-retries=0` does not control IWD's autonomous reconnection while `wifi.iwd.autoconnect=yes`.
 Set `wifi.iwd.autoconnect=no` when NetworkManager profile retry semantics are required.
 
 ### Treating recovery errors as the original cause
@@ -339,14 +335,12 @@ issue tracker.
 
 The inspected OGC kernel already includes RTL8852C beacon-loss count version 1,
 beacon tracking,
-beacon timeout
-calculation,
+beacon timeout calculation,
 and beacon diagnostics.
 Those mechanisms reduce known failure modes but did not prevent this captured event with power saving enabled.
 
 A future report should go to `linux-wireless@vger.kernel.org`,
-copying the `rtw89` maintainer listed in
-`MAINTAINERS`.
+copying the `rtw89` maintainer listed in `MAINTAINERS`.
 Before sending it,
 reproduce on a current upstream kernel and include:
 

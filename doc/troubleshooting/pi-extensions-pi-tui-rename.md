@@ -1,59 +1,40 @@
 # `@ifi/pi-shared-qna@0.5.1` hardcodes deprecated `@mariozechner/pi-tui` after upstream package rename, crashing `@ifi/pi-plan` on first plan-mode render
 
 This document tracks the `MODULE_NOT_FOUND` crash that any `pi`
-session running with `@ifi/pi-plan@0.5.1` installed hits when it
-tries to render the plan-mode banner.
-The crash is a packaging bug
-in upstream `ifiokjr/oh-pi`:
-between npm publication of
-`@ifi/pi-shared-qna@0.5.1` and `@ifi/pi-plan@0.5.1` on 2026-04-28
+session running with `@ifi/pi-plan@0.5.1` installed hits when it tries to render the plan-mode banner.
+The crash is a packaging bug in upstream `ifiokjr/oh-pi`:
+between npm publication of `@ifi/pi-shared-qna@0.5.1` and `@ifi/pi-plan@0.5.1` on 2026-04-28
 and the present day,
-the underlying pi-tui library was renamed
-from `@mariozechner/pi-tui` (deprecated at 0.73.1 on 2026-05-07)
+the underlying pi-tui library was renamed from `@mariozechner/pi-tui` (deprecated at 0.73.1 on 2026-05-07)
 to `@earendil-works/pi-tui` (started at 0.74.0 30 minutes later).
-Every `@ifi/*` pi extension still pins the deprecated name in both
-its `peerDependencies` and its source imports.
-Sibling extension
-publishers (`@aliou/*`,
+Every `@ifi/*` pi extension still pins the deprecated name in both its `peerDependencies` and its source imports.
+Sibling extension publishers (`@aliou/*`,
 `@diegopetrucci/*`,
 `pi-context`,
 `pi-mcp-adapter`,
-`@juicesharp/rpiv-todo`) all migrated to the new
-scope;
+`@juicesharp/rpiv-todo`) all migrated to the new scope;
 only the `@ifi/*` family did not.
 
-The Monochromatic workspace pins `@earendil-works/pi-tui@0.75.4`
-exclusively (`pnpm-workspace.yaml`),
-and the pi agent's npm tree
-under `~/.pi/agent/npm/node_modules/` installs only
-`@earendil-works/pi-tui@0.74.1`.
-There is no copy of
-`@mariozechner/pi-tui` for the loader to find.
+The Monochromatic workspace pins `@earendil-works/pi-tui@0.75.4` exclusively (`pnpm-workspace.yaml`),
+and the pi agent's npm tree under `~/.pi/agent/npm/node_modules/` installs only `@earendil-works/pi-tui@0.74.1`.
+There is no copy of `@mariozechner/pi-tui` for the loader to find.
 
 The consumer-side symlink workaround in "Verified workarounds"
-section #1 is the recommended fix until upstream republishes
-`@ifi/pi-shared-qna`,
+section #1 is the recommended fix until upstream republishes `@ifi/pi-shared-qna`,
 `@ifi/pi-plan`,
-and
-`@ifi/pi-extension-subagents` against the new package name.
+and `@ifi/pi-extension-subagents` against the new package name.
 
 ---
 
 ## Symptom
 
 A `pi` session in this workspace (`pi` 0.75.4,
-installed via
-`package/pi-plugin/current-time-context/node_modules/.bin/pi`) exits with
-an `uncaughtException` shortly after startup when `@ifi/pi-plan` is
-present in `~/.pi/agent/npm/node_modules/`.
-The crash fires from a
-`setTimeout` callback inside the TUI render loop,
-so it surfaces
-asynchronously and kills the whole process rather than failing the
-single render frame.
+installed via `package/pi-plugin/current-time-context/node_modules/.bin/pi`) exits with
+an `uncaughtException` shortly after startup when `@ifi/pi-plan` is present in `~/.pi/agent/npm/node_modules/`.
+The crash fires from a `setTimeout` callback inside the TUI render loop,
+so it surfaces asynchronously and kills the whole process rather than failing the single render frame.
 
-The error message and stack are quoted verbatim from the failing
-session:
+The error message and stack are quoted verbatim from the failing session:
 
 ```text
 Error: Unable to load @mariozechner/pi-tui. Checked the local
@@ -81,32 +62,23 @@ dependency and Bun global fallbacks:
 ```
 
 The crash trigger is the plan-mode banner widget:
-each TUI render
-tick calls `state.ts:102`'s render callback,
-which calls
-`getPiTui()` (`state.ts:8`),
+each TUI render tick calls `state.ts:102`'s render callback,
+which calls `getPiTui()` (`state.ts:8`),
 which delegates to `requirePiTuiModule`
 (`pi-tui-loader.ts:54`).
-The loader hardcodes the old name in two
-places (the inline `require` call and the Bun fallback path
-builder),
-so it finds neither and throws the wrapper error at
-`pi-tui-loader.ts:76`.
+The loader hardcodes the old name in two places (the inline `require` call and the Bun fallback path builder),
+so it finds neither and throws the wrapper error at `pi-tui-loader.ts:76`.
 
-The same root cause would also fire from any `@ifi/pi-extension-subagents`
-code path,
-because that package's TypeScript source contains
-direct `import ... from "@mariozechner/pi-tui"` statements rather
-than going through the shared loader (see "Root cause" for the
-inventory).
+The same root cause would also fire from any `@ifi/pi-extension-subagents` code path,
+because that package's TypeScript source contains direct `import ... from "@mariozechner/pi-tui"` statements rather
+than going through the shared loader (see "Root cause" for the inventory).
 
 ## Root cause
 
 ### Walking the call chain
 
 `@ifi/pi-plan@0.5.1/state.ts` lines 1-12 imports the loader from
-`@ifi/pi-shared-qna` and wraps it in a tiny shim that hands the
-plan-mode banner two utility functions:
+`@ifi/pi-shared-qna` and wraps it in a tiny shim that hands the plan-mode banner two utility functions:
 
 ```ts
 // /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:1-12
@@ -140,8 +112,7 @@ The banner widget is registered with the TUI:
 ```
 
 Each render tick calls `getPiTui()` (no caching),
-which calls
-`requirePiTuiModule()`.
+which calls `requirePiTuiModule()`.
 The loader is `@ifi/pi-shared-qna@0.5.1`:
 
 ```ts
@@ -178,8 +149,7 @@ export function requirePiTuiModule(options: PiTuiLoaderOptions = {}): unknown {
 }
 ```
 
-And the fallback-path builder it delegates to also hardcodes the
-old scope:
+And the fallback-path builder it delegates to also hardcodes the old scope:
 
 ```ts
 // /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:31-39
@@ -195,15 +165,13 @@ export function getPiTuiFallbackPaths(options: Omit<PiTuiLoaderOptions, "require
 ```
 
 So the resolver tries exactly two locations,
-both spelled
-`@mariozechner/pi-tui`,
+both spelled `@mariozechner/pi-tui`,
 and finds neither.
 
 ### Why the package is not there
 
 `@mariozechner/pi-tui` was deprecated.
-The npm registry view of the
-deprecated package carries this message in the readme:
+The npm registry view of the deprecated package carries this message in the readme:
 
 ```text
 DEPRECATED ⚠️  - please use @earendil-works/pi-tui instead going forward
@@ -227,15 +195,12 @@ from `npm view ... time`):
 
 `@ifi/pi-shared-qna@0.5.1` shipped 10 days **before** the rename,
 pinning the then-canonical name.
-No subsequent
-`@ifi/pi-shared-qna` release has been published;
-the latest version
-on npm is still 0.5.1.
+No subsequent `@ifi/pi-shared-qna` release has been published;
+the latest version on npm is still 0.5.1.
 
 ### Why other extensions are unaffected
 
-Inventory of the eight pi extensions installed at
-`~/.pi/agent/npm/node_modules/` and which scope each peers on:
+Inventory of the eight pi extensions installed at `~/.pi/agent/npm/node_modules/` and which scope each peers on:
 
 ```text
 @aliou/pi-linkup           → @earendil-works/pi-tui (0.74.0)
@@ -251,24 +216,20 @@ pi-mcp-adapter             → @earendil-works/pi-tui (^0.74.0)
 ```
 
 The breakage is confined to the `@ifi/*` family.
-Filing/uninstalling
-`@ifi/pi-plan` removes the only currently-loaded `@ifi/*` extension
+Filing/uninstalling `@ifi/pi-plan` removes the only currently-loaded `@ifi/*` extension
 in this workspace and restores `pi` startup.
 
 ### Scope of the upstream fix
 
 Beyond the loader,
-the bug surface inside upstream
-[`ifiokjr/oh-pi`](https://github.com/ifiokjr/oh-pi) at commit
+the bug surface inside upstream [`ifiokjr/oh-pi`](https://github.com/ifiokjr/oh-pi) at commit
 `1979b3a9` (head of `main`,
-2026-05-17) spans 16 package
-manifests and roughly 15 direct `import ... from "@mariozechner/pi-tui"`
+2026-05-17) spans 16 package manifests and roughly 15 direct `import ... from "@mariozechner/pi-tui"`
 statements across `package/subagents/`,
 `package/spec/extension/`,
 `package/providers/`,
 and the shared-qna README.
-Inventory captured
-from a fresh clone:
+Inventory captured from a fresh clone:
 
 ```text
 package/shared-qna/package.json:    peerDeps "@mariozechner/pi-tui": "*"
@@ -302,16 +263,12 @@ package/spec/extension/index.ts:       import { Text } from "@mariozechner/pi-tu
 ```
 
 A complete upstream fix is therefore not one-line;
-it is a
-coordinated migration.
-The minimal patch that resolves **this**
-specific crash (the plan-mode banner render in `@ifi/pi-plan`) is
+it is a coordinated migration.
+The minimal patch that resolves **this** specific crash (the plan-mode banner render in `@ifi/pi-plan`) is
 just the loader,
-since `@ifi/pi-plan` is the only currently-loaded
-`@ifi/*` extension and it talks to pi-tui exclusively through
+since `@ifi/pi-plan` is the only currently-loaded `@ifi/*` extension and it talks to pi-tui exclusively through
 `requirePiTuiModule()`.
-See "Verified workarounds" #2 (loader
-patch) and the auto-prototype audit in
+See "Verified workarounds" #2 (loader patch) and the auto-prototype audit in
 "Why we file/do not file this upstream" below.
 
 ## Verification
@@ -367,18 +324,15 @@ This exactly matches the production crash message.
 
 ### Harness: passing scenarios
 
-Workaround #1 (consumer-side symlink) and #2 (loader patch) both
-verified through the same harness shape.
-See each workaround
-section for the exact harness invocation and output.
+Workaround #1 (consumer-side symlink) and #2 (loader patch) both verified through the same harness shape.
+See each workaround section for the exact harness invocation and output.
 
 ## Verified workarounds
 
 ### #1 (recommended): symlink the new package under the old name
 
 Create a single symlink inside the agent's npm tree so the loader's
-existing hardcoded require resolves to the renamed package without
-any source edits:
+existing hardcoded require resolves to the renamed package without any source edits:
 
 ```bash
 mkdir -p ~/.pi/agent/npm/node_modules/@mariozechner
@@ -387,9 +341,7 @@ ln -s ../@earendil-works/pi-tui \
 ```
 
 The link target is relative on purpose:
-it stays valid even if `pi`
-moves the `@earendil-works` directory during a future extension
-reinstall,
+it stays valid even if `pi` moves the `@earendil-works` directory during a future extension reinstall,
 as long as the sibling layout is preserved.
 
 Verification (run alongside the failing-scenario harness above):
@@ -421,37 +373,24 @@ SYMLINK OK: function
 
 Tradeoffs:
 
-- `pi` may rewrite `~/.pi/agent/npm/node_modules/` on extension
-  reinstall (`pi install`,
+- `pi` may rewrite `~/.pi/agent/npm/node_modules/` on extension reinstall (`pi install`,
    `pi update`).
-   The symlink survives most
-  noop reinstalls but is wiped by a clean reinstall of any
+   The symlink survives most noop reinstalls but is wiped by a clean reinstall of any
   package that brings npm into a deduplicate pass.
-   Reapply the
-  symlink after any `pi install`/`pi update`.
+   Reapply the symlink after any `pi install`/`pi update`.
 - The `@earendil-works/pi-tui@0.74.1` in the agent tree is older
-  than the `@earendil-works/pi-tui@0.75.4` in the Monochromatic
-  workspace.
-   The loader runs `createRequire` from the loader file's
-  location (under `~/.pi/agent/npm/...`),
-   so it always resolves
-  to the older 0.74.1 copy.
-   The two API functions `@ifi/pi-plan`
-  uses (`truncateToWidth`,
-   `wrapTextWithAnsi`) exist in both
-  versions and behave identically;
-   this workaround is safe for the
-  observed call sites.
+  than the `@earendil-works/pi-tui@0.75.4` in the Monochromatic workspace.
+   The loader runs `createRequire` from the loader file's location (under `~/.pi/agent/npm/...`),
+   so it always resolves to the older 0.74.1 copy.
+   The two API functions `@ifi/pi-plan` uses (`truncateToWidth`,
+   `wrapTextWithAnsi`) exist in both versions and behave identically;
+   this workaround is safe for the observed call sites.
 - Does not fix `@ifi/pi-extension-subagents`'s direct imports
   if those code paths activate.
-   The `@ifi/pi-plan` plan-mode
-  banner only goes through the shared loader,
-   so this workaround
-  covers the present crash but does not future-proof against
+   The `@ifi/pi-plan` plan-mode banner only goes through the shared loader,
+   so this workaround covers the present crash but does not future-proof against
   feature paths in the sub-agents extension.
-   Watch for new
-  `Cannot find module '@mariozechner/...'` failures on
-  subagent activation.
+   Watch for new `Cannot find module '@mariozechner/...'` failures on subagent activation.
 
 ### #2: uninstall `@ifi/pi-plan`
 
@@ -461,95 +400,65 @@ If plan mode is not required:
 pi uninstall npm:@ifi/pi-plan
 ```
 
-This removes the only currently-active broken extension and
-restores `pi` startup without touching anything else.
-The other
-seven extensions in the agent tree are unaffected.
+This removes the only currently-active broken extension and restores `pi` startup without touching anything else.
+The other seven extensions in the agent tree are unaffected.
 
 Tradeoffs:
 loses plan-mode features (`/plan`,
-branch-aware plan
-files,
+branch-aware plan files,
 delegated research tasks).
-Acceptable for sessions that do
-not use plan mode.
+Acceptable for sessions that do not use plan mode.
 
 ### #3: apply the upstream loader patch locally
 
-Copy the patched loader from the prototype clone into the agent
-tree:
+Copy the patched loader from the prototype clone into the agent tree:
 
 ```bash
 cp /tmp/oh-pi-prototype-jBg5zK/packages/shared-qna/pi-tui-loader.ts \
   ~/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts
 ```
 
-The full diff is recorded at
-[`pi-extensions-pi-tui-rename.patch`](pi-extensions-pi-tui-rename.patch).
-This is the same change a future `@ifi/pi-shared-qna@0.5.2`
-release should ship,
+The full diff is recorded at [`pi-extensions-pi-tui-rename.patch`](pi-extensions-pi-tui-rename.patch).
+This is the same change a future `@ifi/pi-shared-qna@0.5.2` release should ship,
 so it is the most upstream-shaped local fix.
 
 Verification:
 see "Harness:
 passing scenarios";
-the patched
-loader returns both `truncateToWidth` and `wrapTextWithAnsi` and
-produces correct output for the two functions `@ifi/pi-plan`
-exercises.
+the patched loader returns both `truncateToWidth` and `wrapTextWithAnsi` and
+produces correct output for the two functions `@ifi/pi-plan` exercises.
 
 Tradeoffs:
 
 - Same reinstall fragility as workaround #1:
-   `pi` may overwrite
-  the file on extension reinstall.
+   `pi` may overwrite the file on extension reinstall.
 - Does not fix `@ifi/pi-extension-subagents`'s direct imports;
-   if
-  the sub-agent code paths activate,
-   they will fail with the same
-  module-not-found error against `@mariozechner/pi-tui`.
-   The fix
-  is purely structurally upstream-shaped (no new imports);
-   the
-  subagent direct imports require a separate set of edits across
-  ~9 source files.
+   if the sub-agent code paths activate,
+   they will fail with the same module-not-found error against `@mariozechner/pi-tui`.
+   The fix is purely structurally upstream-shaped (no new imports);
+   the subagent direct imports require a separate set of edits across ~9 source files.
 
 ## What does not work
 
-- **Installing the deprecated `@mariozechner/pi-tui@0.73.1`
-  alongside the new package.
-  ** `npm view` confirms 0.73.1 still
-  resolves and downloads.
-   The peerDep `@mariozechner/pi-tui: *`
-  in `@ifi/pi-shared-qna` would accept it.
-   But Monochromatic's
-  `pnpm-workspace.yaml` deliberately filters
-  `@earendil-works/pi-tui>chalk`,
+- **Installing the deprecated `@mariozechner/pi-tui@0.73.1` alongside the new package.
+  ** `npm view` confirms 0.73.1 still resolves and downloads.
+   The peerDep `@mariozechner/pi-tui: *` in `@ifi/pi-shared-qna` would accept it.
+   But Monochromatic's `pnpm-workspace.yaml` deliberately filters `@earendil-works/pi-tui>chalk`,
    `@earendil-works/pi-tui>koffi`,
   `@earendil-works/pi-tui>mime-types`,
    etc.,
-   which suggests an
-  intentional minimisation of the TUI's transitive surface.
-   Adding
-  the deprecated package back fights that policy and pollutes the
-  agent tree with a known-deprecated copy that will need to be
-  uninstalled later.
-- **Setting `BUN_INSTALL` to point at a directory containing
-  `@mariozechner/pi-tui`.
-  ** The fallback-path builder respects the
-  override,
-   but the user does not have a `@mariozechner/pi-tui`
-  global install to point it at,
-   and creating one regresses to the
-  "install deprecated package" rejected option above.
+   which suggests an intentional minimisation of the TUI's transitive surface.
+   Adding the deprecated package back fights that policy and pollutes the
+  agent tree with a known-deprecated copy that will need to be uninstalled later.
+- **Setting `BUN_INSTALL` to point at a directory containing `@mariozechner/pi-tui`.
+  ** The fallback-path builder respects the override,
+   but the user does not have a `@mariozechner/pi-tui` global install to point it at,
+   and creating one regresses to the "install deprecated package" rejected option above.
 - **Pinning `@earendil-works/pi-tui` to 0.74.1 in the workspace
   (matching the agent tree).
-  ** The pi binary is `0.75.4` and pulls
-  the matching TUI peer-dep at 0.75.4 via the workspace pin;
-   the
-  agent tree's 0.74.1 is independent.
-   The workspace pin does not
-  influence loader resolution inside `~/.pi/agent/npm/...`.
+  ** The pi binary is `0.75.4` and pulls the matching TUI peer-dep at 0.75.4 via the workspace pin;
+   the agent tree's 0.74.1 is independent.
+   The workspace pin does not influence loader resolution inside `~/.pi/agent/npm/...`.
 
 ## Why we file this upstream: 5-constraint audit
 
@@ -557,99 +466,71 @@ Tradeoffs:
     ** Yes.
      `@ifi/pi-shared-qna`,
     `@ifi/pi-plan`,
-     and `@ifi/pi-extension-subagents` all hardcode
-    a package name that has been deprecated on npm with an explicit
+     and `@ifi/pi-extension-subagents` all hardcode a package name that has been deprecated on npm with an explicit
     "use @earendil-works/pi-tui instead" notice.
-     Sibling extension
-    publishers (`@aliou/*`,
+     Sibling extension publishers (`@aliou/*`,
      `@diegopetrucci/*`,
      `pi-context`,
     `pi-mcp-adapter`,
      `@juicesharp/rpiv-todo`) already migrated,
     confirming the rename is the new canonical name.
-     No
-    consumer-side choice can satisfy a hardcoded require for a
+     No consumer-side choice can satisfy a hardcoded require for a
     deprecated package without supplying that deprecated package.
 2.  **Can upstream fix it?
-    ** Yes for the loader (one file in
-    `package/shared-qna/`);
+    ** Yes for the loader (one file in `package/shared-qna/`);
      sorta-yes for the full migration
     (~16 package manifests + ~15 direct imports;
-    mechanical
-    rename,
-     no semantic changes since the new package's API
-    surface is a superset).
-     The shared-qna loader change alone
-    restores plan-mode functionality,
-     which is the most visible
-    crash.
+    mechanical rename,
+     no semantic changes since the new package's API surface is a superset).
+     The shared-qna loader change alone restores plan-mode functionality,
+     which is the most visible crash.
 3.  **Are they supporting this use case?
     ** Yes.
      `@ifi/pi-plan`,
     `@ifi/pi-shared-qna`,
-     and `@ifi/pi-extension-subagents` are
-    published-and-advertised packages on npm with `bin` scripts
+     and `@ifi/pi-extension-subagents` are published-and-advertised packages on npm with `bin` scripts
     (`pi-plan`),
      READMEs,
      and the `pi` extension contract
     (`"pi": { "extensions": ["./index.ts"] }`) in their manifests.
-    The `homepage` field in each manifest links to
-    `https://github.com/ifiokjr/oh-pi/tree/main/packages/...`,
-     and
-    the `bugs.url` field points at upstream issues.
+    The `homepage` field in each manifest links to `https://github.com/ifiokjr/oh-pi/tree/main/packages/...`,
+     and the `bugs.url` field points at upstream issues.
 4.  **Will they likely fix it?
     ** Plausible.
-     The upstream repo is
-    actively committing (head at `1979b3a9`,
+     The upstream repo is actively committing (head at `1979b3a9`,
      2026-05-17,
-    three
-    days ago).
-     The repo's recent commits show ongoing maintenance
-    on `extensions`,
+    three days ago).
+     The repo's recent commits show ongoing maintenance on `extensions`,
      `subagents`,
      and `live-view`,
     the same areas
     that contain the stale imports.
-     No open issue currently tracks
-    the rename (verified via
-    `gh issue list --repo ifiokjr/oh-pi --search "pi-tui rename
-    earendil mariozechner"`),
+     No open issue currently tracks the rename (verified via
+    `gh issue list --repo ifiokjr/oh-pi --search "pi-tui rename earendil mariozechner"`),
      so reporting it is the first step;
     given the repo's commit cadence,
-     a follow-up release is
-    plausible within days of the report landing.
-5.  **Have we prototyped a minimal fix compatible with their
-    architecture?
+     a follow-up release is plausible within days of the report landing.
+5.  **Have we prototyped a minimal fix compatible with their architecture?
     ** Yes;
-    see the loader patch at
-    [`pi-extensions-pi-tui-rename.patch`](pi-extensions-pi-tui-rename.patch).
+    see the loader patch at [`pi-extensions-pi-tui-rename.patch`](pi-extensions-pi-tui-rename.patch).
     The patch:
     - Touches one file (`package/shared-qna/pi-tui-loader.ts`).
     - Preserves the public function signatures
       (`requirePiTuiModule`,
-       `getPiTuiFallbackPaths`) and the
-      `PiTuiLoaderOptions` type,
+       `getPiTuiFallbackPaths`) and the `PiTuiLoaderOptions` type,
        so consumers keep working.
     - Tries `@earendil-works/pi-tui` first (current name),
-       then
-      deprecated `@mariozechner/pi-tui` (backward compatible with
-      legacy installs),
+       then deprecated `@mariozechner/pi-tui` (backward compatible with legacy installs),
        then Bun-global fallbacks for both.
-    - Verified post-patch against the same node_modules layout as
-      the failing scenario:
-       returns both `truncateToWidth` and
-      `wrapTextWithAnsi` and produces correct output (see "Harness
-      :
+    - Verified post-patch against the same node_modules layout as the failing scenario:
+       returns both `truncateToWidth` and `wrapTextWithAnsi` and produces correct output (see "Harness :
       passing scenarios").
 
-    The patch leaves the wider direct-import migration in
-    `subagents/`,
+    The patch leaves the wider direct-import migration in `subagents/`,
      `providers/`,
      and `spec/` for follow-up commits;
-    it would be unidiomatic for a single PR to rewrite ~25 files
-    across unrelated package surfaces,
-     and the shared-qna loader
-    change alone restores end-user functionality for the most
+    it would be unidiomatic for a single PR to rewrite ~25 files across unrelated package surfaces,
+     and the shared-qna loader change alone restores end-user functionality for the most
     commonly-installed `@ifi/*` extension (`pi-plan`).
 
 All five constraints hold.
@@ -660,8 +541,7 @@ The draft below is fileable as-is.
 Repository:
 `https://github.com/ifiokjr/oh-pi/issues`.
 Title:
-`@ifi/pi-shared-qna loader and peerDeps still reference deprecated
-@mariozechner/pi-tui`.
+`@ifi/pi-shared-qna loader and peerDeps still reference deprecated @mariozechner/pi-tui`.
 Labels:
 `bug`,
 `extensions`,

@@ -16,8 +16,7 @@ The reason for that exit was not established.
 This is a separate incident from the input stalls documented in
 [the Bazzite stall investigation](bazzite-desktop-input-stalls.md).
 
-The installed `/usr/lib/systemd/user/plasma-plasmashell.service:10`
-contains this recovery policy:
+The installed `/usr/lib/systemd/user/plasma-plasmashell.service:10` contains this recovery policy:
 
 ```ini
 # /usr/lib/systemd/user/plasma-plasmashell.service:8
@@ -37,8 +36,7 @@ no upstream source investigation or patch was performed.
 Before recovery,
 the service was inactive.
 After recovery,
-`systemctl --user show plasma-plasmashell.service`
-reported `ActiveState=active`,
+`systemctl --user show plasma-plasmashell.service` reported `ActiveState=active`,
 `SubState=running`,
 and `MainPID=71892`.
 The active timestamp was 00:35:16 EDT.

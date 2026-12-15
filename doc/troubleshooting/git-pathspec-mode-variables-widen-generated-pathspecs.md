@@ -7,22 +7,18 @@ when the caller's shell sets a pathspec mode.
 The git wrapper in `package/git-policy/cli` met three distinct failures,
 all from one cause.
 
-A service started from a shell holding `GIT_ICASE_PATHSPECS=1` and `GIT_LITERAL_PATHSPECS=1` fails every
-landing with:
+A service started from a shell holding `GIT_ICASE_PATHSPECS=1` and `GIT_LITERAL_PATHSPECS=1` fails every landing with:
 
 ```text
 fatal: :(top,literal)a.txt: pathspec magic not supported by this command: 'icase'
 ```
 
-read by the wrapper as
-`the tree the landing of batch 1 replaced cannot be read (Unavailable)`.
+read by the wrapper as `the tree the landing of batch 1 replaced cannot be read (Unavailable)`.
 
 A service started from a shell holding only `GIT_ICASE_PATHSPECS=1` silently replaces an index entry
 the batch never selected:
-`git reset -- <the wrapper's own :(top,literal)a.txt>`
-resets the staged entry of `A.txt` too,
-and `git rm --cached -r --force -- <the same spec>`
-removes `A.txt` from the commit's private index,
+`git reset -- <the wrapper's own :(top,literal)a.txt>` resets the staged entry of `A.txt` too,
+and `git rm --cached -r --force -- <the same spec>` removes `A.txt` from the commit's private index,
 so the commit records that path as a deletion.
 Neither command says anything.
 
@@ -32,8 +28,7 @@ The same variable alone also makes any `:(top,literal)` listing name both `a.txt
 
 A program that writes `:(top,literal)<path>` pathspecs and then looks its results up by that path
 misses entries when the caller's own `-C` moved Git below the top.
-`git ls-files` reports every name relative to the directory Git runs in unless it is given
-`--full-name`,
+`git ls-files` reports every name relative to the directory Git runs in unless it is given `--full-name`,
 while `ls-tree`,
 `diff-tree` and `diff-index` report repository-relative names from anywhere.
 The mismatch is silent:
@@ -91,8 +86,7 @@ static int get_global_magic(int element_magic)
 ```
 
 `pathspec.c:468` puts that global magic on the element,
-so a `:(top,literal)` spec is not literal on its
-own:
+so a `:(top,literal)` spec is not literal on its own:
 
 ```c
 		magic |= get_global_magic(element_magic);
@@ -132,8 +126,7 @@ The silent replacement needs `GIT_ICASE_PATHSPECS=1` alone.
 Git 2.56.0,
 `/usr/bin/git --version` reports `git version 2.56.0` on this host on 2026-11-09.
 The fixture is a repository holding committed `a.txt` and `A.txt`,
-with a later commit changing `a.txt`
-only;
+with a later commit changing `a.txt` only;
 every command below runs in it.
 A second fixture holds `sub/f`,
 and the name-base runs below happen inside `sub` with the spec `:(top,literal)sub/f`,
@@ -141,8 +134,7 @@ as a caller's `-C sub` makes them.
 
 Patterns that work cleanly:
 
-- `GIT_ICASE_PATHSPECS=1 git ls-files -s -z -- ':(top,literal)a.txt'`
-  lists both `A.txt` and `a.txt` and exits 0.
+- `GIT_ICASE_PATHSPECS=1 git ls-files -s -z -- ':(top,literal)a.txt'` lists both `A.txt` and `a.txt` and exits 0.
 - `GIT_LITERAL_PATHSPECS=1 GIT_ICASE_PATHSPECS=1 git reset --no-refresh <commit> -- ':(top,literal)a.txt'`
   exits 128 with `fatal: global 'literal' pathspec setting is incompatible with all other global pathspec settings`.
 - `GIT_GLOB_PATHSPECS=1 GIT_NOGLOB_PATHSPECS=1 git ls-files -- a.txt`
@@ -220,15 +212,12 @@ and no `--no-...` flag has to be written after the forwarded prefix.
   `git --no-icase-pathspecs --version` prints `unknown option: --no-icase-pathspecs` and the usage line.
   `git.c:282-300` has a negating form for the literal variable only.
 - Adding `--noglob-pathspecs` to defeat `GIT_GLOB_PATHSPECS=1` is fatal,
-  because the flag sets the
-  variable the same value the caller's variable sets.
+  because the flag sets the variable the same value the caller's variable sets.
 - Relying on `:(top,literal)` per-element magic to keep matching case-sensitive:
-  the element magic is the
-  union of the spec's own magic and the global magic,
+  the element magic is the union of the spec's own magic and the global magic,
   so literal never removes icase.
 - Setting a variable to `0` works on 2.56.0 measured for all four,
-  but leaves a value in the child's
-  environment that a future Git release may read differently;
+  but leaves a value in the child's environment that a future Git release may read differently;
   removal is what the wrapper does.
 
 ## Upstream filing decision
@@ -239,21 +228,17 @@ The six constraints walked:
 1.  Upstream's fault:
     partly.
     Git documents the mode variables and the two-magic refusals,
-    and `ls-tree`'s
-    mask is a deliberate per-command capability list.
-    Only the *lack of a negating option for the icase
-    variable* reads as a gap.
+    and `ls-tree`'s mask is a deliberate per-command capability list.
+    Only the *lack of a negating option for the icase variable* reads as a gap.
 2.  Upstream could fix it:
     yes,
     a `--no-icase-pathspecs` setting the variable to `0` beside `git.c:286-289`.
 3.  Supporting this use case:
     not shown.
-    The variables are described as settings for the user's own
-    pathspecs,
+    The variables are described as settings for the user's own pathspecs,
     not for programs that generate them.
 4.  Welcome a contribution:
-    not checked against `Documentation/SubmittingPatches` and the list's policy for
-    this run.
+    not checked against `Documentation/SubmittingPatches` and the list's policy for this run.
 5.  Likely to fix:
     no signal either way;
     the tracker was not searched for this run.
@@ -264,5 +249,4 @@ The six constraints walked:
 Constraints 3 to 6 are unverified,
 so the default policy of filing nothing applies.
 No link in this doc was loaded in `agent-browser`;
-each cites a file at tag `v2.56.0` read with
-`gh api 'repos/git/git/contents/<path>?ref=v2.56.0'`.
+each cites a file at tag `v2.56.0` read with `gh api 'repos/git/git/contents/<path>?ref=v2.56.0'`.

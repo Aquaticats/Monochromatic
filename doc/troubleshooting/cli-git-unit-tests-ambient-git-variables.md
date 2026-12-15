@@ -2,8 +2,7 @@
 
 `package/git-policy/cli` runs its unit tests with `mise run //package/git-policy/cli:native:test:host`.
 Eight tests failed in a run whose fixtures lived on `/var/mnt/encrypted` (a second btrfs file system,
-reached through
-the `~/temp` link) and passed with the default fixture root on the system disk.
+reached through the `~/temp` link) and passed with the default fixture root on the system disk.
 
 ## Symptom
 
@@ -34,12 +33,10 @@ The runs that failed were started with `--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=svc
 see holds any variable that starts with `GIT_` and is not on its list of names Git reads without moving a path or a key.
 `GIT_POLICY_NATIVE_IMAGE_TAG` starts with `GIT_`,
 so every in-process answer was declined and Git was started,
-which is
-correct but is exactly what those eight tests rule out.
+which is correct but is exactly what those eight tests rule out.
 The readers take the process environment (`std::env::vars_os`),
 a test overlay can only add variables,
-and
-`std::env::remove_var` is `unsafe` in edition 2024,
+and `std::env::remove_var` is `unsafe` in edition 2024,
 so a test cannot clear the variable for itself.
 
 ## Evidence
@@ -48,8 +45,7 @@ The same filtered run (`lfs_object_plan`,
 `repo_read_hook`,
 `repository_facts`;
 20 tests) on one commit,
-with
-`--no-fail-fast`:
+with `--no-fail-fast`:
 
 - Fixture root under `~/temp/agent` (the second btrfs file system):
   20 passed without the variable,
@@ -59,8 +55,7 @@ with
   20 passed without the variable,
   the same 8 failed with it.
 - The default fixture root (`target/test-fixtures` in the worktree):
-  six of the same tests failed with it before the
-  run stopped at its first failure,
+  six of the same tests failed with it before the run stopped at its first failure,
   so the result does not depend on any root.
 - The earlier failing runs used a transient service (`systemd-run --user --unit`);
   a scope fails the same way.
@@ -68,8 +63,7 @@ with
 ## Change
 
 `GIT_POLICY_` is a namespace this package owns and Git does not define,
-so
-`WRAPPER_ENVIRONMENT_PREFIX` in `src/native/repo_read_layout.rs` joins the tolerated prefixes.
+so `WRAPPER_ENVIRONMENT_PREFIX` in `src/native/repo_read_layout.rs` joins the tolerated prefixes.
 A lookalike such as `GIT_POLICYX` still declines,
 because Git could define such a name.
 The control `the_packages_own_variables_do_not_move_discovery` in `src/native/repo_read_layout_tests.rs` failed before the
@@ -77,8 +71,7 @@ change and passes after it.
 
 The container gate was not affected:
 `bin/test-native-container.ts` passes `PATH`,
-`RUSTC` and `RUSTDOC` to the
-container and nothing else,
+`RUSTC` and `RUSTDOC` to the container and nothing else,
 so the tag never reaches the tests there.
 
 ## Still open

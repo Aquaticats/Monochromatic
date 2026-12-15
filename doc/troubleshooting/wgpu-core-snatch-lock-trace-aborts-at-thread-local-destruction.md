@@ -9,8 +9,7 @@ Mesa,
 Fedora 44),
 as used by Slint 1.18.1 in `package/ide/app`.
 The study that found it is the section "An abort at exit in debug builds,
-found and fixed" of
-`doc/planning/ide-gpu-snapshot-harness.md`.
+found and fixed" of `doc/planning/ide-gpu-snapshot-harness.md`.
 
 ## Symptom
 
@@ -27,8 +26,7 @@ fatal runtime error: thread local panicked on drop, aborting
 ```
 
 The IDE showed it in two of two debug runs of the new launcher (one on the RX 7600,
-one on llvmpipe) and in none of its
-release runs.
+one on llvmpipe) and in none of its release runs.
 A release build never shows it,
 because the code involved is compiled out when `debug_assertions` is off.
 The same text,
@@ -80,8 +78,7 @@ mod trace {
 ```
 
 `LocalKey::take` goes through `LocalKey::with`,
-which panics with `AccessError` when the key's destructor has already
-run on this thread.
+which panics with `AccessError` when the key's destructor has already run on this thread.
 Both `enter` and `exit` call it unconditionally,
 and every read or write of the device's snatch lock calls them:
 
@@ -122,8 +119,7 @@ shows the chain:
 
 Whether the key is already destroyed depends on destruction order.
 Rust runs thread-local destructors in the reverse order of their registration,
-and a key registers when it is first
-accessed.
+and a key registers when it is first accessed.
 When the thread-local that owns the wgpu handles registers before `SNATCH_LOCK_TRACE` does,
 `SNATCH_LOCK_TRACE` is destroyed first and the handles are dropped second.
 That order is a property of the platform's thread-local implementation (glibc on this host),
@@ -246,8 +242,7 @@ cargo build
 ### Runs that fail
 
 - `cargo build` then `./target/debug/tls-abort`:
-  prints `adapter "AMD Radeon RX 7600 (RADV NAVI33)"` and
-  `main returns`,
+  prints `adapter "AMD Radeon RX 7600 (RADV NAVI33)"` and `main returns`,
   then the panic text in the symptom,
   and exits with status 134 (`Aborted (core dumped)`).
   `RUST_BACKTRACE=1` gives the chain above.
@@ -261,8 +256,7 @@ cargo build
   exit 0.
   This is the control:
   with the holder registered after wgpu's thread-local,
-  the destruction order is reversed and
-  nothing aborts.
+  the destruction order is reversed and nothing aborts.
   It shows the abort needs that order,
   and that the program is not failing for another reason.
 - `cargo build --release` then `./target/release/tls-abort`:
@@ -299,10 +293,8 @@ Tradeoffs:
   queue and everything they own are never destroyed by wgpu;
   the operating system frees the memory at exit.
   Nothing in the process shows a Vulkan object leak report,
-  because no Vulkan validation layer is installed on this
-  host (`/usr/share/vulkan/explicit_layer.d/` is empty);
-  with `VK_LAYER_KHRONOS_validation` the leaked objects would
-  be expected to appear in its exit report,
+  because no Vulkan validation layer is installed on this host (`/usr/share/vulkan/explicit_layer.d/` is empty);
+  with `VK_LAYER_KHRONOS_validation` the leaked objects would be expected to appear in its exit report,
   and I did not check that.
 - Every code path that creates a second device in the same process needs its own leak.
 - The leak is needed in release builds as well only if a future wgpu release adds the same pattern to release code;
@@ -330,14 +322,12 @@ Tradeoffs:
 ### Use the upstream fix
 
 The fix is on `gfx-rs/wgpu` trunk (merge commit `efcf445784dd31537f09bc61bad27431de713fce`,
-2026-10-17) and not in a
-release:
+2026-10-17) and not in a release:
 `v30.0.1` (2026-08-22) is the latest release,
 and trunk is 631 commits past it.
 Depending on a git revision of `wgpu-core` together with matching `wgpu`,
 `wgpu-hal`,
-`wgpu-types` and the naga
-crates,
+`wgpu-types` and the naga crates,
 as the prototype below does with `[patch.crates-io]`,
 would carry it today.
 Tradeoff:
@@ -420,16 +410,14 @@ Candidate-fix gate:
 the installed `wgpu-core-30.0.1/src/snatch.rs:137-153` still has the unguarded `take()` calls,
 the issue's symptom and stack are the same as the observed failure,
 and the fix's own test has the same shape as the harness,
-so the fix applies to this incident and is simply not
-released.
+so the fix applies to this incident and is simply not released.
 
 The six constraints:
 
 1.  **Is it really upstream's fault?**
     Yes,
     as wgpu's maintainers decided it:
-    they treated an abort in an instrumentation-only path as a bug and merged a
-    fix.
+    they treated an abort in an instrumentation-only path as a bug and merged a fix.
     The destruction order is the embedder's to some degree (issue 8259's answer),
     but debug instrumentation that turns a legal drop into an abort is wgpu-core's to harden.
 2.  **Can upstream fix it?**
@@ -460,8 +448,7 @@ The six constraints:
 
 Disposable clone:
 `gh repo clone gfx-rs/wgpu <dir> -- --depth 1 --branch v30.0.1`,
-`origin` is
-`https://github.com/gfx-rs/wgpu.git`,
+`origin` is `https://github.com/gfx-rs/wgpu.git`,
 `HEAD` is `40f4a34ebaf56f9a046231f54125ad046239d3f3`
 (matches `wgpu-core-30.0.1/.cargo_vcs_info.json` in the registry copy).
 The patch is the `wgpu-core/src/snatch.rs` part of pull request 10030 (`git apply --include`);
@@ -512,8 +499,7 @@ it already names the Slint trigger,
 the cause and the fix.
 The one open question,
 when a release carries the fix,
-is the maintainers' to answer and is visible in the releases
-list.
+is the maintainers' to answer and is visible in the releases list.
 Draft:
 none;
 an explicit "nothing to add" note.

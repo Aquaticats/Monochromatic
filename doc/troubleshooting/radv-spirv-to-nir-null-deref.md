@@ -88,8 +88,7 @@ warn:seh:dwarf_virtual_unwind backtrace: 0x7fa0bf41053f: winevulkan.so + 0x3253f
 
 Dumping every module vkd3d-proton generates for this game
 (`VKD3D_SHADER_DUMP_PATH`,
-see "Verification")
-yields 109 SPIR-V modules.
+see "Verification") yields 109 SPIR-V modules.
 Exactly one is rejected by `spirv-val`:
 
 ```text
@@ -145,8 +144,7 @@ so this is evidence rather than proof of which pass produced it.
 Mesa's SPIR-V front end returns NULL on translation failure.
 This is implementation behavior read from the source rather than a documented API contract.
 The failure paths are in `src/compiler/spirv/spirv_to_nir.c`,
-including the `setjmp` landing pad that every `vtn_fail()` unwinds to
-at `src/compiler/spirv/spirv_to_nir.c:7509`:
+including the `setjmp` landing pad that every `vtn_fail()` unwinds to at `src/compiler/spirv/spirv_to_nir.c:7509`:
 
 ```c
 /* src/compiler/spirv/spirv_to_nir.c:7501 */
@@ -196,8 +194,7 @@ The `assert` on the following line is not a safety net even in debug builds.
 As written,
 `nir->info.internal` dereferences the NULL before execution ever reaches the assertion.
 Even if that preceding write were removed,
-evaluating the assertion's condition would itself dereference the NULL
-rather than produce an assertion diagnostic.
+evaluating the assertion's condition would itself dereference the NULL rather than produce an assertion diagnostic.
 
 ### Resolving the stripped symbols
 
@@ -399,8 +396,7 @@ The dump holds 109 modules:
 101 `GLCompute`,
 4 `Vertex`,
 and 4 `Fragment`.
-Running the harness over all of them gives
-100 compute modules that create a pipeline and return `VK_SUCCESS`,
+Running the harness over all of them gives 100 compute modules that create a pipeline and return `VK_SUCCESS`,
 one compute module that segfaults,
 and 8 non-compute modules the harness refuses before touching Vulkan.
 
@@ -454,8 +450,7 @@ so no DXIL to SPIR-V translation happens and no rejected module is produced.
 Verified by launching from Steam:
 the game reached its title screen,
 rendered animated frames,
-and was still running when observation stopped
-at 51 seconds,
+and was still running when observation stopped at 51 seconds,
 against roughly 5 seconds to exit before the change.
 A separate manual run under the same launch argument ran for more than 5 minutes
 before being terminated deliberately.
@@ -471,8 +466,7 @@ Godot builds exported without the Vulkan backend cannot use this at all.
 
 Menu navigation past the title screen was not confirmed.
 Synthetic clicks reached the window but did not advance the scene,
-and on this Wayland session an input-injection artifact cannot be told apart
-from the game's own behaviour.
+and on this Wayland session an input-injection artifact cannot be told apart from the game's own behaviour.
 
 ### Report the shader pair to the game's developer
 
@@ -484,8 +478,7 @@ so prescribing a shader rewrite would be guesswork.
 
 ## What does not work
 
-- Disabling Steam's shader pre-caching layer with
-  `DISABLE_VK_LAYER_VALVE_steam_fossilize_1=1`.
+- Disabling Steam's shader pre-caching layer with `DISABLE_VK_LAYER_VALVE_steam_fossilize_1=1`.
   The crash is unchanged.
   Fossilize appears in the first backtrace only because it hooks the entry point.
 - Disabling every implicit Vulkan layer with `VK_LOADER_LAYERS_DISABLE='~implicit~'`,
@@ -531,8 +524,7 @@ returning nothing.
 The same command with the term `crash` returns results,
 so the empty result is a real absence and not a broken query.
 For Mesa,
-a web search surfaced
-[mesa issue 4740](https://gitlab.freedesktop.org/mesa/mesa/-/issues/4740),
+a web search surfaced [mesa issue 4740](https://gitlab.freedesktop.org/mesa/mesa/-/issues/4740),
 "the new spirv to nir compiler after 20.2 causes a null pointer which cashes the radv driver",
 which reports the same class of NULL dereference from 2021.
 Its body could not be read because Anubis blocked direct access,
@@ -565,8 +557,7 @@ and the audit lands differently for each.
     Likely,
      with one unverified area.
     `docs/submittingpatches.rst` documents the merge-request process,
-    and no policy against outside or AI-assisted contributions exists anywhere in the tree
-    at tag `mesa-26.1.5`.
+    and no policy against outside or AI-assisted contributions exists anywhere in the tree at tag `mesa-26.1.5`.
     The live tracker could not be read because of Anubis,
     so a policy added after that tag would have been missed.
 5.  Will they likely fix it?
@@ -631,8 +622,7 @@ so it is marked do not file as-is.
 
 ### Prototyped fix for Mesa
 
-Built from a disposable clone of `https://gitlab.freedesktop.org/mesa/mesa.git`
-at tag `mesa-26.1.5`,
+Built from a disposable clone of `https://gitlab.freedesktop.org/mesa/mesa.git` at tag `mesa-26.1.5`,
 commit `6a02618ccf6c5651ecb9cccbde571eb61fd73592`,
 configured with `-Dvulkan-drivers=amd -Dgallium-drivers= -Dplatforms= -Dllvm=disabled`
 and `-Dbuildtype=release -Db_ndebug=true`,

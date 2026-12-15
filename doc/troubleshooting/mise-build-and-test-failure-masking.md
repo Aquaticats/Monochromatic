@@ -73,8 +73,7 @@ mise run //package/monorepo-task/core-exec:lint:oxlint
 
 Sensitivity control used copied test helpers and configuration in a disposable tree.
 The unmodified copied suite exited `0`.
-Removing only the final `AggregateError` check from both copied configuration files
-made the same suite exit `1`,
+Removing only the final `AggregateError` check from both copied configuration files made the same suite exit `1`,
 including `expected +0 to equal 1` for failing-build/passing-test cases.
 The real repository configuration remained unchanged during this control.
 
@@ -83,8 +82,7 @@ The real repository configuration remained unchanged during this control.
 [Issue #302](https://github.com/Aquaticat/Monochromatic/issues/302)
 reports a repository task returning success after its build fails.
 The issue cites repository revision `4d1d66a0e2440f4402ea1eb454db6e49aacfbc48`.
-This investigation reproduced the behavior using task definitions from
-`bd08f5df7b1088cef50fd667d781e5f353aefd7f`.
+This investigation reproduced the behavior using task definitions from `bd08f5df7b1088cef50fd667d781e5f353aefd7f`.
 The historical `packages/` directory segment is now `package/`.
 
 A fake failing build prints Node's `Error: BUILD_FAILED`
@@ -179,8 +177,7 @@ let mut full_args = shell.clone();
 
 For this repository task,
 that interpreter is Node.
-The relevant non-raw command completion path in `src/cmd.rs:935-943`
-checks the process exit status:
+The relevant non-raw command completion path in `src/cmd.rs:935-943` checks the process exit status:
 
 ```rust
 let status = status.unwrap();

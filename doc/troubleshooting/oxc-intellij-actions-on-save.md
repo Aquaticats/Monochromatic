@@ -10,8 +10,7 @@ In IntelliJ IDEA 2026.2 EAP with Oxc IntelliJ Plugin 0.0.35,
 Settings > Tools > Actions on Save shows `Run Oxlint 'Fix All' on Save`
 as checked,
 but clicking the checkbox does not leave it unchecked.
-The attempted click logs an IntelliJ platform error instead of changing the
-project setting.
+The attempted click logs an IntelliJ platform error instead of changing the project setting.
 
 The same project setting is stored in `.idea/OxcSettings.xml`:
 
@@ -26,13 +25,11 @@ The same project setting is stored in `.idea/OxcSettings.xml`:
 Changing that XML value to `false` while IDEA is closed,
 then restarting IDEA,
 turns the action off.
-That local check proves the persisted setting is valid and narrows the bug to
-the Actions on Save UI path.
+That local check proves the persisted setting is valid and narrows the bug to the Actions on Save UI path.
 
 ## Root cause
 
-The Oxc plugin registers the Oxlint settings page under the short configurable
-ID `OxlintConfigurable`.
+The Oxc plugin registers the Oxlint settings page under the short configurable ID `OxlintConfigurable`.
 In `oxc-project/oxc-intellij-plugin@a0b6e5cd9854b3350c7066a8d06fc18c26b1b11b`
 (tag `v0.0.35`),
 `plugin.xml` says:
@@ -50,8 +47,7 @@ In `oxc-project/oxc-intellij-plugin@a0b6e5cd9854b3350c7066a8d06fc18c26b1b11b`
 ```
 
 The Oxlint Actions on Save bridge does not pass that registered ID.
-It passes `OxlintConfigurable.CONFIGURABLE_ID` into JetBrains'
-`ActionOnSaveBackedByOwnConfigurable`:
+It passes `OxlintConfigurable.CONFIGURABLE_ID` into JetBrains' `ActionOnSaveBackedByOwnConfigurable`:
 
 ```kotlin
 // src/main/kotlin/com/github/oxc/project/oxcintellijplugin/oxlint/settings/OxlintOnSaveFixAllActionInfo.kt:9-12
@@ -152,8 +148,7 @@ var fixAllOnSave: Boolean
 ```
 
 That is why editing `.idea/OxcSettings.xml` directly works.
-It bypasses the broken configurable lookup and changes the saved state that the
-plugin reads on startup.
+It bypasses the broken configurable lookup and changes the saved state that the plugin reads on startup.
 
 ## Verification
 
@@ -170,11 +165,9 @@ Version under test:
   and registers `OxcOnSaveInfoProvider` plus `OxlintFixAllOnSaveAction`.
 - Upstream source tag `v0.0.35`,
   commit `a0b6e5cd9854b3350c7066a8d06fc18c26b1b11b`.
-- JetBrains platform source clone
-  `JetBrains/intellij-community@2df9a042f185196facbe3c703e8f45fd840293d8`
+- JetBrains platform source clone `JetBrains/intellij-community@2df9a042f185196facbe3c703e8f45fd840293d8`
   was used for the `ActionOnSaveBackedByOwnConfigurable` call path.
-- Local IDEA log records IntelliJ IDEA 2026.2 EAP build `IU-262.8377.35` for the
-  failed click.
+- Local IDEA log records IntelliJ IDEA 2026.2 EAP build `IU-262.8377.35` for the failed click.
 
 Installed plugin metadata was extracted with:
 
@@ -197,8 +190,7 @@ rg --line-number \
 52:    <actionOnSave id="OxlintFixAllOnSaveAction" implementation="com.github.oxc.project.oxcintellijplugin.oxlint.actions.OxlintFixAllOnSaveAction" order="first, before FormatOnSaveAction" />
 ```
 
-A static harness against the `v0.0.35` source reproduces the root-cause
-mismatch:
+A static harness against the `v0.0.35` source reproduces the root-cause mismatch:
 
 ```shell
 cd /tmp/agent/oxc-intellij-plugin-proto-KdNzE2
@@ -231,8 +223,7 @@ The local workaround changed the project file from `true` to `false` in commit
      />
 ```
 
-Manual verification after restarting IDEA confirmed that the Actions on Save
-checkbox is unchecked after the XML edit.
+Manual verification after restarting IDEA confirmed that the Actions on Save checkbox is unchecked after the XML edit.
 
 Patterns that work cleanly:
 
@@ -245,12 +236,10 @@ Patterns that work cleanly:
 
 Patterns that fail:
 
-- Clicking `Run Oxlint 'Fix All' on Save` on the Actions on Save page while
-  the saved value is `true`:
+- Clicking `Run Oxlint 'Fix All' on Save` on the Actions on Save page while the saved value is `true`:
   IntelliJ logs `Failed to initialize configurable with id=...OxcSettingsConfigurable`
   and leaves the persisted setting unchanged.
-- Any Actions on Save toggle path that depends on
-  `OxlintConfigurable.CONFIGURABLE_ID` before an upstream fix:
+- Any Actions on Save toggle path that depends on `OxlintConfigurable.CONFIGURABLE_ID` before an upstream fix:
   the ID still does not resolve to the registered project configurable.
 
 ## Verified workarounds
@@ -285,17 +274,14 @@ Tradeoffs:
 - This changes a checked-in `.idea` project file in this repo.
 - This disables the action only for this project configuration.
 - Editing while IDEA is open can be overwritten by IDEA's component store save.
-- The Actions on Save checkbox remains broken for future toggles until the
-  plugin ID mismatch is fixed upstream.
+- The Actions on Save checkbox remains broken for future toggles until the plugin ID mismatch is fixed upstream.
 
 ## What does not work
 
 - Repeatedly clicking the Actions on Save checkbox does not fix the state.
   The log shows the click reaches `ActionOnSaveColumnInfo`,
-  then fails inside `ActionOnSaveBackedByOwnConfigurable` before it can update
-  the Oxlint settings component.
-- Restarting IDEA without changing `.idea/OxcSettings.xml` does not change a
-  persisted `true` value.
+  then fails inside `ActionOnSaveBackedByOwnConfigurable` before it can update the Oxlint settings component.
+- Restarting IDEA without changing `.idea/OxcSettings.xml` does not change a persisted `true` value.
   The saved state is valid and will be read again.
 - Treating this as an Oxlint LSP or `fixKind` issue is the wrong layer.
   The failing log is emitted before any language-server fix request;
@@ -311,17 +297,13 @@ or plugin issues.
 
 Duplicate search:
 
-- `gh search issues '"fixAllOnSave"' --repo oxc-project/oxc-intellij-plugin`
-  found no open or closed issues.
-- `gh search prs '"fixAllOnSave"' --repo oxc-project/oxc-intellij-plugin`
-  found merged PR `#267`,
+- `gh search issues '"fixAllOnSave"' --repo oxc-project/oxc-intellij-plugin` found no open or closed issues.
+- `gh search prs '"fixAllOnSave"' --repo oxc-project/oxc-intellij-plugin` found merged PR `#267`,
   `fix: Change settings to properly store fixAllOnSave element`.
   That was the older attribute-name fix from `configPath` to `fixAllOnSave`,
   not this configurable-ID mismatch.
-- `gh search issues '"Run Oxlint" "Fix All"' --repo oxc-project/oxc-intellij-plugin`
-  found open issue `#374`,
-  but that thread is about applying dangerous or suggested fixes once the save
-  action is already enabled.
+- `gh search issues '"Run Oxlint" "Fix All"' --repo oxc-project/oxc-intellij-plugin` found open issue `#374`,
+  but that thread is about applying dangerous or suggested fixes once the save action is already enabled.
   It is not about the checkbox failing to toggle.
 
 Constraint check:
@@ -334,13 +316,11 @@ Constraint check:
   `com.github.oxc.project.oxcintellijplugin.settings.OxcSettingsConfigurable`.
 - Can upstream fix it?
   Yes.
-  Matching the constant to the registered project configurable ID fixes the
-  source-level reproduction.
+  Matching the constant to the registered project configurable ID fixes the source-level reproduction.
 - Are they supporting this use case?
   Yes.
   The README and plugin metadata advertise automatic Oxlint fixes on save,
-  and `plugin.xml` registers both the Actions on Save info provider and the
-  Oxlint save action.
+  and `plugin.xml` registers both the Actions on Save info provider and the Oxlint save action.
 - Would the repo welcome our contribution?
   Yes.
   `.github/CONTRIBUTING.md` documents how to run tests,
@@ -354,14 +334,11 @@ Constraint check:
   Yes.
   The repo has an existing merged settings fix in PR `#267`,
   maintainers respond to save-action issues such as `#374`,
-  and no maintainer comment or docs page marks Actions on Save toggling as a
-  non-goal.
+  and no maintainer comment or docs page marks Actions on Save toggling as a non-goal.
 - Have we prototyped a minimal fix compatible with their architecture?
   Yes.
-  A fresh disposable clone at `/tmp/agent/oxc-intellij-plugin-proto-KdNzE2`
-  was created from `v0.0.35`,
-  its origin was verified as
-  `https://github.com/oxc-project/oxc-intellij-plugin.git`,
+  A fresh disposable clone at `/tmp/agent/oxc-intellij-plugin-proto-KdNzE2` was created from `v0.0.35`,
+  its origin was verified as `https://github.com/oxc-project/oxc-intellij-plugin.git`,
   and the one-line constant change made the ID harness pass.
 
 Minimal fix prototype:

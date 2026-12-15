@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Current `wg-quicker` automatically adds visible OpenSnitch 1.8.0 system rules for WireGuard peer endpoint UDP
-ports.
+Current `wg-quicker` automatically adds visible OpenSnitch 1.8.0 system rules for WireGuard peer endpoint UDP ports.
 The verified IPv4 and nftables setup now works with OpenSnitch's default `allow` action and with strict
 `DefaultAction = deny`.
 The command warns that each managed rule accepts any process's outbound UDP to that destination port before
@@ -18,8 +17,7 @@ not host-reboot recovery.
 The live boundary test covered IPv4,
 the nftables backend,
 and the `proc` monitor.
-The integration rejects OpenSnitch's iptables backend instead of claiming protection from an ignored nftables
-rule.
+The integration rejects OpenSnitch's iptables backend instead of claiming protection from an ignored nftables rule.
 IPv6,
 eBPF attribution,
 and application exemptions received source review only.
@@ -58,8 +56,7 @@ not from changing the host firewall.
 
 ### The tools own separate nftables objects
 
-`wg-quicker` creates a per-interface table in
-`package/wg/cli-quicker/src/tunnel-firewall.ts:35-50`:
+`wg-quicker` creates a per-interface table in `package/wg/cli-quicker/src/tunnel-firewall.ts:35-50`:
 
 ```ts
 const iface = config.interfaceName;
@@ -137,8 +134,7 @@ and mark `0xca6c`.
 ### Default action determines the no-process result
 
 When process lookup returns no connection,
-OpenSnitch applies the configured default action in
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:408-440`:
+OpenSnitch applies the configured default action in `evilsocket/opensnitch@v1.8.0:daemon/main.go:408-440`:
 
 ```go
 con := conman.Parse(packet, uiClient.InterceptUnknown())
@@ -183,8 +179,7 @@ args: [
 Ordinary inner traffic enters the WireGuard table,
 while an outer packet marked with that table number skips it and follows physical routing.
 
-OpenSnitch reads the incoming netfilter mark in
-`evilsocket/opensnitch@v1.8.0:daemon/netfilter/queue.go:207-214`:
+OpenSnitch reads the incoming netfilter mark in `evilsocket/opensnitch@v1.8.0:daemon/netfilter/queue.go:207-214`:
 
 ```go
 p := Packet{
@@ -198,8 +193,7 @@ p := Packet{
 ```
 
 Both default and rule-based allow paths return that same mark.
-The rule-based path is recorded in
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:541-547`:
+The rule-based path is recorded in `evilsocket/opensnitch@v1.8.0:daemon/main.go:541-547`:
 
 ```go
 } else if r.Action == rule.Allow {
@@ -307,8 +301,7 @@ try {
 The config-tree implementation preserves unrelated and unknown JSON fields,
 removes stale rules owned by the same interface,
 and appends one enabled rule per sorted port.
-The ownership and replacement path appears in
-`package/wg/cli-quicker/src/opensnitch-config-tree.ts:275-424`:
+The ownership and replacement path appears in `package/wg/cli-quicker/src/opensnitch-config-tree.ts:275-424`:
 
 ```ts
 const prefix = managedPrefix({ interfaceName, },);
@@ -486,11 +479,9 @@ the persisted rule loads at its next start.
 
 The combined test used:
 
-- `wg-quicker` automatic-rule implementation through commit
-  `ac93f26e22ab8af99660ac59cd40d8d4e609587f`;
+- `wg-quicker` automatic-rule implementation through commit `ac93f26e22ab8af99660ac59cd40d8d4e609587f`;
 - missing-link retry wiring commit `0166622637f1ca21eba12a473d5882d98ef5e361`;
-- path-resolution and removal-verification fix commit
-  `df738d6622712865caa2d34646bf3eb3f4d517bd`;
+- path-resolution and removal-verification fix commit `df738d6622712865caa2d34646bf3eb3f4d517bd`;
 - initial single-write live-reload fix commit `ba90d31612ac5a09ca498444af1daed21718a81d`;
 - OpenSnitch release `v1.8.0`,
   commit `b404c4c6316760fa7bc415509d3f8d747f7dc9cc`;
@@ -504,8 +495,7 @@ The combined test used:
 The compatibility fixture used a WireGuard peer on `192.0.2.2:2049`,
 tunnel addresses `10.44.0.1/24` and `10.44.0.2/24`,
 and `AllowedIPs = 0.0.0.0/0`.
-The automatic-rule fixture used the same endpoint and tunnel addresses with
-`AllowedIPs = 10.44.0.2/32`.
+The automatic-rule fixture used the same endpoint and tunnel addresses with `AllowedIPs = 10.44.0.2/32`.
 Both ran inside disposable namespaces.
 No host route,
 firewall,
@@ -568,8 +558,7 @@ sudo ip netns exec wgqosc813 env \
 
 The exact network topology is the same two-namespace,
 physical-veth,
-and two-peer topology implemented by
-`package/wg/cli-quicker/src/tunnel-route.integration.test.ts`.
+and two-peer topology implemented by `package/wg/cli-quicker/src/tunnel-route.integration.test.ts`.
 The combined test added OpenSnitch to its client namespace before invoking the real `wg-quicker` bundle.
 
 ### Working catalog

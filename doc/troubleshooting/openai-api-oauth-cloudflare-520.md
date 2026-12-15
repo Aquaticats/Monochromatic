@@ -105,8 +105,7 @@ export const OPENAI_PROVIDER = 'openai';
 export const CODEX_PROVIDER = 'openai-codex';
 ```
 
-with `package/pi-plugin/openai-fast/src/constants.ts:35` naming the API
-`'openai-responses'`.
+with `package/pi-plugin/openai-fast/src/constants.ts:35` naming the API `'openai-responses'`.
 The native target posts to `api.openai.com` with the ChatGPT OAuth bearer token,
 asserted at `package/pi-plugin/openai-fast/src/native-openai.unit.test.ts:105`
 and `package/pi-plugin/openai-fast/src/native-openai.unit.test.ts:109`:
@@ -346,12 +345,9 @@ cap the attempts and re-run the differential harness before concluding anything 
 ## What does not work
 
 - Reading `status.openai.com` as proof of health.
-   It printed "We're fully operational" and
-  "We're not aware of any issues affecting our systems."
-   for the entire window while every credentialed
-  `api.openai.com` request failed.
-   Its 90-day component view also lists resolved incidents under a
-  green headline,
+   It printed "We're fully operational" and "We're not aware of any issues affecting our systems."
+   for the entire window while every credentialed `api.openai.com` request failed.
+   Its 90-day component view also lists resolved incidents under a green headline,
    so a green page cannot distinguish "no incident" from "incident closed,
    path still broken".
 - Re-authenticating or refreshing the OAuth token.
@@ -359,17 +355,14 @@ cap the attempts and re-run the differential harness before concluding anything 
    because `iat`/`exp` showed a
   nine-minute-old token with 51 minutes of validity and `codex login status` reported a healthy login;
   a fresh token cannot fix an origin that fails while parsing its own auth response.
-   If a future session
-  does refresh,
+   If a future session does refresh,
    record whether the `520` persists,
    since that is the one local variable this doc leaves untested.
 - Switching endpoints on the same host.
-   Both `/v1/models` and `/v1/responses` returned `520`
-  with the valid token,
+   Both `/v1/models` and `/v1/responses` returned `520` with the valid token,
    so the fault is not endpoint-specific.
 - Sending the real credential to a third-party echo service to test header propagation.
-   Use a garbage
-  token for that control;
+   Use a garbage token for that control;
    leaking a live ChatGPT OAuth token to `httpbin.org` or similar buys nothing.
 
 ## Upstream filing artifact
@@ -412,8 +405,7 @@ No new issue should be opened.
      yes.
      Cloudflare reports `error_category: origin` on zone `api.openai.com`,
     and the origin answers invalid-credential requests correctly,
-     so the fault is in OpenAI's
-    OAuth validation path.
+     so the fault is in OpenAI's OAuth validation path.
 2.  Can upstream fix it:
      yes,
      and only they can.
@@ -421,45 +413,36 @@ No new issue should be opened.
 3.  Are they supporting this use case:
      yes.
      The token's own `aud` claim is `https://api.openai.com/v1`,
-    and pi's native OpenAI target is documented by
-    `package/pi-plugin/openai-fast/src/native-openai.unit.test.ts:105`.
+    and pi's native OpenAI target is documented by `package/pi-plugin/openai-fast/src/native-openai.unit.test.ts:105`.
 4.  Would the repository welcome the contribution:
      unknown,
      and not the deciding factor here.
-    `openai/codex` accepts bug reports (issue 45569 carries the `bug` and `connectivity` labels and
-    stayed open),
+    `openai/codex` accepts bug reports (issue 45569 carries the `bug` and `connectivity` labels and stayed open),
      but the failing component is closed-source service infrastructure that no pull request
     in that repository can change.
-     No policy banning AI-assisted reports was found in the issue template
-    fields reproduced in issue 45569.
+     No policy banning AI-assisted reports was found in the issue template fields reproduced in issue 45569.
 5.  Will they likely fix it:
      unknown.
      They resolved a related Codex degradation the same day
     (incident `01M4T4ZCM54D3ZPTQXRSWFG0XS`),
      which shows the area is actively worked,
-     and issue 45569
-    has sat open without a maintainer response since 2026-09-15.
+     and issue 45569 has sat open without a maintainer response since 2026-09-15.
 6.  Prototyped minimal fix:
      no,
      and it is not achievable.
-     There is no source to patch for
-    `api.openai.com`'s origin,
+     There is no source to patch for `api.openai.com`'s origin,
      so the auto-prototype step has no target.
-     This is the constraint that
-    fails the gate.
+     This is the constraint that fails the gate.
 
 Decision:
 do not file a new issue.
 The comment draft below is additive to issue 45569:
-that thread has no deterministic reproducer and no isolation between the credential path and the
-transport path,
+that thread has no deterministic reproducer and no isolation between the credential path and the transport path,
 and this one supplies both.
 Posting to `openai/codex` is an external action on a repository this project does not own,
 so it was held for authorization;
 the user authorized it on 2026-10-13,
-and the comment went up as
-[comment 6155282654][posted-comment]
-at 21:11:37 UTC.
+and the comment went up as [comment 6155282654][posted-comment] at 21:11:37 UTC.
 The posted text differs from the draft kept here only in recomputed attempt counts,
 the ray ids added by a second probe run,
 and an observation window widened to 20:50 through 21:05 UTC.

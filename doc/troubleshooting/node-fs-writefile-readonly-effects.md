@@ -11,8 +11,7 @@ That observation is insufficient to classify the calls as observational.
 ## Source audit
 
 The audit used `Node.js` `v26.5.0` embedded module `internal/fs/promises`.
-The embedded source digest is
-`783a0f44a0689f4d4773f7202e3d0425defe9fe8b900ee125174ceba7fbb0bdf`.
+The embedded source digest is `783a0f44a0689f4d4773f7202e3d0425defe9fe8b900ee125174ceba7fbb0bdf`.
 
 The public `writeFile(path, data, options)` implementation first checks the configured VFS handler.
 When present,
@@ -55,13 +54,11 @@ against this repository at commit `ca82b5f39772a2a12e5893c228f3b9555e065bf3`.
 
 The harness is the plugin's own fixture project,
 `package/test-fixture/oxlint-no-restricted-syntax`,
-whose `.oxlintrc.readonly.fixture.json` loads the built plugin and enables
-`prefer-readonly-parameter-types`,
+whose `.oxlintrc.readonly.fixture.json` loads the built plugin and enables `prefer-readonly-parameter-types`,
 `no-opaque-parameter-effects`,
 `no-readonly-parameter-mutations`,
 and `no-invalid-parameter-effect-contracts`.
-Rebuild the plugin with
-`mise run //package/oxlint-plugin/prefer-readonly-parameter-type:build`
+Rebuild the plugin with `mise run //package/oxlint-plugin/prefer-readonly-parameter-type:build`
 so the bundle under test matches its source,
 put each pattern below in a file under that fixture package's `src/`,
 then lint it from the repository root:
@@ -80,8 +77,7 @@ so both outcomes below are still reproducible.
 
 ### Patterns that work cleanly
 
-A boundary whose input is marked as runtime-owned host input and documents its effects returns
-`"diagnostics": []`:
+A boundary whose input is marked as runtime-owned host input and documents its effects returns `"diagnostics": []`:
 
 ```ts
 import { writeFile } from 'node:fs/promises';
@@ -111,8 +107,7 @@ the fixture's `readonly-valid.ts` is the shipped case.
 
 ### Patterns that fail
 
-Each pattern below reports one `prefer-readonly-parameter-type(no-opaque-parameter-effects)`
-diagnostic.
+Each pattern below reports one `prefer-readonly-parameter-type(no-opaque-parameter-effects)` diagnostic.
 Its first line names the unresolved call and its site,
 for example
 `The function input named "bytes" is exposed to these unresolved calls: handle.writeFile [.../handle.ts:13].`

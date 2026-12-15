@@ -206,11 +206,9 @@ so production calls are not affected.
 - Assuming the 300 s failure is the provider's:
   the local never-answering server reproduces it with no provider involved.
 - Not tried:
-  passing `dispatcher: new Agent({ headersTimeout, bodyTimeout })` from the npm `undici` package in the
-  `fetch` init.
+  passing `dispatcher: new Agent({ headersTimeout, bodyTimeout })` from the npm `undici` package in the `fetch` init.
   It needs the npm package (not installed in this repository),
-  and its pairing with Node's bundled
-  copy was not tested here.
+  and its pairing with Node's bundled copy was not tested here.
 
 ## Upstream filing decision
 

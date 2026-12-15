@@ -13,8 +13,7 @@ With the adopted recipe
 (`--ro-bind / / --dev /dev --proc /proc --tmpfs /run --bind STATE/tmp /tmp --bind STATE STATE`),
 a project below `/tmp`,
 `/run` (for example `/run/media/<user>/...` or `/run/user/<uid>/...`),
-or `/dev/shm`
-does not exist inside the sandbox:
+or `/dev/shm` does not exist inside the sandbox:
 
 ```text
 # measured with /usr/bin/bwrap 0.12.0, project /tmp/ide-bind-project.KA4py7
@@ -157,8 +156,7 @@ so registration is refused:
     state write lands in the host directory;
   - the full application path:
     `mise run //package/ide/app:inspect:language-confinement`
-    runs rust-analyzer and the TypeScript 7 server on projects below `/tmp` and `$XDG_RUNTIME_DIR`
-    with build-script,
+    runs rust-analyzer and the TypeScript 7 server on projects below `/tmp` and `$XDG_RUNTIME_DIR` with build-script,
      proc-macro,
      launcher,
      and escape probes.
@@ -215,8 +213,7 @@ so registration is refused:
   `gh search issues --repo containers/bubblewrap "PWD"`,
    `"cwd symlink"`,
    `"get_current_dir_name"`,
-   and `gh search prs ... "cwd"`
-  found nothing about `--clearenv` and the working directory.
+   and `gh search prs ... "cwd"` found nothing about `--clearenv` and the working directory.
 - Constraint 1,
    upstream's fault:
   no.

@@ -114,8 +114,7 @@ Of the tools `tools.list()` named in the session,
 the ones about background tasks are `TaskStop`,
 which stops one;
 `McpTaskCheck`,
-which covers MCP tasks only and whose description says
-"Never use it to wait for a task or to poll it";
+which covers MCP tasks only and whose description says "Never use it to wait for a task or to poll it";
 and `Monitor`,
 which streams a command's lines to the chat rather than to the script.
 `describeTool('TaskOutput')` found no such tool.
@@ -137,17 +136,13 @@ u=n.length===1?"eval":"evals";if(r)return`${n.length} ${u} still pending: ${d.jo
 ```
 
 The same tool description points the other way:
-"So waiting inside a script costs you no turns"
-(the text at byte 182286478)
-and "When nothing needs doing,
+"So waiting inside a script costs you no turns" (the text at byte 182286478) and "When nothing needs doing,
 ending your turn works too:
 results start your next turn when they land."
 The status line names only `Poll`.
 
-The `Poll` tool description says
-"Your harness may add a call to this tool to your reply.
-It looks like one of yours"
-(the text at byte 174296715),
+The `Poll` tool description says "Your harness may add a call to this tool to your reply.
+It looks like one of yours" (the text at byte 174296715),
 so whether each `Poll` paired with a `REPL` call came from the model or from the harness
 cannot be told from the transcript.
 The repeated standalone `Poll` calls after a status line were the model's.
@@ -225,8 +220,7 @@ and loops of that shape from four sessions filled this machine's memory on 2026-
 (`doc/troubleshooting/claude-code-cost-dismissal-hook-read-its-whole-log-and-filled-host-memory.md`).
 What it worked around is not missing either.
 The decision that clamps REPL commands says where a slow command's result arrives:
-"the result arrives with the task notification"
-(`doc/decision/claude-code-bash-blocking-timeout.md`,
+"the result arrives with the task notification" (`doc/decision/claude-code-bash-blocking-timeout.md`,
 the owner's answer "Clamp REPL too (Recommended)" of 2026-11-27T12:49:24-05:00),
 and this page's own verification saw that notification come by itself with exit code 0.
 So a script that starts a slow command ends,
@@ -297,8 +291,7 @@ in the Claude-only preamble,
 and added rule `RPW` to `.config/file-enforcer/claude-preamble.md`,
 which file-enforcer puts at the top of `CLAUDE.md`.
 Asked where the rule should live,
-the owner chose "Keep in preamble (Recommended)"
-at about 2026-11-29T22:08:04-05:00.
+the owner chose "Keep in preamble (Recommended)" at about 2026-11-29T22:08:04-05:00.
 
 Others meet Code Mode's waiting too.
 Searched on 2026-11-30 at about 02:30 UTC with `gh search issues --repo anthropics/claude-code --include-prs`:
@@ -309,12 +302,10 @@ Searched on 2026-11-30 at about 02:30 UTC with `gh search issues --repo anthropi
 "1s maximum",
 "moved to the background before it finished",
 "Bash timeout 1s maximum",
-"background shell timeout main agent"
-and "bash moved to background immediately" returned nothing;
+"background shell timeout main agent" and "bash moved to background immediately" returned nothing;
 "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE",
 "code mode REPL",
-"experimental code mode"
-and "Poll tool" returned Code Mode reports.
+"experimental code mode" and "Poll tool" returned Code Mode reports.
 The nearest is [anthropics/claude-code#113043][issue-113043],
 opened 2026-11-30T00:33:32Z by another user on 2.1.332:
 its section "A timed-out `$` command does not fail" reports the same `exitCode: null` resolution

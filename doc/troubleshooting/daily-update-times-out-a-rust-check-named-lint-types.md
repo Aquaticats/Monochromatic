@@ -28,8 +28,7 @@ and none of them is the compile error.
 
 ### The bound a check gets is chosen by its task name
 
-`package/monorepo-task/core-exec/src/daily-update-package-check-discovery.ts`
-maps a task name to a kind and a bound:
+`package/monorepo-task/core-exec/src/daily-update-package-check-discovery.ts` maps a task name to a kind and a bound:
 
 - `RUST_CHECK_TASK = 'lint:clippy'` gets `RUST_CHECK_TIMEOUT_MS`,
   thirty minutes.
@@ -42,22 +41,18 @@ This Rust crate's compile task is `//package/git-policy/cli.fuzz:lint:types`,
 so its check was given 600 s.
 Every Rust crate whose compile task is named `lint:types` is in the same position:
 with the same limit,
-the journal of that run shows
-`check passed in 256.1 s: package/browserslist/core-rust lint:types`
-and
-`check passed in 322.4 s: package/browserslist/core-rust lint:clippy`,
+the journal of that run shows `check passed in 256.1 s: package/browserslist/core-rust lint:types`
+and `check passed in 322.4 s: package/browserslist/core-rust lint:clippy`,
 both cold at the same `CARGO_BUILD_JOBS=2`.
 
 ### The first command compiles the whole dependency graph before the crate's own errors exist
 
-`package/git-policy/cli.fuzz/mise.toml`'s `lint:types` runs
-`cargo check --all-targets --locked --offline` first.
+`package/git-policy/cli.fuzz/mise.toml`'s `lint:types` runs `cargo check --all-targets --locked --offline` first.
 That command resolves 335 packages
 (`cargo metadata --locked --offline --format-version 1` in the package,
 `.packages | length`),
 and rustc reaches the sidecar's own sources only after the wrapper,
-the linter and about three hundred crates
-have compiled,
+the linter and about three hundred crates have compiled,
 so a source error cannot be printed at once.
 Measured on 2026-11-29 in the worktree of issue 6683,
 with `commit_correction` taken out again and a build directory that did not exist
@@ -127,8 +122,7 @@ and asks what a check runs before it asks what the check is called:
   (`cargo`,
   `clippy`,
   `nextest`,
-  `rustc` or `rustup`)
-  is a Rust check.
+  `rustc` or `rustup`) is a Rust check.
 - A command that names only `tsc` is a TypeScript check.
   `package/git-policy/cli`'s `lint:types` is the repository's `tsc-filter` wrapper,
   so it keeps the ten-minute bound although its directory holds a `Cargo.toml`.
@@ -221,13 +215,11 @@ and it is rejected on what it costs.
 **What the package directory holds.**
 A directory that holds a `Cargo.toml` is read as a Rust crate.
 Wrong for two packages today.
-`package/git-policy/cli` and `package/browserslist/core-rust`
-hold the same four files
+`package/git-policy/cli` and `package/browserslist/core-rust` hold the same four files
 (`Cargo.lock`,
 `Cargo.toml`,
 `package.json`,
-`tsconfig.json`)
-and their `lint:types` are opposite kinds:
+`tsconfig.json`) and their `lint:types` are opposite kinds:
 the first runs `tsc`,
 the second runs cargo check and clippy.
 The files cannot decide,
@@ -274,8 +266,7 @@ a check stopped at its time bound after printing an error counts as a failure on
 - Passed before and stopped with an error after:
   newly red,
   and it gets an issue.
-  The reason says
-  "passed before the update and was stopped at its time bound after printing an error".
+  The reason says "passed before the update and was stopped at its time bound after printing an error".
 - Stopped with an error on both sides,
   or failed on one:
   already red,

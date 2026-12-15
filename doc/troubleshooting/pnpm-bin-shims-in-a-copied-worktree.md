@@ -1,15 +1,12 @@
 # A worktree's `node_modules/.bin` shims name a store path counted from the checkout that wrote them
 
-Observed on 2026-11-23 in the worktree
-`.claude/worktrees/pi-driver-launcher-takes-the-first-open-pool`,
+Observed on 2026-11-23 in the worktree `.claude/worktrees/pi-driver-launcher-takes-the-first-open-pool`,
 a `git worktree` of `/home/user/Monochromatic`,
-with `oxlint` 1.94.0 and `oxlint-tsgolint` 7.0.2008
-under the store root `/home/user/.local/share/pnpm/store/v11`.
+with `oxlint` 1.94.0 and `oxlint-tsgolint` 7.0.2008 under the store root `/home/user/.local/share/pnpm/store/v11`.
 
 ## Symptom
 
-`mise run //package/pi-shared/subagent-driver:lint:oxlint` failed
-with a module path that does not exist:
+`mise run //package/pi-shared/subagent-driver:lint:oxlint` failed with a module path that does not exist:
 
 ```text
 Error running tsgolint: "exit status: exit status: 1"
@@ -42,8 +39,7 @@ exec node "$basedir_abs"/'../../../.local/share/pnpm/store/v11/links/@/oxlint/1.
 `<checkout>/node_modules/.bin`.
 Three levels up from there is `/home/user/` only when the checkout sits directly under the home folder.
 Here it is `/home/user/Monochromatic/.claude/worktrees`,
-so the climb lands on
-`/home/user/Monochromatic/.claude/worktrees/.local/share/pnpm/store/...`.
+so the climb lands on `/home/user/Monochromatic/.claude/worktrees/.local/share/pnpm/store/...`.
 
 Nine of the thirty-nine shims in that folder name a store path in a relative climb,
 and each of the nine climbs resolved from that folder to a path that does not exist there.

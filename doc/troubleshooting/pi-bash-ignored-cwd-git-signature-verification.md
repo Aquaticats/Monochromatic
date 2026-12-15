@@ -60,8 +60,7 @@ It neither disables commit signing nor explains GitHub's `no_user` result.
 
 ### A fixture command ran in the main repository
 
-Pi session `019f4890-fbdd-7998-bf0d-e090acb9ad30` recorded the triggering Bash call at
-2026-07-09 21:48:15.338Z,
+Pi session `019f4890-fbdd-7998-bf0d-e090acb9ad30` recorded the triggering Bash call at 2026-07-09 21:48:15.338Z,
 or 17:48:15 EDT.
 The call intended to use a disposable fixture directory:
 
@@ -85,8 +84,7 @@ Reinitialized existing Git repository in /var/home/user/Monochromatic/.git/
 The unscoped `git config` commands therefore wrote repository-local values.
 Git's current `git-config` documentation states that writes target the repository-local configuration by default.
 The `.git/config` modification timestamp is `2026-07-09 17:48:20.651256678 -0400`,
-one second before the first
-fixture-identity commit.
+one second before the first fixture-identity commit.
 
 The same accidental command created commit `c16e5245` in the main repository.
 The next commit,
@@ -99,13 +97,11 @@ so the fixture identity remained active for later commits.
 ### Pi validates and then drops the unknown field
 
 The source trace uses `earendil-works/pi` tag `v0.80.6`,
-commit
-`2b3fda9921b5590f285165287bd442a25817f17b`.
+commit `2b3fda9921b5590f285165287bd442a25817f17b`.
 The clone was created under a private `/tmp/agent/` directory,
 and its origin,
 tag,
-and commit were verified before
-inspection.
+and commit were verified before inspection.
 
 The built-in Bash schema has only `command` and `timeout`.
 `package/coding-agent/src/core/tools/bash.ts:40-43` contains:
@@ -390,16 +386,14 @@ git -C /absolute/fixture/path status --short
 Tradeoff:
 callers must include the guard in every mutating shell body.
 Pi's built-in Bash call still has one session-level directory,
-so this is command composition rather than a per-call
-API field.
+so this is command composition rather than a per-call API field.
 
 This repository added the same rule to `AGENTS.md` immediately after the incident in commit `b3ffcfb26`.
 
 ### Configure local SSH verification separately
 
 Create an allowed-signers file containing a trusted principal and public key,
-then point
-`gpg.ssh.allowedSignersFile` at it.
+then point `gpg.ssh.allowedSignersFile` at it.
 A disposable file verified the current key with:
 
 ```bash
@@ -436,39 +430,31 @@ It requires explicit authorization and coordination.
 ## What does not work
 
 - **Rotating or replacing the SSH signing key.
-  **
-  The configured key cryptographically verifies all 69 commits in the frozen sample.
+  ** The configured key cryptographically verifies all 69 commits in the frozen sample.
   Key rotation does not repair the fixture committer email.
 - **Setting `commit.gpgSign` again.
-  **
-  The effective value is already `true`,
+  ** The effective value is already `true`,
    and all 69 sampled commits are signed.
 - **Adding only `gpg.ssh.allowedSignersFile`.
-  **
-  This fixes local trust evaluation,
+  ** This fixes local trust evaluation,
    not GitHub's `no_user` attribution.
 - **Reverting the fixture commit.
-  **
-  Git commits track trees and metadata,
+  ** Git commits track trees and metadata,
    not `.git/config`.
   Commit `8fd72562` reverted files but left the local identity active.
 - **Pushing the same commits again.
-  **
-  Commit objects are immutable,
+  ** Commit objects are immutable,
    and GitHub's persistent verification record is tied to each commit object.
 - **Relying on the unsupported `cwd` argument.
-  **
-  Pi 0.80.6 retains it during validation and drops it during Bash execution.
+  ** Pi 0.80.6 retains it during validation and drops it during Bash execution.
 
 ## Upstream filing decision
 
 No matching exemption exists under this repository's `.out-of-scope/` directory.
 Searches covered open and closed issues and pull requests for `bash cwd`,
 `additionalProperties`,
-and unknown tool
-arguments.
-The exact duplicate is
-[earendil-works/pi#5904](https://github.com/earendil-works/pi/issues/5904),
+and unknown tool arguments.
+The exact duplicate is [earendil-works/pi#5904](https://github.com/earendil-works/pi/issues/5904),
 `bash tool: cwd parameter is silently dropped`.
 The thread and all comments were read.
 
@@ -479,8 +465,7 @@ The six filing constraints resolve as follows:
      and only partly as a diagnostic-quality issue.
     The agent supplied a field absent from the advertised Bash schema.
     Pi's permissive schema and destructuring make that mistake silent,
-     but a maintainer states in #5904 that `cwd` is
-    intentionally not a valid Bash parameter.
+     but a maintainer states in #5904 that `cwd` is intentionally not a valid Bash parameter.
 2.  **Can upstream fix it?
     ** Yes technically.
     Pi could reject unknown top-level fields,
@@ -507,13 +492,11 @@ The six filing constraints resolve as follows:
      4,
      and 5 fail.
     A local runtime probe is sufficient to verify the existing behavior;
-     changing a third-party clone would not produce a
-    welcome contribution.
+     changing a third-party clone would not produce a welcome contribution.
 
 Nothing should be posted upstream.
 The duplicate already documents the same schema and execution mismatch.
 This incident adds a downstream consequence,
 Git identity contamination,
-but it does not change the maintainers'
-intentional API decision,
+but it does not change the maintainers' intentional API decision,
 and an AI-generated additive comment would violate their contribution policy.

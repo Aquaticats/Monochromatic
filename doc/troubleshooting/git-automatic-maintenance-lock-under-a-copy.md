@@ -204,8 +204,7 @@ Patterns that fail:
    which was measured here.
    It also does not reproduce `cp --archive`'s handling of hard links,
    extended attributes,
-   ACLs or a foreign
-   owner.
+   ACLs or a foreign owner.
 2. **Make the repository quiet first**:
    hold `<object database>/maintenance.lock` with `O_CREAT|O_EXCL`
    for as long as the copy runs,
@@ -218,8 +217,7 @@ Patterns that fail:
    and the copy waits for a live run,
    which for a repository whose `gc` is due is as long as that `gc`.
 3. **Turn automatic maintenance off in the fixture**:
-   `maintenance.auto=false` in the fixture repository's own
-   configuration.
+   `maintenance.auto=false` in the fixture repository's own configuration.
    Tradeoffs:
    the fixture is then not the repository a person's Git makes,
    which matters here because controls read the fixture's configuration and because a fixture's commits are made

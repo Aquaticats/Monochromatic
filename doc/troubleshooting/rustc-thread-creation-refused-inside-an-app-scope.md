@@ -85,8 +85,7 @@ not less:
 the same command landed under `pi.slice/pi-kimi.slice/` once and inside the `wg-quicker` scope the next time.
 
 What rule the adopting tool applies was not measured.
-The unit names and
-`systemctl --user list-units --type=scope | grep quicker`
+The unit names and `systemctl --user list-units --type=scope | grep quicker`
 show that `wg-quicker` keeps one scope per application or unit it carries,
 and `app-monochromatic-updates.slice` says these are its update-traffic scopes.
 

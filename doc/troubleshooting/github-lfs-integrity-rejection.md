@@ -31,8 +31,7 @@ A Git LFS maintainer attributes this diagnostic to GitHub in
 The deciding GitHub service implementation was not available for inspection.
 No claim about its internal validation algorithm or a local LFS defect is established.
 
-The local commit-preservation behavior is explicit in
-`package/git-policy/cli/src/native/auto_push.rs:265`:
+The local commit-preservation behavior is explicit in `package/git-policy/cli/src/native/auto_push.rs:265`:
 
 ```text
 // package/git-policy/cli/src/native/auto_push.rs:265
@@ -44,8 +43,7 @@ The local commit-preservation behavior is explicit in
 `package/git-policy/cli/src/native/push/auto_push.rs` in `d88fd7ab2a` (refactor(git-policy-cli):
 move the push modules into a push folder).
 
-The failure note is declared separately in
-`package/git-policy/cli/src/native/auto_push.rs:45`:
+The failure note is declared separately in `package/git-policy/cli/src/native/auto_push.rs:45`:
 
 ```rust
 // package/git-policy/cli/src/native/auto_push.rs:45
@@ -82,8 +80,7 @@ Observed failure:
 Observed success:
 
 - One subsequent ordinary `git push origin main` exited zero.
-- A fresh remote query and local `HEAD` both named
-  `634b29b15e99197040ad12529cce848258f5a57c`.
+- A fresh remote query and local `HEAD` both named `634b29b15e99197040ad12529cce848258f5a57c`.
 
 No deliberate reproduction of the remote failure was available.
 These are incident observations,
@@ -625,8 +622,7 @@ for commits made at 2026-11-26T19:44:15-05:00:
 - `bbc1d4d626`,
   round `split-wrapper-foundation-files-over-the-line-budget-1`.
 
-Each round reported
-`remote: error: GH009: Git LFS object integrity could not be checked`
+Each round reported `remote: error: GH009: Git LFS object integrity could not be checked`
 and a plain `git push` that landed the commit at once.
 
 The commit service's journal holds all three at 2026-11-26T19:44:26-05:00,
@@ -670,8 +666,7 @@ Neither shape's cause is established,
 and this record does not claim they are one condition of GitHub's or two.
 What the wrapper does with each,
 and what it could do instead,
-is measured and proposed in
-[the GH009 proposal](../planning/cli-git-push-refused-by-the-server-with-gh009.md).
+is measured and proposed in [the GH009 proposal](../planning/cli-git-push-refused-by-the-server-with-gh009.md).
 
 ## A refused push of `main` on 2026-11-27T17:43:56-05:00, cleared by a push by hand
 
@@ -710,8 +705,7 @@ Recorded 2026-11-29T20:58:46-05:00.
 Unapproved and non-final as a record;
 the owner declares the work complete.
 
-The owner answered the question of [issue 6559](https://github.com/Aquaticats/Monochromatic/issues/6559)
-on 2026-11-29,
+The owner answered the question of [issue 6559](https://github.com/Aquaticats/Monochromatic/issues/6559) on 2026-11-29,
 "Keep trying",
 and the answer is recorded in
 [the owner's answers of that day](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
@@ -721,8 +715,7 @@ It amends,
 for this one refusal,
 the decision of 2026-11-03 that a hook's decline is final.
 
-The commit service now reads a push whose output carries
-`GH009: Git LFS object integrity could not be checked`
+The commit service now reads a push whose output carries `GH009: Git LFS object integrity could not be checked`
 as a refusal it retries instead of one it stops on:
 that push takes the schedule every unclassified refusal already gets,
 with pauses of 10,
@@ -740,8 +733,7 @@ so the reading covers the push and not one of its references.
 The record the person reads after such a try is new in that it says the server refused the push,
 where the record of any other retried failure says the push did not finish and the remote may or may not have taken the commit.
 Here is what a control of the package printed for a plan's third try,
-from
-`landing/service_push_retry_tests.rs`
+from `landing/service_push_retry_tests.rs`
 (`a_lfs_refusal_the_server_keeps_answering_is_not_the_end_of_the_plan`).
 Every line is that run's own,
 save the commit name,
@@ -788,8 +780,7 @@ and a person who pushes by hand meets no change either.
 
 ## Separate protected-branch rejection on 2026-10-15
 
-A later automatic push of `6973251c8342005567353fad9e1c7b3cb4ebdb51`
-failed at a different visible boundary:
+A later automatic push of `6973251c8342005567353fad9e1c7b3cb4ebdb51` failed at a different visible boundary:
 
 ```text
 remote: error: GH006: Protected branch update failed for refs/heads/main.
@@ -838,11 +829,9 @@ The commit remained saved locally.
 The diagnostic again did not identify a rejected requirement.
 
 Before retrying,
-`git ls-remote origin refs/heads/main` returned
-`9e4b09e2d180020194cfbabc9d5d8d38c9c8e449`.
+`git ls-remote origin refs/heads/main` returned `9e4b09e2d180020194cfbabc9d5d8d38c9c8e449`.
 The local log showed concurrent repository work had published that commit,
-and `git merge-base --is-ancestor 2447ba4224 9e4b09e2d180020194cfbabc9d5d8d38c9c8e449`
-exited zero.
+and `git merge-base --is-ancestor 2447ba4224 9e4b09e2d180020194cfbabc9d5d8d38c9c8e449` exited zero.
 The rejected local commit was therefore already reachable from the actual remote branch.
 No additional push,
 protection change,
@@ -852,8 +841,7 @@ not the cause of the preceding rejection.
 
 ## Another protected-branch rejection during the Depot evidence closeout
 
-The automatic push of documentation commit `d50e251a09756504fa07ac004cf3cfc66a1ebffe`
-on October 15 local time,
+The automatic push of documentation commit `d50e251a09756504fa07ac004cf3cfc66a1ebffe` on October 15 local time,
 or October 16 UTC,
 emitted:
 
@@ -868,8 +856,7 @@ cli-git: commit saved locally, but auto-push to origin failed; run `git push` wh
 
 The source commit remained saved.
 Before any retry,
-`git ls-remote --heads origin main` returned
-`c34b44410c5df10f0dd1b5c1a27e76d92d3d0182`.
+`git ls-remote --heads origin main` returned `c34b44410c5df10f0dd1b5c1a27e76d92d3d0182`.
 Both containment checks returned exit status zero:
 
 ```sh
@@ -911,8 +898,7 @@ The unexplained protected-branch rejection is tracked in
 ## Protected-branch rejection on a feature branch on 2026-10-18
 
 The rejection is not limited to `main`.
-The automatic push of documentation commit `a2903488bf` to `translation-repair-rebased`
-on 2026-10-18 (UTC) emitted:
+The automatic push of documentation commit `a2903488bf` to `translation-repair-rebased` on 2026-10-18 (UTC) emitted:
 
 ```text
 # GitHub remote response relayed by the repository-owned Git wrapper.

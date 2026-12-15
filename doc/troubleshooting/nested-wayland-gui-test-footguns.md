@@ -25,10 +25,8 @@ Cluster of footguns hit while writing keyboard-driven boundary tests against
    compositor side,
   `Error: binding control socket ...: path must be shorter than SUN_LEN`.
 - Self-kill:
-   `pkill -f nested-wayland-session` inside a compound shell command killed the
-  invoking shell itself (exit 144),
-   because `-f` matches the full command line and the shell's
-  own command line contains the pattern;
+   `pkill -f nested-wayland-session` inside a compound shell command killed the invoking shell itself (exit 144),
+   because `-f` matches the full command line and the shell's own command line contains the pattern;
    the cleanup then half-ran and left a stale state.
 
 ## Root cause
@@ -41,10 +39,8 @@ and a `key` control command synthesizes input that reaches nothing.
 The `ok` response only acknowledges the injection,
 not delivery.
 The window for this race is real in GTK apps:
-`file-manager-gtk-sticky` writes its first
-observed state during controller construction,
-BEFORE `window.present()` completes and the
-surface maps,
+`file-manager-gtk-sticky` writes its first observed state during controller construction,
+BEFORE `window.present()` completes and the surface maps,
 so a test that gates on "state file exists" fires keys too early.
 The Electron counterpart never hit it because its renderer reports state only after the page
 loads inside an already-shown window.
@@ -57,22 +53,19 @@ The scratchpad prefix alone
 
 pkill:
 documented `pkill -f` semantics;
-the invoking shell's `-c` command string contains the
-pattern text.
+the invoking shell's `-c` command string contains the pattern text.
 
 ## Verification
 
 Environment:
 nested-wayland-session 0.1.1 (release build),
 GTK app above,
-Wayland host
-session.
+Wayland host session.
 
 - Drop reproduction:
    pre-fix `file-manager-gtk-sticky` (observed `ready: true` written
   pre-map) plus a test that sends `key enter` immediately after the first state read:
-   times
-  out deterministically (10s deadline,
+   times out deterministically (10s deadline,
    5 consecutive runs during diagnosis).
   Same binary,
    `sleep 3` before the key:
@@ -81,8 +74,7 @@ session.
    app gates `ready` on GTK `connect_map`
   (`file-manager-gtk-sticky/src/strip.rs`,
    `wire_window_map`);
-   the boundary test waits for
-  `ready: true` before its first key.
+   the boundary test waits for `ready: true` before its first key.
    Test passes repeatedly in under a second
   (`mise run //package/file-manager/variant-gtk-sticky:test:wayland`).
 - AF_UNIX:
@@ -92,14 +84,12 @@ session.
 
 ## Verified workarounds
 
-- Have the app expose an observable "surface mapped" fact and gate the first synthetic key on
-  it.
+- Have the app expose an observable "surface mapped" fact and gate the first synthetic key on it.
    GTK:
    `window.connect_map(...)` flips the mirrored `ready` field.
   Tradeoff:
    every keyboard-driven GUI under test needs such a fact;
-   a bare "process started"
-  or "state file exists" signal is NOT sufficient.
+   a bare "process started" or "state file exists" signal is NOT sufficient.
 - Short socket paths:
    create sockets under `~/temp/agent/`
   (`mkdir --parents "${HOME}/temp/agent"; chmod 700 "${HOME}/temp/agent"`).
@@ -151,10 +141,8 @@ measurements (`doc/audit/music-player-release-build-measurements-2026-10-15.md`)
 
 Workaround that held:
 reach a deep position with chunks of 50 logical pixels per event,
-then take a screenshot and
-check the position from the picture,
-and verify movement with a before and after screenshot compared with
-`magick compare -metric AE`.
+then take a screenshot and check the position from the picture,
+and verify movement with a before and after screenshot compared with `magick compare -metric AE`.
 Tradeoff:
 the landing row is only known from the picture,
 so a measurement that needs an exact row cannot use this.
@@ -190,8 +178,7 @@ A driver sent `click` to the IDE and read the application log a fixed time later
 and a rerun of the same reading rule (1.5 s after the reply) gave 8 of 400 on the installed IDE.
 No press was dropped by the compositor or the IDE in any trial where the session outlived the latency.
 A reader that ended the session about 1.5 s after the click did lose records:
-7 of those 400 had no press line
-even after the session ended.
+7 of those 400 had no press line even after the session ended.
 With a driver that waited for the line,
 3,350 of 3,350 clicks were logged,
 every `click` answered `ok`,
@@ -231,15 +218,11 @@ The line was in the file up to 2.75 s late (20 of 3,350 later than 1.5 s).
 no matching exemption.
 The compositor is this repository's own package,
 so "upstream" is this repo:
-no external
-filing is applicable (constraint 1 resolves internally).
+no external filing is applicable (constraint 1 resolves internally).
 Improvement idea recorded for a future session instead of an issue filed elsewhere:
-the
-control protocol could optionally report whether a hosted surface currently holds keyboard
+the control protocol could optionally report whether a hosted surface currently holds keyboard
 focus (e.g. a `focused` query,
 or `key` answering `err no-surface`),
-which would let harnesses
-gate on the compositor side instead of requiring every app to expose a mapped fact.
+which would let harnesses gate on the compositor side instead of requiring every app to expose a mapped fact.
 The kernel AF_UNIX limit and `pkill` semantics are documented platform behavior;
-nothing to
-file.
+nothing to file.

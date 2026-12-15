@@ -2,8 +2,7 @@
 
 Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.
-`package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts` left the tree on 2026-10-19 in
-`7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 `package/pi-plugin/auto-mode/native/contract/integration/native-host/process-network-guard.ts`
 left the tree on 2026-10-19 in `ff55ced353`.
 
@@ -29,9 +28,7 @@ not an observed `nano-spawn` or Node defect.
 ## Source identity and root cause
 
 The installed package is `nano-spawn` `2.1.0`.
-The read-only upstream checkout at
-`${HOME}/temp/agent/nano-spawn-inheritance-20261018`
-uses release tag `v2.1.0`,
+The read-only upstream checkout at `${HOME}/temp/agent/nano-spawn-inheritance-20261018` uses release tag `v2.1.0`,
 resolved commit `cc231e2c7b1e434a96f25f907ca2cb2f7c596e90`.
 The tag reference itself is an annotated tag object,
 not that commit.
@@ -39,8 +36,7 @@ Installed and cloned `source/options.js` have SHA-256
 `b8b0e1c4cf652c88bdec37fe61f950cfbda8304a13f8e200e6e465148a6cdd34`.
 
 At owned source commit `6c1dc11ea3`,
-`package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts:116`
-passes the supplied object directly:
+`package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts:116` passes the supplied object directly:
 
 ```typescript
 // package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts:116 at 6c1dc11ea3
@@ -50,12 +46,10 @@ env: environment,
 `package/pi-plugin/auto-mode/src/native-process-network.unit.test.ts` was removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries it now.
+no file in the working tree carries it now.
 `package/pi-plugin/auto-mode/native/contract/integration/native-host/process-network-guard.ts` was
 removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
-retire unapproved native Pi
-build);
+retire unapproved native Pi build);
 no file in the working tree carries it now.
 
 The invocation intended to exercise absence supplies only the fixture-child marker.
@@ -119,8 +113,7 @@ The complete network unit exits zero for the clean-parent invocation.
 
 The failing catalog adds only a nonempty parent receipt variable.
 The absent-path assertion fails with the forbidden probe's actual error.
-`cli-corrected-unit-normal.log` and `cli-corrected-unit-inherited-receipt.log`
-retain the paired output.
+`cli-corrected-unit-normal.log` and `cli-corrected-unit-inherited-receipt.log` retain the paired output.
 
 ## Verified repair and workaround
 

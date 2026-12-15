@@ -615,8 +615,7 @@ writes for a failure after output,
 so this shape bypassed the pool's after-output path;
 Pi's retry pattern matches none of its words;
 and the driver's `TRANSIENT_PHRASES` and `TRANSIENT_CODES`
-(`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts`)
-match neither its words nor a status.
+(`package/pi-shared/subagent-driver/src/retries-of-a-model-error.ts`) match neither its words nor a status.
 The workaround until issue 6906 is fixed:
 resume the run from its session file under a new run folder,
 as `.agents/skills/pi-as-subagent/SKILL.md` step 7 says.

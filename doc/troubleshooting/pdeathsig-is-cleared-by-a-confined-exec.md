@@ -154,8 +154,7 @@ That process was gone because `git cat-file --batch` exits by itself outside a r
 not because the signal reached it:
 the same probe's `/usr/bin/git hash-object --stdin`,
 which waits on its standard input,
-was alive under the `git`
-profile.
+was alive under the `git` profile.
 The reading to keep is "alive under an enforced profile",
 so that probe has to give the child a reason to wait.
 
@@ -167,8 +166,7 @@ It forks a middle process that forks the target,
 sets `PR_SET_PDEATHSIG` to `SIGKILL` in the grandchild,
 has it `exec` the target,
 lets the middle process end,
-and 0.8 s later reads `/proc/<pid>` and
-`/proc/<pid>/attr/current`:
+and 0.8 s later reads `/proc/<pid>` and `/proc/<pid>/attr/current`:
 
 - Patterns that keep the signal (the child is gone,
   so the signal fired):
@@ -180,8 +178,7 @@ and 0.8 s later reads `/proc/<pid>` and
   with `ALIVE sleep (enforce)` or `ALIVE git (enforce)`):
   `/usr/bin/sleep 30`,
   `/usr/bin/git hash-object --stdin`,
-  and a fixture script whose `ls-tree` branch is
-  `exec sleep 30` (the shape of the control's fake Git).
+  and a fixture script whose `ls-tree` branch is `exec sleep 30` (the shape of the control's fake Git).
 - The same probe with no exec at all keeps the signal,
   so the loss is tied to the exec and not to the fork or to the middle process ending.
 
@@ -216,34 +213,29 @@ So the read ends its own child instead of leaving it to that signal:
   and the step's ceiling at worst.
   Ending that window needs a mechanism the wrapper does not have:
   a survivor process or a handler,
-  both of which the wrapper's rules against starting itself and writing shell text
-  rule out.
+  both of which the wrapper's rules against starting itself and writing shell text rule out.
 
 ## What does not work
 
 - Setting the signal again after the exec from the parent:
-  `PR_SET_PDEATHSIG` is per-task and applies to the task that
-  called it,
+  `PR_SET_PDEATHSIG` is per-task and applies to the task that called it,
   so only the child can set its own,
   and the child is Git.
 - A shell preamble (`sh -c 'exec git …'`):
   the profile transition happens at the `git` exec,
-  so the signal is cleared
-  there,
+  so the signal is cleared there,
   and the wrapper never writes shell text
   (`doc/planning/cli-git-no-self-invocation.md`,
   "The rule").
 - Relying on the child's parent being confined already:
-  a transition into the same profile still sets `AT_SECURE`
-  through the `profile_transition` path above,
+  a transition into the same profile still sets `AT_SECURE` through the `profile_transition` path above,
   and the test process that starts the read is unconfined anyway.
 - `alarm()`:
   an alarm is not inherited across `execve`.
 - `RLIMIT_CPU`:
   it is inherited across `execve`,
   but a child that sleeps burns no processor time,
-  so the limit ends
-  nothing.
+  so the limit ends nothing.
 - A surviving watcher process that kills the child:
   it needs a program of its own,
   and the wrapper starts neither itself
@@ -259,8 +251,7 @@ on all six constraints:
    this is working as designed in both projects.
    The kernel's comment says why it clears the signal
    ("Make sure parent cannot signal privileged process"),
-   and AppArmor's flag is what tells the kernel the exec is
-   privileged.
+   and AppArmor's flag is what tells the kernel the exec is privileged.
 2. Could upstream fix it:
    no. Clearing the signal is the point of the rule;
    a fix would remove the protection.

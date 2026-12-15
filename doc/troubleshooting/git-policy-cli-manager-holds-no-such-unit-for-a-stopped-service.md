@@ -13,8 +13,7 @@ at 20:51:03,
 and again in another worktree of the same evening
 (instance `033c2f22c3af24a2905e0d4b4906eb83`)
 from 21:22:54 until a person started that worktree's socket unit at 21:32:05.
-The wrapper's side is
-`package/git-policy/cli/src/native/service/service_client_reach_service.rs`,
+The wrapper's side is `package/git-policy/cli/src/native/service/service_client_reach_service.rs`,
 `package/git-policy/cli/src/native/service/service_client_settings_and_watches.rs`,
 `package/git-policy/cli/src/native/service/systemd_dbus.rs` and
 `package/git-policy/cli/src/native/service/service_own_socket_of_a_retire_that_served_nothing.rs`.
@@ -33,8 +32,7 @@ What makes it confusing:
 
 - the service's own log holds no line about the commit,
   because nothing asked the manager for a start:
-  `journalctl --user --unit monochromatic-git-policy-cli@<instance>.service`
-  shows the retirement and then nothing.
+  `journalctl --user --unit monochromatic-git-policy-cli@<instance>.service` shows the retirement and then nothing.
 - a plain commit in that worktree repairs it,
   because a commit provisions the service and a merge's hand-off does not.
 - `git push` goes through for the same reason,
@@ -113,8 +111,7 @@ in this package's own controls
 - `a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start`:
   the stand-in answers `NotHeld`,
   and the client must ask for the start and reach the service that start brings up.
-  Before this branch it failed with
-  `DidNotStart { unit: Some("…@0123….service"), answer: None, start_asked: false }`
+  Before this branch it failed with `DidNotStart { unit: Some("…@0123….service"), answer: None, start_asked: false }`
   after twenty-one state answers and no start.
 - `a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start`:
   a manager nothing can reach gives no start,

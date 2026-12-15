@@ -184,8 +184,7 @@ gh issue list --state open --limit 3 | head --lines=3
     one request per number,
     and it only answers for numbers you already know.
 4.  **Narrow on the server.**
-    `gh issue list --state all --search "Depot in:title" --limit 200 --json number`
-    returned 54 issues,
+    `gh issue list --state all --search "Depot in:title" --limit 200 --json number` returned 54 issues,
     including 995.
     Tradeoff:
     it matches text,
@@ -224,12 +223,9 @@ Checked 2026-11-01 against `cli/cli` at `v2.103.3`.
   `terminal-title-fork-parity-tests.md`
   and `typescript-project-references.md`).
 - **Duplicate search:**
-  `gh search issues --repo cli/cli --match title,body` with each of
-  "limit json total count",
+  `gh search issues --repo cli/cli --match title,body` with each of "limit json total count",
   "warn results truncated limit",
-  "jq limit truncated"
-  and "totalCount --json"
-  returned no issues.
+  "jq limit truncated" and "totalCount --json" returned no issues.
 - **Work-in-progress search:**
   not run,
   because the decision is not to file.

@@ -259,8 +259,7 @@ once at the parameter and once at the call:
     and its call (line 16).
 
 Note what this catalog settles:
-moving from a class to `new Writable({ ... })` clears `no-class` but **not**
-`prefer-await-to-callbacks`,
+moving from a class to `new Writable({ ... })` clears `no-class` but **not** `prefer-await-to-callbacks`,
 because the parameter survives the move.
 
 ### Positive control for the `no-class` option fix
@@ -315,8 +314,7 @@ and the rule reports superclass-less classes before it ever consults the class's
 What this repo shipped in `package/mcp/stdio/src/transport.unit.test.ts`.
 A `PassThrough` with a one-byte high-water mark refuses writes until something consumes it,
 which is all a backpressure test needs,
-so no `_write` implementation exists to carry a
-`callback` parameter and no class is declared:
+so no `_write` implementation exists to carry a `callback` parameter and no class is declared:
 
 ```ts
 const sink = new PassThrough({ highWaterMark: 1, },);
@@ -347,14 +345,11 @@ Tradeoff,
 and the reason this repo did not adopt it:
 the suffix is matched with `String.prototype.endsWith` against the direct superclass identifier
 or the class's own name,
-so allowlisting `Writable` also permits any class merely **named**
-`*Writable` that extends something else entirely,
-and permits every `Writable` subclass in the
-workspace,
+so allowlisting `Writable` also permits any class merely **named** `*Writable` that extends something else entirely,
+and permits every `Writable` subclass in the workspace,
 not only test doubles.
 It also does nothing for `prefer-await-to-callbacks`,
-which still fires on the `_write`
-parameter,
+which still fires on the `_write` parameter,
 so the class route needs a second escape regardless.
 
 ### Scoped disable for `prefer-await-to-callbacks`
@@ -462,10 +457,8 @@ without regard to whether the function implements an externally dictated interfa
 2.  **Can upstream fix it?**
      Yes.
     Adding options to a rule is routine in oxc;
-     many rules already carry
-    `from_configuration`.
-     Nothing architectural blocks an `allowedNames` or
-    `ignorePattern` option.
+     many rules already carry `from_configuration`.
+     Nothing architectural blocks an `allowedNames` or `ignorePattern` option.
 3.  **Are they supporting this use case?**
      Not established.
     The rule is a port of `eslint-plugin-promise`'s rule,
@@ -479,12 +472,10 @@ without regard to whether the function implements an externally dictated interfa
      subject to three conditions:
      disclose AI usage,
      accept responsibility for what you submit,
-     and expect that
-    "Low-quality or unreviewed AI content will be closed immediately".
+     and expect that "Low-quality or unreviewed AI content will be closed immediately".
     No ban exists,
      so the constraint passes,
-     but any filing must disclose assistance and name the
-    reproduction and source trace a human verified.
+     but any filing must disclose assistance and name the reproduction and source trace a human verified.
 5.  **Will they likely fix it?**
      No signal in either direction,
      which per this check's own wording passes rather than fails.
@@ -492,8 +483,7 @@ without regard to whether the function implements an externally dictated interfa
      `gh search issues --repo oxc-project/oxc prefer-await-to-callbacks`,
      the same query against `gh search prs`,
      and the widened terms `createOnce options null` and `js plugin rule options`.
-    The nearest hit is
-    [oxc#20343](https://github.com/oxc-project/oxc/issues/20343),
+    The nearest hit is [oxc#20343](https://github.com/oxc-project/oxc/issues/20343),
      closed,
      reporting that the rule flags `Promise.resolve()`.
     That is a detection false positive,
@@ -512,12 +502,10 @@ so there is no live incident to report even if the gate had opened.
 No draft issue is kept:
 with no upstream-visible failure left on our side,
 a draft would describe a problem we no longer have.
-A future session that genuinely needs an escape from this rule should start at
-constraint 3,
+A future session that genuinely needs an escape from this rule should start at constraint 3,
 look for oxc docs,
 tests,
-or examples covering rule options on ported
-`eslint-plugin-promise` rules,
+or examples covering rule options on ported `eslint-plugin-promise` rules,
 then prototype the `from_configuration` change before drafting anything.
 The duplicate search and contribution-policy read are done and recorded here;
 redoing them is only worthwhile if the tracker has moved.

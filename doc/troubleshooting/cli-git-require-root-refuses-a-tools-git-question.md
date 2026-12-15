@@ -21,8 +21,7 @@ The `require-root` policy of `monochromatic-git-policy-cli` refuses every Git co
 repository,
 and it warns about that in its own finding (`code: require-root/not-at-root`,
 "Tip:
-cd to ... or pass `-C ...` before the
-subcommand").
+cd to ... or pass `-C ...` before the subcommand").
 
 `mise` runs a task in the folder its own `mise.toml` lives in,
 so a package task's working folder is `package/<group>/<name>`,

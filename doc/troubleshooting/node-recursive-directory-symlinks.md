@@ -18,8 +18,7 @@ both recursive variants also return the external file through the link.
 The probe runs without network under Podman,
 with 2 GiB memory,
 two CPUs and a 256 MiB V8 heap limit.
-The receipt is
-`${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/node-readdir-probe-receipt.json`.
+The receipt is `${HOME}/temp/agent/pi-mimo-preparation-failure-20261018/node-readdir-probe-receipt.json`.
 
 Node source revision `26e72d85a611e222e3f06025de8a3c496923bacd`
 identifies itself as release `26.12.0` in `src/node_version.h`.
@@ -44,8 +43,7 @@ The retained stderr names the generated release path and `native/build-reuse.ts:
 `package/pi-plugin/auto-mode/native/build-reuse.ts` was removed on 2026-10-19 in `ff55ced353`
 (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build);
-no file in the working tree
-carries it now.
+no file in the working tree carries it now.
 
 The replacement walks nonrecursive directory entries,
 extends its queue only for actual directories and collects only regular files.

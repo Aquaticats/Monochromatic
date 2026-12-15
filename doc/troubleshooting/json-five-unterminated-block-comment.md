@@ -3,8 +3,7 @@
 ## Symptom
 
 [`json-five`][json-five-rs] 0.3.1 advertises
-"Supports round-trip use cases with preservation/editing of whitespace and comments"
-(`README.md:10`).
+"Supports round-trip use cases with preservation/editing of whitespace and comments" (`README.md:10`).
 Its round-trip model (`json_five::rt::parser::from_str` plus `to_string`)
 writes every block comment without its closing `/`,
 even when nothing was edited.
@@ -13,8 +12,7 @@ The output is no longer valid JSON5 or JSONC.
 The structured-edit research for `meow`
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
 section "Probe results by candidate",
-subsection "JSONC")
-found it through case `j08`,
+subsection "JSONC") found it through case `j08`,
 which sets `compilerOptions.strict` inside a `tsconfig`-like object:
 
 ```text
@@ -30,8 +28,7 @@ ParsingError { index: 29, message: "Unexpected end of input while processing blo
 ```
 
 The repository's `module-jsonc-edit` parser
-(`package/jsonc-edit/core-ts/src/scan.ts:403`)
-reports:
+(`package/jsonc-edit/core-ts/src/scan.ts:403`) reports:
 
 ```text
 JsoncParseError: unterminated block comment (at offset 29)
@@ -60,10 +57,8 @@ Surface patterns and the failure each produces:
   (`{"a": 1} // café`),
   or a `//` comment terminated by U+2028 or U+2029:
   - `rt::parser::from_str` panics with
-    `end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of string)`
-    at `src/rt/parser.rs:371:21`.
-  - `source_to_tokens` panics with
-    `internal error: entered unreachable code: Unexpected end of document`
+    `end byte index 16 is not a char boundary; it is inside 'é' (bytes 15..17 of string)` at `src/rt/parser.rs:371:21`.
+  - `source_to_tokens` panics with `internal error: entered unreachable code: Unexpected end of document`
     at `src/rt/tokenize.rs:155:5`.
 
 `json_five::from_str` (serde) and `json_five::model_from_str` (the non-round-trip model) accept all of these inputs;
@@ -652,11 +647,9 @@ read in full:
      and `src/rt/parser.rs` has block-comment tests for the round-trip parser.
 4.  **Contribution welcome:**
     yes.
-    `README.md:159-160` says
-     "Questions,
+    `README.md:159-160` says "Questions,
      discussions,
-     and contributions are welcome"
-     and suggests opening an issue.
+     and contributions are welcome" and suggests opening an issue.
     The repository has no `CONTRIBUTING.md`,
      no issue or pull request templates,
      and no AI-assistance policy (`.github/` holds only `workflows/`);

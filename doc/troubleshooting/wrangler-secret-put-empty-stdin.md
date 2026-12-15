@@ -6,15 +6,12 @@ This note records a 2026-10-01 diagnosis against wrangler 4.136.1
 (installed by mise as `npm:wrangler`,
 bundle at
 `~/.local/share/mise/installs/npm-wrangler/4.136.1/v11/21c81b-18d7c2394ad08a0a-0/node_modules/.pnpm/wrangler@4.136.1/node_modules/wrangler/wrangler-dist/cli.js`),
-cross-checked against upstream `cloudflare/workers-sdk` commit
-`7f57b1c60002ae3f077dd9c1e8cc482371065ef4`.
-The incident happened while migrating this repository's LFS Worker to a new
-`workers.dev` subdomain:
+cross-checked against upstream `cloudflare/workers-sdk` commit `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`.
+The incident happened while migrating this repository's LFS Worker to a new `workers.dev` subdomain:
 the upload token was rotated,
 wrangler reported success,
 and the live Worker then accepted an **empty** Basic-auth password,
-which left object uploads open to any anonymous caller until the token was
-rotated again and verified.
+which left object uploads open to any anonymous caller until the token was rotated again and verified.
 
 ## Symptom
 
@@ -50,8 +47,7 @@ so an empty secret matches an empty password and every upload succeeds.
 
 ### Step 1: `secret put` uploads whatever stdin yielded, including nothing
 
-The installed bundle's `secret put` handler reads the value from stdin when
-stdin is not a terminal,
+The installed bundle's `secret put` handler reads the value from stdin when stdin is not a terminal,
 trims trailing whitespace,
 and submits it with no emptiness check
 (`wrangler-dist/cli.js:299167`):
@@ -118,8 +114,7 @@ if (!secretValue) {
 
 ### Step 2: an empty secret is a valid credential for this Worker
 
-`package/config/lfs-r2-worker/src/authorize.ts:131` refuses only the absent
-secret:
+`package/config/lfs-r2-worker/src/authorize.ts:131` refuses only the absent secret:
 
 ```ts
 const token = env.LFS_WRITE_TOKEN;
@@ -129,8 +124,7 @@ if (token === undefined) {
 }
 ```
 
-and the comparison at `package/config/lfs-r2-worker/src/authorize.ts:70` is a
-plain equality:
+and the comparison at `package/config/lfs-r2-worker/src/authorize.ts:70` is a plain equality:
 
 ```ts
 return password === token;
@@ -139,8 +133,7 @@ return password === token;
 With `token === ""`,
 a request whose Basic password is also `""` satisfies the check.
 git-lfs never sends an empty password,
-so legitimate pushes fail while an attacker who sends
-`Authorization: Basic base64("anything:")` succeeds.
+so legitimate pushes fail while an attacker who sends `Authorization: Basic base64("anything:")` succeeds.
 
 That was the behavior at diagnosis time.
 `authorized()` now refuses a blank secret as well as an absent one,
@@ -160,8 +153,7 @@ The loss is therefore inside wrangler's own read path,
 and two candidate mechanisms were measured and excluded:
 
 - late listener attachment:
-  a Node consumer attaching `data` listeners 2 s after start still received the
-  payload,
+  a Node consumer attaching `data` listeners 2 s after start still received the payload,
   directly and through `mise exec`;
 - paused-mode `readable` plus `read()` (wrangler's exact pattern) attached 2 s
   after start also received the payload.
@@ -170,8 +162,7 @@ What remains untested is whether something earlier in wrangler's startup
 (configuration load,
 `requireAuth`,
 telemetry) consumes or closes `process.stdin` before the handler reads it.
-Settling that needs an instrumented run of the installed binary against a
-disposable Worker,
+Settling that needs an instrumented run of the installed binary against a disposable Worker,
 which was not worth the account mutation for this note.
 
 ## Verification
@@ -179,8 +170,7 @@ which was not worth the account mutation for this note.
 Version under test:
 wrangler 4.136.1 from the mise install path in the title,
 on Node v26.10.0,
-against the live Worker `monochromatic-lfs` on the
-`aquaticat.workers.dev` subdomain.
+against the live Worker `monochromatic-lfs` on the `aquaticat.workers.dev` subdomain.
 Upstream cross-check:
 `cloudflare/workers-sdk` at `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`
 (the `wrangler-v4.136.1` tag was not fetchable at `--depth 1`,
@@ -242,8 +232,7 @@ the probe returned `200` for the file's value,
 `401` for an empty password,
 `401` for a wrong token.
 
-Generic stdin consumers receive piped input intact under the same invocation
-style,
+Generic stdin consumers receive piped input intact under the same invocation style,
 which is the control that exonerates mise.
 Each case was run with `spawnSync({ input: "MARK" })`:
 
@@ -255,8 +244,7 @@ Each case was run with `spawnSync({ input: "MARK" })`:
   payload delivered;
 - `mise exec -- node -e` attaching `data` listeners after 2 s:
   payload delivered;
-- `mise exec -- node -e` attaching paused-mode `readable` plus `read()`
-  immediately and after 2 s:
+- `mise exec -- node -e` attaching paused-mode `readable` plus `read()` immediately and after 2 s:
   payload delivered both times.
 
 ### Patterns that fail
@@ -270,15 +258,13 @@ Each case was run with `spawnSync({ input: "MARK" })`:
   one rotation returned `401` for the correct token,
   for an empty password,
   and for a wrong token at once,
-  which is the signature of a secret that is momentarily absent rather than
-  wrong.
+  which is the signature of a secret that is momentarily absent rather than wrong.
   A later rotation with the same invocation succeeded after repeated probes,
   so verification must retry instead of concluding from one response.
 
 ## Verified workarounds
 
-- Supply the value by shell redirection from a `0600` file and destroy the file
-  afterwards.
+- Supply the value by shell redirection from a `0600` file and destroy the file afterwards.
   Tradeoff:
   one more step than a pipe,
   and the token touches disk briefly.
@@ -293,14 +279,12 @@ Each case was run with `spawnSync({ input: "MARK" })`:
   or it stores an object.
 - Treat an empty `LFS_WRITE_TOKEN` as unusable in the Worker itself,
   refusing writes when the secret is blank rather than only when it is absent.
-  This is the consumer-side guard at our boundary and it holds regardless of
-  upstream movement.
+  This is the consumer-side guard at our boundary and it holds regardless of upstream movement.
   Tradeoff:
   it needs a Worker redeploy,
   and it does not repair a secret that is non-empty but wrong.
   Deployed 2026-10-01 as Worker version `b0009f5d-9b00-4719-bbb4-1b6e5902867f`:
-  `package/config/lfs-r2-worker/src/authorize.ts` now refuses an absent **or**
-  blank secret.
+  `package/config/lfs-r2-worker/src/authorize.ts` now refuses an absent **or** blank secret.
   Two unit cases pin it,
   each sending a Basic password that matches the configured secret exactly,
   so only the guard can make them pass.
@@ -326,8 +310,7 @@ Each case was run with `spawnSync({ input: "MARK" })`:
   none sends an authenticated upload batch,
   so all three stayed green while uploads were open.
 - Blaming mise's stdin forwarding.
-  The control catalog shows piped payloads reaching every generic consumer
-  tested,
+  The control catalog shows piped payloads reaching every generic consumer tested,
   including wrangler's own paused-mode read pattern with a delayed listener.
 
 ## Upstream filing decision
@@ -346,24 +329,20 @@ so filing is in scope.
     The empty stdin itself is not upstream's fault and its cause is unresolved.
 2.  **Can upstream fix it?**
     Yes.
-    The guard is five lines inside the existing handler and mirrors code already
-    in the package.
+    The guard is five lines inside the existing handler and mirrors code already in the package.
 3.  **Are they supporting this use case?**
     Yes.
     Non-interactive `secret put` is an explicit code path
     (`process.stdin.isTTY` branch),
-    and `packages/wrangler/src/__tests__/secret.test.ts` has a `non-interactive`
-    block with piped-input tests,
+    and `packages/wrangler/src/__tests__/secret.test.ts` has a `non-interactive` block with piped-input tests,
     including `should trim stdin secret value, from piped input`.
 4.  **Would the repo welcome our contribution?**
     Yes,
     with no disclosure requirement found.
-    `CONTRIBUTING.md` opens with "Wrangler is an open-source project and we
-    welcome contributions from you",
+    `CONTRIBUTING.md` opens with "Wrangler is an open-source project and we welcome contributions from you",
     asks for an issue or discussion before non-trivial changes,
     and contains no AI-assistance or AI-authorship clause
-    (`rg -i 'ai-assisted|llm|generated by|disclos' CONTRIBUTING.md` returned
-    nothing).
+    (`rg -i 'ai-assisted|llm|generated by|disclos' CONTRIBUTING.md` returned nothing).
     `.github/ISSUE_TEMPLATE/bug-template.yaml` has no AI policy either.
 5.  **Will they likely fix it?**
     Plausible.
@@ -372,18 +351,15 @@ so filing is in scope.
     issue #784 "Piping into wrangler secret put throws an error",
     #1303 "Can't pipe to `wrangler secret put`",
     #1478 "secret put does not accept value",
-    #2730 "secrets put is returning `This command cannot be run in a
-    non-interactive context`",
+    #2730 "secrets put is returning `This command cannot be run in a non-interactive context`",
     all closed.
     Tracker searches for `secret put empty stdin`,
     `wrangler secret put blank value`,
     `secret put stdin`,
-    and `secret stdin empty` found no existing report of a silently stored empty
-    secret.
+    and `secret stdin empty` found no existing report of a silently stored empty secret.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes,
-    in a disposable clone of `cloudflare/workers-sdk` at
-    `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`.
+    in a disposable clone of `cloudflare/workers-sdk` at `7f57b1c60002ae3f077dd9c1e8cc482371065ef4`.
     The fix adds the emptiness guard to `packages/wrangler/src/secret/index.ts`
     and one test to `packages/wrangler/src/__tests__/secret.test.ts`;
     the full diff is [wrangler-secret-put-empty-stdin.patch](wrangler-secret-put-empty-stdin.patch).
@@ -399,8 +375,7 @@ so filing is in scope.
     with the new test added and the source unmodified:
     exit status 1,
     `Test Files 1 failed (1)`,
-    and the failure output names
-    `should refuse an empty piped secret value`.
+    and the failure output names `should refuse an empty piped secret value`.
     Post-patch:
     exit status 0,
     `Test Files 1 passed (1)`.

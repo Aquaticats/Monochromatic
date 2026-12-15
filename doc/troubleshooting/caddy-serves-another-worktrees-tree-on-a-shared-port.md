@@ -9,10 +9,8 @@ worktree's own build does not hold,
 and answers differently from request to request.
 Measured in this round:
 with `package/ssg/aquati.cat/dist/en/about.html` 6,465 bytes on disk,
-one request returned
-`<!DOCTYPE html><p>the about page</p>` (37 bytes),
-the next returned a 40-byte body for
-`/en/`,
+one request returned `<!DOCTYPE html><p>the about page</p>` (37 bytes),
+the next returned a 40-byte body for `/en/`,
 and `/about` returned nothing at all.
 
 Nothing warns.
@@ -24,14 +22,10 @@ and the page content was simply another tree's.
 
 A second and third process bound to the same address start instead of failing with
 `EADDRINUSE` because the socket is bound with `SO_REUSEPORT`,
-and the kernel then spreads
-incoming TCP connections across every socket in that reuseport group.
-Which Caddy call
-sets the option was not read in Caddy's source here;
-the three bound sockets measured
-below are what require it,
-since `bind(2)` refuses a second socket on a busy
-address unless each one set the option first.
+and the kernel then spreads incoming TCP connections across every socket in that reuseport group.
+Which Caddy call sets the option was not read in Caddy's source here;
+the three bound sockets measured below are what require it,
+since `bind(2)` refuses a second socket on a busy address unless each one set the option first.
 `man 7 socket` (the installed page,
 lines 463 to 471) says:
 
@@ -63,25 +57,21 @@ and two `caddy run --config
 `package/ssg/aquati.cat/Caddyfile` opens with `:4321`,
 so every worktree's `dev:serve`,
 every hand-rolled `caddy run --config Caddyfile`,
-and any test that serves the package's
-block asks for the same port.
+and any test that serves the package's block asks for the same port.
 The kernel then decides which tree a request reaches.
 
 No Caddy defect is involved:
 the port is ours to choose,
-and it is the same on every
-worktree.
+and it is the same on every worktree.
 
 ## Verification
 
 - Version:
   the toolchain's `caddy` at `~/Monochromatic/.cache/toolchain-bin/caddy`,
-  which answered `caddy version` with `v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=`
-  on 2026-12-03.
+  which answered `caddy version` with `v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=` on 2026-12-03.
 - Harness that reproduces it:
   in one worktree,
-  serve a directory of one distinctive file
-  on port 4321,
+  serve a directory of one distinctive file on port 4321,
   then,
   in a second worktree,
   serve a different directory on 4321 as well
@@ -97,12 +87,10 @@ for i in $(seq 1 6); do curl --silent http://localhost:4321/en/about | head --by
 
 - Fails:
   the six bodies are not all worktree A's,
-  and `ss --listening --tcp --processes`
-  lists two `caddy` processes on `*:4321`.
+  and `ss --listening --tcp --processes` lists two `caddy` processes on `*:4321`.
 - Works cleanly:
   the same two commands with two distinct ports;
-  each answers its own
-  tree every time.
+  each answers its own tree every time.
 
 ## Verified workarounds
 
@@ -123,12 +111,10 @@ for i in $(seq 1 6); do curl --silent http://localhost:4321/en/about | head --by
    nothing enforces that,
    so a collision is possible again on one port.
    It does make the collision visible:
-   the *first* process to bind answers every request whose nonce or content you did not
-   expect,
+   the *first* process to bind answers every request whose nonce or content you did not expect,
    and a wrong tree shows up as wrong content rather than as a silent mixture.
 
-2. A probe that must use the package's own `Caddyfile` first checks that it is the only
-   listener:
+2. A probe that must use the package's own `Caddyfile` first checks that it is the only listener:
 
    ```sh
    ss --listening --tcp --numeric --processes | grep --count ':4321'
@@ -136,10 +122,8 @@ for i in $(seq 1 6); do curl --silent http://localhost:4321/en/about | head --by
 
    One line means the probe owns the port.
    Tradeoff:
-   another session can start a server
-   between the check and the request,
-   so the check narrows the window instead of closing
-   it;
+   another session can start a server between the check and the request,
+   so the check narrows the window instead of closing it;
    re-run the check when a body looks wrong instead of trusting the first answer.
 
 ## What does not work
@@ -159,10 +143,8 @@ for i in $(seq 1 6); do curl --silent http://localhost:4321/en/about | head --by
 
 Nothing to file.
 `SO_REUSEPORT` binding is the documented,
-intended behavior of both the
-kernel interface and the server,
-and the fault is this repository's choice to give every
-worktree the same port (`package/ssg/aquati.cat/Caddyfile:1`,
+intended behavior of both the kernel interface and the server,
+and the fault is this repository's choice to give every worktree the same port (`package/ssg/aquati.cat/Caddyfile:1`,
 `:4321`).
 The constraint "is it really upstream's fault" fails,
 so the remaining five are not reached.

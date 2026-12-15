@@ -58,8 +58,7 @@ pi.on(
 
 `@aliou/pi-processes` already exposes enough data at Pi's extension boundary to maintain runtime-local
 liveness without polling or importing its private manager.
-A successful start result includes the complete process snapshot in
-`src/tools/actions/start.ts:191-198` at commit
+A successful start result includes the complete process snapshot in `src/tools/actions/start.ts:191-198` at commit
 `eb523640a02aa90e2c1f665aba62efa53ed88be1`:
 
 ```ts
@@ -137,8 +136,7 @@ safeSendMessage(
 ```
 
 Pi 0.80.10 emits `message_end` even for a non-triggering custom message.
-The installed
-`@earendil-works/pi-coding-agent/dist/core/agent-session.js:1092-1099`
+The installed `@earendil-works/pi-coding-agent/dist/core/agent-session.js:1092-1099`
 path appends that message and emits both message events:
 
 ```js
@@ -171,8 +169,7 @@ Versions and source identities:
 - Audited `@aliou/pi-processes` source commit:
   `eb523640a02aa90e2c1f665aba62efa53ed88be1`.
 
-The regression test in
-`package/pi-plugin/goal/src/lifecycle.unit.test.ts`
+The regression test in `package/pi-plugin/goal/src/lifecycle.unit.test.ts`
 can be copied into a disposable worktree at the baseline commit:
 
 ```bash
@@ -192,16 +189,14 @@ mise run //package/pi-plugin/goal:test:unit
 ```
 
 The baseline run fails both process-policy cases.
-The direct start case reports that the goal appended two events rather than one while `proc_1` was still
-`running`:
+The direct start case reports that the goal appended two events rather than one while `proc_1` was still `running`:
 
 ```text
 [suppresses continuation while observed background processes remain live] FAIL
 expected [...] to have a length of 1 but got 2
 ```
 
-The list-reconciliation case likewise reports two goal messages rather than one while a listed process
-remained live.
+The list-reconciliation case likewise reports two goal messages rather than one while a listed process remained live.
 
 Run the fixed artifact tests from the repository root:
 
@@ -233,8 +228,7 @@ Known-failing catalog at the baseline commit:
 
 ## Verified workarounds
 
-The implemented consumer-side workaround is
-`package/pi-plugin/goal/src/background-process-monitor.ts`.
+The implemented consumer-side workaround is `package/pi-plugin/goal/src/background-process-monitor.ts`.
 It passively observes successful `process` start and list results,
 then removes terminal identities from `ad-process:update` lifecycle messages.
 Terminal messages also tombstone process identities for the runtime,
@@ -305,8 +299,7 @@ The filing constraints do not pass:
      Not applicable as a goal-package bug.
     Tracker searches found no maintainer position on this separate consumer policy.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-     A minimal consumer fix is
-    implemented and tested in this repository.
+     A minimal consumer fix is implemented and tested in this repository.
     No upstream patch is appropriate because changing pi-processes is unnecessary.
 
 Nothing should be filed upstream.

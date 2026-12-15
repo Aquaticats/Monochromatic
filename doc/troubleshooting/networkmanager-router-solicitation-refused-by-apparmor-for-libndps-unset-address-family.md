@@ -236,8 +236,7 @@ for any task whose profile is compiled for the newer network mediation.
     	}
     ```
 
-    The same file gives `bind` a case for `AF_UNSPEC` (line 187)
-    and gives `connect` one (line 430).
+    The same file gives `bind` a case for `AF_UNSPEC` (line 187) and gives `connect` one (line 430).
     The mapping of a message's destination has none.
 
 7.  The protocol the socket belongs to would have taken the address.
@@ -1298,8 +1297,7 @@ Three forms.
 In each,
 the program that sends the solicitation is no longer libndp inside NetworkManager.
 None was run:
-each rests on the source cited here and on the imitation in
-"Three sends under each network daemon's profile".
+each rests on the source cited here and on the imitation in "Three sends under each network daemon's profile".
 
 What decides who sends.
 NetworkManager builds its libndp sender for every device,
@@ -1551,8 +1549,7 @@ Searched on 2026-11-29 between 19:05 and 19:11 (-05:00):
   both of 2026-10-29,
   are about `AF_UNSPEC`:
   [`049760746597`, "apparmor: mediate AF_UNSPEC socket disconnects"][k-commit-disconnect],
-  and
-  [`4890a8b1a9df`, "apparmor: check address length before reading AF_UNSPEC bind address"][k-commit-bind].
+  and [`4890a8b1a9df`, "apparmor: check address length before reading AF_UNSPEC bind address"][k-commit-bind].
   They change `connect` and `bind`.
   Neither changes the mapping of a message's destination.
   So the maintainer is working in this file now,
@@ -1732,10 +1729,8 @@ Since Linux 7.3 the refusing code is in mainline ([`map_addr()` in `security/app
 
 Unapproved and non-final.
 Written 2026-11-29T22:08:50-05:00 by the coordinating session,
-which installed the package the section
-"The distribution's package with the line,
-built and ready to install"
-describes,
+which installed the package the section "The distribution's package with the line,
+built and ready to install" describes,
 on the owner's answer of 2026-11-29,
 "Install the library fix (Recommended)".
 
@@ -1801,8 +1796,7 @@ which also takes effect when NetworkManager next starts.
 ### Open
 
 - Read at the next boot whether NetworkManager's journal still holds "failure sending router solicitation"
-  (the boot of 2026-11-29 had 113 by 18:53:30)
-  and when the IPv6 default route arrives.
+  (the boot of 2026-11-29 had 113 by 18:53:30) and when the IPv6 default route arrives.
 - The distribution's next `libndp` replaces this package,
   with or without the line;
   the same reading after that upgrade says which.

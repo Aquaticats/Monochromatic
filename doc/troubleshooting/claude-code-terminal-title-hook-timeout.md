@@ -39,8 +39,7 @@ on `SessionStart`,
 `PreCompact`,
 and `SessionEnd`.
 The command resolves to `node_modules/.bin/cctt`,
-a shim that execs Node v26.10.0 (mise) on
-`package/claude-code-plugin/terminal-title/bundle/node/index.mjs`.
+a shim that execs Node v26.10.0 (mise) on `package/claude-code-plugin/terminal-title/bundle/node/index.mjs`.
 
 The Claude Code hooks reference (fetched 2026-09-27 from `https://code.claude.com/docs/en/hooks.md`)
 sets the default timeouts:
@@ -51,8 +50,7 @@ and `mcp_tool` default to 30 on UserPromptSubmit
 ```
 
 So `UserPromptSubmit` is only the event where a stall becomes visible.
-On `PreToolUse` and `PostToolUse` a stalled `cctt` holds the tool call for up to 600 seconds
-without any notice.
+On `PreToolUse` and `PostToolUse` a stalled `cctt` holds the tool call for up to 600 seconds without any notice.
 
 ## Root cause
 
@@ -106,8 +104,7 @@ This incident produced the notice in "Symptom".
     ```
 
 4.  `/var/home` is Btrfs (`bazzite_bazzite`,
-    UUID `1bb3d23e-ec16-473a-b932-0deb3c450b94`)
-    with qgroups on:
+    UUID `1bb3d23e-ec16-473a-b932-0deb3c450b94`) with qgroups on:
     `/sys/fs/btrfs/<uuid>/qgroups/` reports `enabled=1`,
     `mode=qgroup`,
     `inconsistent=1`.
@@ -126,8 +123,7 @@ and several are empty.
 File creation in `node_modules/.monochromatic/` was blocked until 00:28:52.47.
 
 The stall reached beyond this directory.
-journald stamped a Chromium message whose own clock reads `0927/002841.654826`
-at `00:28:52.471401`,
+journald stamped a Chromium message whose own clock reads `0927/002841.654826` at `00:28:52.471401`,
 and recorded no other entries between `00:28:04.343` and `00:28:52.471`.
 
 #### Positive control
@@ -160,8 +156,7 @@ script --quiet --return --command "strace --follow-forks --trace=mkdir,mkdirat,o
 The trace contains the `/dev/tty` open and the OSC write,
 and no `mkdir` or log-file open.
 When `/dev/tty` fails (no controlling terminal),
-`package/claude-code-plugin/source/src/handler/terminal-title/index.ts:193`
-logs a debug record,
+`package/claude-code-plugin/source/src/handler/terminal-title/index.ts:193` logs a debug record,
 and that first record still creates a log file.
 
 #### Other hook plugins
@@ -213,8 +208,7 @@ and 49,003 on 2026-09-26.
 The directory holds 528,490 files using 11 GB.
 Whether that file churn lengthens commits is not measured.
 
-The Btrfs stall itself is tracked in
-[Bazzite desktop stalls](bazzite-desktop-input-stalls.md)
+The Btrfs stall itself is tracked in [Bazzite desktop stalls](bazzite-desktop-input-stalls.md)
 and the [Bazzite exit handover](../handover/leave-bazzite-cachyos-btrfs.md);
 this file covers only how the hooks are exposed to it.
 
@@ -299,8 +293,7 @@ below the current 12288 limits.
 - A first trace ran without a controlling terminal,
   where the `/dev/tty` open fails and the debug record alone forces the file sink,
   which suggested the real success path might not touch the disk.
-  The pseudo-terminal trace in "Chain" shows the stale bundle writes the probe file
-  on the success path too.
+  The pseudo-terminal trace in "Chain" shows the stale bundle writes the probe file on the success path too.
 
 ## Verification
 
@@ -414,8 +407,7 @@ Tracker searches on 2026-09-27
 `hang startup thread create EAGAIN`,
 `pids limit hangs`,
 `pending_platform_workers`,
-and the PR search `platform worker thread creation failure`)
-found no duplicate.
+and the PR search `platform worker thread creation failure`) found no duplicate.
 The closest,
 nodejs/node#53919,
 reports an assertion in `DelayedTaskScheduler::Start()`,

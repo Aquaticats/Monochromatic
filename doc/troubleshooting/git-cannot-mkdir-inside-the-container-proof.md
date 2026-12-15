@@ -68,12 +68,10 @@ with `--rm --network=none --security-opt=label=disable`:
   from Python in the same container returns 0 and creates the directory.
 - **Not only `/work`**:
   `git init /tmp/zz`,
-  `git worktree add /tmp/wt-one` and
-  `git worktree add /work2/wt` all fail the same way,
+  `git worktree add /tmp/wt-one` and `git worktree add /work2/wt` all fail the same way,
   so the path is not what decides it.
 - **Not visible to the round as AppArmor**:
-  `journalctl --since -25 min --lines 3000` holds no
-  `apparmor="DENIED"` or `audit` denial,
+  `journalctl --since -25 min --lines 3000` holds no `apparmor="DENIED"` or `audit` denial,
   and `dmesg` is not readable from a session (`Operation not permitted`).
   The records are in `/var/log/audit/audit.log`,
   under "Root cause".
@@ -133,18 +131,15 @@ as the container's root.
 After `chown 0:0 /work`,
 `git init`,
 `git add`,
-`git commit` and
-`git worktree add` below `/work` each exit 0,
-where before it each ended with
-`fatal: could not create leading directories ...: Permission denied`.
+`git commit` and `git worktree add` below `/work` each exit 0,
+where before it each ended with `fatal: could not create leading directories ...: Permission denied`.
 
 ## The second refusal behind the same message: the commit service's marks file
 
 With the folder handed over,
 `makeWorktrees` passes on both proofs,
 and the next refusal is the landing's own.
-`/var/log/audit/audit.log` held 18 records for the `git` profile in the hour before the round that
-first met it
+`/var/log/audit/audit.log` held 18 records for the `git` profile in the hour before the round that first met it
 (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
 "Seventeenth batch"):
 
@@ -155,8 +150,7 @@ apparmor="DENIED" operation="mknod" class="file" profile="git" name="/root/.loca
 The service hands `git fast-import` an unnamed scratch file where it can.
 Where it cannot,
 as in this container,
-`src/native/landing/service_land_objects_of_batch.rs` passes
-`--export-marks=<journal>/marks-<seq>`,
+`src/native/landing/service_land_objects_of_batch.rs` passes `--export-marks=<journal>/marks-<seq>`,
 and Git makes `marks-<seq>.lock` beside the journal.
 No rule covered that name,
 so Git was refused,
@@ -172,8 +166,7 @@ at 09:30:03 and 09:32:08,
 so every run that started before 2026-11-27T09:32:43 met the refusal the first round met and says nothing new.
 The rule as corrected,
 the control that proves it in a container of the gate image,
-and the rest of that batch are in
-`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
+and the rest of that batch are in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`,
 "Seventeenth batch".
 The audit log is the coordinating session's to read,
 not a round's;
@@ -237,8 +230,7 @@ The same runs left `capable` records for the `git` profile asking for `dac_overr
 (7 at 09:30 and 5 at 09:32,
 in the audit log the coordinating session read).
 That capability stays refused on purpose,
-for the reason recorded under
-"The `git` `dac_override` records are the any-name fixture's Git (issue 6459)":
+for the reason recorded under "The `git` `dac_override` records are the any-name fixture's Git (issue 6459)":
 a grant would let a root Git pass every file permission check.
 A `capable` record names no path,
 so what asked for it is read from the steps instead:
@@ -265,8 +257,7 @@ and the second left `gpc-reload-proof-55393-1796266640`,
 which the round removed with `podman rm --force` in a script of its own.
 A machine is a container whose init is a system manager,
 so a container left behind keeps a manager and its units running on this host,
-and the `/etc/machine-id` it was given is a file in this package's
-`node_modules/.monochromatic/`
+and the `/etc/machine-id` it was given is a file in this package's `node_modules/.monochromatic/`
 (`node_modules/.monochromatic/git-policy/` before 2026-12-14),
 named `machine-id-<container>`,
 which `stopMachine` removes after `podman rm --force`.
@@ -289,11 +280,9 @@ Measured on 2026-11-27 with a planted failure:
 starts the `main` arm's machine,
 then throws in `prepareArm` at
 `NativeVerificationError: podman cp failed (status 125, signal none). Error: ".../no-such-wrapper-for-the-planted-failure" could not be found on the host: no such file or directory`,
-and afterwards
-`podman ps --all --filter name=gpc-reload-proof-` names no container
+and afterwards `podman ps --all --filter name=gpc-reload-proof-` names no container
 and the identity folder holds no file.
-The same run with `GPC_KEEP_CONTAINER=1` keeps the container it started and its
-`machine-id-gpc-reload-proof-...` file,
+The same run with `GPC_KEEP_CONTAINER=1` keeps the container it started and its `machine-id-gpc-reload-proof-...` file,
 which were then removed by hand,
 so the check can fail and the empty answer means what it says.
 

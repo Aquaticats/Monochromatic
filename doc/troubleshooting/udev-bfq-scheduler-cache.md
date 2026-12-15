@@ -27,8 +27,7 @@ ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", \
 The file is owned by `root:root`,
 mode `0644`,
 with SELinux type `udev_rules_t`.
-The previous `/etc/udev/rules.d/61-nvme-bfq.rules` was backed up to
-`/var/backups/bfq-20261103/61-nvme-bfq.rules`
+The previous `/etc/udev/rules.d/61-nvme-bfq.rules` was backed up to `/var/backups/bfq-20261103/61-nvme-bfq.rules`
 and removed from the active rules directory.
 That previous rule matched only `nvme0n1`.
 
@@ -65,8 +64,7 @@ ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", \
   ATTR{queue/scheduler}="bfq", ATTR{queue/iosched/low_latency}="0"
 ```
 
-The previous rule is backed up at
-`/var/backups/bfq-low-latency-20261103T061727Z/99-bfq.rules`.
+The previous rule is backed up at `/var/backups/bfq-low-latency-20261103T061727Z/99-bfq.rules`.
 The installed replacement retains `root:root`,
 mode `0644`,
 and SELinux type `udev_rules_t`.
@@ -101,8 +99,7 @@ No throughput or application-latency effect was measured.
 
 ## Symptom
 
-An initial candidate rule guarded assignment with
-`ATTR{queue/scheduler}=="*bfq*"`.
+An initial candidate rule guarded assignment with `ATTR{queue/scheduler}=="*bfq*"`.
 `udevadm verify` accepted it,
 but `udevadm test --action=add` left the simulated `sda` scheduler as `kyber`.
 Reading `/sys/block/sda/queue/scheduler` directly still showed BFQ as available.
@@ -117,8 +114,7 @@ at commit `a8ed5bc8e53bb665bcb3b1e5878960f984ee8c6a`.
 This is an upstream source reference;
 the runtime behavior was measured using the installed systemd `262.1` build.
 
-[`src/libsystemd/sd-device/sd-device.c:2752`][write-cache]
-writes an attribute and caches the supplied string.
+[`src/libsystemd/sd-device/sd-device.c:2752`][write-cache] writes an attribute and caches the supplied string.
 The relevant write and cache calls are:
 
 ```c
@@ -131,8 +127,7 @@ r = write_string_file_fd(fd, copied, WRITE_STRING_FILE_DISABLE_BUFFER | WRITE_ST
 r = device_cache_sysattr_value(device, resolved, copied, /* error= */ 0);
 ```
 
-[`src/libsystemd/sd-device/sd-device.c:2546`][read-cache]
-returns a cached attribute before reading sysfs:
+[`src/libsystemd/sd-device/sd-device.c:2546`][read-cache] returns a cached attribute before reading sysfs:
 
 ```c
 // systemd/src/libsystemd/sd-device/sd-device.c:2546
@@ -146,8 +141,7 @@ Consequently,
 an assignment of `kyber` can make the subsequent attribute match see `kyber`,
 instead of the kernel's list of supported schedulers.
 
-[`src/udev/udev-rules.c:3080`][test-cache]
-also maintains this cache during simulation,
+[`src/udev/udev-rules.c:3080`][test-cache] also maintains this cache during simulation,
 while skipping the actual sysfs write:
 
 ```c
@@ -189,8 +183,7 @@ The rejected catalog:
 
 - The original late `ATTR{queue/scheduler}=="*bfq*"` guard failed for `sda`
   after the vendor Kyber assignment.
-- `udevadm trigger --attr-match=queue/scheduler` exited with
-  `queue/scheduler is not a valid key name`.
+- `udevadm trigger --attr-match=queue/scheduler` exited with `queue/scheduler is not a valid key name`.
   Explicit `--sysname-match=sda --sysname-match=nvme0n1` filters succeeded.
 - An unprivileged simulation logged permission errors from device-identification helpers.
   Privileged simulations removed those unrelated access failures.

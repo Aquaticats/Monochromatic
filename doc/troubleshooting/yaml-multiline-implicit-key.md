@@ -17,8 +17,7 @@ to use the Android emulator (device passes, screenshots, gfxinfo, adb on an emuâ
 ```
 
 Three frontmatter surface patterns reach the same failure family,
-each with its own error code from the
-`yaml` composer:
+each with its own error code from the `yaml` composer:
 
 - Two or more plain wrap lines at column 0 (the wrapped-description habit):
   `MULTILINE_IMPLICIT_KEY`,
@@ -44,25 +43,20 @@ import { parse } from "yaml";
 ```
 
 `@earendil-works/pi-coding-agent@1.2.0` pins `yaml` to exactly 2.9.0.
-Because the opening `---` line is
-stripped before parsing,
+Because the opening `---` line is stripped before parsing,
 error positions are body-relative:
 the report's "line 3,
-column 1" is file
-line 4.
+column 1" is file line 4.
 An earlier reading blamed file line 3 (the `description:` key line);
-the report's own excerpt
-disproves it,
+the report's own excerpt disproves it,
 since the caret sits under the first flush-left wrap line.
 
 ### Step 2: the plain value ends at the line end, so the wrap lands in key position
 
-A plain scalar continues onto following lines only when those lines are indented deeper than the block
-mapping.
+A plain scalar continues onto following lines only when those lines are indented deeper than the block mapping.
 In the broken files the wrap lines sit at column 0,
 the same column as the keys,
-so the
-composer closes the value at end of line and reads the flush-left lines as mapping-level text.
+so the composer closes the value at end of line and reads the flush-left lines as mapping-level text.
 Mapping-level text before a `:` is a key,
 so it is evaluated as an implicit (colon-form) key.
 
@@ -75,17 +69,13 @@ onError(key ?? start[start.length - 1], 'MULTILINE_IMPLICIT_KEY', 'Implicit keys
 
 The YAML 1.2 specification states the restriction:
 "If the `?` indicator is omitted,
-parsing needs to
-see past the implicit key to recognize it as such.
+parsing needs to see past the implicit key to recognize it as such.
 To limit the amount of lookahead required,
-the `:`
-indicator must appear at most 1024 Unicode characters beyond the start of the key.
+the `:` indicator must appear at most 1024 Unicode characters beyond the start of the key.
 In addition,
-the
-key is restricted to a single line."
+the key is restricted to a single line."
 Explicit keys (`?` then `:`) are the multi-line key form;
-nothing
-in Pi requires descriptions to be one line.
+nothing in Pi requires descriptions to be one line.
 
 ### Step 4: Pi reports the parse error and skips the skill
 
@@ -95,11 +85,9 @@ this.loadedResourcesContainer.addChild(new ThemedText(() => `${theme.fg("warning
 ```
 
 The failure therefore presents as a missing skill plus a startup warning.
-Skill diagnostics render in
-the interactive TUI and the rpc skills list only;
+Skill diagnostics render in the interactive TUI and the rpc skills list only;
 `pi -p` print mode does not surface them,
-so headless
-runs see just the missing skill with no explanation.
+so headless runs see just the missing skill with no explanation.
 
 ## Verification
 
@@ -107,12 +95,10 @@ runs see just the missing skill with no explanation.
 
 - `@earendil-works/pi-coding-agent@1.2.0`,
   whose bundled `pi` reports `pi --version` 1.2.0,
-  pinning
-  `yaml@2.9.0`.
+  pinning `yaml@2.9.0`.
 - `yaml@2.9.1` and `yaml@3.0.0-2`,
   also installed in this workspace,
-  emit the identical message and
-  code for every shape below.
+  emit the identical message and code for every shape below.
 
 ### Harness
 
@@ -145,8 +131,7 @@ for (const [label, source] of Object.entries(shapes)) {
 
 - `MULTILINE_IMPLICIT_KEY` (this incident):
   two or more wrap lines at column 0,
-  as in
-  `.agents/skills/android-emulator/SKILL.md` before the fix (description spanning file lines 3 to 5).
+  as in `.agents/skills/android-emulator/SKILL.md` before the fix (description spanning file lines 3 to 5).
 - `MISSING_CHAR`:
   exactly one wrap line at column 0,
   as in the first repaired fixture attempt.
@@ -170,8 +155,7 @@ PASS  single line
 ### Clean catalog
 
 - `description: >-` folded block scalar with wrapped,
-  indented lines (used by
-  `.agents/skills/choosing-technology/SKILL.md` and by the three repaired skills).
+  indented lines (used by `.agents/skills/choosing-technology/SKILL.md` and by the three repaired skills).
 - `description: >` folded block scalar (used by several `~/.agents/skills/depot-*` skills).
 - Plain scalar with wrap lines indented two spaces.
 - Plain scalar on one line.
@@ -208,11 +192,9 @@ description: >-
 
 Tradeoffs:
 wrap lines fold to single spaces,
-so the value reads as the intended prose and diffs stay
-narrow.
+so the value reads as the intended prose and diffs stay narrow.
 A later re-wrap must keep the two-space indent or the block closes and the bug returns;
-the
-trailing `-` strips the final newline so the value is exactly the joined prose.
+the trailing `-` strips the final newline so the value is exactly the joined prose.
 
 ### Indent the plain continuation lines
 
@@ -223,8 +205,7 @@ description: Android emulator or AVD work. Use before launching, scripting or br
 
 Tradeoffs:
 smallest possible diff and no block-scalar indicator,
-but the multi-line intent is
-invisible,
+but the multi-line intent is invisible,
 so an editor or a markdown-style re-wrap back to column 0 silently reintroduces the failure.
 
 ### Collapse the description to one line
@@ -235,33 +216,26 @@ description: Android emulator or AVD work. Use before launching, scripting or br
 
 Tradeoffs:
 always parses and needs no indentation discipline,
-but produces long lines that fight the
-repo's semantic-line-break habit and make frontmatter diffs hard to read.
-Reserved for the case where
-both wrapped forms are rejected by some consumer.
+but produces long lines that fight the repo's semantic-line-break habit and make frontmatter diffs hard to read.
+Reserved for the case where both wrapped forms are rejected by some consumer.
 
 ### Guard the shape (landed)
 
 `mise run lint:skills` (defined in `mise.no-env.toml`,
 part of `mise run lint`) parses every
 `.agents/skills/*/SKILL.md` frontmatter with `yaml` and enforces the loader-spec fields:
-kebab-case
-`name` matching the directory,
+kebab-case `name` matching the directory,
 non-empty `description` of at most 1024 characters.
-It exits 1 on the
-failing shapes catalogued above and warns (without failing) on unknown frontmatter keys,
-since other
-skill consumers legitimately carry their own keys.
-Other roots check on demand with
-`mise run lint:skills -- ~/.agents/skills`.
+It exits 1 on the failing shapes catalogued above and warns (without failing) on unknown frontmatter keys,
+since other skill consumers legitimately carry their own keys.
+Other roots check on demand with `mise run lint:skills -- ~/.agents/skills`.
 
 ## What does not work
 
 - Explicit `?` keys.
   The message hints at them,
   but the misread node is a value,
-  not a key we want to
-  write;
+  not a key we want to write;
   `?` would restructure the mapping and break every loader expecting `name:` and `description:`.
 - Treating this as a "descriptions must be one line" loader rule.
   Pi enforces no such rule;
@@ -274,15 +248,13 @@ Other roots check on demand with
 - Blaming a formatter.
   dprint's markdown plugin is commented out in `package/config/dprint/index.json`,
   and `dprint check --list-different` lists zero `.md` paths,
-  so nothing in the repo re-wraps
-  frontmatter.
+  so nothing in the repo re-wraps frontmatter.
   The column 0 wraps came from applying the markdown semantic-line-break habit to YAML.
 - Reproducing by parsing the whole `SKILL.md` as one YAML document.
   The extra `---` shifts positions
   (the same failure then reports "line 4,
   column 1");
-  reproduce against the extracted frontmatter
-  body the way `parseFrontmatter` does.
+  reproduce against the extracted frontmatter body the way `parseFrontmatter` does.
 
 ## Upstream filing artifact (do not file without an upstream bug)
 
@@ -292,21 +264,15 @@ Other roots check on demand with
 no exemption in `.out-of-scope/` names `yaml`,
 frontmatter,
 skills,
-or this
-message (searched every file in the directory),
+or this message (searched every file in the directory),
 so no exemption applies and the constraint walk runs.
 
 Duplicate search:
-`gh search issues "Implicit keys need to be on a single line"` finds the same trap
-reported against other consumers,
-notably `anthropics/claude-code` issue 94301 ("Unindented multi-line
-frontmatter description silently fails to parse,
-falls back to first body heading") and
-`litmuschaos/litmus` issue 4907.
+`gh search issues "Implicit keys need to be on a single line"` finds the same trap reported against other consumers,
+notably `anthropics/claude-code` issue 94301 ("Unindented multi-line frontmatter description silently fails to parse,
+falls back to first body heading") and `litmuschaos/litmus` issue 4907.
 No matching issue exists in `eemeli/yaml` or the `pi` tracker.
-The
-claude-code thread documents the same YAML trap behind a different symptom (silent fallback to the
-body heading);
+The claude-code thread documents the same YAML trap behind a different symptom (silent fallback to the body heading);
 nothing in this incident adds to that thread,
 so no comment is kept.
 
@@ -315,14 +281,12 @@ targeting `eemeli/yaml` with `pi` as the consumer:
 
 1.  Upstream fault:
     no. The composer enforces the YAML 1.2 implicit-key rule,
-    Pi reports the parse
-    error as designed,
+    Pi reports the parse error as designed,
     and our `SKILL.md` files were malformed.
     Fails.
 2.  Could upstream fix it:
     the emitting library cannot relax a specification rule;
-    a consumer
-    auto-repairing wrapped values would be a feature,
+    a consumer auto-repairing wrapped values would be a feature,
     not a bug fix.
     Fails as a bug.
 3.  Use case support:

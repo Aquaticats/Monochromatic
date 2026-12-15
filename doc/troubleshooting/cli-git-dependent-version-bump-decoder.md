@@ -2,8 +2,7 @@
 
 Note 2026-11-09T16:56:27-05:00:
 these citations in this record name paths that no longer exist.
-`package/git-policy/repository/src/dependent-version-bump-policy.ts` left the tree on 2026-10-13 in
-`a2b56c548c`.
+`package/git-policy/repository/src/dependent-version-bump-policy.ts` left the tree on 2026-10-13 in `a2b56c548c`.
 `package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts`
 left the tree on 2026-10-13 in `642b6d72cb`.
 
@@ -16,8 +15,7 @@ During the `module-test` extraction,
 {"schemaVersion":1,"sequence":0,"type":"engine-failure","code":"plugin-threw","message":"The \"list\" argument must be an instance of SharedArrayBuffer, ArrayBuffer or ArrayBufferView.","trigger":"pre-forward","policyId":"mono/dependent-version-bump"}
 ```
 
-The selected changes included the existing runner manifest and new manifests for
-`module-test-expect`,
+The selected changes included the existing runner manifest and new manifests for `module-test-expect`,
 `module-test-sandbox`,
 and `module-test-diagnostic`.
 This was an engine failure,
@@ -46,19 +44,16 @@ async function manifestFileOf(file: TrackedFile,): Promise<WorkspaceManifestFile
 
 `package/git-policy/repository/src/dependent-version-bump-policy.ts` was removed on 2026-10-13 in
 `a2b56c548c` (refactor(*):
-delete the dependent-version and configuration differentials and the
-four git-policy authoring packages);
+delete the dependent-version and configuration differentials and the four git-policy authoring packages);
 no file in the working tree carries it now.
 `package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts` was
 removed on 2026-10-13 in `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
-its
-tasks,
+its tasks,
 bins and trust workflow);
 no file in the working tree carries it now.
 
-The generated counterpart is
-`package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts`.
+The generated counterpart is `package/git-policy/cli/src/optional/repository-policy/dependent-version-bump-policy.ts`.
 This identifies a relevant decoding path,
 not a confirmed root cause.
 Do not conclude that missing-manifest sentinels
@@ -75,8 +70,7 @@ The diagnostic named `mono/dependent-version-bump` and no commit landed.
 Observed successful cases:
 
 - The extraction committed as `79a3565fc` with only that policy escaped.
-- The existing-file sandbox-test correction committed as `2aea88562`
-  without any escape.
+- The existing-file sandbox-test correction committed as `2aea88562` without any escape.
 
 These are recorded invocations,
 not a minimized reproducer.
@@ -84,8 +78,7 @@ Repeating the original command after the new manifests are already committed doe
 
 ## Verified workaround
 
-The CLI documents policy-specific one-invocation escapes in
-`package/git-policy/cli/README.md`,
+The CLI documents policy-specific one-invocation escapes in `package/git-policy/cli/README.md`,
 section "Wrapper-only options" (`--no-enforce-<policy id>`).
 The successful extraction used:
 

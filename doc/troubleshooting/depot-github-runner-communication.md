@@ -30,8 +30,7 @@ job acquisition,
 or another part of dispatch.
 No memory-exhaustion or workflow-process-kill explanation was established.
 
-The inspected public `actions/runner` source revision was
-`796cc18ffaaafd5cea525d6231f5a8c93c11c603`.
+The inspected public `actions/runner` source revision was `796cc18ffaaafd5cea525d6231f5a8c93c11c603`.
 In `src/Runner.Listener/JobDispatcher.cs:758`,
 the running-job renewal path calls the service and logs renewal success:
 

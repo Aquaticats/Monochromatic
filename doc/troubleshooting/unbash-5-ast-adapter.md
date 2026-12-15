@@ -187,8 +187,7 @@ The failing pre-repair catalog has separate signals:
 ## Consumer repair
 
 Adapt the existing analyzer rather than changing dependencies or patching installed parser files.
-The maintained implementation is in
-`package/agent-harness-shared/shell-command-analyzer/src/`.
+The maintained implementation is in `package/agent-harness-shared/shell-command-analyzer/src/`.
 
 - Visit `Redirected`,
   `Time`,
@@ -242,15 +241,13 @@ The online lockfile-only invocation passed supply-chain verification for all 692
 and completed with pnpm `12.11.2` in `proc_eb21`.
 No trust-lockfile or release-age bypass was used.
 
-The generated diff changes the `unbash` minimum to `>=5.0.0`
-without changing its resolved `5.0.0` version.
+The generated diff changes the `unbash` minimum to `>=5.0.0` without changing its resolved `5.0.0` version.
 It also adds deprecation metadata to 24 old Yuku bindings
 and removes the optional `texture-compressor` peer metadata and associated transitive-peer listings.
 These unrelated metadata changes are retained as generated;
 no resolved dependency versions changed.
 
-Separate scope-launch attempts failed before their task commands started
-with `systemd-run` reporting
+Separate scope-launch attempts failed before their task commands started with `systemd-run` reporting
 `Failed to start transient scope unit: Transport endpoint is not connected`.
 The launcher recheck succeeded with the requested limits and child inheritance intact.
 That recovery does not establish the transport failure's cause.

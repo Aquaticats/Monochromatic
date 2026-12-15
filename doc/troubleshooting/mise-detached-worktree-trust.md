@@ -100,8 +100,7 @@ fn add_trusted(path: PathBuf) {
 The earlier hypothesis that copied ignored dependencies caused the first failure was incomplete.
 A separate probe with dependencies available still emitted the untrusted-config diagnostic before `rolldown` launched.
 After process-scoped trust was supplied,
-a probe without dependency links advanced past trust and then failed with
-`rolldown: command not found`.
+a probe without dependency links advanced past trust and then failed with `rolldown: command not found`.
 That second diagnostic proved trust and dependency availability are separate preconditions.
 
 ## Verification

@@ -21,8 +21,7 @@ The last passing run (39829260282,
 2026-10-22) used mise 2026.10.17.
 
 The log lists `mise lock` lines for every tool and every platform,
-then removes and reinstalls the `cmake` plugin and
-fails:
+then removes and reinstalls the `cmake` plugin and fails:
 
 ```text
 mise plugin:cmake  ✓ https://github.com/jdx/vfox-cmake.git#4ecc1f0
@@ -48,26 +47,22 @@ Against `mise.lock` as committed at `148f47c951`,
 which recorded `backend = "vfox:cmake"` for `cmake` (line 546),
 running `mise lock` with 2026.10.19 exits 1 with the `cmake` error quoted in the CI log.
 After `cmake` is migrated to the aqua backend (the workaround recorded in "Verified workarounds"),
-the same command
-exits 1 on a different tool:
+the same command exits 1 on a different tool:
 
 ```text
 mise ERROR failed to resolve conda:bubblewrap for macos-arm64: failed to solve bubblewrap for macos-arm64
 ```
 
 The CI log shows whichever variant the lock state reaches first;
-the committed lock hid the conda variant behind the
-`cmake` one.
+the committed lock hid the conda variant behind the `cmake` one.
 
 ## Root cause
 
 The failure has two independent causes,
 both in the lock rebuild that `mise install` runs.
 An earlier revision of this document recorded the root cause as not established;
-the traces in this section come from
-reading mise source at tag `v2026.10.19` and on `main` after the fix,
-and from running both binaries against this
-repository.
+the traces in this section come from reading mise source at tag `v2026.10.19` and on `main` after the fix,
+and from running both binaries against this repository.
 
 ### Defect 1: the lock pins a backend whose plugin has no Linux arm64 entry
 
@@ -92,10 +87,8 @@ mise itself warns about this state (`src/args/backend_arg.rs:807`):
 ```
 
 The vfox plugin at `~/.local/share/mise/plugins/cmake` (from `github.com/jdx/vfox-cmake`,
-commit `4ecc1f0` per the CI
-log) publishes its downloads in `assets/version.json`.
-Its Linux list has 206 entries under `arch: "386"` and 305 under
-`arch: "amd64"`,
+commit `4ecc1f0` per the CI log) publishes its downloads in `assets/version.json`.
+Its Linux list has 206 entries under `arch: "386"` and 305 under `arch: "amd64"`,
 and no `arm64` entry at all;
 the aarch64 tarballs are filed under the `386` key:
 
@@ -124,8 +117,7 @@ impl FromLua for PreInstall {
 ```
 
 The lock rebuild turns any resolution error into a hard failure,
-whether or not the backend considers the tool
-optional (`src/lockfile/generate.rs:570`):
+whether or not the backend considers the tool optional (`src/lockfile/generate.rs:570`):
 
 ```rust
         let mut info = info.map_err(|error| eyre!(error))?;
@@ -156,8 +148,7 @@ The lock target selection at tag `v2026.10.19` iterates every requested platform
 ```
 
 So `conda:bubblewrap` is resolved for `macos-arm64`,
-`windows-x64` and the other non-Linux targets even though the
-tool is declared for Linux only.
+`windows-x64` and the other non-Linux targets even though the tool is declared for Linux only.
 The conda backend cannot produce a package for those targets and reports the error
 (`src/backend/conda.rs:1187`):
 
@@ -191,12 +182,10 @@ though the committed lock records `conda:bubblewrap` for the Linux platforms onl
 Upstream issue [jdx/mise#14937](https://github.com/jdx/mise/issues/14937) reports the same `os` option gap for a
 non-conda tool,
 where it only produced a wrong warning.
-It was fixed by
-[jdx/mise#14959](https://github.com/jdx/mise/pull/14959) (merge commit `b2e0c56`,
+It was fixed by [jdx/mise#14959](https://github.com/jdx/mise/pull/14959) (merge commit `b2e0c56`,
 merged 2026-10-25T22:18:32Z).
 `main` at `b9e1506` skips the excluded platforms before resolution,
-in both the target construction and the reuse
-checks (`src/lockfile/generate.rs:301`):
+in both the target construction and the reuse checks (`src/lockfile/generate.rs:301`):
 
 ```rust
         for platform in platforms {
@@ -226,42 +215,35 @@ and (`src/lockfile/generate.rs:424`):
 That commit is contained in the release pull request
 [jdx/mise#14948](https://github.com/jdx/mise/pull/14948) for 2026.10.20,
 which was open at the time of writing;
-no
-release published before it contains the fix.
+no release published before it contains the fix.
 
 Defect 1 is not upstream's bug:
 it is the repository's lockfile holding a superseded backend,
-and
-`mise backends switch` is the documented migration.
+and `mise backends switch` is the documented migration.
 
 ### Why 2026.10.17 passed and 2026.10.19 failed
 
 Both versions run the same lockfile code for `mise lock`;
-the failure appeared in CI because the install step changed
-what it does with the lockfile.
+the failure appeared in CI because the install step changed what it does with the lockfile.
 With 2026.10.19 the failing run prints `mise lock` lines for every tool and platform
 before aborting (quoted in "Symptom");
 with 2026.10.17 the passing runs and the local simulation print no such lines
 and reuse the committed entries.
 The version bisection therefore follows the version,
-but the two defects in the
-lockfile rebuild,
+but the two defects in the lockfile rebuild,
 not a difference in the `mise lock` command itself.
 
 ### An earlier reading that was wrong
 
 The first revision of this document recorded the root cause as not established and kept two candidates:
-the plugin
-removal/reinstall,
+the plugin removal/reinstall,
 and the vfox metadata warning (`no file '.../plugins/cmake/util.lua'`).
 Both are disproved.
 The plugin removal and reinstall also appears in the passing 2026.10.17 runs,
-and the failure
-reproduces on a host where the plugin loads normally and only the version lookup fails,
+and the failure reproduces on a host where the plugin loads normally and only the version lookup fails,
 as Defect 1 traces.
 The GitHub API rate-limiting hypothesis from that revision was already disproved:
-the host IP had 59 of 60 core
-requests left when checked,
+the host IP had 59 of 60 core requests left when checked,
 and the failure is a mise resolution error,
 not an HTTP status.
 
@@ -269,23 +251,18 @@ not an HTTP status.
 
 Version under test:
 release tarballs `mise-v2026.10.17-linux-x64.tar.gz` and `mise-v2026.10.19-linux-x64.tar.gz`,
-and
-a source build of `jdx/mise` `main` at commit `b9e1506` (2026-10-25),
-built with
-`cargo build --release --ignore-rust-version`,
-whose binary reports `2026.10.19 linux-x64 (2026-10-26)` and contains
-`b2e0c56`.
+and a source build of `jdx/mise` `main` at commit `b9e1506` (2026-10-25),
+built with `cargo build --release --ignore-rust-version`,
+whose binary reports `2026.10.19 linux-x64 (2026-10-26)` and contains `b2e0c56`.
 
 ### Harness 1: release bisection in a container
 
 A podman container (Debian 13 image with git and cargo,
 `--memory=4g --cpus=2`,
 throwaway home),
-the committed
-`mise.toml`,
+the committed `mise.toml`,
 `mise.lock` and `mise.no-env.toml` only,
-mise `2026.10.17` and `2026.10.19` from the GitHub release
-archives,
+mise `2026.10.17` and `2026.10.19` from the GitHub release archives,
 running `timeout 240 mise install rust` in the directory with the files.
 
 Two attempts of each version,
@@ -294,12 +271,10 @@ in fresh container homes:
 - 2026.10.17:
   exit 0 after 150 seconds and after 124 seconds,
   reached the Rust toolchain install,
-  no `cmake` resolution
-  error.
+  no `cmake` resolution error.
 - 2026.10.19:
   exit 1 after 171 seconds and after 194 seconds,
-  `failed to resolve cmake for linux-arm64` present both
-  times.
+  `failed to resolve cmake for linux-arm64` present both times.
 
 That is a two-version bisection with two runs each,
 so it shows the failure follows the mise version in this setup.
@@ -309,8 +284,7 @@ only 2026.10.17 and 2026.10.19 were run.
 ### Harness 2: source build against a disposable worktree
 
 The worktree is a detached checkout of the repository HEAD under `${HOME}/temp/agent/mono-lock-test`;
-the commands in
-this section run there with the built binary in `${HOME}/temp/agent/bin/mise-fix`:
+the commands in this section run there with the built binary in `${HOME}/temp/agent/bin/mise-fix`:
 
 ```sh
 mise backends switch cmake
@@ -346,13 +320,10 @@ Inspecting the written lock:
 `conda:bubblewrap` keeps six Linux platform keys (`linux-arm64`,
 `linux-arm64-musl`,
 `linux-x64` and their baseline and musl variants) and no macOS or Windows keys;
-`cmake` gains `linux-arm64` and
-`linux-arm64-musl` sections,
+`cmake` gains `linux-arm64` and `linux-arm64-musl` sections,
 records `backend = "aqua:Kitware/CMake"`,
-and takes its URLs and checksums from the aqua
-backend and the `mise-versions` host;
-the android-sdk entries gain archive checksums that the previous lock did not
-record.
+and takes its URLs and checksums from the aqua backend and the `mise-versions` host;
+the android-sdk entries gain archive checksums that the previous lock did not record.
 
 The same lock with the released 2026.10.19 binary fails as quoted in "Symptom",
 because it lacks `b2e0c56`.
@@ -363,13 +334,11 @@ not only for macOS and Windows.
 
 Host quirk while building the fixed binary:
 it was first placed under the encrypted temp mount,
-where SELinux labels
-it `unlabeled_t`,
+where SELinux labels it `unlabeled_t`,
 and every HTTPS connection from it aborted with
 `tcp connect error: Software caused connection abort (os error 103)` while the system curl and the released binaries
 connected normally.
-Copying it to the home filesystem and relabeling it (`chcon -t gconf_home_t`) made the same
-requests succeed;
+Copying it to the home filesystem and relabeling it (`chcon -t gconf_home_t`) made the same requests succeed;
 the network failures were the file label,
 not mise or the network.
 
@@ -377,11 +346,9 @@ not mise or the network.
 
 - The fix commit `b2e0c56` present in a build:
   `mise backends switch cmake` and `mise lock` both exit 0,
-  and a repeat
-  run is byte identical.
+  and a repeat run is byte identical.
 - 2026.10.17 reads the regenerated lock:
-  `mise lock --dry-run` exits 0 with the same 655 planned rows it lists for the
-  previous lock,
+  `mise lock --dry-run` exits 0 with the same 655 planned rows it lists for the previous lock,
   and `mise install rust` exits 0 in an empty data directory.
 - The committed lock keeps the `os` filter visible:
   only Linux keys exist for `conda:bubblewrap`.
@@ -392,14 +359,12 @@ not mise or the network.
   `failed to resolve cmake for linux-arm64: error converting Lua table to
   PreInstall (no version returned from vfox plugin)`.
 - 2026.10.19 with the cmake backend migrated to aqua:
-  `failed to resolve conda:bubblewrap for macos-arm64: failed to
-  solve bubblewrap for macos-arm64`.
+  `failed to resolve conda:bubblewrap for macos-arm64: failed to solve bubblewrap for macos-arm64`.
 - 2026.10.14 with the same declarations:
   `failed to solve bubblewrap` for every target platform.
 - 2026.10.19 after the lock migration:
   the same conda failure,
-  so the migration alone does not make the installed
-  release work.
+  so the migration alone does not make the installed release work.
 
 ## Verified workarounds
 
@@ -418,8 +383,7 @@ which updates `mise.lock` by 70 insertions and 10 deletions:
 the cmake backend line,
 the two new arm64 platform sections with checksums,
 and the android-sdk archive checksums.
-Nothing else in the lock
-moved,
+Nothing else in the lock moved,
 and `conda:bubblewrap` kept its Linux-only keys.
 
 - Tradeoff:
@@ -437,11 +401,9 @@ and `conda:bubblewrap` kept its Linux-only keys.
 
 ### Target only the Linux lock platforms (stopgap)
 
-Commit `355707fb7e` records the decision and commit `7f00576883` makes the
-change:
+Commit `355707fb7e` records the decision and commit `7f00576883` makes the change:
 because no released mise contains jdx/mise#14959,
-the lock now targets
-the four Linux platforms.
+the lock now targets the four Linux platforms.
 
 ```toml
 # mise.no-env.toml, [settings]
@@ -452,29 +414,23 @@ Measured on 2026.10.19 with the migrated lock:
 
 - bare `mise lock` exits 0 and reports `✓ 240 targets checked`;
 - a repeat run makes no further change;
-- `mise.lock` loses 1101 lines of macOS and Windows platform metadata and adds
-  none,
+- `mise.lock` loses 1101 lines of macOS and Windows platform metadata and adds none,
   while every tool version,
-  backend and Linux URL and checksum stays the
-  same;
-- `conda:bubblewrap` stays declared with `os = ["linux"]` and keeps its Linux
-  lock entry.
+  backend and Linux URL and checksum stays the same;
+- `conda:bubblewrap` stays declared with `os = ["linux"]` and keeps its Linux lock entry.
 
 - Tradeoff:
-  macOS and Windows developers lose pinned URLs and checksums for those
-  platforms and resolve them locally instead.
+  macOS and Windows developers lose pinned URLs and checksums for those platforms and resolve them locally instead.
 - Tradeoff:
   the setting is temporary;
-  the removal steps live in
-  `doc/decision/mise-lock-linux-only-stopgap.md`.
+  the removal steps live in `doc/decision/mise-lock-linux-only-stopgap.md`.
 - This is why bare `mise lock` works with the installed 2026.10.19 again.
 
 ### Pin mise in the workflow
 
 From commit `3e16deb852` until commit `38cb13b4d1` (2026-10-25) every `jdx/mise-action` step in
 `.github/workflows/cargo-publish.yml` carried `version: 2026.10.17`,
-which the action
-documents as taking precedence over `minimum_release_age`.
+which the action documents as taking precedence over `minimum_release_age`.
 Commit `38cb13b4d1` removed mise from every workflow,
 per `doc/decision/mise-free-ci.md`,
 so that pin no longer exists;
@@ -487,8 +443,7 @@ the tradeoffs below are the record from the time it did.
   the other jobs in the file stay on the pinned version too,
   including ones that did not fail.
 - Verified locally that the pin still works with the regenerated lock:
-  an isolated data directory and the 2026.10.17
-  binary run `mise install rust` to exit 0 (Harness 2).
+  an isolated data directory and the 2026.10.17 binary run `mise install rust` to exit 0 (Harness 2).
   A dispatched CI run of the pinned workflow was not repeated
   after the lock update,
   so the local simulation is the current evidence.
@@ -496,15 +451,12 @@ the tradeoffs below are the record from the time it did.
 ## What does not work
 
 - Switching `cmake` to the aqua backend with the 2026.10.19 release alone (`mise backends switch cmake`).
-  The switch
-  rewrites the lock entry and adds the arm64 URLs,
+  The switch rewrites the lock entry and adds the arm64 URLs,
   but the following lock pass still fails,
-  now on
-  `conda:bubblewrap`.
+  now on `conda:bubblewrap`.
   Defect 2 explains why:
   the switch does not change the target loop.
-  It works only together with
-  the `b2e0c56` fix (first release 2026.10.20).
+  It works only together with the `b2e0c56` fix (first release 2026.10.20).
 - Running the full lock on releases before the fix:
   2026.10.14 fails the conda solve for every platform,
   2026.10.17 fails on the excluded macOS target,
@@ -514,12 +466,10 @@ the tradeoffs below are the record from the time it did.
 - Publishing from a developer machine:
   the crate publishes through crates.io Trusted Publishing from CI.
 - Dropping `conda:bubblewrap` from `mise.toml` to get a clean lock:
-  removes a Linux-only runtime dependency that the
-  headless GPU inspection needs,
+  removes a Linux-only runtime dependency that the headless GPU inspection needs,
   for a failure that has an upstream fix.
 - Hand-editing `mise.lock` to add the missing entries:
-  the repository rule is to regenerate lockfiles through the
-  owning tool,
+  the repository rule is to regenerate lockfiles through the owning tool,
   and the checksums would be unverified.
 
 ## Upstream filing decision
@@ -533,18 +483,15 @@ The directory holds entries for other tools
 `jsr.md`,
 `lightningcss.md`,
 and others),
-and none
-mentions mise as out of scope,
+and none mentions mise as out of scope,
 so the exemption path does not apply.
 
 Duplicate search:
 the tracker already contains the report,
 [jdx/mise#14937](https://github.com/jdx/mise/issues/14937) "lock:
-warns about platforms that a tool's `os` option
-excludes" (closed 2026-10-25T22:18:34Z),
+warns about platforms that a tool's `os` option excludes" (closed 2026-10-25T22:18:34Z),
 fixed by [jdx/mise#14959](https://github.com/jdx/mise/pull/14959).
-No second
-issue was opened.
+No second issue was opened.
 
 The six constraints,
 walked explicitly:
@@ -552,8 +499,7 @@ walked explicitly:
 1.  Is it really upstream's fault?
     For the `os` handling,
     yes:
-    the target loop ignores a documented tool option in the
-    lock rebuild,
+    the target loop ignores a documented tool option in the lock rebuild,
     which is behavior,
     not wording.
     The `cmake` half is repository state (a stale backend in the lock),
@@ -565,51 +511,40 @@ walked explicitly:
 3.  Are they supporting this use case?
     Yes:
     the `os` tool option exists for OS-specific tools,
-    the reporter of #14937
-    used it with `lockfile_platforms`,
+    the reporter of #14937 used it with `lockfile_platforms`,
     and this repository uses it for `conda:bubblewrap`.
 4.  Would the repo welcome our contribution?
     No filing is possible from this work.
     `CONTRIBUTING.md` says:
-    "AI replies
-    to Discussions and Issues are restricted.
+    "AI replies to Discussions and Issues are restricted.
     Only use AI to reply to a thread if you created it,
-    opened a PR that
-    fixes it,
+    opened a PR that fixes it,
     or have already had a contribution,
     attributed to your GitHub account,
-    merged into the default branch of
-    mise."
+    merged into the default branch of mise."
     This session meets none of those conditions,
     and the policy calls the alternative an instant ban.
-    The audit
-    therefore ends with no comment and no issue.
+    The audit therefore ends with no comment and no issue.
 5.  Will they likely fix it?
     Already fixed:
     merged 2026-10-25 and listed in the 2026.10.20 release pull request
     [jdx/mise#14948](https://github.com/jdx/mise/pull/14948).
 6.  Have we prototyped a minimal fix compatible with their architecture?
-    The upstream fix itself was built from `main`
-    at `b9e1506` and exercised against this repository (Harness 2):
+    The upstream fix itself was built from `main` at `b9e1506` and exercised against this repository (Harness 2):
     pre-fix 2026.10.19 reproduces the failure,
-    the
-    fixed build resolves all 645 targets and writes a lock whose `conda:bubblewrap` keys stay Linux-only.
-    The
-    candidate-fix gate holds:
+    the fixed build resolves all 645 targets and writes a lock whose `conda:bubblewrap` keys stay Linux-only.
+    The candidate-fix gate holds:
     the fix is absent from `v2026.10.19`,
     present on `main`,
     and the reproduction inputs
     (an `os`-limited tool plus multi-platform lock targets) match issue #14937,
-    with the additional fatal conda variant
-    traced in "Root cause".
+    with the additional fatal conda variant traced in "Root cause".
 
 Outcome:
 **nothing to add**.
 The merged pull request already covers the behavior,
-the vfox plugin data gap is moot for
-this repository because the lock moved to aqua,
-and the contribution policy forbids an AI-authored comment on the
-thread.
+the vfox plugin data gap is moot for this repository because the lock moved to aqua,
+and the contribution policy forbids an AI-authored comment on the thread.
 Do not file from this document.
 
 ## Status and follow-up
@@ -625,28 +560,22 @@ Do not file from this document.
   There is no pin left to remove.
 - The incident closed on 2026-10-28.
   mise v2026.10.20 (published 2026-10-26T21:21:55Z,
-  with v2026.10.21 following on 2026-10-27) ships the
-  jdx/mise#14959 fix.
+  with v2026.10.21 following on 2026-10-27) ships the jdx/mise#14959 fix.
   The released 2026.10.20 binary ran a seven-platform lock to exit 0 in a
-  throwaway worktree at commit `7f00576883` with the stopgap removed and
-  `mise.lock` deleted:
+  throwaway worktree at commit `7f00576883` with the stopgap removed and `mise.lock` deleted:
   413 targets checked,
   macOS and Windows entries back for `aqua:Kitware/CMake`,
   and `conda:bubblewrap` still Linux-only.
   Removing only the setting against the Linux-only lock kept four platforms
   (358 targets),
-  because an unset `lockfile_platforms` preserves the platforms already in
-  the lockfile.
+  because an unset `lockfile_platforms` preserves the platforms already in the lockfile.
 - The repository no longer runs `mise lock` at all:
-  commit `a5cdc3158d` removed `[tools]` and the lockfile settings for
-  `doc/decision/chromapm-adoption.md`,
+  commit `a5cdc3158d` removed `[tools]` and the lockfile settings for `doc/decision/chromapm-adoption.md`,
   and commit `4cb480344f` deleted `mise.lock`;
   mise now only runs tasks.
-  The stopgap decision is superseded and
-  `doc/handover/mise-lock-2026-10-20-followup.md` is deleted,
+  The stopgap decision is superseded and `doc/handover/mise-lock-2026-10-20-followup.md` is deleted,
   so no lock remains to regenerate.
 
 `doc/handover/mise-lock-2026-10-20-followup.md` was removed on 2026-10-28 in `9903b2e748` (docs(*):
 close the mise lock incident after v2026.10.20 and the MPM cutover);
-no file in the working tree
-carries it now.
+no file in the working tree carries it now.

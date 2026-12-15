@@ -94,8 +94,7 @@ The lockfile records a top-level `packageExtensionsChecksum` key (an earlier rea
 placed it under `settings:`;
 that was wrong.
 Evidence:
-`pnpm11/lockfile/types/src/index.ts:19-27` puts it in
-`LockfileBase` beside `settings`,
+`pnpm11/lockfile/types/src/index.ts:19-27` puts it in `LockfileBase` beside `settings`,
 and `pnpm11/lockfile/fs/src/sortLockfileKeys.ts:31-41` emits it top-level).
 
 The value is a sha256 over the `packageExtensions` map:
@@ -143,8 +142,7 @@ LockfileConfigMismatch { setting: &'static str },
 
 The explicit `--frozen-lockfile` path runs these checks at
 `pnpm/crates/package-manager/src/install/run/dispatch.rs:333`;
-without the flag the same drift falls through
-to a fresh resolve (`dispatch.rs:404-410`),
+without the flag the same drift falls through to a fresh resolve (`dispatch.rs:404-410`),
 which is why only CI-style runs see these errors.
 
 ### Why the two variants surface one after the other
@@ -156,8 +154,7 @@ each validator reports its own half:
 first the missing importer,
 then the checksum.
 Fixing one half alone reproduces the other error on the next run (verified:
-run 39749506245 failed with
-variant 2 right after variant 1 was fixed by commit `774d1dbd67`).
+run 39749506245 failed with variant 2 right after variant 1 was fixed by commit `774d1dbd67`).
 
 pnpm 11 (TypeScript tree in the same source checkout) keeps the checksum comparison
 (`pnpm11/lockfile/settings-checker/src/getOutdatedLockfileSetting.ts:85-86`,
@@ -204,8 +201,7 @@ Verified 2026-11-23T20:30:00-05:00:
   and neither touches `node_modules` before the refusal.
 
 The daily update's tail
-(`package/monorepo-task/core-exec/src/daily-update-plan.ts`)
-now ends its pnpm half with the frozen install,
+(`package/monorepo-task/core-exec/src/daily-update-plan.ts`) now ends its pnpm half with the frozen install,
 so a run that leaves the lockfile out of step with the catalog fails that hard step and lands nothing.
 Its whole-path fixture's stand-in `pnpm`
 (`daily-update-whole-path-scripts-fixture.ts`)
@@ -277,8 +273,7 @@ and `jsonc-eslint-parser` 3.3.2 against 3.3.1.
 The cause is in the journal of `toolchain-daily-update.service`:
 the daily update's `pnpm update --recursive --no-save` installed what it resolved,
 then failed,
-and at 02:48:35 the update said
-`"update the pnpm lock" failed and its files were put back`.
+and at 02:48:35 the update said `"update the pnpm lock" failed and its files were put back`.
 The files it puts back are the tracked ones.
 The install stayed.
 
@@ -380,15 +375,12 @@ its next install is still the one `mise run prepare:pnpm:install` makes.
 
 Version under test:
 pnpm 12.14.0 (`mise exec node pnpm -- pnpm --version`,
-the `mise.toml` pin in this
-repository).
+the `mise.toml` pin in this repository).
 Source read from `pnpm/pnpm` commit `f0982d4f11`
 (`gh repo clone pnpm/pnpm "${HOME}/temp/agent/pnpm-src-20261022" -- --depth 1`),
-whose Rust rewrite tree
-reports 12.15.0 and whose `pnpm11/` TypeScript tree reports 11.28.7.
+whose Rust rewrite tree reports 12.15.0 and whose `pnpm11/` TypeScript tree reports 11.28.7.
 The clone was read-only scratch;
-nothing
-in it was modified.
+nothing in it was modified.
 
 Harness:
 two throwaway worktrees of this repository,
@@ -423,8 +415,7 @@ Catalog,
 passes cleanly:
 
 - `451c369859` (regen and its config committed together):
-  `mise exec node pnpm -- pnpm install --frozen-lockfile`
-  exits 0 (`Done in 622ms using pnpm v12.14.0`,
+  `mise exec node pnpm -- pnpm install --frozen-lockfile` exits 0 (`Done in 622ms using pnpm v12.14.0`,
   recorded in `~/temp/agent/pnpm-frozen-check.txt`).
 - `774d1dbd67` with the uncommitted `packageExtensions` present in the working tree (the state where the regen
   was produced):
@@ -471,31 +462,27 @@ the install proceeds and rewrites `pnpm-lock.yaml` in the runner's workspace.
 Tradeoffs:
 the rewrite is discarded with the runner,
 CI stops detecting drift,
-and the repository can stay
-inconsistent indefinitely;
+and the repository can stay inconsistent indefinitely;
 not suitable as a standing release-pipeline setting.
 
 ## What does not work
 
 - Hand-editing `pnpm-lock.yaml` fields (importer entries,
   the checksum):
-  the checksum is a sha256 over the
-  parsed config,
+  the checksum is a sha256 over the parsed config,
   so hand-written values only accidentally match.
   The repository rule `LFW` in `AGENTS.md`
   (never hand-edit lockfiles;
   regenerate via the owning package manager) covers this.
 - Fixing only one half of the drift pair:
-  run 39749506245 still failed with variant 2 after the importer
-  half was fixed.
+  run 39749506245 still failed with variant 2 after the importer half was fixed.
 - Re-running the failed workflow unchanged:
   same checkout,
   same diagnostics (runs 39747926280,
   39748789348).
 - Regenerating locally while the config is still uncommitted,
   then committing only the lockfile:
-  that is
-  exactly the variant 2 trap,
+  that is exactly the variant 2 trap,
   reproduced by `774d1dbd67`.
 
 ## Upstream filing artifact
@@ -513,34 +500,28 @@ not suitable as a standing release-pipeline setting.
 2.  Can upstream fix it?
     Not applicable;
     there is nothing broken to fix.
-    The guards do exactly what their
-    messages say.
+    The guards do exactly what their messages say.
 3.  Are they supporting this use case?
     Yes.
-    Frozen CI installs of a committed lockfile are the documented CI
-    mode,
+    Frozen CI installs of a committed lockfile are the documented CI mode,
     and both remedies the diagnostics name (`--lockfile-only`,
-    `--no-frozen-lockfile`) are documented
-    options.
+    `--no-frozen-lockfile`) are documented options.
 4.  Would the repo welcome our contribution?
     Policy check run:
     `CONTRIBUTING.md` exists at pnpm/pnpm,
     issues are enabled (184 open),
-    and no ban on external or assisted filings was found in the searched
-    surfaces.
+    and no ban on external or assisted filings was found in the searched surfaces.
     Not applicable anyway,
     since nothing is being filed.
 5.  Will they likely fix it?
     Not applicable;
     no request to make.
-    No won't-fix signal is needed for behavior
-    we are not asking to change.
+    No won't-fix signal is needed for behavior we are not asking to change.
 6.  Have we prototyped a minimal fix?
     No,
     and none is required:
     constraint 1 fails,
-    so the auto-prototype
-    trigger (constraints 1-5 holding) does not fire.
+    so the auto-prototype trigger (constraints 1-5 holding) does not fire.
 
 ### Duplicate search
 
@@ -559,8 +540,7 @@ not suitable as a standing release-pipeline setting.
   "`--frozen-lockfile` fails after adding a workspace package with no dependencies" (closed).
   That is a different trigger (a regenerated lockfile still lacking a dependency-less package's importer).
   Here regeneration recorded the importer correctly;
-  the error only appeared because the regen was not
-  committed.
+  the error only appeared because the regen was not committed.
 
 ### Filing artifact
 
@@ -572,6 +552,5 @@ Default policy (do not file) holds.
 Out-of-scope check:
 `.out-of-scope/` holds no exemption for pnpm lockfile or install behavior;
 `.out-of-scope/bun-install.md` exempts Bun install bugs only,
-on the grounds that this workspace installs
-with pnpm,
+on the grounds that this workspace installs with pnpm,
 which is the tool in scope here.

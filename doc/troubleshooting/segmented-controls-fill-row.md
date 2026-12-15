@@ -90,8 +90,7 @@ The installed `i-slint-compiler` version and crates.io checksum are recorded at
 `package/music-player/desktop-app/Cargo.lock:2562-2565`.
 
 Slint issue [#11936][] identifies the relevant 1.17 layout-info defect.
-The merged fix is visible in Slint commit
-`c181dc45135c91e77a2694aed20c29e1aa9c62f7`.
+The merged fix is visible in Slint commit `c181dc45135c91e77a2694aed20c29e1aa9c62f7`.
 `internal/compiler/llr/lower_layout_expression.rs:1300-1333` now detects a nested wrapping flex layout and clamps its
 reported preferred size:
 
@@ -112,8 +111,7 @@ The consumer-side workaround cannot rely on a wrapping flex layout reporting a c
 Versions under test:
 
 - Slint `1.17.0`,
-   with `i-slint-compiler` checksum
-  `290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
+   with `i-slint-compiler` checksum `290c2247e87d3653b9b7c3bc1cbe19647b2f93a4b99a40aae6a7140717700d37`.
 - Compose BOM `2026.05.01`,
    resolving Foundation Layout Android `1.11.2`.
 - Pixel 6 device `1C171FDF600KWW`.

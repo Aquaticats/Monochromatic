@@ -72,8 +72,7 @@ mise run //package/git-policy/cli:lint:sidecar-locks
 mise exec -- node package/git-policy/cli/bin/native-sidecar-lock-check.unit.test.ts
 ```
 
-At `b2a39b7730` the original comparison printed
-`342 346 [ 'monochromatic-disposable-test-folders@0.1.0-alpha.1' ]`.
+At `b2a39b7730` the original comparison printed `342 346 [ 'monochromatic-disposable-test-folders@0.1.0-alpha.1' ]`.
 The current check and the test passed.
 Codex also saw the test fail on `0d1808b532` before applying the fix.
 

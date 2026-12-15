@@ -57,8 +57,7 @@ Application source was `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 The same-image audit was `8ksdxnqq25`,
 research commit `7861d87ac6a93d33b0636b4aeea34e5b2929cad6`.
 Its actual Git executable reported `git version 2.55.0`.
-Both used prepared image digest
-`sha256:1c2b469a9d7fae8bc364e6392f771c28565647a04c40847f345bc140dfce4e88`.
+Both used prepared image digest `sha256:1c2b469a9d7fae8bc364e6392f771c28565647a04c40847f345bc140dfce4e88`.
 
 The regenerated archive had the exact original executed SHA-256:
 `47698c6be07012ab111e7586c1fd23d8b1f610ca5d3f570e53147da9a30ad368`.

@@ -8,8 +8,7 @@ the owner declares completion.
 A commit queued behind a branch write that never returns is told,
 while it waits,
 what the service is stuck in.
-That notice reached the client after the client's ceiling in a capped threaded run of
-`landing::service_land`,
+That notice reached the client after the client's ceiling in a capped threaded run of `landing::service_land`,
 and the cause was not the client's ceiling:
 the writing task dropped a note whose read answered a moment after the beat's own wait for it,
 and spent another whole beat before writing words it already had.
@@ -42,8 +41,7 @@ from the steps the control's own fixture records
 
 The second client's beat asked for the note at 3139.9 ms.
 Its read got a place of the blocking pool at 4158.4 ms,
-1018.5 ms later and 18.5 ms after the beat's own
-one-beat wait gave up,
+1018.5 ms later and 18.5 ms after the beat's own one-beat wait gave up,
 and it had the words at 4158.5 ms.
 Nothing was written.
 The next beat came at 5143.1 ms and the client's ceiling (`SECOND_CEILING`,
@@ -75,8 +73,7 @@ On one processor that width is one
 `HostResources::read`;
 `foundation/runtime_plan.rs`,
 `plan_with_workers`,
-whose `blocking_threads` the process's own budget repeats in
-`foundation/blocking_jobs_within_the_budget.rs`,
+whose `blocking_threads` the process's own budget repeats in `foundation/blocking_jobs_within_the_budget.rs`,
 `decide_the_budget`).
 A capped threaded run runs every test of the module as a thread of one process on one processor,
 so every other fixture's blocking job stands in front of this note's read,
@@ -189,8 +186,7 @@ What the mend does not do is shorten the read's turn:
 the pool is one thread wide in this shape
 (`the_build_of_the_process_runtime.rs`,
 `max_blocking_threads`),
-and a client whose ceiling is nearer than one turn plus the interval it was asked in would still end before its
-notice.
+and a client whose ceiling is nearer than one turn plus the interval it was asked in would still end before its notice.
 Two intervals is what the controls ask for,
 and one turn is what the read costs.
 
@@ -224,8 +220,7 @@ The control asserts the notice comes inside those two beats.
 - **A longer client ceiling.**
   A person's wait is the thing the notice is for;
   lengthening it makes our lateness the client's cost,
-  and the same defect comes back the next time the pool is
-  busy.
+  and the same defect comes back the next time the pool is busy.
 - **A second read when the first is late.**
   Two reads queue behind each other in the same pool,
   so the second answer is later than the first,

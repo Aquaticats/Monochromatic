@@ -156,8 +156,7 @@ sudo modprobe -d "${root}" dm_crypt
 ```
 
 Without the `lib` link,
-`depmod -b` fails with
-`could not open directory .../lib/modules/7.3.4-1-cachyos: No such file or directory`.
+`depmod -b` fails with `could not open directory .../lib/modules/7.3.4-1-cachyos: No such file or directory`.
 The extracted tree took 172 MiB on 2026-11-18.
 
 Tradeoffs:

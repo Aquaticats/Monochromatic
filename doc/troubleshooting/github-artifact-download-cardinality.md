@@ -16,8 +16,7 @@ Error: ENOTDIR: not a directory, open 'receipts/routing-receipt.json/routing-rec
 
 The two-provider routing fixture passes,
 but the GitHub-only and Depot-only fixtures fail in the final consumer after their worker jobs succeed.
-The original failed runs are
-[39099183237](https://github.com/Aquaticats/Monochromatic/actions/runs/39099183237)
+The original failed runs are [39099183237](https://github.com/Aquaticats/Monochromatic/actions/runs/39099183237)
 and [39099184929](https://github.com/Aquaticats/Monochromatic/actions/runs/39099184929).
 This is an incorrect consumer assumption,
 not a failed runner allocation or application test.
@@ -47,17 +46,14 @@ No upstream source was modified or executed.
 
 ## Verification
 
-The initial harness is the isolated research commit
-`02d1d845baf27a3613fc44f5382866d930ffe1f3`,
+The initial harness is the isolated research commit `02d1d845baf27a3613fc44f5382866d930ffe1f3`,
 at `.github/workflows/music-player-windows.yml`
 (a file that exists only on the research branch since the production workflow of that name moved into the
 `test-windows` job of `.github/workflows/music-player-release.yml` on 2026-10-22).
-Its comparison run
-[39099180101](https://github.com/Aquaticats/Monochromatic/actions/runs/39099180101)
+Its comparison run [39099180101](https://github.com/Aquaticats/Monochromatic/actions/runs/39099180101)
 passes with two artifacts.
 Its intentional worker-failure control
-[39099181740](https://github.com/Aquaticats/Monochromatic/actions/runs/39099181740)
-fails the final gate as intended.
+[39099181740](https://github.com/Aquaticats/Monochromatic/actions/runs/39099181740) fails the final gate as intended.
 The single-provider runs reproduce the consumer failure quoted in `Symptom`.
 
 The corrected harness is research commit `3ea5cab1cba6ca42b4eb9ad8b63f91e21ec04ea9`.

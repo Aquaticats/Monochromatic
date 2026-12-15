@@ -89,8 +89,7 @@ print("returncode", p.returncode, "lockfile", Path("toolchain.lock.json").exists
 
 - The GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.47` printed the panic.
   Python reported `returncode -6 lockfile False`.
-- At 2026-12-13T13:43:18+00:00 the GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.48`
-  named `cargo:fd-find`,
+- At 2026-12-13T13:43:18+00:00 the GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.48` named `cargo:fd-find`,
   reported `cannot start a host lookup thread: Resource temporarily unavailable (os error 11)`
   and returned `1` with no lockfile.
 - With a separate local HTTPS fixture,
@@ -161,8 +160,7 @@ Owner review is open.
   readme,
   issue and pull request templates,
   the hyper-util readme and tracker searches for `AI-generated`,
-  `AI policy` and `LLM`
-  showed no stated ban in the checked material.
+  `AI policy` and `LLM` showed no stated ban in the checked material.
   Two matches in Tokio reviews describe individual submissions.
 - Searches for `NoThreads`,
   `spawn_blocking`,

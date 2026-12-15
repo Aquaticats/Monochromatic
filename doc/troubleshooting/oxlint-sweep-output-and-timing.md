@@ -7,10 +7,8 @@ Four are about reading the output;
 the fifth is about comparing two runs.
 
 The rule under measurement was `prefer-readonly-parameter-type`,
-whose guarded failure mode is
-minting a wrong read-only offer,
-so "the sweep looks clean" and "the sweep produced nothing
-readable" must never be confusable.
+whose guarded failure mode is minting a wrong read-only offer,
+so "the sweep looks clean" and "the sweep produced nothing readable" must never be confusable.
 Three of these five make exactly that confusion available.
 
 ## Bug 1: a NUL byte in the captured output makes `rg` skip the entire file
@@ -32,8 +30,7 @@ which reads exactly like a catastrophic regression in the rule.
 
 The captured stream contained a NUL byte,
 in the observed case around offset 83,
-introduced when
-the run was wrapped in `/usr/bin/time`.
+introduced when the run was wrapped in `/usr/bin/time`.
 `rg` classifies a file containing NUL as binary and refuses to print matches,
 emitting only:
 
@@ -90,8 +87,7 @@ Nothing had changed.
 ### Root cause
 
 The diagnostic embeds the parameter name,
-and a destructured parameter's name is its whole
-binding pattern,
+and a destructured parameter's name is its whole binding pattern,
 which spans lines:
 
 ```text
@@ -102,8 +98,7 @@ Parameter "{
 ```
 
 A line-oriented search never sees `should be readonly` on the same line as `Parameter "`,
-so those
-findings are invisible to it.
+so those findings are invisible to it.
 Eight of the 35 are shaped this way.
 
 ### Verified workaround
@@ -135,16 +130,14 @@ mise run lint:oxlint > sweep.txt 2>&1 && rg --text '^\s+[x!]\s' sweep.txt | sort
 ### Root cause
 
 The sweep exits non-zero whenever it reports errors,
-and this repository's sweep always reports
-errors,
+and this repository's sweep always reports errors,
 currently 2893.
 `&&` therefore never fires.
 
 ### Verified workaround
 
 Sequence with `;` rather than `&&` after any step whose non-zero status is expected,
-and assert
-on the output instead:
+and assert on the output instead:
 
 ```sh
 mise run lint:oxlint > sweep.txt 2>&1; rg --text --count 'Finished in' sweep.txt
@@ -172,8 +165,7 @@ and the journal recorded no out-of-memory kill.
 Not established.
 Observed once and not reproduced;
 an identical rerun completed normally.
-Recorded because the failure is silent and its output is indistinguishable from a sweep still
-running,
+Recorded because the failure is silent and its output is indistinguishable from a sweep still running,
 which is what makes a blind rerun tempting.
 
 ### Verified workaround
@@ -190,8 +182,7 @@ free -g
 
 Only then rerun.
 A blind rerun while a child is still alive competes for the same cache and the same cores,
-and
-corrupts whatever it was meant to measure.
+and corrupts whatever it was meant to measure.
 
 ## Bug 5: single runs cannot resolve a difference smaller than about five seconds
 
@@ -217,12 +208,10 @@ so every one of those attributions sat inside the noise.
 ### Verified workaround
 
 Measure the band on an unchanged build first,
-then compare repeated runs of each configuration
-rather than one of each.
+then compare repeated runs of each configuration rather than one of each.
 Where a mechanism can be measured directly,
 prefer that over the sweep:
-the decoded-source cache
-change was settled by a probe showing a project revisit at 98.6ms against 0.5ms,
+the decoded-source cache change was settled by a probe showing a project revisit at 98.6ms against 0.5ms,
 with a control,
 which is evidence a wall-clock difference of nine seconds could not have supplied on its own.
 
@@ -230,16 +219,13 @@ This is recorded as `QNB` in `AGENTS.md`.
 Note that `QJ1`,
 which forbids a quantitative claim without a measurement,
 does not catch it:
-the
-measurement was taken,
+the measurement was taken,
 and the comparison was still meaningless.
 
 ## Related
 
 - `doc/planning/oxlint-warm-sweep-attribution.md` holds the full measurement record,
- the pinned
-diagnostic digests,
+ the pinned diagnostic digests,
    and six withdrawn claims.
-- `doc/troubleshooting/oxlint.md` covers type-aware mode resolving the wrong configuration from
-the monorepo root,
+- `doc/troubleshooting/oxlint.md` covers type-aware mode resolving the wrong configuration from the monorepo root,
    which is a different way for a sweep to look clean while checking nothing.

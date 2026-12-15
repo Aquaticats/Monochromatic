@@ -1,15 +1,12 @@
 # node-tar 8's `extract()` returns a promise, so weval 0.5.1's `pipeline(..., tar.extract({cwd, strip, filter}))` throws and `js-compute-runtime` writes no `bin/main.wasm`
 
 Unapproved and non-final.
-Written 2026-12-03 by the Pi run
-`ssg-aquati-cat-fastly-app-tar-advisories-2026-12-03`
-on its own branch.
+Written 2026-12-03 by the Pi run `ssg-aquati-cat-fastly-app-tar-advisories-2026-12-03` on its own branch.
 Nothing here was filed upstream.
 
 This record covers one failure:
 `@bytecodealliance/weval@0.5.1` reads node-tar's version 7 stream API,
-and the only node-tar line carrying a fix for the 19 advisories Dependabot opened on
-`tar@7.5.24` is version 8,
+and the only node-tar line carrying a fix for the 19 advisories Dependabot opened on `tar@7.5.24` is version 8,
 which removed that API.
 It is also why `pnpm-workspace.yaml` overrides `@bytecodealliance/weval>tar` to `8.0.5`
 and patches that one call.
@@ -17,8 +14,7 @@ and patches that one call.
 ## Symptom
 
 A fresh install of the Fastly Compute app
-(`package/ssg/aquati.cat/fastly-serve/`)
-whose `@bytecodealliance/weval@0.5.1` resolves `tar@8.0.5` fails its build:
+(`package/ssg/aquati.cat/fastly-serve/`) whose `@bytecodealliance/weval@0.5.1` resolves `tar@8.0.5` fails its build:
 
 ```text
 $ npm run build
@@ -40,15 +36,13 @@ Node prints the offending minified line before such a trace,
 which is why the frame numbers are column offsets into one long `server/index.min.js` line.
 `bin/main.wasm` is absent after the run.
 
-`bin/main.wasm` is the app the Fastly service deploys and the artifact every
-later step of the publish reads,
+`bin/main.wasm` is the app the Fastly service deploys and the artifact every later step of the publish reads,
 so the failure stops the mirror's build outright.
 
 Who meets it:
 any consumer of `@fastly/js-compute@4.4.2`
 (or of `@bytecodealliance/componentize-js@0.23.0`,
-which reaches weval the same way)
-that resolves node-tar 8 under weval.
+which reaches weval the same way) that resolves node-tar 8 under weval.
 weval's own declaration is `tar: ^7.5.19`
 (`weval-0.5.1.tgz`,
 `package/package.json:12`),
@@ -100,8 +94,7 @@ unless it is already in the package folder.
 ### What node-tar 7 did
 
 `tar-7.5.24.tgz`,
-`package/dist/commonjs/extract.js:84` exports a command built by
-`make-command.js:5`
+`package/dist/commonjs/extract.js:84` exports a command built by `make-command.js:5`
 (`const makeCommand = (syncFile, asyncFile, syncNoFile, asyncNoFile, validate) => {`),
 whose stream form returns an `Unpack` stream:
 
@@ -117,8 +110,7 @@ which is the stream `pipeline` expects.
 ### What node-tar 8 does
 
 `tar-8.0.5.tgz`,
-`package/dist/esm/extract.js:15` is an async function that takes
-the archive as an option:
+`package/dist/esm/extract.js:15` is an async function that takes the archive as an option:
 
 ```js
 export const extract = async (options, files) => {
@@ -135,15 +127,13 @@ export const extract = async (options, files) => {
 const noInput = () => new TypeError('extract needs input or file');
 ```
 
-and `package/dist/esm/server/index.js:71` is the entry point Node resolves for
-`import * as tar from "tar"`:
+and `package/dist/esm/server/index.js:71` is the entry point Node resolves for `import * as tar from "tar"`:
 
 ```js
 export const extract = (opt, files) => core.extract(fill(opt, fs, true), files);
 ```
 
-So the same call returns a promise that rejects with
-`TypeError: extract needs input or file`,
+So the same call returns a promise that rejects with `TypeError: extract needs input or file`,
 and `pipeline` is handed a promise where it wants a stream.
 
 This is not one bad release.
@@ -160,8 +150,7 @@ and 8.1.0 is `latest` on the registry.
 `js-compute-4.4.2.tgz`,
 `package/dist/getWevalPath.js:2` imports weval statically,
 and `:10` (`return await install();`) calls its default export.
-`package/dist/compileApplicationToWasm.js:132` and `:169` are the two places the
-compiler asks for that path,
+`package/dist/compileApplicationToWasm.js:132` and `:169` are the two places the compiler asks for that path,
 unless `--weval-bin` names a binary.
 `js-compute-runtime` defaults to the weval route
 (`disableAOT` false),
@@ -248,12 +237,10 @@ patchedDependencies:
   '@bytecodealliance/weval@0.5.1': patches/@bytecodealliance__weval@0.5.1.patch
 ```
 
-`patches/@bytecodealliance__weval@0.5.1.patch` moves that one call to the shape
-tar 8 reads,
+`patches/@bytecodealliance__weval@0.5.1.patch` moves that one call to the shape tar 8 reads,
 leaving the download,
 the platform table,
-the `strip` and the `filter` as weval
-wrote them:
+the `strip` and the `filter` as weval wrote them:
 
 ```diff
 -    await pipeline(
@@ -278,19 +265,16 @@ and it accepts the same readable stream the pipeline was feeding.
 What was run,
 and what it showed:
 
-- pnpm applied the patch and resolved tar 8.0.5 in a throwaway project holding the
-  app's three dependencies.
+- pnpm applied the patch and resolved tar 8.0.5 in a throwaway project holding the app's three dependencies.
   That project's `pnpm-lock.yaml` recorded
   `'@bytecodealliance/weval@0.5.1': 09ef6bdc4d878acdfd1973f8969c8d95af7308b407adf77c5108bb3bfa7a905d`,
   the same hash `pnpm-lock.yaml` in this repository records,
   and the installed `index.js` differed from the tarball's by exactly the diff above.
 - `npm run build` over that install succeeded and wrote `bin/main.wasm`.
 - The extracted binary runs:
-  weval's default export returned
-  `.../@bytecodealliance/weval/x86_64-linux/weval` at 49,178,024 bytes with mode `755`,
+  weval's default export returned `.../@bytecodealliance/weval/x86_64-linux/weval` at 49,178,024 bytes with mode `755`,
   and the binary answers `weval 0.5.1`.
-  So `strip: 1` and `filter` still select the one executable out of the release
-  archive,
+  So `strip: 1` and `filter` still select the one executable out of the release archive,
   and tar 8 still applies the archive's mode.
 
 Tradeoffs:
@@ -300,8 +284,7 @@ Tradeoffs:
   so the graph names a modified dependency,
   and a review of weval has to read the patch as well as the tarball.
 - The patch is pinned to `0.5.1`.
-  A later weval release leaves the entry pointing at a version pnpm no longer
-  installs,
+  A later weval release leaves the entry pointing at a version pnpm no longer installs,
   and its own tar reading may have changed shape as well.
   Run `pnpm install` after a weval bump and read what it says about the patch
   before keeping it.
@@ -325,8 +308,7 @@ without the patch.**
 measured twice:
   through `pipeline`
   (`TypeError [ERR_MISSING_ARGS]: The "streams" argument must be specified`,
-  when the promise is not awaited)
-  and through the awaited call (`TypeError: extract needs input or file`).
+  when the promise is not awaited) and through the awaited call (`TypeError: extract needs input or file`).
 - **Any tar 7 release.**
   No 7.x clears the advisories.
   The 19 open alerts carry six ranges,
@@ -361,11 +343,9 @@ registry metadata read 2026-12-03),
 Upstream has fixed this and has not released the fix yet.
 `bytecodealliance/weval` pull request 39,
 "Remove vulnerable node-tar dependency from the npm downloader",
-was merged on 2026-12-02T17:42:26Z and replaces node-tar with `@napi-rs/tar` 1.1.3
-in `npm/weval/archive.js`,
+was merged on 2026-12-02T17:42:26Z and replaces node-tar with `@napi-rs/tar` 1.1.3 in `npm/weval/archive.js`,
 `npm/weval/index.js`,
-`npm/weval/package.json` and its
-lock.
+`npm/weval/package.json` and its lock.
 Its own body ends:
 "A 0.5.2 npm release would let downstream consumers drop their temporary pins."
 The newest published npm release is 0.5.1 (2026-10-12T21:28:51Z),
@@ -375,15 +355,11 @@ so this record's override and patch are exactly that temporary pin.
 Searches run on 2026-12-03:
 
 - `gh search issues --repo bytecodealliance/weval tar` returned two,
-neither this
-  bug:
+neither this bug:
   #38 (open,
-per-platform binary packages) and
-  #29 (closed,
-the earlier `decompress` vulnerability that PR 32 answered by
-  moving to node-tar).
-- `gh pr list --repo bytecodealliance/weval --state all --search tar` returned
-  #40 (open,
+per-platform binary packages) and #29 (closed,
+the earlier `decompress` vulnerability that PR 32 answered by moving to node-tar).
+- `gh pr list --repo bytecodealliance/weval --state all --search tar` returned #40 (open,
 checksums for downloaded releases),
   #39 (merged,
 this fix),
@@ -391,8 +367,7 @@ this fix),
 tar replacing `decompress`),
   #34 (release 0.5.0),
   #30 (closed) and #12 (merged).
-- `gh search issues --repo fastly/js-compute-runtime tar` returned #1552 and
-  #289,
+- `gh search issues --repo fastly/js-compute-runtime tar` returned #1552 and #289,
 both closed and unrelated.
 - `.out-of-scope/` holds no entry for node-tar,
 weval or an archive extractor.

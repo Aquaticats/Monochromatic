@@ -3,19 +3,16 @@
 `rfd`'s Linux folder picker answers `Option<PathBuf>`.
 A cancel and a `zenity` that could not open a window both become `None`,
 and the program's own standard error,
-the one line that
-says why,
+the one line that says why,
 is captured and thrown away.
 The application that shipped until issue 1010 also installed a `tracing` subscriber without the `log` bridge,
-so the one
-record the library can emit about a failure went nowhere either.
+so the one record the library can emit about a failure went nowhere either.
 
 ## Symptom
 
 Clicking `Open folder` (or pressing the shortcut that opens the same dialog) does nothing.
 No window appears,
-no error
-message appears,
+no error message appears,
 and the application log records only that the chooser was asked for:
 
 ```text
@@ -65,8 +62,7 @@ impl FolderPickerDialogImpl for FileDialog {
 ```
 
 A portal that answers `Canceled` and a portal call that fails and falls through to `zenity` both end in `None`,
-and so
-does a `zenity` run that reports an error.
+and so does a `zenity` run that reports an error.
 The caller cannot tell these apart,
 because the type says they are the same.
 
@@ -98,8 +94,7 @@ async fn run(mut command: Command) -> ZenityResult<Option<String>> {
 A `zenity` that exits 1 and prints nothing on standard output reaches line 86 with
 `status.success() == false` and an empty buffer,
 so the function returns `Ok(None)`:
-an exit failure is reported to the caller as
-"the user chose nothing".
+an exit failure is reported to the caller as "the user chose nothing".
 The same shape is in `rfd-0.17.2`,
 the release the issue cites (`src/backend/linux/zenity.rs:67-78`),
 so the mechanism predates the 0.18.0 the crate resolves to today.
@@ -113,8 +108,7 @@ Source:
 `warn!("Using zenity fallback")` and `error!("Failed to pick folder with zenity: {err}")`,
 through the `log` facade (`use log::{error, warn};`,
 `rfd-0.18.0/src/backend/xdg_desktop_portal.rs:15`).
-Until issue 1010 this application installed a `tracing` subscriber with
-`tracing::subscriber::set_global_default`,
+Until issue 1010 this application installed a `tracing` subscriber with `tracing::subscriber::set_global_default`,
 which leaves `log` unbridged,
 so both records were dropped before any sink saw them.
 The bridge is now installed
@@ -124,14 +118,11 @@ with the ICU targets turned off so their CJK-segmentation warnings stay silent.
 ### What an earlier reading got wrong
 
 The issue's title calls the two halves "unbridged log facade" and "discarded Zenity stderr" as one cause.
-They are
-separate,
+They are separate,
 and only the first can be fixed by bridging:
 with the bridge installed,
-a `zenity` that cannot be started now reports
-`Failed to pick folder with zenity: <io error>`,
-but a `zenity` that starts and fails still returns `Ok(None)` with its standard error
-gone.
+a `zenity` that cannot be started now reports `Failed to pick folder with zenity: <io error>`,
+but a `zenity` that starts and fails still returns `Ok(None)` with its standard error gone.
 That is why
 `package/music-player/desktop-app/src/folder_chooser.rs` runs `zenity` itself where no desktop portal answers.
 
@@ -161,8 +152,7 @@ timeout 20 env -u DISPLAY -u WAYLAND_DISPLAY zenity --no-markup --file-selection
 What `rfd` makes of those streams,
 in a throwaway crate outside this repository that depends on `rfd 0.18.0`
 and prints every `log` record,
-run with the session bus and both displays unset and `PATH` holding one stub
-`zenity`:
+run with the session bus and both displays unset and `PATH` holding one stub `zenity`:
 
 ```rust
 log::set_logger(&PRINTER).expect("logger");
@@ -251,17 +241,13 @@ env -u DISPLAY -u WAYLAND_DISPLAY zenity --no-markup --file-selection --director
 - With no display at all it exited 1 and wrote `Failed to open display`.
 
 So the standard error carries GLib notices that say nothing about the run's outcome,
-and the exit code is 1 for both
-a cancel and a failed window.
+and the exit code is 1 for both a cancel and a failed window.
 A reader cannot combine "exit 1" with "stderr non-empty" into "it failed",
-which is why
-the application's own message states what happened (`The folder chooser closed without a folder.`),
-quotes the
-program after `It said:`,
+which is why the application's own message states what happened (`The folder chooser closed without a folder.`),
+quotes the program after `It said:`,
 and does not call the run a failure.
 A real cancel was not measured,
-because the dialog
-could not be mapped in the headless compositor to press Cancel in it.
+because the dialog could not be mapped in the headless compositor to press Cancel in it.
 
 ## Verified workarounds
 
@@ -273,41 +259,32 @@ Both are in `package/music-player/desktop-app` and both are covered by unit test
 `--no-markup --file-selection --directory`,
 keeping both streams.
 A folder on standard output is a choice;
-a run with no exit status is a failure (a cancel is exit
-1);
+a run with no exit status is a failure (a cancel is exit 1);
 a clean exit with no folder,
 or an exit failure with nothing on standard error,
 is a cancel;
-anything else is
-reported with the exit status and the first line of standard error.
-The window's sentence says the chooser closed without
-a folder and quotes the program,
+anything else is reported with the exit status and the first line of standard error.
+The window's sentence says the chooser closed without a folder and quotes the program,
 so a cancel that happened to write a GTK warning is not presented as a failure.
 Tradeoffs:
 the window cannot say whether the user cancelled;
 and a run that never exits stays invisible,
-because this
-call blocks in `Command::output` exactly as the library's did (see the next section).
+because this call blocks in `Command::output` exactly as the library's did (see the next section).
 
 ### Bridge the `log` facade and silence the ICU targets
 
 `src/logging.rs` installs the subscriber with `try_init`,
-which adds `tracing-log`'s bridge because it is one of
-`tracing-subscriber`'s default features,
+which adds `tracing-log`'s bridge because it is one of `tracing-subscriber`'s default features,
 and prepends `icu_provider=off,icu_segmenter=off` to the filter directives.
 Tradeoff:
 other crates' `log` records now reach the sink at their own levels.
-Measured on this host with a headless release
-run over a one-track folder
+Measured on this host with a headless release run over a one-track folder
 (`HOME` and the XDG folders pointed at a scratch directory,
 `SLINT_BACKEND=headless`,
 the process ended by `timeout` after eight seconds):
-all 34 records of that run carried a
-`music_player::`
-target,
+all 34 records of that run carried a `music_player::` target,
 so no dependency's record appeared at the default level.
-A dependency that logs at `info` would now be
-heard.
+A dependency that logs at `info` would now be heard.
 The other tradeoff:
 an operator has to name an ICU target in `RUST_LOG` to hear it again.
 
@@ -315,26 +292,20 @@ an operator has to name an ICU target in `RUST_LOG` to hear it again.
 
 - Reading `rfd`'s `Option<PathBuf>` as the outcome.
   The type has no third value,
-  so no caller can separate a cancel from a
-  failure.
+  so no caller can separate a cancel from a failure.
 - Bridging `log` without silencing `icu_provider`.
   In a debug build that restores the CJK-segmentation flood,
-  one line per
-  text-layout pass (`doc/troubleshooting/slint-parley-icu-cjk-segmentation.md`).
+  one line per text-layout pass (`doc/troubleshooting/slint-parley-icu-cjk-segmentation.md`).
 - Probing for the program before opening the dialog and reporting "no chooser installed" on a failed run.
-  `zenity` is on
-  the search path in the failing case,
+  `zenity` is on the search path in the failing case,
   so the probe passes and the dialog still never appears.
 - Bounding the run.
   Nothing here stops a `zenity` that starts and never exits,
   which is what one headless-compositor run did:
-  a
-  watchdog or a timeout would have to decide what a slow dialog means,
-  and that is a behaviour choice this note does not
-  make.
+  a watchdog or a timeout would have to decide what a slow dialog means,
+  and that is a behaviour choice this note does not make.
   The retained log of run 38832349057 ends sixteen seconds after the key press,
-  which is consistent with exactly
-  this shape.
+  which is consistent with exactly this shape.
 
 ## Upstream filing decision
 
@@ -343,8 +314,7 @@ Nothing to file.
 1. Is it really upstream's fault?
    Partly.
    Discarding `res.stderr` in `run` is upstream's choice,
-   and keeping it in the error type would be a
-   small change.
+   and keeping it in the error type would be a small change.
    Returning `Option<PathBuf>` is the API's shape,
    which is a design decision rather than a defect.
 2. Can upstream fix it?
@@ -356,8 +326,7 @@ Nothing to file.
    and `pick_folder` is a documented entry point,
    but no doc,
    test,
-   or example covers
-   reporting why a chooser failed.
+   or example covers reporting why a chooser failed.
 4. Would the repo welcome our contribution?
    Not established.
    The tagged tree has no `CONTRIBUTING.md` and no `.github/ISSUE_TEMPLATE`
@@ -367,8 +336,7 @@ Nothing to file.
 5. Is the report actionable and free of our private data?
    The failure mode is,
    but the trigger needs a `zenity` that fails,
-   which is
-   environment-specific.
+   which is environment-specific.
 6. Would a maintainer reproduce it from the report alone?
    Only with the harness above,
    which needs a session without a display.

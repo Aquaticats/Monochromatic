@@ -1,17 +1,14 @@
 # dsh-llm-pi-ai 0.2.1-rc.2: a second adapter apply dies at `DUPLICATE_DIRECTORY` and its routes stay unregistered
 
 A plugin bundle that applies the shipped pi-ai adapter a second time
-(`applyPiAiAdapter`) beside the profile's `llm-pi-ai` entry fails its
-configurable-provider commit,
-and every route that apply would have
-registered is missing at first dispatch.
+(`applyPiAiAdapter`) beside the profile's `llm-pi-ai` entry fails its configurable-provider commit,
+and every route that apply would have registered is missing at first dispatch.
 
 ## Symptom
 
 Boot of a profile whose bundle calls `applyPiAiAdapter` while the `llm-pi-ai`
 entry is also active prints one activation warning,
-and the first request on
-the route the plugin owns fails with `NO_ADAPTER`.
+and the first request on the route the plugin owns fails with `NO_ADAPTER`.
 Two error variants appear,
 one per phase.
 
@@ -33,18 +30,15 @@ First dispatch of the route the failed apply owned:
 dsh: NO_ADAPTER: no adapter registered for provider "neuralwatt"
 ```
 
-The `amazon-bedrock` name in the first error is the first catalog collision
-found,
+The `amazon-bedrock` name in the first error is the first catalog collision found,
 not the provider the plugin adds;
-the commit walks the whole shared
-catalog before it mutates anything.
+the commit walks the whole shared catalog before it mutates anything.
 
 ## Root cause
 
 The shipped `llm-pi-ai` entry's apply builds the configurable-provider
 directory from the settings profiles and registers it exactly once,
-replacing
-it in place on later settings changes:
+replacing it in place on later settings changes:
 
 ```js // @deepseek-ai/dsh-llm-pi-ai/lib/index.js:2919-2926
 const ensureDirectory = () => {
@@ -58,8 +52,7 @@ ensureDirectory();
 ```
 
 `registerConfigurableProviders` documents a single-owner contract,
-and its
-commit throws on any overlap before it mutates the directory:
+and its commit throws on any overlap before it mutates the directory:
 
 ```js // @deepseek-ai/dsh-llm/lib/index.js:1911-1941
 /**
@@ -83,33 +76,22 @@ const commit = (candidates) => {
 
 So the call chain is:
 the second `applyPiAiAdapter` runs `ensureDirectory()`
-at its apply (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2926`) with the full
-settings-derived catalog,
-which includes providers the first registration
-already owns (`amazon-bedrock` among them).
-The commit throws at
-`@deepseek-ai/dsh-llm/lib/index.js:1935` before its mutation loops,
-so the
-second registration withdraws nothing and registers nothing.
-The throw then
-unwinds the plugin apply past its own route registration calls,
-which never
-run,
+at its apply (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2926`) with the full settings-derived catalog,
+which includes providers the first registration already owns (`amazon-bedrock` among them).
+The commit throws at `@deepseek-ai/dsh-llm/lib/index.js:1935` before its mutation loops,
+so the second registration withdraws nothing and registers nothing.
+The throw then unwinds the plugin apply past its own route registration calls,
+which never run,
 and first dispatch reports `NO_ADAPTER`.
-Contract line `@param entries -
-every configurable provider this plugin owns` names the caller obligation
+Contract line `@param entries - every configurable provider this plugin owns` names the caller obligation
 the second apply broke:
 it re-declared providers it does not own.
 
 An earlier hypothesis was wrong and is worth recording:
-swallowing the
-`LlmError` and continuing to register the route does not work.
-The `NO_ADAPTER`
-variant above is the evidence:
-the route registration calls sit after the
-throw site in apply,
-so swallowing only converts a boot failure into a
-missing-route failure.
+swallowing the `LlmError` and continuing to register the route does not work.
+The `NO_ADAPTER` variant above is the evidence:
+the route registration calls sit after the throw site in apply,
+so swallowing only converts a boot failure into a missing-route failure.
 
 ## Verification
 
@@ -124,9 +106,7 @@ Versions under test:
 Runnable harness:
 a throwaway `DSH_HOME` with a profile that activates the
 `llm-pi-ai` entry and one bundle applying `applyPiAiAdapter` a second time.
-The
-historical failing plugin build is the parent of the fix commit
-`a9fd6a5851` in `Monochromatic`:
+The historical failing plugin build is the parent of the fix commit `a9fd6a5851` in `Monochromatic`:
 
 ```sh // reproducer outline
 git -C /var/home/user/Monochromatic worktree add "${HOME}/temp/agent/dupdir-repro" a9fd6a5851^
@@ -137,23 +117,18 @@ DSH_HOME="${HOME}/temp/agent/dsh-home-dupdir" dsh dupdir --json "reply with exac
 ```
 
 The `--from-default-profile headless` step matters:
-the one-shot `--json` flag
-belongs to the headless app,
-so a profile initialized from any other
-template rejects it.
+the one-shot `--json` flag belongs to the headless app,
+so a profile initialized from any other template rejects it.
 
 The recorded run of that harness is `~/temp/agent/nw-run-err.txt`,
-quoted in
-Symptom.
+quoted in Symptom.
 
 Patterns that work cleanly:
 
 - One adapter instance per composition;
-  its `directory.replace(entries)`
-  updates routes in place when settings change
+  its `directory.replace(entries)` updates routes in place when settings change
   (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2923`).
-- Settings-feed route writes into the `llm-pi-ai` entry land without touching
-  the directory registration;
+- Settings-feed route writes into the `llm-pi-ai` entry land without touching the directory registration;
   three consecutive one-shot runs boot clean.
 - A registration that withdraws and re-declares its own held providers
   (the `own` set at `@deepseek-ai/dsh-llm/lib/index.js:1931`) replaces them.
@@ -165,8 +140,7 @@ Patterns that fail:
   the stack in Symptom).
 - Swallowing the commit error and continuing
   (`NO_ADAPTER`,
-  the second
-  variant in Symptom).
+  the second variant in Symptom).
 - Registering an empty entry list
   (`INVALID_DIRECTORY`,
   "a configurable-provider registration must declare at least one provider").
@@ -177,53 +151,40 @@ Patterns that fail:
 ## Verified workarounds
 
 Keep exactly one adapter instance and feed routes through the settings layer.
-The plugin maps its listing and merges it into the `llm-pi-ai` entry's
-volatile `providers` field
-(`SettingsForms.update('llm-pi-ai', { providers: { …
-} })`,
+The plugin maps its listing and merges it into the `llm-pi-ai` entry's volatile `providers` field
+(`SettingsForms.update('llm-pi-ai', { providers: { … } })`,
 implemented in `package/dsh-plugin/neuralwatt/src/providers.ts` and run
 by `mise run //package/dsh-plugin/neuralwatt:test:unit`).
-The shipped
-`ensureDirectory` then replaces the directory with the merged set.
+The shipped `ensureDirectory` then replaces the directory with the merged set.
 Tradeoffs:
-the write lands in the user's `cordis.patch.yml` as a machine-managed
-block that survives uninstall,
-and the bundle install itself still needs a
-host restart to mount.
+the write lands in the user's `cordis.patch.yml` as a machine-managed block that survives uninstall,
+and the bundle install itself still needs a host restart to mount.
 
-Declare the route by hand in the profile patch
-`llm-pi-ai` `config.providers`
+Declare the route by hand in the profile patch `llm-pi-ai` `config.providers`
 and ship no plugin.
 Tradeoffs:
 no live listing refresh,
-so context windows and
-thinking levels rot against the API.
+so context windows and thinking levels rot against the API.
 
 ## What does not work
 
 - A second `applyPiAiAdapter`:
   the failure itself.
 - Swallowing the commit `LlmError` and registering afterwards:
-  the route
-  registration calls sit after the throw site in apply,
-  so the route never
-  registers.
-- Merging routes through the bundle `cordis.patch.yml` into
-  `config.providers`:
+  the route registration calls sit after the throw site in apply,
+  so the route never registers.
+- Merging routes through the bundle `cordis.patch.yml` into `config.providers`:
   the user layer replaces the entry `config` wholesale,
-  so
-  bundle-supplied routes vanish when the user patch supplies the row.
+  so bundle-supplied routes vanish when the user patch supplies the row.
 - `!!js` expressions carrying functions:
-  loader config is data-only and no
-  function crosses into it.
+  loader config is data-only and no function crosses into it.
 - `isolate: { llm }`:
   forks the shared LLM service instead of extending it.
 - Disabling the `llm-pi-ai` row:
   drops every hand-declared user route with it.
 - Constructing `PiAiAdapter` directly:
   the class is not exported,
-  only the
-  apply entry.
+  only the apply entry.
 
 ## Upstream filing artifact
 
@@ -232,19 +193,13 @@ thinking levels rot against the API.
 - `.out-of-scope/`:
   no exemption names `deepseek-harness`,
   `dsh-llm`,
-  or
-  `dsh-llm-pi-ai`;
-  `codex-harness.md` covers Codex only and
-  `claude-code-upstream-bugs.md` covers Claude Code only.
+  or `dsh-llm-pi-ai`;
+  `codex-harness.md` covers Codex only and `claude-code-upstream-bugs.md` covers Claude Code only.
 - Duplicate search:
-  `gh search issues '"configurable provider" "already
-  declared"'` (0 results),
-  `gh search issues --repo
-  deepseek-ai/deepseek-harness "configurable provider"` (0 results),
-  `gh search
-  prs '"registerConfigurableProviders"'` (4 results,
-  all third-party plugin
-  repos,
+  `gh search issues '"configurable provider" "already declared"'` (0 results),
+  `gh search issues --repo deepseek-ai/deepseek-harness "configurable provider"` (0 results),
+  `gh search prs '"registerConfigurableProviders"'` (4 results,
+  all third-party plugin repos,
   none upstream).
   No duplicate exists to comment on.
 - Constraint 1,
@@ -252,29 +207,23 @@ thinking levels rot against the API.
   no.
   `@deepseek-ai/dsh-llm/lib/index.js:1911-1917` documents the
   all-or-nothing single-owner contract and `:1935` implements it;
-  the
-  collision came from our plugin re-declaring providers it does not own.
+  the collision came from our plugin re-declaring providers it does not own.
 - Constraint 2,
   can upstream fix it:
   not applicable after constraint 1.
-  A
-  clearer error name or a documented route-feeding seam would be an
-  enhancement,
+  A clearer error name or a documented route-feeding seam would be an enhancement,
   and the settings seam already supports the use case.
 - Constraint 3,
   supporting this use case:
   yes through the settings layer,
-  whose
-  profiles the shipped `ensureDirectory` reads
+  whose profiles the shipped `ensureDirectory` reads
   (`@deepseek-ai/dsh-llm-pi-ai/lib/index.js:2920`);
   the workaround below uses
   that seam.
 - Constraint 4,
   welcome contribution:
   fails outright.
-  `gh repo view
-  deepseek-ai/deepseek-harness --json hasIssuesEnabled` reports
-  `hasIssuesEnabled: false`,
+  `gh repo view deepseek-ai/deepseek-harness --json hasIssuesEnabled` reports `hasIssuesEnabled: false`,
   so no issue can be filed at all.
 - Constraint 5,
   likely fix:
@@ -282,13 +231,11 @@ thinking levels rot against the API.
 - Constraint 6,
   prototyped minimal fix:
   not applicable.
-  The consumer-side
-  settings-feed workaround is the fix and runs in production in this repo.
+  The consumer-side settings-feed workaround is the fix and runs in production in this repo.
 
 Decision:
 do not file.
-The draft below stays as an auditable record and is marked
-"do not file as-is".
+The draft below stays as an auditable record and is marked "do not file as-is".
 
 ~~~md
 do not file as-is

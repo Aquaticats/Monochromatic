@@ -49,8 +49,7 @@ caller-supplied timeouts,
 explicit background calls,
 and bare numeric sleeps.
 Codex's existing Bash integration consumes only a command-string rewrite,
-as recorded in
-[`codex-shell-worker-limits.md`](../decision/codex-shell-worker-limits.md).
+as recorded in [`codex-shell-worker-limits.md`](../decision/codex-shell-worker-limits.md).
 The applied Codex configuration instead backgrounds the execution cell containing the command.
 It also affects other operations run inside those cells.
 

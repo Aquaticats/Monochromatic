@@ -30,10 +30,8 @@ so the step linted nothing and reported a failure it could not name.
 
 The same shape reaches `mise` instead of `task-run` when a person runs
 `mise run lint:monochromatic-lint -- <a long list>`:
-a task body written as an inline `node -e` script receives the words pasted
-inside that script,
-which [the mise doc](./mise-inline-task-arguments-land-in-the-script.md) traces
-through `append_inline_args`.
+a task body written as an inline `node -e` script receives the words pasted inside that script,
+which [the mise doc](./mise-inline-task-arguments-land-in-the-script.md) traces through `append_inline_args`.
 
 ## Root cause
 
@@ -41,8 +39,7 @@ Three things in a row.
 
 First,
 the task route builds one string out of the words it is given.
-This repository's task CLI writes all of a task's forwarded words into one
-environment variable,
+This repository's task CLI writes all of a task's forwarded words into one environment variable,
 `usage_args`,
 which a task body reads when mise's own parser never ran:
 
@@ -64,8 +61,7 @@ which a task body reads when mise's own parser never ran:
 
 `shellJoin` is one space between shell-quoted words
 (`package/monorepo-task/cli/src/task-arguments.ts:84`),
-and the variable reaches the child's environment in
-`package/monorepo-task/cli/src/task-execution.ts:387-398`,
+and the variable reaches the child's environment in `package/monorepo-task/cli/src/task-execution.ts:387-398`,
 which merges `...usage` into the environment the child is started with.
 So the 11,914 paths became one 814,151-byte environment string.
 
@@ -82,19 +78,16 @@ and `man 2 execve` names the answer in its `ERRORS` section:
 "E2BIG The total number of bytes in the environment (envp) and argument list
 (argv) is too large,
 an argument or environment string is too long,
-or the full
-path of the executable is too long."
+or the full path of the executable is too long."
 
 Third,
 `execve`'s refusal arrives in the parent as a failed start.
 The task CLI starts the linter with `spawn`
 (`package/monorepo-task/cli/src/task-process.ts:55-66`),
 `once(child, 'close')` rejects on the child's `error` event,
-and the rejection escapes as `Error: spawn E2BIG` with
-`errno: -7` and `syscall: 'spawn'`.
+and the rejection escapes as `Error: spawn E2BIG` with `errno: -7` and `syscall: 'spawn'`.
 
-Two earlier readings of this defect were wrong and are named here so the next
-investigator does not re-derive them.
+Two earlier readings of this defect were wrong and are named here so the next investigator does not re-derive them.
 
 - "The step passes too many arguments,
   so the argument *vector* is too long."
@@ -144,8 +137,7 @@ because the variable's own name counts in the same string.
 
 The failing route,
 with the real task CLI,
-the real root task and a stand-in
-linter first on `PATH` so nothing is linted:
+the real root task and a stand-in linter first on `PATH` so nothing is linted:
 
 ```sh
 # <stand-in-folder>/monochromatic-lint, executable
@@ -181,8 +173,7 @@ task-run [failed] "lint:monochromatic-lint"
 Error: spawn E2BIG
 ```
 
-1,900 paths travel as 1,900 arguments and as one 127,511-byte `usage_args`
-string,
+1,900 paths travel as 1,900 arguments and as one 127,511-byte `usage_args` string,
 and the start succeeds;
 2,000 paths push that same string past the kernel's limit and the start fails
 before the linter runs.
@@ -204,8 +195,7 @@ console.log(spawnSync('/bin/true', words).error?.code ?? 'started'); // started
 ## Verified workarounds
 
 The lint check now uses three arms,
-and each one is a workaround for a
-different face of the same limit:
+and each one is a workaround for a different face of the same limit:
 
 - **A whole-tree range passes no path at all.**
   `monochromatic-lint` walks `.` when it is given none,
@@ -267,32 +257,26 @@ see [What does not work](#what-does-not-work).
   Measured above:
   the total limit was not the one that fired.
   The per-string limit has no `getconf` name and no procfs file,
-  so a run-time read of it would have to be a probe of the kernel itself
-  rather than a lookup.
+  so a run-time read of it would have to be a probe of the kernel itself rather than a lookup.
 - **Passing the pathspecs instead of the changed files.**
   The linter takes paths and path globs,
   so a commit range could pass `*.md *.rs ...`,
   which lints the whole tree for every range,
   including a one-file change.
 - **Passing a list through standard input.**
-  `monochromatic-lint --help` has `--stdin` and `--stdin-filename` for one
-  source document,
+  `monochromatic-lint --help` has `--stdin` and `--stdin-filename` for one source document,
   and no option that reads a list of paths.
 
 ## Upstream filing decision
 
 Nothing is filed,
-and the 6-constraint check is walked here so a future reader
-can see why not.
+and the 6-constraint check is walked here so a future reader can see why not.
 
 1. Is it really upstream's fault?
    No.
-   mise appends forwarded words to an inline command because that is its
-   documented behaviour for inline TOML tasks
-   ([the mise doc](./mise-inline-task-arguments-land-in-the-script.md#root-cause)
-   quotes the doc and the code),
-   and this repository's task CLI mirrors that behaviour in `usage_args` on
-   purpose.
+   mise appends forwarded words to an inline command because that is its documented behaviour for inline TOML tasks
+   ([the mise doc](./mise-inline-task-arguments-land-in-the-script.md#root-cause) quotes the doc and the code),
+   and this repository's task CLI mirrors that behaviour in `usage_args` on purpose.
    The kernel refusing one long string is the documented `E2BIG` of `execve`.
 2. Can upstream fix it?
    Not as a defect:
@@ -300,8 +284,7 @@ can see why not.
    A request to carry arguments as a file would be a feature.
 3. Are they supporting this use case?
    mise supports argv for file tasks and shebang tasks,
-   which is the route it
-   documents for arguments that are not options.
+   which is the route it documents for arguments that are not options.
 4. Would the repository welcome our contribution?
    Not checked,
    because 1 already settles it.
@@ -309,8 +292,7 @@ can see why not.
    Not applicable.
 6. Has a minimal fix been prototyped?
    Not applicable:
-   the fix belongs at this repository's boundary and is landed
-   here
+   the fix belongs at this repository's boundary and is landed here
    (`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`).
 
 `.out-of-scope/` holds no entry for mise or for argument limits

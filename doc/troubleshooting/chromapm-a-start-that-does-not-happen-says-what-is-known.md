@@ -12,8 +12,7 @@ and of the launcher's own sentences for the same findings (issue 6616).
 
 ## Symptom
 
-A start refused because the program is this tool's own shadow printed
-the words for a fault nothing has classified,
+A start refused because the program is this tool's own shadow printed the words for a fault nothing has classified,
 including a step that shows nothing:
 
 ```text
@@ -45,8 +44,7 @@ and `cause_and_remedy` picks the cause and the remedy from it
   the system answered the open or the start with an error,
   and the arm follows the error's kind.
 - `StartRefusal::Shadow`:
-  the check the shim makes on the open program just before its start
-  found this tool's own shadow,
+  the check the shim makes on the open program just before its start found this tool's own shadow,
   or a launcher record that leads to one
   (`VetRefusal::LeadsToShadow`,
   `src/shadow_identity/vetted_program.rs`).
@@ -65,8 +63,7 @@ and `vet` makes the same judgement on the open file at the start
 (`src/shadow_identity/vetted_program.rs`,
 `identity_of_open_file_unless_launcher`).
 Two checks that read the same things agree,
-so the refusal is what a start meets when the entry the lookup chose changed between
-the lookup and the start:
+so the refusal is what a start meets when the entry the lookup chose changed between the lookup and the start:
 an install,
 an upgrade,
 or a launcher rewriting its record in another session
@@ -74,8 +71,7 @@ or a launcher rewriting its record in another session
 `src/toolchain/util.rs`).
 That is why no `PATH` can be arranged to reach it deterministically,
 and why the test drives the check the shim makes
-(`start_and_wait`) on a copy of another shadow version
-instead of starting a shadow through `PATH`.
+(`start_and_wait`) on a copy of another shadow version instead of starting a shadow through `PATH`.
 
 ## The launcher cannot meet it, and must not
 
@@ -97,8 +93,7 @@ with a real `mpm` script after it on `PATH`,
 printed that script's own output and exited 0.
 So the words for a refused shadow belong to the shadow's check alone,
 and a launcher taught to refuse a shadow would refuse the link `install` places.
-`tests/never_start_another_shadow/launchers_that_must_not_start_themselves.rs`
-pins that arrangement.
+`tests/never_start_another_shadow/launchers_that_must_not_start_themselves.rs` pins that arrangement.
 
 ## Every error that can reach the last arm
 
@@ -106,11 +101,9 @@ The callers are one:
 `run_shim` prints the message for `ProgramRun::NotStarted`
 (`src/shim.rs`),
 whose refusal comes either from `vet`'s two opens
-(`std::fs::File::open` and the `O_PATH` fallback)
-or from `Command::spawn` of the vetted program
+(`std::fs::File::open` and the `O_PATH` fallback) or from `Command::spawn` of the vetted program
 (`VettedSpawn::attempt`).
-The kinds below were read from this toolchain's `std::io::ErrorKind`
-with `Error::from_raw_os_error`,
+The kinds below were read from this toolchain's `std::io::ErrorKind` with `Error::from_raw_os_error`,
 2026-11-27,
 rustc 1.102.0-nightly.
 
@@ -262,8 +255,7 @@ because the link that loops keeps looping.
   Every arm of that fixture ran with a control arm in which the same program started,
   and the exit status and standard output were byte-identical before and after for all thirteen runs
   (`tests/launcher.rs`).
-  The being-written sentence for the launcher now names the program's linker where it used to name both
-  kinds:
+  The being-written sentence for the launcher now names the program's linker where it used to name both kinds:
 
   ```text
   ... a file this start needs is open for writing by some other process (Text file busy (os error 26)): the program itself, or the interpreter it names, which is the program after `#!` on a script's first line or a compiled program's dynamic linker. mpm-shadow cannot tell which process holds that file, or why it holds it

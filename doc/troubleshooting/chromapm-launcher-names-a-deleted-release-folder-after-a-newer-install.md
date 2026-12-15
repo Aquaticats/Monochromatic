@@ -15,8 +15,7 @@ The two follow-ups this file left open are built on branch `feat/mpm-shadow-laun
 a launcher is a copy of the newest installed `mpm-shadow`,
 not of whichever copy ran `install`
 (the owner's pick with the veto open),
-and
-the older-lock sentence names the lock file it compared.
+and the older-lock sentence names the lock file it compared.
 Both reached this machine in `monochromatic-mpm-shadow` 0.2.7-alpha.7
 (the lock names it since commit `b539f97c9c`,
 installed here at 2026-11-08T18:09):
@@ -83,8 +82,7 @@ and moved `current`.
 The link `current` stayed valid,
 but every other tree's record still named the 0.1.4 folder,
 and `run_launcher` in `package/mpm-shadow/cli/src/toolchain/launcher.rs` executed that path as recorded
-(it moved to `package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`
-on 2026-11-27T02:35:05-05:00,
+(it moved to `package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs` on 2026-11-27T02:35:05-05:00,
 commit `e15cbe64da`).
 
 An earlier reading was wrong:
@@ -235,8 +233,7 @@ written at 11:30 when 0.6.0 was current.
 Nothing rewrote it afterwards:
 `mpm update -g` only publishes the global lock
 (`update_loaded` in `src/toolchain/update.rs` ends in `publish_lock`;
-it moved to `package/mpm-shadow/cli/src/toolchain/update/the_update_itself.rs`
-on 2026-11-27T02:57:59-05:00,
+it moved to `package/mpm-shadow/cli/src/toolchain/update/the_update_itself.rs` on 2026-11-27T02:57:59-05:00,
 commit `0946c9f471`),
 and launchers and records are made only by `install` (`rebuild_exposure`,
 then `ensure_launcher`,
@@ -341,8 +338,7 @@ finds the install directory the running program belongs to
 which covers both `<root>/<tool id>/<version>/<archive folder>/<bin>` and `<root>/cargo/<crate>/<version>/bin/<bin>`),
 then copies the program under that `current` link in whichever of the two toolchain roots names the newest version.
 A running program that belongs to no install (a build folder,
-a copy fetched to a scratch path)
-is still copied as it is,
+a copy fetched to a scratch path) is still copied as it is,
 through `/proc/self/exe` when its file was deleted,
 so the bootstrap case keeps working.
 

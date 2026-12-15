@@ -90,8 +90,7 @@ Within seconds the system journal stored entries again:
 2026-12-15T09:20:56-05:00 <host> systemd-journald[1013]: Vacuuming done, freed 0B of archived journals from /var/log/journal/<machine-id>.
 ```
 
-The directory then held a new `system.journal` (8388608 bytes at 09:21)
-and one more archive,
+The directory then held a new `system.journal` (8388608 bytes at 09:21) and one more archive,
 `system@1d01cbfea31144c08c8f82b7efef9fe4-00000000011b128e-000662aaecc4bc87.journal`
 (16777216 bytes,
 modified 07:01),
@@ -118,8 +117,7 @@ commit `63511d7283d7d0e2a2fc28075481afaf1a7be8f5`
 (the latest stable release `v262.2`,
 whose package version is `262.2-1`).
 
-The client request to flush the runtime journal at 30.940 is handled by the varlink method
-`vl_method_flush_to_var()`
+The client request to flush the runtime journal at 30.940 is handled by the varlink method `vl_method_flush_to_var()`
 ([journald-varlink.c][src-journald-varlink-flush]),
 which logs the line and calls `manager_full_flush()`:
 
@@ -209,8 +207,7 @@ if (state != STATE_OFFLINE)
 After the warning,
 `journal_file_open_reliably()` tries to open the old file read-only as a template,
 calls `journal_file_dispose()` to rename it to `*.journal~`,
-and calls `journal_file_open()` again to create a new `system.journal`
-from that template
+and calls `journal_file_open()` again to create a new `system.journal` from that template
 ([journal-file-util.c][src-journal-file-util]):
 
 ```c
@@ -348,8 +345,7 @@ The archive made at 09:20:56 also has its naming fields from the head entry:
 `journal_file_archive()` uses `head_entry_seqnum` and `head_entry_realtime`
 (`src/libsystemd/sd-journal/journal-file.c:4422-4426`,
 [journal-file.c][src-journal-file-archive]),
-and the archive name's realtime field `000662aaecc4bc87` is
-2026-12-15T07:01:56.542599-05:00,
+and the archive name's realtime field `000662aaecc4bc87` is 2026-12-15T07:01:56.542599-05:00,
 the second of the new boot's warning,
 not the previous boot's last entry at 07:01:01.
 The listing did not record inode numbers or header contents,
@@ -400,8 +396,7 @@ a later occurrence should record these before any rotation:
   `Journal started` and `flushed` lines.
   The ring is where the main daemon's own log goes (`src/journal/journald.c:50`).
 - A directory listing with inode numbers,
-  sizes and times of every file in
-  `/var/log/journal/<machine-id>/`:
+  sizes and times of every file in `/var/log/journal/<machine-id>/`:
   `sudo ls -lai --time-style=full-iso /var/log/journal/<machine-id>/`,
   including `system.journal`,
   every `system@*.journal` and every `*.journal~`.
@@ -492,8 +487,7 @@ within seconds journald logged the rotation and vacuum lines and stored system e
 Tradeoff:
 the entries from 07:01:58 to 09:20:56 are already lost and rotation does not recover them;
 the rotation request is handled by `vl_method_rotate()`
-([journald-varlink.c][src-journald-varlink-rotate])
-and `manager_rotate()` rotates every open journal,
+([journald-varlink.c][src-journald-varlink-rotate]) and `manager_rotate()` rotates every open journal,
 system and user,
 and archives offline user journals
 (`src/journal/journald-manager.c:714-740`,
@@ -502,15 +496,13 @@ so user journal files also start new archive segments;
 it treats the symptom,
 not the cause,
 and the state may return after the next unclean shutdown.
-The rotation path archives the open system journal and opens a new one through
-`journal_file_rotate()`
+The rotation path archives the open system journal and opens a new one through `journal_file_rotate()`
 (`src/shared/journal-file-util.c:447-486`,
 [journal-file-util.c][src-journal-file-util-rotate]),
 which is why writing resumes.
 
 Before rotating,
-keep the evidence listed under
-"Evidence the next occurrence must keep";
+keep the evidence listed under "Evidence the next occurrence must keep";
 otherwise the rotation replaces the file and loses the chance to tell which branch ran.
 
 ## What does not work
@@ -579,8 +571,7 @@ open and closed issues and pull requests:
   Only `#16173` and `#38002` are journald records.
 - `gh search issues --repo systemd/systemd --state closed --limit 50 "journal corrupted or uncleanly shut down renaming and replacing"`
   returned fifteen issues;
-  the matching journal ones were
-  `#29451` (closed,
+  the matching journal ones were `#29451` (closed,
   "About File system.journal corrupted or uncleanly shut down,
   renaming and replacing",
   2023,
@@ -594,8 +585,7 @@ open and closed issues and pull requests:
   `#8711` (closed `journal_file_rotate()` E2BIG),
   `#30195` (closed SIGKILL on soft-reboot),
   `#28250` (closed rotation on monotonic clock jump),
-  `#29167` (closed journalctl assertion on corrupted journal) and
-  `#4449` (closed journal-flush restart loop).
+  `#29167` (closed journalctl assertion on corrupted journal) and `#4449` (closed journal-flush restart loop).
 - `gh search issues --repo systemd/systemd --state open --limit 50 "journald system journal"` returned none.
 - `gh search issues --repo systemd/systemd --state closed --limit 50 "journald system journal"` returned none.
 - `gh search issues --repo systemd/systemd --state open --limit 50 "journald system journal empty after boot"` returned none;
@@ -613,12 +603,10 @@ open and closed issues and pull requests:
   returned `#43507` (merged,
   log the error that made a journal file unusable),
   `#22796` (closed,
-  journal fix when var is full) and
-  `#24058` (merged,
+  journal fix when var is full) and `#24058` (merged,
   log filtering per unit),
   none about silent system journal writes.
-- `gh search prs --repo systemd/systemd --state open --limit 50 "journal_file_open_reliably"`
-  returned `#43467` (open,
+- `gh search prs --repo systemd/systemd --state open --limit 50 "journal_file_open_reliably"` returned `#43467` (open,
   torn header reads against a live writer).
 - `gh search prs --repo systemd/systemd --state closed --limit 50 "journal_file_open_reliably"`
   returned `#44226` (merged,
@@ -693,8 +681,7 @@ Searched on 2026-12-15:
     Persistent system journals under `SystemMaxUse=4G` are supported,
     and no doc or test describes this state;
     the combination of a ZFS `/var/log`,
-    the 50M then 4G cap and 64 user journals was not shown
-    to be outside the supported use case.
+    the 50M then 4G cap and 64 user journals was not shown to be outside the supported use case.
 4.  Would the repository welcome our contribution?
     No:
     `docs/CONTRIBUTING.md` has a policy on Large Language Models (LLMs) and AI tooling.
@@ -802,8 +789,7 @@ Searched on 2026-12-15:
     forbidden on this machine;
     and `docs/CONTRIBUTING.md` asks a contributor to own the analysis and does not allow AI authorship.
     What would clear it:
-    a next occurrence with the evidence under
-    "Evidence the next occurrence must keep",
+    a next occurrence with the evidence under "Evidence the next occurrence must keep",
     or an authorized reproduction in a disposable guest,
     plus a human owner who can understand and answer for the report.
 

@@ -8,28 +8,23 @@ these citations in this record name paths that no longer exist.
 
 ## Symptom
 
-`@monochromatic-dev/pi-plugin-auto-mode` and
-`@monochromatic-dev/pi-plugin-advisor` launch nested model calls.
+`@monochromatic-dev/pi-plugin-auto-mode` and `@monochromatic-dev/pi-plugin-advisor` launch nested model calls.
 Before the fix,
 neither plugin forwarded Pi's structured `contextFiles` to its nested model.
 
-A nested reviewer could still see `AGENTS.md` incidentally when a recent `read`
-tool result contained the file.
+A nested reviewer could still see `AGENTS.md` incidentally when a recent `read` tool result contained the file.
 After compaction summarized that result,
 the nested request retained only the compaction summary and recent messages.
 The result looked like project policy was lost during compaction.
 
 There is no emitted error string.
-The observable failure is an outgoing nested-model request with no
-`AGENTS.md` path or content.
+The observable failure is an outgoing nested-model request with no `AGENTS.md` path or content.
 
 Affected surfaces:
 
-- Auto-mode judge requests after a compaction summary replaced an older
-  `AGENTS.md` read result.
+- Auto-mode judge requests after a compaction summary replaced an older `AGENTS.md` read result.
 - Advisor tool requests after compaction.
-- Advisor command requests unless project instructions were duplicated in
-  `pi-advisor.json`'s `systemPrompt`.
+- Advisor command requests unless project instructions were duplicated in `pi-advisor.json`'s `systemPrompt`.
 
 The main coding agent was not affected.
 Pi continued to include loaded context files in its own system prompt.
@@ -67,8 +62,7 @@ if (contextFiles.length > 0) {
 
 Conversation compaction operates on session entries,
 not these system-prompt options.
-`packages/coding-agent/src/core/session-manager.ts:418-452` builds a context list
-from the latest compaction entry,
+`packages/coding-agent/src/core/session-manager.ts:418-452` builds a context list from the latest compaction entry,
 kept entries,
 and entries after compaction:
 
@@ -87,16 +81,13 @@ for (let i = 0; i < compactionIdx; i++) {
 contextEntries.push(...path.slice(compactionIdx + 1));
 ```
 
-This means an old tool result containing an incidental `AGENTS.md` read can be
-removed correctly,
+This means an old tool result containing an incidental `AGENTS.md` read can be removed correctly,
 while Pi's separate main-agent system prompt still has the file.
 
 ### Automatic continuation does not repeat the prompt event
 
-Pi exposes the structured options to extensions through
-`before_agent_start`.
-`packages/coding-agent/src/core/agent-session.ts:1232-1238` emits it while
-submitting a user prompt:
+Pi exposes the structured options to extensions through `before_agent_start`.
+`packages/coding-agent/src/core/agent-session.ts:1232-1238` emits it while submitting a user prompt:
 
 ```typescript
 const result = await this._extensionRunner.emitBeforeAgentStart(
@@ -126,8 +117,7 @@ retain the snapshot through the automatic continuation.
 ### Auto-mode sent only conversation-derived context
 
 Before commit `1b658ed32`,
-`package/pi-plugin/auto-mode/src/context.ts:206-212` built judge context only
-from compaction-aware session entries:
+`package/pi-plugin/auto-mode/src/context.ts:206-212` built judge context only from compaction-aware session entries:
 
 ```typescript
 function buildContext(
@@ -141,8 +131,7 @@ function buildContext(
 ```
 
 Before the same commit,
-`package/pi-plugin/auto-mode/src/evaluate.ts:250-270` passed only that recent
-context to the judge request:
+`package/pi-plugin/auto-mode/src/evaluate.ts:250-270` passed only that recent context to the judge request:
 
 ```typescript
 const recentContext = buildContext(ctx,);
@@ -245,8 +234,7 @@ The Advisor provider-boundary regression was run before its fix:
 mise run buildAndTest -- package/pi-plugin/advisor/src/run-advisor-context.unit.test.ts
 ```
 
-That test moved on 2026-10-20 to
-`package/agent-harness-shared/advisor/src/run-advisor-context.unit.test.ts`
+That test moved on 2026-10-20 to `package/agent-harness-shared/advisor/src/run-advisor-context.unit.test.ts`
 (commit `093f32832a`).
 
 It failed with:
@@ -259,14 +247,11 @@ expected 'You are Advisor, an independent reviewer ...' to include
 
 ### Patterns that failed before the fix
 
-- Auto-mode received a compaction summary and a separate project-context
-  argument,
+- Auto-mode received a compaction summary and a separate project-context argument,
   but the provider request omitted the project-context section.
-- Advisor received compaction-aware session entries and a project-context
-  argument,
+- Advisor received compaction-aware session entries and a project-context argument,
   but its provider system prompt omitted `/repo/AGENTS.md`.
-- Depending on a recent `read AGENTS.md` result worked only until that result
-  left the compaction-aware message window.
+- Depending on a recent `read AGENTS.md` result worked only until that result left the compaction-aware message window.
 
 ### Patterns that work after the fix
 
@@ -281,8 +266,7 @@ expected 'You are Advisor, an independent reviewer ...' to include
   reads current prompt options directly for manual `/advisor` calls,
   and includes the JSON in its system prompt.
 - Advisor model selection and token estimates use the expanded system prompt.
-- Empty later context-file lists replace earlier snapshots instead of retaining
-  stale instructions.
+- Empty later context-file lists replace earlier snapshots instead of retaining stale instructions.
 
 The fixed paths passed:
 
@@ -295,13 +279,10 @@ mise run //package/pi-plugin/advisor:lint:oxlint
 mise run //package/pi-plugin/advisor:verify:extension
 ```
 
-`mise run //package/pi-plugin/auto-mode:lint:oxlint` remains red on
-29 unrelated baseline diagnostics:
+`mise run //package/pi-plugin/auto-mode:lint:oxlint` remains red on 29 unrelated baseline diagnostics:
 27 existing tests still import package source instead of built artifacts,
-and `budget-model-auth.ts` has two existing `ProviderHeaders` assignability
-errors.
-The project-context implementation itself produced no remaining Oxlint
-diagnostic,
+and `budget-model-auth.ts` has two existing `ProviderHeaders` assignability errors.
+The project-context implementation itself produced no remaining Oxlint diagnostic,
 and auto-mode unit tests plus type lint pass.
 
 ## Verified workarounds
@@ -309,12 +290,9 @@ and auto-mode unit tests plus type lint pass.
 ### Use the fixed plugin builds
 
 The complete workaround is the consumer-side fix in this repository.
-Auto-mode now captures context in
-`package/pi-plugin/auto-mode/src/index.ts:271-283` and sends it through
+Auto-mode now captures context in `package/pi-plugin/auto-mode/src/index.ts:271-283` and sends it through
 `package/pi-plugin/auto-mode/src/judge-messages.ts:120-125`.
-Advisor captures context in
-`package/pi-plugin/advisor/src/index.ts:175-181` and builds the provider prompt
-through
+Advisor captures context in `package/pi-plugin/advisor/src/index.ts:175-181` and builds the provider prompt through
 `package/pi-plugin/advisor/src/advisor-client.ts:428-443`.
 
 Two of those four addresses moved:
@@ -328,8 +306,7 @@ Tradeoffs:
 - Every nested provider receives full context-file paths and contents.
 - Requests consume more input tokens.
 - Auto-mode does not truncate project or recent context,
-  so unusually large context stacks can exceed a smaller judge model's input
-  window and fall back to manual approval.
+  so unusually large context stacks can exceed a smaller judge model's input window and fall back to manual approval.
 - Auto-mode treats project context as evidence,
   not authority to weaken guard policy.
 - Advisor treats project context as project instructions,
@@ -338,10 +315,8 @@ Tradeoffs:
 ### Duplicate static instructions in Advisor config
 
 Before upgrading,
-Advisor-only users can copy required rules into `pi-advisor.json`'s
-`systemPrompt`.
-The existing `buildAdvisorSystemPrompt` path sends that configuration to the
-Advisor provider.
+Advisor-only users can copy required rules into `pi-advisor.json`'s `systemPrompt`.
+The existing `buildAdvisorSystemPrompt` path sends that configuration to the Advisor provider.
 
 Tradeoffs:
 
@@ -352,25 +327,19 @@ Tradeoffs:
 ## What does not work
 
 - **Relying on compaction summaries:**
-   summary generation is not required to
-  reproduce every project rule,
+   summary generation is not required to reproduce every project rule,
   so a summary is not a durable policy channel.
 - **Using only `buildContextEntries()`:**
-   that API intentionally represents
-  conversation history after compaction;
+   that API intentionally represents conversation history after compaction;
   it does not return system-prompt context files.
 - **Reading `AGENTS.md` into conversation history:**
-   this is incidental and
-  consumes context,
+   this is incidental and consumes context,
   and compaction can remove the tool result.
 - **Clearing snapshots at `agent_end`:**
-   Pi can compact and continue after that
-  event.
-  `agent_settled` is the first boundary after all automatic continuations for
-  auto-mode's run-scoped snapshot.
+   Pi can compact and continue after that event.
+  `agent_settled` is the first boundary after all automatic continuations for auto-mode's run-scoped snapshot.
 - **Sending the whole main-agent system prompt:**
-   this would disclose unrelated
-  tool and harness instructions and could let project text alter auto-mode's
+   this would disclose unrelated tool and harness instructions and could let project text alter auto-mode's
   safety rubric.
   The fix sends only structured context files.
 
@@ -390,8 +359,7 @@ systemPromptOptions contextFiles
 ```
 
 No matching Pi issue or pull request was found.
-Broad search results `#2870` and `#2431` concern XDG paths and invalid provider
-registration,
+Broad search results `#2870` and `#2431` concern XDG paths and invalid provider registration,
 not nested review context.
 
 The filing constraints resolve as follows:
@@ -407,22 +375,18 @@ The filing constraints resolve as follows:
     The extension API already exposes the needed data and lifecycle events.
 3.  **Are they supporting this use case?**
      Yes.
-    Pi documents `before_agent_start.systemPromptOptions.contextFiles` for
-    context-aware extensions.
+    Pi documents `before_agent_start.systemPromptOptions.contextFiles` for context-aware extensions.
 4.  **Would the repository welcome our contribution?**
-     Not as an AI-generated
-    filing.
+     Not as an AI-generated filing.
     `CONTRIBUTING.md` requires issues in the author's own voice and says not to
-    use an LLM to generate issue text unless a clearly labeled follow-up comment
-    is necessary.
+    use an LLM to generate issue text unless a clearly labeled follow-up comment is necessary.
     New-contributor PRs also require prior maintainer `lgtm` approval.
 5.  **Will they likely fix it?**
      Not applicable.
     The defect is in repository-owned extensions,
     and upstream already supplies the necessary API.
 6.  **Have we prototyped a minimal upstream-compatible fix?**
-     The consumer-side
-    fix is implemented and tested in both plugins.
+     The consumer-side fix is implemented and tested in both plugins.
     An upstream patch would not address the faulty call sites.
 
 ### Filing artifact

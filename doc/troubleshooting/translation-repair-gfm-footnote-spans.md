@@ -12,8 +12,7 @@ It also truncated an identifier containing an escaped closing bracket.
 
 These are consumer defects,
 not observed defects in `micromark-extension-gfm-footnote`.
-The old collision refusal and its corpus input are recorded in
-[the footnote work record][work].
+The old collision refusal and its corpus input are recorded in [the footnote work record][work].
 
 ## Root cause
 
@@ -62,8 +61,7 @@ if (
 }
 ```
 
-The installed `micromark-util-symbol/lib/constants.js:37` sets
-`linkReferenceSizeMax: 999`.
+The installed `micromark-util-symbol/lib/constants.js:37` sets `linkReferenceSizeMax: 999`.
 The call escape state at `dev/lib/syntax.js:314` consumes an escaped bracket or backslash as label content:
 
 ```js
@@ -79,8 +77,7 @@ if (
 }
 ```
 
-The call path at `dev/lib/syntax.js:282` compares normalized serialized identifiers
-against defined notes:
+The call path at `dev/lib/syntax.js:282` compares normalized serialized identifiers against defined notes:
 
 ```js
 // micromark-extension-gfm-footnote/dev/lib/syntax.js:282 at tag 2.1.0
@@ -108,8 +105,7 @@ if (node.type === 'text') {
 ```
 
 The marker positions retain encoded label spelling separately from normalized identity.
-`package/translation-repair/page-pass/src/apply-footnote-relabel.ts:99`
-reparses the candidate before returning it:
+`package/translation-repair/page-pass/src/apply-footnote-relabel.ts:99` reparses the candidate before returning it:
 
 ```ts
 // package/translation-repair/page-pass/src/apply-footnote-relabel.ts:99
@@ -134,8 +130,7 @@ MISE_AUTO_INSTALL=false MISE_TASK_RUN_AUTO_INSTALL=false \
 
 The final full run at `086fd9f6e` passed build,
 types and zero-warning lint,
-and ended with `unit exit 0` at line 9308 of
-`~/temp/agent/footnote-final-unit-20260912.out`.
+and ended with `unit exit 0` at line 9308 of `~/temp/agent/footnote-final-unit-20260912.out`.
 Tests import `dist/final/node/index.mjs`,
 not sibling implementation source.
 
@@ -168,8 +163,7 @@ Refusal catalog:
 The first syntax regression run failed with ordinary assertions on the old application.
 The protected-byte controls separately showed that the old pass changed declared English originals.
 The exact catalogs live in `archive-footnote-syntax.unit.test.ts`,
-`footnote-rewrite-boundary.unit.test.ts` and `archive-footnote-protected.unit.test.ts`
-beside the implementation.
+`footnote-rewrite-boundary.unit.test.ts` and `archive-footnote-protected.unit.test.ts` beside the implementation.
 
 ## Verified consumer remedy
 
@@ -191,8 +185,7 @@ It used a no-network container configured for 2 GiB RAM,
 The driver recorded zero fetch calls.
 See the current-runtime `~/temp/agent/footnote-Y1-current-consumer-20260912.out`.
 Real `preparePassEntry` fixtures separately verify the cold/warm cache lifecycle.
-The updated 30-case guard/binding mutation proof is retained in
-`~/temp/agent/footnote-guard-proof-r2-20260912`;
+The updated 30-case guard/binding mutation proof is retained in `~/temp/agent/footnote-guard-proof-r2-20260912`;
 every mutant builds and fails at the intended normal assertion,
 and restored source hashes and tests pass.
 

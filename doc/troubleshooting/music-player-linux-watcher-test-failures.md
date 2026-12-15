@@ -4,8 +4,7 @@
 
 Depot run `ssvlvk57k4`,
 attempt `jqxgk2969q`,
-executed unchanged desktop source `3434eaa455d569c18b52cf15100f77f9db251d21`
-on the prepared Linux runner.
+executed unchanged desktop source `3434eaa455d569c18b52cf15100f77f9db251d21` on the prepared Linux runner.
 The native package task used default nextest concurrency.
 These failures remain separate incidents because their asserted boundaries differ.
 

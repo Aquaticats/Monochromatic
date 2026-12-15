@@ -90,8 +90,7 @@ so the Git reads an end of file and ends:
   the rule is that no control of this crate hands a Git the run's standard input,
   not that one control was seen to hang.
 
-`source_guard/no_control_starts_an_interactive_git_on_the_run_s_input_tests.rs` keeps the cause from coming
-back:
+`source_guard/no_control_starts_an_interactive_git_on_the_run_s_input_tests.rs` keeps the cause from coming back:
 a control of a test-only source that names `prepare_interactive_selection(` in code
 and does not name `run_the_body_in_a_child_of_its_own(` is a finding.
 It reads a test source through `source_guard/process_wide_fact_readers_tests.rs`,
@@ -132,8 +131,7 @@ After `main` renamed the child helper (`run_the_body_in_a_child_of_its_own`,
 which takes the body as a
 closure) and generalised the guards' shared scan (`source_guard/process_wide_fact_readers_tests.rs`),
 and this branch merged both again,
-the same runs answered
-`test result: ok. 230 passed; 0 failed` in 17.92 s with a terminal on the run's standard input,
+the same runs answered `test result: ok. 230 passed; 0 failed` in 17.92 s with a terminal on the run's standard input,
 `ok. 52 passed; 0 failed` for `commit::commit_index::`,
 `ok. 157 passed; 0 failed` for `source_guard::`
 and `ok. 2 passed; 0 failed` for `testing::process_wide_state_child_test_support`;
@@ -141,8 +139,7 @@ the run left no Git process behind,
 and its capped scope ended with it.
 
 With the control's child starter taken out,
-the guard answered
-`test result: FAILED. 2 passed; 1 failed` and named
+the guard answered `test result: FAILED. 2 passed; 1 failed` and named
 `commit/commit_index_tests.rs:977 (interactive_selection_succeeds_without_changes)`.
 The same removal was measured again after the merge,
 against the closure form of the helper,
@@ -152,14 +149,12 @@ and the guard answered `FAILED. 2 passed; 1 failed` naming
 The reproduction itself was shown to work for that second measurement:
 with the child marker `CLI_GIT_PROCESS_WIDE_STATE_CHILD` armed by hand,
 so the control's body ran in the run's own process,
-its Git printed `What now>` and the watchdog aborted the
-run at 120.1 s;
+its Git printed `What now>` and the watchdog aborted the run at 120.1 s;
 the same control under the child the fix starts answered `ok. 1 passed; 0 failed` in 0.04 s.
 
 ## The other controls that could read the same terminal
 
-`prepare_interactive_selection` is this crate's only shipped start of a Git that reads the process's standard
-input,
+`prepare_interactive_selection` is this crate's only shipped start of a Git that reads the process's standard input,
 and after the fix no control reaches it in the run's own process.
 Every other Git start a control makes gives its Git an input that is not the run's:
 

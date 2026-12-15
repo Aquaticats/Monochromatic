@@ -6,8 +6,7 @@ An agent wrote this record on the CachyOS machine;
 the owner has not reviewed or approved it.
 The agent read the journals,
 traced the sources,
-ran the throwaway-unit harness in "Verification"
-and applied the drop-in in "Verified workarounds".
+ran the throwaway-unit harness in "Verification" and applied the drop-in in "Verified workarounds".
 Open:
 no real reboot has exercised the drop-in yet,
 and the owner had not yet confirmed Ctrl+F4 in Helium after the same-boot restart.
@@ -15,8 +14,7 @@ and the owner had not yet confirmed Ctrl+F4 in Helium after the same-boot restar
 ## Boot verification at 2026-11-23T06:00:23-05:00
 
 Codex checked the current boot journal.
-`ydotoold` reported `failed to open uinput device: Permission denied`
-on its first three starts.
+`ydotoold` reported `failed to open uinput device: Permission denied` on its first three starts.
 The installed drop-in retried successfully at `05:44:14 EST` and the user unit stayed active.
 A live Ctrl+F4 check remains open.
 The helper executable hit a separate
@@ -256,8 +254,7 @@ none from this repository or from ydotool:
 
 `/run/udev/static_node-tags/uaccess/` lists `uinput`.
 logind applies ACLs to those static nodes for the user of the seat's active session only
-([`src/login/logind-seat.c:336-347`][logind-static-acl]
-and [`src/login/logind-seat.c:349`][logind-static-dir]):
+([`src/login/logind-seat.c:336-347`][logind-static-acl] and [`src/login/logind-seat.c:349`][logind-static-dir]):
 
 ```c
 // src/login/logind-seat.c:336-349 (systemd v262.2), line 348 elided
@@ -344,8 +341,7 @@ long before the 2.45 s it took autologin to create the seat session.
 
 The 2026-11-17 boot never took this path.
 The user manager started at 14:02:28.
-ydotool was installed at 15:05:16 (`/var/log/pacman.log`)
-and started at 15:07:24,
+ydotool was installed at 15:05:16 (`/var/log/pacman.log`) and started at 15:07:24,
 an hour into a running graphical session.
 The linger file appeared at 16:04:05,
 also after that boot.
@@ -663,8 +659,7 @@ On the ydotool tracker (`gh search issues --repo ReimuNotMoe/ydotool`):
   all closed.
 - [#311][issue-311] ("Request:
   new release to include systemd service reliability fixes",
-  2026-02-12)
-  names the same missing `RestartSec=3` and `ExecStartPre=/bin/sleep 2`,
+  2026-02-12) names the same missing `RestartSec=3` and `ExecStartPre=/bin/sleep 2`,
   and the same "Start request repeated too quickly" failure.
   Its author closed it the next day as completed,
   with no comments and no maintainer reply,
@@ -675,8 +670,7 @@ On the packaging trackers:
 - The Arch `archlinux/packaging/packages/ydotool` issues (GitLab API,
   all states):
   #2 "Default user service is broken:
-  `failed to open uinput device: Permission denied`" (1.0.4-2)
-  was closed 2025-12-16,
+  `failed to open uinput device: Permission denied`" (1.0.4-2) was closed 2025-12-16,
   and #1 (the `input` group exposes every keyboard) is open.
   Their comments are returned only to signed-in users (HTTP 401),
   so they were not read.
@@ -786,11 +780,9 @@ and the cited line range matched the quoted text.
 It also found the fragment text on the #221 and #311 pages.
 gitlab.archlinux.org denied `agent-browser` with an Anubis "Access Denied" page,
 so the GitLab links were not loaded in a browser.
-Their content was read instead through the GitLab API at the same commit
-`62c3920b955db1d244e5798f65d7ac31dbcedc40`.
+Their content was read instead through the GitLab API at the same commit `62c3920b955db1d244e5798f65d7ac31dbcedc40`.
 The logs are `gh-links.log`,
-`other-links.log` and `gitlab-api-check.log`
-in `~/temp/agent/ydotool-boot-race-doc-2026-11-18/keep/`
+`other-links.log` and `gitlab-api-check.log` in `~/temp/agent/ydotool-boot-race-doc-2026-11-18/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

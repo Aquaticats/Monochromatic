@@ -35,23 +35,19 @@ but concurrency was not the underlying filesystem error.
 
 ### Linux rejected temporary-file writes with `EDQUOT`
 
-Linux defines positive errno `122` as quota exhaustion in
-`/usr/include/asm-generic/errno.h:107`:
+Linux defines positive errno `122` as quota exhaustion in `/usr/include/asm-generic/errno.h:107`:
 
 ```c
 #define EDQUOT 122 /* Quota exceeded */
 ```
 
-Node `26.5.0` with libuv `1.52.1` does not include this errno in
-`util.getSystemErrorMap()` on this host.
+Node `26.5.0` with libuv `1.52.1` does not include this errno in `util.getSystemErrorMap()` on this host.
 The value therefore renders as `Unknown system error -122`.
 
 The host's `/tmp` is a `tmpfs` with a per-user quota.
-`quota --show-mntpoint --human-readable --verbose` measured a hard limit of
-`6390M` for `/tmp`.
+`quota --show-mntpoint --human-readable --verbose` measured a hard limit of `6390M` for `/tmp`.
 Immediately after one failure,
-`df --human-readable` recorded `6.3G` used while the filesystem still had `9.8G`
-globally available.
+`df --human-readable` recorded `6.3G` used while the filesystem still had `9.8G` globally available.
 `df` looked healthy even though this user had reached the write limit.
 
 The user removed the `/tmp` quota later on July 10.
@@ -63,8 +59,7 @@ These current values do not replace the incident-time measurement.
 ### Pi spills complete truncated Bash output below `os.tmpdir()`
 
 In `earendil-works/pi` tag `v0.80.6`,
-`package/coding-agent/src/core/tools/output-accumulator.ts:19-22`
-selects `os.tmpdir()` for every overflow file:
+`package/coding-agent/src/core/tools/output-accumulator.ts:19-22` selects `os.tmpdir()` for every overflow file:
 
 ```ts
 function defaultTempFilePath(prefix: string): string {
@@ -93,8 +88,7 @@ for (const chunk of this.rawChunks) {
 }
 ```
 
-A Node `WriteStream` reports open and write failures asynchronously through its
-`error` event.
+A Node `WriteStream` reports open and write failures asynchronously through its `error` event.
 Version `0.80.6` did not install a listener when it created the stream.
 Its only listener was attached later at lines `121-142`,
 when command execution had ended:
@@ -224,8 +218,7 @@ three concurrent direct executors,
 interactive `!` Bash with an invalid spill path,
 and existing successful-spill behavior.
 
-Unpatched `0.80.6` fails when an overflow stream emits `error` before
-`closeTempFile()` attaches its listener.
+Unpatched `0.80.6` fails when an overflow stream emits `error` before `closeTempFile()` attaches its listener.
 A finalization error can reject a tool before result recording,
 concurrent errors can suppress the whole batch,
 and direct Bash uses a second unguarded stream implementation.
@@ -293,13 +286,11 @@ The historical implementation checkpoints are:
 
 No `.out-of-scope/` entry covers Pi Bash-output persistence or temporary quotas.
 
-The duplicate search covered open and closed issues and pull requests for
-`OutputAccumulator`,
+The duplicate search covered open and closed issues and pull requests for `OutputAccumulator`,
 `Unknown system error`,
 Bash full-output temp files,
 and Bash output errors.
-Closed issue [earendil-works/pi#5667][issue-5667] reports the same unguarded spill stream
-with `EACCES` on macOS.
+Closed issue [earendil-works/pi#5667][issue-5667] reports the same unguarded spill stream with `EACCES` on macOS.
 Its complete comment thread was reviewed.
 The maintainer declined a temp-directory fallback for an old macOS problem.
 The Linux `EDQUOT` evidence and generic error-preservation fix are additive,
@@ -320,8 +311,7 @@ The six filing constraints resolve as follows:
     ** Pi documents Bash truncation and tests byte and line overflow.
 4.  **Contribution welcomed:
      not for an agent-authored filing as-is.
-    **
-    `CONTRIBUTING.md` requires the contributor's own voice,
+    ** `CONTRIBUTING.md` requires the contributor's own voice,
     permits clearly labeled AI assistance,
     and the authenticated account is absent from `.github/APPROVED_CONTRIBUTORS`.
 5.  **Likely accepted:
