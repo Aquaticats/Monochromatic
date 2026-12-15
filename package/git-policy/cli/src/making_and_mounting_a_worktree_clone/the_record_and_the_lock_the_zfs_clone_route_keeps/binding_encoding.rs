@@ -11,8 +11,7 @@
 //!  so both are hexadecimal;
 //!  a ZFS name holds neither,
 //!  so it is written verbatim (`F9` of the design's facts).
-//!  A folder identity drops the device number because the kernel's
-//!  device is anonymous and per mount (`F16`),
+//!  A folder identity drops the device number because the kernel's device is anonymous and per mount (`F16`),
 //!  so a record that lives across a boot cannot hold one.
 //!
 //! In TS you'd write (pseudocode):

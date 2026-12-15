@@ -306,11 +306,15 @@ impl Observations<'_> {
 }
 
 /// What:
-///  Claim just the read, reconciliation and replacement of the one shared mount record.
+///  Claim just the read,
+///  reconciliation and replacement of the one shared mount record.
 /// Why:
 ///  Two atomic renames can still discard a protection the other pass just saved.
-///  The record changes inode on each rename, so only a separate, stable file can coordinate its writers.
-///  The kernel releases the claim on close, including after a crash and across PID namespaces.
+///  The record changes inode on each rename,
+///  so only a separate,
+///  stable file can coordinate its writers.
+///  The kernel releases the claim on close,
+///  including after a crash and across PID namespaces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

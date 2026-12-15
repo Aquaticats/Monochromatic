@@ -4,8 +4,7 @@
 //! Why:
 //! The lock's digest,
 //! a downloaded archive's check against the lock,
-//! and the plan and lock revisions all
-//!           use the same hash,
+//! and the plan and lock revisions all use the same hash,
 //! so one place holds the formatting.
 //!
 //! In TS you'd write (pseudocode):
