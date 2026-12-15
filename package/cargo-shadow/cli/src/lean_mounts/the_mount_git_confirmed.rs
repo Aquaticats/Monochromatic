@@ -305,6 +305,45 @@ impl Observations<'_> {
     }
 }
 
+/// What:
+///  Claim just the read, reconciliation and replacement of the one shared mount record.
+/// Why:
+///  Two atomic renames can still discard a protection the other pass just saved.
+///  The record changes inode on each rename, so only a separate, stable file can coordinate its writers.
+///  The kernel releases the claim on close, including after a crash and across PID namespaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// using writer = tryLock(stableFile)
+/// if (!writer) return reportSkippedUpdate()
+/// ```
+fn claim_writer(directory: &Path) -> Result<std::fs::File, String> {
+    /// Never follow a link or wait for a reader on a named pipe.
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let path = directory.join("lean-mount-points.lock");
+    std::fs::create_dir_all(directory)
+        .map_err(|error| return format!("{}: {error}", directory.display()))?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY)
+        .mode(0o600)
+        .open(&path)
+        .map_err(|error| return format!("{}: {error}", path.display()))?;
+    if !file.metadata().is_ok_and(|found| return found.is_file()) {
+        return Err(format!("{} is not a regular file", path.display()));
+    }
+    return match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => {
+            Err(String::from("another pass is updating the mount record"))
+        }
+        Err(error) => Err(format!("{}: {error}", path.display())),
+    };
+}
+
 /// Read both kinds of mount information from the same kernel table.
 /// A register we cannot read keeps every mount protected.
 pub(in crate::lean_mounts) fn remember_for_run(
@@ -326,6 +365,14 @@ pub(in crate::lean_mounts) fn remember_for_run(
         unique: &unique_number,
         declared: names.unwrap_or_default(),
         dry_run: dry_run || names.is_none(),
+    };
+    let _writer = match claim_writer(directory) {
+        Ok(file) => file,
+        Err(reason) => {
+            return vec![format!(
+                "mount record: {reason}. Skipped this update, so no mount was retired and any new mount needs another pass while it is online"
+            )];
+        }
     };
     return super::remember_in(Some(directory), mounted, Some(&facts));
 }
