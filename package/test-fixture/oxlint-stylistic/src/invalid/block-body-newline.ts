@@ -1,5 +1,7 @@
 // Fixture: dense brace-delimited bodies should trigger block-body-newline.
-// Expected violation: stylistic(block-body-newline)
+// Expected: stylistic(block-body-newline) fires on the dense bodies;
+// stylistic(max-statements-per-line), eslint(no-useless-catch), and eslint(no-unused-vars)
+// also report.
 
 const condition = true;
 const values = [1,];
